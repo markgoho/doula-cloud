@@ -1,6 +1,7 @@
 package portal_test
 
 import (
+	"encoding/json/v2"
 	"net/http"
 	"slices"
 	"testing"
@@ -135,4 +136,25 @@ func TestActivityHandler_InvalidCursorRejected(t *testing.T) {
 	e := newEnv(t)
 
 	reqtest.ExpectStatus(t, http.MethodGet, e.engagementURL("/activity?cursor=not!valid!base64!"), http.StatusBadRequest, e.AsClient)
+}
+
+// A Client's Activity reads what happened and nothing Staff use to act on
+// it (#1150, #3623): no id, kind, target, facts, count or diff.
+func TestActivityHandler_CarriesNoneOfWhatStaffActOn(t *testing.T) {
+	e := newEnv(t)
+	testdb.SeedActivityWithDiff(t, e.DB, e.Practice.ID, activity.SubjectEngagement, e.Engagement.ID, string(activity.ActionInvoicePaid), activity.SystemActor(), []byte(`{"amountCents":75000,"invoiceId":"00000000-0000-0000-0000-000000000001"}`))
+
+	resp := reqtest.Get(e.T, e.engagementURL("/activity"), e.AsClient)
+	defer func() { _ = resp.Body.Close() }()
+	var body struct {
+		Items []map[string]any `json:"items"`
+	}
+	if err := json.UnmarshalRead(resp.Body, &body); err != nil || len(body.Items) != 1 {
+		t.Fatalf("decode = %v, %d items", err, len(body.Items))
+	}
+	for _, key := range []string{"id", "group", "opens", "facts", "count", "diff"} {
+		if _, ok := body.Items[0][key]; ok {
+			t.Errorf("a Client's entry carries %q", key)
+		}
+	}
 }

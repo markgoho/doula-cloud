@@ -11,9 +11,9 @@ import (
 // ?kind= parameter spells them. No kind is every entry.
 const (
 	paramKind  = "kind"
-	kindCare   = "care"
-	kindMoney  = "money"
-	kindDoulas = "doulas"
+	kindCare   = string(activity.GroupCare)
+	kindMoney  = string(activity.GroupMoney)
+	kindDoulas = string(activity.GroupDoulas)
 )
 
 const (
@@ -25,110 +25,26 @@ const (
 	MsgActivityKindNotShown = "Those entries could not be shown."
 )
 
-// activityKinds splits every action an Engagement's ledger holds into the
-// three kinds the record filters by, each action in exactly one.
-//
-//   - care: Visits, notes, the Care Plan and Birth Plan, the birth outcome,
-//     the care phase and the Engagement's own standing facts, the Client's
-//     portal access and push preferences.
-//   - money: the Contract's lifecycle and price, and every Invoice,
-//     payment and refund.
-//   - doulas: who is on the birth (attachments, on-call narrowing and rule,
-//     gaps), Offers, and what the Practice pays a contractor Doula.
-//
-// TestActivityKinds_EveryEngagementActionIsInExactlyOne holds the split
-// against activity/actions.go.
-var activityKinds = map[string][]activity.EngagementAction{
-	kindCare: {
-		activity.ActionEngagementCreated,
-		activity.ActionEngagementCompleted,
-		activity.ActionEngagementReopened,
-		activity.ActionCarePhaseChanged,
-		activity.ActionKindChanged,
-		activity.ActionDueDateChanged,
-		activity.ActionBirthOutcomeRecorded,
-		activity.ActionVisitLogged,
-		activity.ActionVisitReassigned,
-		activity.ActionVisitScheduled,
-		activity.ActionVisitNotesEdited,
-		activity.ActionVisitTimingRecorded,
-		activity.ActionCarePlanStarted,
-		activity.ActionCarePlanEdited,
-		activity.ActionBirthPlanStarted,
-		activity.ActionBirthPlanEdited,
-		activity.ActionBirthPlanAcknowledged,
-		activity.ActionPortalInviteSent,
-		activity.ActionPortalAccountProvisioned,
-		activity.ActionPortalAccountLinked,
-		activity.ActionPortalInviteRefused,
-		activity.ActionPushNotificationsEnabled,
-		activity.ActionPushNotificationsDisabled,
-	},
-	kindMoney: {
-		activity.ActionContractCreated,
-		activity.ActionContractEdited,
-		activity.ActionContractSent,
-		activity.ActionContractSigned,
-		activity.ActionContractOpened,
-		activity.ActionContractReminded,
-		activity.ActionContractVoidedByErasure,
-		activity.ActionContractVoided,
-		activity.ActionContractVoidRequested,
-		activity.ActionContractVoidDeclined,
-		activity.ActionContractPriced,
-		activity.ActionContractAmountOverridden,
-		activity.ActionContractAmountRepriced,
-		activity.ActionInvoiceRaised,
-		activity.ActionInvoicePaid,
-		activity.ActionInvoiceNoticeSent,
-		activity.ActionInvoiceVoided,
-		activity.ActionInvoiceWrittenOff,
-		activity.ActionInvoicePaymentFailed,
-		activity.ActionInvoicePaymentProcessing,
-		activity.ActionPaymentRecorded,
-		activity.ActionPaymentReversed,
-		activity.ActionPaymentRefunded,
-		activity.ActionSuperbillDraftStarted,
-		activity.ActionSuperbillDraftDeleted,
-		activity.ActionSuperbillIssued,
-		activity.ActionSuperbillDownloaded,
-		activity.ActionSuperbillVoided,
-		activity.ActionPayerRecorded,
-		activity.ActionPayerChanged,
-		activity.ActionPayerEnded,
-		activity.ActionClaimDrafted,
-		activity.ActionClaimDraftDeleted,
-		activity.ActionBirthAttestationRecorded,
-		activity.ActionClaimSubmitted,
-		activity.ActionEligibilityOverride,
-		activity.ActionClaimNotSent,
-		activity.ActionClaimSendFailed,
-		activity.ActionClaimFileReceived,
-		activity.ActionClaimStatusChecked,
-		activity.ActionClaimRefiled,
-		activity.ActionClaimCorrected,
-		activity.ActionClaimLineChanged,
-		activity.ActionClaimCorrectionDiscarded,
-		activity.ActionClaimVoided,
-		activity.ActionEligibilityChecked,
-		activity.ActionInvoiceMedicaidOverride,
-	},
-	kindDoulas: {
-		activity.ActionDoulaAttached,
-		activity.ActionDoulaTakenOff,
-		activity.ActionOnCallNarrowingChanged,
-		activity.ActionOnCallRuleChanged,
-		activity.ActionCoverageGapCreated,
-		activity.ActionCoverageGapUpdated,
-		activity.ActionCoverageGapCleared,
-		activity.ActionOfferSent,
-		activity.ActionOfferAccepted,
-		activity.ActionOfferDeclined,
-		activity.ActionOfferSuperseded,
-		activity.ActionOfferWithdrawn,
-		activity.ActionContractorFeePaid,
-		activity.ActionContractorFeePaymentReversed,
-	},
+// activityKinds is the actions of each kind an Engagement's ledger holds,
+// read from activity's catalog (#3623), where each action's group is
+// decided once for every reader of the ledger and the Practice feed.
+var activityKinds = map[string][]string{
+	kindCare:   engagementActions(activity.GroupCare),
+	kindMoney:  engagementActions(activity.GroupMoney),
+	kindDoulas: engagementActions(activity.GroupDoulas),
+}
+
+func engagementActions(group activity.Group) []string {
+	return activity.ActionsWhere(func(k activity.Kind) bool {
+		return k.Subject == activity.SubjectEngagement && k.Group == group
+	})
+}
+
+// groupOf is action's group, empty for an action the catalog does not
+// decide.
+func groupOf(action string) string {
+	k, _ := activity.KindOf(activity.SubjectEngagement, action)
+	return string(k.Group)
 }
 
 // activityKindActions is the action names of ?kind=kind: nil for no kind,
@@ -137,15 +53,8 @@ func activityKindActions(kind string) (actions []string, ok bool) {
 	if kind == "" {
 		return nil, true
 	}
-	list, ok := activityKinds[kind]
-	if !ok {
-		return nil, false
-	}
-	actions = make([]string, len(list))
-	for i, a := range list {
-		actions[i] = string(a)
-	}
-	return actions, true
+	actions, ok = activityKinds[kind]
+	return actions, ok
 }
 
 // parseActivityKind reads ?kind=, writing the 400 itself for one that is

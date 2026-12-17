@@ -1,0 +1,178 @@
+package main
+
+import (
+	"encoding/json/v2"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/activityfeed"
+	"doula-cloud/api/internal/activityopen"
+	"doula-cloud/api/internal/activitypage"
+	"doula-cloud/api/internal/apierrtest"
+	"doula-cloud/api/internal/authntest"
+	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/testdb"
+)
+
+// Each read an Activity entry opens is the route actually mounted, with
+// the roles it is mounted with (#3623): activityopen asks those roles, so
+// a mount that changes its roles fails here until the two agree.
+func TestTargetRoutes_MatchTheMounts(t *testing.T) {
+	_, registry, _ := routes(testDeps())
+	for _, want := range activityopen.Routes() {
+		i := slices.IndexFunc(registry, func(r staffauth.GatedRoute) bool {
+			return r.Method == http.MethodGet && r.Pattern == want.Pattern
+		})
+		if i < 0 {
+			t.Errorf("%s is not a mounted GET", want.Pattern)
+			continue
+		}
+		if !slices.Equal(registry[i].Roles, want.Roles) {
+			t.Errorf("%s is mounted for %v, activityopen asks %v", want.Pattern, registry[i].Roles, want.Roles)
+		}
+	}
+}
+
+type walkBook struct {
+	practiceID, engagementID, clientID, requestID, memberID string
+	ids                                                     map[string]string
+}
+
+// TestActivityOpens_EveryActionOpensAReadThatAnswers writes one entry of
+// every action the catalog decides, reads the Practice's Activity as four
+// readers, and follows every entry that opens something to the read its
+// page makes: each answers 200 (#3623). For the Owner, every action that
+// opens something does.
+func TestActivityOpens_EveryActionOpensAReadThatAnswers(t *testing.T) {
+	db := testdb.New(t)
+	const ownerUID = "owner-walks-activity"
+	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, ownerUID, []string{roleOwner}, "employee")
+	b := seedWalkBook(t, db, practiceID)
+	testdb.SeedStaffAtPractice(t, db, practiceID, "admin-walks-activity", []string{"admin"}, "employee")
+	testdb.SeedStaffAtPractice(t, db, practiceID, "doula-walks-activity", []string{roleDoula}, "employee")
+	contractorID := testdb.SeedContractorAtPractice(t, db, practiceID, "contractor-walks-activity")
+	testdb.SeedGrantedAttachment(t, db, b.engagementID, contractorID)
+
+	for _, action := range activity.Actions() {
+		subject, id := b.subjectOf(action)
+		diff, _ := json.Marshal(b.ids)
+		if subject != activity.SubjectEngagement {
+			diff = nil
+		}
+		testdb.SeedActivityWithDiff(t, db, practiceID, subject, id, action, activity.StaffActor(ownerID), diff)
+	}
+
+	deps := testDeps()
+	deps.DB = db.App
+	deps.AccountManager = &authntest.FakeAccountManager{}
+	deps.Verifier = authntest.Verifier{UID: ownerUID, AuthTime: time.Now()} //nolint:forbidigo // #773: a test's recent sign-in, not a production request path
+	mux, _, _ := routes(deps)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	for _, uid := range []string{ownerUID, "admin-walks-activity", "doula-walks-activity", "contractor-walks-activity"} {
+		session := reqtest.Session(authntest.SeedSessionWithSecondFactor(t, db.App, uid, true))
+		entries := readWholeFeed(t, srv.URL, practiceID, session)
+		opened := map[string]bool{}
+		for _, entry := range entries {
+			if entry.Opens == nil {
+				continue
+			}
+			opened[entry.Action] = true
+			url := srv.URL + fillRoute(t, entry.Opens, practiceID)
+			resp := reqtest.Get(t, url, session)
+			if resp.StatusCode != http.StatusOK {
+				t.Errorf("%s: %s opens %s, which answers %d: %v", uid, entry.Action, url, resp.StatusCode, apierrtest.Decode(t, resp))
+			}
+			_ = resp.Body.Close()
+		}
+		if uid != ownerUID {
+			continue
+		}
+		for _, action := range activity.Actions() {
+			subject, _ := b.subjectOf(action)
+			kind, _ := activity.KindOf(subject, action)
+			if kind.Opens != activity.TargetNothing && !opened[action] {
+				t.Errorf("Owner: %s opens nothing, want %s", action, kind.Opens)
+			}
+		}
+	}
+}
+
+func seedWalkBook(t *testing.T, db *testdb.DB, practiceID string) walkBook {
+	t.Helper()
+	b := walkBook{practiceID: practiceID}
+	b.clientID, b.engagementID = testdb.SeedNamedEngagement(t, db, practiceID, "Walk Client", "walk@example.com")
+	b.memberID = testdb.SeedStaffAtPractice(t, db, practiceID, "member-walks-activity", []string{roleDoula}, "employee")
+	contract := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents) VALUES ($1, 'draft', 'Walk', 75000) RETURNING id`, b.engagementID)
+	b.ids = map[string]string{
+		activity.DiffKeyContractID: contract,
+		activity.DiffKeyInvoiceID: testdb.Scalar[string](t, db.Admin,
+			`INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, billing_mode)
+			 VALUES ($1, $2, gen_random_uuid()::text, 'open', 75000, 'INV-1', now(), 'stripe') RETURNING id`, practiceID, contract),
+		activity.DiffKeyVisitID: testdb.Scalar[string](t, db.Admin,
+			`INSERT INTO visits (engagement_id, staff_id) VALUES ($1, $2) RETURNING id`, b.engagementID, b.memberID),
+		activity.DiffKeySuperbillID: testdb.Scalar[string](t, db.Admin,
+			`INSERT INTO superbills (practice_id, engagement_id) VALUES ($1, $2) RETURNING id`, practiceID, b.engagementID),
+		activity.DiffKeyClaimID: testdb.SeedClaim(t, db, practiceID, b.engagementID),
+	}
+	for _, plan := range []string{string(activity.TargetCarePlan), string(activity.TargetBirthPlan)} {
+		testdb.Scalar[string](t, db.Admin,
+			`INSERT INTO plan_instances (engagement_id, plan_type, fields, changed_at) VALUES ($1, $2::plan_type, '[]'::jsonb, now()) RETURNING id`, b.engagementID, plan)
+	}
+	b.requestID = testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO consultation_requests (practice_id, name, email, dedupe_digest, received_at) VALUES ($1, 'Ada', 'ada@example.com', repeat('a', 64), now()) RETURNING id`, practiceID)
+	return b
+}
+
+// subjectOf is the subject the catalog writes action about, and this
+// book's record of that kind.
+func (b walkBook) subjectOf(action string) (kind, id string) {
+	for kind, id := range map[string]string{
+		activity.SubjectEngagement:          b.engagementID,
+		activity.SubjectClient:              b.clientID,
+		activity.SubjectConsultationRequest: b.requestID,
+		activity.SubjectMembership:          b.memberID,
+		activity.SubjectPractice:            b.practiceID,
+	} {
+		if _, ok := activity.KindOf(kind, action); ok {
+			return kind, id
+		}
+	}
+	return "", ""
+}
+
+func readWholeFeed(t *testing.T, base, practiceID string, session reqtest.Option) []activityfeed.PracticeEntry {
+	t.Helper()
+	var all []activityfeed.PracticeEntry
+	url := base + "/api/practices/" + practiceID + "/activity"
+	for {
+		page := reqtest.Expect[activityfeed.PracticeListResponse](t, http.MethodGet, url, http.StatusOK, session)
+		all = append(all, page.Items...)
+		if !page.HasMore {
+			return all
+		}
+		url = base + "/api/practices/" + practiceID + "/activity?cursor=" + *page.NextCursor
+	}
+}
+
+// fillRoute is the read o opens, with its ids in place.
+func fillRoute(t *testing.T, o *activitypage.Opens, practiceID string) string {
+	t.Helper()
+	r, ok := activityopen.RouteOf(o.Kind, o.Section)
+	if !ok {
+		t.Fatalf("no route for %+v", o)
+	}
+	return strings.NewReplacer(
+		"{practiceId}", practiceID, "{engagementId}", o.EngagementID, "{clientId}", o.ClientID,
+		"{superbillId}", o.SuperbillID, "{claimId}", o.ClaimID, "{requestId}", o.RequestID,
+		"{staffId}", o.StaffID, "{planType}", string(o.Kind),
+	).Replace(r.Pattern)
+}

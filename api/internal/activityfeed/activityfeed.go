@@ -17,6 +17,8 @@ package activityfeed
 import (
 	"encoding/json/jsontext"
 	"time"
+
+	"doula-cloud/api/internal/activitypage"
 )
 
 // Entry is one row of the feed: what it happened to (SubjectKind,
@@ -75,4 +77,24 @@ type ListResponse struct {
 	Items      []Entry `json:"items"`
 	NextCursor *string `json:"nextCursor,omitempty"`
 	HasMore    bool    `json:"hasMore"`
+}
+
+// PracticeEntry is a Staff reader's entry (#3623): Entry, and what only
+// Staff are given -- its id, its group, what it opens for this reader, its
+// detail, and how many entries its run folds. The Client portal reads
+// Entry and never this.
+type PracticeEntry struct {
+	Entry `json:",inline"`
+	ID    string               `json:"id"`
+	Group string               `json:"group"`
+	Opens *activitypage.Opens  `json:"opens,omitempty"`
+	Facts *activitypage.Detail `json:"facts,omitempty"`
+	Count int                  `json:"count"`
+}
+
+// PracticeListResponse is ListResponse of PracticeEntry.
+type PracticeListResponse struct {
+	Items      []PracticeEntry `json:"items"`
+	NextCursor *string         `json:"nextCursor,omitempty"`
+	HasMore    bool            `json:"hasMore"`
 }

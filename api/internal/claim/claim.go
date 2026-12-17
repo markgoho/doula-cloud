@@ -188,11 +188,17 @@ func refuse(w http.ResponseWriter, message string) {
 	apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, message, nil)
 }
 
+// MayRead is the role a Claim's reads ask, beyond reaching its Engagement:
+// Owner, Admin or Doula.
+func MayRead(reader staffauth.Reader) bool {
+	return reader.IsOwnerOrAdmin() || reader.Has(doulaRole)
+}
+
 // refuseRole writes the 403 for Staff who are not Owner, Admin or Doula. A
 // contractor Doula holds the Doula role and reaches only an Engagement she is
 // attached to: the mount's AttachingWrite and EngagementReach narrow that.
 func refuseRole(w http.ResponseWriter, reader staffauth.Reader) bool {
-	if reader.IsOwnerOrAdmin() || reader.Has(doulaRole) {
+	if MayRead(reader) {
 		return false
 	}
 	apierr.WriteError(w, MsgNotAllowed, http.StatusForbidden)

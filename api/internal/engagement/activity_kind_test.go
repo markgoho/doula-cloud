@@ -25,7 +25,7 @@ func TestActivityKinds_EveryEngagementActionIsInExactlyOne(t *testing.T) {
 	homes := map[string][]string{}
 	for kind, list := range activityKinds {
 		for _, a := range list {
-			homes[string(a)] = append(homes[string(a)], kind)
+			homes[a] = append(homes[a], kind)
 		}
 	}
 	for _, m := range found {

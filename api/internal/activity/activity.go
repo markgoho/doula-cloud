@@ -175,6 +175,9 @@ func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) erro
 // has to point at the entry from another row (#3478: an Invoice names the
 // Owner's statement that allowed it). An operator act returns no id.
 func RecordID(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) (string, error) {
+	if err := checkDecided(e.SubjectKind, e.Action); err != nil {
+		return "", err
+	}
 	var cfg recordConfig
 	for _, opt := range opts {
 		opt(&cfg)

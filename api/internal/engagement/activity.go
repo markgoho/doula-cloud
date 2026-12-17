@@ -41,6 +41,41 @@ type ActivityEntry struct {
 	// Today only visit_reassigned carries it (#887).
 	Detail    string    `json:"detail,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
+
+	// ID, Group and Opens are #3623's: the entry's own id, its kind of work,
+	// and what it opens for this reader, absent when it opens nothing.
+	ID    string              `json:"id"`
+	Group string              `json:"group"`
+	Opens *activitypage.Opens `json:"opens,omitempty"`
+}
+
+// Opener decides what each entry on a page opens for reader:
+// activityopen.Resolve, given at Mount, since that package reads this one.
+type Opener func(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries []activitypage.OpenEntry) ([]activitypage.Said, error)
+
+// WithOpener gives the ledger what decides what its entries open.
+func WithOpener(o Opener) Option {
+	return func(m *mountOptions) { m.opener = o }
+}
+
+func (o Opener) open(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, engagementID string, items []ActivityEntry) error {
+	if o == nil {
+		// coverage:ignore reason: every mount passes WithOpener; a nil opener leaves entries opening nothing
+		return nil
+	}
+	entries := make([]activitypage.OpenEntry, len(items))
+	for i, item := range items {
+		entries[i] = activitypage.OpenEntry{SubjectKind: activity.SubjectEngagement, SubjectID: engagementID, Action: item.Action, Diff: item.Diff}
+	}
+	said, err := o(ctx, tx, reader, entries)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("engagement: resolve what entries open: %w", err)
+	}
+	for i := range items {
+		items[i].Opens = said[i].Opens
+	}
+	return nil
 }
 
 // ActivityListResponse is docs/api-design.md section 4's envelope.
@@ -73,7 +108,10 @@ var moneyActions = activitygate.RestrictedActions(activity.SubjectEngagement)
 // reaches her the same as anyone else (#972). Applied as a SQL predicate
 // so no row it excludes ever leaves the database. Must be mounted behind
 // staffauth.Middleware.
-func ListActivityHandler() http.Handler {
+//
+// #3623: each entry carries its id and group, and what it opens for this
+// reader when Mount was given an Opener.
+func ListActivityHandler(opener Opener) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		canAccess, err := activitygate.CanAccessSubject(r.Context(), c.Tx, c.Reader, activity.SubjectEngagement, c.EngagementID)
 		if err != nil {
@@ -98,6 +136,9 @@ func ListActivityHandler() http.Handler {
 		}
 
 		page, err := listEngagementActivity(r.Context(), c.Tx, c.PracticeID, c.EngagementID, moneyGate, included, after)
+		if err == nil {
+			err = opener.open(r.Context(), c.Tx, c.Reader, c.EngagementID, page.Items)
+		}
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -162,6 +203,8 @@ var activityProjection = activitypage.Projection[ActivityEntry]{
 				ActorName:    r.ActorName,
 				ActorStaffID: actorStaffID.String,
 				Detail:       detail,
+				ID:           r.ID,
+				Group:        groupOf(r.Action),
 				CreatedAt:    r.CreatedAt,
 			}
 		}

@@ -29,7 +29,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 		opt(&o)
 	}
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}", staffauth.AnyStaff, DetailHandler())
-	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/activity", staffauth.AnyStaff, ListActivityHandler())
+	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/activity", staffauth.AnyStaff, ListActivityHandler(o.opener))
 	ir.Exempt("PATCH /api/practices/{practiceId}/engagements/{engagementId}/status",
 		"documented idempotent by construction: re-requesting the status an Engagement already holds is a no-op that only closes anything a partial earlier completion cascade left behind",
 		false, TransitionHandler())

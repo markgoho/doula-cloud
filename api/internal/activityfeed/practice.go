@@ -6,13 +6,18 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"net/http"
+	"slices"
+
+	"github.com/google/uuid"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activitygate"
+	"doula-cloud/api/internal/activityopen"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
+	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -41,22 +46,119 @@ const practiceBatchSize = practicePageSize * 4
 // states it for a cross-subject reader (activitygate.CanSeeAction's own
 // doc comment) rather than engagement.ListActivityHandler's single-subject
 // SQL exclusion. Must be mounted behind staffauth.Middleware.
+//
+// #3623: ?kind= narrows to one activity.Group and ?person= to what one
+// Staff member did; each entry says what it opens for this reader, carries
+// its detail, and a small edit folds into its run.
 func PracticeHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		n, ok := readNarrowing(w, r, c)
 		if !ok {
 			return
 		}
+		q := r.URL.Query()
+		if kind := q.Get(paramKind); kind != "" {
+			if !slices.Contains(activity.Groups, activity.Group(kind)) {
+				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgNotShown, map[string]string{paramKind: MsgKindUnknown})
+				return
+			}
+			n.actions = activity.ActionsWhere(func(k activity.Kind) bool { return k.Group == activity.Group(kind) })
+		}
+		if person := q.Get(paramPerson); person != "" {
+			if uuid.Validate(person) != nil {
+				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgNotShown, map[string]string{paramPerson: MsgPersonUnknown})
+				return
+			}
+			n.actor = person
+		}
+		writePage(w, r, c, n)
+	})
+}
 
-		resp, err := fetchPage(r.Context(), c.Tx, c.Reader, c.PracticeID, after)
+// ClientMomentsHandler is a Client's latest moments across all of her
+// care (#3623): her own record's entries and every Engagement's, of the
+// kinds activity.Kind.ClientPage names, three to a page. The Client's
+// page reads it. Each entry is gated as the Practice feed gates it.
+func ClientMomentsHandler() http.Handler {
+	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+		n, ok := readNarrowing(w, r, c)
+		if !ok {
+			return
+		}
+		subjects, err := clientSubjects(r.Context(), c.Tx, c.ClientID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		n.subjects = subjects
+		n.actions = clientPageActions
+		n.pageSize = clientMomentsPageSize
+		writePage(w, r, c, n)
+	}, staffauth.Client())
+}
 
-		apierr.WriteJSON(w, http.StatusOK, resp)
-	})
+// clientMomentsPageSize is the Client page's three latest moments.
+const clientMomentsPageSize = 3
+
+var clientPageActions = activity.ActionsWhere(activity.Kind.ClientPage)
+
+// The query parameters and the words the Practice feed refuses with.
+const (
+	paramKind        = "kind"
+	paramPerson      = "person"
+	MsgNotShown      = "Those entries could not be shown."
+	MsgKindUnknown   = "Choose care, money, doulas or practice"
+	MsgPersonUnknown = "Choose someone at this Practice"
+)
+
+func readNarrowing(w http.ResponseWriter, r *http.Request, c staffauth.Call) (narrowing, bool) {
+	after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+	if !ok {
+		return narrowing{}, false
+	}
+	zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return narrowing{}, false
+	}
+	return narrowing{after: after, zone: zone.String(), pageSize: practicePageSize}, true
+}
+
+func writePage(w http.ResponseWriter, r *http.Request, c staffauth.Call, n narrowing) {
+	resp, err := fetchPage(r.Context(), c.Tx, c.Reader, c.PracticeID, n)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	apierr.WriteJSON(w, http.StatusOK, resp)
+}
+
+// clientSubjects is the Client and every Engagement of hers this reader's
+// RLS reaches; the gate still decides each entry.
+func clientSubjects(ctx context.Context, tx *sql.Tx, clientID string) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT id::text FROM engagements WHERE client_id = $1`, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("activityfeed: read client engagements: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	subjects := []string{clientID}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("activityfeed: scan client engagement: %w", err)
+		}
+		subjects = append(subjects, id)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("activityfeed: iterate client engagements: %w", err)
+	}
+	return subjects, nil
 }
 
 // personSubjectKind is the one subject kind whose subject_id names a
@@ -229,56 +331,126 @@ const personSubjectKind = activity.SubjectMembership
 // equality on a.subject_kind, so a Membership or Practice row drives
 // neither, and each is a primary-key lookup on a table this query
 // already reads.
+// #3623 widened both texts into one. $2 and $3 are the cursor, NULL on the
+// first page. $4 is the actions of the ?kind= the reader chose, $5 the
+// Staff member of ?person=, $8 the subjects a Client's moments read, each
+// NULL for no narrowing; all three are bound, never spliced in.
+//
+// $6 is every small action (activity.Kind.Small) and $7 the Practice's
+// timezone. A small entry folds into the newest entry of its run -- the
+// same action, by the same actor, to the same subject and the same thing
+// (%[15]s), on the same day in the Practice's own zone -- and reads that
+// run's count. The fold is decided here, in SQL, by an anti-join and not
+// on the page: a row folds away whenever a newer row of its run exists on
+// its day, whichever page that row lands on, so the cursor (the last raw
+// row examined) never splits a run, and the count reads the whole run,
+// both sides of a page edge. Both subqueries are range scans of
+// activity_subject, keyed on the row's own subject.
+//
+// %[18]s is the cursor, empty on the first page; a later page's is an
+// index condition on activity_practice_recent (00269), so a deep page
+// starts where it resumes rather than reading every newer row first.
+// Re-measured after #3623 (2026-12-16): without 00269 the fold costed the
+// plan past jit_above_cost and the first page took 9.5 s, 9.4 s of it JIT.
+// With it the plan is a Limit over activity_practice_recent in order, no
+// Sort and no JIT section: TestPracticeQueryPlanAtScale 9.9 ms,
+// TestPracticeQueryPlanWithDepartedMembershipSubjects 23.2 ms, and
+// TestPracticeFeedPlanAtScale (5,000 rows, a third of them small edits)
+// 7.2 ms for every kind and 4.2 ms for money. TestPracticeFeed_PlanStaysSmall
+// holds every narrowing under jit_above_cost and its subplans to 45.
 const listPracticeActivityQueryTemplate = `SELECT a.id, a.subject_kind, a.subject_id, a.action, a.actor_kind::text,
 	       %[3]s, subj.name, sc.given_name, sc.preferred_name, sc.family_name, a.created_at,
 	       NULLIF(a.diff ->> '%[7]s', '')::timestamptz, (a.diff ->> '%[8]s')::timestamptz,
 	       a.diff ->> '%[9]s', a.diff ->> '%[10]s',
-	       CASE WHEN a.action IN ('%[11]s', '%[12]s', '%[13]s', '%[14]s') THEN a.diff::text END
+	       CASE WHEN a.action IN ('%[11]s', '%[12]s', '%[13]s', '%[14]s') THEN a.diff::text END,
+	       a.diff::text,
+	       CASE WHEN a.action = ANY($4::text[])
+	            THEN (SELECT count(*) FROM activity f WHERE %[15]s AND f.created_at >= %[16]s AND (f.created_at, f.id) <= (a.created_at, a.id))
+	            ELSE 1 END
 	FROM activity a
 	%[4]s
 	LEFT JOIN staff subj ON a.subject_kind = '%[2]s' AND subj.id = a.subject_id
 	LEFT JOIN engagements se ON a.subject_kind = '%[5]s' AND se.id = a.subject_id
 	LEFT JOIN clients sc ON sc.id = CASE WHEN a.subject_kind = '%[6]s' THEN a.subject_id ELSE se.client_id END
-	WHERE a.practice_id = $1
+	WHERE a.practice_id = $1%[18]s
+	  AND ($2::text[] IS NULL OR a.action = ANY($2::text[]))
+	  AND ($3::uuid IS NULL OR a.actor_staff_id = $3::uuid)
+	  AND ($6::uuid[] IS NULL OR (a.subject_kind IN ('%[5]s', '%[6]s') AND a.subject_id = ANY($6::uuid[])))
+	  AND NOT (a.action = ANY($4::text[])
+	           AND EXISTS (SELECT 1 FROM activity f WHERE %[15]s AND (f.created_at, f.id) > (a.created_at, a.id) AND f.created_at < %[17]s))
 	ORDER BY a.created_at DESC, a.id DESC LIMIT %[1]d`
 
-const listPracticeActivityAfterQueryTemplate = `SELECT a.id, a.subject_kind, a.subject_id, a.action, a.actor_kind::text,
-	       %[3]s, subj.name, sc.given_name, sc.preferred_name, sc.family_name, a.created_at,
-	       NULLIF(a.diff ->> '%[7]s', '')::timestamptz, (a.diff ->> '%[8]s')::timestamptz,
-	       a.diff ->> '%[9]s', a.diff ->> '%[10]s',
-	       CASE WHEN a.action IN ('%[11]s', '%[12]s', '%[13]s', '%[14]s') THEN a.diff::text END
-	FROM activity a
-	%[4]s
-	LEFT JOIN staff subj ON a.subject_kind = '%[2]s' AND subj.id = a.subject_id
-	LEFT JOIN engagements se ON a.subject_kind = '%[5]s' AND se.id = a.subject_id
-	LEFT JOIN clients sc ON sc.id = CASE WHEN a.subject_kind = '%[6]s' THEN a.subject_id ELSE se.client_id END
-	WHERE a.practice_id = $1
-	  AND (a.created_at, a.id) < ($2, $3)
-	ORDER BY a.created_at DESC, a.id DESC LIMIT %[1]d`
+// sameRun is a row f of the same run as a, short of its day.
+const sameRun = `f.practice_id = a.practice_id AND f.subject_kind = a.subject_kind AND f.subject_id = a.subject_id
+	  AND f.action = a.action AND f.actor_kind = a.actor_kind
+	  AND f.actor_staff_id IS NOT DISTINCT FROM a.actor_staff_id AND f.actor_client_id IS NOT DISTINCT FROM a.actor_client_id
+	  AND COALESCE(f.diff ->> 'contractId', f.diff ->> 'invoiceId', f.diff ->> 'visitId', f.diff ->> 'offerId', f.diff ->> 'superbillId', f.diff ->> 'claimId')
+	      IS NOT DISTINCT FROM COALESCE(a.diff ->> 'contractId', a.diff ->> 'invoiceId', a.diff ->> 'visitId', a.diff ->> 'offerId', a.diff ->> 'superbillId', a.diff ->> 'claimId')`
 
-var listPracticeActivityArgs = []any{
-	practiceBatchSize + 1, personSubjectKind, activitypage.SharedActorJoin.Columns, activitypage.SharedActorJoin.Joins,
-	activity.SubjectEngagement, activity.SubjectClient, activity.DiffKeyVisitScheduledAt, activity.DiffKeyVisitCreatedAt,
-	activity.DiffKeyAssignedStaffIDBefore, activity.DiffKeyAssignedStaffIDAfter, activity.ActionInvoicesExported, activity.ActionClientsExported, activity.ActionContractsExported, activity.ActionPracticeOnCallChanged,
+const (
+	dayStart    = `(date_trunc('day', a.created_at AT TIME ZONE $5) AT TIME ZONE $5)`
+	dayEnd      = `((date_trunc('day', a.created_at AT TIME ZONE $5) + interval '1 day') AT TIME ZONE $5)`
+	afterCursor = `
+	  AND (a.created_at, a.id) < ($7::timestamptz, $8::uuid)`
+)
+
+func practiceQuery(cursor string) string {
+	return fmt.Sprintf(listPracticeActivityQueryTemplate, //nolint:gosec // every interpolated value is a package-internal constant, not request input
+		practiceBatchSize+1, personSubjectKind, activitypage.SharedActorJoin.Columns, activitypage.SharedActorJoin.Joins,
+		activity.SubjectEngagement, activity.SubjectClient, activity.DiffKeyVisitScheduledAt, activity.DiffKeyVisitCreatedAt,
+		activity.DiffKeyAssignedStaffIDBefore, activity.DiffKeyAssignedStaffIDAfter, activity.ActionInvoicesExported, activity.ActionClientsExported, activity.ActionContractsExported, activity.ActionPracticeOnCallChanged,
+		sameRun, dayStart, dayEnd, cursor)
 }
 
-var listPracticeActivityQuery = fmt.Sprintf(listPracticeActivityQueryTemplate, listPracticeActivityArgs...) //nolint:gosec // every interpolated value is a package-internal constant, not request input
+var (
+	listPracticeActivityQuery      = practiceQuery("")
+	listPracticeActivityAfterQuery = practiceQuery(afterCursor)
+)
 
-var listPracticeActivityAfterQuery = fmt.Sprintf(listPracticeActivityAfterQueryTemplate, listPracticeActivityArgs...) //nolint:gosec // every interpolated value is a package-internal constant, not request input
+// smallActions is every action that folds.
+var smallActions = activity.ActionsWhere(func(k activity.Kind) bool { return k.Small })
+
+// narrowing is what one read of the feed asks for beyond the Practice.
+type narrowing struct {
+	after    *pagecursor.Cursor
+	actions  []string
+	actor    string
+	subjects []string
+	zone     string
+	pageSize int
+}
+
+// query is the text n reads and its arguments.
+func (n narrowing) query(practiceID string) (string, []any) {
+	args := []any{practiceID, nullable(n.actions), sql.NullString{String: n.actor, Valid: n.actor != ""}, smallActions, n.zone, nullable(n.subjects)}
+	if n.after == nil {
+		return listPracticeActivityQuery, args
+	}
+	return listPracticeActivityAfterQuery, append(args, n.after.At, n.after.ID)
+}
+
+// nullable is list as a bound array, or NULL for no list at all.
+func nullable(list []string) any {
+	if list == nil {
+		return nil
+	}
+	return list
+}
 
 // rawEntry is Entry plus the row id fetchPage needs to mint a cursor but
 // never puts in the response, the same shape engagement.activityRow
-// already uses, and a reassignment's two staff ids, which fetchPage
-// resolves to names.
+// already uses, a reassignment's two staff ids, which fetchPage resolves
+// to names, and the diff activityopen reads.
 type rawEntry struct {
-	Entry
+	PracticeEntry
 	cursorID           string
 	movedFrom, movedTo sql.NullString
+	diff               string
 }
 
 // fetchPage reads one practiceBatchSize(+1)-row batch, gates each row in
-// order through activitygate, and stops the moment practicePageSize
-// allowed rows are collected.
+// order through activitygate, and stops the moment n.pageSize allowed rows
+// are collected.
 //
 // The cursor and hasMore are both read off the last RAW row examined,
 // never off the last ALLOWED one: a page boundary that lands mid-batch on
@@ -290,11 +462,14 @@ type rawEntry struct {
 // CanAccessClient's own fast path), so this only matters for a
 // contractor, where it turns practiceBatchSize+1 possible round trips into
 // one per distinct subject actually seen.
-func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practiceID string, after *pagecursor.Cursor) (ListResponse, error) {
-	rows, err := queryBatch(ctx, tx, practiceID, after)
+//
+// A folded run is gated as one: every row of it shares the subject and
+// the action the gate decides by.
+func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practiceID string, n narrowing) (PracticeListResponse, error) {
+	rows, err := queryBatch(ctx, tx, practiceID, n)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		return ListResponse{}, err
+		return PracticeListResponse{}, err
 	}
 
 	// The sentinel row (see the query templates' own comment) says more
@@ -306,7 +481,8 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 	}
 
 	gateCache := map[string]bool{}
-	items := []Entry{}
+	items := []PracticeEntry{}
+	opened := []activityopen.Entry{}
 	moves := []move{}
 	examinedIndex := -1
 	for i, row := range rows {
@@ -317,7 +493,7 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 			can, err = activitygate.CanAccessSubject(ctx, tx, reader, row.SubjectKind, row.SubjectID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				return ListResponse{}, fmt.Errorf("activityfeed: check subject access: %w", err)
+				return PracticeListResponse{}, fmt.Errorf("activityfeed: check subject access: %w", err)
 			}
 			gateCache[key] = can
 		}
@@ -325,8 +501,9 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 			if row.Action == string(activity.ActionVisitReassigned) && row.movedFrom.Valid && row.movedTo.Valid {
 				moves = append(moves, move{index: len(items), from: row.movedFrom.String, to: row.movedTo.String})
 			}
-			items = append(items, row.Entry)
-			if len(items) == practicePageSize {
+			items = append(items, row.PracticeEntry)
+			opened = append(opened, activityopen.Entry{SubjectKind: row.SubjectKind, SubjectID: row.SubjectID, Action: row.Action, Diff: []byte(row.diff)})
+			if len(items) == n.pageSize {
 				break
 			}
 		}
@@ -334,10 +511,19 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 
 	if err := nameTheMoves(ctx, tx, items, moves); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return ListResponse{}, err
+		return PracticeListResponse{}, err
+	}
+	said, err := activityopen.Resolve(ctx, tx, reader, opened)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return PracticeListResponse{}, fmt.Errorf("activityfeed: resolve what entries open: %w", err)
+	}
+	for i := range items {
+		items[i].Opens = said[i].Opens
+		items[i].Facts = said[i].Detail
 	}
 
-	resp := ListResponse{Items: items}
+	resp := PracticeListResponse{Items: items}
 	if examinedIndex < 0 {
 		return resp, nil
 	}
@@ -350,14 +536,9 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 	return resp, nil
 }
 
-func queryBatch(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]rawEntry, error) {
-	var rows *sql.Rows
-	var err error
-	if after == nil {
-		rows, err = tx.QueryContext(ctx, listPracticeActivityQuery, practiceID)
-	} else {
-		rows, err = tx.QueryContext(ctx, listPracticeActivityAfterQuery, practiceID, after.At, after.ID)
-	}
+func queryBatch(ctx context.Context, tx *sql.Tx, practiceID string, n narrowing) ([]rawEntry, error) {
+	query, args := n.query(practiceID)
+	rows, err := tx.QueryContext(ctx, query, args...) //nolint:gosec // query is one of two package-internal constants; every request value is a bound argument
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
 		return nil, fmt.Errorf("activityfeed: query practice batch: %w", err)
@@ -374,11 +555,16 @@ func queryBatch(ctx context.Context, tx *sql.Tx, practiceID string, after *pagec
 		var exportDiff sql.NullString
 		if err := rows.Scan(&row.cursorID, &row.SubjectKind, &row.SubjectID, &row.Action, &actorKind,
 			&staffName, &clientGivenName, &clientPreferredName, &clientFamilyName, &operatorName, &subjectName,
-			&subjectClientGivenName, &subjectClientPreferredName, &subjectClientFamilyName, &row.CreatedAt, &visitScheduledAt, &visitAddedAt, &row.movedFrom, &row.movedTo, &exportDiff); err != nil {
+			&subjectClientGivenName, &subjectClientPreferredName, &subjectClientFamilyName, &row.CreatedAt, &visitScheduledAt, &visitAddedAt, &row.movedFrom, &row.movedTo, &exportDiff,
+			&row.diff, &row.Count); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("activityfeed: scan practice activity row: %w", err)
 		}
+		row.ID = row.cursorID
 		row.ActorKind = actorKind
+		if kind, ok := activity.KindOf(row.SubjectKind, row.Action); ok {
+			row.Group = string(kind.Group)
+		}
 		if visitScheduledAt.Valid {
 			row.VisitScheduledAt = &visitScheduledAt.Time
 		}
@@ -476,7 +662,7 @@ type move struct {
 // its redacted name (ADR-0033). It runs once per page, on the rows the
 // gate allowed, rather than as two more staff joins on the batch query,
 // each of which would inline staff's RLS policies again under the Sort.
-func nameTheMoves(ctx context.Context, tx *sql.Tx, items []Entry, moves []move) error {
+func nameTheMoves(ctx context.Context, tx *sql.Tx, items []PracticeEntry, moves []move) error {
 	if len(moves) == 0 {
 		return nil
 	}

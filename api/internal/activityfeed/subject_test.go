@@ -2,7 +2,6 @@ package activityfeed_test
 
 import (
 	"database/sql"
-	"fmt"
 	"testing"
 
 	"doula-cloud/api/internal/activity"
@@ -80,8 +79,8 @@ func TestListForSubject_PaginatesNewestFirst(t *testing.T) {
 	_, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Client", "list-for-subject-paginate@example.com", "active")
 
 	const total = 31
-	for i := range total {
-		testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, fmt.Sprintf("visit_%d", i), activity.StaffActor(ownerID))
+	for range total {
+		testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionVisitLogged), activity.StaffActor(ownerID))
 	}
 
 	tx := beginScopedTx(t, db, practiceID)

@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"doula-cloud/api/internal/activityopen"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
@@ -62,7 +63,7 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
 	fake, enrollment := clearinghouse.NewFake(), &fakeEnrollment{notLive: map[string]bool{}}
 	mount := fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
-		engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(fake, enrollment)))
+		engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(fake, enrollment)), engagement.WithOpener(activityopen.Resolve))
 	})
 	return &env{fixture.NewScene(t, mount, append([]fixture.SceneOption{withEngagement()}, opts...)...), fake, enrollment}
 }

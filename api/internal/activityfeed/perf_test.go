@@ -67,7 +67,7 @@ func TestPracticeQueryPlanAtScale(t *testing.T) {
 
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Perf Practice")
-	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "perf-owner", []string{"owner"}, "employee")
+	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "perf-owner", []string{planRole}, "employee")
 
 	var clientID string
 	if err := db.Admin.QueryRowContext(t.Context(),
@@ -139,7 +139,7 @@ func TestPracticeQueryPlanWithDepartedMembershipSubjects(t *testing.T) {
 
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Perf Departed Practice")
-	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "perf-departed-owner", []string{"owner"}, "employee")
+	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "perf-departed-owner", []string{planRole}, "employee")
 
 	// 5,000 departed Doulas: each held a Membership, each was removed by
 	// the Owner, and each 'removed' row is what this migration's policy
@@ -173,7 +173,8 @@ func explainFeedPlan(t *testing.T, db *testdb.DB, practiceID, label string, rowC
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 	defer func() { _ = tx.Rollback() }()
 
-	rows, err := tx.QueryContext(t.Context(), "EXPLAIN (ANALYZE, BUFFERS) "+listPracticeActivityQuery, practiceID)
+	query, args := narrowing{zone: planZone}.query(practiceID)
+	rows, err := tx.QueryContext(t.Context(), "EXPLAIN (ANALYZE, BUFFERS) "+query, args...)
 	if err != nil {
 		t.Fatalf("explain: %v", err)
 	}

@@ -43,13 +43,13 @@ func TestRecordPracticeChange_NamesThePracticeAsSubjectAndTheStaffMemberAsActor(
 	staff := fixture.Staff(t, db, p)
 
 	if err := inTx(t, db.Admin, func(tx *sql.Tx) error {
-		return activity.RecordPracticeChange(t.Context(), tx, p.ID, staff.ID, "name_changed", map[string]string{"nameAfter": "New"})
+		return activity.RecordPracticeChange(t.Context(), tx, p.ID, staff.ID, string(activity.ActionPracticeNameChanged), map[string]string{"nameAfter": "New"})
 	}); err != nil {
 		t.Fatalf("RecordPracticeChange: %v", err)
 	}
 
 	got := readRow(t, db, p.ID)
-	if got.SubjectKind != activity.SubjectPractice || got.SubjectID != p.ID || got.Action != "name_changed" ||
+	if got.SubjectKind != activity.SubjectPractice || got.SubjectID != p.ID || got.Action != string(activity.ActionPracticeNameChanged) ||
 		got.ActorKind != "staff" || got.ActorStaffID == nil || *got.ActorStaffID != staff.ID {
 		t.Fatalf("row = %+v, want the Practice as subject and the Staff member as actor", got)
 	}
@@ -65,9 +65,9 @@ func TestRecord_ClientActor(t *testing.T) {
 
 	mustRecord(t, db.Admin, activity.Entry{
 		PracticeID:  p.ID,
-		SubjectKind: "contract",
+		SubjectKind: activity.SubjectClient,
 		SubjectID:   client.ID,
-		Action:      "signed",
+		Action:      string(activity.ActionPortalSignInAddressChanged),
 		Diff:        jsontext.Value(`{}`),
 		Actor:       activity.ClientActor(client.ID),
 	})
@@ -85,9 +85,9 @@ func TestRecord_SystemActor(t *testing.T) {
 
 	mustRecord(t, db.Admin, activity.Entry{
 		PracticeID:  p.ID,
-		SubjectKind: "offer",
+		SubjectKind: activity.SubjectMembership,
 		SubjectID:   staff.ID,
-		Action:      "superseded",
+		Action:      string(activity.ActionSecondFactorCleared),
 		Diff:        nil,
 		Actor:       activity.SystemActor(),
 	})

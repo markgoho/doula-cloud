@@ -64,7 +64,10 @@ func NewEligibility(client clearinghouse.Client, enrollment EligibilityEnrollmen
 // Option configures Mount.
 type Option func(*mountOptions)
 
-type mountOptions struct{ eligibility *Eligibility }
+type mountOptions struct {
+	eligibility *Eligibility
+	opener      Opener
+}
 
 // WithEligibility gives the Payer routes the checker they run.
 func WithEligibility(e *Eligibility) Option {

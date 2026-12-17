@@ -514,7 +514,7 @@ func TestSeedActivity(t *testing.T) {
 	_, engagementID := testdb.SeedEngagement(t, db, practiceID)
 	staffID := testdb.SeedStaffAtPractice(t, db, practiceID, "seed-activity-staff", []string{doulaRole}, "employee")
 
-	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, "seed_test_action", activity.StaffActor(staffID))
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionVisitLogged), activity.StaffActor(staffID))
 
 	var action, actorKind, actorStaffID string
 	if err := db.Admin.QueryRowContext(t.Context(),
@@ -523,8 +523,8 @@ func TestSeedActivity(t *testing.T) {
 	).Scan(&action, &actorKind, &actorStaffID); err != nil {
 		t.Fatalf("read seeded activity: %v", err)
 	}
-	if action != "seed_test_action" {
-		t.Fatalf("action = %q, want seed_test_action", action)
+	if action != string(activity.ActionVisitLogged) {
+		t.Fatalf("action = %q, want visit_logged", action)
 	}
 	if actorKind != "staff" {
 		t.Fatalf("actor_kind = %q, want staff", actorKind)
@@ -811,5 +811,15 @@ func requireAttachment(t *testing.T, db *testdb.DB, engagementID, staffID, wantO
 	}
 	if ended := endedAt != nil; ended != wantEnded {
 		t.Fatalf("ended = %v (ended_at %v), want %v", ended, endedAt, wantEnded)
+	}
+}
+
+func TestSeedClaim(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Seed Claim Practice")
+	_, engagementID := testdb.SeedNamedEngagement(t, db, practiceID, "Claim Client", "seed-claim@example.com")
+	claimID := testdb.SeedClaim(t, db, practiceID, engagementID)
+	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM claim_versions WHERE claim_id = $1`, claimID); n != 1 {
+		t.Fatalf("versions = %d, want 1", n)
 	}
 }

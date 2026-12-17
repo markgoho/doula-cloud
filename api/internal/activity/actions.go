@@ -492,8 +492,9 @@ const (
 	DiffKeyVisitScheduledAt = "visitScheduledAt"
 	DiffKeyVisitCreatedAt   = "visitCreatedAt"
 
-	// DiffKeyContractID, DiffKeyOfferID, DiffKeyInvoiceID, DiffKeyVisitID and
-	// DiffKeySuperbillID name the record an Engagement entry is about
+	// DiffKeyContractID, DiffKeyOfferID, DiffKeyInvoiceID, DiffKeyVisitID,
+	// DiffKeySuperbillID and DiffKeyClaimID name the record an Engagement
+	// entry is about
 	// (#3623), so a Staff reader can say what the entry opens. Written
 	// through About.
 	DiffKeyContractID  = "contractId"
@@ -501,6 +502,7 @@ const (
 	DiffKeyInvoiceID   = "invoiceId"
 	DiffKeyVisitID     = "visitId"
 	DiffKeySuperbillID = "superbillId"
+	DiffKeyClaimID     = "claimId"
 
 	// ActionVisitScheduled records a Visit's scheduled date/time being
 	// set, changed or cleared (#250) -- its own action, distinct from
