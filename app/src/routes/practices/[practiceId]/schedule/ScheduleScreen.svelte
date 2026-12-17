@@ -22,7 +22,7 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
-	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay } from '#lib/scheduleMonth.js';
+	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, whenWords } from '#lib/scheduleMonth.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import {
 		SCHEDULE_READ,
@@ -50,10 +50,10 @@
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import type { SchedulePageData } from './+page.js';
-	import AddVisitDrawer from './AddVisitDrawer.svelte';
+	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
 	import MonthCalendar from './MonthCalendar.svelte';
-	import MoveVisitDrawer from './MoveVisitDrawer.svelte';
-	import { namesOf } from './careChoice.js';
+	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
+	import { namesOf } from '#lib/careChoice.js';
 	import VisitDialog from './VisitDialog.svelte';
 
 	let {
@@ -495,7 +495,7 @@
 		{now}
 		{zoneHint}
 		day={addDay}
-		onAdded={({ scheduledAt, staffId }) => land(scheduledAt, 'Visit added', staffId)}
+		onAdded={({ scheduledAt, staffId }) => (scheduledAt ? land(scheduledAt, 'Visit added', staffId) : undefined)}
 	/>
 {/if}
 
@@ -503,12 +503,12 @@
 	bind:open={isMoveOpen}
 	{practiceId}
 	visit={movingVisit}
+	description={movingVisit ? `${movingVisit.clientName}, ${whenWords(movingVisit.scheduledAt, timeZone, now)}` : undefined}
 	{timeZone}
-	{now}
 	{zoneHint}
 	onMoved={({ scheduledAt }) => {
 		hasMoved = true;
-		return land(scheduledAt, 'Visit moved', movingVisit?.staffId);
+		return scheduledAt ? land(scheduledAt, 'Visit moved', movingVisit?.staffId) : undefined;
 	}}
 />
 

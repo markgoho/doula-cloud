@@ -12,6 +12,14 @@ export function whenErrors(day: string, time: string, ids: { day: string; time: 
 }
 
 /**
+ * What is wrong with a day and a time that may both be left out: one without
+ * the other is, both empty is not.
+ */
+export function optionalWhenErrors(day: string, time: string, ids: { day: string; time: string }): FormError[] {
+	return day || time ? whenErrors(day, time, ids) : [];
+}
+
+/**
  * The instant a day and a time name on the Practice's wall clock (ADR-0036).
  */
 export function instantOn(day: string, time: string, timeZone: string): string {

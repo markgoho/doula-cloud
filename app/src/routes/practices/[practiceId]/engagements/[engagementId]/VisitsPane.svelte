@@ -6,18 +6,16 @@
 	import type { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import {
-		createVisit,
 		reassignVisit,
 		DURATION_MINUTES_ERROR,
 		parseDurationMinutes,
 		saveVisitNotes,
 		saveVisitTiming,
-		scheduleVisit,
 		visitTimingText,
 		visitTypeLabel,
 		type Visit
 	} from '#lib/engagementDetail.js';
-	import { assigneeBlock, newVisitAssignee, newVisitRefusal, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
+	import { assigneeBlock, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -37,6 +35,8 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
+	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import { refusedAs, refusingFetcher } from '#lib/refusalView.js';
 	import type { PageData } from './$types';
@@ -93,41 +93,20 @@
 	const comingVisits = $derived(upcoming);
 	const earlierVisits = $derived(visits.items);
 	const loadedVisits = $derived([...comingVisits, ...earlierVisits]);
-	const visitsZoneNote = $derived(
-		loadedVisits.some((visit) => visit.scheduledAt) ? zoneNote(timeZone, readerTimeZone(), new Date()) : undefined
-	);
+	const zoneHint = $derived(zoneNote(timeZone, readerTimeZone(), new Date()));
+	const visitsZoneNote = $derived(loadedVisits.some((visit) => visit.scheduledAt) ? zoneHint : undefined);
 
 	// Loading the first page and each form's save are separate (#841) so
 	// neither action's busy flag lights up the other's control; a failed load
 	// says so above the entries, a refused save in its own form, with what
 	// was typed kept (item 18): a 400 as the summary naming each field, a 403
 	// as one error Notice.
-	const createSubmission = new FormSubmission();
 	const changeSubmission = new FormSubmission();
 	const reassignSubmission = new FormSubmission();
-	let createForbidden = $state('');
 	let changeForbidden = $state('');
 	let reassignForbidden = $state('');
-	const isCreatingVisit = $derived(createSubmission.isSubmitting);
-
-	// #250: optional at creation, the same as it is afterward -- a Doula
-	// logging a meeting that already happened leaves this blank.
-	let newVisitScheduledAt = $state('');
-	// #268: who the new Visit is for. Empty until she picks somebody, and
-	// only ever rendered for a reader who has a roster to pick from -- a
-	// plain Doula sends no assignee at all and the Visit is logged for
-	// her, exactly as it was before this field existed.
-	// `undefined` is "she has not touched the picker" (#909), which is what
-	// falls back to the standing answer below; anything she chooses herself
-	// is kept as-is, including after the roster finishes loading. The same
-	// Owner also books her colleagues' Visits, so a default that overwrote
-	// her own choice would be worse than no default at all.
-	let newVisitStaffId = $state<string | undefined>();
 
 	const canAssignVisits = $derived(doulas !== undefined);
-	// What the "(cannot be named yet)" marker in those labels means, said
-	// once above the field rather than left for a reader to discover by
-	// choosing somebody. The empty string when nobody is marked.
 	const assigneeHint = $derived(unnameableHint(doulas ?? []));
 	// A Doula logging her own Visit needs no roster and no picker: an
 	// absent assignee means "me". An Owner or Admin who is not a Doula has
@@ -141,27 +120,28 @@
 	// (#2019). The same shape as the On call section (#2042).
 	// #2231: reassigning is its own act, apart from the change of when and
 	// notes, so it is a form of its own.
-	type VisitChange = 'add' | { visit: Visit; act: 'change' | 'reassign' };
+	type VisitChange = { visit: Visit; act: 'change' | 'reassign' };
 	let openVisitChange = $state<VisitChange | undefined>();
 	const changingVisit = $derived(
-		typeof openVisitChange === 'object' && openVisitChange.act === 'change' ? openVisitChange.visit : undefined
+		openVisitChange?.act === 'change' ? openVisitChange.visit : undefined
 	);
 	const reassigningVisit = $derived(
-		typeof openVisitChange === 'object' && openVisitChange.act === 'reassign' ? openVisitChange.visit : undefined
+		openVisitChange?.act === 'reassign' ? openVisitChange.visit : undefined
 	);
 	// What the last add or change did; it takes focus, because the control
 	// she pressed went with the form it was in.
 	let visitsSavedMessage = $state('');
+	// A save from a form in the entry says so where the form was; one from a
+	// drawer leaves focus on the control that opened it.
+	let isSavedMessageFocused = $state(true);
 	// The open change's drafts, each starting on the Visit's current value
 	// when the change opens, so a field she leaves alone sends nothing.
-	let changeScheduledAt = $state('');
 	let changeNotes = $state('');
 	let changeStartedAt = $state('');
 	let changeDuration = $state('');
 	let reassignStaffId = $state('');
 	let hasAttemptedReassign = $state(false);
-	// #2103: which opener takes focus back after a Cancel -- 'add' for
-	// "Add a Visit", or the id of the Visit whose row Change opened the
+	// #2103: which opener takes focus back after a Cancel -- the id of the Visit whose row Change opened the
 	// form. Only a Cancel sets it, so a save's status keeps focus.
 	let refocusedVisitOpener = $state('');
 
@@ -169,14 +149,14 @@
 		openVisitChange = change;
 		refocusedVisitOpener = '';
 		visitsSavedMessage = '';
+		isSavedMessageFocused = true;
 		changeSubmission.errors = [];
 		reassignSubmission.errors = [];
 		changeForbidden = '';
 		reassignForbidden = '';
 		reassignStaffId = '';
 		hasAttemptedReassign = false;
-		if (typeof change === 'object') {
-			changeScheduledAt = toDatetimeLocalValue(change.visit.scheduledAt, timeZone);
+		if (change) {
 			changeNotes = change.visit.notes ?? '';
 			changeStartedAt = toDatetimeLocalValue(change.visit.startedAt, timeZone);
 			changeDuration = change.visit.durationMinutes?.toString() ?? '';
@@ -262,32 +242,15 @@
 		void tick().then(() => landOnRow([visitEntryId(visit)]));
 	});
 
-	// #2755: an address ending in `#add-visit` opens the form the way
-	// `#visit-<id>` opens a Visit. The hash is what is tracked, so a Cancel
-	// does not open the form again.
-	const isAddVisitAsked = $derived(page.url.hash === '#add-visit');
-	$effect(() => {
-		if (isAddVisitAsked && canAddVisit) {
-			untrack(() => {
-				if (openVisitChange !== 'add') openVisitForm('add');
-			});
-		}
+	const changeFieldIds = (visit: Visit) => ({
+		startedAt: `change-visit-started-at-${visit.visitId}`,
+		durationMinutes: `change-visit-duration-${visit.visitId}`,
+		notes: `change-visit-notes-${visit.visitId}`
 	});
+	const reassignFieldId = (visit: Visit) => `reassign-visit-staff-${visit.visitId}`;
 
-	// #909, #911, #1228: who the new Visit is for, the rule the Schedule's add
-	// form reads too (`newVisitAssignee` in staff.ts). The block is derived,
-	// so the refusal and its remedy show the moment a name is picked, and
-	// handleCreateVisit sends nothing; the BFF still enforces it.
-	const newAssignee = $derived(newVisitAssignee(doulas, callerStaffId));
-	const createAssigneeOptions = $derived(newAssignee.options);
-	const isVisitQuestion = $derived(newAssignee.isAsked);
-	const visitStaffId = $derived(newVisitStaffId ?? newAssignee.standing);
-	let hasAttemptedCreateVisit = $state(false);
-	const newVisitBlock = $derived(newVisitRefusal(doulas, visitStaffId, hasAttemptedCreateVisit));
-
-	// The same block the create picker carries (#911): the reassign picker
-	// offers the same people from the same list, so it refuses the same
-	// choice with the same words.
+	// The add step's block (#911): the reassign picker offers the same
+	// people from the same list, so it refuses the same choice with the same words.
 	const reassignBlock = $derived(
 		reassignStaffId
 			? assigneeBlock(doulas ?? [], reassignStaffId)
@@ -314,87 +277,16 @@
 		return INPUT_WIDTHS.find((width) => width >= longest) ?? 30;
 	}
 
-	/* Closes the add form blank. Back to untouched, not to empty: the next
-	   Visit she logs starts on the same standing answer this one did. */
-	function closeAddVisit() {
-		newVisitScheduledAt = '';
-		newVisitStaffId = undefined;
-		hasAttemptedCreateVisit = false;
-		createSubmission.errors = [];
-		createForbidden = '';
-		openVisitForm();
-	}
-
-	// The BFF's `details` keys, in the order each form asks its questions.
-	const addDateFieldId = 'new-visit-scheduled-at';
-	const addFieldIds = $derived({
-		staffId: isVisitQuestion ? 'new-visit-staff' : addDateFieldId,
-		scheduledAt: addDateFieldId
-	});
-	const changeFieldIds = (visit: Visit) => ({
-		scheduledAt: `change-visit-scheduled-at-${visit.visitId}`,
-		startedAt: `change-visit-started-at-${visit.visitId}`,
-		durationMinutes: `change-visit-duration-${visit.visitId}`,
-		notes: `change-visit-notes-${visit.visitId}`
-	});
-	const reassignFieldId = (visit: Visit) => `reassign-visit-staff-${visit.visitId}`;
-
-	function cancelAddVisit() {
-		closeAddVisit();
-		// The opener is the Visits section's own button, beside its state line
-		// or, with no Visit, in the empty line.
-		refocusedVisitOpener = 'add';
-	}
-
-	// #268: an empty picker means "for me", which is what a Doula logging
-	// her own Visit sends -- the same absent assignee this route sent
-	// before the field existed.
-	async function handleCreateVisit(event: SubmitEvent) {
-		event.preventDefault();
-		hasAttemptedCreateVisit = true;
-		// #911: the request is never sent for somebody this Engagement
-		// cannot admit. The refusal and its remedy are already on screen,
-		// beside the field, from the moment she was picked.
-		if (newVisitBlock) return;
-		const scheduledAt = newVisitScheduledAt ? instantFromWall(newVisitScheduledAt, timeZone).toISOString() : undefined;
-		const staffId = visitStaffId || undefined;
-		let emailed: string[] = [];
-		let isAdded = false;
-		createForbidden = '';
-		await createSubmission.run(
-			async () => {
-				emailed = await createVisit(refusing, reference, scheduledAt, staffId);
-				isAdded = true;
-			},
-			refusedAs(addFieldIds, (message) => (createForbidden = message))
-		);
-		if (!isAdded) return;
-		closeAddVisit();
-		await loadVisits();
-		// #2540: the same words a move uses when the Doula it names is emailed.
-		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
-		visitsSavedMessage =
-			staffId && staffId !== callerStaffId
-				? `The Visit for ${staffName(staffId)} is added.${told}`
-				: 'Your Visit is added.';
-		await refreshStatusAfterScheduling(scheduledAt);
-		await refreshWhoIsOn();
-		await loadOnCall();
-		await loadActivity();
-	}
-
 	/*
 	 * #1999: one Visit's change, sent as the writes its fields call for --
 	 * a field she left alone sends nothing. The two writes are separate
-	 * endpoints (schedule #250, notes #251), so they go one after the
+	 * endpoints (timing #3472, notes #251), so they go one after the
 	 * other, and a refusal stops the rest: what was already written stays
 	 * written, the rows are read again so they say so, and the form stays
 	 * open on what is left to send.
 	 */
 	async function handleChangeVisit(event: SubmitEvent, visit: Visit) {
 		event.preventDefault();
-		const scheduledAt = changeScheduledAt ? instantFromWall(changeScheduledAt, timeZone).toISOString() : undefined;
-		const isRescheduled = changeScheduledAt !== toDatetimeLocalValue(visit.scheduledAt, timeZone);
 		const hasNewNotes = changeNotes !== (visit.notes ?? '');
 		const startedAt = changeStartedAt ? instantFromWall(changeStartedAt, timeZone).toISOString() : undefined;
 		const isStartChanged = changeStartedAt !== toDatetimeLocalValue(visit.startedAt, timeZone);
@@ -409,12 +301,6 @@
 		changeForbidden = '';
 		await changeSubmission.run(
 			async () => {
-				if (isRescheduled) {
-					// An empty control clears the schedule: `undefined` is
-					// scheduleVisit's own way of saying so (engagementDetail.ts).
-					await scheduleVisit(refusing, reference, visit.visitId, scheduledAt);
-					hasWritten = true;
-				}
 				if (isStartChanged || isDurationChanged) {
 					await saveVisitTiming(refusing, reference, visit.visitId, {
 						startedAt: isStartChanged ? startedAt : undefined,
@@ -438,12 +324,10 @@
 		if (!hasWritten) return;
 		await loadVisits();
 		if (wasSaved) {
-			const savedAt = isRescheduled ? scheduledAt : visit.scheduledAt;
-			visitsSavedMessage = savedAt
-				? `Visit saved: ${formatScheduledVisit(savedAt, timeZone)}.`
+			visitsSavedMessage = visit.scheduledAt
+				? `Visit saved: ${formatScheduledVisit(visit.scheduledAt, timeZone)}.`
 				: 'Visit saved. Not yet scheduled.';
 		}
-		if (isRescheduled) await refreshStatusAfterScheduling(scheduledAt);
 		await loadActivity();
 	}
 
@@ -481,97 +365,98 @@
 	// #268/#274: adding is offered to a reader who can actually complete
 	// it -- an Owner or Admin, who picks the colleague it is for, or a
 	// Doula, who logs her own. A reader who is neither is offered no
-	// control rather than a button that 403s. #1999: one secondary
-	// opener, beside "Coming up"; the form, and its one primary, only when
-	// asked.
-	const addOpener = $derived(
-		canAddVisit && openVisitChange !== 'add'
-			? {
-					label: 'Add a Visit',
-					onClick: () => openVisitForm('add'),
-					focusOnAppearing: refocusedVisitOpener === 'add'
-				}
+	// control rather than a button that 403s.
+	const addOpener = $derived(canAddVisit ? { label: 'Add a Visit', onClick: openAdd } : undefined);
+
+	let isAddOpen = $state(false);
+
+	// A drawer that closes without a save puts focus back on what opened it.
+	let drawerOpener: HTMLElement | undefined;
+	function rememberOpener() {
+		drawerOpener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+	}
+	$effect(() => {
+		if (isMoveOpen || isAddOpen) return;
+		untrack(() => {
+			drawerOpener?.focus();
+			drawerOpener = undefined;
+		});
+	});
+
+	function openAdd() {
+		rememberOpener();
+		isSavedMessageFocused = false;
+		visitsSavedMessage = '';
+		isAddOpen = true;
+	}
+
+	// #2755: an address ending in `#add-visit` opens the step the way
+	// `#visit-<id>` opens a Visit. The hash is what is tracked, so a Cancel
+	// does not open it again.
+	const isAddVisitAsked = $derived(page.url.hash === '#add-visit');
+	$effect(() => {
+		if (isAddVisitAsked && canAddVisit) untrack(openAdd);
+	});
+
+	async function focusAfterRedraw(find: () => Element | null | undefined) {
+		await tick();
+		const target = find();
+		if (target instanceof HTMLElement) target.focus();
+	}
+
+	async function handleAdded({ scheduledAt, staffId, emailed }: { scheduledAt: string | undefined; staffId: string | undefined; emailed: string[] }) {
+		await loadVisits();
+		// #2540: the same words a move uses when the Doula it names is emailed.
+		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
+		visitsSavedMessage =
+			staffId && staffId !== callerStaffId
+				? `The Visit for ${staffName(staffId)} is added.${told}`
+				: 'Your Visit is added.';
+		await refreshStatusAfterScheduling(scheduledAt);
+		await refreshWhoIsOn();
+		await loadOnCall();
+		await loadActivity();
+		await focusAfterRedraw(() => [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Add a Visit'));
+	}
+
+	// The Move step (#3655): the Schedule's own drawer, over a snapshot of
+	// the Visit taken when it opened, so a read behind the page never
+	// changes what it holds.
+	let movingVisit = $state<Visit>();
+	let isMoveOpen = $state(false);
+	function openMove(visit: Visit) {
+		rememberOpener();
+		isSavedMessageFocused = false;
+		movingVisit = visit;
+		visitsSavedMessage = '';
+		isMoveOpen = true;
+	}
+
+	const movingTarget = $derived(
+		movingVisit && { visitId: movingVisit.visitId, engagementId: reference.engagementId, scheduledAt: movingVisit.scheduledAt }
+	);
+	const movingDescription = $derived(
+		movingVisit
+			? `${movingVisit.scheduledAt ? formatScheduledVisit(movingVisit.scheduledAt, timeZone) : 'Not yet scheduled'}, ${movingVisit.staffName}`
 			: undefined
 	);
-</script>
 
-{#snippet addVisitForm()}
-	<StackedForm onSubmit={handleCreateVisit}>
-		<Heading level={4} text="Add a Visit" id="add-visit" focusOnAppearing />
-		<!--
-			Gated on hasAttemptedCreateVisit, not on newVisitBlock alone:
-			#911's own live block (an ineligible pick) fires the instant
-			she chooses a name, well before any submit, and ErrorSummary's
-			own contract ("cannot steal focus from someone who has not
-			submitted") assumes errors only ever arrive from a submit.
-			Without this gate, picking an ineligible name would yank focus
-			to the summary mid-selection (#1228).
-		-->
-		{#if hasAttemptedCreateVisit && newVisitBlock}
-			<ErrorSummary errors={[{ message: newVisitBlock, targetId: 'new-visit-staff' }]} />
-		{:else if createSubmission.errors.length > 0}
-			<ErrorSummary errors={createSubmission.errors} />
-		{/if}
-		{#if isVisitQuestion}
-			<!--
-				#909: this picker opens on the reader herself when she is on
-				the roster, with her own option first and marked "(you)".
-				GOV.UK's Select guidance says not to pre-select an option for
-				a question, and this departs from it on purpose -- the reason
-				is recorded in docs/design/govuk-alignment.md, on the commit
-				that departed.
-				#911: and every name says whether this Engagement can admit
-				her, with the hint explaining the marker and the error
-				refusing the choice before anything is sent.
-			-->
-			<LabeledField
-				id="new-visit-staff"
-				label="Who is this Visit for?"
-				hint={assigneeHint}
-				error={newVisitBlock || createSubmission.errorFor('new-visit-staff')}
-				width={widthToHold(createAssigneeOptions)}
-			>
-				{#snippet children({ id, describedBy, invalid, width })}
-					<Select
-						{id}
-						{describedBy}
-						{invalid}
-						{width}
-						options={createAssigneeOptions}
-						placeholder="Choose a Doula"
-						value={visitStaffId}
-						onChange={(value) => (newVisitStaffId = value)}
-						required
-					/>
-				{/snippet}
-			</LabeledField>
-		{/if}
-		<!-- A date-time control sizes to its own segments (#1216). -->
-		<LabeledField
-			id={addDateFieldId}
-			label="Scheduled date and time (optional)"
-			error={createSubmission.errorFor(addDateFieldId)}
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					type="datetime-local"
-					value={newVisitScheduledAt}
-					onInput={(value) => (newVisitScheduledAt = value)}
-				/>
-			{/snippet}
-		</LabeledField>
-		{#if createForbidden}
-			<Notice variant="error" message={createForbidden} isFocusedOnAppear />
-		{/if}
-		<cluster-l space="var(--space-3)">
-			<Button label="Save Visit" type="submit" loading={isCreatingVisit} />
-			<Button label="Cancel" variant="secondary" onClick={cancelAddVisit} />
-		</cluster-l>
-	</StackedForm>
-{/snippet}
+	async function handleMoved({ scheduledAt }: { scheduledAt: string | undefined }) {
+		const moved = movingVisit;
+		await loadVisits();
+		visitsSavedMessage = scheduledAt
+			? `Visit saved: ${formatScheduledVisit(scheduledAt, timeZone)}.`
+			: 'Visit saved. Not yet scheduled.';
+		await refreshStatusAfterScheduling(scheduledAt);
+		await loadActivity();
+		if (!moved) return;
+		await focusAfterRedraw(() =>
+			document.querySelector(
+				`#${CSS.escape(visitEntryId(moved))} button[aria-label^="Move the Visit"], #${CSS.escape(visitEntryId(moved))} button[aria-label^="Schedule the Visit"]`
+			)
+		);
+	}
+</script>
 
 {#snippet reassignVisitForm(visit: Visit)}
 	{@const staffFieldId = reassignFieldId(visit)}
@@ -623,32 +508,11 @@
 
 {#snippet changeVisitForm(visit: Visit)}
 	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)}>
-		<!-- The form is one typed answer, opened by pressing to write it, so
-		     focus goes into Notes, the caret at the end (T3). -->
 		{@const fieldIds = changeFieldIds(visit)}
 		<Heading level={4} text="Change the Visit" />
 		{#if changeSubmission.errors.length > 0}
 			<ErrorSummary errors={changeSubmission.errors} />
 		{/if}
-		<!-- #250: an empty value clears the schedule; emptying the control
-		     is the plainer way to ask for that than a separate Clear. -->
-		<LabeledField
-			id={fieldIds.scheduledAt}
-			label="Scheduled date and time"
-			hint="Leave it empty if the Visit is not scheduled."
-			error={changeSubmission.errorFor(fieldIds.scheduledAt)}
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					type="datetime-local"
-					value={changeScheduledAt}
-					onInput={(value) => (changeScheduledAt = value)}
-				/>
-			{/snippet}
-		</LabeledField>
 		<!-- #3472: when the Visit began and how long it lasted, asked of every
 		     reader who may write its notes. Each is optional and clears when emptied. -->
 		<LabeledField
@@ -728,8 +592,15 @@
 		{#snippet acts()}
 			{#if !isVisitFormOpen(visit)}
 				<Button
+					label={visit.scheduledAt ? 'Move' : 'Schedule'}
+					ariaLabel={actName(visit.scheduledAt ? 'Move the Visit' : 'Schedule the Visit', visit)}
+					variant="link"
+					describedBy={dayId}
+					onClick={() => openMove(visit)}
+				/>
+				<Button
 					label={visit.notes ? 'Change' : 'Write notes'}
-						ariaLabel={actName(visit.notes ? 'Change the Visit' : 'Write notes on the Visit', visit)}
+					ariaLabel={actName(visit.notes ? 'Change the Visit' : 'Write notes on the Visit', visit)}
 					variant="link"
 					describedBy={dayId}
 					onClick={() => openVisitForm({ visit, act: 'change' })}
@@ -739,7 +610,7 @@
 				{#if canAssignVisits && reassignOptionsFor(visit).length > 0}
 					<Button
 						label="Reassign"
-							ariaLabel={actName('Reassign the Visit', visit)}
+						ariaLabel={actName('Reassign the Visit', visit)}
 						variant="link"
 						describedBy={dayId}
 						onClick={() => openVisitForm({ visit, act: 'reassign' })}
@@ -755,8 +626,6 @@
 			{/if}
 			{#if visit.notes}
 				<p class="visit-note">{visit.notes}</p>
-			{:else}
-				<Text text="No notes yet." tone="muted" />
 			{/if}
 		{/snippet}
 		{#snippet form()}
@@ -792,7 +661,6 @@
 					label={addOpener.label}
 					variant="secondary"
 					onClick={addOpener.onClick}
-					focusOnAppearing={addOpener.focusOnAppearing}
 				/>
 			{/if}
 			{#if lastVisit?.scheduledAt}
@@ -805,13 +673,10 @@
 		</cluster-l>
 	{/if}
 	{#if visitsSavedMessage}
-		<Notice variant="status" message={visitsSavedMessage} isFocusedOnAppear />
+		<Notice variant="status" message={visitsSavedMessage} isFocusedOnAppear={isSavedMessageFocused} />
 	{/if}
 	{#if erasedVisitsNote}
 		<Notice variant="info" message={erasedVisitsNote} />
-	{/if}
-	{#if openVisitChange === 'add' && canAddVisit}
-		{@render addVisitForm()}
 	{/if}
 	{#if loadedVisits.length === 0}
 		<EmptyState message="No Visits yet." action={addOpener} />
@@ -849,6 +714,33 @@
 			{/if}
 		{/if}
 	{/if}
+{/if}
+
+<MoveVisitDrawer
+	bind:open={isMoveOpen}
+	practiceId={reference.practiceId}
+	visit={movingTarget}
+	description={movingDescription}
+	{timeZone}
+	{zoneHint}
+	canClear
+	onMoved={handleMoved}
+/>
+
+{#if canAddVisit}
+	<AddVisitDrawer
+		bind:open={isAddOpen}
+		practiceId={reference.practiceId}
+		callerStaffId={session.staffId}
+		canName={canAssignVisits}
+		{timeZone}
+		now={new Date()}
+		{zoneHint}
+		day=""
+		knownEngagementId={reference.engagementId}
+		isDayOptional
+		onAdded={handleAdded}
+	/>
 {/if}
 
 <style>
