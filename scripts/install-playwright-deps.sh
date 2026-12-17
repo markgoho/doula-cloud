@@ -86,8 +86,14 @@ apt_archives="${APT_ARCHIVES:-/var/cache/apt/archives}"
 # made, so its dependencies are met. dpkg checks them anyway, and leaves the
 # packages half-configured when one is missing; repair_cmd undoes that
 # before the mirror install, which would otherwise refuse the broken state.
-cached_install_cmd="${CACHED_INSTALL_CMD:-$as_root dpkg --install $deb_cache_dir/*.deb}"
-repair_cmd="${REPAIR_CMD:-$as_root apt-get install --fix-broken --yes}"
+# `--auto-deconfigure` (#3024): the set upgrades libasound2-data, which breaks
+# the image's older libasound2t64, and dpkg unpacks the one before the other.
+# Without the flag it refuses the first though the second is in the same set.
+# The repair reads the mirror's lists first: the image's own name no version
+# that fits a package from the set, so apt replaced libasound2t64 with
+# another provider and pulled the firefox snap with it.
+cached_install_cmd="${CACHED_INSTALL_CMD:-$as_root dpkg --install --auto-deconfigure $deb_cache_dir/*.deb}"
+repair_cmd="${REPAIR_CMD:-$as_root apt-get update && $as_root apt-get install --fix-broken --yes}"
 
 # shellcheck disable=SC2086 # $as_root is "sudo" or empty on purpose
 printf '%s\n' \
