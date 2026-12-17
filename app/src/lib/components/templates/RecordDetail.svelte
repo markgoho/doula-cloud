@@ -85,7 +85,7 @@
 		*/
 		isHome?: boolean;
 		/**
-		With `recordPage`: a fact or a link at the end of the heading's line, such as the time a gap in cover runs.
+		A fact or a link on the heading's line, such as the time a gap in cover runs. With `recordPage` it stands at the line's end; on an open record, right after the heading.
 		*/
 		aside?: Snippet;
 	}
@@ -273,9 +273,20 @@
 		recordPage?: RecordPage;
 		/**
 		 * Stands before the name: the person's Avatar, on a record that is a
-		 * person.
+		 * person. While `read` is loading, a circle of its size holds its place.
 		 */
 		lead?: Snippet;
+		/**
+		 * The sections' own shape while `read` is loading, drawn under the
+		 * header in place of a heading and bars per section, for a record whose
+		 * sections are cards and columns.
+		 */
+		pendingSections?: Snippet;
+		/**
+		 * The summary's shape while `read` is loading, for a summary that is not
+		 * a `SummaryList`, so nothing under the title moves when it lands.
+		 */
+		pendingSummary?: Snippet;
 	}
 
 	let {
@@ -303,7 +314,9 @@
 		onRetry,
 		sectionList,
 		recordPage,
-		lead
+		lead,
+		pendingSections,
+		pendingSummary
 	}: Properties = $props();
 
 	const pickedId = $derived(recordPage ? recordPage.picked : sectionList?.picked);
@@ -544,7 +557,7 @@
 							{@render loadingName()}
 						{/if}
 					{/snippet}
-					{#if recordPage}
+					{#if recordPage || lead}
 						<div class="with-lead">
 							<span class="lead lead-placeholder" aria-hidden="true"></span>
 							{@render loadingLine()}
@@ -563,6 +576,9 @@
 				{/if}
 				{#if recordPage && statusLine}
 					<div class="status-line reserved" aria-hidden="true"></div>
+				{/if}
+				{#if pendingSummary}
+					<div class="summary" aria-hidden="true">{@render pendingSummary()}</div>
 				{/if}
 				{#if pendingFacts?.length}
 					<div class="status-line pending-facts" aria-hidden="true">
@@ -637,7 +653,14 @@
 						{#each sections as section (section.heading)}
 							<section id={anchorId(section.heading)} aria-labelledby="{anchorId(section.heading)}-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 								<stack-l space="var(--space-4)">
-									<Heading level={2} variant="section" text={section.heading} id="{anchorId(section.heading)}-heading" />
+									{#if section.aside}
+										<div class="heading-with-act">
+											<Heading level={2} variant="section" text={section.heading} id="{anchorId(section.heading)}-heading" />
+											{@render section.aside()}
+										</div>
+									{:else}
+										<Heading level={2} variant="section" text={section.heading} id="{anchorId(section.heading)}-heading" />
+									{/if}
 									{@render section.content()}
 								</stack-l>
 							</section>
@@ -828,7 +851,11 @@
 			{:else}
 				<stack-l space="var(--space-section)">
 					{@render loadingHeader()}
-					{@render loadingSections(read.label)}
+					{#if pendingSections}
+						<div role="status" aria-busy="true" aria-label={read.label}>{@render pendingSections()}</div>
+					{:else}
+						{@render loadingSections(read.label)}
+					{/if}
 				</stack-l>
 			{/if}
 		{:else}
@@ -1223,6 +1250,14 @@
 
 		.rp-main section > stack-l > :global(:has(> dialog)) {
 			margin-block-end: calc(-1 * var(--space-4));
+		}
+
+		.heading-with-act {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-4);
+			min-block-size: var(--hit-target-min);
 		}
 
 		.heading-line {

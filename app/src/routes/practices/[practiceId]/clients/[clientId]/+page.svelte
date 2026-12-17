@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -24,12 +24,11 @@
 		type EraseEligibility,
 		type ErasureHold
 	} from '#lib/clientErasure.js';
+	import { formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 	import { formatInstant, hasClockTime } from '#lib/dates.js';
-	import { formatAmount } from '#lib/invoice.js';
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 	import { portalInviteURL } from '#lib/engagementDetail.js';
-	import { formatPhoneNumber } from '#lib/contactDetails.js';
 	import { isBlockedInvite } from '#lib/portalInvite.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { isOffline } from '#lib/readWords.js';
@@ -38,8 +37,13 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import Badge from '#lib/components/atoms/Badge.svelte';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import FailedRead from '../../FailedRead.svelte';
 	import ActivitySection from './ActivitySection.svelte';
@@ -49,15 +53,10 @@
 	import HeldRecords from './HeldRecords.svelte';
 	import NotesSection from './NotesSection.svelte';
 	import QuestionsSection from './QuestionsSection.svelte';
-	import { sectionOfHash } from './clientSectionAddress.js';
-	import {
-		callHrefOf,
-		hasOverdue,
-		hasUnsentContract,
-		headerFacts,
-		isUnderWay
-	} from './clientSections.js';
+	import { callHrefOf, isInviteUndelivered, isUnderWay, mailHref } from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
+
+	const LATEST_ACTIVITY = 3;
 
 	let { data }: { data?: PageProperties['data'] } = $props();
 	const session = $derived(data?.session);
@@ -65,7 +64,7 @@
 	const hasSecondFactor = $derived(data?.hasSecondFactor ?? true);
 	const isAdminish = $derived(session ? isOwnerOrAdmin(session) : isOwner);
 	const hasDoulaColumn = $derived(hasDoulaChoice(session ?? {}));
-	const practiceName = $derived(session?.practiceName || 'the Practice');
+	const staffId = $derived(session?.staffId ?? '');
 	const practiceId = $derived(page.params.practiceId!);
 	const clientId = $derived(page.params.clientId!);
 
@@ -78,17 +77,13 @@
 	const detailRead = new PageRead<ClientDetail>({ hold: 'client', holdSearch: [] });
 	const detail = $derived(detailRead.value);
 	let isMissing = $state(false);
-	let staffId = $state('');
 
 	const title = $derived(detail ? fullName(detail) : '');
 	const name = $derived(detail ? firstName(detail) : '');
 	const zone = $derived(practiceTimeZone());
 	const isEditable = $derived(detail?.can?.changeDetails ?? false);
 	const isLiveRecord = $derived(isLive(detail));
-	const facts = $derived(detail ? headerFacts(detail, zone, { showDoula: hasDoulaColumn }) : undefined);
-	const phoneWords = $derived(detail ? formatPhoneNumber(detail.phone) : '');
-	const call = $derived(detail ? callHrefOf(detail) : undefined);
-	const canStartWork = $derived(detail?.can?.startWork ?? false);
+	const canStartWork = $derived(Boolean(detail && !detail.erasedAt && detail.can?.startWork));
 	const newWorkHref = $derived(`/practices/${practiceId}/clients/${clientId}/engagement-requests/new`);
 
 	const activity = new PaginatedList<RecordActivityEntry>({
@@ -104,6 +99,7 @@
 		failureMessage: 'We could not load more Activity.'
 	});
 	const activityLoad = new SectionState<void>(undefined);
+	let isAllActivity = $state(false);
 
 	async function loadActivity() {
 		await activityLoad.load(async () => {
@@ -116,6 +112,7 @@
 		}, 'We could not load the Activity.');
 	}
 
+	let isDetailsOpen = $state(false);
 	let eligibility = $state<EraseEligibility | undefined>();
 	let eligibilityError = $state('');
 	let eraseError = $state('');
@@ -129,6 +126,14 @@
 			eligibilityError = isOffline(error) ? CONNECTION_PROBLEM : `We could not check whether ${name}'s data can be erased.`;
 		}
 	}
+
+	const isEraseShown = $derived(isOwner && isLiveRecord);
+	$effect(() => {
+		if (!isDetailsOpen || !isEraseShown) return;
+		untrack(() => {
+			if (!eligibility && !eligibilityError) void loadEligibility();
+		});
+	});
 
 	let hold = $state<ErasureHold | undefined>();
 	let holdError = $state('');
@@ -157,6 +162,7 @@
 		try {
 			await eraseClient(apiFetchWithSession, practiceId, clientId);
 			detailRead.set(await loadClientDetail(apiFetchWithSession, practiceId, clientId));
+			isDetailsOpen = false;
 			void loadHold();
 			void loadActivity();
 		} catch (error) {
@@ -197,15 +203,6 @@
 		}
 	}
 
-	async function loadStaffId() {
-		try {
-			const response = await apiFetchWithSession('/api/staff/session');
-			if (response.ok) staffId = ((await response.json()) as { staffId: string }).staffId;
-		} catch {
-			return;
-		}
-	}
-
 	async function loadRecord() {
 		await detailRead.load(
 			() => loadClientDetail(apiFetchWithSession, page.params.practiceId!, page.params.clientId!),
@@ -218,7 +215,6 @@
 
 	onMount(async () => {
 		editMergeDraft.forgetStored(clientId);
-		void loadStaffId();
 		void loadActivity();
 		await loadRecord();
 		const survivor = detailRead.value?.mergedInto;
@@ -226,8 +222,9 @@
 			await goto(`/practices/${page.params.practiceId}/clients/${survivor}`);
 			return;
 		}
-		if (isOwner && isLive(detail)) void loadEligibility();
 		if (isOwner && detail?.erasedAt) void loadHold();
+		const isDetailsReturn = ['#details', '#erase-data'].includes(page.url.hash) || (focusSlug !== undefined && !focusSlug.startsWith('sections'));
+		if (detail && isDetailsReturn) isDetailsOpen = true;
 		if (focusSlug) {
 			await tick();
 			const changeLink = [...document.querySelectorAll<HTMLAnchorElement>('a[href*="step="]')].find(
@@ -237,185 +234,145 @@
 				changeLink?.focus({ focusVisible: true });
 			} else if (changeLink) {
 				await new Promise((settled) => requestAnimationFrame(settled));
-				const row = changeLink.closest('.row') ?? changeLink;
+				const row = changeLink.closest('.row, .head') ?? changeLink;
 				const box = row.getBoundingClientRect();
 				if (box.height > 0 && (box.top < 0 || box.bottom > innerHeight)) row.scrollIntoView({ block: 'center' });
+				if (isDetailsOpen) document.querySelector<HTMLElement>('#client-details [role="status"][tabindex="-1"]')?.focus({ preventScroll: true });
 			}
 		}
 	});
 
-	const isEraseShown = $derived(isOwner && isLiveRecord);
 	const isHeldShown = $derived(isOwner && hold?.held === true);
-	const hasConsultationRequests = $derived((detail?.consultationRequests?.length ?? 0) > 0);
-	const sectionIds = $derived([
-		'care',
-		'details',
-		'practice-questions',
-		'notes',
-		...(hasConsultationRequests ? ['consultation-requests'] : []),
-		'activity',
-		...(isEraseShown ? ['erase-data'] : []),
-		...(isHeldShown ? ['held-records'] : [])
-	]);
-	const picked = $derived(sectionOfHash(page.url.hash, sectionIds));
+	const isUndelivered = $derived(detail ? isInviteUndelivered(detail, isBlockedInvite(detail)) : false);
+	const hasCare = $derived((detail?.engagements.length ?? 0) > 0 || (detail?.requests?.waiting.length ?? 0) > 0);
 
-	const cardFacts = $derived.by((): RecordFact[] => {
-		if (!detail) return [];
-		const rows: RecordFact[] = [];
-		if (call && !detail.erasedAt) rows.push({ label: 'Phone', icon: 'phone-call', value: phoneWords, href: call });
-		if (detail.owed && detail.engagements.length > 0 && detail.owed.cents > 0) {
-			rows.push({
-				label: 'Owed',
-				icon: 'receipt',
-				value: `${formatAmount(detail.owed.cents)} owed${detail.owed.oldestOverdueDays > 0 ? `, ${detail.owed.oldestOverdueDays} ${detail.owed.oldestOverdueDays === 1 ? 'day' : 'days'} overdue` : ''}`,
-				href: '#care',
-				...(detail.owed.oldestOverdueDays > 0 && { tone: 'overdue' as const })
-			});
-		}
-		if (careState) {
-			rows.push({
-				label: 'Care',
-				icon: 'hand-heart',
-				value: `Care, ${careState.words}`,
-				href: '#care',
-				tone: careState.tone === 'error' ? 'overdue' : 'attention'
-			});
-		}
-		if (activityState) {
-			rows.push({ label: 'Activity', icon: 'clock-counter-clockwise', value: `Activity, ${activityState.words}`, href: '#activity', tone: 'overdue' });
-		}
-		const panes: [string, string, RecordFact['icon']][] = [
-			['details', 'Details', 'identification-card'],
-			['practice-questions', 'Practice questions', 'list-checks'],
-			['notes', 'Notes', 'notebook'],
-			...(hasConsultationRequests ? [['consultation-requests', 'Consultation requests', 'tray'] as [string, string, RecordFact['icon']]] : []),
-			...(isEraseShown ? [['erase-data', 'Erase data', 'eraser'] as [string, string, RecordFact['icon']]] : []),
-			...(isHeldShown ? [['held-records', 'Held records', 'identification-card'] as [string, string, RecordFact['icon']]] : [])
-		];
-		for (const [id, label, icon] of panes) {
-			const state = id === 'details' ? detailsState : (id === 'erase-data' ? eraseState : undefined);
-			rows.push({
-				label,
-				icon,
-				value: state ? `${label}, ${state.words}` : label,
-				href: `#${id}`,
-				...(state && { tone: state.tone === 'error' ? ('overdue' as const) : ('attention' as const) })
-			});
-		}
-		return rows;
+	const reach = $derived.by((): RecordFact[] => {
+		if (!detail || detail.erasedAt) return [];
+		const facts: RecordFact[] = [];
+		const call = callHrefOf(detail);
+		if (call) facts.push({ label: 'Phone', icon: 'phone', value: formatPhoneNumber(detail.phone), href: call });
+		if (detail.email) facts.push({ label: 'Email', icon: 'envelope-simple', value: detail.email, href: mailHref(detail.email) });
+		const address = formatAddress(detail);
+		if (address) facts.push({ label: 'Address', icon: 'map-pin', value: address });
+		return facts;
 	});
-
-	const careState = $derived.by(() => {
-		if (!detail) return;
-		if (hasOverdue(detail)) return { words: 'an Invoice overdue', tone: 'error' as const };
-		if (hasUnsentContract(detail)) return { words: 'a Contract not sent', tone: 'warning' as const };
-		if (isAdminish && (detail.requests?.waiting.length ?? 0) > 0) return { words: 'work waiting for a decision', tone: 'warning' as const };
-		return;
-	});
-	const detailsState = $derived(
-		detail && detail.portalInviteStatus === 'invited' && (isBlockedInvite(detail) || detail.portalInviteDelivery === 'bounced' || detail.portalInviteDelivery === 'dead_lettered')
-			? { words: 'invite not delivered', tone: 'error' as const }
-			: undefined
-	);
-	const activityState = $derived(activityLoad.error ? { words: 'could not be read', tone: 'error' as const } : undefined);
-	const eraseState = $derived(eligibilityError ? { words: 'could not be read', tone: 'error' as const } : undefined);
 
 	const zoneNote = $derived(practiceZoneNote(activity.items.some((entry) => hasClockTime(entry.at))));
+	const hasMoreActivity = $derived(activity.items.length > LATEST_ACTIVITY || activity.hasMore);
 </script>
 
 {#snippet recordLead()}
 	<Avatar size="xl" firstName={name} lastName={detail?.familyName ?? ''} personId={hasDoulaColumn ? undefined : clientId} />
 {/snippet}
 
-{#snippet underTitle()}
-	<span class="under-title">{facts!.care.lines[0]}</span>
-{/snippet}
-
-{#snippet recordCard()}
-	<RecordFacts arrangement="card" facts={cardFacts} />
-{/snippet}
-
-{#snippet startWork()}
-	<Link href={newWorkHref} label="Start new work" variant="outline" icon="plus" />
-{/snippet}
-
-{#snippet actions()}
-	{#if detail && !detail.erasedAt && canStartWork}
-		{@render startWork()}
+{#snippet contact()}
+	{#if reach.length > 0}
+		<RecordFacts facts={reach} isPacked />
+	{:else}
+		<span class="quiet no-reach">{detail!.erasedAt ? `Erased ${formatInstant(detail!.erasedAt, zone)}` : 'No contact details'}</span>
 	{/if}
 {/snippet}
 
-{#snippet loadingActions()}
-	<span class="action-room" aria-hidden="true"></span>
+{#snippet editActs()}
+	<span class="reach-acts">
+		<Button
+			label={isEditable ? 'Edit' : 'Details'}
+			variant="link"
+			ariaLabel={isEditable ? `Edit ${name}'s details` : `${name}'s details`}
+			onClick={() => (isDetailsOpen = true)}
+		/>
+		{#if isUndelivered}<Badge label="Invite not delivered" variant="error" />{/if}
+	</span>
+{/snippet}
+
+{#snippet pendingEdit()}
+	<span class="pending-act" aria-hidden="true"></span>
+{/snippet}
+
+{#snippet pendingContact()}
+	<div class="pending-line"><Skeleton variant="text" lines={1} /></div>
+{/snippet}
+
+{#snippet pendingRecord()}
+	<stack-l space="var(--space-section)">
+		<stack-l space="var(--space-4)">
+			<div class="pending-head"><Heading level={2} variant="section" text="Care" /></div>
+			<div class="pending-cards">
+				<div class="pending-card"><Skeleton variant="text" lines={5} /></div>
+			</div>
+		</stack-l>
+		<div class="about">
+			<div class="about-grid">
+				<stack-l space="var(--space-4)">
+					<Heading level={3} variant="card" text="Notes" />
+					<Skeleton variant="text" lines={4} />
+				</stack-l>
+				<stack-l space="var(--space-4)">
+					<Heading level={3} variant="card" text="Practice questions" />
+					<Skeleton variant="text" lines={4} />
+				</stack-l>
+			</div>
+		</div>
+	</stack-l>
+{/snippet}
+
+{#snippet startWork()}
+	{#if canStartWork}
+		<Link href={newWorkHref} label="Start new work" variant={hasCare ? 'outline' : 'pill'} icon="plus" />
+	{/if}
 {/snippet}
 
 {#snippet careSection()}
 	<CareSection
 		detail={detail!}
-		{name}
 		fullName={title}
 		{zone}
 		{practiceId}
 		{staffId}
 		canDecide={isAdminish}
-		{canStartWork}
-		showDoula={hasDoulaColumn}
-		{newWorkHref}
+		isDoulaShown={hasDoulaColumn}
 		onWithdrawn={refresh}
 	/>
 {/snippet}
 
-{#snippet detailsSection()}
-	<DetailsSection
-		detail={detail!}
-		{name}
-		{practiceId}
-		{clientId}
-		{isEditable}
-		canActOnInvite={isAdminish && isEditable}
-		canJoin={detail!.can?.join ?? false}
-		hasCare={detail!.engagements.length > 0}
-		{isInviteBusy}
-		{inviteSent}
-		{inviteError}
-		runLabel={detailsLinkLabel(detail!)}
-		saved={savedDetails}
-		onInvite={sendInvite}
-	/>
+{#snippet aboutSection()}
+	<div class="about">
+		<div class="about-grid">
+			<NotesSection {practiceId} {clientId} {zone} {staffId} canAdd={isLiveRecord} onChanged={loadActivity} />
+			<QuestionsSection
+				detail={detail!}
+				{practiceId}
+				{clientId}
+				{isEditable}
+				canAddQuestion={isAdminish}
+				saved={savedQuestions}
+			/>
+		</div>
+		{#if (detail!.consultationRequests?.length ?? 0) > 0}
+			<div class="consultation">
+				<Heading level={3} variant="card" text="Consultation requests" />
+				<ul>
+					{#each detail!.consultationRequests ?? [] as request (request.requestId)}
+						<li>
+							<Link
+								href={resolve('/practices/[practiceId]/consultation-requests/[requestId]', {
+									practiceId,
+									requestId: request.requestId
+								})}
+								label="Request received {formatInstant(request.receivedAt, zone)}"
+							/>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	</div>
 {/snippet}
 
-{#snippet questionsSection()}
-	<QuestionsSection
-		detail={detail!}
-		{name}
-		{practiceName}
-		{practiceId}
-		{clientId}
-		{isEditable}
-		canAddQuestion={isAdminish}
-		runLabel={detailsLinkLabel(detail!)}
-		saved={savedQuestions}
-	/>
-{/snippet}
-
-{#snippet notesSection()}
-	<NotesSection {practiceId} {clientId} {zone} {staffId}canAdd={isLiveRecord} onChanged={loadActivity} />
-{/snippet}
-
-{#snippet consultationSection()}
-	<ul>
-		{#each detail!.consultationRequests ?? [] as request (request.requestId)}
-			<li>
-				<Link
-					href={resolve('/practices/[practiceId]/consultation-requests/[requestId]', {
-						practiceId,
-						requestId: request.requestId
-					})}
-					label="Request received {formatInstant(request.receivedAt, zone)}"
-				/>
-			</li>
-		{/each}
-	</ul>
+{#snippet allActivity()}
+	{#if !isAllActivity && hasMoreActivity && !activityLoad.error}
+		<Button label="All activity" variant="link" onClick={() => (isAllActivity = true)} />
+	{/if}
 {/snippet}
 
 {#snippet activitySection()}
@@ -431,6 +388,7 @@
 		{staffId}
 		mergedFrom={detail!.mergedFrom ?? []}
 		{zoneNote}
+		limit={isAllActivity ? undefined : LATEST_ACTIVITY}
 		onRetry={loadActivity}
 		onLoadMore={() => activity.loadMore()}
 	/>
@@ -442,21 +400,6 @@
 	{/if}
 {/snippet}
 
-{#snippet eraseSection()}
-	<EraseSection
-		{eligibility}
-		error={eligibilityError}
-		{name}
-		{zone}
-		{practiceId}
-		{hasSecondFactor}
-		returnTo={page.url.pathname}
-		{eraseError}
-		onRetry={loadEligibility}
-		onErase={handleErase}
-	/>
-{/snippet}
-
 {#if isMissing}
 	<FailedRead kind="notFound" />
 {:else}
@@ -465,59 +408,145 @@
 		tabTitle="Client record"
 		outcome={saved ? undefined : outcome}
 		lead={recordLead}
-		{underTitle}
-		{actions}
-		{loadingActions}
-		pendingUnderTitle="Birth, Active"
+		summary={detail ? contact : undefined}
+		actions={detail ? editActs : undefined}
+		loadingActions={pendingEdit}
+		pendingSummary={pendingContact}
+		pendingSections={pendingRecord}
 		sections={detail
 			? [
-					{ heading: 'Care', content: careSection, icon: 'hand-heart', state: careState, isHome: true },
-					{ heading: 'Details', content: detailsSection, icon: 'identification-card', state: detailsState },
-					{ heading: 'Practice questions', content: questionsSection, icon: 'list-checks' },
-					{ heading: 'Notes', content: notesSection, icon: 'notebook', width: 'entries' as const },
-					...(hasConsultationRequests
-						? [{ heading: 'Consultation requests', content: consultationSection, icon: 'tray' as const }]
-						: []),
-					{ heading: 'Activity', content: activitySection, icon: 'clock-counter-clockwise', state: activityState, width: 'entries' as const, isHome: true },
-					...(isEraseShown ? [{ heading: 'Erase data', content: eraseSection, icon: 'eraser' as const, state: eraseState }] : []),
-					...(isHeldShown ? [{ heading: 'Held records', content: heldSection, icon: 'identification-card' as const }] : [])
+					{ heading: 'Care', content: careSection, aside: startWork },
+					{ heading: `About ${name}`, content: aboutSection },
+					{ heading: 'Activity', content: activitySection, aside: allActivity },
+					...(isHeldShown ? [{ heading: 'Held records', content: heldSection }] : [])
 				]
 			: []}
 		read={detailRead.frame('Loading the Client')}
 		onRetry={loadRecord}
-		recordPage={{
-			picked,
-			card: recordCard,
-			cardLabel: 'Facts',
-			backLabel: title,
-			pendingFacts: 8,
-			pendingHome: ['Care', 'Activity'],
-			onPick: (id) => void goto(id ? `#${id}` : page.url.pathname + page.url.search, { reset: false })
-		}}
 	/>
+	{#if detail}
+		<Drawer bind:open={isDetailsOpen} id="client-details" heading="Details" description={title}>
+			<div class="drawer-body" id="details">
+				<DetailsSection
+					{detail}
+					{name}
+					{practiceId}
+					{clientId}
+					{isEditable}
+					canActOnInvite={isAdminish && isEditable}
+					canJoin={detail.can?.join ?? false}
+					hasCare={detail.engagements.length > 0}
+					{isInviteBusy}
+					{inviteSent}
+					{inviteError}
+					runLabel={detailsLinkLabel(detail)}
+					saved={savedDetails}
+					onInvite={sendInvite}
+				/>
+				{#if isEraseShown && isDetailsOpen}
+					<div class="erase" id="erase-data">
+						<Heading level={3} variant="card" text="Erase data" />
+						<EraseSection
+							{eligibility}
+							error={eligibilityError}
+							{name}
+							{zone}
+							{practiceId}
+							{hasSecondFactor}
+							returnTo={page.url.pathname}
+							{eraseError}
+							onRetry={loadEligibility}
+							onErase={handleErase}
+						/>
+					</div>
+				{/if}
+			</div>
+		</Drawer>
+	{/if}
 {/if}
 
 <style>
 	@layer components {
-		.under-title {
+		.reach-acts {
 			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2) var(--space-4);
+		}
+
+		.quiet {
+			color: var(--color-on-surface-variant);
+		}
+
+		.pending-line,
+		.no-reach {
+			display: flex;
+			align-items: center;
+			max-inline-size: var(--measure);
+			min-block-size: var(--hit-target-min);
+		}
+
+		.pending-line > :global(*) {
+			flex: 1;
+		}
+
+		.pending-act {
+			display: inline-block;
+			inline-size: var(--hit-target-min);
+			block-size: var(--hit-target-min);
+		}
+
+		.pending-head {
+			display: flex;
 			align-items: center;
 			min-block-size: var(--hit-target-min);
-			color: var(--color-on-surface-variant);
-			font-weight: var(--font-weight-normal);
 		}
 
-		.action-room {
-			display: block;
-			min-block-size: var(--hit-target-min);
-			padding-block: var(--space-2);
-			border-block: var(--border-thin) solid transparent;
+		.pending-card {
+			padding: var(--space-6);
+			border-radius: var(--radius-panel);
+			background-color: var(--color-surface-container);
 		}
 
-		.action-room::before {
-			display: block;
-			block-size: 1lh;
-			content: '';
+		.about {
+			display: grid;
+			gap: var(--space-section);
+		}
+
+		.about-grid {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-section) var(--space-12);
+		}
+
+		.about-grid > :global(*) {
+			/* tokens:ignore -- the least width a column of notes or answers reads at before the two stack. */
+			flex: 1 1 22rem;
+		}
+
+		.about-grid > :global(:first-child) {
+			flex-grow: 1.35;
+		}
+
+		.consultation {
+			display: grid;
+			gap: var(--space-2);
+		}
+
+		.consultation ul {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.drawer-body {
+			display: grid;
+			gap: var(--space-section);
+		}
+
+		.erase {
+			display: grid;
+			gap: var(--space-4);
 		}
 	}
 </style>

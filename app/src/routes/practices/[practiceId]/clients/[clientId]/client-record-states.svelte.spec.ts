@@ -117,121 +117,102 @@ function pendingRead() {
 	return { promise, land: resolve };
 }
 
-const listTop = () => document.querySelector('aside')!.getBoundingClientRect().top;
+const twoUnderWay: Partial<ClientDetail> = {
+	engagements: [
+		{ ...baseDetail.engagements[0]!, doulas: [{ name: 'Dana Whitfield' }] },
+		{ ...baseDetail.engagements[1]!, doulas: [{ name: 'Bethany Kroll' }] }
+	],
+	requests: { waiting: [], refused: [] }
+};
 
-const careLinks =() => testPage.getByRole('link', { name: 'Birth', exact: true });
-const cardOf = (index: number) => careLinks().nth(index).element().closest('li')!.getBoundingClientRect();
+const cardNamed = (name: string) => testPage.getByRole('article', { name });
+const boxOf = (name: string) => cardNamed(name).element().getBoundingClientRect();
+const careTop = () => testPage.getByRole('heading', { level: 2, name: 'Care' }).element().getBoundingClientRect().top;
 
 describe('Care cards', () => {
-	it('sit side by side where the pane has room, both on the first screen', async () => {
-		await setupRecord();
-		await expect.element(careLinks().nth(1)).toBeVisible();
+	it('sit side by side where the page has room, both on the first screen', async () => {
+		await setupRecord({ overrides: twoUnderWay });
+		await expect.element(cardNamed('Postpartum')).toBeVisible();
 
-		const [first, second] = [cardOf(0), cardOf(1)];
+		const [birth, postpartum] = [boxOf('Birth'), boxOf('Postpartum')];
 
-		expect(second.top).toBe(first.top);
-		expect(second.left).toBeGreaterThan(first.right);
-		expect(Math.max(first.bottom, second.bottom) + TOP_BAR).toBeLessThanOrEqual(800);
+		expect(postpartum.top).toBe(birth.top);
+		expect(Math.abs(postpartum.left - birth.right)).toBeGreaterThan(0);
+		expect(Math.max(birth.bottom, postpartum.bottom) + TOP_BAR).toBeLessThanOrEqual(800);
 	});
 
 	it.each([375, 320])('stack in one column at %ipx, with nothing past the edge', async (width) => {
-		atSection('care');
-		await setupRecord({ width });
-		await expect.element(careLinks().nth(1)).toBeVisible();
+		await setupRecord({ overrides: twoUnderWay, width });
+		await expect.element(cardNamed('Postpartum')).toBeVisible();
 
-		const [first, second] = [cardOf(0), cardOf(1)];
+		const [first, second] = [boxOf('Postpartum'), boxOf('Birth')].toSorted((a, b) => a.top - b.top);
 
 		expect(second.left).toBe(first.left);
 		expect(second.top).toBeGreaterThanOrEqual(first.bottom);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 	});
 
-	it('names the day care began once, and words the money as Owed on the cards and the header', async () => {
+	it('puts care that ended in Past, one line, and leaves only what is under way as cards', async () => {
 		await setupRecord();
-		await expect.element(careLinks().nth(1)).toBeVisible();
+		await expect.element(cardNamed('Birth')).toBeVisible();
 
-		expect(testPage.getByText('Jul 31, 2026').elements()).toHaveLength(1);
-		await expect.element(testPage.getByText('Birth care is active.')).toBeVisible();
-		await expect.element(testPage.getByText('Owes', { exact: true })).not.toBeInTheDocument();
-		expect(testPage.getByText('Owed', { exact: true }).elements().length).toBeGreaterThanOrEqual(2);
+		expect(testPage.getByRole('article').elements()).toHaveLength(1);
+		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Past' })).toBeVisible();
 	});
 });
 
-const cardBottoms = () => [...document.querySelectorAll('ul.cards > li')].map((card) => card.getBoundingClientRect().bottom);
-
 describe("Alma's record, at 1280 by 800", () => {
-	it('ends both cards on the first screen with the overdue chip and the Born line', async () => {
+	it('shows the postpartum card on the first screen and the birth that ended, with its overdue money, in Past', async () => {
 		await setupRecord({ overrides: alma });
-		await expect.element(testPage.getByText('339 days overdue').first()).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Postpartum', exact: true }).first()).toBeVisible();
+		await expect.element(cardNamed('Postpartum')).toBeVisible();
 
-		const bottoms = cardBottoms();
-		expect(bottoms).toHaveLength(2);
-		expect(Math.max(...bottoms) + TOP_BAR).toBeLessThanOrEqual(800);
+		expect(boxOf('Postpartum').bottom + TOP_BAR).toBeLessThanOrEqual(800);
+		const past = testPage.getByRole('link', { name: /^Birth/ });
+		await expect.element(past).toBeVisible();
+		expect(past.element().textContent).toContain('$250.00, 339 days overdue');
+		expect(past.element().textContent).not.toMatch(/weeks postpartum/);
 	});
-
-	it('draws the day the birth care ended once, on its card and not in the sentence', async () => {
-		await setupRecord({ overrides: alma });
-		await expect.element(testPage.getByText('Postpartum care is in intake.')).toBeVisible();
-
-		const sentence = testPage.getByText('Postpartum care is in intake.').element().textContent;
-		expect(sentence).toBe('Postpartum care is in intake. The birth care before it ended 11 months earlier.');
-		expect(document.querySelector('ul.cards')!.textContent).toContain('Ended Dec 6, 2025');
-		expect(document.querySelector('ul.cards')!.textContent).not.toMatch(/weeks postpartum/);
-		expect(document.body.textContent.match(/Dec 6, 2025/g)).toHaveLength(1);
-	});
-
 });
 
 describe('the record while it reads', () => {
-	it('draws no act before the Client is read, and holds the card still when the read lands', async () => {
+	it('draws no act before the Client is read, and keeps Care where it was when the read lands', async () => {
 		const { promise, land } = pendingRead();
 		await setupRecord({ overrides: oneInGoodStanding, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
-		const before = listTop();
+		const before = careTop();
 
 		land(jsonResponse({ ...baseDetail, ...oneInGoodStanding }));
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
 
-		expect(Math.abs(listTop() - before)).toBeLessThanOrEqual(4);
+		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
 	});
-});
 
-describe('the record while it reads, for a header that takes more than one line', () => {
 	it.each([
-		[
-			'an overdue Invoice and two pieces under way',
-			{
-				engagements: [
-					{ ...baseDetail.engagements[0]!, doulas: [{ name: 'Dana Whitfield' }] },
-					{ ...baseDetail.engagements[1]!, doulas: [{ name: 'Bethany Kroll' }] }
-				],
-				requests: { waiting: [], refused: [] }
-			}
-		],
+		['two pieces under way', twoUnderWay],
 		["Alma's two pieces, the money on the ended one", alma]
-	])('holds the card still when the read lands: %s', async (_name, overrides) => {
+	])('keeps Care where it was when the read lands: %s', async (_name, overrides) => {
 		const { promise, land } = pendingRead();
 		await setupRecord({ overrides, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
-		const before = listTop();
+		const before = careTop();
 
 		land(jsonResponse({ ...baseDetail, ...overrides }));
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
 
-		expect(Math.abs(listTop() - before)).toBeLessThanOrEqual(4);
+		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
 	});
 
-	it('names the tab and holds the card bars while the read is pending', async () => {
+	it('names the tab and draws the page in its own shape while the read is pending', async () => {
 		const { promise } = pendingRead();
 		await setupRecord({ detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 
 		expect(document.title).toBe('Client record — DoulaCloud');
 		expect(testPage.getByRole('heading', { level: 1 }).elements()).toHaveLength(0);
-		expect(document.querySelectorAll('.card-placeholder .value-placeholder').length).toBeGreaterThanOrEqual(8);
+		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Notes' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Practice questions' })).toBeVisible();
 	});
 });
 
@@ -253,8 +234,8 @@ describe('a failed read', () => {
 
 describe('Activity Load more', () => {
 	it('moves focus to the first entry the next page added', async () => {
-		atSection('activity');
 		await setupRecord({ more: lastActivityPage });
+		await testPage.getByRole('button', { name: 'All activity' }).click();
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		const added = testPage.getByRole('listitem').filter({ hasText: 'Data erased on request' });
@@ -263,8 +244,8 @@ describe('Activity Load more', () => {
 	});
 
 	it('leaves focus on the button when the page does not arrive', async () => {
-		atSection('activity');
 		await setupRecord();
+		await testPage.getByRole('button', { name: 'All activity' }).click();
 		apiFetchWithSession.mockImplementation((path: string) =>
 			Promise.resolve(
 				path.includes('/activity?cursor=')

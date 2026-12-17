@@ -51,12 +51,7 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 
 	for _, reader := range []struct{ Name, UID string }{{ownerRole, c.OwnerUID}, {adminRole, c.AdminUID}, {castEmployee, c.EmployeeUID}} {
 		t.Run(reader.Name, func(t *testing.T) {
-			srv, session := c.serve(t, reader.UID)
-			defer srv.Close()
-			resp := authedGet(t, session, c.url(srv, "/clients/"+f.ClientID))
-			defer resp.Body.Close()
-			reqtest.RequireStatus(t, resp, http.StatusOK)
-			out := reqtest.Decode[client.DetailResponse](t, resp)
+			out := c.detailOf(t, reader.UID, f.ClientID)
 
 			if out.CreatedAt == nil || out.CreatedAt.IsZero() {
 				t.Fatalf("createdAt = %v, want the record's own", out.CreatedAt)
@@ -93,6 +88,39 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 				t.Fatalf("owed = %+v, want every Engagement's, the finished one included", out.Owed)
 			}
 		})
+	}
+}
+
+func TestDetailHandler_ServesEachOpenEngagementsNextVisitAndItsNewMessages(t *testing.T) {
+	c := newCast(t)
+	f := c.seedStanding(t)
+	soon := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
+	if _, err := c.DB.Admin.ExecContext(t.Context(),
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $3, $4), ($1, $3, $5), ($1, $3, $6), ($2, $3, $4)`,
+		f.Open, f.Finished, c.EmployeeID, soon.Add(72*time.Hour), soon, time.Now().UTC().Add(-48*time.Hour)); err != nil {
+		t.Fatalf("seed visits: %v", err)
+	}
+	if _, err := c.DB.Admin.ExecContext(t.Context(),
+		`INSERT INTO messages (engagement_id, sender_type, sender_id, body, created_at) VALUES
+		   ($1, 'client', $2, 'Before', now() - interval '3 hours'),
+		   ($1, 'staff', $3, 'Reply', now() - interval '2 hours'),
+		   ($1, 'client', $2, 'One', now() - interval '1 hour'),
+		   ($1, 'client', $2, 'Two', now())`,
+		f.Open, f.ClientID, c.EmployeeID); err != nil {
+		t.Fatalf("seed messages: %v", err)
+	}
+
+	out := c.detailOf(t, c.OwnerUID, f.ClientID)
+
+	open, finished := out.Engagements[0], out.Engagements[1]
+	if open.NextVisitAt == nil || !open.NextVisitAt.Equal(soon) {
+		t.Fatalf("open nextVisitAt = %v, want the soonest Visit to come, %v", open.NextVisitAt, soon)
+	}
+	if open.NewMessages != 2 {
+		t.Fatalf("open newMessages = %d, want the two since the Staff reply", open.NewMessages)
+	}
+	if finished.NextVisitAt != nil || finished.NewMessages != 0 {
+		t.Fatalf("finished = %v/%d, want no next Visit on ended care and no Messages", finished.NextVisitAt, finished.NewMessages)
 	}
 }
 

@@ -117,36 +117,42 @@ function atSection(id: string) {
 }
 
 const heading = (name: string) => testPage.getByRole('heading', { level: 1, name });
-const section = (name: string) => testPage.getByRole('link', { name, exact: false });
+const card = (name: string) => testPage.getByRole('article', { name });
+const openDetails = async (label = 'Edit Persephone\'s details') => {
+	await testPage.getByRole('button', { name: label }).click();
+	return testPage.getByRole('dialog', { name: 'Details' });
+};
 
 describe('the record header', () => {
 	it('names her by her preferred name in the heading and the sections alike, for a contractor too', async () => {
-		atSection('details');
 		await setup({ overrides: { preferredName: 'Mo' }, isContractor: true });
 
 		await expect.element(heading('Mo Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'About Mo' })).toBeVisible();
+		await openDetails("Edit Mo's details");
 		await expect.element(testPage.getByRole('heading', { name: 'Who Mo is' })).toBeVisible();
 		expect(document.title).toMatch(/^Mo Ochieng-Whitfield/);
 	});
 
-	it('names the person in full, with the care under the name and the money in the card', async () => {
+	it('opens with the person: her name, how to reach her, and Edit beside the name', async () => {
 		await setup();
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		expect(testPage.getByRole('link', { name: /Client record$/ }).elements()).toHaveLength(0);
-		await expect.element(testPage.getByText('Postpartum, Intake')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /12 days overdue/ }).first()).toBeVisible();
-	});
-
-	it('gives the call link in the card and Start new work beside the name', async () => {
-		await setup();
-
 		await expect
 			.element(testPage.getByRole('link', { name: 'Phone: (585) 555-0101' }))
 			.toHaveAttribute('href', 'tel:+15855550101');
+		await expect.element(testPage.getByRole('button', { name: "Edit Persephone's details" })).toBeVisible();
+		await expect.element(testPage.getByText('Invite not delivered')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Start new work' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${clientId}/engagement-requests/new`);
+	});
+
+	it('offers Details, not Edit, to a reader who cannot change them', async () => {
+		await setup({ overrides: { can: { changeDetails: false, startWork: false, join: false } } });
+
+		await expect.element(testPage.getByRole('button', { name: "Persephone's details" })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: "Edit Persephone's details" })).not.toBeInTheDocument();
 	});
 
 	it('draws no Start new work for a contractor, and no money', async () => {
@@ -157,14 +163,21 @@ describe('the record header', () => {
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
-		await expect.element(testPage.getByText('Owed', { exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/owed|overdue/)).not.toBeInTheDocument();
 	});
 
-	it('draws no Doula fact on a Practice of one', async () => {
+	it('names no Doula on a card on a Practice of one', async () => {
 		await setup({ hasMultipleDoulas: false });
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		await expect.element(testPage.getByText('Doula', { exact: true })).not.toBeInTheDocument();
+		expect(document.querySelector('.care')!.textContent).not.toContain('Bethany Kroll');
+	});
+
+	it('names the Doulas on a card where the Practice has several', async () => {
+		await setup({ hasMultipleDoulas: true });
+
+		await expect.element(card('Birth').getByText(/Anne-Marie Ochieng-Whitfield and Bethany Kroll/)).toBeVisible();
+		await expect.element(testPage.getByText('No Doula yet')).toBeVisible();
 	});
 
 	it('says Erased with the day for an erased record, and offers no moves', async () => {
@@ -180,142 +193,109 @@ describe('the record header', () => {
 	});
 });
 
-const cardLabels = () =>
-	testPage
-		.getByRole('complementary', { name: 'Facts' })
-		.getByRole('link')
-		.elements()
-		.map((link) => link.textContent.trim());
-
 describe('the sections', () => {
-	it('draws Care and Activity on the page and every other section as a card row an Owner reaches, by addresses without the name', async () => {
+	it('draws Care, About and Activity on the page with no box of links', async () => {
 		await setup({ isOwner: true, roles: ['owner'] });
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'About Persephone' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Notes' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Practice questions' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Activity' })).toBeVisible();
-		const card = testPage.getByRole('complementary', { name: 'Facts' });
-		for (const [label, id] of [
-			['Details', 'details'],
-			['Practice questions', 'practice-questions'],
-			['Notes', 'notes'],
-			['Erase data', 'erase-data']
-		]) {
-			await expect.element(card.getByRole('link', { name: new RegExp(`^${label}`) })).toHaveAttribute('href', `#${id}`);
-		}
+		await expect.element(testPage.getByRole('complementary', { name: 'Facts' })).not.toBeInTheDocument();
 	});
 
-	it('lists Notes after Practice questions for a contractor too', async () => {
+	it('puts Notes before Practice questions', async () => {
 		await setup({ isContractor: true });
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 
-		const labels = cardLabels();
-		expect(labels.indexOf('Practice questions')).toBeGreaterThan(-1);
-		expect(labels.indexOf('Notes')).toBe(labels.indexOf('Practice questions') + 1);
+		const order = [...document.querySelectorAll('h3')].map((each) => each.textContent.trim());
+		expect(order.indexOf('Notes')).toBeLessThan(order.indexOf('Practice questions'));
 	});
 
-	it('lists Consultation requests after Notes when the Client was added from one', async () => {
+	it('links each Consultation request the Client was added from', async () => {
 		await setup({
 			overrides: { consultationRequests: [{ requestId: 'request-1', receivedAt: '2026-11-03T15:00:00Z' }] }
 		});
-		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 
-		const labels = cardLabels();
-		expect(labels.indexOf('Consultation requests')).toBe(labels.indexOf('Notes') + 1);
+		await expect
+			.element(testPage.getByRole('link', { name: 'Request received Nov 3, 2026' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/request-1`);
 	});
 
-	it('draws no Consultation requests line when the Client was added from none', async () => {
+	it('draws no Consultation requests when the Client was added from none', async () => {
 		await setup();
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		await expect.element(section('Consultation requests')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { name: 'Consultation requests' })).not.toBeInTheDocument();
 	});
 
-	it('draws no Erase data line for a Doula', async () => {
+	it('keeps Erase data in the details drawer for an Owner, and away from a Doula', async () => {
 		await setup();
+		await openDetails();
+		await expect.element(testPage.getByRole('heading', { name: 'Erase data' })).not.toBeInTheDocument();
+		cleanup();
 
-		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		await expect.element(section('Erase data')).not.toBeInTheDocument();
+		await setup({ isOwner: true, roles: ['owner'] });
+		await openDetails();
+		await expect.element(testPage.getByRole('heading', { name: 'Erase data' })).toBeVisible();
 	});
 
-	it('says there is no care yet on the page when there is none, and keeps Details a card row away', async () => {
+	it('says there is no care yet when there is none', async () => {
 		await setup({ overrides: { engagements: [], owed: undefined, requests: { waiting: [], refused: [] } } });
 
-		await expect.element(testPage.getByText('No care yet. Start new work with Persephone when the Practice takes it on.')).toBeVisible();
-		await expect.element(testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Details/ })).toBeVisible();
+		await expect.element(testPage.getByText('No care yet')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
 	});
 
-	it('maps an old address onto the section that holds what it named', async () => {
-		pageState.url = new URL(`${fixture.url}#history`);
+	it('opens the details drawer when it comes back to the details address', async () => {
+		atSection('details');
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Activity' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Details' })).toBeVisible();
 	});
 
-	it('marks Care red for an Invoice overdue, and Details red for an invite that was not delivered', async () => {
+	it('marks the money red where an Invoice is overdue, and a Contract not sent orange', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: 'Care, an Invoice overdue' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Details, invite not delivered' })).toBeVisible();
-	});
-
-	it('marks Care amber for an unsent Contract, and for work waiting on an Owner', async () => {
-		await setup({
-			roles: ['owner'],
-			overrides: { engagements: baseDetail.engagements.map((piece) => ({ ...piece, overdueCents: 0 })) }
-		});
-
-		await expect.element(testPage.getByRole('link', { name: 'Care, a Contract not sent' })).toBeVisible();
-	});
-
-	it('marks Care amber for work waiting on a decision', async () => {
-		await setup({
-			roles: ['admin'],
-			overrides: {
-				engagements: [],
-				owed: undefined
-			}
-		});
-
-		await expect.element(testPage.getByRole('link', { name: 'Care, work waiting for a decision' })).toBeVisible();
+		await expect.element(card('Birth').getByText('$750.00, 12 days overdue')).toBeVisible();
+		await expect.element(card('Birth').getByText('Contract not sent')).toBeVisible();
 	});
 });
 
 describe('Care', () => {
-	it('links each piece of care to its record and says its facts', async () => {
+	it('opens each piece of care from its card, and puts care that ended in Past', async () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Birth', exact: true }).first())
+			.element(card('Birth').getByRole('link', { name: 'Birth', exact: true }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1`);
-		await expect.element(testPage.getByText('Drafted, not sent')).toBeVisible();
-		await expect.element(testPage.getByText('Signed Mar 9, 2025')).toBeVisible();
-		await expect.element(testPage.getByText('No Doula yet').first()).toBeVisible();
-		await expect.element(testPage.getByText('Voided by erasure')).not.toBeInTheDocument();
+		await expect
+			.element(card('Postpartum').getByRole('link', { name: 'Messages, Postpartum' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-2#messages`);
+		await expect.element(card('Birth').getByRole('link', { name: 'Birth Plan, Birth' })).toBeVisible();
+		await expect.element(card('Postpartum').getByRole('link', { name: /^Birth Plan/ })).not.toBeInTheDocument();
+		const past = testPage.getByRole('link', { name: /^Birth\s*Feb to Oct 2025/ });
+		await expect.element(past).toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-3`);
 	});
 
-	it('words a loss and a voided Contract in the Engagement record words', async () => {
+	it('words a loss and a Contract voided by erasure on the card', async () => {
 		await setup({
 			overrides: {
 				engagements: [
 					{
-						...baseDetail.engagements[2]!,
+						...baseDetail.engagements[0]!,
 						birthOutcome: 'loss',
-						pregnancyEndedOn: '2025-09-02',
+						pregnancyEndedOn: '2026-12-09',
 						contract: { state: 'voided', voidedByErasure: true }
 					}
 				]
 			}
 		});
 
-		await expect.element(testPage.getByText('The pregnancy ended without a living baby, Sep 2, 2025')).toBeVisible();
-		await expect.element(testPage.getByText('Voided by erasure')).toBeVisible();
-		await expect.element(testPage.getByText(/postpartum$/)).not.toBeInTheDocument();
-	});
-
-	it('draws the empty state with Start new work, and a plain line for a contractor', async () => {
-		atSection('care');
-		await setup({ overrides: { engagements: [], owed: undefined, requests: { waiting: [], refused: [] } } });
-		await expect.element(testPage.getByText('No care yet. Start new work with Persephone when the Practice takes it on.')).toBeVisible();
+		await expect.element(card('Birth').getByText('Pregnancy ended Dec 9')).toBeVisible();
+		await expect.element(card('Birth').getByText('Contract voided by erasure')).toBeVisible();
+		await expect.element(testPage.getByText(/weeks, due/)).not.toBeInTheDocument();
 	});
 
 	it('gives each waiting request its own Withdraw for the requester, and keeps the place after one is withdrawn', async () => {
@@ -333,7 +313,6 @@ describe('Care', () => {
 		await setup();
 
 		await expect.element(testPage.getByText('Waiting for approval').first()).toBeVisible();
-		await expect.element(testPage.getByText('Waiting for approval asked').first()).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Asked by').first()).toBeVisible();
 		await expect.element(testPage.getByText('Asked', { exact: true }).first()).toBeVisible();
 		await expect.element(testPage.getByText('Dec 2', { exact: true }).first()).toBeVisible();
@@ -412,7 +391,7 @@ describe('Details', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Write an email to Persephone' }))
+			.element(testPage.getByRole('link', { name: 'Email: persephone@example.test' }))
 			.toHaveAttribute('href', 'mailto:persephone@example.test');
 		await expect
 			.element(testPage.getByRole('link', { name: /Open in Google Maps/ }))
@@ -634,59 +613,39 @@ describe('Details', () => {
 });
 
 describe('Practice questions', () => {
-	it('names the Practice, the unanswered questions and the archived one', async () => {
-		atSection('practice-questions');
+	it('shows each answer under its question, the unanswered in one line, and one no longer asked', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('The questions Riverside Doula Collective asks about every Client.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Add an answer: Pronouns' })).toBeVisible();
+		await expect.element(testPage.getByText('Not answered: Pronouns')).toBeVisible();
+		await expect.element(testPage.getByText('Consents to photos at the birth')).toBeVisible();
 		await expect.element(testPage.getByText('No longer asked')).toBeVisible();
-		await expect.element(testPage.getByText("Your Practice no longer asks this. Persephone's answer is kept.")).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Answer Practice questions' }))
+			.toHaveAttribute('href', expect.stringContaining('step=sections%2F0'));
+		await expect
+			.element(testPage.getByRole('link', { name: 'Edit Birth history' }))
+			.toHaveAttribute('href', expect.stringContaining('step=sections%2F1'));
 	});
 
-	it('counts its own questions, apart from the Details section', async () => {
-		atSection('practice-questions');
-		await setup();
+	it('offers no Edit to a reader who cannot change the answers', async () => {
+		await setup({ overrides: { can: { changeDetails: false, startWork: false, join: false } } });
 
-		await expect.element(testPage.getByText('1 of 2 questions answered.')).toBeVisible();
-	});
-
-	it('says no count once every question is answered', async () => {
-		atSection('practice-questions');
-		await setup({
-			overrides: { resolvedFields: [{ fieldId: 'a', type: 'short_text', label: 'One', value: 'x' }] }
-		});
-
-		await expect.element(testPage.getByText('The questions Riverside Doula Collective asks about every Client.')).toBeVisible();
-		await expect.element(testPage.getByText(/questions answered/)).not.toBeInTheDocument();
-	});
-
-	it('words several archived answers in the plural', async () => {
-		atSection('practice-questions');
-		await setup({
-			overrides: {
-				resolvedFields: [
-					{ fieldId: 'a', type: 'short_text', label: 'One', value: 'x', note: 'n' },
-					{ fieldId: 'b', type: 'short_text', label: 'Two', value: 'y', note: 'n' }
-				]
-			}
-		});
-
-		await expect.element(testPage.getByText("Your Practice no longer asks these. Persephone's answers are kept.")).toBeVisible();
+		await expect.element(testPage.getByText('Not answered: Pronouns')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Edit Birth history' })).not.toBeInTheDocument();
 	});
 
 	it('offers an Admin Add a question when there are none, and nobody else', async () => {
-		atSection('practice-questions');
 		await setup({ roles: ['admin'], overrides: { resolvedFields: [] } });
-		await expect.element(testPage.getByText('Your Practice asks no questions of its own yet.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Add a question' })).toBeVisible();
+		await expect.element(testPage.getByText('No questions yet')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Add a question' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/settings/client-fields`);
 	});
 
 	it('offers a Doula no Add a question', async () => {
-		atSection('practice-questions');
 		await setup({ overrides: { resolvedFields: [] } });
 
-		await expect.element(testPage.getByText('Your Practice asks no questions of its own yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No questions yet')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Add a question' })).not.toBeInTheDocument();
 	});
 
@@ -709,17 +668,18 @@ describe('Practice questions', () => {
 	});
 
 	it('reads Erased on an erased record', async () => {
-		atSection('practice-questions');
 		await setup({ overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' } });
 
 		await expect.element(testPage.getByText('Erased').first()).toBeVisible();
 	});
 });
 
+const showAllActivity = () => testPage.getByRole('button', { name: 'All activity' }).click();
+
 describe('Activity', () => {
 	it('says what changed, by whom, from which record, and the joined sentence', async () => {
-		atSection('activity');
 		await setup();
+		await showAllActivity();
 
 		await expect.element(testPage.getByText('Record added')).toBeVisible();
 		await expect.element(testPage.getByText('Birth work asked for')).toBeVisible();
@@ -733,8 +693,8 @@ describe('Activity', () => {
 	});
 
 	it('names the signed-in Staff member You on her own entries, and everyone else by name (#3270)', async () => {
-		atSection('activity');
 		await setup();
+		await showAllActivity();
 
 		const log = testPage.getByRole('region', { name: 'Activity', exact: true });
 		await expect.element(log.getByText('You', { exact: true }).first()).toBeVisible();
@@ -744,8 +704,8 @@ describe('Activity', () => {
 	});
 
 	it('opens an entry that counted answers to name every one, and no other entry opens (#3212)', async () => {
-		atSection('activity');
 		await setup();
+		await showAllActivity();
 		await expect.element(testPage.getByText('Care provider', { exact: true })).not.toBeVisible();
 
 		await testPage.getByText('All 4 answers changed').click();
@@ -756,8 +716,8 @@ describe('Activity', () => {
 	});
 
 	it('says a note was added, changed and removed, and by whom, never its words', async () => {
-		atSection('activity');
 		await setup();
+		await showAllActivity();
 
 		await expect.element(testPage.getByText('Note added')).toBeVisible();
 		await expect.element(testPage.getByText('Note changed')).toBeVisible();
@@ -766,8 +726,8 @@ describe('Activity', () => {
 	});
 
 	it('loads more from the cursor and hides the button on the last page', async () => {
-		atSection('activity');
 		await setup({ more: lastActivityPage });
+		await showAllActivity();
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByText('Data erased on request')).toBeVisible();
@@ -776,8 +736,8 @@ describe('Activity', () => {
 	});
 
 	it('keeps the entries and says so beside a refused Load more', async () => {
-		atSection('activity');
 		await setup({ moreStatus: 500 });
+		await showAllActivity();
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByText('We could not load more Activity.')).toBeVisible();
@@ -786,17 +746,15 @@ describe('Activity', () => {
 	});
 
 	it('says the Activity could not be loaded, marks the line, and reads again', async () => {
-		atSection('activity');
 		await setup({ activityStatus: 500 });
 
 		await expect.element(testPage.getByText('We could not load the Activity.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Activity, could not be read' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'All activity' })).not.toBeInTheDocument();
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 	});
 
 	it('says nothing has happened when a read comes back empty', async () => {
-		atSection('activity');
 		await setup({ activity: { items: [], hasMore: false } });
 
 		await expect.element(testPage.getByText('Nothing has happened yet.')).toBeVisible();
@@ -857,7 +815,7 @@ describe('Erase data', () => {
 
 		await expect.element(testPage.getByText(/and deletes the notes on Persephone's record/)).toBeVisible();
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
-		const dialog = testPage.getByRole('dialog');
+		const dialog = testPage.getByRole('dialog', { name: "Erase Persephone's data" });
 		await expect.element(dialog.getByText(/deletes every note on Persephone's record/)).toBeVisible();
 	});
 
@@ -896,7 +854,6 @@ describe('Erase data', () => {
 		await setup({ isOwner: true, roles: ['owner'], eligibilityStatus: 500 });
 
 		await expect.element(testPage.getByText("We could not check whether Persephone's data can be erased.")).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Erase data, could not be read' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 	});
 
@@ -969,8 +926,8 @@ describe('states and outcomes', () => {
 		await expect.element(message).toBeVisible();
 		await expect.element(message).toHaveFocus();
 		expect(testPage.getByRole('status').filter({ hasText: 'Saved.' }).elements()).toHaveLength(1);
-		const section = document.activeElement!.closest('section')!;
-		expect(section.id).toBe(sectionId);
+		const section = document.activeElement!.closest(`#${sectionId}`)!;
+		expect(section).not.toBeNull();
 		const change = [...section.querySelectorAll<HTMLAnchorElement>('a[href*="step="]')].find(
 			(link) => new URL(link.href).searchParams.get('step') === slug
 		);

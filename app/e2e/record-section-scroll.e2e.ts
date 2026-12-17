@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { seedPortalClient } from './portalClient';
 import { enterPractice } from './auth';
 
-test('Picking a section beside the list keeps the record header on screen', async ({
+test('Opening the details from the record header keeps the header on screen', async ({
 	page,
 	request,
 	context
@@ -15,10 +15,10 @@ test('Picking a section beside the list keeps the record header on screen', asyn
 	const name = page.getByRole('heading', { level: 1 });
 	await expect(name).toBeInViewport();
 
-	await page.getByRole('complementary', { name: 'Facts' }).locator('a[href="#details"]').click();
+	await page.getByRole('button', { name: /^Edit .*'s details$/ }).click();
 
-	const details = page.getByRole('heading', { level: 2, name: 'Details', exact: true });
-	await expect(details).toBeFocused();
-	await expect(details).toBeInViewport();
+	const details = page.getByRole('dialog', { name: 'Details' });
+	await expect(details).toBeVisible();
+	await expect(details.getByRole('link', { name: 'Change given name' })).toBeInViewport();
 	await expect(name).toBeInViewport();
 });

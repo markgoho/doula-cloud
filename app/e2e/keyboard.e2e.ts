@@ -241,15 +241,12 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	await expect(page.getByText('Given name saved.')).toBeFocused();
 
 	// Stage 4 -- the Engagement Request, whose only door is this hub.
-	// The saved line sits in the Details section beside the row that
-	// changed, so the header's link is behind it: Shift+Tab back to it.
+	// The saved line sits in the details drawer beside the row that
+	// changed; Escape closes it, and the Care section's link is ahead.
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Details' })).toHaveCount(0);
 	const startNewWork = page.getByRole('main').getByRole('link', { name: 'Start new work' });
-	await startNewWork.waitFor({ state: 'visible' });
-	for (let pressed = 1; pressed <= MAX_TABS; pressed += 1) {
-		await page.keyboard.press('Shift+Tab');
-		if (await startNewWork.evaluate((element) => element === document.activeElement)) break;
-	}
-	await expect(startNewWork, 'the "start new work" link on the Client detail hub, reached backward').toBeFocused();
+	await tabTo(page, startNewWork, 'the "start new work" link on the Client detail hub');
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(new RegExp(`${hubURL}/engagement-requests/new$`));
 

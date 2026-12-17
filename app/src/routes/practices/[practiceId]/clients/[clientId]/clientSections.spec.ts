@@ -7,16 +7,17 @@ import {
 	activityIconFor,
 	activityWords,
 	callHrefOf,
+	careCard,
+	currentCare,
 	detailsGiven,
-	careStateLine,
-	headerFacts,
+	isInviteUndelivered,
 	isOffline,
 	mailHref,
 	mapsHref,
-	pieceStrip,
+	pastCare,
+	pastLine,
 	questionsGiven,
-	requestRows,
-	cardRows
+	requestRows
 } from './clientSections.js';
 
 const zone = 'America/New_York';
@@ -37,160 +38,103 @@ const entry = (over: Partial<RecordActivityEntry>): RecordActivityEntry => ({
 });
 const record = (over: Partial<ClientDetail>): ClientDetail => ({ ...detail, ...over });
 
-describe('careStateLine', () => {
-	it('says nothing with no care', () => {
-		expect(careStateLine([])).toBeUndefined();
-	});
+const now = new Date('2026-12-16T15:00:00Z');
+const card = (over: Partial<RecordEngagement>, isDoulaShown = false) => careCard(piece(over), zone, { isDoulaShown }, now);
+const fact = (over: Partial<RecordEngagement>, label: string) => card(over).facts.find((each) => each.label === label);
 
-	it.each([
-		[[piece({})]],
-		[[piece({ status: 'completed', endedAt: '2025-10-30T15:00:00Z' })]],
-		[[piece({ status: 'completed' })]]
-	])('says nothing of one piece, which its card and the header already say', (pieces) => {
-		expect(careStateLine(pieces)).toBeUndefined();
-	});
-
-	it('names a gap of a month or more, in months and in years', () => {
-		const before = piece({ engagementId: 'a', status: 'completed', createdAt: '2025-03-01T15:00:00Z', endedAt: '2025-10-30T15:00:00Z' });
-		const now = piece({ engagementId: 'b', kind: 'postpartum', createdAt: '2026-12-01T15:00:00Z' });
-		expect(careStateLine([before, now])).toBe(
-			'Postpartum care is active. The birth care before it ended 13 months earlier.'
-		);
-		const long = { ...now, createdAt: '2028-02-01T15:00:00Z' };
-		expect(careStateLine([before, long])).toContain('about 2 years earlier');
-		const one = { ...now, createdAt: '2025-11-20T15:00:00Z' };
-		expect(careStateLine([before, one])).toContain(', following the birth care.');
-		const near = { ...now, createdAt: '2025-12-05T15:00:00Z' };
-		expect(careStateLine([before, near])).toContain('1 month earlier');
-		const early = { ...now, createdAt: '2025-11-02T15:00:00Z' };
-		expect(careStateLine([{ ...before, endedAt: '2025-10-30T15:00:00Z' }, early])).toContain('following');
-	});
-
-	it('says following when the earlier care is still under way or has no end', () => {
-		const earlier = piece({ engagementId: 'a' });
-		const now = piece({ engagementId: 'b', kind: 'postpartum', createdAt: '2026-12-01T15:00:00Z' });
-		expect(careStateLine([earlier, now])).toBe('Postpartum care is active, following the birth care.');
-	});
-
-	it('lists the pieces before a newest one', () => {
-		const a = piece({ engagementId: 'a', status: 'completed', createdAt: '2025-01-01T15:00:00Z', endedAt: '2025-07-28T15:00:00Z' });
-		const b = piece({ engagementId: 'b', kind: 'postpartum', status: 'completed', createdAt: '2025-02-01T15:00:00Z', endedAt: '2025-08-03T15:00:00Z' });
-		const c = piece({ engagementId: 'c', kind: 'postpartum', createdAt: '2026-12-01T15:00:00Z' });
-		expect(careStateLine([a, b, c])).toBe(
-			'Postpartum care is active. Two pieces of care before it: postpartum ended 15 months earlier, birth ended 16 months earlier.'
-		);
-		expect(careStateLine([a, b, { ...c, createdAt: '2025-08-20T15:00:00Z' }])).toContain('postpartum ended just before, birth ended just before.');
-		const noEnd = { ...a, endedAt: undefined };
-		expect(careStateLine([noEnd, b, c])).toContain('birth ended.');
-		const many = Array.from({ length: 11 }, (_, index) => ({ ...a, engagementId: `x${index}` }));
-		expect(careStateLine([...many, c])).toContain('11 pieces of care before it');
+describe('current and past care', () => {
+	it('puts what is under way first and newest first, and what ended apart', () => {
+		const pieces = [
+			piece({ engagementId: 'old', status: 'completed', createdAt: '2024-01-01T00:00:00Z' }),
+			piece({ engagementId: 'birth', createdAt: '2026-08-01T00:00:00Z' }),
+			piece({ engagementId: 'postpartum', kind: 'postpartum', status: 'intake', createdAt: '2026-11-01T00:00:00Z' })
+		];
+		expect(currentCare(pieces).map((each) => each.engagementId)).toEqual(['postpartum', 'birth']);
+		expect(pastCare(pieces).map((each) => each.engagementId)).toEqual(['old']);
 	});
 });
-
-const owed = (engagements: RecordEngagement[]) =>
-	headerFacts(record({ engagements, owed: { cents: 25_000, oldestOverdueDays: 339 } }), zone, { showDoula: true }).owed;
-
-describe('headerFacts', () => {
-	it('reads two pieces under way with a doula line for each', () => {
-		const facts = headerFacts(
-			record({
-				engagements: [
-					piece({ doulas: [{ name: 'Priya Raman' }] }),
-					piece({ engagementId: 'b', kind: 'postpartum', status: 'intake', createdAt: '2026-11-01T15:00:00Z', doulas: [] })
-				]
-			}),
-			zone,
-			{ showDoula: true }
-		);
-		expect(facts.care.lines).toEqual(['Postpartum, Intake', 'Birth, Active']);
-		expect(facts.doula?.lines).toEqual(['Postpartum: No Doula yet', 'Birth: Priya Raman']);
-	});
-
-	it('says no care yet, with no Doula fact, and no Owed for a person never billed', () => {
-		const facts = headerFacts(record({ engagements: [], requests: { waiting: [], refused: [] }, owed: { cents: 0, oldestOverdueDays: 0 } }), zone, { showDoula: true });
-		expect(facts.care.lines).toEqual(['No care yet']);
-		expect(facts.doula).toBeUndefined();
-		expect(facts.owed).toBeUndefined();
-	});
-
-	it('says what was asked for while nothing is under way, birth first', () => {
-		const waiting = detail.requests!.waiting;
-		const facts = headerFacts(record({ engagements: [], requests: { waiting: [waiting[0]!, waiting[1]!], refused: [] } }), zone, { showDoula: true });
-		expect(facts.care.lines).toEqual(['Birth and postpartum asked for']);
-		const reversed = headerFacts(record({ engagements: [], requests: { waiting: [waiting[1]!, waiting[0]!], refused: [] } }), zone, { showDoula: true });
-		expect(reversed.care.lines).toEqual(['Birth and postpartum asked for']);
-	});
-
-	it('says no care under way where care has ended and none is asked for', () => {
-		const ended = piece({ status: 'completed', endedAt: '2025-10-30T15:00:00Z' });
-		const facts = headerFacts(record({ engagements: [ended], requests: { waiting: [], refused: [] } }), zone, { showDoula: true });
-		expect(facts.care.lines).toEqual(['No care under way']);
-	});
-
-	it('reads owed in each of its three ways, and draws nothing for a contractor', () => {
-		const owed = (cents: number, days: number) =>
-			headerFacts(record({ owed: { cents, oldestOverdueDays: days } }), zone, { showDoula: false }).owed;
-		expect(owed(0, 0)).toEqual({ lines: ['Nothing owed'] });
-		expect(owed(75_000, 0)).toEqual({ lines: ['$750.00'] });
-		expect(owed(40_000, 1)).toEqual({ lines: ['$400.00'], badge: '1 day overdue' });
-		expect(headerFacts(record({ owed: undefined }), zone, { showDoula: false }).owed).toBeUndefined();
-		expect(headerFacts(record({ createdAt: undefined }), zone, { showDoula: false }).since).toBeUndefined();
-	});
-
-	it('says whose the owed figure is when it is not the care the header names', () => {
-		const underWay = piece({ engagementId: 'a', kind: 'postpartum', status: 'intake', owedCents: 0 });
-		const ended = piece({ engagementId: 'b', status: 'completed', endedAt: '2025-12-06T15:00:00Z', owedCents: 25_000 });
-		expect(owed([underWay, ended])).toEqual({
-			lines: ['$250.00'],
-			badge: '339 days overdue',
-			note: 'on the birth care that ended'
-		});
-		const earlier = piece({ engagementId: 'd', status: 'completed', endedAt: '2024-05-01T15:00:00Z', owedCents: 0 });
-		expect(owed([underWay, ended, earlier])?.note).toBe('on the birth care that ended Dec 6, 2025');
-		expect(owed([underWay, { ...ended, endedAt: undefined }])?.note).toBe('on the birth care that ended');
-		expect(owed([underWay, ended, { ...ended, engagementId: 'c', kind: 'postpartum' }])?.note).toBe('across 2 pieces of care');
-		expect(owed([{ ...underWay, owedCents: 25_000 }, ended])?.note).toBe('across 2 pieces of care');
-		expect(owed([{ ...underWay, owedCents: 25_000 }])?.note).toBeUndefined();
-		expect(owed([underWay])?.note).toBeUndefined();
-	});
-
-	it('reads Record: Erased for an erased record', () => {
-		const facts = headerFacts(record({ erasedAt: '2026-12-02T15:00:00Z' }), zone, { showDoula: true });
-		expect(facts.care).toEqual({ label: 'Record', lines: ['Erased Dec 2, 2026'] });
-		expect(facts.since).toBe('Jul 2026');
-	});
-});
-
-const row = (p: Partial<RecordEngagement>, label: string) => cardRows(piece(p), zone, { showDoula: false }).find((r) => r.label === label);
 
 describe('the care card', () => {
-	it('strips an ended piece by how it ended', () => {
-		expect(pieceStrip(piece({ status: 'completed', birthOutcome: 'loss' }), zone)).toMatchObject({ icon: 'bookmark-simple', day: undefined });
-		expect(pieceStrip(piece({ status: 'completed', endedAt: '2025-10-30T15:00:00Z' }), zone)).toMatchObject({ icon: 'check', day: 'Oct 30, 2025' });
-		expect(pieceStrip(piece({}), zone)).toMatchObject({ icon: 'hand-heart', status: 'Active', day: 'since Sep 12, 2026' });
+	it('leads a birth to come with its due day, and says the weeks', () => {
+		const shape = card({ dueDate: '2027-01-29' });
+		expect(shape).toMatchObject({ kind: 'Birth', status: 'Active', due: { month: 'Jan', day: 29, datetime: '2027-01-29' } });
+		expect(shape.line).toMatch(/^\d+ weeks, due Jan 29, 2027$/);
+		expect(card({ dueDate: '2028-12-01' }).line).toBe('Due Dec 1, 2028');
 	});
 
-	it('draws only the rows the read served, without Doula on a Practice of one', () => {
-		const labels = (p: RecordEngagement, hasDoula = true) => cardRows(p, zone, { showDoula: hasDoula }).map((row) => row.label);
-		expect(labels(piece({ dueDate: '2027-01-14' }))).toEqual(['Due', 'Doula', 'Contract']);
-		expect(labels(piece({}), false)).toEqual(['Contract']);
-		expect(labels(piece({ status: 'completed', birthOutcome: 'live_birth', pregnancyEndedOn: '2025-09-02', owedCents: 0 }))).toEqual(['Born', 'Doula', 'Contract', 'Owed']);
-		expect(row({ birthOutcome: 'live_birth', pregnancyEndedOn: '2025-11-26' }, 'Born')?.value).toMatch(/^Nov 26, 2025 \(\d+ weeks postpartum\)$/);
-		expect(row({ status: 'completed', birthOutcome: 'live_birth', pregnancyEndedOn: '2025-11-26' }, 'Born')?.value).toBe('Nov 26, 2025');
-		expect(labels(piece({ birthOutcome: 'unknown' }))).toContain('Birth outcome');
-		expect(cardRows(piece({ birthOutcome: 'loss' }), zone, { showDoula: false })[0]?.value).toBe('The pregnancy ended without a living baby');
+	it('says how the pregnancy ended, and leads with an icon then', () => {
+		expect(card({ birthOutcome: 'live_birth', pregnancyEndedOn: '2026-11-20', dueDate: '2026-11-25' })).toMatchObject({ line: 'Born Nov 20', due: undefined, icon: 'hand-heart' });
+		expect(card({ birthOutcome: 'loss', pregnancyEndedOn: '2026-12-09' })).toMatchObject({ line: 'Pregnancy ended Dec 9', icon: 'bookmark-simple' });
+		expect(card({ birthOutcome: 'loss' }).line).toBe('Pregnancy ended');
+		expect(card({ birthOutcome: 'unknown' }).line).toBe('Not known how the pregnancy ended');
+		expect(card({ kind: 'postpartum', status: 'intake', createdAt: '2026-12-14T15:00:00Z' })).toMatchObject({ kind: 'Postpartum', status: 'Intake', line: 'Since Dec 14' });
 	});
 
-	it('words the Contract and the Owed rows', () => {
-		expect(row({ contract: { state: 'sent', sentAt: '2026-11-03T15:00:00Z' } }, 'Contract')?.value).toBe('Sent Nov 3, not signed');
-		expect(row({ contract: { state: 'signed', signedAt: '2026-08-02T15:00:00Z' } }, 'Contract')?.value).toBe('Signed Aug 2, 2026');
-		expect(row({ contract: { state: 'voided' } }, 'Contract')?.value).toBe('Voided');
-		expect(row({ contract: { state: 'draft' } }, 'Contract')?.badge?.variant).toBe('warning');
-		expect(row({ owedCents: 5000 }, 'Owed')).toEqual({ label: 'Owed', value: '$50.00' });
-		expect(row({ owedCents: 5000, overdueCents: 5000, oldestOverdueDays: 3 }, 'Owed')?.badge).toEqual({ label: '3 days overdue', variant: 'error' });
-		expect(row({ owedCents: 0 }, 'Owed')?.value).toBe('Nothing owed');
-		expect(row({ owedCents: 75_000, owedDueAt: '2026-12-21T15:00:00Z' }, 'Owed')).toEqual({ label: 'Owed', value: '$750.00, due Dec 21' });
-		expect(row({ dueDate: '2027-01-14' }, 'Due')?.value).toMatch(/^Jan 14, 2027/);
+	it('names the Doula only where the Practice has several', () => {
+		expect(card({ doulas: [{ name: 'Priya Raman' }] }).facts.map((each) => each.label)).toEqual(['Next Visit', 'Contract']);
+		expect(card({ doulas: [{ name: 'Priya Raman' }] }, true).facts[0]).toEqual({ label: 'Doula', icon: 'hand-heart', value: 'Priya Raman' });
+		expect(card({}, true).facts[0]?.value).toBe('No Doula yet');
+	});
+
+	it('words the next Visit', () => {
+		expect(fact({}, 'Next Visit')?.value).toBe('No Visit booked');
+		expect(fact({ nextVisitAt: '2026-12-17T14:00:00Z' }, 'Next Visit')?.value).toBe('Visit tomorrow, 9:00am');
+		expect(fact({ nextVisitAt: '2026-12-16T20:00:00Z' }, 'Next Visit')?.value).toBe('Visit today, 3:00pm');
+		expect(fact({ nextVisitAt: '2026-12-22T15:00:00Z' }, 'Next Visit')?.value).toBe('Visit Dec 22, 10:00am');
+	});
+
+	it('words the Contract, with one not sent as needing someone', () => {
+		expect(fact({}, 'Contract')?.value).toBe('No Contract yet');
+		expect(fact({ contract: { state: 'signed', signedAt: '2026-09-14T15:00:00Z' } }, 'Contract')?.value).toBe('Contract signed Sep 14');
+		expect(fact({ contract: { state: 'sent', sentAt: '2026-11-03T15:00:00Z' } }, 'Contract')?.value).toBe('Contract sent Nov 3, not signed');
+		expect(fact({ contract: { state: 'voided' } }, 'Contract')?.value).toBe('Contract voided');
+		expect(fact({ contract: { state: 'voided', voidedByErasure: true } }, 'Contract')?.value).toBe('Contract voided by erasure');
+		expect(fact({ contract: { state: 'draft' } }, 'Contract')).toMatchObject({ value: 'Contract not sent', tone: 'attention' });
+	});
+
+	it('words what is owed, and draws nothing for a reader who sees no money', () => {
+		expect(fact({}, 'Owed')).toBeUndefined();
+		expect(fact({ owedCents: 0 }, 'Owed')?.value).toBe('Nothing owed');
+		expect(fact({ owedCents: 5000 }, 'Owed')?.value).toBe('$50.00 owed');
+		expect(fact({ owedCents: 75_000, owedDueAt: '2026-12-21T15:00:00Z' }, 'Owed')?.value).toBe('$750.00, due Dec 21');
+		expect(fact({ owedCents: 5000, overdueCents: 5000, oldestOverdueDays: 1 }, 'Owed')).toMatchObject({ value: '$50.00, 1 day overdue', tone: 'overdue' });
+		expect(fact({ owedCents: 5000, overdueCents: 5000, oldestOverdueDays: 3 }, 'Owed')?.value).toBe('$50.00, 3 days overdue');
+	});
+
+	it('opens Messages, with the new ones counted, and the plans the kind of care has', () => {
+		expect(card({}).doors.map((door) => door.label)).toEqual(['Messages', 'Birth Plan', 'Care Plan']);
+		expect(card({ kind: 'postpartum', newMessages: 4 }).doors).toEqual([
+			{ label: 'Messages, 4 new', section: 'messages', icon: 'chat-circle' },
+			{ label: 'Care Plan', section: 'care-plan', icon: 'notebook' }
+		]);
+	});
+});
+
+const ended = (over: Partial<RecordEngagement>) =>
+	piece({ status: 'completed', createdAt: '2026-07-10T15:00:00Z', endedAt: '2026-11-02T15:00:00Z', ...over });
+
+describe('a past piece of care', () => {
+	it('says the months it ran, across a year where it crossed one', () => {
+		expect(pastLine(ended({}), zone, { isDoulaShown: false }).words).toBe('Jul to Nov 2026');
+		expect(pastLine(ended({ createdAt: '2023-09-01T15:00:00Z', endedAt: '2024-03-01T15:00:00Z' }), zone, { isDoulaShown: false }).words).toBe('Sep 2023 to Mar 2024');
+		expect(pastLine(ended({ createdAt: '2026-11-01T15:00:00Z' }), zone, { isDoulaShown: false }).words).toBe('Nov 2026');
+		expect(pastLine(ended({ endedAt: undefined }), zone, { isDoulaShown: false }).words).toBe('From Jul 2026');
+	});
+
+	it('adds a loss, the Doulas where there are several, and money still owed', () => {
+		const line = pastLine(ended({ birthOutcome: 'loss', doulas: [{ name: 'Priya Raman' }], owedCents: 20_000, overdueCents: 20_000, oldestOverdueDays: 10 }), zone, { isDoulaShown: true });
+		expect(line).toEqual({ words: 'Jul to Nov 2026, pregnancy ended, Priya Raman', owed: { value: '$200.00, 10 days overdue', tone: 'overdue' } });
+		expect(pastLine(ended({ doulas: [{ name: 'Priya Raman' }], owedCents: 0 }), zone, { isDoulaShown: false })).toEqual({ words: 'Jul to Nov 2026' });
+	});
+});
+
+describe('an invite that was not delivered', () => {
+	it('is an invite sent and bounced, lost, or to a blocked address', () => {
+		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' }), false)).toBe(true);
+		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered' }), false)).toBe(true);
+		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: undefined }), true)).toBe(true);
+		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: undefined }), false)).toBe(false);
+		expect(isInviteUndelivered(record({ portalInviteStatus: 'accepted' }), true)).toBe(false);
 	});
 });
 

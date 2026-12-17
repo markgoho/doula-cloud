@@ -15,6 +15,7 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { isOffline } from '#lib/readWords.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -100,6 +101,23 @@
 		document.querySelector<HTMLElement>(`#${id}`)?.focus();
 	}
 
+	let isFormOpen = $state(false);
+	let isAddReturned = $state(false);
+
+	function openForm() {
+		isFormOpen = true;
+		isAddReturned = false;
+		done = undefined;
+		void focusField(ADD_FIELD);
+	}
+
+	function closeForm(isFocusReturned = true) {
+		isFormOpen = false;
+		isAddReturned = isFocusReturned;
+		draft = '';
+		addError = '';
+	}
+
 	let draft = $state('');
 	let addError = $state('');
 	let isAddFaultInDraft = false;
@@ -126,7 +144,7 @@
 			const note = await addClientNote(apiFetchWithSession, practiceId, clientId, draft);
 			notes.items = [note, ...notes.items];
 			addedId = note.id;
-			draft = '';
+			closeForm(false);
 			done = { message: 'Note added.', isFocused: false };
 			void showAdded();
 			onChanged?.();
@@ -229,7 +247,15 @@
 	const zoneNote = $derived(practiceZoneNote(notes.items.length > 0));
 </script>
 
-{#if canAdd}
+<section class="notes-section" aria-labelledby="notes-heading"><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+<div class="head" id="notes">
+	<Heading level={3} variant="card" text="Notes" id="notes-heading" />
+	{#if canAdd && !isFormOpen}
+		<Button label="Add a note" variant="link" focusOnAppearing={isAddReturned} onClick={openForm} />
+	{/if}
+</div>
+
+{#if canAdd && isFormOpen}
 <StackedForm onSubmit={add}>
 		<LabeledField
 			id={ADD_FIELD}
@@ -248,7 +274,10 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<FormActions><Button label="Add note" type="submit" loading={isAdding} /></FormActions>
+		<FormActions>
+			<Button label="Add note" type="submit" loading={isAdding} />
+			<Button label="Cancel" variant="secondary" onClick={() => closeForm()} />
+		</FormActions>
 </StackedForm>
 {/if}
 
@@ -268,6 +297,8 @@
 {:else if notes.items.length === 0}
 	{#if !canAdd}
 		<EmptyState message={NOTES_EMPTY_CLOSED} />
+	{:else if !isFormOpen}
+		<p class="quiet">No notes</p>
 	{/if}
 {:else}
 	{#if zoneNote}
@@ -305,13 +336,12 @@
 						{/if}
 					</p>
 					{#if (canAdd && note.canChange) || note.canRemove}
-						<cluster-l space="var(--space-2)">
+						<cluster-l space="var(--space-4)">
 							{#if canAdd && note.canChange}
 								<Button
 									label="Change"
-										ariaLabel={noteActionName('Change', authorWords(note),formatInstant(note.createdAt, zone))}
-									variant="secondary"
-									size="sm"
+									ariaLabel={noteActionName('Change', authorWords(note),formatInstant(note.createdAt, zone))}
+									variant="link"
 									describedBy="note-{note.id}-meta"
 									focusOnAppearing={returnTo === note.id}
 									onClick={() => startChange(note)}
@@ -320,9 +350,8 @@
 							{#if note.canRemove}
 								<Button
 									label="Remove"
-										ariaLabel={noteActionName('Remove', authorWords(note),formatInstant(note.createdAt, zone))}
-									variant="secondary"
-									size="sm"
+									ariaLabel={noteActionName('Remove', authorWords(note),formatInstant(note.createdAt, zone))}
+									variant="link"
 									describedBy="note-{note.id}-meta"
 									onClick={() => askToRemove(note)}
 								/>
@@ -347,6 +376,7 @@
 		</div>
 	{/if}
 {/if}
+</section>
 
 <ConfirmDialog
 	bind:open={isRemoveOpen}
@@ -361,9 +391,25 @@
 
 <style>
 	@layer components {
-		.notes {
+		.notes-section {
 			display: grid;
 			gap: var(--space-4);
+			align-content: start;
+			min-inline-size: 0;
+		}
+
+		.head {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1) var(--space-4);
+			min-block-size: var(--hit-target-min);
+			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
+		}
+
+		.notes {
+			display: grid;
+			gap: var(--space-6);
 			margin: 0;
 			padding: 0;
 			list-style: none;
@@ -377,9 +423,7 @@
 
 		li {
 			display: grid;
-			gap: var(--space-2);
-			padding-block-start: var(--space-3);
-			border-block-start: var(--border-thin) solid var(--color-outline-variant);
+			gap: var(--space-1);
 			min-inline-size: 0;
 		}
 
@@ -387,17 +431,21 @@
 			margin: 0;
 		}
 
+		.quiet {
+			color: var(--color-on-surface-variant);
+		}
+
 		.words {
 			white-space: pre-wrap;
 			overflow-wrap: anywhere;
+			line-height: var(--text-body-leading);
 		}
 
 		.meta {
 			display: flex;
 			flex-wrap: wrap;
-			gap: var(--space-1) var(--space-3);
+			gap: 0 var(--space-3);
 			color: var(--color-on-surface-variant);
-			font-size: var(--text-body-sm-size);
 		}
 
 		time {

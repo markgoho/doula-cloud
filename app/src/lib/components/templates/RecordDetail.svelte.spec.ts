@@ -955,4 +955,28 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Messages' })).toBeVisible();
 		await expect.element(page.getByRole('status', { name: 'Loading the record' })).toBeVisible();
 	});
+
+	it("draws a route's own shape for the sections and the summary while loading, with a circle for its lead (#3615)", async () => {
+		const { container } = await setup({
+			title: '',
+			read: { status: 'loading', label: 'Loading the Client' },
+			lead: textSnippet('AL'),
+			pendingSummary: textSnippet('Contact line'),
+			pendingSections: textSnippet('Care cards')
+		});
+
+		await expect.element(page.getByRole('status', { name: 'Loading the Client' })).toHaveTextContent('Care cards');
+		expect(container.querySelector(':scope .summary')!.textContent).toContain('Contact line');
+		expect(container.querySelector(':scope .lead-placeholder')).not.toBeNull();
+	});
+
+	it("draws a section's aside right after its heading on an open record (#3615)", async () => {
+		const aside = createRawSnippet(() => ({ render: () => '<a href="#all">All activity</a>' }));
+		await setup({ sections: [{ heading: 'Activity', content: textSnippet('Three entries'), aside }] });
+
+		const heading = page.getByRole('heading', { level: 2, name: 'Activity' }).element();
+		const link = page.getByRole('link', { name: 'All activity' }).element();
+		expect(heading.closest('.heading-with-act')).not.toBeNull();
+		expect(link.closest('.heading-with-act')).toBe(heading.closest('.heading-with-act'));
+	});
 });

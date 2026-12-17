@@ -153,6 +153,8 @@ export const typicalDetail: ClientDetail = {
 			doulas: [{ name: typicalDoula.name }],
 			contract: { state: 'signed', signedAt: '2026-10-07T15:00:00Z' },
 			owedCents: 75_000,
+			nextVisitAt: '2026-12-22T15:00:00Z',
+			newMessages: 2,
 			overdueCents: 0
 		}
 	],
