@@ -239,7 +239,6 @@
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
-	isRefreshing={heldReadState.refreshing > 0}
 >
 	<!--
 		Keyed on the Practice (#2272): a move from one Practice's screen to

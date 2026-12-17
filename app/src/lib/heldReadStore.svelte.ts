@@ -15,11 +15,11 @@ export const store = {
 /* eslint-enable svelte/prefer-svelte-reactivity */
 
 /**
- * What the shell reads: how many refreshes are running behind held pages,
- * whether the last one failed, and how many writes have landed, for the
- * Practice session to be read again after one.
+ * What the shell reads: whether the last refresh behind a held page failed,
+ * and how many writes have landed, for the Practice session to be read again
+ * after one.
  */
-export const heldReadState = $state({ refreshing: 0, isOutOfDate: false, writes: 0 });
+export const heldReadState = $state({ isOutOfDate: false, writes: 0 });
 
 /**
  * Drops everything held, for sign-out, an ended session, and a spec.
@@ -30,6 +30,5 @@ export function forgetHeldReads(): void {
 	store.scope = '';
 	store.entries.clear();
 	store.inFlight.clear();
-	heldReadState.refreshing = 0;
 	heldReadState.isOutOfDate = false;
 }

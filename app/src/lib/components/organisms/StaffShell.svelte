@@ -36,7 +36,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import NavLink from '#lib/components/atoms/NavLink.svelte';
-	import RefreshSign from '#lib/components/atoms/RefreshSign.svelte';
 	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
 	import BrandLockup from '#lib/components/molecules/BrandLockup.svelte';
 	import PracticeSwitcher, {
@@ -73,10 +72,6 @@
 		accountHref?: string;
 		onOpenFeedback?: () => void;
 		signOut: () => Promise<SignOutOutcome>;
-		/**
-		Whether the page is reading again behind what it drew from what was held (#3603).
-		*/
-		isRefreshing?: boolean;
 		children: Snippet;
 	}
 
@@ -90,7 +85,6 @@
 		accountHref,
 		onOpenFeedback,
 		signOut,
-		isRefreshing = false,
 		children
 	}: Properties = $props();
 
@@ -189,7 +183,6 @@
 		{/if}
 
 		<main id="main" tabindex="-1">
-			<RefreshSign {isRefreshing} />
 			{@render children()}
 		</main>
 
@@ -324,7 +317,6 @@
 		   every Template starts its heading from, fixed here so the heading
 		   sits in one place on every page. */
 		main {
-			position: relative;
 			container-type: inline-size;
 			flex: 1 0 auto;
 			min-inline-size: 0;

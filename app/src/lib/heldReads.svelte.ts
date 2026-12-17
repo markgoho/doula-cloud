@@ -167,22 +167,16 @@ export function noteWrite(path: string): void {
 }
 
 /**
- * Counts a refresh behind a held page for the shell's sign; the returned
- * function ends it. A refresh that fails without a refusal says the page
- * may be out of date.
+ * One refresh behind a held page; the returned function says how it ended,
+ * once. A refresh that fails without a refusal says the page may be out of
+ * date.
  */
 export function beginRefresh(): (outcome: 'fresh' | 'failed' | 'gone') => void {
-	untrack(() => {
-		heldReadState.refreshing += 1;
-	});
 	let isOpen = true;
 	return (outcome) => {
 		if (!isOpen) return;
 		isOpen = false;
-		untrack(() => {
-			heldReadState.refreshing = Math.max(0, heldReadState.refreshing - 1);
-			if (outcome !== 'gone') heldReadState.isOutOfDate = outcome === 'failed';
-		});
+		if (outcome !== 'gone') heldReadState.isOutOfDate = outcome === 'failed';
 	};
 }
 

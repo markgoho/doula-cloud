@@ -320,12 +320,6 @@
 	   nothing moves. */
 	--loading-delay: 300ms;
 
-	/* How long a page drawn from what was held reads again behind it before
-	   the refresh sign shows (#3603), and how thick the sign is. A refresh
-	   that lands sooner shows nothing. Not a motion token: nothing moves. */
-	--refresh-delay: 500ms;
-	--refresh-sign-thickness: 3px;
-
 	/* One character's width for a length that counts characters. The `ch` unit
 	   is the width of a zero in whichever face is painting, so it moves when
 	   the real face replaces its fallback and between typefaces; this is the
