@@ -6,6 +6,7 @@
 	import Avatar from '$ui/atoms/Avatar.svelte';
 	import Button from '$ui/atoms/Button.svelte';
 	import Link from '$ui/atoms/Link.svelte';
+	import JoinedChoices from '$ui/molecules/JoinedChoices.svelte';
 	import EmptyState from '$ui/molecules/EmptyState.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import ListRow from '$ui/molecules/ListRow.svelte';
@@ -67,11 +68,11 @@
 
 {#snippet entries()}
 	<stack-l space="var(--space-group)">
-		<div class="choices" role="group" aria-label="Which Practices">
+<JoinedChoices isRow label="Which Practices">
 			{#each CHOICES as choice (choice.kind)}
-				<Link href={choice.href} label={choice.label} variant="chip" current={choice.kind === kind ? 'true' : false} />
+				<Link href={choice.href} label={choice.label} variant="part" current={choice.kind === kind ? 'true' : false} />
 			{/each}
-		</div>
+		</JoinedChoices>
 		<ErrorSummary errors={practices.errors} />
 		{#if items.length === 0}
 			{#if practices.state.status === 'loaded'}<EmptyState message={EMPTY[kind]} />{/if}
@@ -170,13 +171,6 @@
 
 <style>
 	@layer components {
-		.choices {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2);
-		}
-
 		ul {
 			display: flex;
 			flex-direction: column;

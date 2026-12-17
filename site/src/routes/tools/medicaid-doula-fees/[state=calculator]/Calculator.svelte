@@ -13,7 +13,7 @@ the page.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import Checkbox from '$ui/atoms/Checkbox.svelte';
+	import CheckboxGroup from '$ui/molecules/CheckboxGroup.svelte';
 	import TextInput from '$ui/atoms/TextInput.svelte';
 	import LabeledField from '$ui/molecules/LabeledField.svelte';
 	import RadioGroup from '$ui/molecules/RadioGroup.svelte';
@@ -72,22 +72,14 @@ the page.
 	<stack-l>
 		{#each services as service (service.id)}
 			{#if isOnce(service)}
-				<LabeledField
-					id={`fee-${service.id}`}
-					label={service.countLabel ?? `Include the ${service.unit}`}
-					orientation="inline"
-				>
-					{#snippet children({ id, describedBy })}
-						<Checkbox
-							{id}
-							{describedBy}
-							checked={counts[service.id] === 1}
-							onChange={(checked) => {
-								typed[service.id] = checked ? 1 : 0;
-							}}
-						/>
-					{/snippet}
-				</LabeledField>
+				<CheckboxGroup
+					name="fee"
+					options={[{ value: service.id, label: service.countLabel ?? `Include the ${service.unit}` }]}
+					value={counts[service.id] === 1 ? [service.id] : []}
+					onChange={(chosen) => {
+						typed[service.id] = chosen.length > 0 ? 1 : 0;
+					}}
+				/>
 			{:else}
 				<LabeledField id={`fee-${service.id}`} label={service.countLabel ?? service.label} hint={hintOf(service)} width={5}>
 					{#snippet children({ id, describedBy, width })}

@@ -7,11 +7,12 @@
 	 * one product.
 	 *
 	 * The Clients list uses the other shape (#3613): `picks`, the one choice
-	 * the list is of, in a capsule, then `narrow`, the switches and selects
-	 * that narrow it, with no Apply, no box and no fold of their own: they sit
-	 * in the row from 43rem of its own width and behind "Filters (n)" under
-	 * that. A chip that is on takes a ring inside its box and the tint, so no
-	 * box in the row changes size or place when one is turned on or off.
+	 * the list is of, as `part` links joined in one box (#3670), then `narrow`,
+	 * the switches and selects that narrow it, with no Apply and no fold of
+	 * their own: they sit in the row from 43rem of its own width and behind
+	 * "Filters (n)" under that. A switch is a `box` link with a check square
+	 * that is always drawn, so none changes size or place when it is turned
+	 * on or off.
 	 *
 	 * A real `<form method="get">`, so Enter submits it and, with no script, a
 	 * pill link or Apply still reaches the right address. `onSubmit` is the
@@ -37,6 +38,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import { ChangeApply, type OnChangeApply } from '#lib/changeApply.js';
 
 	interface Properties {
@@ -185,9 +187,9 @@
 			<div class="search">{@render search()}</div>
 		{/if}
 		{#if picks}
-			<div class="picks" role="group" aria-label={label}>
+			<JoinedChoices isRow {label}>
 				{@render picks()}
-			</div>
+			</JoinedChoices>
 		{/if}
 		{#if children}
 			<div class="pills" role="group" aria-label={label}>
@@ -275,25 +277,6 @@
 
 		form > * {
 			font-size: var(--text-body-size);
-		}
-
-		.picks {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-1);
-			min-inline-size: 0;
-			padding: var(--space-1);
-			border-radius: var(--radius-card);
-			background-color: var(--color-surface-container);
-		}
-
-		.picks :global(a.chip:not([aria-current])) {
-			background-color: transparent;
-		}
-
-		.picks :global(a.chip:not([aria-current]):hover) {
-			background-color: var(--color-surface-container-high);
 		}
 
 		.narrow {

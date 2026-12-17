@@ -31,6 +31,7 @@
 	let mode = $state<'signup' | 'login'>('signup');
 	let unchosenMode = $state<'signup' | 'login' | ''>('');
 	let doula = $state('you');
+	let method = $state('transfer');
 	let client = $state<'existing' | 'new'>('existing');
 </script>
 
@@ -85,9 +86,19 @@
 	</section>
 
 	<section>
-		<h2>Small, for a filter bar</h2>
-		<!-- #3101: GOV.UK's small radios, only in a filter bar's dense row. A form answer is the regular size above. -->
-		<RadioGroup legend="Show" name="small-show" size="small" options={doulaOptions} value={doula} onChange={(value) => (doula = value)} isInline />
+		<h2>Short answers, in a row</h2>
+		<RadioGroup
+			legend="Method"
+			name="short-method"
+			options={[
+				{ value: 'check', label: 'Check' },
+				{ value: 'transfer', label: 'Bank transfer' },
+				{ value: 'cash', label: 'Cash' },
+				{ value: 'other', label: 'Other' }
+			]}
+			value={method}
+			onChange={(value) => (method = value)}
+		/>
 	</section>
 
 	<section>

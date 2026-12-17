@@ -679,7 +679,7 @@
 
 {#snippet scopePicks()}
 	{#each pills.filter((pill) => !(isContractor && pill.label === 'No work yet')) as pill (pill.label)}
-		<Link href={pill.href} label={pill.label} variant="chip" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
+		<Link href={pill.href} label={pill.label} variant="part" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
 	{/each}
 {/snippet}
 
@@ -705,7 +705,7 @@
 
 {#snippet narrowing()}
 	{#each switches as item (item.label)}
-		<Link href={item.href} label={item.label} variant="chip" pressed={item.isOn} onClick={(event) => pickPill(event, item.href)} />
+		<Link href={item.href} label={item.label} variant="box" pressed={item.isOn} onClick={(event) => pickPill(event, item.href)} />
 	{/each}
 	{#if isDoulaFilterDrawn}
 		<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} value={appliedDoula} disabled={!isRosterLanded} onChange={chooseDoula} />

@@ -49,7 +49,6 @@
 	 *   them" are both sayable.
 	 * - **checkbox** one checkbox, its label the question.
 	 */
-	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -110,18 +109,14 @@
 <stack-l space="var(--space-6)">
 	{#each fields as field (field.id)}
 		{#if field.type === 'checkbox'}
-			<LabeledField id={fieldId(field)} label={field.label} orientation="inline" error={errors[field.id]}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Checkbox
-						{id}
-						{describedBy}
-						{invalid}
-						checked={isChecked(field)}
-						onChange={(isTicked) => onChange(field.id, isTicked)}
-						autocomplete="off"
-					/>
-				{/snippet}
-			</LabeledField>
+			<CheckboxGroup
+				error={errors[field.id]}
+				name={fieldId(field)}
+				options={[{ value: 'yes', label: field.label }]}
+				value={isChecked(field) ? ['yes'] : []}
+				onChange={(chosen) => onChange(field.id, chosen.length > 0)}
+				autocomplete="off"
+			/>
 		{:else if field.type === 'multi_select'}
 			<CheckboxGroup
 				legend={field.label}

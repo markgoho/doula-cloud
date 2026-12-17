@@ -17,6 +17,9 @@
 		required?: boolean;
 		invalid?: boolean;
 		describedBy?: string;
+		/* Names the box by one element's words when its label also holds
+		   more than the name, as a boxed answer's description. */
+		namedBy?: string;
 		variant?: 'checkbox' | 'toggle';
 		/*
 		 * Whose data this is, per docs/design/govuk-alignment.md (#469).
@@ -39,9 +42,12 @@
 		required = false,
 		invalid = false,
 		describedBy,
+		namedBy,
 		variant = 'checkbox',
 		autocomplete
 	}: Properties = $props();
+
+	const naming = $derived(namedBy ? { 'aria-labelledby': namedBy } : {}); // spelling:ignore: aria-labelledby is an ARIA attribute name
 </script>
 
 <input
@@ -58,6 +64,7 @@
 	role={variant === 'toggle' ? 'switch' : undefined}
 	aria-invalid={invalid}
 	aria-describedby={describedBy}
+	{...naming}
 	onchange={(event_) => onChange(event_.currentTarget.checked)}
 />
 
