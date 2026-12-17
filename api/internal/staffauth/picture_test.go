@@ -182,7 +182,6 @@ func TestPutPicture_Refusals(t *testing.T) {
 			func(t *testing.T) reqtest.Option { return pictureForm(t, "avatar", "me.png", photograph(t, 100, 100)) }},
 		{"not a form at all", http.StatusBadRequest, staffauth.MsgPictureNeeded,
 			func(*testing.T) reqtest.Option { return reqtest.Body("text/plain", []byte("hello")) }},
-		// jscpd:ignore-start -- table rows of refusals, each a case of its own, in the shape the credentials table has
 		{"a file just over the limit", http.StatusRequestEntityTooLarge, staffauth.MsgPictureTooLarge,
 			func(t *testing.T) reqtest.Option {
 				return pictureForm(t, "picture", "me.png", append(photograph(t, 100, 100), make([]byte, 5<<20)...))
@@ -191,8 +190,8 @@ func TestPutPicture_Refusals(t *testing.T) {
 			func(t *testing.T) reqtest.Option {
 				return pictureForm(t, "picture", "me.png", append(photograph(t, 100, 100), make([]byte, 6<<20)...))
 			}},
-		// jscpd:ignore-end
 	}
+	// jscpd:ignore-start -- the loop every refusal table runs, over its own route
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			e := newEnv(t, signedInAs(fixture.Doula()))
@@ -205,6 +204,7 @@ func TestPutPicture_Refusals(t *testing.T) {
 			}
 		})
 	}
+	// jscpd:ignore-end
 }
 
 func TestPutPicture_TooManyPixelsIsRefusedBeforeDecoding(t *testing.T) {

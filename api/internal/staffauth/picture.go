@@ -87,14 +87,7 @@ func PictureObjectPath(staffID, version string) string {
 // by convention (docs/api-design.md section 3): a retry stores the same
 // picture again under a new version and the old one is deleted.
 func PutPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
-		// jscpd:ignore-start -- each self route opens by resolving the signed-in person, as every self route does
-		self, ok := requireSelf(w, r, tx, uid)
-		if !ok {
-			return
-		}
-
-		// jscpd:ignore-end
+	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
 
 		r.Body = http.MaxBytesReader(w, r.Body, maxPictureRequestBytes)
 		if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above
@@ -193,13 +186,7 @@ func forgetPicture(ctx context.Context, store objectstore.ObjectStore, path stri
 // DeletePictureHandler removes a Staff member's own picture. Self-only by
 // shape; a person with no picture gets the same 204, so a retry is safe.
 func DeletePictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
-		// jscpd:ignore-start -- each self route opens by resolving the signed-in person, as every self route does
-		self, ok := requireSelf(w, r, tx, uid)
-		if !ok {
-			return
-		}
-		// jscpd:ignore-end
+	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
 		if self.PictureVersion != "" {
 			if err := savePicture(r.Context(), tx, self.ID, sql.NullString{}, activity.ActionPictureRemoved); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -260,13 +247,7 @@ func savePicture(ctx context.Context, tx *sql.Tx, staffID string, version sql.Nu
 // avatar and the account page. It belongs to no Practice, like the routes
 // that change it.
 func OwnPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
-		// jscpd:ignore-start -- each self route opens by resolving the signed-in person, as every self route does
-		self, ok := requireSelf(w, r, tx, uid)
-		if !ok {
-			return
-		}
-		// jscpd:ignore-end
+	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
 		ServePicture(w, r, store, self.ID, self.PictureVersion)
 	})
 }
@@ -366,4 +347,16 @@ func practicePictures(ctx context.Context, tx *sql.Tx, practiceID string) ([]Pic
 		return nil, fmt.Errorf("staffauth: iterate pictures: %w", err)
 	}
 	return refs, nil
+}
+
+// selfHandler runs fn for the signed-in Staff member's own row, which every
+// route on their own picture starts from.
+func selfHandler(db *sql.DB, fn func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff)) http.Handler {
+	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+		self, ok := requireSelf(w, r, tx, uid)
+		if !ok {
+			return
+		}
+		fn(w, r, tx, self)
+	})
 }
