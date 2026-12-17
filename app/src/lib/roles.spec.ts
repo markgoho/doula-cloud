@@ -96,6 +96,10 @@ describe('doulaFilterOptions and isDoulaFilterOffered (#3680)', () => {
 		]);
 	});
 
+	it('names a reader whose id is not known "You" with no value', () => {
+		expect(doulaFilterOptions(session(['doula']), [], false)[1]).toEqual({ value: '', label: 'You' });
+	});
+
 	it('names the reader "You" in the list an Owner picks from, and the rest by name', () => {
 		expect(doulaFilterOptions({ ...session(['owner', 'doula']), staffId: 'me' }, doulas, true)).toEqual([
 			{ value: '', label: 'Any Doula' },

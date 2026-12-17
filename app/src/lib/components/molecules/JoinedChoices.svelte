@@ -55,8 +55,7 @@
 	}
 
 	$effect(() => {
-		const joined = box;
-		if (!joined) return;
+		const joined = box!;
 		const place = () => markCorners(joined);
 		place();
 		const resized = new ResizeObserver(place);
