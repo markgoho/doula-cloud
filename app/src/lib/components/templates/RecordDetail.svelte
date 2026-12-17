@@ -24,6 +24,7 @@
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
+	import RecordPanels, { type Panel } from '#lib/components/molecules/RecordPanels.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 
 	/**
@@ -91,10 +92,9 @@
 	}
 
 	/**
-	 * A record as one full page (ADR-0077): the sections that are `isHome` in
-	 * the main column, a tinted `card` of facts beside it (above it where the
-	 * room is narrow), and every other section a pane the address names, drawn
-	 * in the main column with the card kept where it is. Opt-in.
+	 * A record as one full page (ADR-0077): panels across the top, the sections
+	 * that are `isHome` under them, and every other section a pane the address
+	 * names, which the panels give way to. Opt-in.
 	 */
 	interface RecordPage {
 		/**
@@ -102,18 +102,17 @@
 		*/
 		picked?: string;
 		/**
-		The facts, each a link to its own place where it has one.
+		The panels across the top, each row a link to its own place where it has one.
 		*/
-		card: Snippet;
-		cardLabel: string;
+		panels: readonly Panel[];
 		/**
 		The record's name, on the control that leaves a pane for the page.
 		*/
 		backLabel: string;
 		/**
-		How many facts the loading frame holds in the card.
+		How many panels the loading frame holds.
 		*/
-		pendingFacts: number;
+		pendingPanels: number;
 		/**
 		The home sections' headings, held while the record loads.
 		*/
@@ -754,17 +753,18 @@
 			{@const isLoading = state.status === 'loading'}
 			<div class="rp" bind:this={splitElement}>
 				<div class="rp-grid" data-pane={isPaneOpen ? '' : undefined}>
-					<aside class="rp-card" aria-label={page.cardLabel} {@attach pickFromCard}>
+					{#if isPaneOpen && !isLoading}
+						<div class="split-back">
+							<BackLink href={recordAddress()} label={page.backLabel} onClick={goBackToList} />
+						</div>
+					{/if}
+					<div class="rp-panels" {@attach pickFromCard}>
 						{#if isLoading}
-							<div class="card-placeholder" aria-hidden="true">
-								{#each Array.from({ length: page.pendingFacts }).keys() as index (index)}
-									<span class="value-placeholder"><span data-words="Contract, signed Oct 20"></span></span>
-								{/each}
-							</div>
+							<RecordPanels panels={[]} pending={page.pendingPanels} />
 						{:else}
-							{@render page.card()}
+							<RecordPanels panels={page.panels} picked={isPaneOpen ? pickedId : undefined} />
 						{/if}
-					</aside>
+					</div>
 					<div class="rp-main">
 						{#if isLoading}
 							<div class="rp-sections">
@@ -780,11 +780,6 @@
 								{/each}
 							</div>
 						{:else}
-							{#if isPaneOpen}
-								<div class="split-back">
-									<BackLink href={recordAddress()} label={page.backLabel} onClick={goBackToList} />
-								</div>
-							{/if}
 							<div class="rp-sections">
 								{#each sections as section (section.heading)}
 									{@const id = anchorId(section.heading)}
@@ -1223,10 +1218,6 @@
 			background-color: var(--color-surface-container-high);
 		}
 
-		.rp {
-			container: record-page / inline-size;
-		}
-
 		.rp-grid {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
@@ -1235,23 +1226,7 @@
 			font-size: var(--text-body-size);
 		}
 
-		.rp-grid[data-pane] .rp-card {
-			display: none;
-		}
-
-		.rp-card {
-			padding: var(--space-5);
-			border-radius: var(--radius-card);
-			background-color: var(--color-surface-container);
-		}
-
-		.rp-card:has(> :global(.facts)) {
-			padding: 0;
-			background-color: transparent;
-		}
-
-		.card-placeholder {
-			display: grid;
+		.rp-grid[data-pane] {
 			gap: var(--space-4);
 		}
 
@@ -1293,37 +1268,6 @@
 
 		.rp-main section[data-caps-cards] > stack-l > :global(.cards) {
 			max-inline-size: var(--measure);
-		}
-
-		/*
-		 * 60rem is the floor of two columns, not a device: the main column's
-		 * 34rem reading measure, the gap, and a card of 20rem. A container
-		 * query, never the viewport (ADR-0024).
-		 */
-		@container record-page (min-width: 60rem) {
-			.rp-grid {
-				/* tokens:ignore -- the card is as wide as its longest row, a floor for the words and a cap before it reads as a column. */
-				grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
-				column-gap: var(--space-8);
-			}
-
-			.rp-grid[data-pane] .rp-card {
-				display: block;
-			}
-
-			.rp-card {
-				grid-column: 2;
-				grid-row: 1;
-			}
-
-			.rp-main {
-				grid-column: 1;
-				grid-row: 1;
-			}
-		}
-
-		.rp-grid .split-back {
-			margin-block-end: var(--space-4);
 		}
 
 		.record-header {

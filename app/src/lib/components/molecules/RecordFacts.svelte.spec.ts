@@ -177,55 +177,11 @@ describe('RecordFacts, with no visible label (ADR-0077)', () => {
 	});
 });
 
-describe('RecordFacts, a card with quiet facts', () => {
-	// jscpd:ignore-start -- the style-guide page shows the same facts
-	const facts: RecordFact[] = [
-		{ label: 'Visit', icon: 'calendar-blank', value: 'Dec 18, 10:00am', href: '#visits' },
-		{ label: 'Offers', icon: 'handshake', value: 'Offers, none open', href: '#offers', isQuiet: true },
-		{ label: 'Payer', icon: 'credit-card', value: 'Payer, private pay', href: '#payer', isQuiet: true }
-	];
-	// jscpd:ignore-end
-
-	it('holds the quiet facts behind one More, closed, and still links them', async () => {
-		const { container } = await render(RecordFacts, { facts, arrangement: 'card' });
-
-		const more = container.querySelector('details')!;
-		expect(more.open).toBe(false);
-		await expect.element(page.getByText('More', { exact: true })).toBeVisible();
-		expect(page.getByRole('link', { name: /^Offers/ }).elements()).toHaveLength(0);
-
-		await page.getByText('More', { exact: true }).click();
-
-		await expect.element(page.getByRole('link', { name: /^Offers/ })).toHaveAttribute('href', '#offers');
-		await expect.element(page.getByRole('link', { name: /^Payer/ })).toBeVisible();
-	});
-
-	it('keeps the label over a quiet value that has no icon', async () => {
-		await render(RecordFacts, {
-			facts: [facts[0]!, { label: 'Balance', value: 'None', isQuiet: true }],
-			arrangement: 'card'
-		});
-
-		await page.getByText('More', { exact: true }).click();
-
-		await expect.element(page.getByText('Balance', { exact: true })).toBeVisible();
-	});
-
-	it('draws no More where no fact is quiet', async () => {
-		await render(RecordFacts, { facts: facts.slice(0, 1), arrangement: 'card' });
-
-		expect(page.getByText('More', { exact: true }).elements()).toHaveLength(0);
-	});
-
-	it('draws a quiet fact in a row with no More, since only a card holds them back', async () => {
-		await render(RecordFacts, { facts });
-
-		expect(page.getByText('More', { exact: true }).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('link', { name: /^Offers/ })).toBeVisible();
-	});
+describe('RecordFacts, a card', () => {
+	const facts: RecordFact[] = [{ label: 'Visit', icon: 'calendar-blank', value: 'Dec 18, 10:00am', href: '#visits' }];
 
 	it('draws a link in the card as ink, underlined', async () => {
-		await render(RecordFacts, { facts: facts.slice(0, 1), arrangement: 'card' });
+		await render(RecordFacts, { facts, arrangement: 'card' });
 
 		const link = getComputedStyle(page.getByRole('link', { name: /^Visit/ }).element());
 		expect(link.textDecorationLine).toBe('underline');

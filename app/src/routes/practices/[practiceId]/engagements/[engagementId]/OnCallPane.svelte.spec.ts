@@ -190,8 +190,8 @@ describe('with no due date', () => {
 		const onGiveDueDate = vi.fn();
 		render(OnCallPane, properties({ onCall, canGiveDueDate: true, onGiveDueDate }));
 
-		await expect.element(testPage.getByText('No due date yet, so there are no on-call days.')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Give the due date' }).click();
+		await expect.element(testPage.getByText('Add a due date to see on-call days.')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Add due date' }).click();
 
 		expect(onGiveDueDate).toHaveBeenCalledOnce();
 	});
@@ -199,8 +199,8 @@ describe('with no due date', () => {
 	it('leaves the line alone for a reader who may not give it', async () => {
 		render(OnCallPane, properties({ onCall, canGiveDueDate: false, onGiveDueDate: vi.fn() }));
 
-		await expect.element(testPage.getByText('No due date yet, so there are no on-call days.')).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Give the due date' }).query()).toBeNull();
+		await expect.element(testPage.getByText('Add a due date to see on-call days.')).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Add due date' }).query()).toBeNull();
 	});
 });
 
@@ -216,14 +216,14 @@ describe('no Doula on the work yet', () => {
 		const onCall: EngagementOnCall = { ...noDueDate, noWindowReason: 'no_due_date_no_doula' };
 		render(OnCallPane, properties({ onCall, isDoulaWanted: true }));
 
-		await expect.element(testPage.getByText('No due date yet, so there are no on-call days.')).toBeVisible();
+		await expect.element(testPage.getByText('Add a due date to see on-call days.')).toBeVisible();
 	});
 
 	it('says the plain sentence where no Doula is wanted', async () => {
 		const onCall: EngagementOnCall = { ...noDueDate, noWindowReason: 'no_due_date_no_doula' };
 		render(OnCallPane, properties({ onCall, isDoulaWanted: false }));
 
-		await expect.element(testPage.getByText('No due date and no Doula yet.')).toBeVisible();
+		await expect.element(testPage.getByText('Add a due date and a Doula.')).toBeVisible();
 	});
 });
 

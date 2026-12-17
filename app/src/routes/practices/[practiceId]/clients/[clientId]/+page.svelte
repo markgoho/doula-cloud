@@ -197,6 +197,7 @@
 
 	let isInviteBusy = $state(false);
 	let inviteSent = $state('');
+	let inviteLink = $state('');
 	let inviteError = $state('');
 
 	async function sendInvite() {
@@ -206,11 +207,19 @@
 		isInviteBusy = true;
 		inviteError = '';
 		inviteSent = '';
+		inviteLink = '';
 		try {
 			const response = await apiFetchWithSession(portalInviteURL({ practiceId, engagementId: target.engagementId }), {
 				method: 'POST'
 			});
 			if (!response.ok) throw new Error('refused');
+			let created: { inviteToken?: string } | undefined;
+			try {
+				created = (await response.json()) as { inviteToken?: string };
+			} catch {
+				created = undefined;
+			}
+			inviteLink = created?.inviteToken ? `${location.origin}/portal/accept-invite?token=${created.inviteToken}` : '';
 			inviteSent = `Sent ${formatInstant(new Date().toISOString(), zone)}.`;
 			void refresh();
 			await tick();
@@ -471,11 +480,12 @@
 					{practiceId}
 					{clientId}
 					{isEditable}
-					canActOnInvite={isAdminish && isEditable}
+					canActOnInvite={isEditable}
 					canJoin={detail.can?.join ?? false}
 					hasCare={detail.engagements.length > 0}
 					{isInviteBusy}
 					{inviteSent}
+					{inviteLink}
 					{inviteError}
 					runLabel={detailsLinkLabel(detail)}
 					saved={savedDetails}

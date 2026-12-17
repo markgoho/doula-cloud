@@ -263,49 +263,50 @@ async function moveVisitTo(row: number, day: string, time: string) {
 }
 
 /*
- * #3039: the three acts sit on the header's status line, each beside the fact
- * it changes: a link-variant button in that fact's cell. `changes` names the
- * fact. The strip is drawn once; a button the container query hides is not the
- * one to press.
+ * #3665: the acts sit in the panels, each beside what it changes: the due
+ * date's in the header, the care phase's in Care, the Doulas' in Doulas. A
+ * button a container query hides is not the one to press.
  */
-const HEADER_ACTS: Record<string, { cell: RegExp; act: RegExp }> = {
-	'due date': { cell: /^$/, act: /^(Change|Give the due date)$/ },
-	'care phase': { cell: /^Care$/, act: /^(End care|Start care|Reopen \(correction\))$/ },
-	Doula: { cell: /^Doulas?( |$)/, act: /^(Change|Take off|Put a Doula on|Put me on this work)$/ }
+const HEADER_ACTS: Record<string, { panel: string; act: RegExp }> = {
+	'due date': { panel: '.under-title', act: /^(Change the due date|Add due date)$/ },
+	'care phase': { panel: 'Care', act: /^(End care|Start care|Reopen \(correction\))$/ },
+	Doula: { panel: 'Doulas', act: /^(Change|Add a Doula)$/ }
 };
 
+const nameOf = (button: HTMLButtonElement) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
+
 function changeButton(changes: string): HTMLButtonElement | undefined {
-	// The care kind is a toggle in Details: the half that is not pressed is the change.
+	// The care kind is a toggle in Kind of care: the half that is not pressed is the change.
 	if (changes === 'care') {
-		return document.querySelector<HTMLButtonElement>('#details [role="group"] button[aria-pressed="false"]') ?? undefined;
+		return document.querySelector<HTMLButtonElement>('#kind-of-care [role="group"] button[aria-pressed="false"]') ?? undefined;
 	}
-	const { cell, act } = HEADER_ACTS[changes]!;
-	const cells =
+	const { panel, act } = HEADER_ACTS[changes]!;
+	const roots =
 		changes === 'due date'
-			? [...document.querySelectorAll('.under-title')]
-			: [...document.querySelectorAll('aside dl > div')].filter((node) => cell.test(node.querySelector('dt')?.textContent?.trim() ?? ''));
-	return cells
+			? [...document.querySelectorAll(panel)]
+			: [...document.querySelectorAll('.record-panels details')].filter(
+					(node) => node.querySelector('h2')?.textContent?.trim() === panel
+				);
+	return roots
 		.flatMap((node) => [...node.querySelectorAll('button')])
-		.find((button) => button.getClientRects().length > 0 && act.test(button.textContent?.trim() ?? ''));
+		.find((button) => !button.closest('[aria-hidden="true"]') && act.test(nameOf(button)));
 }
 
-// The Details region, for a word the header's status line says too (#2755).
+// The Kind of care region.
 function summaryCard() {
-	return testPage.elementLocator(document.querySelector<HTMLElement>('#details')!);
+	return testPage.elementLocator(document.querySelector<HTMLElement>('#kind-of-care')!);
 }
 
-// One half of the Care toggle in Details (#3039).
+// One half of the Care toggle in Kind of care (#3039).
 const careHalf = (name: string) => summaryCard().getByRole('group', { name: 'Kind of care' }).getByRole('button', { name });
 
-// The header's status line: care phase, due day and the Doulas (#2755). Not
-// the Details region, which only says them as the links that change them.
+// The header and the panels: care phase, due day and the Doulas (#2755). Not
+// the Kind of care region.
 function statusLine() {
-	const where = testPage
-		.elementLocator(document.querySelector<HTMLElement>('.record-header')!)
-		.or(testPage.elementLocator(document.querySelector<HTMLElement>('aside[aria-label="Facts"]')!));
+	const where = testPage;
 	return {
-		getByText: (...arguments_: Parameters<typeof where.getByText>) => where.getByText(...arguments_).first(),
-		getByRole: (...arguments_: Parameters<typeof where.getByRole>) => where.getByRole(...arguments_).first()
+		getByText: (...arguments_: Parameters<typeof where.getByText>) => where.getByText(...arguments_).last(),
+		getByRole: (...arguments_: Parameters<typeof where.getByRole>) => where.getByRole(...arguments_).last()
 	};
 }
 
@@ -316,9 +317,20 @@ function atVisits() {
 
 const beforeTheBirthDetail: Detail = { ...fixtureDetail, birthOutcome: undefined, pregnancyEndedOn: undefined };
 
+async function backToPanels() {
+	document.querySelector<HTMLAnchorElement>('.split-back a')?.click();
+	await expect.poll(() => document.querySelector('.record-panels details')).not.toBeNull();
+}
+
 async function openChange(changes: string) {
+	if (changes !== 'due date' && changes !== 'care' && !document.querySelector('.record-panels details')) {
+		document.querySelector<HTMLAnchorElement>('.split-back a')?.click();
+	}
 	await vi.waitFor(() => expect(changeButton(changes)).toBeDefined());
-	await testPage.elementLocator(changeButton(changes)!).click();
+	const button = changeButton(changes)!;
+	const folded = button.closest('details');
+	if (folded) folded.open = true;
+	await testPage.elementLocator(button).click();
 }
 
 // #2118: a birth Engagement with no due date and no birth outcome yet --
@@ -347,17 +359,16 @@ describe('Staff Engagement detail summary', () => {
 
 	// #3039: Details holds the Client's contact card, the care kind and the note;
 	// the three acts are on the header.
-	it('holds the Client card and the care kind, and no summary list', async () => {
+	it('holds the care kind, and no summary list', async () => {
 		await testPage.viewport(3200, 900);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
 		await render(Page, { data: { ...fixtureDetail, session: sessionFor(['owner', 'doula']) } });
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
 		await expect.element(summaryCard().getByRole('group', { name: 'Kind of care' })).toBeVisible();
-		await expect.element(summaryCard().getByRole('link', { name: 'View Client' })).toBeVisible();
-		expect(document.querySelector('#details dl')).toBeNull();
-		expect(summaryCard().getByRole('link', { name: 'View Client' }).elements()).toHaveLength(1);
+		await expect.element(testPage.getByRole('link', { name: 'Client record', exact: true })).toBeVisible();
+		expect(document.querySelector('#kind-of-care dl')).toBeNull();
 	});
 
 	it('gives an Owner who is a Doula an act beside each fact she may change, Due among them (#2013)', async () => {
@@ -372,7 +383,7 @@ describe('Staff Engagement detail summary', () => {
 	// A contractor Doula may change none of these facts, and the BFF
 	// answers her with no status moves and no canAttachSelf, so her header
 	// has no act at all: an action she may not take is not shown.
-	it('gives a contractor Doula no act on the header and no toggle in Details', async () => {
+	it('gives a contractor Doula no act on the header and no toggle in Kind of care', async () => {
 		await testPage.viewport(3200, 900);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
 		await render(Page, {
@@ -383,7 +394,7 @@ describe('Staff Engagement detail summary', () => {
 				session: { ...sessionFor(['doula']), isContractor: true }
 			}
 		});
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
 		expect(statusLine().getByRole('button').elements()).toHaveLength(0);
@@ -407,7 +418,7 @@ describe('Staff Engagement detail summary', () => {
 		await setup(fixtureDetail);
 		await testPage.viewport(width, height);
 
-		const line = testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: 'Client record', exact: true });
+		const line = testPage.getByRole('link', { name: 'Client record', exact: true });
 		await expect.element(line).toBeVisible();
 		await expect.element(line).toHaveAttribute('href', `/practices/practice-1/clients/${fixtureDetail.clientId}`);
 	});
@@ -415,13 +426,13 @@ describe('Staff Engagement detail summary', () => {
 	// The rubric's 8b: the line under the name still leaves the Birth Plan
 	// line on a phone's first screen, below the shell's top bar (60px, not
 	// mounted here).
-	it('still holds the Birth Plan line on the first screen at 375x740', async () => {
+	it('still holds every folded panel on the first screen at 375x740', async () => {
 		await setup(beforeTheBirthDetail);
 		await testPage.viewport(375, 740);
 
-		const plan = testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Birth Plan/ });
-		await expect.element(plan).toBeVisible();
-		expect(plan.element().getBoundingClientRect().bottom + 60).toBeLessThanOrEqual(740);
+		const panels = [...document.querySelectorAll('.record-panels summary')];
+		expect(panels.length).toBeGreaterThan(1);
+		expect(panels.at(-1)!.getBoundingClientRect().bottom + 60).toBeLessThanOrEqual(740);
 	});
 
 	it('gives a contractor Doula the same link to the Client record', async () => {
@@ -447,7 +458,7 @@ describe('Staff Engagement detail summary', () => {
 	it('shows the due date under its own label in the header, and Created in Details (#538)', async () => {
 		// The fixture's own Engagement (#596) already carries a due date.
 		await setup(beforeTheBirthDetail);
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(testPage.getByText(/^\d+ weeks, due Mar 1/)).toBeVisible();
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
@@ -461,7 +472,6 @@ describe('Staff Engagement detail summary', () => {
 	it('shows nothing for a postpartum Engagement with no due date -- no blank label, no placeholder', async () => {
 		await setup({ ...fixtureDetail, kind: 'postpartum', dueDate: undefined });
 
-		await openSection('Details');
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Due', { exact: true })).not.toBeInTheDocument();
 	});
@@ -475,10 +485,9 @@ describe('Staff Engagement detail summary', () => {
 	it.each(['live_birth', 'loss', 'unknown'])('shows no Due row on a birth Engagement with no due date after %s', async (outcome) => {
 		await setup({ ...fixtureDetail, dueDate: undefined, birthOutcome: outcome });
 
-		await openSection('Details');
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Due', { exact: true })).not.toBeInTheDocument();
-		expect(testPage.getByRole('button', { name: /^Give the due date/ }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: /^Add due date/ }).elements()).toHaveLength(0);
 	});
 
 	// A contractor Doula has no due line to read and no link to give one.
@@ -494,7 +503,6 @@ describe('Staff Engagement detail summary', () => {
 			}
 		});
 
-		await openSection('Details');
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		expect(testPage.getByText('Not given', { exact: true }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('button', { name: /^(Change|Give)/ }).elements()).toHaveLength(0);
@@ -506,12 +514,11 @@ describe('a birth Engagement with no due date (#2118)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('offers to give the first date where the header has no due line', async () => {
+	it('offers only Add due date where the header has no due line', async () => {
 		await setupDueDate(['owner'], undefined, noDueDateDetail);
-		await openSection('Details');
 
-		await expect.element(statusLine().getByRole('button', { name: 'Give the due date' })).toBeVisible();
-		await expect.element(statusLine().getByText('No due date', { exact: true })).toBeVisible();
+		await expect.element(statusLine().getByRole('button', { name: 'Add due date' })).toBeVisible();
+		expect(testPage.getByText('No due date').elements()).toHaveLength(0);
 	});
 
 	it('opens the due date form from the On call pane that waits for it', async () => {
@@ -525,14 +532,13 @@ describe('a birth Engagement with no due date (#2118)', () => {
 		await render(Page, { data: { ...noDueDateDetail, session: sessionFor(['owner']) } });
 		await openSection('On call');
 
-		await testPage.getByRole('region', { name: 'On call' }).getByRole('button', { name: 'Give the due date' }).click();
+		await testPage.getByRole('region', { name: 'On call' }).getByRole('button', { name: 'Add due date' }).click();
 
 		await expect.element(dueDateGroup()).toBeVisible();
 	});
 
 	it('opens the date form with three empty boxes', async () => {
 		await setupDueDate(['doula'], undefined, noDueDateDetail);
-		await openSection('Details');
 		await openChange('due date');
 
 		await expect.element(dueDateGroup().getByLabelText('Month')).toHaveValue('');
@@ -542,7 +548,6 @@ describe('a birth Engagement with no due date (#2118)', () => {
 
 	it('saves a first date and shows it on the card', async () => {
 		await setupDueDate(['owner'], undefined, noDueDateDetail);
-		await openSection('Details');
 		await openChange('due date');
 		await dueDateGroup().getByLabelText('Month').fill('3');
 		await dueDateGroup().getByLabelText('Day').fill('15');
@@ -597,7 +602,6 @@ describe("the due date's Change (#2013)", () => {
 
 	it('opens the date in three boxes holding the date there now', async () => {
 		await setupDueDate(['owner']);
-		await openSection('Details');
 		await openChange('due date');
 
 		await expect.element(dueDateGroup()).toBeVisible();
@@ -609,7 +613,6 @@ describe("the due date's Change (#2013)", () => {
 
 	it('saves the new date, closes the form and shows the new date on the card', async () => {
 		await setupDueDate(['owner']);
-		await openSection('Details');
 		await openChange('due date');
 		await dueDateGroup().getByLabelText('Day').fill('15');
 		const onCallReads = callsTo('/on-call').length;
@@ -636,7 +639,6 @@ describe("the due date's Change (#2013)", () => {
 
 	it('refuses a date with a box left empty before anything is sent', async () => {
 		await setupDueDate(['owner']);
-		await openSection('Details');
 		await openChange('due date');
 		await dueDateGroup().getByLabelText('Year').fill('');
 
@@ -648,7 +650,6 @@ describe("the due date's Change (#2013)", () => {
 
 	it('asks for a date when all three boxes are emptied', async () => {
 		await setupDueDate(['owner']);
-		await openSection('Details');
 		await openChange('due date');
 		await dueDateGroup().getByLabelText('Month').fill('');
 		await dueDateGroup().getByLabelText('Day').fill('');
@@ -670,7 +671,6 @@ describe("the due date's Change (#2013)", () => {
 			400
 		);
 		await setupDueDate(['owner'], refusal);
-		await openSection('Details');
 		await openChange('due date');
 
 		await testPage.getByRole('button', { name: 'Save the due date' }).click();
@@ -694,15 +694,14 @@ describe("the due date's Change (#2013)", () => {
 
 	it('closes the form on Cancel, leaving the date as it was', async () => {
 		await setupDueDate(['owner']);
-		await openSection('Details');
 		await openChange('due date');
 
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect.element(dueDateGroup()).not.toBeInTheDocument();
-		await expect.element(statusLine().getByText(/Mar 1/)).toBeVisible();
+		await expect.element(testPage.getByText(/weeks, due Mar 1/)).toBeVisible();
 		// Cancel hands focus back to the link that opened the form.
-		await expect.element(statusLine().getByRole('button', { name: 'Change' }).first()).toHaveFocus();
+		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toHaveFocus();
 	});
 });
 
@@ -740,9 +739,7 @@ describe('the status-move controls (#253)', () => {
 
 	it('shows no status control at all when statusMoves is empty', async () => {
 		await setup({ ...fixtureDetail, statusMoves: [] });
-
-		await openSection('Details');
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Details' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'End care' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: /reopen|mark care as active/i })).not.toBeInTheDocument();
 		// #1998: and the Care phase row has no Change to open.
@@ -754,7 +751,7 @@ describe('the status-move controls (#253)', () => {
 
 		await expect.element(statusLine().getByRole('button', { name: 'Start care' })).toBeVisible();
 		expect(statusLine().getByRole('button', { name: 'End care' }).elements()).toHaveLength(0);
-		await openSection('Details');
+		await openSection('Kind of care');
 		await summaryCard().getByRole('button', { name: 'End care' }).click();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'End care' })).toBeVisible();
 	});
@@ -769,7 +766,6 @@ describe('the status-move controls (#253)', () => {
 			},
 			{ ...fixtureDetail, status: 'completed', statusMoves: ['active'] }
 		);
-		await openSection('Details');
 
 		await openChange('care phase');
 
@@ -838,7 +834,6 @@ describe('the status-move controls (#253)', () => {
 			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
 			return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
 		});
-		await openSection('Details');
 
 		await openChange('care phase');
 		await testPage.getByLabelText('The work finished as agreed').click();
@@ -881,7 +876,6 @@ describe('the status-move controls (#253)', () => {
 			if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
 			return Promise.resolve(jsonResponse('endingReason is required to complete this work', 400));
 		});
-		await openSection('Details');
 
 		await openChange('care phase');
 		await testPage.getByLabelText('The work finished as agreed').click();
@@ -906,7 +900,6 @@ describe('the status-move controls (#253)', () => {
 			},
 			{ ...fixtureDetail, birthOutcome: undefined, pregnancyEndedOn: undefined }
 		);
-		await openSection('Details');
 
 		await openChange('care phase');
 
@@ -946,7 +939,6 @@ describe('the status-move controls (#253)', () => {
 			if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
 			return Promise.resolve(jsonResponse({ code: 'BIRTH_OUTCOME_REQUIRED', message: OUTCOME_FIRST }, 409));
 		});
-		await openSection('Details');
 
 		await openChange('care phase');
 		await testPage.getByLabelText('The work finished as agreed').click();
@@ -1412,10 +1404,13 @@ describe('the Visits section When column and schedule control (#250)', () => {
 			{ ...fixtureDetail, status: 'intake', statusMoves: ['active', 'completed'] }
 		);
 
+		await backToPanels();
 		await expect.element(statusLine().getByText('Intake', { exact: true })).toBeVisible();
+		await openSection('Visits');
 
 		await moveVisitTo(1, '2027-04-01', '09:00');
 
+		await backToPanels();
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 	});
 
@@ -1662,10 +1657,10 @@ describe('the sections read at once and say they are loading (#2258)', () => {
 		await renderWithHeldReads(['doula']);
 
 		await expect
-			.element(testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Visits/ }))
+			.element(testPage.getByRole('link', { name: /^Visits/ }))
 			.toBeVisible();
 		expect(
-			testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Offers/ }).elements()
+			testPage.getByRole('link', { name: /^Offers/ }).elements()
 		).toHaveLength(0);
 	});
 });
@@ -1710,57 +1705,6 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 	// never engages here -- this block is only about #255's precondition.
 	const draftContract = draftOf();
 
-	it('reads "not invited" on the summary when the Client has never been invited', async () => {
-		await setup(fixtureDetail);
-		await openSection('Details');
-
-		await expect.element(summaryCard().getByText('Client sign-in: not invited', { exact: false })).toBeVisible();
-	});
-
-	it('reads the pending word once the fixture reports a pending invite', async () => {
-		await setup({ ...fixtureDetail, clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'pending' });
-		await openSection('Details');
-
-		await expect.element(summaryCard().getByText('invited, not used yet')).toBeVisible();
-	});
-
-	it('says an erased Client was erased, not that her invite needs re-sending (#2989)', async () => {
-		await setup({
-			...fixtureDetail,
-			clientStanding: 'erased',
-			clientPortalInviteStatus: 'revoked'
-		});
-		await openSection('Details');
-
-		await expect.element(summaryCard().getByText('Client sign-in: the Client was erased, so nobody can be invited')).toBeVisible();
-		expect(testPage.getByText('invite withdrawn').elements()).toHaveLength(0);
-	});
-
-	it('says an erased Client was erased once in the Details card, not that an email address is missing (#2994, #3103)', async () => {
-		await setup({ ...fixtureDetail, clientStanding: 'erased', clientHasEmail: false });
-		await openSection('Details');
-
-		await expect.element(summaryCard().getByText('Client sign-in: the Client was erased, so nobody can be invited')).toBeVisible();
-		expect(summaryCard().getByText('This Client was erased, so nobody can be invited to sign in.').elements()).toHaveLength(0);
-		expect(testPage.getByText(/no email address on file/).elements()).toHaveLength(0);
-		expect(testPage.getByText(/Add one before sending/).elements()).toHaveLength(0);
-	});
-
-	// #2522: an accept refused because her login reaches another record.
-	it('reads a refused invite, with the way on', async () => {
-		await setup({ ...fixtureDetail, clientPortalInviteStatus: 'refused' });
-		await openSection('Details');
-
-		await expect
-			.element(
-				summaryCard().getByText(
-					"Client sign-in: not set up, signs in through another record. Combine the two records: save this Client's details, and you will be asked whether the other record is the same person."
-				)
-			)
-			.toBeVisible();
-		expect(summaryCard().getByText('invited, not used yet').elements()).toHaveLength(0);
-	});
-
 	it('withholds Send Contract while the invite is refused, as never invited does', async () => {
 		await setupWithContract(
 			() => mockContract(draftContract),
@@ -1781,28 +1725,9 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 			() => mockContract(draftContract),
 			{ ...fixtureDetail, clientPortalInviteStatus: 'expired' }
 		);
-		await openSection('Details');
-
-		await expect.element(summaryCard().getByText('invite expired')).toBeVisible();
 		await openSection('Contract');
 		await expect.element(testPage.getByText(/Invite this Client to sign in again before sending the Contract/)).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
-		await openSection('Details');
-		await expect.element(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).first()).toBeVisible();
-	});
-
-	it('offers "Invite … to sign in" while never invited', async () => {
-		await setup(fixtureDetail);
-		await openSection('Details');
-
-		await expect.element(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).first()).toBeVisible();
-	});
-
-	it('withholds "Invite … to sign in" once the Client has accepted one', async () => {
-		await setup({ ...fixtureDetail, clientPortalInviteStatus: 'accepted' });
-
-		await openSection('Details');
-		expect(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	// A withheld send is absent, never disabled (govuk-alignment.md, the
@@ -1832,54 +1757,6 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		).toHaveLength(0);
 	});
 
-	// #270 converted this from a disabled button with a visually-hidden
-	// hint into a Notice naming the missing thing, the same shape #275
-	// established on InvoiceSection -- block over warn, never a control
-	// silently withheld with only a hidden explanation.
-	it('replaces "Invite … to sign in" with the portal line once the Client has no email on file, and says it once in Details (#3103)', async () => {
-		await setup({ ...fixtureDetail, clientHasEmail: false });
-		await openSection('Details');
-
-		await expect.element(testPage.getByRole('button', { name: /^Invite .+ to sign in$/ })).not.toBeInTheDocument();
-		await expect
-			.element(summaryCard().getByText(/no email on file, so the client cannot be invited yet/i))
-			.toBeVisible();
-		expect(summaryCard().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.').elements()).toHaveLength(0);
-	});
-
-	it('lifts the Contract section\'s block in one click once a portal invite is sent, without a reload', async () => {
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-				if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftContract));
-				if (path.endsWith('/portal-invite') && init?.method === 'POST') {
-					return Promise.resolve(jsonResponse({ inviteToken: 'a-fresh-token' }));
-				}
-				return respond(path);
-			});
-		});
-		await openSection('Contract');
-		await expect
-			.element(testPage.getByText(/invite this client to sign in before sending the contract/i))
-			.toBeVisible();
-		await openSection('Details');
-
-		await testPage.getByRole('button', { name: /^Invite .+ to sign in$/ }).first().click();
-
-		await expect.element(summaryCard().getByText('invited, not used yet')).toBeVisible();
-		await openSection('Contract');
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-		await openSection('Details');
-		// #2198: the confirmation names her, never "them".
-		await expect
-			.element(
-				testPage.getByText(
-					`Invited. ${fixtureDetail.clientName} has an email with the link. To share the link yourself, here it is:`
-				)
-			)
-			.toBeVisible();
-		await expect.element(testPage.getByText(/a-fresh-token/)).toBeVisible();
-	});
 });
 
 /*
@@ -2264,7 +2141,7 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 		await openSection('Contract');
 		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 
-		await openSection('Details');
+		await openSection('Kind of care');
 		await testPage.getByRole('group', { name: 'Kind of care' }).getByRole('button', { name: 'Postpartum' }).click();
 
 		await openSection('Contract');
@@ -2419,7 +2296,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 describe('the note when work started (#2597)', () => {
 	it('reads the note, who wrote it and when, in the Engagement', async () => {
 		await setupWithContract(() => respondFromFixture(), fixtureDetail, ownerSession);
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(summaryCard().getByText('Note when work started')).toBeVisible();
 		await expect.element(summaryCard().getByText(/Heard about us from her midwife/)).toBeVisible();
@@ -2428,7 +2305,7 @@ describe('the note when work started (#2597)', () => {
 
 	it('leaves the section out where no note was written', async () => {
 		await setupWithContract(() => respondFromFixture(), { ...fixtureDetail, startNote: undefined }, ownerSession);
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
 		await expect.element(summaryCard().getByText('Note when work started')).not.toBeInTheDocument();
@@ -2436,34 +2313,28 @@ describe('the note when work started (#2597)', () => {
 });
 
 describe('the order of the sections (#2146)', () => {
-	it('draws the rows of the card in one order, the page sections apart (#2991)', async () => {
+	it('draws the rows of the panels in one order, the page sections apart (#2991)', async () => {
 		await setupWithContract(() => respondFromFixture(), fixtureDetail, ownerSession);
 		// Offers and Doula fees are an Owner's or an Admin's, drawn once
 		// each read lands.
 		await openMore();
 		await expect.element(testPage.getByRole('link', { name: /^Doula fees/ })).toBeVisible();
 
-		const addresses = testPage
-			.getByRole('complementary', { name: 'Facts' })
-			.getByRole('link')
-			.all()
-			.map((row) => row.element().getAttribute('href'))
-			.filter((href) => href?.startsWith('#'));
-		// What says nothing ("Visits, none scheduled", "Offers, none open") follows what does, behind More.
+		const addresses = [...document.querySelectorAll('.record-panels a[href^="#"]')].map((row) => row.getAttribute('href'));
 		expect(addresses).toEqual([
-			'#invoices',
-			'#contract',
+			'#visits',
+			'#on-call',
 			'#birth-plan',
 			'#care-plan',
+			'#birth-outcome',
+			'#kind-of-care',
+			'#contract',
+			'#invoices',
 			'#payer',
 			'#superbills',
 			'#claims',
-			'#doula-fees',
-			'#birth-outcome',
-			'#on-call',
-			'#visits',
 			'#offers',
-			'#details'
+			'#doula-fees'
 		]);
 	});
 });
@@ -3193,45 +3064,6 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 	});
 });
 
-describe("the link to the Client's details journey (#1610)", () => {
-	const clientPath = `/api/practices/${fixture.params.practiceId}/clients/${fixtureDetail.clientId}`;
-
-	it('offers to add her details, returning here', async () => {
-		await renderWithFixtureResponder();
-		await openSection('Details');
-
-		await expect
-			.element(testPage.getByRole('link', { name: `Add ${fixtureDetail.clientName}'s details`, exact: true }))
-			.toHaveAttribute(
-				'href',
-				`/practices/${fixture.params.practiceId}/clients/${fixtureDetail.clientId}/details?engagement=${fixture.params.engagementId}`
-			);
-	});
-
-	it('offers none for an erased record', async () => {
-		await renderWithFixtureResponder((path) =>
-			path === clientPath
-				? Promise.resolve(jsonResponse({ id: fixtureDetail.clientId, erasedAt: '2026-03-01T00:00:00Z' }))
-				: undefined
-		);
-		await openSection('Details');
-
-		await expect.element(testPage.getByRole('link', { name: 'View Client' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /details$/ })).not.toBeInTheDocument();
-	});
-
-	// Best-effort: a lost read costs the link, never the page.
-	it('offers none when her record could not be read', async () => {
-		await renderWithFixtureResponder((path) =>
-			path === clientPath ? Promise.resolve(jsonResponse('forbidden', 403)) : undefined
-		);
-		await openSection('Details');
-
-		await expect.element(testPage.getByRole('link', { name: 'View Client' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /details$/ })).not.toBeInTheDocument();
-	});
-});
-
 /*
  * #268/#274: choosing who a Visit is for is picking a person by name, at
  * create and at reassign alike, and the control is only ever drawn for a
@@ -3753,7 +3585,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 // Doula is offered it, and so is a Doula who holds Owner or Admin
 // whatever her Employment type is (#1625).
 const attachSelfPath = '/api/practices/practice-1/engagements/engagement-1/attachments/me';
-const putMeOnIt = () => testPage.getByRole('button', { name: 'Put me on this work' });
+const putMeOnIt = () => testPage.getByRole('button', { name: 'Add me' });
 
 async function setupWhoIsOn(detail: Detail, attachResponse?: () => Response) {
 	await testPage.viewport(3200, 900);
@@ -3776,7 +3608,6 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 
 	it('names each Doula on the Engagement in the summary, and offers no control to a reader the BFF does not offer it to', async () => {
 		await setupWhoIsOn(fixtureDetail);
-		await openSection('Details');
 
 				await expect
 			.element(statusLine().getByText('Bo Ng', { exact: true }))
@@ -3786,9 +3617,9 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 
 	it('says "No Doula yet" and offers the control where the BFF says the press would be accepted', async () => {
 		await setupWhoIsOn(nobodyOnIt);
-		await openSection('Details');
 
 		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
+		await openChange('Doula');
 		await expect.element(putMeOnIt()).toBeVisible();
 	});
 
@@ -3800,9 +3631,9 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse('not available', 403)));
 		expect(session).toMatchObject({ roles: ['owner', 'doula'], isContractor: true });
 		await render(Page, { data: { ...nobodyOnIt, session } });
-		await openSection('Details');
 
 		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
+		await openChange('Doula');
 		await expect.element(putMeOnIt()).toBeVisible();
 	});
 
@@ -3812,7 +3643,6 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 	// that one field, so nobody is on it and there is still no button.
 	it('offers no control with nobody on the Engagement, where the BFF says the reader may not attach herself', async () => {
 		await setupWhoIsOn({ ...nobodyOnIt, canAttachSelf: false });
-		await openSection('Details');
 
 		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
 		expect(putMeOnIt().elements()).toHaveLength(0);
@@ -3827,7 +3657,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 				canAttachSelf: false
 			})
 		);
-		await openSection('Details');
+		await openChange('Doula');
 		await expect.element(putMeOnIt()).toBeVisible();
 		apiFetchWithSession.mockClear();
 
@@ -3848,9 +3678,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 
 	it('shows the refusal and keeps the control when the BFF refuses the press', async () => {
 		await setupWhoIsOn(nobodyOnIt, () => jsonResponse('This work has completed, so nobody can be put on it.', 409));
-		await openSection('Details');
-		await expect.element(putMeOnIt()).toBeVisible();
-
+		await openChange('Doula');
 		await putMeOnIt().click();
 
 		await expect.element(testPage.getByText('This work has completed, so nobody can be put on it.')).toBeVisible();
@@ -3898,15 +3726,15 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		await render(Page, {
 			data: { ...nobodyOnIt, session: sessionFor(['owner', 'doula']) }
 		});
-		await openSection('Details');
+		await openChange('Doula');
 		await expect.element(putMeOnIt()).toBeVisible();
+		await userEvent.keyboard('{Escape}');
 		await openSection('Visits');
 		await openAddVisit();
 		expect(visitPicker().elements()).toHaveLength(0);
 
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
-		await openSection('Details');
 		await expect.element(putMeOnIt()).not.toBeInTheDocument();
 		expect(testPage.getByText('No Doula yet', { exact: true }).elements()).toHaveLength(0);
 	});
@@ -3959,7 +3787,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 	it('asks who the Doula is, with the reader first and no contractor, and says how a contractor goes on', async () => {
 		await setupPutOn(nobodyOnIt, ['owner', 'admin', 'doula']);
-		await openSection('Details');
 		await openChange('Doula');
 
 		await expect.element(whoIsTheDoula()).toBeVisible();
@@ -3978,7 +3805,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 	])('offers %s no way to put a Doula on an erased Client\'s Engagement, nobody on it or somebody', async (_name, roles) => {
 		const erased = { ...nobodyOnIt, clientStanding: 'erased', canAttachSelf: false, canAddDoulas: false } as const;
 		await setupPutOn(erased, roles);
-		await openSection('Details');
 
 		expect(putMeOnIt().elements()).toHaveLength(0);
 		expect(changeButton('Doula')).toBeUndefined();
@@ -3987,7 +3813,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 	it('offers the question to an Admin who holds no Doula role, without "(you)"', async () => {
 		await setupPutOn({ ...nobodyOnIt, canAttachSelf: false }, ['admin'], { assignees: roster.slice(1) });
-		await openSection('Details');
 		await openChange('Doula');
 
 		await expect.element(testPage.getByRole('radio', { name: 'Priya Raman' })).toBeVisible();
@@ -3999,7 +3824,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		await setupPutOn({ ...nobodyOnIt, doulas: [{ staffId: 'staff-2', name: 'Priya Raman', openVisits: 0 }] }, ['owner', 'doula'], {
 			assignees: [...roster, jo]
 		});
-		await openSection('Details');
 		await openChange('Doula');
 
 		await expect.element(testPage.getByRole('radio', { name: 'Jo Mercer' })).toBeVisible();
@@ -4013,7 +3837,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		await setupPutOn({ ...nobodyOnIt, doulas: [{ staffId: 'staff-2', name: 'Priya Raman', openVisits: 0 }] }, ['owner', 'doula'], {
 			assignees: [...roster, jo]
 		});
-		await openSection('Details');
 		await openChange('Doula');
 
 		await expect.element(testPage.getByRole('group', { name: 'Who joins Priya Raman?' })).toBeVisible();
@@ -4033,7 +3856,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 		it('asks as a select and puts the chosen Doula on', async () => {
 			await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: many });
-			await openSection('Details');
 			await openChange('Doula');
 
 			expect(testPage.getByRole('radio').elements()).toHaveLength(0);
@@ -4048,7 +3870,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 		it('refuses a save with nobody chosen, and points at the select', async () => {
 			await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: many });
-			await openSection('Details');
 			await openChange('Doula');
 
 			await saveTheDoula().click();
@@ -4059,7 +3880,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 	it('refuses a save with nobody chosen, and points at the question', async () => {
 		await setupPutOn(nobodyOnIt, ['owner', 'doula']);
-		await openSection('Details');
 		await openChange('Doula');
 		apiFetchWithSession.mockClear();
 
@@ -4071,7 +3891,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 	it('puts the chosen Doula on, names her, says so, and reads On call and the ledger again', async () => {
 		await setupPutOn(nobodyOnIt, ['owner', 'doula']);
-		await openSection('Details');
 		await openChange('Doula');
 		apiFetchWithSession.mockClear();
 
@@ -4095,7 +3914,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 			attachResponse: () =>
 				jsonResponse({ engagementId: 'engagement-1', doulas: [{ staffId: 'staff-1', name: 'Renata Alvarez', openVisits: 0 }], canAttachSelf: false })
 		});
-		await openSection('Details');
 		await openChange('Doula');
 
 		await testPage.getByRole('radio', { name: 'Renata Alvarez (you)' }).click();
@@ -4108,7 +3926,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 		await setupPutOn(nobodyOnIt, ['owner', 'doula'], {
 			attachResponse: () => jsonResponse('This work has completed, so nobody can be put on it.', 409)
 		});
-		await openSection('Details');
 		await openChange('Doula');
 
 		await testPage.getByRole('radio', { name: 'Priya Raman' }).click();
@@ -4122,7 +3939,6 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 	it('keeps the one press for a reader who is the only Doula she could put on', async () => {
 		await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: [roster[0]!, roster[2]!] });
-		await openSection('Details');
 		await openChange('Doula');
 
 		await expect.element(putMeOnIt()).toBeVisible();
@@ -4355,7 +4171,7 @@ describe('the Kind section (#874)', () => {
 
 	it("reads what the Practice sold off the Engagement's own read, as a two-part toggle", async () => {
 		await setupKind();
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(careHalf('Birth')).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(careHalf('Postpartum')).toHaveAttribute('aria-pressed', 'false');
@@ -4363,7 +4179,7 @@ describe('the Kind section (#874)', () => {
 
 	it("offers a contractor Doula no way to change it, matching the BFF's own refusal", async () => {
 		await setupKind({ roles: ['doula'], isContractor: true });
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(summaryCard().getByText('Birth', { exact: true })).toBeVisible();
 		expect(summaryCard().getByRole('group', { name: 'Kind of care' }).elements()).toHaveLength(0);
@@ -4375,7 +4191,7 @@ describe('the Kind section (#874)', () => {
 	// is exactly this state: the Birth half is unavailable, and says why.
 	it("refuses the upgrade once a birth outcome is recorded, matching the BFF's own refusal", async () => {
 		await setupKind({ detail: { ...fixtureDetail, kind: 'postpartum' } });
-		await openSection('Details');
+		await openSection('Kind of care');
 		apiFetchWithSession.mockClear();
 
 		await expect.element(careHalf('Birth')).toHaveAttribute('aria-disabled', 'true');
@@ -4392,14 +4208,14 @@ describe('the Kind section (#874)', () => {
 		await setupKind({
 			detail: { ...fixtureDetail, kind: 'postpartum', birthOutcome: undefined, pregnancyEndedOn: undefined }
 		});
-		await openSection('Details');
+		await openSection('Kind of care');
 
 		await expect.element(careHalf('Birth')).not.toHaveAttribute('aria-disabled');
 	});
 
 	it('puts the other kind to the kind endpoint on one press, reads it back and says so', async () => {
 		await setupKind();
-		await openSection('Details');
+		await openSection('Kind of care');
 		apiFetchWithSession.mockClear();
 		// Scoped to the `/kind` path rather than a blanket
 		// `mockResolvedValue`: every other section on this page is still
@@ -4427,7 +4243,7 @@ describe('the Kind section (#874)', () => {
 
 	it('shows the refusal when the BFF rejects the change', async () => {
 		await setupKind();
-		await openSection('Details');
+		await openSection('Kind of care');
 		apiFetchWithSession.mockClear();
 		apiFetchWithSession.mockImplementation((path: string) =>
 			Promise.resolve(
@@ -4673,8 +4489,9 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
 
 		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /^Invoices.*could not be read/i })).toBeVisible();
-		expect(testPage.getByRole('link', { name: /^Invoices.*\$/ }).elements()).toHaveLength(0);
+		await backToPanels();
+		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).toHaveAccessibleDescription(/could not be read/i);
+		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
 	});
 
 	it('reads and lists the Invoices for an Owner, with no contractor line', async () => {
@@ -4779,7 +4596,6 @@ describe('the Doula fees section (#2271)', () => {
 		await openSection('Doula fees');
 		await expect.element(doulaFeesSection().getByText(/on this work since Jul 2/).first()).toBeVisible();
 
-		await openSection('Details');
 		await openChange('care phase');
 		await testPage.getByLabelText('The work finished as agreed').click();
 		await testPage.getByRole('dialog').getByRole('button', { name: 'End care' }).click();
@@ -5304,15 +5120,14 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		await expect.element(takeOffLink().first()).toBeVisible();
 	});
 
-	// #3128: one Doula on and nobody to put on beside her is one act, not a list.
-	it('names the act in the header and opens its confirm, with no plural dialog, where it would hold only one Take off', async () => {
+	// #3665: one Doula on is still the one act, Change, and the Take off is in what it opens.
+	it('keeps the one act, Change, where one Doula is on, and opens the confirm from what it opens', async () => {
 		await setupTakeOff([lena], ['owner']);
-		await expect.poll(() => changeButton('Doula')?.textContent?.trim()).toBe('Take off');
+		await expect.poll(() => changeButton('Doula')?.textContent?.trim()).toBe('Change');
 		await openDoulas();
+		await takeOffLink().click();
 
-		await expect.element(testPage.getByRole('dialog', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
-		expect(testPage.getByText('Doulas on this work').elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: 'Close' }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
 		expect(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' }).elements()).toHaveLength(1);
 	});
 
@@ -5321,7 +5136,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 
 		expect(changeButton('Doula')?.textContent?.trim()).toBe('Change');
 		await openDoulas();
-		await expect.element(testPage.getByRole('dialog', { name: 'Doulas on this work' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Doulas' })).toBeVisible();
 	});
 
 	it.each([
@@ -5346,6 +5161,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	it('confirms by name, takes her off, and says what is left to move', async () => {
 		await setupTakeOff([lena], ['owner']);
 		await openDoulas();
+		await takeOffLink().click();
 
 		await expect.element(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
 		await expect
@@ -5366,12 +5182,13 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	it('leaves her on, with the refusal said in the dialog, when the BFF refuses', async () => {
 		await setupTakeOff([lena], ['owner'], () => jsonResponse('Only an Owner or an Admin can do that.', 403));
 		await openDoulas();
+		await takeOffLink().click();
 		await testPage.getByRole('button', { name: 'Take Lena Vasquez off' }).click();
 
 		await expect.element(testPage.getByText('Only an Owner or an Admin can do that.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
-		expect(changeButton('Doula')?.textContent?.trim()).toBe('Take off');
+		await expect.element(takeOffLink()).toBeVisible();
+		expect(changeButton('Doula')?.textContent?.trim()).toBe('Change');
 		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1);
 	});
 
@@ -5398,16 +5215,17 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
 	});
 
-	it('sits in the Doulas dialog with the add, and the header holds the one press beside it', async () => {
+	it('sits in the Doulas dialog with the add beside each Take off, and the panel holds the one Change', async () => {
 		await testPage.viewport(3200, 900);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
 		await render(Page, {
 			data: { ...fixtureDetail, doulas: [lena, priya], canAttachSelf: true, session: sessionFor(['owner', 'doula'], 'staff-1') }
 		});
 
-		await expect.element(putMeOnIt()).toBeVisible();
+		expect(putMeOnIt().elements()).toHaveLength(0);
 		expect(takeOffLink().elements()).toHaveLength(0);
 		await openDoulas();
+		await expect.element(putMeOnIt()).toBeVisible();
 		await expect.element(takeOffLink().first()).toBeVisible();
 	});
 });
@@ -5492,9 +5310,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 	it('says on the Contract line that a void was asked for, while the fixture holds an open request', async () => {
 		await renderWithFixtureResponder();
 
-		await expect
-			.element(testPage.getByRole('link', { name: 'Contract, Void requested' }))
-			.toHaveAttribute('href', '#contract');
+		await expect.element(testPage.getByRole('link', { name: 'Contract' })).toHaveAccessibleDescription(/Void requested/);
 	});
 
 	it('says on the Contract line when it was signed, with no void asked for', async () => {
@@ -5514,8 +5330,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.endsWith('/contract') ? Promise.resolve(jsonResponse('down', 500)) : undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: 'Contract, could not be read' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /^Contract, (?!could not be read)/ })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Contract' })).toHaveAccessibleDescription(/could not be read/i);
 	});
 
 	it('says there is no Contract yet', async () => {
@@ -5592,7 +5407,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.includes('/visits') ? Promise.resolve(jsonResponse('down', 500)) : undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: /^Visits.*could not be read/i })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Visits' })).toHaveAccessibleDescription(/could not be read/i);
 		expect(testPage.getByRole('link', { name: /^Visits.*Next / }).elements()).toHaveLength(0);
 	});
 
@@ -5634,8 +5449,8 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		);
 
 		await expect
-			.element(testPage.getByRole('link', { name: /^Invoices.*\$400\.00 overdue since Nov 1, 2020/ }))
-			.toBeVisible();
+			.element(testPage.getByRole('link', { name: 'Invoices' }))
+			.toHaveAccessibleDescription('$400.00 overdue');
 		await openSection('Invoices');
 		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
 	});
@@ -5665,8 +5480,8 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.endsWith('/contract/invoices') ? Promise.resolve(jsonResponse('down', 500)) : undefined
 		);
 
-		await expect.element(testPage.getByRole('link', { name: /^Invoices.*could not be read/i })).toBeVisible();
-		expect(testPage.getByRole('link', { name: /^Invoices.*\$/ }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).toHaveAccessibleDescription(/could not be read/i);
+		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
 	});
 
 	it('draws no Owed fact for a contractor, whose Invoices carry no money', async () => {
@@ -5677,39 +5492,9 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		});
 
 		await expect.element(line(/^Visits/)).toBeVisible();
-		expect(testPage.getByRole('link', { name: /^Invoices.*\$/ }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
 	});
 
-	it("draws the Client's phone and email in Details as links, and the invitation to sign in in the Client sign-in row", async () => {
-		await renderWithFixtureResponder(
-			(path) =>
-				/\/clients\/[^/]+$/.test(path)
-					? Promise.resolve(
-							jsonResponse({
-								id: 'client-1',
-								givenName: 'Anne-Marie',
-								phone: '585-555-0100',
-								email: 'client@example.test',
-								resolvedFields: [],
-								engagements: [],
-								standing: 'active'
-							})
-						)
-					: undefined,
-			{ ...fixtureDetail, clientPortalInviteStatus: undefined, clientHasEmail: true }
-		);
-
-		await openSection('Details');
-		await expect
-			.element(summaryCard().getByRole('link', { name: 'Call Anne-Marie, (585) 555-0100' }))
-			.toHaveAttribute('href', 'tel:+15855550100');
-		await expect
-			.element(testPage.getByRole('link', { name: 'client@example.test' }))
-			.toHaveAttribute('href', 'mailto:client@example.test');
-		await expect
-			.element(summaryCard().getByRole('button', { name: /^Invite .+ to sign in$/ }))
-			.toBeVisible();
-	});
 });
 
 // #2755: the Messages, Activity and failure states the record's sections open with.
@@ -5824,7 +5609,7 @@ describe("the record's section states and failures (#2755)", () => {
 		await testPage.getByRole('link', { name: fixtureDetail.clientDisplayName, exact: true }).click();
 
 		await expect
-			.element(testPage.getByRole('complementary', { name: 'Facts' }).getByRole('link', { name: /^Visits/ }))
+			.element(testPage.getByRole('link', { name: /^Visits/ }))
 			.toHaveFocus();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 	});
@@ -5855,28 +5640,11 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('says the number on the Details line, and calls it from inside Details', async () => {
+	it('draws the number in the header as a link that calls', async () => {
 		await renderWithFixtureResponder(clientRead('585-555-0142'));
 
-		await openMore();
-		await expect
-			.element(testPage.getByRole('link', { name: /^Details/ }))
-			.toHaveAttribute('href', '#details');
-		await openSection('Details');
-		const link = summaryCard().getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' });
+		const link = testPage.getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' });
 		await expect.element(link).toHaveAttribute('href', 'tel:+15855550142');
-	});
-
-	it('names the Client by first name on the call and email links (#3253)', async () => {
-		await renderWithFixtureResponder(clientRead('585-555-0142'));
-
-		await openSection('Details');
-		await expect
-			.element(summaryCard().getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' }))
-			.toHaveAttribute('href', 'tel:+15855550142');
-		await expect
-			.element(summaryCard().getByRole('link', { name: 'Write an email to Anne-Marie, client@example.test' }))
-			.toHaveAttribute('href', 'mailto:client@example.test');
 	});
 
 	it('draws no call link in the header with no number on file, or for an erased Client (#3040)', async () => {
@@ -5892,23 +5660,6 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 		expect(testPage.getByRole('link', { name: /^Call / }).elements()).toHaveLength(0);
 	});
 
-	it('says no phone was given on the Details line when no number is on file', async () => {
-		await renderWithFixtureResponder(clientRead(undefined));
-
-		await openMore();
-		const link = testPage.getByRole('link', { name: /^Details/ });
-		await expect.element(link).toHaveAttribute('href', '#details');
-	});
-
-	it('says it could not be read, with no link, when the Client read is refused', async () => {
-		await renderWithFixtureResponder((path) =>
-			/\/clients\/[^/]+$/.test(path) ? Promise.resolve(jsonResponse('not available', 403)) : undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Details, could not be read' })).toBeVisible();
-		await openSection('Details');
-		expect(testPage.getByRole('link', { name: /^Call / }).elements()).toHaveLength(0);
-	});
 });
 
 const visitsResponder = (path: string, init?: unknown) => {
@@ -5968,20 +5719,6 @@ describe('the record after round 3 (#2991)', () => {
 	beforeEach(atVisits);
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
-	});
-
-	it('draws the Client home address in Details, from her record', async () => {
-		await renderWithFixtureResponder(
-			clientRead('585-555-0142', {
-				addressLine1: '12 Park Avenue',
-				addressLocality: 'Rochester',
-				addressRegion: 'NY',
-				addressPostalCode: '14607'
-			})
-		);
-
-		await openSection('Details');
-		await expect.element(summaryCard().getByText('12 Park Avenue, Rochester, NY 14607')).toBeVisible();
 	});
 
 	it('puts "Add a Visit" before the Last Visit link', async () => {
@@ -6077,9 +5814,9 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 
 	it('offers no Message the Client link in the header', async () => {
 		await setupMoney(owner, erased);
-		await openSection('Details');
+		await openSection('Kind of care');
 
-		await expect.element(testPage.getByRole('link', { name: 'View Client' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Client record', exact: true })).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Message the Client' }).elements()).toHaveLength(0);
 	});
 
@@ -6126,11 +5863,9 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 	});
 });
 
-const card = () => testPage.getByRole('complementary', { name: 'Facts' });
-const line = (name: RegExp) => card().getByRole('link', { name });
+const line = (name: RegExp) => testPage.getByRole('link', { name });
 const openMore = async () => {
-	await expect.element(card().getByRole('link').first()).toBeVisible();
-	await card().getByText('More', { exact: true }).click();
+	await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
 };
 
 describe('the section list (#3022)', () => {
@@ -6142,7 +5877,7 @@ describe('the section list (#3022)', () => {
 		await renderWithFixtureResponder();
 
 		await openMore();
-		await expect.element(line(/^Details/)).toBeVisible();
+		await expect.element(line(/^Kind of care/)).toBeVisible();
 		await expect.element(line(/^Care Plan/)).toBeVisible();
 	});
 });

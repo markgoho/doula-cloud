@@ -39,19 +39,28 @@ export function followTheRecordAddress(goto: (href: string | URL, options?: obje
 }
 
 /*
- * A section of the record that is not on its page is a pane its card row
+ * A section of the record that is not on its page is a pane its panel row
  * opens (ADR-0077): a test that asserts something in one opens it by its row
  * first, which also moves focus to its heading. A section on the page itself
  * has no row, so its address is followed.
  */
 export async function openSection(name: string) {
-	const card = testPage.getByRole('complementary', { name: 'Facts' });
-	await expect.element(card.getByRole('link').first()).toBeVisible();
-	const more = card.getByText('More', { exact: true });
-	if (more.elements().length > 0 && !more.element().closest('details')?.open) await more.click();
-	const escaped = name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-	const row = card.getByRole('link', { name: new RegExp(`^${escaped}(,|:|$)`) });
-	if (row.elements().length > 0) await row.click();
-	else pageState.url = new SvelteURL('#' + name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-'), pageState.url);
+	await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect.poll(() => document.querySelector('.record-panels details, .record-panels nav'), { timeout: 5000 }).not.toBeNull();
+	const id = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
+	const find = () => document.querySelector<HTMLAnchorElement>(`.record-panels a[href="#${CSS.escape(id)}"]`);
+	if (!find()) {
+		const back = document.querySelector<HTMLAnchorElement>('.split-back a');
+		if (back) {
+			back.click();
+			await expect.poll(() => document.querySelector('.record-panels details'), { timeout: 5000 }).not.toBeNull();
+		}
+	}
+	const row = find();
+	if (row) {
+		const folded = row.closest('details');
+		if (folded && !folded.open && row.offsetParent === null) folded.open = true;
+		row.click();
+	} else pageState.url = new SvelteURL('#' + id, pageState.url);
 	await expect.element(testPage.getByRole('heading', { level: 2, name, exact: true })).toHaveFocus();
 }

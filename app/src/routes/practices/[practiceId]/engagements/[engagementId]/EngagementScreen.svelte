@@ -3,8 +3,6 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadClientDetail, type ClientDetail } from '#lib/clientDetail.js';
-	import { canAddDetails, detailsLinkLabel } from '#lib/clientDetailsJourney.js';
-	import { detailsHref } from '../../clients/[clientId]/details/details.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission, orThrownErrors, orThrownMessage } from '#lib/formSubmission.svelte.js';
@@ -49,7 +47,6 @@
 	} from '#lib/staff.js';
 	import {
 		canReachPortal,
-		clientSignInText,
 		hasAcceptedPortalInvite,
 		hasNeverBeenInvited,
 		isRefusedInvite,
@@ -66,14 +63,14 @@
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, scheduledVisitParts } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
-	import { callHref, formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
+	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
 		SECTION_ICONS,
 		activityLine,
 		birthOutcomeLine,
 		contractLine,
-		detailsLine,
+		kindOfCareLine,
 		doulaFeesLine,
 		invoicesLine,
 		messagesLine,
@@ -108,7 +105,8 @@
 	import OnCallPane from './OnCallPane.svelte';
 	import OnCallGap from './OnCallGap.svelte';
 	import { gapCover } from './onCallGap.js';
-	import { cardRowWords } from './cardRows.js';
+	import { gistOf, rowWords } from './panelRows.js';
+	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
 	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
@@ -620,9 +618,9 @@
 	 * the same word a first activation uses, even though both moves land
 	 * on 'active'. */
 	const END_CARE_HINT_ID = 'end-care-hint';
-	const FACT_PHASE_ID = 'fact-care-phase';
+	const FACT_PHASE_ID = 'panel-care-status';
 	const FACT_DUE_ID = 'fact-due';
-	const FACT_DOULAS_ID = 'fact-doulas';
+	const FACT_DOULAS_ID = 'panel-doulas-heading';
 	const endCareTitle = $derived(`End care for ${detail.clientDisplayName}?`);
 	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
 
@@ -1084,9 +1082,6 @@
 			displayStatus !== 'completed' &&
 			(attachedDoulas.length > 1 || doulas === undefined || attachOptions.length > 0)
 	);
-	// Where the Doulas dialog would hold one Take off and no question, the
-	// header names that act and opens its confirm, not a plural list.
-	const soleTakeOff = $derived(canTakeOff && !isAttachQuestion && attachedDoulas.length === 1 ? attachedDoulas[0] : undefined);
 	let isTakeOffConfirmShown = $state(false);
 	let takeOffChoice = $state<string | undefined>();
 	let takeOffError = $state('');
@@ -1098,7 +1093,6 @@
 
 	function openDoulaAct() {
 		openAct('doula');
-		if (soleTakeOff) startTakeOff(soleTakeOff.staffId);
 	}
 
 	function startTakeOff(staffId: string) {
@@ -1174,14 +1168,13 @@
 	const isPutOnByPress = $derived(canAttachSelf && !isAttachQuestion);
 	// An Owner's or an Admin's Doulas act is chosen by the roster read (a question, a sole Take off, or the one press), so none is drawn until it has settled.
 	const isRosterPending = $derived(isPracticeOwnerOrAdmin && !rosterState.hasSettled);
-	const dueDialogTitle = $derived(displayDueDate ? 'Change the due date' : 'Give the due date');
-	const doulaActLabel = $derived.by(() => {
-		if (soleTakeOff) return 'Take off';
-		return attachedDoulas.length > 0 ? 'Change' : 'Put a Doula on';
-	});
-	const doulaDialogTitle = $derived.by(() => {
-		if (soleTakeOff) return takeOffWords(soleTakeOff, soleTakeOff.staffId === callerStaffId).title;
-		return attachedDoulas.length > 0 ? 'Doulas on this work' : 'Put a Doula on';
+	const dueDialogTitle = $derived(displayDueDate ? 'Change the due date' : 'Add the due date');
+	const doulaActLabel = $derived(attachedDoulas.length > 0 ? 'Change' : 'Add a Doula');
+	const clientInitials = $derived.by(() => {
+		const space = detail.clientDisplayName.indexOf(' ');
+		return space === -1
+			? { first: detail.clientDisplayName, last: '' }
+			: { first: detail.clientDisplayName.slice(0, space), last: detail.clientDisplayName.slice(space + 1) };
 	});
 
 	/*
@@ -1221,15 +1214,6 @@
 		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
 	});
 
-	function clientSignInSummaryText(portalState: PortalInviteSubject, hasClientEmail: boolean): string {
-		if (isClientErased) return 'the Client was erased, so nobody can be invited';
-		const text = clientSignInText(portalState);
-		if (isRefusedInvite(portalState)) return `${text}. ${refusedInviteWayOn}`;
-		if (!hasClientEmail && !portalState.portalInviteStatus) {
-			return `${text}, no email on file, so the Client cannot be invited yet`;
-		}
-		return text;
-	}
 
 	// #895: the BFF moves an Engagement from 'intake' to 'active' by
 	// itself, in the same transaction as the Visit write, the first time a
@@ -1900,7 +1884,7 @@ if (contractBilling) {
 		'Doula fees': () => doulaFeesSection,
 		Messages: () => messagesSection,
 		Activity: () => activitySection,
-		Details: () => detailsSection
+		'Kind of care': () => kindOfCareSection
 	} satisfies Record<SectionHeading, () => Snippet>;
 
 	// The section list (#3022): each line is the state of a read this page
@@ -2022,11 +2006,7 @@ if (contractBilling) {
 				read: readOf(activityError, activityLoad.hasSettled),
 				newest: newestActivity ? formatActivityTimestamp(newestActivity.createdAt, timeZone) : undefined
 			}),
-			Details: detailsLine({
-				read: isClientRecordSettled ? (clientRecord ? 'ready' : 'failed') : 'loading',
-				isErased: Boolean(clientRecord?.erasedAt),
-				phone: clientRecord?.phone ? formatPhoneNumber(clientRecord.phone) : undefined // contact:ignore -- tested for presence, drawn by formatPhoneNumber
-			})
+			'Kind of care': kindOfCareLine(kindLabel(displayKind))
 		};
 	});
 
@@ -2077,42 +2057,74 @@ if (contractBilling) {
 		return weeks === undefined ? `Due ${formatCalendarDayNear(dueDay, timeZone)}` : `${weeks} weeks, due ${formatCalendarDayNear(dueDay, timeZone)}`;
 	});
 
-	const CARD_ORDER: readonly SectionHeading[] = [
-		'Visits',
-		'Invoices',
-		'Contract',
-		'Birth Plan',
-		'Care Plan',
-		'Payer',
-		'Superbills',
-		'Claims',
-		'Offers',
-		'Doula fees',
-		'Birth outcome',
-		'On call',
-		'Details'
-	];
-	const cardRows = $derived.by((): RecordFact[] => {
-		const rows: RecordFact[] = [];
-		for (const heading of CARD_ORDER) {
-			if (!orderedHeadings.includes(heading) || homeHeadings.includes(heading)) continue;
-			if (heading === 'Birth outcome' && birthOutcome.birthOutcome === 'loss') continue;
-			if (heading === 'Birth Plan' && !detail.hasBirthPlan && !birthPlanOffer.offersBirthPlanToStart) continue;
-			const state = lineStates[heading];
-			const isPending = 'pending' in state;
-			const { value, isQuiet } = cardRowWords(heading, state);
-			rows.push({
-				label: heading,
-				icon: SECTION_ICONS[heading],
-				value,
-				isQuiet,
-				href: `#${sectionId(heading)}`,
-				...(!isPending && state.tone === 'warning' && { tone: 'attention' as const }),
-				...(!isPending && state.tone === 'error' && { tone: 'overdue' as const })
-			});
-		}
-		rows.push({ label: 'Client record', icon: 'identification-card', value: 'Client record', href: clientDetailHref() });
-		return rows;
+	/*
+	 * The panels across the top (ADR-0077, #3665): Care, Billing and Doulas.
+	 * Each row is a section's name as a link and a short value; a row is drawn
+	 * only for a section this reader has, so a panel with no rows is not
+	 * drawn. Every row's words come from `lineStates`, settled from the reads
+	 * the page already makes, so a row keeps its place while its read is in
+	 * flight and nothing moves when it lands.
+	 */
+	const CARE_HEADINGS: readonly SectionHeading[] = ['Visits', 'On call', 'Birth Plan', 'Care Plan', 'Birth outcome', 'Kind of care'];
+	const BILLING_HEADINGS: readonly SectionHeading[] = ['Contract', 'Invoices', 'Payer', 'Superbills', 'Claims'];
+	const DOULA_HEADINGS: readonly SectionHeading[] = ['Offers', 'Doula fees'];
+
+	function panelRow(heading: SectionHeading): PanelRow[] {
+		if (!orderedHeadings.includes(heading)) return [];
+		if (heading === 'Birth outcome' && birthOutcome.birthOutcome === 'loss') return [];
+		if (heading === 'Birth Plan' && !detail.hasBirthPlan && !birthPlanOffer.offersBirthPlanToStart) return [];
+		const { value, tone } = rowWords(heading, lineStates[heading], detail.hasInvoices);
+		return [{ name: heading, icon: SECTION_ICONS[heading], href: `#${sectionId(heading)}`, ...(value && { value }), ...(tone && { tone }) }];
+	}
+
+	const panels = $derived.by((): Panel[] => {
+		const endedOn = birthOutcome.pregnancyEndedOn;
+		const careRows: PanelRow[] = [
+			...(endedOn && birthOutcome.birthOutcome === 'loss'
+				? [{ name: 'Pregnancy ended', icon: 'bookmark-simple' as const, href: '#birth-outcome', value: formatCalendarDayNear(endedOn, timeZone) }]
+				: []),
+			...CARE_HEADINGS.flatMap((heading) => panelRow(heading))
+		];
+		const billingRows = BILLING_HEADINGS.flatMap((heading) => panelRow(heading));
+		const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : []);
+		const doulaRows: PanelRow[] = [
+			...(doulaFacts.length > 0
+				? doulaFacts.map((doula) => ({ name: doula.name, avatar: { name: doula.name, personId: doula.staffId } }))
+				: (displayStatus === 'completed' ? [] : [{ name: NO_DOULA_YET_LABEL, icon: 'users' as const, tone: 'attention' as const }])),
+			...DOULA_HEADINGS.flatMap((heading) => panelRow(heading))
+		];
+		const hasDoulaActs = !isRosterPending && (canTakeOff || isAttachQuestion || isPutOnByPress);
+		const doulaAct = hasDoulaActs ? doulaActs : (displayStatus !== 'completed' && isRosterPending ? doulaActsReserved : undefined);
+		const visitsValue = careRows.find((row) => row.name === 'Visits')?.value;
+		const invoicesValue = billingRows.find((row) => row.name === 'Invoices')?.value;
+		const status = engagementStatusText(displayStatus);
+		const hasDoulasPanel = isMultiDoula ? doulaRows.length > 0 || doulaAct !== undefined : hasDoulaActs && attachedDoulas.length === 0;
+		return [
+			{
+				id: 'care',
+				heading: 'Care',
+				status: status || undefined,
+				statusId: FACT_PHASE_ID,
+				...(headerStatusMoves.length > 0 && { act: phaseActs }),
+				gist: gistOf(careRows, visitsValue ? `Visit ${visitsValue}` : status),
+				rows: careRows
+			},
+			...(billingRows.length > 0
+				? [{ id: 'billing', heading: 'Billing', gist: gistOf(billingRows, invoicesValue), rows: billingRows }]
+				: []),
+			...(hasDoulasPanel
+				? [
+						{
+							id: 'doulas',
+							heading: 'Doulas',
+							headingId: FACT_DOULAS_ID,
+							...(doulaAct && { act: doulaAct }),
+							gist: gistOf(doulaRows, doulaFacts.map((doula) => doula.name).join(', ') || undefined),
+							rows: doulaRows
+						}
+					]
+				: [])
+		];
 	});
 
 	// The section the address names, read from the URL so it is open on first paint (#3022).
@@ -2191,15 +2203,11 @@ if (contractBilling) {
 	}
 
 	/*
-	 * #1610: her record, read only to word the link to her details
-	 * journey ("Add" or "Change") and to leave it off an erased record.
-	 * Best-effort, and not awaited by the sections below: a lost read
-	 * costs one link for one page load, and her record is one click away
-	 * through "View Client".
+	 * Her record, read only for the header's call link. Best-effort, and not
+	 * awaited by the sections below: a lost read costs one link for one page
+	 * load, and her record is one press away through "Client record".
 	 */
 	let clientRecord = $state<ClientDetail | undefined>();
-	const homeAddress = $derived(clientRecord && !clientRecord.erasedAt ? formatAddress(clientRecord) : '');
-	const hasReachableRecord = $derived(Boolean(clientRecord && !clientRecord.erasedAt));
 	// Her phone is a fact, so a read that was lost is said there (#2755).
 	let isClientRecordSettled = $state(false);
 
@@ -2316,138 +2324,57 @@ if (contractBilling) {
 	}
 </script>
 
-{#snippet detailsSection()}
-	<!-- #2308: the Birth outcome section links here to reopen a completed
-	     Engagement before its outcome can be removed. -->
-	<stack-l class="details-body" space="var(--space-6)">
-		<div class="details-split">
-			<!--
-				#3039: the Client as a contact card. #500: the link names whose
-				record it opens, joined by aria-describedby to the card's name.
-				Staff-only by construction: the portal's Engagement page is a
-				separate route that never imports this component (ADR-0017).
-			-->
-			<div class="who-card">
-				<p class="who-name">
-					<Avatar />
-					<span id="engagement-client-name">{detail.clientDisplayName}</span>
-				</p>
-				<ul class="reach">
-					{#if isClientRecordSettled && !clientRecord}
-						<li>{@render loadFailure("the Client's details", () => void loadClientRecord())}</li>
-					{/if}
-					{#if hasReachableRecord && clientRecord?.email}
-						<li><Link
-								href="mailto:{clientRecord.email}"
-								label={clientRecord.email}
-								ariaLabel={`Write an email to ${clientFirstName}, ${clientRecord.email}`}
-							/></li>
-					{/if}
-					{#if hasReachableRecord && clientRecord?.phone && callAddress}<!-- contact:ignore -- tested for presence, drawn by formatPhoneNumber below -->
-						<li>
-							<Link
-								href={callAddress}
-								label={formatPhoneNumber(clientRecord.phone)}
-								ariaLabel={`Call ${clientFirstName}, ${formatPhoneNumber(clientRecord.phone)}`}
-							/>
-						</li>
-					{/if}
-					{#if homeAddress}
-						<li class="address">{homeAddress}</li>
-					{/if}
-					<li class="portal">
-						<Icon name={hasAcceptedPortalAccess ? 'user-check' : 'warning-circle'} size={20} />
-						<span>Client sign-in: {clientSignInSummaryText(clientPortalState, hasClientEmailOnFile)}</span>
-						{#if !hasAcceptedPortalAccess && hasClientEmailOnFile}
-							<Button
-								label={inviteToSignInLabel}
-								variant="link"
-								onClick={handleSendPortalInvite}
-								loading={isSendingPortalInvite}
-							/>
-						{/if}
-					</li>
-				</ul>
-				<!--
-					Her other details, added from here as well as from her record
-					(#1610). The journey's first Back and its save return to this
-					page. Absent until her record is read, and for an erased record,
-					whose edit `edit.go` refuses.
-				-->
-				<cluster-l space="var(--space-4)" align="center">
-					<Link href={clientDetailHref()} label="View Client" describedBy="engagement-client-name" />
-					{#if clientRecord && canAddDetails(clientRecord)}
-						<span data-add-details>
-							<Link
-								href={detailsHref(page.params.practiceId!, detail!.clientId, page.params.engagementId!)}
-								label={detailsLinkLabel(clientRecord)}
-							/>
-						</span>
-					{/if}
-				</cluster-l>
-				<!--
-					#255: an accepted Client is never offered a second invite. A
-					Client with no email, or an erased one, gets the portal line
-					saying so in place of the action (#270).
-				-->
-				{#if portalInviteError}
-					<Notice variant="error" message={portalInviteError} />
+{#snippet kindOfCareSection()}
+	<stack-l class="kind-body" space="var(--space-6)">
+		<div class="care-block">
+			{#if canWriteFact}
+				<span class="seg" role="group" aria-label="Kind of care">
+					{#each CARE_KINDS as kind (kind)}
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a two-part toggle holds aria-pressed and the half that is refused stays focusable, which the Button atom carries neither of (#3039); this is its one user -->
+						<button
+							type="button"
+							aria-pressed={displayKind === kind}
+							aria-disabled={kindChange.isBusy || (kind === 'birth' && isBirthRefused) ? 'true' : undefined}
+							aria-describedby={kind === 'birth' && isBirthRefused ? 'care-birth-refused' : undefined}
+							onclick={() => {
+								if (kindChange.isBusy || (kind === 'birth' && isBirthRefused)) return;
+								void handleChangeKind(kind);
+							}}
+						>{kindLabel(kind)}</button>
+					{/each}
+				</span>
+				{#if isBirthRefused}
+					<p class="care-note" id="care-birth-refused">Birth is not offered once a birth outcome is recorded.</p>
 				{/if}
-				{#if portalInviteLink}
-					<Text text={`Invited. ${detail!.clientName} has an email with the link. To share the link yourself, here it is:`} />
-					<div><code>{portalInviteLink}</code></div>
-				{/if}
-			</div>
-
-			<div class="beside">
-				<div class="care-block">
-					<Heading level={3} text="Kind of care" />
-					{#if canWriteFact}
-						<span class="seg" role="group" aria-label="Kind of care">
-							{#each CARE_KINDS as kind (kind)}
-								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a two-part toggle holds aria-pressed and the half that is refused stays focusable, which the Button atom carries neither of (#3039); this is its one user -->
-								<button
-									type="button"
-									aria-pressed={displayKind === kind}
-									aria-disabled={kindChange.isBusy || (kind === 'birth' && isBirthRefused) ? 'true' : undefined}
-									aria-describedby={kind === 'birth' && isBirthRefused ? 'care-birth-refused' : undefined}
-									onclick={() => {
-										if (kindChange.isBusy || (kind === 'birth' && isBirthRefused)) return;
-										void handleChangeKind(kind);
-									}}
-								>{kindLabel(kind)}</button>
-							{/each}
-						</span>
-						{#if isBirthRefused}
-							<p class="care-note" id="care-birth-refused">Birth is not offered once a birth outcome is recorded.</p>
-						{/if}
-					{:else}
-						<p class="care-kind">{kindLabel(displayKind)}</p>
-					{/if}
-					<p class="care-note" role="status">{kindChangedMessage}</p>
-					{#if kindChange.error}
-						<Notice variant="error" message={kindChange.error} />
-					{/if}
-					<p class="care-note">Started {formatInstantDay(detail.createdAt)}</p>
-					{#if isEndableFromIntake}
-						{@render endCareAct(directMove.isBusy)}
-					{/if}
-				</div>
-
-				{#if detail.startNote}
-					<figure class="quote">
-						<figcaption>Note when work started</figcaption>
-						<blockquote class="start-note">{detail.startNote.text}</blockquote>
-						<p class="care-note">{detail.startNote.writtenBy}, {formatInstantDay(detail.startNote.writtenAt)}</p>
-					</figure>
-				{/if}
-			</div>
+			{:else}
+				<p class="care-kind">{kindLabel(displayKind)}</p>
+			{/if}
+			<p class="care-note" role="status">{kindChangedMessage}</p>
+			{#if kindChange.error}
+				<Notice variant="error" message={kindChange.error} />
+			{/if}
+			<p class="care-note">Started {formatInstantDay(detail.createdAt)}</p>
+			{#if isEndableFromIntake}
+				{@render endCareAct(directMove.isBusy)}
+			{/if}
 		</div>
+
+		{#if detail.startNote}
+			<figure class="quote">
+				<figcaption>Note when work started</figcaption>
+				<blockquote class="start-note">{detail.startNote.text}</blockquote>
+				<p class="care-note">{detail.startNote.writtenBy}, {formatInstantDay(detail.startNote.writtenAt)}</p>
+			</figure>
+		{/if}
 	</stack-l>
 {/snippet}
 
 {#snippet factAct(label: string, onClick: () => void, isBusy = false, isFocused = false, ariaLabel?: string, describedBy?: string)}
 	<Button {label} {ariaLabel} {describedBy} variant="link" loading={isBusy} focusOnAppearing={isFocused} {onClick} />
+{/snippet}
+
+{#snippet panelAct(label: string, onClick: () => void, isBusy = false, isFocused = false, describedBy?: string)}
+	<Button {label} {describedBy} variant="secondary" size="sm" loading={isBusy} focusOnAppearing={isFocused} {onClick} />
 {/snippet}
 
 {#snippet endCareAct(isBusy: boolean)}
@@ -2457,28 +2384,27 @@ if (contractBilling) {
 {#snippet phaseActs()}
 	{#each headerStatusMoves as move (move)}
 		{#if move === 'completed'}
-			{@render endCareAct(directMove.isBusy)}
+			{@render panelAct('End care', () => void handleStatusMoveClick('completed'), directMove.isBusy, false, `${FACT_PHASE_ID} ${END_CARE_HINT_ID}`)}
 		{:else}
-			{@render factAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused, undefined, FACT_PHASE_ID)}
+			{@render panelAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused, FACT_PHASE_ID)}
 		{/if}
 	{/each}
 {/snippet}
 
 {#snippet dueActs()}
-	{@render factAct(displayDueDate ? 'Change' : 'Give the due date', () => openAct('due'), false, false, displayDueDate ? 'Change the due date' : undefined, FACT_DUE_ID)}
+	{#if displayDueDate}
+		<Button label="Change the due date" icon="pencil-simple" iconOnly variant="text" describedBy={FACT_DUE_ID} onClick={() => openAct('due')} />
+	{:else}
+		<Button label="Add due date" icon="plus" variant="text" onClick={() => openAct('due')} />
+	{/if}
 {/snippet}
 
 {#snippet doulaActs()}
-	{#if canTakeOff || isAttachQuestion}
-		{@render factAct(doulaActLabel, openDoulaAct, false, false, doulaActLabel === 'Change' ? 'Change the Doulas' : undefined, FACT_DOULAS_ID)}
-	{/if}
-	{#if isPutOnByPress}
-		{@render factAct('Put me on this work', () => void handleAttachSelf(), selfAttach.isBusy, false, undefined, FACT_DOULAS_ID)}
-	{/if}
+	{@render panelAct(doulaActLabel, openDoulaAct, false, false, FACT_DOULAS_ID)}
 {/snippet}
 
 {#snippet doulaActsReserved()}
-	<span class="reserved" aria-hidden="true"><Button label="Change" variant="link" /></span>
+	<span class="reserved" aria-hidden="true"><Button label="Change" variant="secondary" size="sm" /></span>
 {/snippet}
 
 {#snippet actDialogs()}
@@ -2578,7 +2504,7 @@ if (contractBilling) {
 										confirmLabel={takeOffDialog.confirm}
 										error={takeOffError}
 										onConfirm={confirmTakeOff}
-										onCancel={soleTakeOff ? () => cancelChange('doula') : cancelTakeOff}
+										onCancel={cancelTakeOff}
 									/>
 								{:else}
 									<span id="on-work-{doula.staffId}">{doula.name}</span>
@@ -2647,24 +2573,32 @@ if (contractBilling) {
 						</cluster-l>
 					</StackedForm>
 				{/if}
+				{#if isPutOnByPress}
+					<div>
+						<Button label="Add me" icon="plus" variant="secondary" size="sm" loading={selfAttach.isBusy} onClick={() => void handleAttachSelf()} />
+					</div>
+					{#if selfAttach.error}
+						<Notice variant="error" message={selfAttach.error} />
+					{/if}
+				{/if}
 			</stack-l>
 		{/if}
 	{/snippet}
-	{#if soleTakeOff}
-		<Dialog bind:open={() => openChange === 'doula', closeChangeDialog('doula')} label={doulaDialogTitle} initialFocus="heading">
-			{@render doulaPanel()}
-		</Dialog>
-	{:else}
-		<Drawer bind:open={() => openChange === 'doula', closeChangeDialog('doula')} heading={doulaDialogTitle}>
-			{@render doulaPanel()}
-		</Drawer>
-	{/if}
+	<Drawer bind:open={() => openChange === 'doula', closeChangeDialog('doula')} heading="Doulas">
+		{@render doulaPanel()}
+	</Drawer>
 {/snippet}
 {#snippet actions()}
 	<span hidden id={END_CARE_HINT_ID}>{endCareHint}</span>
 	{#if !isClientErased}
 		<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} />
+		{#if callNumber && callAddress}
+			<Link href={callAddress} label={callNumber} ariaLabel={`Call ${clientFirstName}, ${callNumber}`} variant="outline" icon="phone-call" />
+		{:else if !isClientRecordSettled}
+			<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
+		{/if}
 	{/if}
+	<Link href={clientDetailHref()} label="Client record" variant="outline" icon="identification-card" />
 {/snippet}
 
 {#snippet recordLead()}
@@ -2688,47 +2622,12 @@ if (contractBilling) {
 				Due <time datetime={dueDay}>{formatCalendarDayNear(dueDay, timeZone)}</time>
 			{:else if bornOn}
 				Born <time datetime={bornOn}>{formatCalendarDayNear(bornOn, timeZone)}</time>, {formatPostpartum(bornOn, timeZone)}
-			{:else if canChangeDue}
-				No due date
-			{:else if birthOutcome.birthOutcome !== 'loss'}
+			{:else if !canChangeDue && birthOutcome.birthOutcome !== 'loss'}
 				{engagementStatusText(displayStatus)}
 			{/if}
 		</span>
 		{#if canChangeDue}{@render dueActs()}{/if}
 	</span>
-{/snippet}
-
-{#snippet recordCard()}
-	{@const hasPhaseActs = headerStatusMoves.length > 0}
-	{@const hasDoulaActs = !isRosterPending && (canTakeOff || isAttachQuestion || isPutOnByPress)}
-	{@const endedOn = birthOutcome.pregnancyEndedOn}
-	{@const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : [])}
-	{@const doulaActs_ = (hasDoulaActs ? doulaActs : (displayStatus !== 'completed' && isRosterPending ? doulaActsReserved : undefined)) as Snippet | undefined}
-	<RecordFacts
-		arrangement="card"
-		facts={[
-			...(endedOn && birthOutcome.birthOutcome === 'loss'
-				? [{ label: 'Pregnancy ended', icon: 'bookmark-simple' as const, value: `Pregnancy ended ${formatCalendarDayNear(endedOn, timeZone)}`, href: '#birth-outcome' }]
-				: []),
-			...(callNumber && callAddress ? [{ label: 'Phone', icon: 'phone-call' as const, value: callNumber, href: callAddress }] : []),
-			...(hasPhaseActs || (displayStatus !== 'active' && displayStatus !== '')
-				? [{ label: 'Care', labelId: FACT_PHASE_ID, icon: 'hand-heart' as const, value: engagementStatusText(displayStatus), isQuiet: !hasPhaseActs && (displayStatus === 'active' || displayStatus === ''), ...(hasPhaseActs && { acts: phaseActs as Snippet }) }]
-				: []),
-			...(doulaFacts.length > 0
-				? doulaFacts.map((doula, index) => ({
-						label: `Doula ${doula.name}`,
-						...(index === doulaFacts.length - 1 && { labelId: FACT_DOULAS_ID }),
-						avatar: { name: doula.name, personId: isMultiDoula ? doula.staffId : undefined },
-						isQuiet: !isMultiDoula && (index < doulaFacts.length - 1 || !doulaActs_),
-						value: doula.name,
-						...(index === doulaFacts.length - 1 && doulaActs_ && { acts: doulaActs_ })
-					}))
-				: (displayStatus === 'completed'
-					? []
-					: [{ label: 'Doula', labelId: FACT_DOULAS_ID, icon: 'users' as const, value: NO_DOULA_YET_LABEL, tone: 'attention' as const, ...(doulaActs_ && { acts: doulaActs_ }) }])),
-			...cardRows
-		]}
-	/>
 {/snippet}
 
 {#snippet recordNotices()}
@@ -2741,7 +2640,14 @@ if (contractBilling) {
 	{#if directMove.error}
 		<Notice variant="error" message={directMove.error} />
 	{/if}
-	{#if selfAttach.error}
+	{#if portalInviteError}
+		<Notice variant="error" message={portalInviteError} />
+	{/if}
+	{#if portalInviteLink}
+		<Text text={`Invited. ${detail!.clientName} has an email with the link. To share the link yourself, here it is:`} />
+		<div><code>{portalInviteLink}</code></div>
+	{/if}
+	{#if selfAttach.error && openChange !== 'doula'}
 		<Notice variant="error" message={selfAttach.error} />
 	{/if}
 	{#if savedMessage}
@@ -3423,10 +3329,9 @@ if (contractBilling) {
 	sections={orderedSections}
 	recordPage={{
 		picked: pickedSection,
-		card: recordCard,
-		cardLabel: 'Facts',
+		panels,
 		backLabel: detail.clientDisplayName,
-		pendingFacts: 9,
+		pendingPanels: isMultiDoula ? 3 : 2,
 		pendingHome: ['Messages', 'On call', 'Activity'],
 		onPick: (id) => void openSection(id)
 	}}
@@ -3437,7 +3342,7 @@ if (contractBilling) {
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 0 var(--space-3);
+		gap: 0 var(--space-1);
 		color: var(--color-on-surface-variant);
 		font-weight: var(--font-weight-normal);
 	}
@@ -3457,44 +3362,6 @@ if (contractBilling) {
 		visibility: hidden;
 	}
 
-	.details-split {
-		display: grid;
-		/* tokens:ignore -- the narrowest a card or the care block is drawn beside the other, chosen against a real Client's contact lines (#3039); no spacing token is that wide. */
-		grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
-		gap: var(--space-6);
-		align-items: start;
-	}
-
-	.beside {
-		display: grid;
-		gap: var(--space-6);
-	}
-
-	.who-card {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-2);
-		padding: var(--space-4);
-		background-color: var(--color-surface-container);
-		border-radius: var(--radius);
-	}
-
-	.who-card > cluster-l {
-		margin-block-start: var(--space-1);
-	}
-
-	.who-name {
-		display: flex;
-		gap: var(--space-3);
-		align-items: center;
-		margin: 0;
-		font-size: var(--text-subheading-size);
-		font-weight: var(--text-subheading-weight);
-		line-height: var(--text-subheading-leading);
-		overflow-wrap: anywhere;
-	}
-
-	.reach,
 	.on-work {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -3503,38 +3370,6 @@ if (contractBilling) {
 		padding: 0;
 		list-style: none;
 		overflow-wrap: anywhere;
-	}
-
-	.reach {
-		gap: 0;
-	}
-
-	.reach > li {
-		min-block-size: var(--hit-target-min);
-		min-inline-size: 0;
-	}
-
-	.reach > li:not(.portal) {
-		display: flex;
-		align-items: center;
-	}
-
-	.reach > li.address {
-		min-block-size: 0;
-		padding-block: calc((var(--hit-target-min) - 1lh) / 2);
-	}
-
-	.portal {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: var(--space-1) var(--space-2);
-		align-items: center;
-		margin-block-start: var(--space-3);
-	}
-
-	.portal > :global(:nth-child(n + 3)) {
-		grid-column: 2;
-		justify-self: start;
 	}
 
 	.on-work li {

@@ -67,6 +67,7 @@ interface SetupOptions {
 	more?: RecordActivityPage;
 	moreStatus?: number;
 	postStatus?: number;
+	inviteResponse?: () => Response;
 }
 
 async function setup({
@@ -88,12 +89,13 @@ async function setup({
 	eligibilityError,
 	more ={ items: [], hasMore: false },
 	moreStatus = 200,
-	postStatus = 200
+	postStatus = 200,
+	inviteResponse = () => jsonResponse({}, postStatus)
 }: SetupOptions = {}) {
 	await testPage.viewport(1440, 900);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (path === '/api/staff/session') return Promise.resolve(jsonResponse({ staffId: 'staff-1' }));
-		if (path.endsWith('/portal-invite')) return Promise.resolve(jsonResponse({}, postStatus));
+		if (path.endsWith('/portal-invite')) return Promise.resolve(inviteResponse());
 		if (path.endsWith('/erasure-hold/finish')) return Promise.resolve(jsonResponse({ held: false }));
 		if (path.endsWith('/erasure-hold')) return Promise.resolve(jsonResponse(hold));
 		if (path.endsWith('/erasure')) {
@@ -564,6 +566,33 @@ describe('Details', () => {
 		await testPage.getByRole('button', { name: 'Send again' }).click();
 		await expect.element(testPage.getByText(/^Sent .*\.$/)).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/practices/${practiceId}/engagements/engagement-2/portal-invite`, { method: 'POST' });
+	});
+
+	it('gives the link to share once an invite is sent', async () => {
+		atSection('details');
+		await setup({
+			roles: ['owner'],
+			isOwner: true,
+			inviteResponse: () => jsonResponse({ inviteToken: 'a-fresh-token' }),
+			overrides: { portalInviteStatus: 'expired', portalInviteDelivery: undefined, emailSuppressed: false }
+		});
+		await testPage.getByRole('button', { name: 'Send again' }).click();
+
+		await expect.element(testPage.getByText(/a-fresh-token/)).toBeVisible();
+	});
+
+	it('still says when an invite was sent where its answer carries no link', async () => {
+		atSection('details');
+		await setup({
+			roles: ['owner'],
+			isOwner: true,
+			inviteResponse: () => new Response('', { status: 200 }),
+			overrides: { portalInviteStatus: 'expired', portalInviteDelivery: undefined, emailSuppressed: false }
+		});
+		await testPage.getByRole('button', { name: 'Send again' }).click();
+
+		await expect.element(testPage.getByText(/^Sent .*\.$/)).toBeVisible();
+		expect(testPage.getByText(/Link to share/).elements()).toHaveLength(0);
 	});
 
 	it('says an invite was refused', async () => {

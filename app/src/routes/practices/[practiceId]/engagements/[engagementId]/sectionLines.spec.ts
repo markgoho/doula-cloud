@@ -5,9 +5,9 @@ import {
 	activityLine,
 	birthOutcomeLine,
 	contractLine,
-	detailsLine,
 	doulaFeesLine,
 	invoicesLine,
+	kindOfCareLine,
 	messagesLine,
 	offersLine,
 	onCallLine,
@@ -43,7 +43,7 @@ describe('the icons', () => {
 		'Offers',
 		'Doula fees',
 		'Activity',
-		'Details'
+		'Kind of care'
 	];
 
 	it('gives every section an icon', () => {
@@ -259,14 +259,8 @@ describe('activityLine', () => {
 	});
 });
 
-describe('detailsLine', () => {
-	it.each([
-		['her number', { read: 'ready', isErased: false, phone: '(585) 555-0142' }, { words: '(585) 555-0142' }],
-		['no number on file', { read: 'ready', isErased: false }, { words: 'No phone given' }],
-		['an erased Client', { read: 'ready', isErased: true, phone: '(585) 555-0142' }, { words: 'Client erased' }],
-		['her record still being read', { read: 'loading', isErased: false }, { pending: true }],
-		['a read that failed', { read: 'failed', isErased: false }, failed]
-	] as const)('says %s', (_name, input, state) => {
-		expect(detailsLine(input)).toEqual(state);
+describe('kindOfCareLine', () => {
+	it('says the kind of care in its words', () => {
+		expect(kindOfCareLine('Birth')).toEqual({ words: 'Birth' });
 	});
 });

@@ -35,6 +35,7 @@
 		hasCare: boolean;
 		isInviteBusy: boolean;
 		inviteSent: string;
+		inviteLink: string;
 		inviteError: string;
 		runLabel: string;
 		saved?: { slug: string; message: string };
@@ -52,6 +53,7 @@
 		hasCare,
 		isInviteBusy,
 		inviteSent,
+		inviteLink,
 		inviteError,
 		runLabel,
 		saved,
@@ -162,6 +164,9 @@
 	{/if}
 	{#if inviteSent}
 		<p class="sent" tabindex="-1" data-invite-sent>{inviteSent}</p>
+	{/if}
+	{#if inviteLink}
+		<p class="sent">Link to share: <code>{inviteLink}</code></p>
 	{/if}
 	{#if inviteError}
 		<Notice variant="error" message={inviteError} />

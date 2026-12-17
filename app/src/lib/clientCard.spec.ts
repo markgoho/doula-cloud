@@ -65,7 +65,7 @@ describe('careLine', () => {
 
 	it('names the kind of care for a postpartum Engagement and for one with no date', () => {
 		expect(careLine(client({ openEngagements: [{ engagementId: 'e', kind: 'postpartum', engagementStatus: 'active' }] }), ZONE, NOW)).toBe('Postpartum');
-		expect(careLine(client({ openEngagements: [{ engagementId: 'e', kind: 'birth', engagementStatus: 'active' }] }), ZONE, NOW)).toBe('No due date');
+		expect(careLine(client({ openEngagements: [{ engagementId: 'e', kind: 'birth', engagementStatus: 'active' }] }), ZONE, NOW)).toBeUndefined();
 	});
 
 	it('says how long ago a live birth was, and never calls a loss postpartum', () => {

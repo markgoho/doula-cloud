@@ -266,8 +266,8 @@ describe('refusals the BFF sends for the days', () => {
 
 describe('the words a reader meets', () => {
 	it('says why a birth has no days, in her language', () => {
-		expect(describeNoWindow('no_due_date')).toBe('No due date yet, so there are no on-call days.');
-		expect(describeNoWindow('no_due_date_no_doula')).toBe('No due date and no Doula yet.');
+		expect(describeNoWindow('no_due_date')).toBe('Add a due date to see on-call days.');
+		expect(describeNoWindow('no_due_date_no_doula')).toBe('Add a due date and a Doula.');
 		expect(describeNoWindow('nobody_attached')).toBe('No Doula is on this birth yet.');
 		expect(describeNoWindow('postpartum')).toContain('Postpartum');
 		expect(describeNoWindow('completed')).toContain('Care has ended');

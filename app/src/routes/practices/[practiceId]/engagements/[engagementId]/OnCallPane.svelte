@@ -391,7 +391,7 @@
 				<Text text="Who is covering" step="label" />
 				<Text text="Nobody else is on this birth yet, so nobody can cover." tone="variant" />
 				{#if isAttachQuestion}
-					<div><Link href="#details" label="Add a Doula" onClick={onPutDoulaOn} /></div>
+					<div><Link href="#on-call" label="Add a Doula" onClick={onPutDoulaOn} /></div>
 				{:else if !isPracticeOwnerOrAdmin}
 					<Text text="Only an Owner or Admin can put another Doula on this birth." tone="variant" />
 				{/if}
@@ -461,10 +461,10 @@
 	{:else}
 		<Text text={noWindowWords} tone="muted" />
 		{#if isDueDateMissing && canGiveDueDate && onGiveDueDate}
-			<div><Button label="Give the due date" variant="secondary" onClick={onGiveDueDate} /></div>
+			<div><Button label="Add due date" variant="secondary" onClick={onGiveDueDate} /></div>
 		{/if}
 		{#if putDoulaOnWords}
-			<div><Link href="#details" label={putDoulaOnWords} onClick={onPutDoulaOn} /></div>
+			<div><Link href="#on-call" label={putDoulaOnWords} onClick={onPutDoulaOn} /></div>
 		{/if}
 	{/if}
 

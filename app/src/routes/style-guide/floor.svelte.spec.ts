@@ -300,12 +300,18 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'its own to overflow, wrap or lose a cap, and the same bars sit in both layouts, so no criterion kind has a ' +
 		'failure to find just under it. Permanent, for as long as RecordFacts holds that floor.'
 	),
-	'templates/RecordDetail.svelte#3': (
-		"60rem is a decided floor (ADR-0077, #3540), the facts card's 22rem, the gap, and the main column's reading measure " +
-		'of about 34rem, so a desktop window draws the card beside Messages, On call and Activity. The query swaps the card ' +
-		'from above the main column to beside it, one tree placed two ways, which no intrinsic mechanism does. The main ' +
-		'column is a flexible track and the card wraps its rows, so nothing overflows, wraps or loses a cap just under ' +
-		'it, and no criterion kind has a failure to find there. Permanent.'
+	'molecules/RecordPanels.svelte#1': (
+		'36rem is a decided floor (ADR-0077, #3665), two panels side by side: each an icon, a name and a value of a few ' +
+		'words, with the gap between. Below it each panel is one line that opens, a native <details> whose closed content is ' +
+		"shown by undoing the user agent's own content-visibility on ::details-content, as FilterBar does. Showing the " +
+		'rows or folding them behind a summary is a different presentation of the same markup, which no intrinsic ' +
+		'mechanism does: wrapping reflows the panels but never folds them. The rows wrap their words, so nothing ' +
+		'overflows or loses a cap just under it, and no criterion kind has a failure to find there. Permanent.'
+	),
+	'molecules/RecordPanels.svelte#2': (
+		'54rem is a decided floor (ADR-0077, #3665), three panels side by side, the floor of the two-panel query one panel ' +
+		'wider. It folds the third panel for the reason RecordPanels#1 gives, and a Practice with two panels never reads it. ' +
+		'The rows wrap their words, so nothing overflows or loses a cap just under it. Permanent.'
 	),
 	'organisms/StaffShell.svelte#1': (
 		"48rem is a decided floor (#3505), the left nav's 15rem and a panel of 33rem. The query swaps which of two " +

@@ -226,7 +226,7 @@ describe('the Clients page as cards', () => {
 		await setup(jsonResponse({ items: [ended, open, loss], hasMore: false }));
 
 		expect(cardLink(ended.name).element().hasAttribute('aria-describedby')).toBe(false);
-		await expect.element(cardLink('Open Ended')).toHaveAccessibleDescription(/No due date/);
+		expect(cardLink('Open Ended').element().hasAttribute('aria-describedby')).toBe(false);
 		await expect.element(cardLink('Quiet Loss')).toHaveAccessibleDescription(/Ended Nov 30/);
 	});
 

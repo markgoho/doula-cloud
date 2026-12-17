@@ -43,14 +43,6 @@ describe('a record whose reads are refused (#2755)', () => {
 		expect(testPage.getByText('No Doula on this work has an agreed fee.').elements()).toHaveLength(0);
 	});
 
-	it("says the Client's details could not be loaded, and reads them again on Try again", async () => {
-		await renderWith({}, () => {});
-		await openSection('Details');
-
-		await expect.element(testPage.getByText("We could not load the Client's details.")).toBeVisible();
-		await testPage.getByRole('button', { name: 'Try again' }).click();
-		expect(apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/clients/')).length).toBeGreaterThan(1);
-	});
 });
 
 describe('the header strip (#2755)', () => {
@@ -76,7 +68,7 @@ describe('the header strip (#2755)', () => {
 		await renderWith({ status: 'active', statusMoves: ['completed'] }, () => {});
 
 		const hint = `Do this when your work with ${fixtureDetail.clientDisplayName} is over, after the last postpartum Visit.`;
-		await expect.element(testPage.getByRole('button', { name: 'End care' })).toHaveAccessibleDescription(`Care ${hint}`);
+		await expect.element(testPage.getByRole('button', { name: 'End care' })).toHaveAccessibleDescription(`Active ${hint}`);
 		await testPage.getByRole('button', { name: 'End care' }).click();
 		await expect.element(testPage.getByRole('dialog').getByText(hint)).toBeVisible();
 	});
