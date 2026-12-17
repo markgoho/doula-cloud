@@ -78,7 +78,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		await drawer.getByRole('radio', { name: 'Another day' }).click();
 		await drawer.getByLabelText('Day', { exact: true }).fill('2027-06-01');
 		await drawer.getByLabelText('Time', { exact: true }).fill('10:00');
-		await drawer.getByRole('button', { name: 'Save Visit' }).click();
+		await drawer.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => {
 			const call = apiFetchWithSession.mock.calls.find(([path, init]) => String(path).endsWith('/visits') && (init as RequestInit | undefined)?.method === 'POST');

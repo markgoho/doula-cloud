@@ -167,7 +167,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await openSection('Visits');
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
 		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await openSection('On call');
 		await button('Change days').click();

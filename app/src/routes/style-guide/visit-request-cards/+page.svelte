@@ -27,7 +27,11 @@
 		...overrides
 	});
 
-	const typical = [request({}), request({ id: 'second', clientId: 'second', clientName: 'Jordan Client', days: ['2026-12-19'], timesOfDay: [], note: '', doulas: [] })];
+	const typical = [
+		request({ days: ['2026-12-19', '2026-12-20', '2026-12-22'] }),
+		request({ id: 'second', clientId: 'second', clientName: 'Jordan Client', days: ['2026-12-19'], timesOfDay: [], note: '', doulas: [] }),
+		request({ id: 'third', clientId: 'third', clientName: 'Sam Rivera', days: ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03'], note: 'x'.repeat(120), doulas: [] })
+	];
 	const every = Array.from({ length: 14 }, (_, index) => `2026-12-${String(18 + index).padStart(2, '0')}`);
 	const worst = [
 		request({

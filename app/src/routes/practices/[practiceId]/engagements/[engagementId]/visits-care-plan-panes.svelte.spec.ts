@@ -113,7 +113,7 @@ async function addVisitAt(day: string, time: string) {
 	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 	await testPage.getByLabelText('Day (optional)').fill(day);
 	await testPage.getByLabelText('Time (optional)').fill(time);
-	await testPage.getByRole('button', { name: 'Save Visit' }).click();
+	await testPage.getByRole('button', { name: 'Add Visit' }).click();
 }
 
 async function addVisitFor(doula: string, day: string, time: string) {
@@ -121,7 +121,7 @@ async function addVisitFor(doula: string, day: string, time: string) {
 	await testPage.getByLabelText('Doula').selectOptions(doula);
 	await testPage.getByLabelText('Day (optional)').fill(day);
 	await testPage.getByLabelText('Time (optional)').fill(time);
-	await testPage.getByRole('button', { name: 'Save Visit' }).click();
+	await testPage.getByRole('button', { name: 'Add Visit' }).click();
 }
 
 async function moveTo(day: string, time: string, opener: string | RegExp) {
@@ -356,7 +356,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await expect.element(testPage.getByRole('button', { name: 'Change whose care' })).not.toBeInTheDocument();
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
 		expect(JSON.parse(apiFetchWithSession.mock.calls[0]![1].body)).toEqual({});
@@ -374,7 +374,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await testPage.getByLabelText('Doula').selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.')).toBeVisible();
 	});
@@ -446,7 +446,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await expect.element(notice).toHaveFocus();
 		expect(testPage.getByText('There is a problem').elements()).toHaveLength(0);
 		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
-		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		expect(testPage.getByText('Only the Owner can add a Visit for someone else.').elements()).toHaveLength(0);
 	});
@@ -541,7 +541,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await renderVisits({ upcoming: [], items: [] });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: /Check your connection/ })).toBeVisible();
 	});

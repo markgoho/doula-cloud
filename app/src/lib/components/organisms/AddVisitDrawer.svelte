@@ -322,7 +322,7 @@
 						<Notice variant="error" message={forbidden} isFocusedOnAppear />
 					{/if}
 					<FormActions>
-						<Button type="submit" label="Save Visit" loading={submission.isSubmitting} />
+						<Button type="submit" label="Add Visit" loading={submission.isSubmitting} />
 						<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
 					</FormActions>
 				</StackedForm>

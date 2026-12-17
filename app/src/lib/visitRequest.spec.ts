@@ -7,6 +7,7 @@ import {
 	changeVisitRequest,
 	dayLabel,
 	dayOption,
+	daysSaid,
 	loadVisitRequest,
 	orList,
 	stillAskable
@@ -25,6 +26,9 @@ function reply(status: number, body: unknown = {}): Response {
 // jscpd:ignore-end
 
 const input = { days: ['2026-12-22'], timesOfDay: ['morning' as const], note: '' };
+
+const run = (from: string, count: number) =>
+	Array.from({ length: count }, (_, index) => new Date(Date.parse(`${from}T00:00:00Z`) + index * 86_400_000).toISOString().slice(0, 10));
 
 describe('how a day is said', () => {
 	it('keeps a calendar day on its own day whatever zone the reader is in', () => {
@@ -49,6 +53,18 @@ describe('how a day is said', () => {
 			'Fri Dec 18, Mon Dec 21 or Tue Dec 22, morning'
 		);
 		expect(askedWhen({ days: ['2026-12-18'], timesOfDay: [] })).toBe('Fri Dec 18');
+	});
+
+	it('says days that run together as a range', () => {
+		expect(daysSaid(['2026-12-17'])).toBe('Thu Dec 17');
+		expect(daysSaid(['2026-12-17', '2026-12-18'])).toBe('Thu Dec 17 or Fri Dec 18');
+		expect(daysSaid(run('2026-12-17', 3))).toBe('Thu Dec 17 to Sat Dec 19');
+		expect(daysSaid(run('2026-12-17', 14))).toBe('Thu Dec 17 to Wed Dec 30');
+		expect(daysSaid(['2026-12-19', '2026-12-20', '2026-12-22'])).toBe('Sat Dec 19, Sun Dec 20 or Tue Dec 22');
+		expect(daysSaid(['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-21', '2026-12-23'])).toBe('Thu Dec 17 to Sat Dec 19, Mon Dec 21 or Wed Dec 23');
+		expect(daysSaid(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'])).toBe('Wed Dec 30 to Sat Jan 2');
+		expect(daysSaid([])).toBe('');
+		expect(askedWhen({ days: run('2026-12-17', 14), timesOfDay: ['morning', 'evening'] })).toBe('Thu Dec 17 to Wed Dec 30, morning or evening');
 	});
 
 	it('drops a day that is no longer among the 14', () => {
