@@ -1,6 +1,9 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/molecules/PageHeader.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import TextInput from '#lib/components/atoms/TextInput.svelte';
+
+	let search = $state('');
 </script>
 
 {#snippet add()}
@@ -10,6 +13,10 @@
 {#snippet two()}
 	<Link href="#find" label="Find or add a Client" variant="primary" />
 	<Link href="#csv" label="Download CSV" variant="secondary" />
+{/snippet}
+
+{#snippet find()}
+	<TextInput pill ariaLabel="Find a Client" type="search" value={search} onInput={(value) => (search = value)} />
 {/snippet}
 
 <stack-l space="var(--space-6)">
@@ -24,6 +31,12 @@
 	<section>
 		<h2>With one action</h2>
 		<PageHeader title="Clients" actions={add} />
+	</section>
+
+	<section>
+		<h2>With an action and a search</h2>
+		<p>The search is at the row's far end, and fills a row of its own where it does not fit.</p>
+		<PageHeader title="Clients" actions={add} trailing={find} />
 	</section>
 
 	<section>

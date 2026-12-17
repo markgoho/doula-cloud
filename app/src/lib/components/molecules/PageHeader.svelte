@@ -45,7 +45,7 @@
 	@layer components {
 		.trailing {
 			flex: 1 1 calc(14 * var(--digit-width));
-			max-inline-size: calc(26 * var(--digit-width));
+			max-inline-size: max(calc(26 * var(--digit-width)), calc((52 * var(--digit-width) - 100%) * 999));
 			margin-inline-start: auto;
 			min-inline-size: 0;
 		}
