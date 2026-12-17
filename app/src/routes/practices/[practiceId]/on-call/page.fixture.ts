@@ -247,7 +247,7 @@ const typicalWindows: RosterWindow[] = TYPICAL_CLIENTS.slice(0, 6).map((person, 
 	return {
 		engagementId: `eng-${index + 1}`,
 		clientName: person.name,
-		dueDate: `2026-11-${String(index * 4 + 20).padStart(2, '0')}`,
+		dueDate: new Date(Date.UTC(2026, 10, index * 4 + 20)).toISOString().slice(0, 10),
 		window: { start: `2026-11-${isTonight ? '04' : day}`, end: `2026-12-${String(index + 10).padStart(2, '0')}` },
 		onCall: [{ ...primary, from: '2026-11-04', to: '2026-12-10', narrowed: false }],
 		gaps:

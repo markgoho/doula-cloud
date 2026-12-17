@@ -184,9 +184,9 @@ Motion is functional. It explains a change of state or a change of place, and it
 
 ## Iconography
 
-Unchanged. Phosphor `duotone` and `light`, self-hosted raw SVG with the sync pipeline, per [#96](https://github.com/markgoho/doula-cloud/issues/96). This direction works with it without argument: `light` for interface icons at rest, stroked in `outline`, at 18px in the chrome and 20px beside a section heading. `duotone` is reserved for empty states and other places where an icon is the subject rather than a marker.
+Phosphor `regular` and `fill`, self-hosted raw SVG with the sync pipeline of [#96](https://github.com/markgoho/doula-cloud/issues/96). `regular` is every icon at rest, at every size; `fill` is the current place and a status. Amended 2026-12-16 ([#3626](https://github.com/markgoho/doula-cloud/issues/3626), [#3627](https://github.com/markgoho/doula-cloud/issues/3627)): the founder picked it on a page that set five treatments side by side on the app's own components. It replaces `light`, which was thinner than the Figtree 500 beside it, and `duotone`, whose second layer drew a gray slab behind a tick, a plus and the three dots. The same page showed the *Refactoring UI* icons and Heroicons; each lacks several of the icons the app uses, a signature and a handshake among them.
 
-A record's section list (the Engagement, #3022) is `light` at 20px on every line, and the same icon at 20px before the open section's heading. Each icon is `aria-hidden`, because the section's name sits beside it, and a line's state takes no icon of its own beyond a status Badge's.
+A record's section list (the Engagement, #3022) is `regular` at 20px on every line, and the same icon at 20px before the open section's heading. Each icon is `aria-hidden`, because the section's name sits beside it, and a line's state takes no icon of its own beyond a status Badge's.
 
 Stitch's generated HTML pulls Material Symbols. That is an artifact of the generator and is not adopted.
 

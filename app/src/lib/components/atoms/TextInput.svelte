@@ -292,7 +292,7 @@
 				aria-pressed={isRevealed}
 				onclick={() => (isRevealed = !isRevealed)}
 			>
-				<Icon name={isRevealed ? 'eye-slash' : 'eye'} size={20} weight="light" />
+				<Icon name={isRevealed ? 'eye-slash' : 'eye'} size={20} />
 				<span class="visually-hidden">{isRevealed ? `Hide ${passwordLabel}` : `Show ${passwordLabel}`}</span>
 			</button>
 		{/if}

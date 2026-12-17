@@ -25,6 +25,10 @@ ADR-0060's 16px floor and 1.25 scale, ADR-0024 and ADR-0025 on layout, ADR-0021 
 
 Figtree, self-hosted, at ADR-0060's sizes.
 
+## Icons
+
+Added 2026-12-16 ([#3626](https://github.com/markgoho/doula-cloud/issues/3626)). Phosphor `regular` at rest and `fill` for the current place and for a status, in place of [#96](https://github.com/markgoho/doula-cloud/issues/96)'s `light` and `duotone` and its 20px threshold. The delivery in #96 stands.
+
 ## Layout
 
 - **The left nav is fixed**, with the account at its foot. On a phone it is a bar at the bottom. There is no back link: the nav says where the person is.

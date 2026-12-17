@@ -155,12 +155,6 @@ describe('Button.svelte', () => {
 		expect(icon(container)).toHaveAttribute('width', '24');
 	});
 
-	it('renders the light weight even at a size that would otherwise default to duotone', async () => {
-		const { container } = await setup({ size: 'lg', icon: 'check' });
-
-		expect(container.querySelectorAll(':scope svg path')).toHaveLength(1);
-	});
-
 	it('keeps the label in the accessibility tree but visually hides it when iconOnly, instead of relying on aria-label', async () => {
 		const { container } = await setup({ icon: 'check', iconOnly: true, label: 'Confirm' });
 
