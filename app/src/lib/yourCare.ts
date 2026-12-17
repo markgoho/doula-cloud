@@ -52,6 +52,7 @@ export const NEEDS_HEADING = 'Needs you';
 export const NEXT_VISIT_HEADING = 'Next visit';
 export const MESSAGES_HEADING = 'Messages';
 export const VISITS_HEADING = 'Visits';
+export const PAST_VISITS_HEADING = 'Past visits';
 
 /**
 The soonest Visit still to come, the one "Next visit" names.

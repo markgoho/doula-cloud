@@ -12,7 +12,7 @@
 	 * `portal/(authenticated)/+layout.svelte`, so a Client who lands straight
 	 * on her Contract is still registered for #61's alerts.
 	 */
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
@@ -36,6 +36,7 @@
 		MESSAGES_HEADING,
 		NEEDS_HEADING,
 		NEXT_VISIT_HEADING,
+		PAST_VISITS_HEADING,
 		VISITS_HEADING,
 		careEndedLabel,
 		careFacts,
@@ -49,10 +50,20 @@
 		type LastMessage
 	} from '#lib/yourCare.js';
 	import { formatPortalVisit } from '#lib/dates.js';
+	import {
+		RequestMovedOn,
+		askedWhen,
+		cancelVisitRequest,
+		loadVisitRequest,
+		type VisitRequest,
+		type VisitRequestState
+	} from '#lib/visitRequest.js';
+	import VisitRequestDrawer from '#lib/components/organisms/VisitRequestDrawer.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Details from '#lib/components/atoms/Details.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -102,6 +113,7 @@
 		detail: Detail;
 		activity: ListRead<ActivityEntry>;
 		visits: ListRead<PortalVisit>;
+		visitRequest: { state: VisitRequestState } | { error: string };
 	};
 	const care = new PageRead<HubRead>({ hold: 'portal-hub', holdSearch: [] });
 	const detail = $derived(care.value?.detail);
@@ -152,6 +164,15 @@
 		}
 	}
 
+	async function readVisitRequest(engagementId: string): Promise<HubRead['visitRequest']> {
+		try {
+			return { state: await loadVisitRequest(apiFetchWithSession, engagementId) };
+		} catch (error_) {
+			if (isRefusedRead(error_)) throw error_;
+			return { error: error_ instanceof Error ? error_.message : 'Failed to load your visit request' };
+		}
+	}
+
 	/*
 	 * Read here rather than by invalidating the layout: a link pressed while
 	 * a layout read runs waits for it. The layout reads again only when
@@ -175,10 +196,15 @@
 		}
 	}
 
+	// A save writes the request back into the same read (`care.set`); the lists keep what they loaded, so they reset only for a read that brought new ones.
+	let seen: { activity: ListRead<ActivityEntry>; visits: ListRead<PortalVisit> } | undefined;
+
 	$effect.pre(() => {
 		const read = care.value;
 		if (read === undefined) return;
 		untrack(() => {
+			if (seen?.activity === read.activity && seen.visits === read.visits) return;
+			seen = { activity: read.activity, visits: read.visits };
 			if ('page' in read.activity) activity.reset(read.activity.page);
 			activityError = 'error' in read.activity ? read.activity.error : '';
 			if ('page' in read.visits) visits.reset(read.visits.page);
@@ -192,12 +218,13 @@
 		// A refreshed read that never answered is the service's problem,
 		// said as such, rather than a Skeleton that stands for good.
 		await care.load(async () => {
-			const [detailRead, activityRead, visitsRead] = await Promise.all([
+			const [detailRead, activityRead, visitsRead, requestRead] = await Promise.all([
 				readDetail(engagementId),
 				readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity'),
-				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits')
+				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
+				readVisitRequest(engagementId)
 			]);
-			return { detail: detailRead, activity: activityRead, visits: visitsRead };
+			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead };
 		}, () => SERVICE_PROBLEM);
 	});
 
@@ -212,6 +239,58 @@
 	const zoneNote = $derived(
 		portalZoneNote(page.data.practiceName ?? '', zone, readerTimeZone(), new Date())
 	);
+
+	const visitRequest = $derived(care.value?.visitRequest);
+	const askState = $derived(visitRequest && 'state' in visitRequest ? visitRequest.state : undefined);
+	const requestError = $derived(visitRequest && 'error' in visitRequest ? visitRequest.error : '');
+	const who = $derived({
+		name: contact.name,
+		firstName: contact.isPerson ? contact.name.split(' ', 1)[0]! : contact.name,
+		isPerson: contact.isPerson
+	});
+	let isAsking = $state(false);
+	let isCanceling = $state(false);
+	let cancelError = $state('');
+	let said = $state<{ text: string; isFocused: boolean } | undefined>();
+	let requestTitle = $state<HTMLElement>();
+	let askButton = $state<HTMLElement>();
+
+	function setRequest(state: VisitRequestState) {
+		const read = care.value;
+		if (read) care.set({ ...read, visitRequest: { state } });
+	}
+
+	async function saved(request: VisitRequest) {
+		const wasChange = Boolean(askState?.request);
+		setRequest({ ...askState!, request, canAsk: false });
+		said = wasChange ? { text: 'Request saved', isFocused: false } : undefined;
+		await tick();
+		requestTitle?.focus();
+	}
+
+	async function movedOn(message: string) {
+		const read = await readVisitRequest(page.params.engagementId!);
+		const current = care.value;
+		if (current) care.set({ ...current, visitRequest: read });
+		said = { text: message, isFocused: true };
+	}
+
+	async function cancelRequest() {
+		isCanceling = true;
+		cancelError = '';
+		try {
+			await cancelVisitRequest(apiFetchWithSession, page.params.engagementId!);
+			setRequest({ ...askState!, request: undefined, canAsk: true });
+			said = { text: 'Request canceled', isFocused: false };
+			await tick();
+			askButton?.querySelector('button')?.focus();
+		} catch (error_) {
+			if (error_ instanceof RequestMovedOn) await movedOn(error_.message);
+			else cancelError = error_ instanceof Error ? error_.message : SERVICE_PROBLEM;
+		} finally {
+			isCanceling = false;
+		}
+	}
 
 	const routes = $derived.by(() => {
 		const engagementId = page.params.engagementId!;
@@ -266,6 +345,23 @@
 	/>
 {/snippet}
 
+{#snippet askedCard(request: VisitRequest)}
+	<div class="asked">
+		<strong tabindex="-1" bind:this={requestTitle}>You asked for a visit</strong>
+		<p class="fact"><Icon name="calendar-blank" size={20} /><span>{askedWhen(request)}</span></p>
+		{#if request.note}
+			<p class="fact"><Icon name="chat-circle" size={20} /><span>{request.note}</span></p>
+		{/if}
+		{#if cancelError}
+			<Notice variant="error" message={cancelError} />
+		{/if}
+		<div class="acts">
+			<Button label="Change" variant="secondary" onClick={() => (isAsking = true)} />
+			<Button label="Cancel the request" variant="text" loading={isCanceling} onClick={cancelRequest} />
+		</div>
+	</div>
+{/snippet}
+
 {#snippet content()}
 	{#if detail}
 		<div class="hub">
@@ -293,17 +389,33 @@
 				</section>
 			{/if}
 
-			{#if visitsError}
+			{#if visitsError || next || askState?.request || askState?.canAsk || requestError}
 				<section>
-					<Heading level={2} text={NEXT_VISIT_HEADING} />
-					<Notice variant="error" message={visitsError} />
-				</section>
-			{:else if next}
-				<section>
-					<Heading level={2} text={NEXT_VISIT_HEADING} />
-					{@render nextVisitCard(next)}
-					{#if zoneNote}
-						<Text text={zoneNote} tone="muted" />
+					<Heading level={2} text={visitsError || next ? NEXT_VISIT_HEADING : VISITS_HEADING} />
+					{#if visitsError}
+						<Notice variant="error" message={visitsError} />
+					{:else if next}
+						{@render nextVisitCard(next)}
+						{#if zoneNote}
+							<Text text={zoneNote} tone="muted" />
+						{/if}
+					{/if}
+					{#if said}
+						<Notice variant="status" message={said.text} isFocusedOnAppear={said.isFocused} />
+					{/if}
+					{#if requestError}
+						<Notice variant="error" message={requestError} />
+					{:else if askState?.request}
+						{@render askedCard(askState.request)}
+					{:else if askState?.canAsk}
+						<div class="ask" bind:this={askButton}>
+							<Button
+								label="Ask for a visit"
+								icon="calendar-blank"
+								variant={next ? 'secondary' : 'primary'}
+								onClick={() => (isAsking = true)}
+							/>
+						</div>
 					{/if}
 				</section>
 			{/if}
@@ -332,7 +444,7 @@
 
 			{#if later.length > 0 || visits.hasMore}
 				<section>
-					<Heading level={2} text={VISITS_HEADING} />
+					<Heading level={2} text={next ? VISITS_HEADING : PAST_VISITS_HEADING} />
 					<ul class="visits">
 						{#each later as visit (visit.visitId)}
 							<li>
@@ -383,6 +495,18 @@
 						/>
 					{/if}
 				</Details>
+			{/if}
+
+			{#if askState}
+				<VisitRequestDrawer
+					bind:open={isAsking}
+					engagementId={page.params.engagementId!}
+					request={askState.request}
+					askableDays={askState.askableDays}
+					{who}
+					onSaved={saved}
+					onMovedOn={movedOn}
+				/>
 			{/if}
 		</div>
 	{/if}
@@ -452,6 +576,54 @@
 			padding: var(--space-5);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
+		}
+
+		.asked {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--space-4);
+			padding: var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+			min-inline-size: 0;
+			inline-size: 100%;
+			box-sizing: border-box;
+			overflow-wrap: anywhere;
+		}
+
+		.asked > strong:focus-visible {
+			outline: none;
+		}
+
+		.fact {
+			display: flex;
+			align-items: flex-start;
+			gap: var(--space-3);
+			margin: 0;
+			min-inline-size: 0;
+		}
+
+		.fact {
+			max-inline-size: 100%;
+		}
+
+		.fact > span {
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.fact > :global(svg) {
+			flex: none;
+			/* tokens:ignore -- centers the 20px icon on the first line of its text. */
+			margin-block-start: calc((1lh - 1.25rem) / 2);
+		}
+
+		.acts {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-3);
 		}
 
 		.who {

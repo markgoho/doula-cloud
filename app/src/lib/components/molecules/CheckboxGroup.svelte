@@ -58,15 +58,19 @@
 		Whose data this is, handed to every box (#469).
 		*/
 		autocomplete?: HTMLInputAttributes['autocomplete'];
+		/*
+		Equal columns that fit the room, for a long run of short answers (fourteen days): two to a line in a narrow column, more in a wide one, and never one ragged line.
+		*/
+		isGrid?: boolean;
 	}
 
 	const longestShortAnswer = 20;
 
 	const generatedName = $props.id();
 
-	let { legend, hint, name = generatedName, options, value, onChange, error, autocomplete }: Properties<T> = $props();
+	let { legend, hint, name = generatedName, options, value, onChange, error, autocomplete, isGrid = false }: Properties<T> = $props();
 
-	const isRow = $derived(options.every((option) => !option.description && option.label.length <= longestShortAnswer));
+	const isRow = $derived(!isGrid && options.every((option) => !option.description && option.label.length <= longestShortAnswer));
 
 	function toggle(option: T, isChosen: boolean) {
 		const offered = options.map((entry) => entry.value);
@@ -76,7 +80,7 @@
 </script>
 
 {#snippet boxes()}
-	<div class="boxes" class:row={isRow}>
+	<div class="boxes" class:row={isRow} class:grid={isGrid}>
 		{#each options as option (option.value)}
 			<div class="box">
 				<label class="option" class:described={Boolean(option.description)}>
@@ -133,7 +137,27 @@
 			font-weight: var(--font-weight-medium);
 		}
 
-		.boxes:not(.row) .box {
+		.boxes.grid {
+			display: grid;
+			/* tokens:ignore -- the narrowest box that holds a short label and its check square; two fit a 320px drawer. */
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
+		}
+
+		.boxes.grid .box {
+			inline-size: auto;
+			max-inline-size: none;
+		}
+
+		.boxes.grid .option {
+			gap: var(--space-2);
+			padding-inline: var(--space-3);
+		}
+
+		.boxes.grid .text {
+			white-space: nowrap;
+		}
+
+		.boxes:not(.row):not(.grid) .box {
 			inline-size: 100%;
 			max-inline-size: calc(52 * var(--digit-width));
 		}

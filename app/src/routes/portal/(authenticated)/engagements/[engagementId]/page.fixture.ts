@@ -119,6 +119,27 @@ export const activity = [
 	}
 ];
 
+/*
+ * #3686: the Visit request at its longest, a waiting one with three days, both times
+ * and a note that is one unbroken run, and the fourteen days it was asked from.
+ */
+export const askableDays = Array.from({ length: 14 }, (_, index) => {
+	const day = new Date(Date.UTC(2026, 11, 17 + index, 12));
+	return day.toISOString().slice(0, 10);
+});
+
+export const visitRequest = {
+	request: {
+		id: 'visit-request-1',
+		days: [askableDays[2], askableDays[3], askableDays[5]],
+		timesOfDay: ['morning', 'evening'],
+		note: 'https://maps.example.org/directions/to/the/house/where/the/car/is/parked/on/tuesday?from=the-birth-center',
+		requestedAt: '2026-12-17T15:00:00Z'
+	},
+	canAsk: false,
+	askableDays
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Client-portal Engagement hub',
 	component: Page,
@@ -135,6 +156,7 @@ export const fixture: RouteFixture = {
 	// every path with it alike. #708 gave it real rows; see `activity`.
 	respond: (path) => {
 		if (path.includes('/activity')) return jsonResponse({ items: activity, hasMore: false });
+		if (path.includes('/visit-request')) return jsonResponse(visitRequest);
 		if (path.includes('/visits')) return jsonResponse({ items: visits, hasMore: false });
 		return jsonResponse(detail);
 	},
