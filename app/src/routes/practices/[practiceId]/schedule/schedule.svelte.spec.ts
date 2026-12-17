@@ -563,7 +563,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		respond();
 		await chooseQuinn();
 
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Enter the time of the Visit' })).toBeVisible();
@@ -579,7 +579,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		const doula = testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('combobox', { name: 'Doula' });
 		await expect.element(doula).toHaveValue('staff-1');
 		await doula.selectOptions('staff-2');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
 		expect(sent('POST')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-q/visits`, body: { scheduledAt: '2027-01-12T19:30:00.000Z', staffId: 'staff-2' } });
@@ -600,7 +600,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2026-12-24');
 		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
 		await testPage.getByLabelText('Time', { exact: true }).fill('09:00');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
 		expect(sent('POST').body).toEqual({ scheduledAt: '2026-12-24T14:00:00.000Z', staffId: 'staff-1' });
@@ -614,7 +614,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
 		await testPage.getByLabelText('Day', { exact: true }).fill('2026-12-21');
 		await testPage.getByLabelText('Time', { exact: true }).fill('10:00');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
 		expect(sent('POST').body).toEqual({ scheduledAt: '2026-12-21T15:00:00.000Z' });

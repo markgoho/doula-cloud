@@ -2,7 +2,8 @@
 	/*
 	 * The Visit requests waiting for an answer (#3687, ADR-0079): one orange
 	 * card each, on the Schedule and on the Client's page. A card names the
-	 * Client, what was asked, the note, and where the Practice has several
+	 * Client (not on that Client's own page), what was asked, the note (its
+	 * first lines, the rest one press away), and where the Practice has several
 	 * Doulas, who is on the care. "Add a Visit" is offered only to someone
 	 * the server lets add one; "Reply" to every reader.
 	 */
@@ -28,6 +29,12 @@
 	}
 
 	let { requests, hasManyDoulas = false, canAdd, recordHref, onAdd, onReply }: Properties = $props();
+
+	const LONG_NOTE = 90;
+
+	function isLong(note: string): boolean {
+		return note.length > LONG_NOTE || note.split('\n').length > 2;
+	}
 </script>
 
 <ul class="cards">
@@ -39,12 +46,20 @@
 					{#if recordHref}
 						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name as a plain link inside a card tint; Link has no unstyled text variant -->
 						<a class="name" href={recordHref(request)}>{request.clientName}</a>
-					{:else}
-						<strong class="name">{request.clientName}</strong>
 					{/if}
-					<span class="when">{askedWhen(request)}</span>
+					<span class="when" class:alone={!recordHref}>{askedWhen(request)}</span>
 				</div>
-				{#if request.note}<p class="note">{request.note}</p>{/if}
+				{#if isLong(request.note)}
+					<details class="note">
+						<summary>
+							<span class="preview">{request.note}</span>
+							<span class="more">Read more</span>
+							<span class="less">Show less</span>
+						</summary>
+					</details>
+				{:else if request.note}
+					<p class="note">{request.note}</p>
+				{/if}
 				{#if hasManyDoulas && request.doulas.length > 0}
 					<span class="doulas"><Avatar size="xs" personId={request.doulas[0]!.staffId} />{doulaNames(request)}</span>
 				{/if}
@@ -117,10 +132,56 @@
 			overflow-wrap: anywhere;
 		}
 
-		.note {
+		p.note {
 			margin: 0;
 			overflow-wrap: anywhere;
 			white-space: pre-wrap;
+		}
+
+		.when.alone {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		details.note summary {
+			cursor: pointer;
+			list-style: none;
+		}
+
+		details.note summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.preview {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 3;
+			line-clamp: 3;
+			overflow: hidden;
+			overflow-wrap: anywhere;
+			white-space: pre-wrap;
+		}
+
+		details.note[open] .preview {
+			display: block;
+			-webkit-line-clamp: none;
+			line-clamp: none;
+		}
+
+		.more,
+		.less {
+			display: block;
+			color: var(--color-warning);
+			font-weight: var(--font-weight-semibold);
+			text-decoration: underline;
+		}
+
+		.less,
+		details.note[open] .more {
+			display: none;
+		}
+
+		details.note[open] .less {
+			display: block;
 		}
 
 		.doulas {

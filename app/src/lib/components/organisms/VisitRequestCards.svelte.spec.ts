@@ -26,11 +26,31 @@ async function setup(options: { hasManyDoulas?: boolean; canAdd?: boolean; recor
 
 describe('VisitRequestCards', () => {
 	it('says who asked, for which days, and the note', async () => {
-		await setup();
+		await setup({ recordHref: (request) => `/clients/${request.clientId}` });
 
 		await expect.element(page.getByText('Quinn Bishop')).toBeVisible();
 		await expect.element(page.getByText('Fri Dec 18, Mon Dec 21 or Tue Dec 22, morning')).toBeVisible();
 		await expect.element(page.getByText('Could we go over the birth plan again?')).toBeVisible();
+	});
+
+	it('leaves the name off a card on the Client\'s own page', async () => {
+		await setup();
+
+		expect(page.getByText('Quinn Bishop', { exact: true }).elements()).toHaveLength(0);
+		await expect.element(page.getByText('Fri Dec 18, Mon Dec 21 or Tue Dec 22, morning')).toBeVisible();
+	});
+
+	it('shows a long note\'s first lines and reads the rest in place', async () => {
+		const note = `${'We would like to talk about the birth plan, the hospital bag and who comes. '.repeat(6)}The last words.`;
+		await render(VisitRequestCards, { requests: [{ ...quinn, note }], canAdd: true, onAdd: vi.fn(), onReply: vi.fn() });
+
+		const preview = page.getByText('We would like to talk', { exact: false }).first();
+		await expect.element(page.getByText('Read more')).toBeVisible();
+		expect(preview.element().scrollHeight).toBeGreaterThan(preview.element().clientHeight);
+		await page.getByText('Read more').click();
+		await expect.element(page.getByText('Show less')).toBeVisible();
+		expect(preview.element().scrollHeight).toBeLessThanOrEqual(preview.element().clientHeight);
+		expect(page.getByText('Read more').elements().filter((element) => element.checkVisibility())).toHaveLength(0);
 	});
 
 	it('names the Doulas only where there are several', async () => {

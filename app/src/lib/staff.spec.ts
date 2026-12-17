@@ -544,7 +544,7 @@ describe('newVisitRefusal', () => {
 });
 
 describe('unnameableHint', () => {
-	const hint = '"cannot be named yet" means no accepted Offer for this work.';
+	const hint = '(cannot be named yet): no accepted Offer for this work';
 
 	it('says nothing when nobody offered carries the marker', () => {
 		expect(unnameableHint([nameableEmployee])).toBe('');

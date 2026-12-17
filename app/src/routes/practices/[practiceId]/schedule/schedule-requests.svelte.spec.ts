@@ -114,7 +114,7 @@ describe('Visit requests on the Schedule (#3687)', () => {
 		await expect.element(drawer.getByRole('radio', { name: 'Fri Dec 18' })).toBeChecked();
 		await drawer.getByLabelText('Time', { exact: true }).fill('10:00');
 		loadVisitRequests.mockResolvedValue([]);
-		await drawer.getByRole('button', { name: 'Save Visit' }).click();
+		await drawer.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls.length + vi.mocked(invalidate).mock.calls.length).toBeGreaterThan(0));
 		const [, init] = apiFetchWithSession.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === 'POST')!;

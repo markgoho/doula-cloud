@@ -1426,7 +1426,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await visitPicker().selectOptions('Jordan Reyes');
 		await testPage.getByLabelText('Day (optional)').fill('2027-05-20');
 		await testPage.getByLabelText('Time (optional)').fill('10:15');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
 		expect(requests[0]!.path).toContain('/visits');
@@ -1449,7 +1449,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
 		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect
 			.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.'))
@@ -1464,7 +1464,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		);
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('visits are down').first()).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
@@ -3194,7 +3194,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster(jsonResponse('not permitted to read this', 403), ['doula']);
 
 		await openAddVisit();
-		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
 		expect(visitPicker().elements()).toHaveLength(0);
 		await changeVisit(0);
 		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
@@ -3249,7 +3249,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster();
 			await openAddVisit();
 			await expect.element(visitPicker()).toHaveValue('staff-1');
-			await testPage.getByRole('button', { name: 'Save Visit' }).click();
+			await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
 				'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -3281,7 +3281,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await expect.element(visitPicker()).toHaveValue('');
 			apiFetchWithSession.mockClear();
 
-			await testPage.getByRole('button', { name: 'Save Visit' }).click();
+			await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 			expect(apiFetchWithSession).not.toHaveBeenCalled();
 			await expect.element(testPage.getByText('Select who this Visit is for').first()).toBeVisible();
@@ -3292,7 +3292,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster(aloneOnTheRoster());
 			await openAddVisit();
 			expect(visitPicker().elements()).toHaveLength(0);
-			await testPage.getByRole('button', { name: 'Save Visit' }).click();
+			await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
 				'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -3311,7 +3311,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			);
 			await openAddVisit();
 			expect(visitPicker().elements()).toHaveLength(0);
-			await testPage.getByRole('button', { name: 'Save Visit' }).click();
+			await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
 				'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -3346,7 +3346,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster(jsonResponse('not permitted to read this', 403), ['doula'], 'staff-2');
 
 			await openAddVisit();
-			await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
+			await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
 			expect(visitPicker().elements()).toHaveLength(0);
 		});
 
@@ -3431,7 +3431,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -3566,7 +3566,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await openSection('Visits');
 		await openAddVisit();
 		expect(visitPicker().elements()).toHaveLength(0);
-		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
 	});
 
 	it('still says the roster could not be read, and not that nobody is there, when the read fails', async () => {
@@ -3733,7 +3733,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		await openAddVisit();
 		expect(visitPicker().elements()).toHaveLength(0);
 
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(putMeOnIt()).not.toBeInTheDocument();
 		expect(testPage.getByText('No Doula', { exact: true }).elements()).toHaveLength(0);
@@ -4000,7 +4000,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await openAddVisit();
 
 		await expect
-			.element(testPage.getByText('"cannot be named yet" means no accepted Offer for this work.').first())
+			.element(testPage.getByText('(cannot be named yet): no accepted Offer for this work').first())
 			.toBeVisible();
 	});
 
@@ -4029,7 +4029,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await openAddVisit();
 		await visitPicker().selectOptions(unattachedOption);
 		apiFetchWithSession.mockClear();
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		// .first() -- #1228's ErrorSummary repeats the message as a link, so
@@ -5066,7 +5066,7 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		await openAddVisit();
 
 		expect(visitPicker().elements()).toHaveLength(0);
-		await expect.element(testPage.getByRole('button', { name: 'Save Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
 		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
 	});
 

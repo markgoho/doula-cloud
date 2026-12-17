@@ -697,7 +697,114 @@ async function unseenScreens(request: APIRequestContext): Promise<ScenarioResult
 	};
 }
 
+const LONG_REQUEST_NOTE =
+	'We would love to meet before the baby comes: to go over the birth plan again, talk through the hospital bag, and decide who will be in the room. ' +
+	'My mother flies in on the 22nd and my sister the week after, and neither has met you. Any morning works best, but an evening is fine if that is all there is. ' +
+	'Please call my partner first if I do not pick up.\nThank you so much for everything you have done for us so far, it has meant a great deal to both of us.';
+
+interface RequestAsked {
+	given: string;
+	family: string;
+	dueInDays: number;
+	dayOffsets: number[] | 'all';
+	timesOfDay: ('morning' | 'afternoon' | 'evening')[];
+	note: string;
+}
+
+const RUN_OF_FOURTEEN = Array.from({ length: 14 }, (_, offset) => offset);
+
+const REQUESTS_ASKED: RequestAsked[] = [
+	{ given: 'Oluwaseun', family: 'Adeyemi-Featherstonehaugh', dueInDays: 30, dayOffsets: 'all', timesOfDay: ['morning', 'evening'], note: LONG_REQUEST_NOTE },
+	{ given: 'Ruth', family: 'Ng', dueInDays: 20, dayOffsets: [2], timesOfDay: [], note: '' },
+	{ given: 'Marisol', family: 'Quintanilla', dueInDays: 41, dayOffsets: [2, 3, 5], timesOfDay: ['afternoon'], note: 'Could we go over the birth plan again?' },
+	{ given: 'Brigid', family: 'Haverford', dueInDays: 12, dayOffsets: [8, 9, 10, 11, 13], timesOfDay: ['morning', 'afternoon', 'evening'], note: 'After work only.' },
+	{ given: 'Tamar', family: 'Oyelaran', dueInDays: 55, dayOffsets: [0, 1], timesOfDay: ['evening'], note: 'x'.repeat(200) }
+];
+
+async function askForVisits(
+	request: APIRequestContext,
+	practice: PracticeSession,
+	today: string,
+	asked: RequestAsked[],
+	doulaFor: (index: number) => string | undefined
+): Promise<NamedEngagement[]> {
+	const engagements: NamedEngagement[] = [];
+	for (const [index, ask] of asked.entries()) {
+		const engagement = await addClient(
+			request,
+			practice,
+			today,
+			{ givenName: ask.given, familyName: ask.family, kind: 'birth', dueInDays: ask.dueInDays },
+			{ doulaStaffId: doulaFor(index) }
+		);
+		engagements.push(engagement);
+		const portal = await portalSessionFor(request, practice, engagement);
+		const path = `/api/portal/engagements/${engagement.engagementId}/visit-request`;
+		const { askableDays } = await send<{ askableDays: string[] }>(request, 'GET', path, portal);
+		const offsets = ask.dayOffsets === 'all' ? RUN_OF_FOURTEEN : ask.dayOffsets;
+		await send(request, 'POST', path, portal, {
+			days: offsets.map((offset) => askableDays[offset]),
+			timesOfDay: ask.timesOfDay,
+			note: ask.note
+		});
+	}
+	return engagements;
+}
+
+// Maya's solo Practice with five Clients each waiting on a Visit request, one
+// the whole 14 days with a long note, and two real Visits: the Schedule and
+// the Overview with one Doula.
+async function visitRequestsOneDoula(request: APIRequestContext): Promise<ScenarioResult> {
+	const today = simulatedPracticeDateAfter(0);
+	const maya = await signUpMaya(request);
+	seedPurchasedCredits(maya.practiceId, REQUESTS_ASKED.length + 2);
+	await setBirthRate(request, maya);
+	const engagements = await askForVisits(request, maya, today, REQUESTS_ASKED, () => maya.staffId);
+	for (const [index, engagement] of engagements.slice(1, 3).entries()) {
+		await scheduleVisit(request, maya, engagement, maya.staffId, instantAfter(today, 3 + index, 15));
+	}
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: `${practiceUrl(maya.practiceId)}/schedule`,
+		practiceId: maya.practiceId,
+		accounts: [maya.account],
+		ownerCookie: cookieValue(maya.owner)
+	};
+}
+
+// Rooted with the same five requests across its Doulas: the Schedule and the
+// Overview with several Doulas, where each card names who is on the care.
+async function visitRequestsManyDoulas(request: APIRequestContext): Promise<ScenarioResult> {
+	const today = simulatedPracticeDateAfter(0);
+	const renata = await rooted(request);
+	seedPurchasedCredits(renata.practiceId, REQUESTS_ASKED.length);
+	const { members } = await send<{ members: { staffId: string; roles: string[]; employmentType: string }[] }>(
+		request,
+		'GET',
+		`/api/practices/${renata.practiceId}/staff`,
+		renata.owner
+	);
+	const doulas = members.filter((member) => member.roles.includes('doula') && member.employmentType === 'employee');
+	await askForVisits(request, renata, today, REQUESTS_ASKED, (index) => doulas[index % doulas.length].staffId);
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: `${practiceUrl(renata.practiceId)}/schedule`,
+		practiceId: renata.practiceId,
+		accounts: [rootedAccount(RENATA)],
+		ownerCookie: cookieValue(renata.owner)
+	};
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
+	'visit-requests-one-doula': {
+		builds:
+			"Maya's solo Practice with five Clients waiting on a Visit request (one the whole 14 days with a long note, a single day, a run with a gap) and two booked Visits: the Schedule and Overview with one Doula.",
+		run: visitRequestsOneDoula
+	},
+	'visit-requests-many-doulas': {
+		builds: 'Rooted Birth Collective with the same five Visit requests across its Doulas. Runs once per dev:full start.',
+		run: visitRequestsManyDoulas
+	},
 	'unseen-screens': {
 		builds:
 			'Rooted with Zainab Okafor billing Medicaid (four kept Visits, two on a drafted Claim, two claimable, one booked), Philippa Montgomery-Whitcombe with a Contract sent and unsigned, and two births due around today with no Doula. Runs once per dev:full start.',

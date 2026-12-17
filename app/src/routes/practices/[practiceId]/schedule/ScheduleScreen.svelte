@@ -794,7 +794,6 @@
 			flex-wrap: wrap;
 			gap: var(--space-related);
 			margin: 0;
-			margin-inline: calc(-1 * var(--space-3));
 			padding: 0;
 			list-style: none;
 		}

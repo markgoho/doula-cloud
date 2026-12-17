@@ -512,7 +512,7 @@ export function unnameableHint(
 ): string {
 	const shown = new Set(offered.map(({ value }) => value));
 	const isMarked = assignees.some((assignee) => !assignee.nameable && shown.has(assignee.staffId));
-	return isMarked ? `"${UNNAMEABLE_MARKER}" means no accepted Offer for this work.` : '';
+	return isMarked ? `(${UNNAMEABLE_MARKER}): no accepted Offer for this work` : '';
 }
 
 /**

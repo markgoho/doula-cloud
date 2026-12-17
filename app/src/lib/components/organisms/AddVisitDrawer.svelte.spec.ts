@@ -55,7 +55,7 @@ describe('AddVisitDrawer', () => {
 		await page.getByRole('button', { name: /Millie Boyd/ }).click();
 		await page.getByLabelText('Day', { exact: true }).fill('2026-12-20');
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
-		await page.getByRole('button', { name: 'Save Visit' }).click();
+		await page.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() =>
 			expect(onAdded).toHaveBeenCalledWith({ scheduledAt: '2026-12-20T15:00:00.000Z', staffId: undefined, emailed: ['staff-9'] })
@@ -73,7 +73,7 @@ describe('AddVisitDrawer', () => {
 	it('adds a Visit with no day where one is optional', async () => {
 		const { onAdded } = await setup({ knownEngagementId: 'e1', isDayOptional: true });
 
-		await page.getByRole('button', { name: 'Save Visit' }).click();
+		await page.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'] }));
 		expect(JSON.parse(apiFetchWithSession.mock.calls[0]![1].body)).toEqual({});
@@ -139,7 +139,7 @@ describe('AddVisitDrawer', () => {
 	it('asks for a day where one is required', async () => {
 		await setup({ knownEngagementId: 'e1' });
 
-		await page.getByRole('button', { name: 'Save Visit' }).click();
+		await page.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(page.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
 	});

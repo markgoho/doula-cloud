@@ -139,11 +139,30 @@ export function orList(items: readonly string[]): string {
 	return `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`;
 }
 
+const MS_PER_DAY = 86_400_000;
+
+function dayNumber(day: string): number {
+	return Date.parse(`${day}T00:00:00Z`) / MS_PER_DAY;
+}
+
+/**
+The days as a person says them: days that run together, three or more, are one range ("Thu Dec 17 to Wed Dec 30"); one or two stay named ("Sat Dec 19, Sun Dec 20 or Tue Dec 22").
+*/
+export function daysSaid(days: readonly string[]): string {
+	const runs: string[][] = [];
+	for (const day of days) {
+		const run = runs.at(-1);
+		if (run && dayNumber(day) - dayNumber(run.at(-1)!) === 1) run.push(day);
+		else runs.push([day]);
+	}
+	return orList(runs.flatMap((run) => (run.length < 3 ? run.map((day) => dayLabel(day)) : [`${dayLabel(run[0]!)} to ${dayLabel(run.at(-1)!)}`])));
+}
+
 /**
 What she asked for, in one line: "Fri Dec 18, Mon Dec 21 or Tue Dec 22, morning".
 */
 export function askedWhen(request: Pick<VisitRequest, 'days' | 'timesOfDay'>): string {
-	const days = orList(request.days.map((day) => dayLabel(day)));
+	const days = daysSaid(request.days);
 	const times = orList(request.timesOfDay);
 	return [days, times].filter(Boolean).join(', ');
 }
