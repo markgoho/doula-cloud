@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	addMonths,
+	compactClock,
 	dayHeading,
 	dayWords,
 	isMonth,
@@ -10,9 +11,32 @@ import {
 	monthTitle,
 	monthWeeks,
 	visitsByDay,
+	weekdayAndDate,
+	weekDays,
+	weekOf,
 	WEEKDAYS,
 	whenWords
 } from './scheduleMonth.js';
+
+describe('weeks', () => {
+	it('starts a week on the Sunday, across a month and a year', () => {
+		expect(weekOf('2026-12-17')).toBe('2026-12-13');
+		expect(weekOf('2026-12-13')).toBe('2026-12-13');
+		expect(weekOf('2026-12-19')).toBe('2026-12-13');
+		expect(weekOf('2027-01-01')).toBe('2026-12-27');
+		expect(weekDays('2026-12-27')).toEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+	});
+
+	it('says a day as a week’s column heading does', () => {
+		expect(weekdayAndDate('2026-12-13')).toEqual({ weekday: 'Sun', date: 13 });
+	});
+
+	it('says a clock as a day’s cell has room for', () => {
+		expect(compactClock('9:00am')).toBe('9am');
+		expect(compactClock('11:30am')).toBe('11:30am');
+		expect(compactClock('12:00pm')).toBe('12pm');
+	});
+});
 
 describe('months', () => {
 	it('knows a month when it sees one', () => {

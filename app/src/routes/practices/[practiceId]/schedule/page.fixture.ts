@@ -6,7 +6,7 @@
  * professional suffix, and one carries a pasted URL where a name should be.
  * The month holds every state a day is drawn in: an earlier day, today with
  * two Visits, a day with a Visit whose Doula was taken off the work, and a
- * day with four Visits, which draws "3 more" and a count on a phone. All of
+ * day with four Visits, which draws "2 more" and a count on a phone. All of
  * them are scheduled -- an unscheduled Visit cannot appear on this screen at
  * all, which is what the endpoint's own predicate decides.
  */
@@ -55,7 +55,7 @@ export const schedulePage: CursorPage<ScheduledVisit> = {
 export const data: SchedulePageData = {
 	page: schedulePage,
 	view: { isMine: false, doula: '', needsDoula: false, type: '' },
-	filters: { month: '2026-12', from: '2026-12-01', to: '2026-12-31', timeZone: 'America/New_York' },
+	filters: { range: '2026-12', from: '2026-12-01', to: '2026-12-31', timeZone: 'America/New_York' },
 	now: new Date('2026-12-16T13:00:00Z'),
 	isRosterUnavailable: false,
 	doulas: [
@@ -94,6 +94,30 @@ export const typical: RouteVariant<RouteParameters> = {
 };
 
 /*
+ * #3682: the same Visits as a week and as a list, the other two ways the
+ * address draws them. The week is the one today is in, so it holds the
+ * double-barreled name, the pasted URL and the Visit whose Doula was taken off.
+ */
+export const asWeek: RouteVariant<RouteParameters> = {
+	name: 'The Practice-wide schedule, as a week',
+	url: 'https://example.test/practices/practice-1/schedule?view=week',
+	props: {
+		data: {
+			...data,
+			page: { items: schedulePage.items.slice(1, 5), hasMore: false },
+			view: { ...data.view, mode: 'week' },
+			filters: { ...data.filters, range: '2026-12-13', from: '2026-12-13', to: '2026-12-19' }
+		} satisfies SchedulePageData
+	}
+};
+
+export const asList: RouteVariant<RouteParameters> = {
+	name: 'The Practice-wide schedule, as a list',
+	url: 'https://example.test/practices/practice-1/schedule?view=list',
+	props: { data: { ...data, view: { ...data.view, mode: 'list' } } satisfies SchedulePageData }
+};
+
+/*
  * #2255: the screen while its read runs -- the calendar the address and the
  * session already decide, and a skeleton where the list will land.
  */
@@ -104,7 +128,7 @@ export const loading: RouteVariant<RouteParameters> = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-wide schedule',
-	variants: [typical, loading],
+	variants: [typical, asWeek, asList, loading],
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/schedule',

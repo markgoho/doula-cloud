@@ -418,7 +418,7 @@ export async function loadNextVisits(
 	staffId: string | undefined
 ): Promise<ScheduledVisit[]> {
 	const today = dayIn(now, timeZone);
-	const path = practiceSchedulePath(practiceId, { month: today.slice(0, 7), from: today, to: addDays(today, NEXT_VISIT_DAYS - 1), timeZone, staffId });
+	const path = practiceSchedulePath(practiceId, { range: today.slice(0, 7), from: today, to: addDays(today, NEXT_VISIT_DAYS - 1), timeZone, staffId });
 	const response = await fetcher(path);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));

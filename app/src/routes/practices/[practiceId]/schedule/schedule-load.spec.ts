@@ -84,7 +84,7 @@ describe('schedule/+page.ts load', () => {
 		expect(parameters.get('from')).toBe('2026-12-01T05:00:00.000Z');
 		expect(parameters.get('to')).toBe('2027-01-01T05:00:00.000Z');
 		expect(parameters.get('limit')).toBe('100');
-		expect(result.filters.month).toBe('2026-12');
+		expect(result.filters.range).toBe('2026-12');
 		expect(result.now).toEqual(new Date('2026-12-16T13:00:00Z'));
 	});
 
@@ -99,6 +99,19 @@ describe('schedule/+page.ts load', () => {
 		expect(parameters.get('staffId')).toBe('staff-1');
 		expect(parameters.get('type')).toBe('birth');
 		expect(result.view).toMatchObject({ month: '2027-01', doula: 'staff-1', type: 'birth' });
+	});
+
+	it('reads a week that crosses two months as the seven days it holds', async () => {
+		const { fetchMock } = setup(200, emptyPage);
+
+		const result = await loadedValue<SchedulePageData>(await load(loadEvent('?view=week&week=2026-12-30')));
+
+		const [[path]] = scheduleCalls(fetchMock);
+		const parameters = new URL(`https://x.test${path}`).searchParams;
+		expect(parameters.get('from')).toBe('2026-12-27T05:00:00.000Z');
+		expect(parameters.get('to')).toBe('2027-01-03T05:00:00.000Z');
+		expect(result.filters.range).toBe('2026-12-27');
+		expect(result.view).toMatchObject({ mode: 'week', week: '2026-12-27' });
 	});
 
 	it('is told to read again when the screen’s "Try again" invalidates it', async () => {

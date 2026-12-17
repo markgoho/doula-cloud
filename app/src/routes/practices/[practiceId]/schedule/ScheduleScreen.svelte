@@ -1,28 +1,34 @@
 <script lang="ts">
 	/*
-	 * The Practice-wide schedule (#263), as a month beside the list of its
-	 * Visits (ADR-0077, #3510). The address is the state: `?month=`, `?doula=`,
-	 * `?type=`, `?mine=` and `?needsDoula=`. `load` reads the month's first
-	 * page; this screen follows the cursor until the whole month is here, with
-	 * the list and the calendar drawing what has landed, so nothing waits for
-	 * the last page. A Client's name typed to find a Visit narrows what is
-	 * loaded and goes in no address (#1829).
+	 * The Practice-wide schedule (#263) as one calendar (ADR-0077, #3682):
+	 * today's Visits, one row of controls, then the Visits as a month, a week
+	 * or a list. The address is the state: `?view=`, `?month=`, `?week=`,
+	 * `?doula=`, `?type=`, `?mine=` and `?needsDoula=`. `load` reads the
+	 * month's, or the week's, first page; this screen follows the cursor until
+	 * all of it is here, with the calendar drawing what has landed, so nothing
+	 * waits for the last page. A Client's name typed to find a Visit narrows
+	 * what is loaded and goes in no address (#1829).
 	 *
-	 * Paging months is the one move that can be made many times a second, so
-	 * the calendar turns at once and the read waits for the reader to stop.
+	 * With no view in the address, a calendar that has room opens on the
+	 * month and one that has not opens on the list.
+	 *
+	 * Paging is the one move that can be made many times a second, so the
+	 * dates turn at once and the read waits for the reader to stop.
 	 */
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { addDays } from '#lib/dayRange.js';
 	import { scheduledVisitParts } from '#lib/dates.js';
 	import { NO_LONGER_ON_THIS_ENGAGEMENT, visitTypeLabel } from '#lib/engagementDetail.js';
 	import { isSearchShown } from '#lib/listSearch.js';
+	import { shortDay } from '#lib/onCallBar.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { canNarrowToMine, doulaFilterOptions, hasDoulaChoice, isDoula, isDoulaFilterOffered, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
-	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, whenWords } from '#lib/scheduleMonth.js';
+	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, weekDays, weekOf, whenWords } from '#lib/scheduleMonth.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import {
 		SCHEDULE_READ,
@@ -31,6 +37,7 @@
 		loadPracticeSchedule,
 		scheduleHref,
 		scheduleViewFromParameters,
+		type ScheduleMode,
 		type ScheduleType,
 		type ScheduledVisit,
 		type ScheduleView
@@ -43,18 +50,20 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
-	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
-	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
+	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import type { SchedulePageData } from './+page.js';
 	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
 	import MonthCalendar from './MonthCalendar.svelte';
 	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
 	import VisitDialog from './VisitDialog.svelte';
+	import WeekView from './WeekView.svelte';
 
 	let {
 		data,
@@ -73,6 +82,12 @@
 	const LOAD_FAILED = 'Your schedule did not load.';
 	const LOAD_MORE_FAILED = 'More Visits did not load.';
 	const SETTLE_MS = 300;
+	const WIDE_CALENDAR_REM = 44;
+	const MODES: readonly { mode: ScheduleMode; label: string }[] = [
+		{ mode: 'month', label: 'Month' },
+		{ mode: 'week', label: 'Week' },
+		{ mode: 'list', label: 'List' }
+	];
 
 	const practiceId = $derived(page.params.practiceId!);
 	const basePath = $derived(resolve('/practices/[practiceId]/schedule', { practiceId: page.params.practiceId! }));
@@ -97,31 +112,48 @@
 	const today = $derived(dayIn(now, timeZone));
 	// jscpd:ignore-end
 	const currentMonth = $derived(monthAt(now, timeZone));
-	const wantedMonth = $derived(view.month ?? currentMonth);
+	const currentWeek = $derived(weekOf(today));
 
-	let pendingMonth = $state<string>();
-	const shownMonth = $derived(pendingMonth ?? wantedMonth);
+	let width = $state(0);
+	const isMeasured = $derived(width > 0);
+	const isWide = $derived(width >= WIDE_CALENDAR_REM * Number(getComputedStyle(document.documentElement).fontSize.slice(0, -2)));
+	let startedWide = $state<boolean>();
+	$effect.pre(() => {
+		if (startedWide === undefined && isMeasured && data) startedWide = untrack(() => isWide);
+	});
+	const mode = $derived<ScheduleMode>(view.mode ?? ((startedWide ?? isWide) ? 'month' : 'list'));
+	const isWeek = $derived(mode === 'week');
+	const currentRange = $derived(isWeek ? currentWeek : currentMonth);
+	const wantedRange = $derived(isWeek ? (view.week ?? currentWeek) : (view.month ?? currentMonth));
+
+	let pendingRange = $state<string>();
+	const shownRange = $derived(pendingRange ?? wantedRange);
 	let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const go = (to: ScheduleView) => goto(scheduleHref(basePath, to), { reset: false });
+	const rangeView = (range: string): ScheduleView => ({
+		...view,
+		mode: view.mode,
+		...(isWeek ? { week: range === currentWeek ? undefined : range } : { month: range === currentMonth ? undefined : range })
+	});
 
-	function pageMonth(direction: -1 | 1) {
-		pendingMonth = addMonths(shownMonth, direction);
+	function pageRange(direction: -1 | 1) {
+		pendingRange = isWeek ? addDays(shownRange, 7 * direction) : addMonths(shownRange, direction);
 		clearTimeout(settleTimer);
 		settleTimer = setTimeout(settle, SETTLE_MS);
 	}
 
 	async function settle() {
-		const month = pendingMonth;
-		if (month === undefined) return;
-		await go({ ...view, month: month === currentMonth ? undefined : month });
-		if (pendingMonth === month) pendingMonth = undefined;
+		const range = pendingRange;
+		if (range === undefined) return;
+		await go(rangeView(range));
+		if (pendingRange === range) pendingRange = undefined;
 	}
 
 	function backToToday() {
 		clearTimeout(settleTimer);
-		pendingMonth = undefined;
-		void go({ ...view, month: undefined });
+		pendingRange = undefined;
+		void go(rangeView(currentRange));
 	}
 
 	function stopSettling() {
@@ -130,6 +162,26 @@
 
 	$effect(() => stopSettling);
 
+	function viewFor(to: ScheduleMode): ScheduleView {
+		if (to === mode) return { ...view, mode: to };
+		if (to === 'week') {
+			const start = monthOfDay(today) === shownRange ? currentWeek : weekOf(`${shownRange}-01`);
+			return { ...view, mode: to, month: undefined, week: start === currentWeek ? undefined : start };
+		}
+		if (isWeek) {
+			const month = monthOfDay(addDays(shownRange, 3));
+			return { ...view, mode: to, week: undefined, month: month === currentMonth ? undefined : month };
+		}
+		return { ...view, mode: to };
+	}
+
+	function changeMode(event: MouseEvent, to: ScheduleMode) {
+		event.preventDefault();
+		clearTimeout(settleTimer);
+		pendingRange = undefined;
+		void go(viewFor(to));
+	}
+
 	const doulas = $derived(data?.doulas ?? []);
 	const doulaOptions = $derived(doulaFilterOptions(session, doulas, isDoulaPickerOffered));
 	const doulaValue = $derived(view.isMine ? (session.staffId ?? '') : view.doula);
@@ -137,8 +189,8 @@
 		const isOwn = canMine && chosen !== '' && chosen === session.staffId;
 		void go({ ...view, isMine: isOwn, doula: isOwn ? '' : chosen });
 	}
-	const readMonth = $derived(data?.filters.month);
-	const isMonthRead = $derived(readMonth === shownMonth);
+	const readRange = $derived(data?.filters.range);
+	const isRangeRead = $derived(readRange === shownRange);
 
 	const schedule = new PaginatedList<ScheduledVisit>({
 		first: untrack(() => data?.page) ?? { items: [], hasMore: false },
@@ -161,12 +213,19 @@
 		}
 	}
 
+	let landedKey = '';
+	let isReloadForced = false;
 	$effect(() => {
 		const landed = data;
 		if (!landed) return;
 		untrack(() => {
-			schedule.reset(landed.page);
 			now = landed.now;
+			const key = JSON.stringify(landed.filters);
+			const isSameRead = key === landedKey && !isReloadForced;
+			landedKey = key;
+			isReloadForced = false;
+			if (isSameRead) return;
+			schedule.reset(landed.page);
 			void fill();
 		});
 	});
@@ -177,13 +236,13 @@
 
 	let draftSearch = $state('');
 	const needle = $derived(draftSearch.trim().toLocaleLowerCase());
-	const monthVisits = $derived(isMonthRead ? schedule.items : []);
+	const rangeVisits = $derived(isRangeRead ? schedule.items : []);
 	const shownVisits = $derived(
-		needle === '' ? monthVisits : monthVisits.filter((visit) => visit.clientName.toLocaleLowerCase().includes(needle))
+		needle === '' ? rangeVisits : rangeVisits.filter((visit) => visit.clientName.toLocaleLowerCase().includes(needle))
 	);
 	const byDay = $derived(visitsByDay(shownVisits, timeZone));
 	const days = $derived(byDay.keys().toArray().toSorted((a, b) => a.localeCompare(b)));
-	const isCurrentMonth = $derived(shownMonth === currentMonth);
+	const isCurrentMonth = $derived(!isWeek && shownRange === currentMonth);
 
 	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : (doulas.length === 1 ? doulas[0]!.value : undefined));
 	const hasManyDoulas = $derived(
@@ -194,18 +253,33 @@
 	const earlierDays = $derived(isCurrentMonth ? days.filter((day) => day < today) : []);
 	const upcomingDays = $derived(isCurrentMonth ? days.filter((day) => day >= today) : days);
 	const earlierCount = $derived(earlierDays.reduce((total, day) => total + byDay.get(day)!.length, 0));
-	const isTypeDrawn = $derived(view.type !== '' || new Set(monthVisits.map((visit) => visit.type)).size > 1);
-	const isFullyLoaded = $derived(isMonthRead && !isReading && !schedule.hasMore);
-	const isSearchDrawn = $derived(isSearchShown({ count: monthVisits.length, hasNextPage: schedule.hasMore, isSearching: needle !== '' }));
+	const isTypeDrawn = $derived(view.type !== '' || new Set(rangeVisits.map((visit) => visit.type)).size > 1);
+	const isFullyLoaded = $derived(isRangeRead && !isReading && !schedule.hasMore);
+	const isSearchDrawn = $derived(isSearchShown({ count: rangeVisits.length, hasNextPage: schedule.hasMore, isSearching: needle !== '' }));
 
 	const engagementHref = (visit: ScheduledVisit) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: visit.engagementId });
 	const visitHref = (visit: ScheduledVisit) => `${engagementHref(visit)}#visit-${visit.visitId}`;
 	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
 	const firstName = (name: string) => name.trim().split(/\s+/, 1)[0]!;
-	const statusOf = (visit: ScheduledVisit) => {
-		if (!hasManyDoulas) return `${clockOf(visit)}, ${visitTypeLabel(visit.type)}`;
-		return `${clockOf(visit)}, ${visit.isOffEngagement ? NO_LONGER_ON_THIS_ENGAGEMENT : firstName(visit.staffName)}`;
+	const tailOf = (visit: ScheduledVisit) => {
+		if (!hasManyDoulas) return visitTypeLabel(visit.type);
+		return visit.isOffEngagement ? NO_LONGER_ON_THIS_ENGAGEMENT : firstName(visit.staffName);
+	};
+	const statusOf = (visit: ScheduledVisit) => `${clockOf(visit)}, ${tailOf(visit)}`;
+
+	const isTodayInRange = $derived(isWeek ? weekDays(shownRange).includes(today) : shownRange === currentMonth);
+	const todays = $derived(isTodayInRange ? (byDay.get(today) ?? []) : []);
+	const nextVisit = $derived(
+		isTodayInRange && todays.length === 0
+			? shownVisits.toSorted((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).find((visit) => Date.parse(visit.scheduledAt) >= now.getTime())
+			: undefined
+	);
+	const glance = $derived(todays.length > 0 ? todays : (nextVisit ? [nextVisit] : []));
+	const glanceStatus = (visit: ScheduledVisit) => {
+		if (todays.length > 0) return statusOf(visit);
+		const { day, clock } = scheduledVisitParts(visit.scheduledAt, timeZone, now);
+		return `${day} ${clock}, ${tailOf(visit)}`;
 	};
 
 	let openVisit = $state<ScheduledVisit>();
@@ -215,20 +289,23 @@
 		isDialogOpen = true;
 	}
 
-	let pressedDay = $state('');
-	function pressDay(day: string) {
-		pressedDay = day;
-		void showDay(day);
-	}
+	let pickedDay = $state<string>();
+	const shownPickedDay = $derived(pickedDay !== undefined && monthOfDay(pickedDay) === shownRange ? pickedDay : (isCurrentMonth ? today : undefined));
 
 	async function showDay(day: string) {
 		if (isCurrentMonth && day < today) isEarlierShown = true;
+		if (mode === 'month') pickedDay = day;
 		await tick();
-		const heading = document.querySelector<HTMLElement>(`[id="day-${CSS.escape(day)}"]`);
-		if (!heading) return;
-		heading.tabIndex = -1;
-		heading.scrollIntoView({ block: 'start' });
-		heading.focus({ preventScroll: true });
+		const target = [...document.querySelectorAll<HTMLElement>(`[data-landing="${CSS.escape(day)}"], [id="day-${CSS.escape(day)}"]`)].find((each) => each.checkVisibility());
+		if (!target) return;
+		if (!target.matches('button')) target.tabIndex = -1;
+		target.scrollIntoView({ block: 'nearest' });
+		target.focus({ preventScroll: true });
+	}
+
+	function showWeek(day: string) {
+		const start = weekOf(day);
+		void go({ ...view, mode: 'week', month: undefined, week: start === currentWeek ? undefined : start });
 	}
 
 	// #3631: a Doula adds her own Visits, an Owner or an Admin anyone's.
@@ -254,13 +331,14 @@
 	}
 
 	// The Move step's opener closed with the Visit's dialog, so a Cancel
-	// returns to the Visit's row.
+	// returns to the Visit.
 	$effect(() => {
 		if (isMoveOpen || !movingVisit || hasMoved) return;
 		const visit = movingVisit;
 		untrack(() => {
 			movingVisit = undefined;
-			document.querySelector<HTMLElement>(`a[href="${CSS.escape(visitHref(visit))}"]`)?.focus();
+			const openers = document.querySelectorAll<HTMLElement>(`[data-visit="${CSS.escape(visit.visitId)}"], a[href="${CSS.escape(visitHref(visit))}"]`);
+			[...openers].find((each) => each.checkVisibility())?.focus();
 		});
 	});
 
@@ -268,24 +346,27 @@
 	let landingDay = $state<string>();
 
 	/*
-	 * After a Visit is added or moved, the month it is in is drawn and read
-	 * again, the list moves to its day, and a narrowing it would not pass is
+	 * After a Visit is added or moved, the dates it is in are drawn and read
+	 * again, the view moves to its day, and a narrowing it would not pass is
 	 * let go, so it shows at once. The write itself dropped every held read
 	 * (ADR-0078), so this one read is the only one.
 	 */
 	async function land(scheduledAt: string, words: string, staffId?: string) {
 		const day = dayIn(new Date(scheduledAt), timeZone);
 		const month = monthOfDay(day);
+		const week = weekOf(day);
 		const isOwn = staffId === undefined || staffId === session.staffId;
 		const next: ScheduleView = {
-			month: month === currentMonth ? undefined : month,
+			mode: view.mode,
+			...(isWeek ? { week: week === currentWeek ? undefined : week } : { month: month === currentMonth ? undefined : month }),
 			isMine: view.isMine && isOwn,
 			doula: view.doula !== '' && view.doula === staffId ? view.doula : '',
 			needsDoula: false,
 			type: ''
 		};
 		clearTimeout(settleTimer);
-		pendingMonth = undefined;
+		pendingRange = undefined;
+		isReloadForced = true;
 		draftSearch = '';
 		savedMessage = words;
 		landingDay = day;
@@ -302,27 +383,54 @@
 	});
 
 	const waitingCount = $derived(data?.page.offEngagementCount ?? 0);
-	const narrowCount = $derived([view.doula !== '', view.type !== '', view.isMine, view.needsDoula].filter(Boolean).length);
 	const isNeedsDoulaDrawn = $derived(isDoulaPickerOffered && (waitingCount > 0 || view.needsDoula));
-	const narrowControls = $derived([isDoulaFilterDrawn, isTypeDrawn, isNeedsDoulaDrawn].filter(Boolean).length);
 	const hasFilter = $derived(isScheduleNarrowed(view) || needle !== '');
-	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownMonth).split(' ', 1)[0]}`);
+	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownRange).split(' ', 1)[0]}`);
 	const emptyAction = $derived<EmptyStateAction | undefined>(
-		hasFilter ? { label: showAllLabel('Visits'), href: scheduleHref(basePath, { isMine: false, doula: '', needsDoula: false, type: '', month: view.month }) } : undefined
+		hasFilter
+			? { label: showAllLabel('Visits'), href: scheduleHref(basePath, { mode: view.mode, month: view.month, week: view.week, isMine: false, doula: '', needsDoula: false, type: '' }) }
+			: undefined
 	);
+
+	const datesWords = $derived(isWeek ? `${shortDay(shownRange)} to ${shortDay(addDays(shownRange, 6))}` : monthTitle(shownRange));
+	const unit = $derived(isWeek ? 'week' : 'month');
+	const stepHref = (direction: -1 | 1) => {
+		const range = isWeek ? addDays(shownRange, 7 * direction) : addMonths(shownRange, direction);
+		return scheduleHref(basePath, rangeView(range));
+	};
+	function step(event: MouseEvent, direction: 'earlier' | 'later') {
+		event.preventDefault();
+		pageRange(direction === 'earlier' ? -1 : 1);
+	}
 </script>
 
 {#snippet searchField()}
-	{#if isSearchDrawn}
-		<TextInput pill ariaLabel="Client" type="search" maxlength={100} autocomplete="off" value={draftSearch} onInput={(value) => (draftSearch = value)} />
-	{/if}
+	<TextInput pill ariaLabel="Client" type="search" maxlength={100} autocomplete="off" value={draftSearch} onInput={(value) => (draftSearch = value)} />
 {/snippet}
 
-{#snippet filters()}
-	<FilterRow action={basePath} label="Which Visits" onSubmit={(event) => event.preventDefault()} search={searchField} {narrow} {narrowCount} {narrowControls} />
-{/snippet}
-
-{#snippet narrow()}
+{#snippet controls()}
+	<div class="controls">
+		<DateStepper
+			label="Dates shown"
+			dates={datesWords}
+			earlier={{ href: stepHref(-1), label: `Earlier ${unit}` }}
+			later={{ href: stepHref(1), label: `Later ${unit}` }}
+			onStep={step}
+		/>
+		{#if shownRange !== currentRange}
+			<Link href={scheduleHref(basePath, rangeView(currentRange))} label="Today" variant="outline" onClick={(event) => { event.preventDefault(); backToToday(); }} />
+		{/if}
+		<JoinedChoices isRow label="View">
+			{#each MODES as choice (choice.mode)}
+				<Link
+					href={scheduleHref(basePath, viewFor(choice.mode))}
+					label={choice.label}
+					variant="part"
+					current={choice.mode === mode}
+					onClick={(event) => changeMode(event, choice.mode)}
+				/>
+			{/each}
+		</JoinedChoices>
 		{#if isDoulaFilterDrawn}
 			<Select
 				pill
@@ -356,18 +464,19 @@
 				}}
 			/>
 		{/if}
+	</div>
 {/snippet}
 
-{#snippet dayGroup(day: string)}
+{#snippet dayGroup(day: string, canAddHere = false)}
 	<section class="day" aria-labelledby="day-{day}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 		<div class="day-head">
 			<Heading level={2} variant="section" id="day-{day}" text={dayHeading(day, today)} />
-			{#if canAdd && day === pressedDay}
+			{#if canAdd && canAddHere}
 				<Button label={`Add a Visit, ${dayWords(day)}`} icon="plus" iconOnly variant="secondary" onClick={() => addOn(day)} />
 			{/if}
 		</div>
-		<ul>
-			{#each byDay.get(day)! as visit (visit.visitId)}
+		<ul class="rows">
+			{#each byDay.get(day) ?? [] as visit (visit.visitId)}
 				<li>
 					<ListRow
 						href={visitHref(visit)}
@@ -379,11 +488,7 @@
 						}}
 					>
 						{#snippet lead()}
-							{#if hasManyDoulas}
-								<Avatar size="md" personId={visit.staffId} />
-							{:else}
-								<Avatar size="md" personId={visit.engagementId} />
-							{/if}
+							<Avatar size="md" personId={hasManyDoulas ? visit.staffId : visit.engagementId} />
 						{/snippet}
 					</ListRow>
 				</li>
@@ -392,38 +497,88 @@
 	</section>
 {/snippet}
 
-{#snippet list()}
+{#snippet glanceSection()}
+	{#if glance.length > 0}
+		<section class="glance" class:for-month={mode === 'month'}>
+			<Heading level={2} text={todays.length > 0 ? 'Today' : 'Next'} />
+			<ul class="cards">
+				{#each glance as visit (visit.visitId)}
+					<li>
+						<ListRow
+							href={visitHref(visit)}
+							name={visit.clientName}
+							status={glanceStatus(visit)}
+							onClick={(event) => {
+								event.preventDefault();
+								openDialog(visit);
+							}}
+						>
+							{#snippet lead()}
+								<Avatar size="md" personId={hasManyDoulas ? visit.staffId : visit.engagementId} />
+							{/snippet}
+						</ListRow>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+{/snippet}
+
+{#snippet listView()}
+	{#if earlierCount > 0}
+		<div class="earlier">
+			<Button
+				label={`Earlier this month (${earlierCount})`}
+				variant="secondary"
+				size="sm"
+				expanded={isEarlierShown}
+				onClick={() => (isEarlierShown = !isEarlierShown)}
+			/>
+		</div>
+		{#if isEarlierShown}
+			{#each earlierDays as day (day)}
+				{@render dayGroup(day)}
+			{/each}
+		{/if}
+	{/if}
+	{#each upcomingDays as day (day)}
+		{@render dayGroup(day)}
+	{/each}
+{/snippet}
+
+{#snippet body()}
 	{#if hasReadFailed}
 		<ReadFailure message={LOAD_FAILED} onRetry={onRetry} />
-	{:else if !data || !isMonthRead}
+	{:else if !data || !isRangeRead}
 		<Skeleton variant="row" lines={6} label="Loading your schedule" />
 	{:else}
-		{#if savedMessage}
-			<div class="saved"><Notice variant="status" message={savedMessage} /></div>
-		{/if}
-		{#if earlierCount > 0}
-			<div class="earlier">
-				<Button
-					label={`Earlier this month (${earlierCount})`}
-					variant="secondary"
-					size="sm"
-					expanded={isEarlierShown}
-					onClick={() => (isEarlierShown = !isEarlierShown)}
-				/>
-			</div>
-			{#if isEarlierShown}
-				{#each earlierDays as day (day)}
-					{@render dayGroup(day)}
-				{/each}
+		{#if mode === 'month'}
+			<MonthCalendar
+				month={shownRange}
+				{today}
+				{timeZone}
+				{now}
+				{byDay}
+				{hasManyDoulas}
+				isBusy={!isFullyLoaded}
+				pickedDay={shownPickedDay}
+				onOpen={openDialog}
+				onPickDay={(day) => (pickedDay = day)}
+				onShowWeek={showWeek}
+				onAddOn={canAdd ? addOn : undefined}
+			/>
+			{#if shownPickedDay}
+				<div class="picked">{@render dayGroup(shownPickedDay, true)}</div>
 			{/if}
+		{:else if mode === 'week'}
+			<WeekView days={weekDays(shownRange)} {today} {timeZone} {now} {byDay} {hasManyDoulas} isBusy={!isFullyLoaded} onOpen={openDialog} onAddOn={canAdd ? addOn : undefined} />
+		{:else}
+			{@render listView()}
 		{/if}
-		{#each upcomingDays as day (day)}
-			{@render dayGroup(day)}
-		{/each}
 		{#if schedule.loadMoreError}
 			<Notice message={schedule.loadMoreError} variant="error" />
 			<Button label="Try again" onClick={fill} />
-		{:else if isFullyLoaded && days.length === 0}
+		{:else if isFullyLoaded && days.length === 0 && (mode === 'list' || hasFilter)}
 			<EmptyState message={emptyWords} action={emptyAction} />
 		{:else if !isFullyLoaded}
 			<Skeleton variant="row" lines={2} label="Loading more Visits" />
@@ -431,22 +586,21 @@
 	{/if}
 {/snippet}
 
-{#snippet detail()}
-	<MonthCalendar
-		month={shownMonth}
-		{today}
-		{timeZone}
-		{now}
-		{byDay}
-		{hasManyDoulas}
-		isBusy={!isFullyLoaded}
-		{isCurrentMonth}
-		onPage={pageMonth}
-		onToday={backToToday}
-		onOpen={openDialog}
-		onShowDay={pressDay}
-		onAddOn={canAdd ? addOn : undefined}
-	/>
+{#snippet content()}
+	<div class="schedule" bind:clientWidth={width}>
+		{#if isMeasured}
+			<stack-l space="var(--space-section)">
+				{#if mode !== 'list' && isRangeRead}{@render glanceSection()}{/if}
+				<div class="view">
+					{#if savedMessage}
+						<div class="saved"><Notice variant="status" message={savedMessage} /></div>
+					{/if}
+					{@render controls()}
+					{@render body()}
+				</div>
+			</stack-l>
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet actions()}
@@ -455,17 +609,7 @@
 
 <svelte:document onvisibilitychange={refreshNow} />
 
-<TwoLayer
-	title="Schedule"
-	actions={canAdd ? actions : undefined}
-	intro={filters}
-	{list}
-	{detail}
-	hasSelection={false}
-	isPanelAlwaysShown
-	listHref={basePath}
-	listLabel="Schedule"
-/>
+<ListPage title="Schedule" actions={canAdd ? actions : undefined} trailing={isSearchDrawn ? searchField : undefined} {content} />
 
 <VisitDialog
 	bind:open={isDialogOpen}
@@ -506,6 +650,53 @@
 
 <style>
 	@layer components {
+		.schedule {
+			container: schedule / inline-size;
+			min-inline-size: 0;
+		}
+
+		.schedule > * {
+			font-size: var(--text-body-size);
+		}
+
+		.view {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-group);
+			min-inline-size: 0;
+		}
+
+		.controls {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-related);
+		}
+
+		.glance {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-related);
+		}
+
+		.cards {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-related);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.cards li {
+			flex: 0 1 auto;
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			padding-inline-end: var(--space-3);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
 		/* Holds the plus button's hidden name inside the scrolling list, so it
 		   never stretches the page below it. */
 		.day-head {
@@ -517,14 +708,18 @@
 		}
 
 		.day {
-			margin-block-end: var(--space-group);
+			margin-block-end: var(--space-related);
 		}
 
-		.saved {
-			margin-block-end: var(--space-group);
+		.picked {
+			display: none;
 		}
 
-		ul {
+		.rows {
+			display: grid;
+			/* tokens:ignore -- the least width of a Visit's row, so a Client's name and the time sit on two lines */
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+			gap: 0 var(--space-5);
 			margin: 0;
 			padding: 0;
 			list-style: none;
@@ -532,6 +727,19 @@
 
 		.earlier {
 			margin-block-end: var(--space-group);
+		}
+
+		/* Unavoidable (ADR-0024): under the calendar's own floor the days are
+		   dots, and the day pressed is the one whose Visits the screen draws
+		   under it, where today's Visits above the calendar would say it twice. */
+		@container schedule (width < 44rem) {
+			.glance.for-month {
+				display: none;
+			}
+
+			.picked {
+				display: block;
+			}
 		}
 	}
 </style>

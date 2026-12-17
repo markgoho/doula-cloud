@@ -2,7 +2,7 @@
 	import type { DemoVariant } from '../drag-surface/dragSurface.js';
 
 	interface Properties {
-		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError' | 'alwaysBoth' | 'titleFolded';
+		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError' | 'titleFolded';
 	}
 
 	/*
@@ -12,7 +12,6 @@
 	 */
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'Two-layer page, nothing chosen', props: { shown: 'nothingChosen' } },
-		{ name: 'Two-layer page, panel always shown', props: { shown: 'alwaysBoth' } },
 		{ name: 'Two-layer page, loading', props: { shown: 'loading' } },
 		{ name: 'Two-layer page, with a load error', props: { shown: 'loadError' } },
 		{ name: 'Two-layer page, its title folded once an entry is chosen', props: { shown: 'titleFolded' } }
@@ -190,17 +189,6 @@
 		listHref="#list"
 		listLabel="All invoices"
 	/>
-{:else if shown === 'alwaysBoth'}
-	<TwoLayer
-		title="Invoices"
-		{actions}
-		{list}
-		{detail}
-		hasSelection={false}
-		isPanelAlwaysShown
-		listHref="#list"
-		listLabel="All invoices"
-	/>
 {:else}
 	<TwoLayer
 		title="Invoices"
@@ -220,12 +208,6 @@
 		font-size: var(--text-heading-size);
 		font-weight: var(--text-heading-weight);
 		line-height: var(--text-heading-leading);
-	}
-
-	/* An always-shown panel runs to the edges when stacked; its content
-	   puts the gutter back. */
-	.detail {
-		padding-inline: var(--panel-bleed, 0);
 	}
 
 	ul {

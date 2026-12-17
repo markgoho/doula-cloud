@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
 	 * Settings (#3617): one long list beside the panel that shows the setting
-	 * chosen, as Overview, Schedule and Invoices are (TwoLayer). Each setting
+	 * chosen, as Overview and Invoices are (TwoLayer). Each setting
 	 * keeps its own address and its own load, so a link, Back and a reload
 	 * land on it; this layout draws the list, and the route is the panel.
 	 *

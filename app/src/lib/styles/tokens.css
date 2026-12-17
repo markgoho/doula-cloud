@@ -454,10 +454,6 @@
 	--panel-top: 1.5rem;
 	--list-column-min: 20rem;
 	--list-column-max: 24rem;
-	/* The least a list beside an always-shown panel keeps, and the room that
-	   panel takes before the list gives up any (#3631). */
-	--list-column-least: 18rem;
-	--panel-always-min: 48rem;
 	/* What a shell's bottom bar covers at the foot of the window, so a docked
 	   row, such as a reply field, stops above it. Nothing, until a shell
 	   draws a bar. */

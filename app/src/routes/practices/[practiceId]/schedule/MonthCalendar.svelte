@@ -1,30 +1,30 @@
 <script lang="ts">
 	/*
-	 * The month beside or above the list (ADR-0077, #3510, #3631). A real
+	 * The month as one calendar (ADR-0077, #3510, #3631, #3682). A real
 	 * table: a column heading for each weekday, a cell for each day. Where
-	 * this calendar is wide enough a day holds up to two Visits by the
-	 * Client's first name, in the hue of the person who holds it, and "n
-	 * more" past that; where it is not, a day shows a dot for each Visit (a
-	 * number past three). Which of the two is a query on this component's
-	 * own width, never the device.
+	 * this calendar is wide enough a day holds up to three Visits as a time
+	 * and the Client's first name, in the hue of the person who holds it, or
+	 * two and "N more" past that, which opens the week; where it is not, a day
+	 * shows a dot for each Visit (a number past three). Which of the two is a
+	 * query on this component's own width, never the device.
 	 *
-	 * Every day of the month is a button that starts a Visit on it, except a
-	 * day of dots, which moves the list to its Visits. The days are one tab
-	 * stop, moved through with the arrow keys, as a date grid is.
+	 * A day is a press target of its own, under the Visits it holds: wide it
+	 * adds a Visit on the day, narrow it picks the day, whose Visits the
+	 * screen draws under the calendar. The days are one tab stop, moved
+	 * through with the arrow keys, as a date grid is.
 	 *
 	 * A day keeps its shape: square while it shows dots, and while it shows
-	 * names as tall as two names and "n more" need. The calendar takes the
-	 * height its weeks need and never stretches them to fill the panel.
+	 * names as tall as three names need. The calendar takes the height its
+	 * weeks need and never stretches them to fill the panel.
 	 */
 	import { tick } from 'svelte';
-	import Button from '#lib/components/atoms/Button.svelte';
-	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
-	import { hueOfPerson } from '#lib/personHue.js';
 	import { addDays } from '#lib/dayRange.js';
-	import { dayWords, monthOfDay, monthTitle, monthWeeks, WEEKDAYS } from '#lib/scheduleMonth.js';
+	import { hueOfPerson } from '#lib/personHue.js';
+	import { compactClock, dayWords, monthOfDay, monthWeeks, WEEKDAYS } from '#lib/scheduleMonth.js';
 	import { scheduledVisitParts } from '#lib/dates.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
+	import VisitChip from './VisitChip.svelte';
 
 	interface Properties {
 		month: string;
@@ -34,28 +34,30 @@
 		byDay: ReadonlyMap<string, readonly ScheduledVisit[]>;
 		hasManyDoulas: boolean;
 		isBusy?: boolean;
-		isCurrentMonth: boolean;
-		onPage: (direction: -1 | 1) => void;
-		onToday: () => void;
+		/**
+		The day whose Visits the screen draws under a narrow calendar.
+		*/
+		pickedDay?: string;
 		onOpen: (visit: ScheduledVisit) => void;
-		onShowDay: (day: string) => void;
+		onPickDay: (day: string) => void;
+		onShowWeek: (day: string) => void;
 		/**
 		Starts a Visit on a day; absent for a reader who cannot add one.
 		*/
 		onAddOn?: (day: string) => void;
 	}
 
-	let { month, today, timeZone, now, byDay, hasManyDoulas, isBusy = false, isCurrentMonth, onPage, onToday, onOpen, onShowDay, onAddOn }: Properties = $props();
+	let { month, today, timeZone, now, byDay, hasManyDoulas, isBusy = false, pickedDay, onOpen, onPickDay, onShowWeek, onAddOn }: Properties = $props();
 
-	const MOST_NAMES = 2;
+	const MOST_VISITS = 3;
 	const MOST_DOTS = 3;
 	const weeks = $derived(monthWeeks(month));
 	const personOf = (visit: ScheduledVisit) => (hasManyDoulas ? visit.staffId : visit.engagementId);
 	const firstName = (visit: ScheduledVisit) => visit.clientName.trim().split(/\s+/, 1)[0]!;
-	const visitName = (visit: ScheduledVisit, day: string) =>
-		`${visit.clientName}, ${dayWords(day)}, ${scheduledVisitParts(visit.scheduledAt, timeZone, now).clock}`;
-	const dayLabel = (day: string, count: number) => `${dayWords(day)}, ${count} ${count === 1 ? 'Visit' : 'Visits'}`;
-	const namesOf = (held: readonly ScheduledVisit[]) => (held.length > MOST_NAMES ? held.slice(0, MOST_NAMES - 1) : held);
+	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
+	const visitName = (visit: ScheduledVisit, day: string) => `${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}`;
+	const dayLabel = (day: string, count: number) => (count === 0 ? dayWords(day) : `${dayWords(day)}, ${count} ${count === 1 ? 'Visit' : 'Visits'}`);
+	const namesOf = (held: readonly ScheduledVisit[]) => (held.length > MOST_VISITS ? held.slice(0, MOST_VISITS - 1) : held);
 
 	let focusedDay = $state<string>();
 	const restingDay = $derived(monthOfDay(today) === month ? today : `${month}-01`);
@@ -83,17 +85,7 @@
 	}
 </script>
 
-<section class="calendar" aria-labelledby="calendar-title" aria-busy={isBusy}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-	<div class="bar">
-		<Heading level={2} variant="section" id="calendar-title" text={monthTitle(month)} />
-		<div class="moves">
-			{#if !isCurrentMonth}
-				<Button label="Today" variant="secondary" size="sm" onClick={onToday} />
-			{/if}
-			<Button label="Earlier month" variant="secondary" icon="caret-left" iconOnly onClick={() => onPage(-1)} />
-			<Button label="Later month" variant="secondary" icon="caret-right" iconOnly onClick={() => onPage(1)} />
-		</div>
-	</div>
+<section class="calendar" aria-label="Month" aria-busy={isBusy}>
 	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a month grid of days, not a list of records: DataTable has no cell that is a day -->
 	<table bind:this={table}>
 		<thead>
@@ -108,28 +100,27 @@
 				<tr>
 					{#each week as { day, isInMonth } (day)}
 						{@const held = isInMonth ? (byDay.get(day) ?? []) : []}
-						{@const stop = !onAddOn || day === tabDay ? 0 : -1}
-						<td data-day={isInMonth ? day : undefined} class:out={!isInMonth} class:past={day < today} class:now={day === today} class:held={held.length > 0}>
-							{#if isInMonth && onAddOn}
-								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the day itself, a button the size of its cell under the names it holds; Button has no cell-sized shape (#3631) -->
-								<button type="button" class="day add" tabindex={stop} aria-label={`Add a Visit, ${dayWords(day)}`} onclick={() => onAddOn(day)} onkeydown={moveFocus} onfocus={() => (focusedDay = day)}>
-									<span class="plus" aria-hidden="true"><Icon name="plus" size={16} /></span>
-								</button>
-							{/if}
-							{#if held.length > 0}
-								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a day of dots is one button that covers its cell and moves the list to it (#3510) -->
-								<button type="button" class="day show" tabindex={stop} aria-label={dayLabel(day, held.length)} onclick={() => onShowDay(day)} onkeydown={moveFocus} onfocus={() => (focusedDay = day)}></button>
+						{@const stop = day === tabDay ? 0 : -1}
+						<td data-day={isInMonth ? day : undefined} class:out={!isInMonth} class:past={day < today} class:now={day === today} class:picked={isInMonth && day === pickedDay}>
+							{#if isInMonth}
+								{#if onAddOn}
+									<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the day itself, a button the size of its cell under the Visits it holds; Button has no cell-sized shape (#3631) -->
+									<button type="button" class="day add" data-landing={day} tabindex={stop} aria-label={`Add a Visit, ${dayWords(day)}`} onclick={() => onAddOn(day)} onkeydown={moveFocus} onfocus={() => (focusedDay = day)}>
+										<span class="plus" aria-hidden="true"><Icon name="plus" size={16} /></span>
+									</button>
+								{/if}
+								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a narrow day is one button that covers its cell and picks the day (#3682) -->
+								<button type="button" class="day show" data-landing={day} tabindex={stop} aria-pressed={day === pickedDay} aria-label={dayLabel(day, held.length)} onclick={() => onPickDay(day)} onkeydown={moveFocus} onfocus={() => (focusedDay = day)}></button>
 							{/if}
 							<time datetime={day} aria-current={day === today ? 'date' : undefined}>{Number(day.slice(8))}</time>
 							{#each namesOf(held) as visit (visit.visitId)}
-								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a day cell holds a person's name set in her hue; Button has no per-person color or cell-sized shape (#3510) -->
-								<button type="button" class="name {hueOfPerson(personOf(visit))}" aria-label={visitName(visit, day)} onclick={() => onOpen(visit)}>
-									{firstName(visit)}
-								</button>
+								<VisitChip personId={personOf(visit)} visitId={visit.visitId} label={visitName(visit, day)} onClick={() => onOpen(visit)}>
+									<span class="names"><span class="clock">{compactClock(clockOf(visit))}</span> <span class="who">{firstName(visit)}</span></span>
+								</VisitChip>
 							{/each}
-							{#if held.length > MOST_NAMES}
+							{#if held.length > MOST_VISITS}
 								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the "n more" text link inside a day cell; Button has no cell-sized shape (#3510) -->
-								<button type="button" class="more" onclick={() => onShowDay(day)}>{held.length - namesOf(held).length} more</button>
+								<button type="button" class="more" aria-label={`${held.length - namesOf(held).length} more, ${dayWords(day)}`} onclick={() => onShowWeek(day)}>{held.length - namesOf(held).length} more</button>
 							{/if}
 							{#if held.length > 0}
 								<span class="dots" aria-hidden="true">
@@ -152,32 +143,13 @@
 	@layer components {
 		.calendar {
 			container: calendar / inline-size;
-			display: flex;
-			flex-direction: column;
-			gap: var(--space-4);
 		}
 
 		.calendar > * {
 			font-size: var(--text-body-size);
 		}
 
-		.bar {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: space-between;
-			gap: var(--space-3);
-			padding-inline: var(--panel-bleed, 0);
-		}
-
-		.moves {
-			display: flex;
-			align-items: center;
-			gap: var(--space-2);
-		}
-
-		/* Seven columns that never go under a 44px target: the gap is half
-		   the smallest step, so 320px of calendar still holds them. */
+		/* Seven columns that share the room, half the smallest step apart. */
 		table {
 			--day-gap: calc(var(--space-1) / 2);
 
@@ -206,6 +178,13 @@
 			text-align: center;
 		}
 
+		@container calendar (min-width: 44rem) {
+			th {
+				padding-inline: var(--space-2);
+				text-align: start;
+			}
+		}
+
 		abbr {
 			text-decoration: none;
 		}
@@ -225,6 +204,10 @@
 
 		td.out {
 			background: none;
+		}
+
+		td.picked {
+			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
 		}
 
 		td.out time,
@@ -250,7 +233,6 @@
 			font-weight: var(--font-weight-semibold);
 		}
 
-		.name,
 		.more,
 		.day {
 			font: inherit;
@@ -271,26 +253,18 @@
 			background-color: var(--color-surface-container-high);
 		}
 
-		/* A day of dots moves the list to its Visits; a day with none starts one. */
-		.held .add,
+		.add,
 		.plus {
 			display: none;
 		}
 
-		.name {
-			position: relative;
-			display: none;
-			min-inline-size: 0;
-			min-block-size: var(--target-min-aa);
-			padding: 0 var(--space-1);
-			border: 0;
-			border-radius: var(--space-2);
-			background-color: var(--chip-bg);
-			color: var(--chip-fg);
-			line-height: var(--text-label-leading);
-			text-align: start;
-			overflow-wrap: anywhere;
-			cursor: pointer;
+		.names {
+			display: block;
+			padding-block: var(--space-1);
+		}
+
+		.who {
+			font-weight: var(--font-weight-semibold);
 		}
 
 		.more {
@@ -300,7 +274,7 @@
 			padding: 0 var(--space-1);
 			border: 0;
 			background: none;
-			color: var(--color-on-surface-variant);
+			color: var(--color-on-surface);
 			font-weight: var(--font-weight-semibold);
 			text-align: start;
 			white-space: nowrap;
@@ -325,59 +299,45 @@
 			inline-size: var(--space-2);
 			block-size: var(--space-2);
 			border-radius: 50%;
-			background-color: var(--chip-fg);
+			background-color: var(--dot-color);
 		}
 
 		b {
-			min-inline-size: var(--space-5);
-			border-radius: var(--radius-pill);
-			background-color: var(--color-primary-container);
-			color: var(--color-on-primary-container);
+			color: var(--color-primary);
 			font-weight: var(--font-weight-semibold);
 			line-height: var(--text-label-leading);
-			text-align: center;
 		}
 
 		.teal {
-			--chip-bg: var(--color-person-teal);
-			--chip-fg: var(--color-on-person-teal);
+			--dot-color: var(--color-on-person-teal);
 		}
 
 		.blue {
-			--chip-bg: var(--color-person-blue);
-			--chip-fg: var(--color-on-person-blue);
+			--dot-color: var(--color-on-person-blue);
 		}
 
 		.green {
-			--chip-bg: var(--color-person-green);
-			--chip-fg: var(--color-on-person-green);
+			--dot-color: var(--color-on-person-green);
 		}
 
 		.violet {
-			--chip-bg: var(--color-person-violet);
-			--chip-fg: var(--color-on-person-violet);
+			--dot-color: var(--color-on-person-violet);
 		}
 
 		.olive {
-			--chip-bg: var(--color-person-olive);
-			--chip-fg: var(--color-on-person-olive);
+			--dot-color: var(--color-on-person-olive);
 		}
 
-		/* Where the panel runs to the page's edges, the days take the gutter
-		   back once they keep 44px inside it: seven days, their gaps and two
-		   gutters. */
-		@container calendar (min-width: 24rem) {
-			table {
-				padding-inline: var(--panel-bleed, 0);
-			}
+		td :global(.chip),
+		.names {
+			display: none;
 		}
 
 		/* Unavoidable (ADR-0024): a name is one of two presentations of a day's
 		   Visits, and nothing intrinsic picks between "a name" and "a dot".
-		   44rem is a decided floor: seven days of 93px to 100px (93px where the
-		   page gutters are taken back), each holding a chip whose first name of
-		   eight letters at 16px sits on one line; a longer name wraps inside its
-		   chip rather than being cut. */
+		   44rem is a decided floor: seven days of 93px to 100px, each holding a
+		   line whose time and first name of eight letters at 16px sit on one
+		   line; a longer name wraps inside its line rather than being cut. */
 		@container calendar (min-width: 44rem) {
 			table {
 				--day-gap: var(--space-1);
@@ -386,7 +346,7 @@
 			td {
 				align-items: stretch;
 				aspect-ratio: auto;
-				min-block-size: calc(var(--space-6) + 3 * var(--target-min-aa) + 4 * var(--space-1));
+				min-block-size: calc(var(--space-6) + 4 * var(--target-min-aa) + 5 * var(--space-1));
 				padding: var(--space-1);
 			}
 
@@ -394,7 +354,11 @@
 				align-self: start;
 			}
 
-			.name,
+			td :global(.chip),
+			.names {
+				display: block;
+			}
+
 			.more {
 				display: block;
 			}
@@ -404,8 +368,7 @@
 				display: none;
 			}
 
-			.held .add,
-			.plus {
+			.add {
 				display: flex;
 			}
 
@@ -413,6 +376,7 @@
 				position: absolute;
 				inset-block-start: var(--space-1);
 				inset-inline-end: var(--space-1);
+				display: grid;
 				place-items: center;
 				inline-size: var(--space-6);
 				block-size: var(--space-6);
@@ -421,6 +385,10 @@
 
 			.add:is(:hover, :focus-visible) .plus {
 				opacity: 1;
+			}
+
+			td.picked {
+				box-shadow: none;
 			}
 		}
 	}

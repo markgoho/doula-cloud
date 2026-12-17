@@ -27,17 +27,25 @@ const from = (query: string, canMine = true, withoutPicker?: { staffId: string |
 describe('scheduleViewFromParameters', () => {
 
 	it('is the current month with nothing narrowed for a bare address', () => {
-		expect(from('')).toEqual({ month: undefined, isMine: false, doula: '', needsDoula: false, type: '' });
+		expect(from('')).toEqual({ mode: undefined, month: undefined, week: undefined, isMine: false, doula: '', needsDoula: false, type: '' });
 	});
 
 	it('reads a month, a Doula, a type and the two switches', () => {
 		expect(from('month=2027-01&doula=d1&type=birth&mine=true&needsDoula=true')).toEqual({
+			mode: undefined,
+			week: undefined,
 			month: '2027-01',
 			isMine: true,
 			doula: 'd1',
 			needsDoula: true,
 			type: 'birth'
 		});
+	});
+
+	it('reads the view, and a week as the Sunday that starts it', () => {
+		expect(from('view=week&week=2026-12-17')).toMatchObject({ mode: 'week', week: '2026-12-13' });
+		expect(from('view=list')).toMatchObject({ mode: 'list', week: undefined });
+		expect(from('view=agenda&week=soon')).toMatchObject({ mode: undefined, week: undefined });
 	});
 
 	it('takes a month that is not one, and a type that is not one, as none', () => {
@@ -68,8 +76,14 @@ describe('scheduleHref', () => {
 		);
 	});
 
+	it('writes the view, and the dates only of the kind the view reads', () => {
+		expect(scheduleHref(base, { ...bare, mode: 'week', week: '2026-12-20', month: '2027-01' })).toBe(`${base}?view=week&week=2026-12-20`);
+		expect(scheduleHref(base, { ...bare, mode: 'week' })).toBe(`${base}?view=week`);
+		expect(scheduleHref(base, { ...bare, mode: 'list', month: '2027-01', week: '2026-12-20' })).toBe(`${base}?view=list&month=2027-01`);
+	});
+
 	it('round-trips through the parser', () => {
-		const view: ScheduleView = { month: '2027-01', isMine: false, doula: 'd1', needsDoula: false, type: 'prenatal' };
+		const view: ScheduleView = { mode: 'month', month: '2027-01', isMine: false, doula: 'd1', needsDoula: false, type: 'prenatal' };
 
 		const { searchParams } = new URL(`https://x.test${scheduleHref(base, view)}`);
 
@@ -101,14 +115,22 @@ describe('resolveScheduleRead', () => {
 	it('reads the month the Practice is in, in its own zone, when none is named', () => {
 		const late = resolveScheduleRead(bare, 'America/New_York', 'me', new Date('2027-01-01T03:00:00Z'));
 
-		expect(late).toMatchObject({ month: '2026-12', from: '2026-12-01', to: '2026-12-31', timeZone: 'America/New_York' });
+		expect(late).toMatchObject({ range: '2026-12', from: '2026-12-01', to: '2026-12-31', timeZone: 'America/New_York' });
+	});
+
+	it('reads the week, whole, when it crosses two months', () => {
+		const named = read({ mode: 'week', week: '2026-12-27' });
+		const current = read({ mode: 'week' });
+
+		expect(named).toMatchObject({ range: '2026-12-27', from: '2026-12-27', to: '2027-01-02' });
+		expect(current).toMatchObject({ range: '2026-12-13', from: '2026-12-13', to: '2026-12-19' });
 	});
 
 	it('reads the month named, with the Doula and the narrowings', () => {
 		const filters = read({ month: '2027-02', doula: 'd1', needsDoula: true, type: 'birth' });
 
 		expect(filters).toEqual({
-			month: '2027-02',
+			range: '2027-02',
 			from: '2027-02-01',
 			to: '2027-02-28',
 			timeZone: 'America/New_York',
