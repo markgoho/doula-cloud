@@ -23,7 +23,7 @@
 	 * heading and a divider above it (#673) -- has to know whether there
 	 * will be anything inside the frame. Restating the predicate at the
 	 * caller is the same fact written twice, and the copy is what goes
-	 * stale. Same reason `initialsOf` is exported from Avatar.
+	 * stale.
 	 */
 	export function currentPracticeOf(
 		practices: PracticeOption[],

@@ -59,12 +59,10 @@
 	const pageRead = $derived<PageReadState>(
 		practices.state.status === 'loading' ? { status: 'loading', label: 'Loading Practices' } : { status: 'loaded' }
 	);
-	const names = (name: string) => ({ first: name.split(' ', 1).join(''), last: name.split(' ').slice(1).join(' ') });
 </script>
 
-{#snippet avatar(name: string, id: string, size: 'md' | 'xl')}
-	{@const parts = names(name)}
-	<Avatar firstName={parts.first} lastName={parts.last} {size} personId={id} />
+{#snippet avatar(id: string, size: 'md' | 'xl')}
+	<Avatar {size} personId={id} />
 {/snippet}
 
 {#snippet entries()}
@@ -89,7 +87,7 @@
 							isCurrent={practice.id === selectedId}
 						>
 							{#snippet lead()}
-								{@render avatar(practice.name, practice.id, 'md')}
+								{@render avatar(practice.id, 'md')}
 							{/snippet}
 						</ListRow>
 					</li>
@@ -108,7 +106,7 @@
 			<stack-l space="var(--space-6)">
 				<PanelHeader name={selected.name} line={selected.status} badge={selected.badge}>
 					{#snippet lead()}
-						{@render avatar(selected.name, selected.id, 'xl')}
+						{@render avatar(selected.id, 'xl')}
 					{/snippet}
 				</PanelHeader>
 				<RecordFacts facts={selected.facts} isPacked />

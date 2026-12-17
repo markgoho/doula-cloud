@@ -193,7 +193,7 @@ export function careEndedLabel(hasCareEnded: boolean): string | undefined {
 
 /**
 The person to reach: the Doula coming next, else whoever wrote last, else
-the Practice. Only a person is given a hue and initials; the Practice is a
+the Practice. Only a person is given a hue; the Practice is a
 neutral mark.
 */
 export interface Contact {

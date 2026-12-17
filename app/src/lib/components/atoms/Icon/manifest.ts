@@ -56,6 +56,7 @@ export const iconManifest = [
 	'phone-x',
 	'calendar-x',
 	'user-plus',
+	'user',
 	'paper-plane-tilt',
 	'phone'
 ] as const;

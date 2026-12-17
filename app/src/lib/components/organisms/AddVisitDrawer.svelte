@@ -37,7 +37,7 @@
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
-	import { careChoices, namesOf, type CareChoice } from '#lib/careChoice.js';
+	import { careChoices, type CareChoice } from '#lib/careChoice.js';
 	import { instantOn, optionalWhenErrors, whenErrors } from '#lib/visitWhen.js';
 	import VisitWhenFields from '#lib/components/molecules/VisitWhenFields.svelte';
 
@@ -206,8 +206,7 @@
 </script>
 
 {#snippet careLead(choice: CareChoice)}
-	{@const name = namesOf(choice.clientName)}
-	<Avatar firstName={name.first} lastName={name.last} size="md" personId={choice.engagementId} />
+	<Avatar size="md" personId={choice.engagementId} />
 {/snippet}
 
 <Drawer bind:open heading="Add a Visit" description={chosenDay ? dayWords(chosenDay) : undefined} initialFocus="first-field">

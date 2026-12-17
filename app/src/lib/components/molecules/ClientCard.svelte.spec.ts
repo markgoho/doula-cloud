@@ -41,10 +41,10 @@ describe('ClientCard', () => {
 		await expect.element(page.getByText('Yolanda Okonkwo-Fitzgerald', { exact: true })).toBeVisible();
 	});
 
-	it('draws one circle of initials, the Client\u{2019}s, and no circle for a Doula', async () => {
+	it('draws one person icon, the Client\u{2019}s, and no circle for a Doula', async () => {
 		const screen = await render(ClientCard, { href: '/clients/3', name: 'Millie Boyd', line: 'In care', doulas });
 
-		// Initials are aria-hidden, so no accessible query can count them (case 2 of svelte-tests.md).
+		// The circle is aria-hidden, so no accessible query can count them (case 2 of svelte-tests.md).
 		expect(screen.container.querySelectorAll('.avatar')).toHaveLength(1);
 	});
 
@@ -64,12 +64,6 @@ describe('ClientCard', () => {
 		await render(ClientCard, { href: '/clients/7', name: 'Prince', owed: '$750 owed' });
 
 		await expect.element(page.getByText('$750 owed')).toBeVisible();
-	});
-
-	it('says a one-word name has no last name to the circle', async () => {
-		await render(ClientCard, { href: '/clients/5', name: 'Prince', line: 'In care' });
-
-		await expect.element(page.getByText('P', { exact: true })).toBeVisible();
 	});
 
 	it('draws facts as a label and its value, and puts the status on a line under the name', async () => {

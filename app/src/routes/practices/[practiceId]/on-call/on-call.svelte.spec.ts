@@ -543,7 +543,7 @@ describe('when there is nothing to show', () => {
 		await setup({ data: emptyData({ view: { ...data.view, preset: 7 }, filters: { from: '2026-11-14', to: '2026-11-20' } }) });
 
 		await expect.element(testPage.getByText('No births on call from Sat Nov 14 to Fri Nov 20.').first()).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show the next 30 days' })).toHaveAttribute('href', onCallPath);
+		await expect.element(testPage.getByRole('link', { name: 'Show next 30 days' })).toHaveAttribute('href', onCallPath);
 	});
 
 	it('says Needing cover found none, and offers every birth', async () => {
@@ -551,7 +551,7 @@ describe('when there is nothing to show', () => {
 		await setup({ data: emptyData({ view: { ...data.view, needsCover: true } }) });
 
 		await expect.element(testPage.getByText('No births need cover from Sat Nov 14 to Sun Dec 13.').first()).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show every birth' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Show all births' })).toBeVisible();
 	});
 
 	it('draws no way on when nothing is narrowed', async () => {

@@ -39,6 +39,7 @@
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import { showAllLabel } from '#lib/emptyFilter.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
@@ -284,8 +285,7 @@
 
 	const csv = new CsvDownload<string>();
 	const csvWords = $derived(csv.wordsWhile((key) => key === shownSearch));
-	const isExportDrawn = $derived(csv.isScripted && isAdmin);
-	const hasExportRows = $derived(firstPages !== undefined && !isBookEmpty && readFailure === '');
+	const isExportDrawn = $derived(csv.isScripted && isAdmin && firstPages !== undefined && !isBookEmpty && readFailure === '' && entries.length > 0);
 	async function downloadCsv() {
 		const search = shownSearch;
 		await csv.run(
@@ -312,7 +312,6 @@
 	{#if isExportDrawn}
 		<DownloadCsvButton
 			isExporting={csv.isExporting}
-			hasRows={hasExportRows}
 			description={shownSearch === '' ? 'A spreadsheet of every Contract.' : 'A spreadsheet of every Contract this search finds.'}
 			onDownload={downloadCsv}
 		/>
@@ -320,11 +319,10 @@
 {/snippet}
 
 {#snippet entry(href: string, isCurrent: boolean, clientName: string, clientId: string, line: string, amountCents?: number)}
-	{@const parts = clientName.trim().split(/\s+/)}
 	<li>
 		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a list entry is a whole-row link with its own two-line shape, which Link does not draw -->
 		<a {href} class="row" aria-current={isCurrent ? 'true' : undefined} data-sveltekit-noscroll data-sveltekit-keepfocus>
-			<Avatar firstName={parts[0] ?? ''} lastName={parts.length > 1 ? parts.at(-1)! : ''} size="md" personId={avatarId(clientId)} />
+			<Avatar size="md" personId={avatarId(clientId)} />
 			<span class="text">
 				<span class="who">
 					<span class="name">{clientName}</span>
@@ -438,7 +436,7 @@
 		{:else if firstPages && entries.length === 0 && !isBusy}
 			<EmptyState
 				message="No Contracts match."
-				action={shownSearch === '' ? { label: 'Show all Contracts', href: basePath } : { label: 'Clear search', onClick: () => (typed = '') }}
+				action={shownSearch === '' ? { label: showAllLabel('Contracts'), href: basePath } : { label: 'Clear search', onClick: () => (typed = '') }}
 			/>
 		{:else}
 			<stack-l space="var(--space-group)" aria-busy={isBusy ? 'true' : undefined}>

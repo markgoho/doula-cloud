@@ -105,7 +105,7 @@
 <svelte:window onhashchange={() => (picked = idFromHash())} />
 
 {#snippet recordLead()}
-	<Avatar size="xl" firstName="Anne-Marie" lastName="Ochieng-Whitfield" personId="anne" />
+	<Avatar size="xl" personId="anne" />
 {/snippet}
 
 {#snippet recordUnderTitle()}

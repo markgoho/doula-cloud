@@ -28,9 +28,7 @@
 	let { open = $bindable(), visit, hasManyDoulas, timeZone, now, recordHref, onMove }: Properties = $props();
 
 	const clientName = $derived(visit?.clientName ?? '');
-	const parts = $derived(clientName.trim().split(/\s+/));
 	const holder = $derived(hasManyDoulas ? visit?.staffId : visit?.engagementId);
-	const doulaParts = $derived((visit?.staffName ?? '').trim().split(/\s+/));
 	const facts = $derived.by((): RecordFact[] => {
 		if (!visit) return [];
 		const when: RecordFact = {
@@ -49,12 +47,12 @@
 </script>
 
 {#snippet doula()}
-	<Avatar firstName={doulaParts[0]!} lastName={doulaParts.length > 1 ? doulaParts.at(-1) : ''} size="xs" personId={visit?.staffId} />
+	<Avatar size="xs" personId={visit?.staffId} />
 {/snippet}
 
 <Dialog bind:open label={clientName} initialFocus="heading">
 	<div class="head">
-		<Avatar firstName={parts[0]!} lastName={parts.length > 1 ? parts.at(-1) : ''} size="lg" personId={holder} />
+		<Avatar size="lg" personId={holder} />
 		<div class="who">
 			<Heading level={2} variant="section" text={clientName} />
 			<p>{visit ? `${visitTypeLabel(visit.type)} visit` : ''}</p>

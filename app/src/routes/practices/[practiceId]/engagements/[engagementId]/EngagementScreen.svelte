@@ -1183,12 +1183,6 @@
 		if (soleTakeOff) return takeOffWords(soleTakeOff, soleTakeOff.staffId === callerStaffId).title;
 		return attachedDoulas.length > 0 ? 'Doulas on this work' : 'Put a Doula on';
 	});
-	const clientInitials = $derived.by(() => {
-		const space = detail.clientDisplayName.indexOf(' ');
-		return space === -1
-			? { first: detail.clientDisplayName, last: '' }
-			: { first: detail.clientDisplayName.slice(0, space), last: detail.clientDisplayName.slice(space + 1) };
-	});
 
 	/*
 	 * #2755: the facts a reader wants on arriving, each from the read that
@@ -2335,7 +2329,7 @@ if (contractBilling) {
 			-->
 			<div class="who-card">
 				<p class="who-name">
-					<Avatar firstName={clientInitials.first} lastName={clientInitials.last} />
+					<Avatar />
 					<span id="engagement-client-name">{detail.clientDisplayName}</span>
 				</p>
 				<ul class="reach">
@@ -2676,8 +2670,8 @@ if (contractBilling) {
 {#snippet recordLead()}
 	<Avatar
 		size="xl"
-		firstName={clientInitials.first}
-		lastName={clientInitials.last}
+	
+	
 		personId={isMultiDoula ? undefined : detail.clientId}
 	/>
 {/snippet}

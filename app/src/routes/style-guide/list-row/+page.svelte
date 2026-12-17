@@ -9,10 +9,10 @@
 </script>
 
 {#snippet person()}
-	<Avatar firstName="Persephone" lastName="Adeyemi-Wollstonecraft" size="md" personId="p" />
+	<Avatar size="md" personId="p" />
 {/snippet}
 {#snippet millie()}
-	<Avatar firstName="Millie" lastName="Boyd" size="md" personId="m" />
+	<Avatar size="md" personId="m" />
 {/snippet}
 {#snippet away()}
 	<IconCircle icon="calendar-blank" tone="attention" />

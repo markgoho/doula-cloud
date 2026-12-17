@@ -194,8 +194,7 @@
 
 	const csv = new CsvDownload<string>();
 	const downloadedWords = $derived(csv.wordsWhile((key) => key === shownSearch));
-	const isExportDrawn = $derived(csv.isScripted && canRecord);
-	const hasExportRows = $derived(firstPages !== undefined && !isBookEmpty && readFailure === '');
+	const isExportDrawn = $derived(csv.isScripted && canRecord && firstPages !== undefined && !isBookEmpty && readFailure === '' && entries.length > 0);
 	async function downloadCsv() {
 		const search = shownSearch;
 		await csv.run(
@@ -218,7 +217,6 @@
 	{#if isExportDrawn}
 		<DownloadCsvButton
 			isExporting={csv.isExporting}
-			hasRows={hasExportRows}
 			description={shownSearch === '' ? 'A spreadsheet of every Invoice.' : 'A spreadsheet of every Invoice this search finds.'}
 			onDownload={downloadCsv}
 		/>
@@ -226,7 +224,6 @@
 {/snippet}
 
 {#snippet row(invoice: PracticeInvoice, group: InvoiceGroup)}
-	{@const parts = invoice.clientName.trim().split(/\s+/)}
 	<li>
 		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a list entry is a whole-row link with its own two-line shape, which Link does not draw -->
 		<a
@@ -236,7 +233,7 @@
 			data-sveltekit-noscroll
 			data-sveltekit-keepfocus
 		>
-			<Avatar firstName={parts[0] ?? ''} lastName={parts.length > 1 ? parts.at(-1)! : ''} size="md" personId={avatarId(invoice)} />
+			<Avatar size="md" personId={avatarId(invoice)} />
 			<span class="text">
 				<span class="who">
 					<span class="name">{invoice.clientName}</span>

@@ -24,7 +24,7 @@
 <ul class="people" class:tinted={isTinted}>
 	{#each doulas as doula, index (doula.staffId)}
 		<li>
-			<Avatar firstName={doula.name.split(' ', 1)[0]!} lastName={doula.name.split(' ').slice(1).join(' ')} personId={doula.staffId} size="md" />
+			<Avatar personId={doula.staffId} size="md" />
 			<span class="who">
 				<span class="name">{doula.name}</span>
 				<span class="fact">{doula.why}</span>

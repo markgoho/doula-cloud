@@ -86,9 +86,6 @@
 
 	const clientName = $derived(contract?.clientName ?? request?.clientName ?? '');
 	const engagementId = $derived(contract?.engagementId ?? request?.engagementId ?? '');
-	const nameParts = $derived(clientName.trim().split(/\s+/));
-	const firstName = $derived(nameParts[0] ?? '');
-	const lastName = $derived(nameParts.length > 1 ? nameParts.at(-1)! : '');
 	const formatDay = (day: string) => formatCalendarDayNear(day, timeZone);
 
 	const badge = $derived.by((): { label: string; variant: 'warning' | 'accent' | 'success' | 'neutral' } | undefined => {
@@ -257,7 +254,7 @@
 <stack-l space="var(--space-group)">
 	<PanelHeader name={clientName} line={contract ? kindLabel(contract.engagementKind) : undefined} {badge}>
 		{#snippet lead()}
-			<Avatar {firstName} {lastName} size="xl" personId={avatarId} />
+			<Avatar size="xl" personId={avatarId} />
 		{/snippet}
 	</PanelHeader>
 

@@ -180,8 +180,9 @@ describe('the Download CSV button (#2891)', () => {
 		await expect.element(button()).not.toBeInTheDocument();
 	});
 
-	it('is drawn, on the count line, but unavailable while the list is empty', async () => {
+	it('is not drawn, with no count, while the list is empty', async () => {
 		await setup({ list: { items: [] } });
-		await expect.element(button()).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(testPage.getByText('0 Clients')).not.toBeInTheDocument();
+		await expect.element(button()).not.toBeInTheDocument();
 	});
 });

@@ -38,6 +38,7 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import { showAllLabel } from '#lib/emptyFilter.js';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 
@@ -182,7 +183,10 @@
 			<Notice variant="error" message={read.state.message} />
 		{/if}
 		{#if (shown?.items.length ?? 0) === 0}
-			<EmptyState message={isNarrowed ? 'No matches' : 'Nothing has happened yet.'} />
+			<EmptyState
+				message={isNarrowed ? 'No matches' : 'Nothing has happened yet.'}
+				action={isNarrowed ? { label: showAllLabel('Activity'), href: hrefOf({ kind: '', person: '', client: '' }) } : undefined}
+			/>
 		{:else}
 			<div class="days">
 				{#each days as group (group.day)}
