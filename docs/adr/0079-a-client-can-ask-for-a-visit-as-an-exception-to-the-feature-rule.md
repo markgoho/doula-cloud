@@ -1,5 +1,7 @@
 # A Client can ask for a Visit, built as an exception to the feature rule
 
+> **Note, 2026-12-17.** The feature rule this ADR is an exception to is retired: see the amendment at the top of [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md). What is decided here about the feature itself stands. The sentences that test a later feature against the rule no longer apply.
+
 Status: accepted, 2026-12-17. Built on [#3685](https://github.com/markgoho/doula-cloud/issues/3685), decided on [#3683](https://github.com/markgoho/doula-cloud/issues/3683).
 
 [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s fourth position is the feature rule: "A feature ships when a Practice cannot run one Engagement from intake to care ended using only DoulaCloud without it", "never because a competitor has it". A Client asking for a Visit from the portal does not pass it, and the founder decided to build it anyway.

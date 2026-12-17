@@ -1,5 +1,7 @@
 # A Practice's request link is built as an exception to the feature rule
 
+> **Note, 2026-12-17.** The feature rule this ADR is an exception to is retired: see the amendment at the top of [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md). What is decided here about the feature itself stands. The sentences that test a later feature against the rule no longer apply.
+
 [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s fourth position is the feature rule: "A feature ships when a Practice cannot run one Engagement from intake to care ended using only DoulaCloud without it", "never because a competitor has it". It is the second test of [Doula Cloud v1: which features are essential to ship (#172)](https://github.com/markgoho/doula-cloud/issues/172), kept as the standing rule after launch. Before launch the same map had already ruled on this feature: a "Client-filled intake form / marketing-site lead capture" was ruled out of v1 on [v1 features: getting started (#175)](https://github.com/markgoho/doula-cloud/issues/175), because Staff-entered intake alone is enough to run an Engagement. <!-- brand:ignore: the title of #172 as it was filed -->
 
 The founder's decision below names the feature rule and does not mention #175's ruling. Building the link before launch departs from that ruling too, for this one feature.
