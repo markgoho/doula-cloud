@@ -36,6 +36,23 @@ func readPage(t *testing.T, db *testdb.DB, uid, url string) activityfeed.Practic
 // Practice's own zone fold into the newest, which reads the run's count;
 // a run whose rows sit on both sides of a page edge folds the same, and
 // its older rows appear on no page.
+// expectActions reads each narrowing and checks the actions it gives, in order.
+func expectActions(t *testing.T, db *testdb.DB, uid, base string, cases map[string][]string) {
+	t.Helper()
+	for query, want := range cases {
+		got := readPage(t, db, uid, base+query)
+		if len(got.Items) != len(want) {
+			t.Errorf("%s: %d entries, want %v", query, len(got.Items), want)
+			continue
+		}
+		for i, entry := range got.Items {
+			if entry.Action != want[i] {
+				t.Errorf("%s: entry %d = %s, want %s", query, i, entry.Action, want[i])
+			}
+		}
+	}
+}
+
 func TestPracticeHandler_FoldsASameDayRunAcrossAPageEdge(t *testing.T) {
 	db := testdb.New(t)
 	const uid = "owner-feed-folds"
@@ -102,23 +119,12 @@ func TestPracticeHandler_NarrowsByKindAndPerson(t *testing.T) {
 	testdb.SeedActivity(t, db, practiceID, activity.SubjectPractice, practiceID, string(activity.ActionPracticeNameChanged), activity.StaffActor(ownerID))
 
 	base := "/api/practices/" + practiceID + "/activity"
-	for query, want := range map[string][]string{
+	expectActions(t, db, uid, base, map[string][]string{
 		"?kind=money":                  {string(activity.ActionInvoiceRaised)},
 		"?kind=practice":               {string(activity.ActionPracticeNameChanged)},
 		"?person=" + doulaID:           {string(activity.ActionVisitLogged)},
 		"?kind=care&person=" + ownerID: {},
-	} {
-		got := readPage(t, db, uid, base+query)
-		if len(got.Items) != len(want) {
-			t.Errorf("%s: %d entries, want %v", query, len(got.Items), want)
-			continue
-		}
-		for i, entry := range got.Items {
-			if entry.Action != want[i] {
-				t.Errorf("%s: entry %d = %s, want %s", query, i, entry.Action, want[i])
-			}
-		}
-	}
+	})
 
 	money := readPage(t, db, uid, base+"?kind=money").Items[0]
 	if money.Group != string(activity.GroupMoney) || money.Facts == nil || money.Facts.Kind != activity.DetailAmount ||

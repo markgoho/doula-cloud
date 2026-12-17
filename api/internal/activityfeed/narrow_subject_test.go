@@ -31,24 +31,13 @@ func TestPracticeHandler_NarrowsToAClientAndToAPieceOfCare(t *testing.T) {
 	seedAt(t, db, practiceID, activity.SubjectPractice, practiceID, string(activity.ActionPracticeNameChanged), ownerID, at.Add(4*time.Hour))
 
 	base := "/api/practices/" + practiceID + "/activity"
-	for query, want := range map[string][]string{
+	expectActions(t, db, uid, base, map[string][]string{
 		"?client=" + clientID:                           {string(activity.ActionCarePlanEdited), "updated", string(activity.ActionEngagementCreated)},
 		"?engagement=" + secondEngagement:               {string(activity.ActionCarePlanEdited)},
 		"?engagement=" + firstEngagement:                {string(activity.ActionEngagementCreated)},
 		"?client=" + clientID + "&kind=money":           {},
 		"?engagement=" + otherEngagement + "&kind=care": {string(activity.ActionVisitLogged)},
-	} {
-		got := readPage(t, db, uid, base+query)
-		if len(got.Items) != len(want) {
-			t.Errorf("%s: %d entries, want %v", query, len(got.Items), want)
-			continue
-		}
-		for i, entry := range got.Items {
-			if entry.Action != want[i] {
-				t.Errorf("%s: entry %d = %s, want %s", query, i, entry.Action, want[i])
-			}
-		}
-	}
+	})
 
 	items := readPage(t, db, uid, base+"?client="+clientID).Items
 	if !items[0].Small || !items[1].Small || items[2].Small {
