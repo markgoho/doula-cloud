@@ -59,7 +59,7 @@ async function setup(loadResponse: Response = jsonResponse(agreement)) {
 	await render(Page, {});
 }
 
-describe('Billing setup', () => {
+describe('Claims', () => {
 	it('says the first eligibility check makes the Practice a HIPAA covered entity', async () => {
 		await setup(jsonResponse(notAccepted));
 
@@ -99,7 +99,7 @@ describe('Billing setup', () => {
 		answerNext(
 			'POST',
 			`${path}/agreement`,
-			jsonResponse({ code: 'CONFLICT', message: 'The agreement changed while this page was open. Reload Billing setup and read it again' }, 409)
+			jsonResponse({ code: 'CONFLICT', message: 'The agreement changed while this page was open. Reload Claims and read it again' }, 409)
 		);
 
 		await testPage.getByRole('button', { name: 'Accept and give consent' }).click();
@@ -129,7 +129,7 @@ describe('Billing setup', () => {
 		Object.assign(pageState, toPageState({ ...fixture, ...asDoula }));
 		await render(Page, {});
 
-		await expect.element(testPage.getByText('Only a Practice Owner or Admin can see Billing setup.')).toBeVisible();
+		await expect.element(testPage.getByText('Only a Practice Owner or Admin can see Claims.')).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 

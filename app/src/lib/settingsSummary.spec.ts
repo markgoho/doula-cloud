@@ -3,6 +3,8 @@ import { jsonResponse } from './testResponse.js';
 import {
 	blockedAddressesValue,
 	loadSettingsSummary,
+	loadSettingValue,
+	shownSettings,
 	MAY_CHANGE,
 	onCallValue,
 	questionsValue,
@@ -24,6 +26,8 @@ const unanswered: PracticeWebsite = {
 	pageCheckDetail: '',
 	pageUrl: ''
 };
+
+const emptyTimezone = () => Promise.resolve(jsonResponse({ timezone: '' }));
 
 describe('the Settings index values', () => {
 	it('says where a Client finds the Practice, as a link only when there is an address', () => {
@@ -52,7 +56,7 @@ describe('the Settings index values', () => {
 				// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
 				{ kind: 'postpartum', amountCents: null }
 			])
-		).toBe('Birth: $1,800.00. Postpartum: no rate');
+		).toBe('Birth $1,800.00, postpartum none');
 		expect(blockedAddressesValue(0)).toBe('None');
 		expect(blockedAddressesValue(1)).toBe('1 address');
 	});
@@ -95,7 +99,7 @@ describe('the Settings index values', () => {
 	// #2244: plans/mount.go's PUT is OwnerOnly (#1407), so the Plan
 	// Templates are the Owner's to change, as the Contract Template is.
 	it('gives the Plan Templates and the Contract Template to an Owner alone', () => {
-		for (const key of ['planTemplates', 'contractTemplate'] as const) {
+		for (const key of ['planTemplates', 'carePlan', 'birthPlan', 'contractTemplate'] as const) {
 			expect(MAY_CHANGE[key]({ roles: ['owner'] })).toBe(true);
 			expect(MAY_CHANGE[key]({ roles: ['admin'] })).toBe(false);
 			expect(MAY_CHANGE[key]({ roles: ['doula'] })).toBe(false);
@@ -124,5 +128,38 @@ describe('loadSettingsSummary', () => {
 		expect(summary.contractTemplate).toEqual({ text: 'Not written yet' });
 		expect(summary.mfa).toEqual({ text: 'Off' });
 		expect(summary.website).toBe('unavailable');
+	});
+
+	it('reads three at a time and reports each value as it lands', async () => {
+		let inFlight = 0;
+		let most = 0;
+		const fetcher = async () => {
+			inFlight += 1;
+			most = Math.max(most, inFlight);
+			await new Promise((resolve) => setTimeout(resolve, 5));
+			inFlight -= 1;
+			return jsonResponse({ message: 'no' }, 500);
+		};
+		const landed: string[] = [];
+
+		await loadSettingsSummary(fetcher, 'practice-1', { roles: ['owner'] }, (key) => {
+			landed.push(key);
+		});
+
+		expect(most).toBe(3);
+		expect(landed).toContain('carePlan');
+		expect(landed).toContain('birthPlan');
+	});
+
+	it('shows a Doula the templates to read, and an Owner every setting she may change', () => {
+		expect(shownSettings({ roles: ['doula'] })).toEqual(['carePlan', 'birthPlan', 'contractTemplate']);
+		expect(shownSettings({ roles: ['owner'] })).toContain('delete');
+		expect(shownSettings({ roles: ['owner'] })).not.toContain('planTemplates');
+		expect(shownSettings({ roles: ['admin'] })).not.toContain('carePlan');
+	});
+
+	it('reads one setting again, and nothing for one that has no read', async () => {
+		expect(await loadSettingValue(emptyTimezone, 'practice-1', 'timezone')).toEqual({ text: 'Not set' });
+		expect(await loadSettingValue(emptyTimezone, 'practice-1', 'name')).toBeUndefined();
 	});
 });

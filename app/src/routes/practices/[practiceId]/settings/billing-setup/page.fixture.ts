@@ -1,5 +1,5 @@
 /*
- * Billing setup, as the continuum check sees it (#3465).
+ * Claims, as the continuum check sees it (#3465).
  *
  * The base is an Owner whose agreement stands and whose consent is given,
  * with the longest names a Staff member holds. The screen draws four other
@@ -164,33 +164,33 @@ const answer = (body: ClaimsAgreement) => (path: string) => {
 };
 
 export const asOwnerWithNothingAccepted: RouteVariant = {
-	name: 'Billing setup, as an Owner with nothing accepted',
+	name: 'Claims, as an Owner with nothing accepted',
 	respond: answer(notAccepted)
 };
 
 export const asOwnerAfterWithdrawal: RouteVariant = {
-	name: 'Billing setup, as an Owner after withdrawing consent',
+	name: 'Claims, as an Owner after withdrawing consent',
 	respond: answer(withdrawn)
 };
 
 export const asAdmin: RouteVariant = {
-	name: 'Billing setup, as an Admin',
+	name: 'Claims, as an Admin',
 	pageData: practiceSession(['admin']),
 	respond: answer(notAccepted)
 };
 
 export const asDoula: RouteVariant = {
-	name: 'Billing setup, as a Doula',
+	name: 'Claims, as a Doula',
 	pageData: practiceSession(['doula'])
 };
 
 export const fixture: RouteFixture = {
-	name: 'Billing setup, as an Owner',
+	name: 'Claims, as an Owner',
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings/billing-setup',
 	pageData: practiceSession(['owner']),
 	respond: answer(agreement),
-	readyText: 'Billing setup',
+	readyText: 'Claims',
 	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asAdmin, asDoula]
 };

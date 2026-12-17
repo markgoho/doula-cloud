@@ -129,15 +129,15 @@ describe('Program enrollments', () => {
 		await expect.element(testPage.getByText(/Only an Owner, an Admin or that doula/)).toBeVisible();
 	});
 
-	it('sends the doula back to her account and an Owner back to Billing setup', async () => {
+	it('sends the doula back to her account and an Owner back to Claims', async () => {
 		await setup();
 		await expect.element(testPage.getByRole('link', { name: 'Your account' })).toBeVisible();
 	});
 
-	it('names Billing setup as the way back for an Owner', async () => {
+	it('names Claims as the way back for an Owner', async () => {
 		Object.assign(pageState, toPageState({ ...fixture, ...asOwnerWithNothingRecorded }));
 		await setup(empty);
 
-		await expect.element(testPage.getByRole('link', { name: 'Billing setup' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Claims' })).toBeVisible();
 	});
 });

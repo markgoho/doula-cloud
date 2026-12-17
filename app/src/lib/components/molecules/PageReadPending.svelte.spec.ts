@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import PageReadPending from './PageReadPending.svelte';
+import InPanel from '#testing/InPanel.svelte';
 
 type Properties = ComponentProps<typeof PageReadPending>;
 
@@ -25,5 +26,18 @@ describe('PageReadPending.svelte', () => {
 		await expect
 			.element(page.getByRole('status', { name: 'Loading your Clients' }))
 			.toHaveAttribute('aria-busy', 'true');
+	});
+});
+
+describe('PageReadPending.svelte in a settings panel (#3617)', () => {
+	it('titles a failed read as a level 2 heading', async () => {
+		await render(InPanel, {
+			props: {
+				component: PageReadPending,
+				props: { title: 'Rates', read: { status: 'failed', message: 'Rates did not load.' }, skeleton: 'row' }
+			}
+		});
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Rates' })).toBeVisible();
 	});
 });

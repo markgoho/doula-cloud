@@ -82,6 +82,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/settings/website',
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(website),
-	readyText: 'Your website',
+	readyText: 'Website',
 	variants: [nonOwner, nonOwnerUnanswered]
 };

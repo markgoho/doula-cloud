@@ -47,6 +47,12 @@ interface SetupOptions {
  * produce, and asserting on it is the behavioral assertion, not a peek
  * at an internal collaborator.
  */
+async function saveOwnSite() {
+	await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
+	await testPage.getByLabelText('The web address of your website or social profile').fill('rochesterdoulas.com');
+	await testPage.getByRole('button', { name: 'Save' }).click();
+}
+
 async function setup({ website = undeclared, roles = ['owner'], websiteOk = true, put }: SetupOptions = {}) {
 	// The Practice's name and the caller's roles come off page.data.session
 	// (#835), not a fetch this mock has to answer.
@@ -332,11 +338,7 @@ describe('website settings screen', () => {
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await testPage.getByLabelText('What your Practice offers').fill('a'.repeat(501));
 		await testPage.getByRole('button', { name: 'Back' }).click();
-		await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
-		await testPage
-			.getByLabelText('The web address of your website or social profile')
-			.fill('rochesterdoulas.com');
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveOwnSite();
 
 		await expect
 			.element(testPage.getByText('Last changed by Maya Chen on Aug 29, 2026'))
@@ -361,7 +363,7 @@ describe('website settings screen', () => {
 		await setup();
 		const heading = (name: string) => testPage.getByRole('heading', { level: 1, name });
 
-		await expect.element(heading('Your website')).not.toHaveFocus();
+		await expect.element(heading('Website')).not.toHaveFocus();
 		await testPage.getByRole('radio', { name: 'Publish a page for me' }).click();
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await expect.element(heading('What your page will say')).toHaveFocus();
@@ -375,17 +377,15 @@ describe('website settings screen', () => {
 		await expect.element(heading('What your page will say')).toHaveFocus();
 
 		await testPage.getByRole('button', { name: 'Back' }).click();
-		await expect.element(heading('Your website')).toHaveFocus();
+		await expect.element(heading('Website')).toHaveFocus();
 	});
 
 	it('moves focus to the heading of the saved answers once a save lands (#2561)', async () => {
 		await setup();
 
-		await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
-		await testPage.getByLabelText('The web address of your website or social profile').fill('rochesterdoulas.com');
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveOwnSite();
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Your website' })).toHaveFocus();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Website' })).toHaveFocus();
 	});
 
 	// The already-answered/hosted/live state this test needs is exactly
@@ -559,7 +559,7 @@ describe('website settings screen', () => {
 	it('keeps the non-Owner Notice inside the page frame, with the heading (#1971)', async () => {
 		await setup({ roles: ['admin'] });
 
-		await expectOneFramedHeading('Your website');
+		await expectOneFramedHeading('Website');
 		const notice = testPage.getByText('Only a Practice Owner can change this. Ask an Owner if it needs updating.');
 		await expect.element(notice).toBeVisible();
 		// The frame is a layout primitive with no role, so `closest` is the

@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { practiceSession } from '../../../routeFixture.js';
+import { deleteRow, settingAt, settingGroups, settingPath } from './settingsList.js';
+
+const at = (path: string) => new URL(`https://example.test/practices/p/settings${path}`);
+
+function labels(roles: Parameters<typeof practiceSession>[0]) {
+	return settingGroups('p', practiceSession(roles).session).flatMap((group) => group.rows.map((row) => row.label));
+}
+
+describe('settingGroups', () => {
+	it('gives an Owner six headed groups, Care Plan and Birth Plan as two rows, and Activity', () => {
+		const groups = settingGroups('p', practiceSession(['owner']).session);
+
+		expect(groups.map((group) => group.heading)).toEqual([
+			'Practice',
+			'Care',
+			'Getting paid',
+			'Insurance',
+			'Security',
+			'DoulaCloud account'
+		]);
+		const names = groups.flatMap((group) => group.rows.map((row) => row.label));
+		expect(names).toContain('Care Plan');
+		expect(names).toContain('Birth Plan');
+		expect(names).toContain('Activity');
+	});
+
+	it('gives an Admin Activity and not the Owner-only settings', () => {
+		const names = labels(['admin']);
+
+		expect(names).toContain('Activity');
+		expect(names).not.toContain('Practice name');
+	});
+
+	it('gives a Doula the templates to read and no group that would be empty', () => {
+		const groups = settingGroups('p', practiceSession(['doula']).session);
+
+		expect(groups.flatMap((group) => group.rows.map((row) => row.label))).toEqual(['Care Plan', 'Birth Plan', 'Contract']);
+		expect(groups.every((group) => group.rows.length > 0)).toBe(true);
+	});
+});
+
+describe('deleteRow', () => {
+	it('is the delete setting’s own address', () => {
+		expect(deleteRow('p')).toEqual({ key: 'delete', label: 'Delete this Practice', href: '/practices/p/settings/delete' });
+	});
+});
+
+describe('settingPath', () => {
+	it('is the segments after settings', () => {
+		expect(settingPath('/practices/p/settings/client-fields/kind')).toEqual(['client-fields', 'kind']);
+		expect(settingPath('/practices/p/settings')).toEqual([]);
+		expect(settingPath('/practices/p')).toEqual([]);
+	});
+});
+
+describe('settingAt', () => {
+	it('is no setting at the root', () => {
+		expect(settingAt(at(''))).toBeUndefined();
+	});
+
+	it('is the setting a segment names, and none for a segment it does not know', () => {
+		expect(settingAt(at('/payments/payment-terms'))).toBe('gettingPaid');
+		expect(settingAt(at('/credits'))).toBe('credits');
+		expect(settingAt(at('/nothing'))).toBeUndefined();
+	});
+
+	it('is the Care Plan or the Birth Plan by the plan the address names', () => {
+		expect(settingAt(at('/plan-templates'))).toBe('carePlan');
+		expect(settingAt(at('/plan-templates?plan=birth_plan'))).toBe('birthPlan');
+		expect(settingAt(at('/plan-templates/birth_plan/kind'))).toBe('birthPlan');
+		expect(settingAt(at('/plan-templates/care_plan/abc'))).toBe('carePlan');
+	});
+});

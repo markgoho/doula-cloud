@@ -29,6 +29,7 @@
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
+	import { isInPanel } from '#lib/panelContext.js';
 
 	/*
 	 * `legend` is optional because a form can have a group that names
@@ -137,6 +138,8 @@
 		backLabel,
 		isWide = false
 	}: Properties = $props();
+
+	const isInsidePanel = isInPanel();
 </script>
 
 <PageTitle page={title} {serviceName} isError={Boolean(errorSummary)} isPending={read.status === 'loading'} />
@@ -150,8 +153,8 @@
 	{/if}
 {/snippet}
 
-<container-l>
-	<center-l max={isWide ? 'none' : 'var(--form-max)'} gutters="var(--page-gutter)">
+<container-l class:in-panel={isInsidePanel}>
+	<center-l max={isWide ? 'none' : 'var(--form-max)'} gutters={isInsidePanel ? '0' : 'var(--page-gutter)'}>
 		{#if backHref}
 			<div class="back"><BackLink href={backHref} label={backLabel} /></div>
 		{/if}
@@ -163,13 +166,13 @@
 			     aria-busy, and invisible to sight and to assistive tech: the
 			     Notice below still carries role="alert" on its own. -->
 			<stack-l space="var(--space-group)" data-load-error>
-				<div class="title"><Heading level={1} variant="page" text={title} /></div>
+				<div class="title"><Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} /></div>
 				{@render introRegion()}
 				<Notice variant="error" message={read.message} />
 			</stack-l>
 		{:else if read.status === 'loading'}
 			<stack-l space="var(--space-group)">
-				<div class="title"><Heading level={1} variant="page" text={title} /></div>
+				<div class="title"><Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} /></div>
 				{@render introRegion()}
 				<Skeleton variant="text" lines={4} label={read.label} />
 			</stack-l>
@@ -183,7 +186,7 @@
 					<Notice variant="status" message={outcome} isFocusedOnAppear />
 				{/if}
 
-				<div class="title"><Heading level={1} variant="page" text={title} focusOnAppearing={isTitleFocused && !errorSummary} /></div>
+				<div class="title"><Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} focusOnAppearing={isTitleFocused && !errorSummary} /></div>
 
 				{@render introRegion()}
 
@@ -214,6 +217,10 @@
 	@layer components {
 		container-l {
 			padding-block: var(--page-top, var(--space-8)) var(--space-8);
+		}
+
+		container-l.in-panel {
+			padding-block: 0;
 		}
 
 		.back {

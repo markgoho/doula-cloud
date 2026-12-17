@@ -75,7 +75,7 @@ describe('Rates settings screen (#2030)', () => {
 		await testPage.getByLabelText('Birth rate').element().closest('form')!.requestSubmit();
 
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth: $1,800.00. Postpartum: no rate.' }))
+			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,800.00, postpartum none.' }))
 			.toBeVisible();
 		expect(puts).toEqual([{ kind: 'birth', amountCents: 180_000 }]);
 	});
@@ -100,7 +100,7 @@ describe('Rates settings screen (#2030)', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth: no rate. Postpartum: no rate.' }))
+			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth none, postpartum none.' }))
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('Birth rate')).toHaveDisplayValue('');
 		expect(puts).toEqual([]);

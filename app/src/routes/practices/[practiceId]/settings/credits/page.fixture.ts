@@ -22,7 +22,7 @@
  * disabled second tree this comment used to have to explain away.
  */
 import type { Balance } from '#lib/billing.js';
-import type { RouteFixture, RouteVariant } from '../../../routeFixture.js';
+import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './CreditsScreen.svelte';
 
@@ -51,7 +51,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-wide Billing screen',
 	component: Page,
 	params: { practiceId: 'practice-1' },
-	url: 'https://example.test/practices/practice-1/billing',
+	url: 'https://example.test/practices/practice-1/settings/credits',
 	props: { data },
 	pageData: {
 		session: {

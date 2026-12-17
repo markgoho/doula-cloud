@@ -18,13 +18,13 @@ import { gotoWithOutcome } from '#lib/outcome.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import type { PracticeSession } from './+layout.js';
-import Credits from './billing/+page.svelte';
+import Credits from './settings/credits/+page.svelte';
 import OnCall from './on-call/+page.svelte';
 import Invoices from './invoices/+page.svelte';
 import Contracts from './contracts/+page.svelte';
 import Schedule from './schedule/+page.svelte';
 import Engagement from './engagements/[engagementId]/+page.svelte';
-import { data as balance } from './billing/page.fixture.js';
+import { data as balance } from './settings/credits/page.fixture.js';
 import { data as onCallPage } from './on-call/page.fixture.js';
 import { data as invoicesPage } from './invoices/page.fixture.js';
 import { data as contractsPage } from './contracts/page.fixture.js';
@@ -50,7 +50,7 @@ vi.mock('#lib/api.js', async (importOriginal) => ({
 	didFollowSessionRefusal
 }));
 
-vi.mock('./billing/CreditsScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
+vi.mock('./settings/credits/CreditsScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
 vi.mock('./on-call/OnCallScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
 vi.mock('./invoices/InvoicesScreen.svelte', async () => import('#lib/TestLoaded.svelte'));
 vi.mock('./contracts/ContractsScreen.svelte', async () => import('#lib/TestLoaded.svelte'));

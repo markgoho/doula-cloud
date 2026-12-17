@@ -356,6 +356,8 @@ jobs:
   # trees too, with the same word list, and that half runs here as well: one
   # spec, so the documents and the code cannot be held to two lists.
   #
+  # `Select.usage.spec.ts` is on it since #3617: it reads the source of app, ops and site for a raw `<select>`.
+  #
   # `brand.usage.spec.ts` is on the list since #1463, for the same reason:
   # it holds the documents and the code to one form of the product's name.
   #
@@ -394,6 +396,7 @@ jobs:
           src/lib/brand.usage.spec.ts
           src/lib/styles/layout.usage.spec.ts
           src/lib/styles/tokens.usage.spec.ts
+          src/lib/components/atoms/Select.usage.spec.ts
 
   # `api`, `app`, `ops`, `seed`, `site` and `api-image` each skip when `changes`
   # says the PR cannot affect them (#1466, #3266, #3355). GitHub reads a skipped

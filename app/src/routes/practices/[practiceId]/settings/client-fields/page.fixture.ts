@@ -90,6 +90,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/settings/client-fields',
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(template),
-	readyText: 'Client Fields',
+	readyText: 'Practice questions',
 	variants: [asDoula, noClientYet]
 };

@@ -1,14 +1,12 @@
-import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
-import { billingPath, type Balance } from '#lib/billing.js';
+import { redirect } from '@sveltejs/kit';
+import { resolve } from '$app/paths';
 import type { PageLoad } from './$types';
 
 /**
- * Loads through SvelteKit's `load`, so a hovered link starts the read
- * (#471), and hands the read over unawaited, so a click changes screen at
- * once (#2249). Billing reads are Owner/Admin-only (ADR-0008): a Doula who
- * types this URL gets a 403, which the screen draws as the page
- * `practices/+error.svelte` would.
+ * Credits moved under Settings (#3617). An address printed before that,
+ * Stripe's return to a checkout begun before it included, still arrives:
+ * on the screen it is now, with its query.
  */
-export const load: PageLoad = ({ params, fetch }): { read: Promise<StreamedRead<Balance>> } => ({
-	read: streamRead<Balance>(billingPath(params.practiceId), fetch)
-});
+export const load: PageLoad = ({ params, url }) => {
+	redirect(308, `${resolve('/practices/[practiceId]/settings/credits', { practiceId: params.practiceId })}${url.search}`);
+};

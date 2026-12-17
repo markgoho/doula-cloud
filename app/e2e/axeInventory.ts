@@ -51,6 +51,10 @@ export const NOT_SCANNED: ListedRoute[] = [
 	},
 	{ route: 'demo/*', reason: "SvelteKit's own scaffolding, not a screen in the product." },
 	{
+		route: 'practices/[practiceId]/billing',
+		reason: 'Draws nothing: its load redirects to Credits under Settings (#3617), which is scanned as settings/credits.'
+	},
+	{
 		route: 'practices/[practiceId]/clients/[clientId]/details/check',
 		reason:
 			"Reached only through a details run: opened with no run in progress it sends the reader back to the record's Details. Swept at 320px by the route continuum check and specified in client-details.svelte.spec.ts."

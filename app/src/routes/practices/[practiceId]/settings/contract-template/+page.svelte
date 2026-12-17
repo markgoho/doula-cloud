@@ -123,4 +123,4 @@
 	{/if}
 {/snippet}
 
-<FormPage title="Contract Template" {intro} fieldsets={[{ content: editor }]} {actions} />
+<FormPage title="Contract" {intro} fieldsets={[{ content: editor }]} {actions} />

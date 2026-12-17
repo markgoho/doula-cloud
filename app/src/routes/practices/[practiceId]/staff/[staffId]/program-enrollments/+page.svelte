@@ -3,7 +3,7 @@
 	 * One doula's Program enrollments and her New York Certification
 	 * Statement (#3468, spec #3461). She records her own here; an Owner or
 	 * Admin records them for her, from the doulas-by-programs grid on
-	 * Billing setup. The server refuses anyone else, so the screen draws no
+	 * Claims. The server refuses anyone else, so the screen draws no
 	 * gate of its own: a refused read says so.
 	 *
 	 * The page shows what is recorded, then one form to record or change an
@@ -254,7 +254,7 @@
 	<FormPage
 		title="Program enrollments"
 		{backHref}
-		backLabel={isOwn ? 'Your account' : 'Billing setup'}
+		backLabel={isOwn ? 'Your account' : 'Claims'}
 		fieldsets={[
 			{ content: enrollmentTasks },
 			{ content: recorded },

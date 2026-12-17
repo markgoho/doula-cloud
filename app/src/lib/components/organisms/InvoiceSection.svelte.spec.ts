@@ -388,24 +388,24 @@ describe('InvoiceSection.svelte', () => {
 	// #270: clientsCanPay is a standing fact read before the form ever
 	// shows, replacing the old post-submit connectRequired/isOwner gate.
 	// #2200: what she reads turns on what she can do about it.
-	it('asks an Owner to connect Stripe, with a link to Getting paid, when Clients cannot pay by card', async () => {
+	it('asks an Owner to connect Stripe, with a link to Settings, when Clients cannot pay by card', async () => {
 		await setup({ clientsCanPay: false, isOwner: true, isOwnerOrAdmin: true });
 
 		await expect
 			.element(page.getByText('Clients cannot pay you by card yet. To take card payments, connect Stripe.'))
 			.toBeVisible();
 		await expect
-			.element(page.getByRole('link', { name: 'Connect Stripe on Getting paid' }))
+			.element(page.getByRole('link', { name: 'Connect Stripe in Settings' }))
 			.toHaveAttribute('href', paymentsSettingsHref);
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
 	});
 
-	it('tells an Admin who connects Stripe, with a link to Getting paid, when Clients cannot pay by card', async () => {
+	it('tells an Admin who connects Stripe, with a link to Settings, when Clients cannot pay by card', async () => {
 		await setup({ clientsCanPay: false, isOwner: false, isOwnerOrAdmin: true });
 
 		await expect.element(page.getByText(cannotPayByCard)).toBeVisible();
 		await expect
-			.element(page.getByRole('link', { name: 'Go to Getting paid' }))
+			.element(page.getByRole('link', { name: 'Go to Settings' }))
 			.toHaveAttribute('href', paymentsSettingsHref);
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
 	});
@@ -485,7 +485,7 @@ describe('InvoiceSection.svelte', () => {
 	it('takes priority over the cannot-pay Notice on an unbillable Contract', async () => {
 		await setup({ contractStatus: 'voided', clientsCanPay: false, isOwner: true });
 
-		await expect.element(page.getByRole('link', { name: 'Connect Stripe on Getting paid' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Connect Stripe in Settings' })).not.toBeInTheDocument();
 		await expect.element(page.getByText(/This Contract is voided/)).toBeVisible();
 	});
 
@@ -565,10 +565,10 @@ describe('InvoiceSection.svelte', () => {
 			await expect.element(page.getByText('A Practice Owner must connect Stripe first.', { exact: false })).toBeVisible();
 		});
 
-		it('tells an Owner on the Stripe option to connect Stripe on Getting paid (#2200)', async () => {
+		it('tells an Owner on the Stripe option to connect Stripe in Settings (#2200)', async () => {
 			await setupAsked({ billingMode: 'unset', clientsCanPay: false, isOwner: true, isOwnerOrAdmin: true });
 
-			await expect.element(page.getByText('Connect Stripe first, on Getting paid.', { exact: false })).toBeVisible();
+			await expect.element(page.getByText('Connect Stripe first, in Settings.', { exact: false })).toBeVisible();
 		});
 
 		// #2200: the walk chose By card before Stripe was connected and met
@@ -580,17 +580,17 @@ describe('InvoiceSection.svelte', () => {
 				reader: 'an Owner',
 				isOwner: true,
 				isOwnerOrAdmin: true,
-				words: 'Connect Stripe on Getting paid before Clients can pay by card',
+				words: 'Connect Stripe in Settings before Clients can pay by card',
 				href: paymentsSettingsHref as string | null
 			},
 			{
 				reader: 'an Admin',
 				isOwner: false,
 				isOwnerOrAdmin: true,
-				words: 'A Practice Owner has to connect Stripe on Getting paid before Clients can pay by card',
+				words: 'A Practice Owner has to connect Stripe in Settings before Clients can pay by card',
 				href: paymentsSettingsHref as string | null
 			}
-		])('refuses By card before Stripe can take one, and links $reader to Getting paid', async ({ isOwner, isOwnerOrAdmin, words, href }) => {
+		])('refuses By card before Stripe can take one, and links $reader to Settings', async ({ isOwner, isOwnerOrAdmin, words, href }) => {
 			const { onCreate } = await setupAsked({ billingMode: 'unset', clientsCanPay: false, isOwner, isOwnerOrAdmin });
 
 			await page.getByLabelText('Card or bank, through Stripe.').click();

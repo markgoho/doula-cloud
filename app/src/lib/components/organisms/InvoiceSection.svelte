@@ -482,7 +482,7 @@
 			label: 'Card or bank, through Stripe.',
 			description: clientsCanPay
 				? 'DoulaCloud sends the bill and the Client pays by card or bank account.'
-				: `DoulaCloud sends the bill and the Client pays by card or bank account. ${isOwner ? 'Connect Stripe first, on Getting paid.' : 'A Practice Owner must connect Stripe first.'}`
+				: `DoulaCloud sends the bill and the Client pays by card or bank account. ${isOwner ? 'Connect Stripe first, in Settings.' : 'A Practice Owner must connect Stripe first.'}`
 		},
 		{
 			value: 'by_hand' as const,

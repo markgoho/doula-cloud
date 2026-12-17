@@ -1,6 +1,6 @@
 <script lang="ts">
 	/*
-	 * Billing setup's Payer enrollments (#3469, spec #3461): the payers the
+	 * Claims' Payer enrollments (#3469, spec #3461): the payers the
 	 * Practice is enrolled or enrolling with, one row per transaction type,
 	 * what each waits on and since when. An Owner or Admin picks a payer to
 	 * start; DoulaCloud fills the request from the Practice's billing

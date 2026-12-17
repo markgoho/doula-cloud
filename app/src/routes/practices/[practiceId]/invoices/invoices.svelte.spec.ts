@@ -268,7 +268,7 @@ describe('a Practice Clients cannot pay by card', () => {
 		);
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: 'Connect Stripe on Getting paid' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Connect Stripe in Settings' })).toBeVisible();
 	});
 });
 

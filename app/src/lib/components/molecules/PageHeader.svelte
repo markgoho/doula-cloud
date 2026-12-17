@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import { isInPanel } from '#lib/panelContext.js';
 
 	/*
 	 * The row a Staff nav page starts with (ADR-0077): the page's <h1> and,
@@ -19,11 +20,13 @@
 	}
 
 	let { title, actions }: Properties = $props();
+
+	const isInsidePanel = isInPanel();
 </script>
 
 <cluster-l space="var(--space-group)" align="start">
 	<div class="title">
-		<Heading level={1} variant="page" text={title} />
+		<Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} />
 	</div>
 	{#if actions}
 		<div class="actions">{@render actions()}</div>

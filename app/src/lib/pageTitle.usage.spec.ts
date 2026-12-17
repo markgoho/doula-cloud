@@ -36,8 +36,12 @@ import { globFiles } from './globFiles';
  *
  * `SignupQuestion` is the same kind of thing for the three question
  * pages of setting up a Practice (#2049): it composes `QuestionPage`.
+ *
+ * `NamePage` is the Settings root (#3617), which draws the first setting's
+ * own page in the panel; that page composes `FormPage`.
  */
 const TEMPLATES_WITH_PAGE_TITLE = [
+	'NamePage',
 	'JourneyQuestion',
 	'MembershipQuestion',
 	'SignupQuestion',

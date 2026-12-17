@@ -1,6 +1,6 @@
 <script lang="ts">
 	/*
-	 * Billing setup (#3465, spec #3461): where an Owner lets DoulaCloud bill
+	 * Claims (#3465, spec #3461): where an Owner lets DoulaCloud bill
 	 * an insurer for the Practice. It opens with the one thing every later
 	 * step waits on: the Owner accepts the business associate agreement and,
 	 * in the same act, consents to the clearinghouse signing enrollment
@@ -54,7 +54,7 @@
 		if (canSee) {
 			await agreementRead.load(
 				() => loadClaimsAgreement(apiFetchWithSession, page.params.practiceId!),
-				'Failed to load Billing setup'
+				'Failed to load Claims'
 			);
 		}
 	});
@@ -104,7 +104,7 @@
 {/snippet}
 
 {#snippet notAllowed()}
-	<Notice variant="status" message="Only a Practice Owner or Admin can see Billing setup." />
+	<Notice variant="status" message="Only a Practice Owner or Admin can see Claims." />
 {/snippet}
 
 {#snippet agreementSection()}
@@ -158,15 +158,15 @@
 {/snippet}
 
 <!--
-	Billing setup's later sections (Payer enrollments, #3469; the doulas-by-
+	Claims' later sections (Payer enrollments, #3469; the doulas-by-
 	programs grid, #3471) are further entries in this array, below the
 	agreement: each one a snippet that reads its own endpoint.
 -->
 <FormPage
-	title="Billing setup"
+	title="Claims"
 	{intro}
 	fieldsets={canSee
 		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: enrollmentTasks }, { content: doulasByPrograms }]
 		: [{ content: notAllowed }]}
-	read={canSee ? agreementRead.frame('Loading Billing setup') : undefined}
+	read={canSee ? agreementRead.frame('Loading Claims') : undefined}
 />

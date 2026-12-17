@@ -11,7 +11,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 // center-l never runs it, leaving every DataTable narrower than its floor.
 import '#lib/styles/app.css';
 import Page from './CreditsScreen.svelte';
-import { toPageState } from '../../../routeFixture.js';
+import { toPageState } from '../../../../routeFixture.js';
 import { data, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 

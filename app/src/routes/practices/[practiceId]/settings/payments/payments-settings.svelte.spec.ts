@@ -435,11 +435,11 @@ describe('telling an Owner the Practice still has to connect Stripe (#917)', () 
 });
 
 describe('what Getting paid is, who it is between, and how it differs from Credits (#256)', () => {
-	it('is titled Getting paid, not Payments', async () => {
+	it('is titled Stripe and invoices, not Payments', async () => {
 		await setup({ status: 'not_connected', roles: ['owner'] });
 
 		await expect
-			.element(testPage.getByRole('heading', { level: 1, name: 'Getting paid' }))
+			.element(testPage.getByRole('heading', { level: 1, name: 'Stripe and invoices' }))
 			.toBeVisible();
 	});
 

@@ -1,6 +1,6 @@
 /**
  * A doula's Program enrollments and her New York Certification Statement
- * (#3468), and Billing setup's doulas-by-programs grid. See
+ * (#3468), and Claims' doulas-by-programs grid. See
  * api/internal/programenrollment.
  */
 import type { Fetcher } from './fetcher.js';

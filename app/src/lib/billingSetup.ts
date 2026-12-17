@@ -80,7 +80,7 @@ export async function withdrawSigningConsent(fetcher: Fetcher, practiceId: strin
 }
 
 /**
-What the Settings index says beside Billing setup.
+What the Settings index says beside Claims.
 */
 export function billingSetupValue(agreement: Pick<ClaimsAgreement, 'accepted' | 'consentWithdrawn'>): string {
 	if (!agreement.accepted) return 'Not set up';

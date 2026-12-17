@@ -239,7 +239,6 @@ describe('the nav', () => {
 		'On call',
 		'Invoices',
 		'Contracts',
-		'Credits',
 		'Staff',
 		'Offers',
 		'Settings'
@@ -258,13 +257,13 @@ describe('the nav', () => {
 	 * those would be a promise the endpoint refuses -- the same rule
 	 * #423 applied to the landing page's rail.
 	 */
-	it.each(['Credits', 'Staff'])('hides %s from a Doula', async (label) => {
+	it.each(['Staff'])('hides %s from a Doula', async (label) => {
 		await setup({ roles: ['doula'] });
 
 		await expect.element(page.getByRole('link', { name: label, exact: true })).not.toBeInTheDocument();
 	});
 
-	it.each(['Invoices', 'Credits', 'Staff'])('hides %s from a contractor Doula', async (label) => {
+	it.each(['Invoices', 'Staff'])('hides %s from a contractor Doula', async (label) => {
 		await setup({ roles: ['doula'], isContractor: true });
 
 		await expect.element(page.getByRole('link', { name: label, exact: true })).not.toBeInTheDocument();
@@ -323,7 +322,7 @@ describe('the nav', () => {
 		await setup({ hasPracticeSession: false, staffSessionRefuses: true });
 
 		await expect.element(page.getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Credits', exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Staff', exact: true })).not.toBeInTheDocument();
 	});
 
 	// A URL that matches no route never runs [practiceId]/+layout.ts, so
@@ -331,7 +330,7 @@ describe('the nav', () => {
 	it("draws an Owner's bar from her Membership where no Practice session loaded", async () => {
 		await setup({ hasPracticeSession: false, pathname: '/practices/practice-1/nope' });
 
-		await expect.element(page.getByRole('link', { name: 'Credits', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Staff', exact: true })).toBeVisible();
 	});
 
 	it('marks the current section, and marks it with more than color', async () => {
@@ -424,12 +423,12 @@ describe('the nav', () => {
 /*
  * #2183 (TB-G10): a Practice with no Client yet is offered only the
  * sections that hold something before one exists. The six that list the
- * Practice's work with Clients wait for the first Client; Credits (the
- * price, TB-G2), Staff (the roster, TB-G7) and Settings (the setup and
+ * Practice's work with Clients wait for the first Client;
+ * Staff (the roster, TB-G7) and Settings (the setup and
  * the exit acts, TB-G5) stay.
  */
 describe('the nav on a Practice with no Client', () => {
-	it.each(['Overview', 'Credits', 'Staff', 'Settings'])('still offers %s to an Owner', async (label) => {
+	it.each(['Overview', 'Staff', 'Settings'])('still offers %s to an Owner', async (label) => {
 		await setup({ roles: ['owner'], hasClients: false });
 
 		await expect.element(page.getByRole('link', { name: label, exact: true })).toBeVisible();
