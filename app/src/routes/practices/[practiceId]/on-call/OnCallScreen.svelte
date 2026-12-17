@@ -57,6 +57,7 @@
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
 	import { axisLabels, barSegments, isHole, shortDay, type BarSegment } from '#lib/onCallBar.js';
 	import { doulaLanes, tonightOf } from '#lib/onCallTimeline.js';
+	import { fitLabel, fontOf, forgetMeasured, nameCandidates, repeatedFirstNames } from '#lib/textFit.js';
 	import { hueOfPerson } from '#lib/personHue.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -412,12 +413,22 @@
 	const AXIS_ROOM = 512;
 	const WIDE_TRACK = 544;
 	const NAME_ROOM = 224;
-	const CHARACTER_WIDTH = 9;
-	const LABEL_PADDING = 24;
-	const clippedBelow = (label: string) => {
-		const track = timelineWidth >= WIDE_TRACK ? timelineWidth - NAME_ROOM : timelineWidth;
-		return track > 0 ? ((label.length * CHARACTER_WIDTH + LABEL_PADDING) / track) * 100 : 0;
-	};
+	const LABEL_PADDING = 28;
+	let timelineElement = $state<HTMLElement>();
+	let labelFont = $state('');
+	$effect(() => {
+		if (!timelineElement) return;
+		const element = timelineElement;
+		const read = () => {
+			forgetMeasured();
+			labelFont = fontOf(element.querySelector('.name') ?? element);
+		};
+		read();
+		void document.fonts.ready.then(read);
+	});
+	const trackWidth = $derived(timelineWidth >= WIDE_TRACK ? timelineWidth - NAME_ROOM : timelineWidth);
+	const labelOf = (labels: readonly string[], widthShare: number) => fitLabel(labels, (widthShare / 100) * trackWidth - LABEL_PADDING, labelFont);
+	const laneNames = (lane: { items: readonly { kind: string; label: string }[] }) => repeatedFirstNames(lane.items.filter((item) => item.kind === 'birth').map((item) => item.label));
 	const axisShown = $derived(timelineWidth > 0 && timelineWidth < AXIS_ROOM ? axis.filter((_, index) => index % 2 === 0) : axis);
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
@@ -572,6 +583,7 @@
 {#snippet tonightSection()}
 	<section class="tonight">
 		<Heading level={2} text="Tonight" />
+		{#if tonight.nobody.length > 0}
 		<ul class="cards">
 			{#each tonight.nobody as row (row.engagementId)}
 				<li class="card warning">
@@ -590,16 +602,19 @@
 					{/if}
 				</li>
 			{/each}
+		</ul>
+		{/if}
+		{#if tonight.holders.length > 0}
+		<ul class="covered">
 			{#each tonight.holders as holder (holder.staffId)}
-				<li class="card">
-					<Avatar personId={holder.staffId} size="lg" />
-					<span class="who">
-						<span class="name">{nameOf(holder.staffId, holder.name)}</span>
-						<span class="muted">{holder.births.map((birth) => birth.clientName).join(', ')}</span>
-					</span>
+				<li>
+					<span class="mark" aria-hidden="true"><Icon name="user" size={16} /></span>
+					<span class="name">{nameOf(holder.staffId, holder.name)}</span>
+					<span class="muted">{holder.births.map((birth) => birth.clientName).join(', ')}</span>
 				</li>
 			{/each}
 		</ul>
+		{/if}
 	</section>
 {/snippet}
 
@@ -663,6 +678,7 @@
 		{@render axisRow()}
 		<ul class="rows doulas" aria-label="Doulas">
 			{#each lanes as lane (lane.staffId)}
+				{@const repeated = laneNames(lane)}
 				<li class="row">
 					<div class="client who-row">
 						<Avatar personId={lane.staffId} size="md" />
@@ -672,12 +688,12 @@
 						<ul class="lane">
 							{#each lane.items as item (item.key)}
 								{@const span = spanOf(item.start, item.end)}
-								{@const isClipped = span.width < clippedBelow(item.label)}
-								<!-- a stretch too narrow for its words takes focus to say them -->
+								{@const shown = labelOf(item.kind === 'birth' ? nameCandidates(item.label, repeated) : [item.label], span.width)}
+								{@const isClipped = shown !== item.label}
+								<!-- a stretch that cannot show its whole name takes focus to say it -->
 								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 								<li
 									class="item {item.kind}"
-									class:narrow={span.width < 14}
 									class:end={span.left > 50}
 									tabindex={isClipped ? 0 : undefined}
 									style:--item-bg={item.kind === 'away' ? undefined : `var(--color-person-${hueOfPerson(lane.staffId)})`}
@@ -686,7 +702,7 @@
 									style:inline-size="calc({span.width}% - var(--space-1))"
 									style:inset-block-start="calc({item.lane} * var(--hit-target-min) + var(--space-1))"
 								>
-									<span class="label" aria-hidden="true">{item.label}</span>
+									<span class="label" aria-hidden="true">{shown}</span>
 									{#if isClipped}<span class="tip" aria-hidden="true">{item.text}</span>{/if}
 									<span class="visually-hidden">{item.text}</span>
 								</li>
@@ -718,7 +734,7 @@
 	<stack-l space="var(--space-section)">
 		{#if data?.tonight && hasTonight}{@render tonightSection()}{/if}
 
-		<section class="timeline" bind:clientWidth={timelineWidth}>
+		<section class="timeline" bind:clientWidth={timelineWidth} bind:this={timelineElement}>
 			{#if isSolo}
 				<Heading level={2} text="Births" />
 			{:else}
@@ -819,6 +835,29 @@
 			flex-wrap: wrap;
 			background-color: var(--color-warning-container);
 			color: var(--color-warning);
+		}
+
+		.covered {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-2);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.covered li {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0 var(--space-3);
+			min-inline-size: 0;
+		}
+
+		.covered .mark {
+			align-self: center;
+			display: grid;
+			color: var(--color-on-surface-variant);
 		}
 
 		.card .mark {
@@ -1007,10 +1046,6 @@
 		.item:focus-visible {
 			outline: var(--focus-ring-width) solid var(--color-primary);
 			outline-offset: var(--focus-ring-offset);
-		}
-
-		.item.narrow {
-			padding-inline: 0;
 		}
 
 		.item .label {
