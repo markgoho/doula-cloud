@@ -33,6 +33,9 @@
 		/* What cannot be undone is red (ADR-0077). */
 		.mark {
 			display: inline-flex;
+			flex: none;
+			align-items: center;
+			block-size: 1lh;
 			color: var(--color-error);
 		}
 	}

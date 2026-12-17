@@ -8,8 +8,7 @@
 		practicePushSubscriptionsPath,
 		unregisterPushSubscription
 	} from '#lib/pushRegistration.js';
-	import { recordOrigin } from '#lib/recordOrigin.svelte.js';
-	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+		import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
@@ -56,9 +55,8 @@
 		if (detour !== undefined) void goto(detour, { replaceState: true });
 	});
 
-	afterNavigate(({ to }) => {
+	afterNavigate(() => {
 		heldReadState.isOutOfDate = false;
-		if (!to?.url.pathname.includes('/engagements/')) recordOrigin.list = undefined;
 	});
 
 	onMount(async () => {
@@ -152,15 +150,12 @@
 		];
 		// Overview is an exact match and every other section is a prefix, so
 		// a Client's own screen still marks Clients as the current section.
-		// An Engagement record, its Birth Plan page included, marks the list it
-		// was reached from, Clients by default (#2755).
+		// An Engagement record is a Client's page, its Birth Plan page included,
+		// and marks Clients wherever it was opened from.
 		const isRecord = path.includes('/engagements/');
-		const originLabels = { schedule: 'Schedule', invoices: 'Invoices', 'on-call': 'On call', contracts: 'Contracts' };
-		const originLabel = recordOrigin.list ? originLabels[recordOrigin.list] : 'Clients';
-		const recordList = items.some((item) => item.label === originLabel) ? originLabel : 'Clients';
 		const marked = items.map((item) => ({
 			...item,
-			current: isRecord ? item.label === recordList : (item.current ?? path.startsWith(item.href.split('?', 1)[0]))
+			current: isRecord ? item.label === 'Clients' : (item.current ?? path.startsWith(item.href.split('?', 1)[0]))
 		}));
 		/*
 		 * #2183 (TB-G10): a Practice with no Client yet is offered only the
