@@ -106,7 +106,12 @@ export default defineConfig({
 					setupFiles: ['src/vitest.browser.setup.ts'],
 					browser: {
 						enabled: true,
-						provider: playwright(),
+						// Motion off (#3614): Playwright measured a Drawer's button
+						// before the slide began, called it stable, and pressed where
+						// it would be, outside the test iframe -- a press that never
+						// arrived and still reported success. Motion is opt-in under
+						// `no-preference`, so every panel opens at rest.
+						provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: [
