@@ -5,10 +5,9 @@
  * Client portal's own closed disclosure. One DTO
  * (activityfeed.Entry, api/internal/activityfeed/activityfeed.go --
  * engagement.ActivityEntry is the same shape plus the optional `detail`
- * sentence #887 added, which the other two readers never send), one
- * set of lines (`activityFeedText`, `activityEventText`,
- * `clientActivityText`), drawn by the ActivityLog -- three routes never
- * build their own.
+ * sentence #887 added, which no screen reads). Staff
+ * read it as Activity entries (`activityEntry.ts`, #3624); the Client
+ * portal reads `clientActivityText`.
  */
 
 import type { IconName } from './components/atoms/Icon/manifest.js';
@@ -16,14 +15,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { clientActivityPhrase } from './clientRegister.js';
-import { formatCalendarDay, formatInstantWithClock, formatInstantWithSeconds } from './dates.js';
 import type { CursorPage } from './paginatedList.svelte.js';
-import { clientsExportedDetail } from './clientExport.js';
-import { contractsExportedDetail } from './contractExport.js';
-import { invoicesExportedDetail } from './invoiceExport.js';
-import { birthOutcomeLabel, endingReasons, engagementStatusText } from './engagementDetail.js';
-import { kindLabel } from './engagementRequest.js';
-import { onCallRuleChangeWords, staffActivityPhrase } from './staffActivityPhrases.js';
 
 /**
  * subjectKind/subjectId are optional because loadEngagementActivityPage
@@ -44,44 +36,13 @@ export interface ActivityEntry {
 	 * Engagement's or a Client record's row on the Practice-wide feed
 	 * (#2006). Optional because a Practice's own rows carry none, and the
 	 * Engagement page's ledger sends none -- the page already names its
-	 * Client. `staffActivityPhrase` puts it in the sentence.
+	 * Client.
 	 */
 	subjectName?: string;
 	action: string;
 	actorKind: string;
 	actorName: string;
 	actorStaffId?: string;
-	/**
-	 * One sentence the server already wrote about what this entry's diff
-	 * says, in people's names -- a reassignment reads "Visit reassigned
-	 * from <one Doula> to <another>" (#887). Optional because only an
-	 * action with something to add beyond its own name carries it, and
-	 * because engagement.ActivityEntry is the one reader that sends it:
-	 * activityfeed.Entry has no diff to describe. An entry without one
-	 * renders through describeActivityAction exactly as it does today.
-	 */
-	detail?: string;
-	/**
-	 * Both sides of what the entry changed, as the write side recorded
-	 * them (`xBefore`/`xAfter`, raw enum values). Only
-	 * engagement.ActivityEntry sends it -- activityfeed.Entry selects no
-	 * diff, which is what keeps it off the Client portal -- and only the
-	 * Engagement's own facts are read from it here (`factChangeText`).
-	 */
-	diff?: Record<string, unknown>;
-	/**
-	 * Which Visit a `visit_reassigned` row on the Practice-wide feed
-	 * moved (#2666): the Visit's date when it moved, absent for one with
-	 * no date, and the instant it was added.
-	 */
-	visitScheduledAt?: string;
-	visitAddedAt?: string;
-	/**
-	 * The Doula a `visit_reassigned` row on the Practice-wide feed moved
-	 * the Visit from and to (#2672), already resolved server-side.
-	 */
-	reassignedFromName?: string;
-	reassignedToName?: string;
 	createdAt: string;
 	/**
 	 * The Staff readers' own (#3623): the Practice-wide feed and the
@@ -148,171 +109,14 @@ export interface ActivityFacts {
 
 /**
  * A raw action string ("invoice_raised") turned into a sentence-cased
- * phrase ("Invoice raised"). No ledger prints it any more: #2006 found
- * that the staff ledger reading it showed system words and named nobody,
- * and gave every action its own words in `staffActivityPhrases.ts`, the
- * way #708 had for the Client register. It stays as the Membership
- * history's fallback (`membershipHistory.ts`) and as the measure the two
- * phrase specs hold their tables against.
+ * phrase ("Invoice raised"). No ledger prints it any more: Staff read an
+ * action's title (`activityEntry.ts`, #3624) and a Client the register's
+ * phrase (#708). It stays as the Membership history's fallback
+ * (`membershipHistory.ts`).
  */
 export function describeActivityAction(action: string): string {
 	const spaced = action.replaceAll('_', ' ');
 	return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
-type Diff = Record<string, unknown>;
-
-/**
- * The word a side of a change reads as when nothing was recorded there.
- */
-const NOT_RECORDED = 'Not recorded';
-
-/** One side of a change: the label, `absent` for a recorded null, and
- * `undefined` when the diff does not carry that side at all. */
-function side(value: unknown, label: (value: string) => string, absent = NOT_RECORDED): string | undefined {
-	if (value === null) return absent;
-	return typeof value === 'string' ? label(value) : undefined;
-}
-
-/** Both sides of one fact as "before to after", or `undefined` unless the
- * diff carries both. `labelBefore` differs from `label` only for a birth
- * outcome, whose date belongs to its own side; `absent` only for a due
- * date, whose gap the Engagement page calls "Not given" (#2118). */
-function fromTo(
-	diff: Diff,
-	field: string,
-	label: (value: string) => string,
-	labelBefore: (value: string) => string = label,
-	absent = NOT_RECORDED
-): string | undefined {
-	const before = side(diff[`${field}Before`], labelBefore, absent);
-	const after = side(diff[`${field}After`], label, absent);
-	return before === undefined || after === undefined ? undefined : `${before} to ${after}`;
-}
-
-/** Looks a stored value up in a label table, or shows it as stored if
- * this build has not labeled it -- `kindLabel`'s own leniency. */
-function labelFrom(options: readonly { value: string; label: string }[]): (value: string) => string {
-	return (value) => options.find((option) => option.value === value)?.label ?? value;
-}
-
-/** A birth outcome and the date the pregnancy ended read as one fact, the
- * way the Engagement page's own section shows them. */
-function outcomeLabel(endedOn: unknown): (outcome: string) => string {
-	return (outcome) => {
-		const label = birthOutcomeLabel(outcome);
-		return typeof endedOn === 'string' ? `${label}, ${formatCalendarDay(endedOn)}` : label;
-	};
-}
-
-/**
- * How each of an Engagement's mutable facts reads as a change (#1423):
- * status, kind and birth outcome, the facts ADR-0015 made the Practice
- * answer "how did this come to be?" for. Each returns `undefined` when
- * the diff does not carry both sides, and the entry falls back to its
- * action alone.
- *
- * This is a table keyed by action, which `describeActivityAction` argues
- * against, and the argument does not carry here: that one is about naming
- * actions, which the write side already does once. These read the values
- * inside a diff, which the write side stores as raw enum values, and a
- * raw enum value never reaches the screen (#262) -- the labels for them
- * live in this app, so the sentence is built here rather than in Go. The
- * ending note stays out of every sentence on purpose: it is free text,
- * and the Engagement page is where it is read.
- */
-const factChanges: Record<string, (diff: Diff) => string | undefined> = {
-	care_phase_changed: (diff) => fromTo(diff, 'status', engagementStatusText),
-	engagement_reopened: (diff) => fromTo(diff, 'status', engagementStatusText),
-	engagement_completed: (diff) => {
-		const move = fromTo(diff, 'status', engagementStatusText);
-		const reason = side(diff.endingReasonAfter, labelFrom(endingReasons));
-		return move && reason ? `${move}. Reason: ${reason}` : move;
-	},
-	kind_changed: (diff) => fromTo(diff, 'kind', kindLabel),
-	// #2013: two calendar days; a first due date's before side is null,
-	// and reads as "Not given", the summary card's own word for it (#2118).
-	due_date_changed: (diff) => fromTo(diff, 'dueDate', formatCalendarDay, formatCalendarDay, 'Not given'),
-	birth_outcome_recorded: (diff) =>
-		fromTo(
-			diff,
-			'birthOutcome',
-			outcomeLabel(diff.pregnancyEndedOnAfter),
-			outcomeLabel(diff.pregnancyEndedOnBefore)
-		)
-};
-
-function factChangeText(row: ActivityEntry): string | undefined {
-	const change = row.diff ? factChanges[row.action]?.(row.diff) : undefined;
-	return change ? `${staffActivityPhrase(row.action, row.subjectName)}: ${change}` : undefined;
-}
-
-/**
- * The Invoices, Clients and Contracts downloads' line (#2871, #2891, #2954): what left, from the row's diff, after the row's own words.
- */
-function exportedText(row: ActivityEntry): string | undefined {
-	const detailOf = {
-		invoices_exported: invoicesExportedDetail,
-		clients_exported: clientsExportedDetail,
-		contracts_exported: contractsExportedDetail
-	}[row.action];
-	const detail = detailOf && row.diff ? detailOf(row.diff) : undefined;
-	return detail ? `${staffActivityPhrase(row.action)}. ${detail}` : undefined;
-}
-
-/**
- * The two staff surfaces' event text: the server's own `detail` sentence
- * when the entry carries one (#887), a fact's before and after when the
- * diff carries both (#1423), and the row's own words otherwise (#2006,
- * `staffActivityPhrases.ts`), which name the Client, the staff member or
- * the setting the row is about. The subject's name is in the sentence
- * rather than a fourth column: who and when sit at the line's end.
- *
- * A `detail` sentence wins outright: it is the server's own finished
- * prose about the row, and it already names the people in it.
- */
-function staffEventText(row: ActivityEntry, timeZone: string): string {
-	const visit = movedVisitText(row, timeZone);
-	if (row.detail) {
-		return visit && row.detail.startsWith(DETAIL_VISIT_LEAD) ? visit + row.detail.slice(DETAIL_VISIT_LEAD.length) : row.detail;
-	}
-	const move =
-		row.reassignedFromName && row.reassignedToName ? { from: row.reassignedFromName, to: row.reassignedToName } : undefined;
-	const onCallRule = row.action === 'practice_on_call_changed' ? onCallRuleChangeWords(row.diff) : undefined;
-	return (
-		onCallRule ??
-		factChangeText(row) ??
-		exportedText(row) ??
-		staffActivityPhrase(row.action, row.subjectName, visit, move)
-	);
-}
-
-const DETAIL_VISIT_LEAD = 'Visit';
-
-/**
- * Which Visit a reassignment moved (#2666), by the date it had then, or,
- * for one with no date, by when it was added, which never changes. The
- * Practice-wide feed sends the two instants as fields; the Engagement
- * ledger sends them in the diff. A row written before #2666 has neither
- * and keeps its words.
- */
-function movedVisitText(row: ActivityEntry, timeZone: string): string | undefined {
-	if (row.action !== 'visit_reassigned') return undefined;
-	const scheduledAt = row.visitScheduledAt ?? row.diff?.visitScheduledAt;
-	if (typeof scheduledAt === 'string') return `Visit on ${formatInstantWithClock(scheduledAt, timeZone)}`;
-	const addedAt = row.visitAddedAt ?? row.diff?.visitCreatedAt;
-	if (typeof addedAt === 'string') return `Visit not yet scheduled (added ${formatInstantWithSeconds(addedAt, timeZone)})`;
-	return undefined;
-}
-
-/**
- * The line a ledger that spans Clients reads for an entry (the Practice-wide
- * feed, #3058): the server's `detail` sentence when there is one (#887), and
- * otherwise the row's own words (#2006), which name the Client, the staff
- * member or the setting the row is about.
- */
-export function activityFeedText(row: ActivityEntry, timeZone: string): string {
-	return staffEventText(row, timeZone);
 }
 
 const DEFAULT_ACTIVITY_ICON: IconName = 'clock-counter-clockwise';
@@ -350,33 +154,11 @@ export function activityIcon(action: string): IconName {
 /**
  * The line the Client portal's disclosure reads for an entry: the Client
  * register's own fixed phrase for the action instead of the staff-facing
- * words (#708).
- *
- * `row.detail` is not consulted here, and that is structural rather than
- * incidental: #887's sentence is staff-register prose that names
- * individual Doulas ("Visit reassigned from <one Doula> to <another>"),
- * which is exactly the half of GLOSSARY.md's Activity entry
- * portal.ActivityHandler's own actor redaction exists to hold. No portal
- * reader can send one today -- activityfeed.Entry has no such field --
- * but that handler redacts the actor's name and nothing else, so a line
- * that fell back to `detail` would leak the moment one did.
+ * words (#708). It reads the action alone, so no name a Staff reader is
+ * given can reach a Client.
  */
 export function clientActivityText(row: ActivityEntry): string {
 	return clientActivityPhrase(row.action);
-}
-
-/**
- * One page of the Practice-wide feed (#486 AC1), newest first.
- */
-export async function loadPracticeActivityPage(
-	fetcher: Fetcher,
-	practiceId: string,
-	cursor: string
-): Promise<CursorPage<ActivityEntry>> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`/api/practices/${practiceId}/activity${query}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
-	return (await response.json()) as CursorPage<ActivityEntry>;
 }
 
 /** One page of the same Engagement's ledger, read from the Client portal

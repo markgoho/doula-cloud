@@ -27,9 +27,8 @@ import { copyCandidates, NOT_COPY } from './quotedCopy';
  *    that way today.
  *
  * The Staff ledger's half of #2023 ("no action code reaches a screen") is
- * not here: `staffActivityPhrases.usage.spec.ts` (#2006) already fails the
- * build on an action with no Staff phrase, and `staffActivityPhrase` throws
- * rather than print one.
+ * not here: `activityEntry.usage.spec.ts` (#3624) already fails the build
+ * on an action with no title.
  */
 
 const MARKER = 'voice:ignore';

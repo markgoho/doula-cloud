@@ -6,10 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { actionTitle, titledActions } from './activityEntry.js';
 
 /*
- * #3624's drift guard for activity titles, read the way
- * `staffActivityPhrases.usage.spec.ts` reads the write side: every action a
- * write site can record has a title, no title outlives its action, and no
- * title is a sentence.
+ * #3624's drift guard for activity titles, read from the write side: every
+ * action a write site can record has a title, no title outlives its action,
+ * and no title is a sentence.
  */
 
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));

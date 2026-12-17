@@ -1,17 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { formatCalendarDay, formatInstantWithClock, formatInstantWithSeconds } from './dates.js';
 import { jsonResponse } from './testResponse.js';
 import {
 	activityIcon,
-	activityFeedText,
 	clientActivityText,
 	describeActivityAction,
 	loadPortalActivityPage,
-	loadPracticeActivityPage,
 	type ActivityEntry
 } from './activityLedger.js';
-import { staffActivityPhrase, staffActivityPhrasedActions } from './staffActivityPhrases.js';
+import { titledActions } from './activityEntry.js';
 import { iconManifest } from './components/atoms/Icon/manifest.js';
 
 describe('describeActivityAction', () => {
@@ -27,7 +24,7 @@ describe('describeActivityAction', () => {
 
 describe('activityIcon', () => {
 	it('gives every labeled action an icon from the manifest', () => {
-		for (const action of staffActivityPhrasedActions()) expect(iconManifest).toContain(activityIcon(action));
+		for (const action of titledActions()) expect(iconManifest).toContain(activityIcon(action));
 	});
 
 	it.each([
@@ -46,42 +43,15 @@ describe('activityIcon', () => {
 
 	it('leaves no Engagement action on the default', () => {
 		const engagementFamilies = /^(visit|offer|contract|invoice|payment|birth_plan|care_plan|on_call|coverage_gap|doula)_/;
-		const onDefault = staffActivityPhrasedActions().filter(
+		const onDefault = titledActions().filter(
 			(action) => engagementFamilies.test(action) && activityIcon(action) === 'clock-counter-clockwise'
 		);
 		expect(onDefault).toEqual([]);
 	});
 });
 
-const feedWords = (timeZone: string) => ({
-	accessor: (row: ActivityEntry) => activityFeedText(row, timeZone)
-});
 const clientWords = () => ({ accessor: clientActivityText });
 
-
-describe('loadPracticeActivityPage', () => {
-	it('reads the first page without a cursor parameter', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
-
-		await loadPracticeActivityPage(fetcher, 'practice-1', '');
-
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/activity');
-	});
-
-	it('encodes a cursor onto the next page', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
-
-		await loadPracticeActivityPage(fetcher, 'practice-1', 'a b/c');
-
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/activity?cursor=a%20b%2Fc');
-	});
-
-	it('throws a refusal, so PaginatedList can catch it', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
-
-		await expect(loadPracticeActivityPage(fetcher, 'practice-1', '')).rejects.toThrow('nope');
-	});
-});
 
 describe('loadPortalActivityPage', () => {
 	it('reads the portal path', async () => {
@@ -115,309 +85,11 @@ const entry = (overrides: Partial<ActivityEntry> = {}): ActivityEntry => ({
 	...overrides
 });
 
-// eslint-disable-next-line unicorn/no-null -- the write side records an empty side of a change as JSON null, never an absent key
-const recordedNull = null;
-
-describe('activityFeedText: an Engagement fact, from what to what (#1423)', () => {
-	const what = feedWords('America/New_York');
-
-	it.each([
-		['care_phase_changed', { statusBefore: 'intake', statusAfter: 'active' }, 'Care phase changed for the Client: Intake to Active'],
-		[
-			'engagement_completed',
-			{
-				statusBefore: 'active',
-				statusAfter: 'completed',
-				endingReasonBefore: recordedNull,
-				endingReasonAfter: 'care_complete',
-				endingNoteBefore: recordedNull,
-				endingNoteAfter: 'Baby arrived safely'
-			},
-			'Care for the Client ended: Active to Completed. Reason: The work finished as agreed'
-		],
-		[
-			'engagement_completed',
-			{ statusBefore: 'intake', statusAfter: 'completed' },
-			'Care for the Client ended: Intake to Completed'
-		],
-		[
-			'engagement_reopened',
-			{ statusBefore: 'completed', statusAfter: 'active', endingReasonBefore: 'client_withdrew', endingReasonAfter: recordedNull },
-			'Care for the Client reopened: Completed to Active'
-		],
-		['kind_changed', { kindBefore: 'birth', kindAfter: 'postpartum' }, 'Type of care changed for the Client: Birth to Postpartum'],
-		[
-			'due_date_changed',
-			{ dueDateBefore: '2027-03-01', dueDateAfter: '2027-03-15' },
-			`Due date changed for the Client: ${formatCalendarDay('2027-03-01')} to ${formatCalendarDay('2027-03-15')}`
-		],
-		// #2118: a first due date reads from "Not given", the word the
-		// summary card's Due row and the Request pages use for the same gap.
-		[
-			'due_date_changed',
-			{ dueDateBefore: recordedNull, dueDateAfter: '2027-03-15' },
-			`Due date changed for the Client: Not given to ${formatCalendarDay('2027-03-15')}`
-		],
-		[
-			'birth_outcome_recorded',
-			{
-				birthOutcomeBefore: recordedNull,
-				birthOutcomeAfter: 'unknown',
-				pregnancyEndedOnBefore: recordedNull,
-				pregnancyEndedOnAfter: recordedNull
-			},
-			'Birth outcome recorded for the Client: Not recorded to Not known how the pregnancy ended'
-		],
-		[
-			'birth_outcome_recorded',
-			{
-				birthOutcomeBefore: 'loss',
-				birthOutcomeAfter: recordedNull,
-				pregnancyEndedOnBefore: '2027-03-04',
-				pregnancyEndedOnAfter: recordedNull
-			},
-			`Birth outcome recorded for the Client: The pregnancy ended without a living baby, ${formatCalendarDay('2027-03-04')} to Not recorded`
-		]
-	])('reads %s off its diff', (action, diff, want) => {
-		expect(what.accessor(entry({ action, diff }))).toBe(want);
-	});
-
-	it('shows an unlabeled value as it is stored, rather than dropping the change', () => {
-		expect(what.accessor(entry({ action: 'care_phase_changed', diff: { statusBefore: 'intake', statusAfter: 'paused' } }))).toBe(
-			'Care phase changed for the Client: Intake to paused'
-		);
-		expect(
-			what.accessor(
-				entry({
-					action: 'engagement_completed',
-					diff: { statusBefore: 'active', statusAfter: 'completed', endingReasonAfter: 'moved_away' }
-				})
-			)
-		).toBe('Care for the Client ended: Active to Completed. Reason: moved_away');
-	});
-
-	it.each([
-		['no diff at all, as the practice-wide feed sends', 'engagement_completed', undefined],
-		['no before side', 'kind_changed', { kindAfter: 'birth' }],
-		['no after side', 'kind_changed', { kindBefore: 'birth' }],
-		['no status move, only a reason', 'engagement_completed', { endingReasonAfter: 'care_complete' }]
-	])('falls back to the action alone given %s', (_case, action, diff) => {
-		expect(what.accessor(entry({ action, diff }))).toBe(staffActivityPhrase(action));
-	});
-
-	it('reads no diff for an action that is not one of these facts', () => {
-		expect(what.accessor(entry({ action: 'visit_scheduled', diff: { scheduledAtBefore: recordedNull } }))).toBe(
-			'Visit time for the Client updated'
-		);
-	});
-
-	// #2066: a plan save says which plan from its action alone.
-	it('names the plan a save changed', () => {
-		expect(what.accessor(entry({ action: 'care_plan_edited' }))).toBe('Care Plan for the Client changed');
-		expect(what.accessor(entry({ action: 'birth_plan_edited', subjectName: 'Amara' }))).toBe(
-			'Birth Plan for Amara changed'
-		);
-	});
-
-	it('never puts the ending note in the sentence', () => {
-		const diff = { statusBefore: 'active', statusAfter: 'completed', endingNoteAfter: 'private words' };
-
-		expect(what.accessor(entry({ action: 'engagement_completed', diff }))).not.toContain('private words');
-	});
-});
-
-describe('activityFeedText', () => {
-	it('shows the reassignment as a move between two named people', () => {
-		const what = feedWords('America/New_York');
-
-		expect(what.accessor(entry({ detail: 'Visit reassigned from Ana Silva to Mira Osei' }))).toBe(
-			'Visit reassigned from Ana Silva to Mira Osei'
-		);
-	});
-
-	describe('which Visit a reassignment moved (#2666)', () => {
-		const detail = 'Visit reassigned from Ana Silva to Mira Osei';
-		const scheduledAt = '2026-11-13T21:00:00Z';
-		const addedAt = '2026-11-02T10:11:00Z';
-
-		it('names a dated Visit by its date, on the Engagement ledger from the diff', () => {
-			const what = feedWords('America/New_York');
-
-			expect(what.accessor(entry({ detail, diff: { visitScheduledAt: scheduledAt, visitCreatedAt: addedAt } }))).toBe(
-				`Visit on ${formatInstantWithClock(scheduledAt, 'America/New_York')} reassigned from Ana Silva to Mira Osei`
-			);
-		});
-
-		it('names a Visit with no date by when it was added', () => {
-			const what = feedWords('America/New_York');
-
-			expect(what.accessor(entry({ detail, diff: { visitScheduledAt: recordedNull, visitCreatedAt: addedAt } }))).toBe(
-				`Visit not yet scheduled (added ${formatInstantWithSeconds(addedAt, 'America/New_York')}) reassigned from Ana Silva to Mira Osei`
-			);
-		});
-
-		it('keeps a row written before the Visit was recorded as it was', () => {
-			const what = feedWords('America/New_York');
-
-			expect(what.accessor(entry({ detail, diff: { assignedStaffIdBefore: 'a', assignedStaffIdAfter: 'b' } }))).toBe(detail);
-			expect(what.accessor(entry())).toBe('Visit for the Client given to another doula');
-		});
-
-		it('names the Visit on the Practice-wide feed from its two fields', () => {
-			const what = feedWords('America/New_York');
-
-			expect(what.accessor(entry({ subjectName: 'Grace Whitfield', visitScheduledAt: scheduledAt, visitAddedAt: addedAt }))).toBe(
-				`Visit on ${formatInstantWithClock(scheduledAt, 'America/New_York')} for Grace Whitfield given to another doula`
-			);
-			expect(what.accessor(entry({ subjectName: 'Grace Whitfield', visitAddedAt: addedAt }))).toBe(
-				`Visit not yet scheduled (added ${formatInstantWithSeconds(addedAt, 'America/New_York')}) for Grace Whitfield given to another doula`
-			);
-		});
-
-		it('names both Doulas on the Practice-wide feed when the row carries them (#2672)', () => {
-			const what = feedWords('America/New_York');
-			const move = { subjectName: 'Grace Whitfield', reassignedFromName: 'Delia Marchetti', reassignedToName: 'Priya Raman' };
-
-			expect(what.accessor(entry({ ...move, visitScheduledAt: scheduledAt, visitAddedAt: addedAt }))).toBe(
-				`Visit on ${formatInstantWithClock(scheduledAt, 'America/New_York')} for Grace Whitfield reassigned from Delia Marchetti to Priya Raman`
-			);
-			expect(what.accessor(entry({ ...move, visitAddedAt: addedAt }))).toBe(
-				`Visit not yet scheduled (added ${formatInstantWithSeconds(addedAt, 'America/New_York')}) for Grace Whitfield reassigned from Delia Marchetti to Priya Raman`
-			);
-			expect(what.accessor(entry({ ...move, reassignedFromName: 'a former colleague' }))).toBe(
-				'Visit for Grace Whitfield reassigned from a former colleague to Priya Raman'
-			);
-		});
-
-		it('leaves any other action alone', () => {
-			const what = feedWords('America/New_York');
-
-			expect(what.accessor(entry({ action: 'visit_logged', visitScheduledAt: scheduledAt }))).toBe('Visit added for the Client');
-		});
-	});
-
-	it('says what a Contracts download took, from its diff (#2954)', () => {
-		const what = feedWords('America/New_York');
-		const diff = { view: 'signed', sentFrom: '2026-10-01', sentTo: '2026-10-31', rows: 3, searched: false };
-
-		expect(what.accessor(entry({ action: 'contracts_exported', diff }))).toBe('Contracts downloaded. 3 Contracts: signed, sent in October 2026');
-		expect(what.accessor(entry({ action: 'contracts_exported' }))).toBe('Contracts downloaded');
-	});
-
-	// #2871: the download's row says what left, never the search's text.
-	it('says what an Invoices download took, from its diff', () => {
-		const what = feedWords('America/New_York');
-		const diff = { view: 'unpaid', sentFrom: '2026-10-01', sentTo: '2026-10-31', rows: 14, searched: true };
-
-		expect(what.accessor(entry({ action: 'invoices_exported', diff }))).toBe(
-			'Invoices downloaded. 14 Invoices: Unpaid, sent in October 2026, with a search'
-		);
-		expect(what.accessor(entry({ action: 'invoices_exported' }))).toBe('Invoices downloaded');
-		expect(what.accessor(entry({ action: 'invoices_exported', diff: { nope: true } }))).toBe('Invoices downloaded');
-	});
-
-	it('says what left in a Clients download (#2891)', () => {
-		const what = feedWords('America/New_York');
-		const diff = { owes: true, doulaId: 'staff-2', rows: 16, searched: true };
-
-		expect(what.accessor(entry({ action: 'clients_exported', diff }))).toBe("Clients downloaded. 16 Clients: who owe money, one Doula's, with a search");
-		expect(what.accessor(entry({ action: 'clients_exported' }))).toBe('Clients downloaded');
-		expect(what.accessor(entry({ action: 'clients_exported', diff: { nope: true } }))).toBe('Clients downloaded');
-	});
-
-	it('says what a change to the on-call rule changed, from its diff', () => {
-		const what = feedWords('America/New_York');
-		const week = { startRule: 'gestational_week', startWeek: 37, graceDays: 14 };
-		const said = (after: object) =>
-			what.accessor(entry({ action: 'practice_on_call_changed', diff: { before: week, after: { ...week, ...after } } }));
-
-		expect(said({ startWeek: 38 })).toBe('On-call rule changed from week 37 to week 38.');
-		expect(said({ graceDays: 21 })).toBe('On-call rule changed: on call now runs 21 days past the due date, not 14.');
-		expect(said({ graceDays: 1 })).toBe('On-call rule changed: on call now runs 1 day past the due date, not 14.');
-		expect(said({ startRule: 'attachment_granted' })).toBe('On-call rule changed to start on the day a Doula takes the birth.');
-		expect(
-			what.accessor(
-				entry({
-					action: 'practice_on_call_changed',
-					diff: { before: { ...week, startRule: 'attachment_granted' }, after: { ...week, startWeek: 36 } }
-				})
-			)
-		).toBe('On-call rule changed to start at week 36 of pregnancy.');
-		expect(said({ startWeek: 38, graceDays: 21 })).toBe(
-			'On-call rule changed from week 37 to week 38, and on call now runs 21 days past the due date, not 14.'
-		);
-	});
-
-	it('keeps the fixed words for an on-call rule change whose diff cannot be read', () => {
-		const what = feedWords('America/New_York');
-
-		expect(what.accessor(entry({ action: 'practice_on_call_changed' }))).toBe('On-call rule changed');
-		expect(what.accessor(entry({ action: 'practice_on_call_changed', diff: { before: 'x', after: 5 } }))).toBe(
-			'On-call rule changed'
-		);
-		expect(
-			what.accessor(
-				entry({
-					action: 'practice_on_call_changed',
-					diff: {
-						before: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 },
-						after: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 }
-					}
-				})
-			)
-		).toBe('On-call rule changed');
-	});
-
-	it("says the row's own words for an entry carrying no detail (#2006)", () => {
-		const what = feedWords('America/New_York');
-
-		expect(what.accessor(entry({ action: 'invoice_raised' }))).toBe('Invoice created for the Client');
-	});
-
-	it('names the person a roster change happened to (#1148)', () => {
-		const what = feedWords('America/New_York');
-
-		expect(
-			what.accessor(
-				entry({ action: 'roles_changed', subjectKind: 'membership', subjectName: 'Renata Alvarez' })
-			)
-		).toBe('Roles changed for Renata Alvarez');
-	});
-
-	it('names the Client an Engagement row is about (#2006)', () => {
-		const what = feedWords('America/New_York');
-
-		expect(
-			what.accessor(entry({ action: 'invoice_raised', subjectKind: 'engagement', subjectName: 'Amara' }))
-		).toBe('Invoice created for Amara');
-	});
-
-	it("does not append a subject name to the server's own detail sentence (#1148)", () => {
-		const what = feedWords('America/New_York');
-
-		expect(
-			what.accessor(
-				entry({ detail: 'Visit reassigned from Ana Silva to Mira Osei', subjectName: 'Renata Alvarez' })
-			)
-		).toBe('Visit reassigned from Ana Silva to Mira Osei');
-	});
-});
-
 describe('clientActivityText (#708)', () => {
 	it('says the register phrase, not the raw action, for the row the ticket names', () => {
 		const what = clientWords();
 
 		expect(what.accessor(entry({ action: 'birth_plan_edited' }))).toBe('Your birth plan was updated.');
-	});
-
-	it("ignores a detail sentence, which is the staff register's own prose", () => {
-		const what = clientWords();
-
-		expect(
-			what.accessor(
-				entry({ action: 'visit_logged', detail: 'Visit reassigned from Ana Silva to Mira Osei' })
-			)
-		).toBe('A visit was added to your care.');
 	});
 
 	it('never names a Staff member a subject name would carry (#1148)', () => {
