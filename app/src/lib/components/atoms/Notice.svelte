@@ -1,10 +1,19 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import type { IconName } from './Icon/manifest.js';
 
 	interface Properties {
 		message: string;
-		variant: 'error' | 'status' | 'info';
+		/**
+		 * `warning` is what asks the reader to act and has not failed:
+		 * something missing before a step can start (#3617).
+		 */
+		variant: 'error' | 'status' | 'info' | 'warning';
+		/**
+		What the message needs said under it: the missing names, the way there.
+		*/
+		children?: Snippet;
 		/**
 		 * Whether the Notice takes focus when it appears, and again when
 		 * its message changes. For a Notice that reports the result of a
@@ -22,7 +31,7 @@
 		isFocusedOnAppear?: boolean;
 	}
 
-	let { message, variant, isFocusedOnAppear = false }: Properties = $props();
+	let { message, variant, isFocusedOnAppear = false, children }: Properties = $props();
 
 	let element = $state<HTMLElement>();
 	// tabindex -1 and only where asked: reachable from the effect below,
@@ -43,18 +52,29 @@
 	const iconByVariant: Record<Properties['variant'], IconName> = {
 		error: 'warning',
 		status: 'check',
-		info: 'info'
+		info: 'info',
+		warning: 'warning'
 	};
 </script>
 
-<p {role} class={variant} bind:this={element} {...focusTarget}>
-	<Icon name={iconByVariant[variant]} size={20} />
-	{message}
-</p>
+{#if children}
+	<div {role} class={variant} bind:this={element} {...focusTarget}>
+		<Icon name={iconByVariant[variant]} size={20} />
+		<stack-l space="var(--space-related)">
+			<p>{message}</p>
+			{@render children()}
+		</stack-l>
+	</div>
+{:else}
+	<p {role} class={variant} bind:this={element} {...focusTarget}>
+		<Icon name={iconByVariant[variant]} size={20} />
+		{message}
+	</p>
+{/if}
 
 <style>
 	@layer components {
-		p {
+		[role] {
 			display: flex;
 			align-items: flex-start;
 			gap: var(--space-2);
@@ -65,14 +85,23 @@
 			font-size: var(--text-body-sm-size);
 		}
 
+		p {
+			margin: 0;
+		}
+
+		/* With something under it, the message is the notice's title. */
+		stack-l > p:first-child {
+			font-weight: var(--font-weight-semibold);
+		}
+
 		/* A tint and no edge (ADR-0077): the tint, the icon and the words
 		   carry the meaning, each at text contrast. */
-		p.error {
+		.error {
 			color: var(--color-error);
 			background-color: var(--color-error-container);
 		}
 
-		p.status {
+		.status {
 			color: var(--color-status);
 			background-color: var(--color-status-container);
 		}
@@ -81,16 +110,22 @@
 		   keyboard, so the ring is on :focus and does not wait on
 		   :focus-visible -- the reason ErrorSummary's own ring is
 		   unconditional. currentColor is the variant's own color. */
-		p:focus {
+		[role]:focus {
 			outline: var(--focus-ring-width) solid currentColor;
 			outline-offset: var(--focus-ring-offset);
 		}
 
 		/* Something to know that asks nothing: neutral, never the accent,
 		   which is for what a person can press. */
-		p.info {
+		.info {
 			color: var(--color-on-surface-variant);
 			background-color: var(--color-surface-container-high);
+		}
+
+		/* Asks the reader to act, and nothing has failed (ADR-0077's orange). */
+		.warning {
+			color: var(--color-warning);
+			background-color: var(--color-warning-container);
 		}
 	}
 </style>

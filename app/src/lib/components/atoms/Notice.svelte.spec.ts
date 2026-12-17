@@ -1,5 +1,5 @@
 import '#lib/styles/app.css';
-import type { ComponentProps } from 'svelte';
+import { createRawSnippet, type ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -13,7 +13,7 @@ async function setup({ message = 'Something happened', variant = 'info', ...rest
 	return { container };
 }
 
-const variants = ['error', 'status', 'info'] as const;
+const variants = ['error', 'status', 'info', 'warning'] as const;
 
 describe('Notice.svelte', () => {
 	it('renders the message as visible text', async () => {
@@ -25,11 +25,21 @@ describe('Notice.svelte', () => {
 	it.each([
 		['error', 'alert'],
 		['status', 'status'],
-		['info', 'status']
+		['info', 'status'],
+		['warning', 'status']
 	] as const)('gives the %s variant role="%s"', async (variant, role) => {
 		const { container } = await setup({ variant });
 
 		expect(container.querySelector(`[role="${CSS.escape(role)}"]`)).toBeInTheDocument();
+	});
+
+	it('draws what it is given under the message, inside the same notice', async () => {
+		const children = createRawSnippet(() => ({ render: () => '<ul><li>NPI</li></ul>' }));
+		await setup({ message: 'Billing details needed', variant: 'warning', children });
+
+		const notice = page.getByRole('status');
+		await expect.element(notice.getByText('Billing details needed')).toBeVisible();
+		await expect.element(notice.getByRole('listitem')).toHaveTextContent('NPI');
 	});
 
 	it('applies a variant-matching class', async () => {
@@ -68,11 +78,11 @@ describe('Notice.svelte', () => {
  * every variant's tint toward --color-surface's own hue on the shorter
  * polar arc. See Badge.svelte.spec.ts for the fuller comment.
  */
-describe('the three variants read as visibly different background tints (#434)', () => {
+describe('the four variants read as visibly different background tints (#434)', () => {
 	it.each(themes)('every pair of variants clears a 15-degree hue gap in the %s theme', async (theme) => {
 		await expectDistinctTintHues(theme, variants, async (variant) => {
 			const { container } = await setup({ variant });
-			return getComputedStyle(container.querySelector(`p.${variant}`)!).backgroundColor;
+			return getComputedStyle(container.querySelector(`[role].${variant}`)!).backgroundColor;
 		});
 	});
 });
@@ -84,7 +94,7 @@ describe('the three variants read as visibly different background tints (#434)',
  * variant renders, not the underlying token values.
  */
 function readTint(container: HTMLElement, variant: string) {
-	const style = getComputedStyle(container.querySelector(`p.${variant}`)!);
+	const style = getComputedStyle(container.querySelector(`[role].${variant}`)!);
 	return { style, background: pixelOf(style.backgroundColor), text: pixelOf(style.color) };
 }
 
