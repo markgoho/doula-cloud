@@ -28,6 +28,10 @@ describe('matchedOn', () => {
 		expect(matchedOn({ ...NOTHING, givenName: 'Camille' }, ON_FILE)).toBe('');
 	});
 
+	it('does not call one shared given name a name match when the family names differ', () => {
+		expect(matchedOn({ ...NOTHING, givenName: 'Camille', familyName: 'Reyes' }, ON_FILE)).toBe('');
+	});
+
 	it('names nothing when the record holds none of what was typed', () => {
 		expect(matchedOn({ ...NOTHING, familyName: 'Boyd' }, { ...NOTHING, givenName: 'Ada', familyName: 'Boyd' })).toBe('');
 	});

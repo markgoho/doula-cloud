@@ -33,13 +33,13 @@ export function doulasOfAllCare(names: readonly string[]): string {
 
 type MatchKeys = Pick<ClientMatch, 'givenName' | 'familyName' | 'dateOfBirth' | 'email' | 'phone'>;
 
-function isSame(a: string | undefined, b: string | undefined): boolean {
-	const left = (a ?? '').trim().toLowerCase();
-	return left !== '' && left === (b ?? '').trim().toLowerCase();
+function isSame(a: string, b: string): boolean {
+	const left = a.trim().toLowerCase();
+	return left !== '' && left === b.trim().toLowerCase();
 }
 
-function phoneKey(phone: string | undefined): string {
-	const digits = (phone ?? '').replaceAll(/\D/g, '');
+function phoneKey(phone: string): string {
+	const digits = phone.replaceAll(/\D/g, '');
 	return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
 }
 
@@ -50,8 +50,9 @@ function phoneKey(phone: string | undefined): string {
  */
 export function matchedOn(typed: MatchKeys, match: MatchKeys): string {
 	const words: string[] = [];
-	const typedFamily = (typed.familyName ?? '').trim();
-	if (typedFamily !== '' && isSame(typed.givenName, match.givenName) && isSame(typedFamily, match.familyName)) words.push('name');
+	if (typed.familyName.trim() !== '' && isSame(typed.givenName, match.givenName) && isSame(typed.familyName, match.familyName)) {
+		words.push('name');
+	}
 	if (isSame(typed.dateOfBirth, match.dateOfBirth)) words.push('date of birth');
 	if (isSame(typed.email, match.email)) words.push('email address');
 	const key = phoneKey(typed.phone);

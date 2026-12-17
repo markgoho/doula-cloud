@@ -24,7 +24,6 @@
 		 * Labeled facts, one to a line, such as what a search matched on.
 		 */
 		facts?: readonly { label: string; value: string }[];
-		onOpen?: () => void;
 		doulas?: readonly CardDoula[];
 		status?: Status;
 		/**
@@ -34,7 +33,7 @@
 		linkId?: string;
 	}
 
-	let { href, name, line, visit, facts = [], onOpen, doulas = [], status, clientId, linkId }: Properties = $props();
+	let { href, name, line, visit, facts = [], doulas = [], status, clientId, linkId }: Properties = $props();
 
 	const uid = $props.id();
 	const hasFacts = $derived(Boolean(line || visit || facts.length > 0) || doulas.length > 0);
@@ -48,7 +47,7 @@
 	<div class="body">
 		<div class="head">
 			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the card stretches its one link over itself with the anchor's own ::after, which the Link atom does not draw -->
-			<a id={linkId} {href} onclick={onOpen} class="name" aria-describedby={hasFacts ? `${uid}-facts` : undefined}><span>{name}</span></a>
+			<a id={linkId} {href} class="name" aria-describedby={hasFacts ? `${uid}-facts` : undefined}><span>{name}</span></a>
 			{#if status}
 				<Badge label={status.label} variant={status.variant} />
 			{/if}
