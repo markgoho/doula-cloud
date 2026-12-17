@@ -29,6 +29,7 @@
 		loadPortalActivityPage,
 		type ActivityEntry
 	} from '#lib/activityLedger.js';
+	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
@@ -224,6 +225,7 @@
 				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
 				readVisitRequest(engagementId)
 			]);
+			rememberPortalPictures(engagementId, [detailRead.lastMessage?.senderPicture]);
 			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead };
 		}, () => SERVICE_PROBLEM);
 	});
@@ -246,7 +248,8 @@
 	const who = $derived({
 		name: contact.name,
 		firstName: contact.isPerson ? contact.name.split(' ', 1)[0]! : contact.name,
-		isPerson: contact.isPerson
+		isPerson: contact.isPerson,
+		picture: contact.picture
 	});
 	let isAsking = $state(false);
 	let isCanceling = $state(false);

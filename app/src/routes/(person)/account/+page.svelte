@@ -392,8 +392,7 @@
 {/snippet}
 
 {#snippet pictureActs()}
-	<stack-l space="var(--space-2)">
-		<cluster-l space="var(--space-group)" align="center">
+	<div class="picture-acts">
 			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- no atom exists for a file input (#492); it is visually hidden and the button beside it opens it, so keyboard, focus and screen reader keep the native control -->
 			<input
 				bind:this={pictureInput}
@@ -414,13 +413,18 @@
 			{#if pictureVersion}
 				<Button type="button" variant="link" label="Remove picture" disabled={isSavingPicture} onClick={handleRemovePicture} />
 			{/if}
-		</cluster-l>
+	</div>
+{/snippet}
+
+{#snippet pictureStatus()}
+	<div class="picture-status">
+		<span class="slot" aria-hidden="true"><Notice variant="status" message="Saved" /></span>
 		{#if pictureError}
 			<Notice variant="error" message={pictureError} />
 		{:else if pictureNotice}
 			<Notice variant="status" message={pictureNotice} />
 		{/if}
-	</stack-l>
+	</div>
 {/snippet}
 
 {#snippet summary()}
@@ -714,6 +718,7 @@
 	title="Your account"
 	lead={pictureLead}
 	underTitle={pictureActs}
+	statusLine={pictureStatus}
 	{outcome}
 	backHref={back?.href}
 	backLabel={back?.label}
@@ -737,6 +742,27 @@
 
 <style>
 	@layer components {
+		.picture-acts {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			column-gap: var(--space-group);
+		}
+
+		/* The slot holds a Notice's height before there is one, so a notice
+		   arrives without moving what is under it. */
+		.picture-status {
+			display: grid;
+		}
+
+		.picture-status > :global(*) {
+			grid-area: 1 / 1;
+		}
+
+		.slot {
+			visibility: hidden;
+		}
+
 		/* An ordered set of one-shot codes, with its markers kept: the
 		   numbers are how she checks she has copied all ten. Wrapping is
 		   intrinsic -- each code is one unbreakable word, so the list

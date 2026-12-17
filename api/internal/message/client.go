@@ -26,7 +26,7 @@ import (
 // actually shows today, which is not what this ticket assumed.
 func ClientListHandler() http.Handler {
 	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
-		writeThreadPage(w, r, c.Tx, c.EngagementID, activity.StaffActorDisplayName)
+		writeThreadPage(w, r, c.Tx, c.EngagementID, activity.StaffActorDisplayName, true)
 	})
 }
 

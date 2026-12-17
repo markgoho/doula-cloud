@@ -48,7 +48,7 @@
 		/**
 		Who picks the day and time: her Doula, or the Practice where none is on her care yet.
 		*/
-		who: { name: string; firstName: string; isPerson: boolean };
+		who: { name: string; firstName: string; isPerson: boolean; picture?: string };
 		/**
 		Runs once the request is saved and the drawer has closed.
 		*/
@@ -119,7 +119,7 @@
 	{#if open}
 		<StackedForm onSubmit={save}>
 			<span class="who">
-				<Avatar personId={who.isPerson ? who.name : undefined} size="md" />
+				<Avatar personId={who.isPerson ? who.name : undefined} pictureOf={who.picture} size="md" />
 				<strong>{who.name}</strong>
 			</span>
 			<CheckboxGroup

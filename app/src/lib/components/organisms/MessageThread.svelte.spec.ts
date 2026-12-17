@@ -57,6 +57,7 @@ interface SetupOptions {
 	sentConfirmation?: string;
 	emptyMessage?: string;
 	composeRequest?: number;
+	showsFaces?: boolean;
 }
 
 async function setup({
@@ -74,7 +75,8 @@ async function setup({
 	cannotSendReason,
 	sentConfirmation,
 	emptyMessage,
-	composeRequest
+	composeRequest,
+	showsFaces
 }: SetupOptions = {}) {
 	const onDownloadAttachment = vi.fn();
 	const { container, rerender } = await render(MessageThread, {
@@ -94,7 +96,8 @@ async function setup({
 		cannotSendReason,
 		sentConfirmation,
 		emptyMessage,
-		composeRequest
+		composeRequest,
+		showsFaces
 	});
 	return { container, rerender, onLoadOlder, onSend, onDownloadAttachment };
 }
@@ -180,6 +183,19 @@ describe('MessageThread.svelte thread', () => {
 		await expect.element(page.getByText('You, 7:00am', { exact: true }).last()).toBeVisible();
 		expect(page.getByText('Grace Hopper').elements()).toHaveLength(0);
 		expect(container.textContent).not.toMatch(/\((client|staff)\)/);
+	});
+
+	it('draws a circle beside the other side\'s name when it shows faces, and none beside the reader\'s own', async () => {
+		const { container } = await setup({ showsFaces: true, readerSenderType: 'client', ownSide: 'client' });
+
+		const lines = [...container.querySelectorAll(':scope li.run-meta')];
+		expect(lines.map((line) => line.querySelectorAll('.avatar').length)).toEqual([1, 0]);
+	});
+
+	it('draws no circle by default', async () => {
+		const { container } = await setup();
+
+		expect(container.querySelectorAll('.avatar')).toHaveLength(0);
 	});
 
 	it('omits the body paragraph for an attachment-only message with no body text', async () => {
