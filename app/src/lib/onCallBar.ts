@@ -59,7 +59,7 @@ export function shortDay(day: string): string {
 
 const dayKey = (staffIds: string[]) => staffIds.toSorted((a, b) => a.localeCompare(b)).join(',');
 
-function gapDays(gap: BarGap, timeZone: string): DayRange {
+export function gapDays(gap: BarGap, timeZone: string): DayRange {
 	const start = dayIn(new Date(gap.startsAt), timeZone);
 	const lastInstant = new Date(new Date(gap.endsAt).getTime() - 1);
 	const end = dayIn(lastInstant, timeZone);

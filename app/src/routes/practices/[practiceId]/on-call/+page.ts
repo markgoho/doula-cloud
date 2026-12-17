@@ -10,16 +10,35 @@ import {
 	type Roster
 } from '#lib/onCall.js';
 import { canNarrowToMine, isOwnerOrAdmin } from '#lib/roles.js';
+import { dayIn } from '#lib/zonedTime.js';
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import type { PageLoad } from './$types';
 
 export const _ON_CALL_READ = ON_CALL_READ;
+
+/**
+ * Who holds each birth tonight, whatever days and narrowing the screen shows:
+ * Tonight stays where it is when the days step away from today. A read that
+ * fails leaves no Tonight rather than failing the screen.
+ */
+async function readTonight(practiceId: string, today: string, fetch: typeof globalThis.fetch): Promise<Roster | undefined> {
+	try {
+		const landed = await streamRead<Roster>(rosterPath(practiceId, { from: today, to: today }), fetch);
+		return landed.isLoaded ? landed.value : undefined;
+	} catch {
+		return undefined;
+	}
+}
 
 export interface OnCallPageData {
 	/**
 	The births, or none when the address named days that are not a range and nothing was read.
 	*/
 	roster?: Roster;
+	/**
+	The roster for today alone, which Tonight is drawn from: the roster itself while it starts today with no narrowing, else its own read.
+	*/
+	tonight?: Roster;
 	/**
 	What the address said.
 	*/
@@ -69,13 +88,17 @@ export const load: PageLoad = async ({
 		isOwnerOrAdmin(session) ? undefined : { staffId: session.staffId }
 	);
 	const now = new Date();
+	const today = dayIn(now, session.timezone);
 	const { filters, errors, isEmpty } = resolveOnCallRead(view, session.timezone, session.staffId, now);
 	if (!filters) return { read: Promise.resolve({ isLoaded: true, value: { view, now, rangeErrors: errors } }) };
 	const read = async (): Promise<StreamedRead<OnCallPageData>> => {
-		const landed = await streamRead<Roster>(rosterPath(params.practiceId, filters), fetch);
+		const isTonightShown = filters.from === today && !filters.staffId && !filters.needsCover;
+		const reading = streamRead<Roster>(rosterPath(params.practiceId, filters), fetch);
+		const tonight = isTonightShown ? undefined : readTonight(params.practiceId, today, fetch);
+		const landed = await reading;
 		if (landed.isLoaded) {
-			const roster = isEmpty ? { ...landed.value, windows: [], noWindow: [] } : landed.value;
-			return { isLoaded: true, value: { roster, view, filters, now } };
+			const roster = isEmpty ? { ...landed.value, windows: [], noWindow: [], nextBirth: undefined } : landed.value;
+			return { isLoaded: true, value: { roster, view, filters, now, tonight: isTonightShown ? roster : await tonight } };
 		}
 		const rangeErrors = landed.response ? await rosterRangeErrors(landed.response) : undefined;
 		return rangeErrors ? { isLoaded: true, value: { view, filters, now, rangeErrors } } : landed;

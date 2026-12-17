@@ -117,12 +117,64 @@ describe('on-call/+page.ts load', () => {
 		expect(fetchMock.mock.calls[0]![0]).toContain('from=2026-10-03&to=2026-10-03');
 	});
 
-	it('asks for one Doula, the births that need cover, and the order', async () => {
+	it('asks for one Doula and the births that need cover', async () => {
 		const { fetchMock } = setup(200);
 
-		await run(eventFor('?doula=staff-2&cover=needed&order=cover'));
+		await run(eventFor('?doula=staff-2&cover=needed'));
 
-		expect(fetchMock.mock.calls[0]![0]).toContain('&staffId=staff-2&cover=needed&order=cover');
+		expect(fetchMock.mock.calls[0]![0]).toContain('&staffId=staff-2&cover=needed');
+	});
+
+	it('draws Tonight from the roster itself while it opens today with no narrowing, and reads nothing more', async () => {
+		const { fetchMock } = setup(200);
+
+		const data = await loadedValue<OnCallPageData>(await run(eventFor()));
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+		expect(data.tonight).toBe(data.roster);
+	});
+
+	it('reads today alone for Tonight when the days step away from it, or a Doula or Needing cover narrows them', async () => {
+		for (const search of ['?from=2026-10-05&to=2026-10-31', '?doula=staff-2', '?cover=needed']) {
+			const { fetchMock } = setup(200);
+
+			const data = await loadedValue<OnCallPageData>(await run(eventFor(search)));
+
+			expect(fetchMock).toHaveBeenCalledTimes(2);
+			expect(fetchMock.mock.calls[1]![0]).toContain('/on-call?from=2026-10-02&to=2026-10-02');
+			expect(fetchMock.mock.calls[1]![0]).not.toContain('staffId');
+			expect(data.tonight?.windows.length).toBeGreaterThan(0);
+		}
+	});
+
+	it('leaves Tonight out, and still draws the births, when its own read fails', async () => {
+		const fetchMock = vi.fn(async (path: string) => (path.includes('from=2026-10-02&to=2026-10-02') ? jsonResponse('broken', 500) : jsonResponse(roster)));
+		vi.stubGlobal('fetch', fetchMock);
+
+		const data = await loadedValue<OnCallPageData>(await run(eventFor('?from=2026-10-05&to=2026-10-31')));
+
+		expect(data.tonight).toBeUndefined();
+		expect(data.roster?.windows.length).toBeGreaterThan(0);
+	});
+
+	it('leaves Tonight out when its own read cannot be made', async () => {
+		const fetchMock = vi.fn(async (path: string) => {
+			if (path.includes('from=2026-10-02&to=2026-10-02')) throw new Error('offline');
+			return jsonResponse(roster);
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		const data = await loadedValue<OnCallPageData>(await run(eventFor('?from=2026-10-05&to=2026-10-31')));
+
+		expect(data.tonight).toBeUndefined();
+	});
+
+	it('names no next birth for Mine beside a different Doula', async () => {
+		setup(200, { ...roster, windows: [], nextBirth: { engagementId: 'eng-2', clientName: 'Tessa', from: '2026-12-01' } });
+
+		const data = await loadedValue<OnCallPageData>(await run(eventFor('?mine=true&doula=staff-2', { roles: ['owner', 'doula'], hasOtherDoulas: true })));
+
+		expect(data.roster?.nextBirth).toBeUndefined();
 	});
 
 	it('reads Mine as the reader’s own id', async () => {
@@ -181,7 +233,7 @@ describe('on-call/+page.ts load', () => {
 	});
 
 	it('hands a 400 that is not about the days to the screen too', async () => {
-		setup(400, { code: 'INVALID_ARGUMENT', message: 'Who is on call could not be shown.', details: { order: 'Choose an order this list offers.' } });
+		setup(400, { code: 'INVALID_ARGUMENT', message: 'Who is on call could not be shown.', details: { staffId: 'Choose a Doula on this Practice.' } });
 
 		const data = await run(eventFor());
 

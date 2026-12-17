@@ -215,7 +215,8 @@ export const roster: Roster = {
 
 export const data: OnCallPageData = {
 	roster,
-	view: { preset: 30, isMine: false, doula: '', needsCover: false, order: '' },
+	tonight: roster,
+	view: { preset: 30, isMine: false, doula: '', needsCover: false, by: 'births' },
 	filters: { from: TODAY, to: LAST_DAY },
 	now: NOW
 };
@@ -295,6 +296,36 @@ export const loading: RouteVariant<RouteParameters> = {
 };
 
 /*
+ * Each Doula as a row of lanes, with Doulas who are free, and a Doula on two
+ * births at once.
+ */
+export const inDoulas: RouteVariant<RouteParameters> = {
+	name: 'The on-call roster, by Doula',
+	url: 'https://example.test/practices/practice-1/on-call?show=doulas',
+	props: { data: { ...data, view: { ...data.view, by: 'doulas' } } satisfies OnCallPageData }
+};
+
+/*
+ * A range with no birth, which goes on to the next one by name and day.
+ */
+export const emptyWithNext: RouteVariant<RouteParameters> = {
+	name: 'The on-call roster, with no births in the days and a next birth',
+	url: 'https://example.test/practices/practice-1/on-call?days=7',
+	props: {
+		data: {
+			...data,
+			view: { ...data.view, preset: 7 },
+			roster: {
+				...roster,
+				windows: [],
+				noWindow: [],
+				nextBirth: { engagementId: 'eng-9', clientName: 'Testa Moreau-Featherstonehaugh', from: '2027-03-25' }
+			}
+		} satisfies OnCallPageData
+	}
+};
+
+/*
  * An employed Doula reads the whole Practice but is offered neither the
  * Doula picker nor "Needing cover", and no link to the rule; a contractor
  * is offered "Order" alone and sees only the births she is on, with no
@@ -357,7 +388,7 @@ export const asSoloOwner: RouteVariant<RouteParameters> = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The on-call roster',
-	variants: [typical, loading, asDoula, asContractor, asSoloOwner],
+	variants: [typical, loading, inDoulas, emptyWithNext, asDoula, asContractor, asSoloOwner],
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/on-call',

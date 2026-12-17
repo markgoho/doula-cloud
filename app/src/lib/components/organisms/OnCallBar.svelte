@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { hueOfPerson } from '#lib/personHue.js';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import {
 		axisLabels,
 		dayShare,
 		isHole,
 		segmentSpan,
 		segmentWords,
+		spanWords,
 		type BarSegment
 	} from '#lib/onCallBar.js';
 
@@ -20,6 +22,13 @@
 	 * sighted reader sees. A hole is a button only when a way to fill it is
 	 * passed; a hole of a day or two is drawn at 44px, centered on its days,
 	 * so the drawing is the target.
+	 *
+	 * On the On call page (#3669) a hole is worded as what pressing it does:
+	 * `fillLabel` names it ("Add a Doula"), a plus leads the words, and a hole
+	 * too narrow for words keeps the plus alone, named in full for a screen
+	 * reader. The due date is the pin alone (`isPinOnly`), its words in the
+	 * group's name and a key under the list, and a label that would sit under
+	 * the pin starts after it.
 	 */
 	interface Properties {
 		name: string;
@@ -31,9 +40,15 @@
 		due?: { day: string; label: string };
 		axis?: boolean;
 		onFill?: (segment: BarSegment) => void;
+		fillLabel?: (segment: BarSegment) => string;
+		isPinOnly?: boolean;
 	}
 
-	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill }: Properties = $props();
+	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill, fillLabel, isPinOnly = false }: Properties = $props();
+
+	let laneWidth = $state(0);
+	const CHARACTER_WIDTH = 9;
+	const LABEL_ROOM = 12;
 
 	const NARROW = 9;
 	const words = $derived({ isSolo, to });
@@ -47,12 +62,15 @@
 
 	function spanOf(segment: BarSegment) {
 		const { left, width } = segmentSpan(segment, from, to);
-		const isPinned = pin !== undefined && pin > left && pin < left + width && pin - left < 14;
-		return { left, width, pad: isPinned ? pin! - left : undefined };
+		if (pin === undefined || pin <= left || pin >= left + width) return { left, width, pad: undefined };
+		if (laneWidth === 0) return { left, width, pad: pin - left < 14 ? pin - left : undefined };
+		const words = fillLabel && isHole(segment) ? fillLabel(segment) : segmentWords(segment, { isSolo, to }).label;
+		const reach = ((words.length + 3) * CHARACTER_WIDTH + LABEL_ROOM) / laneWidth * 100;
+		return { left, width, pad: pin - left < reach ? pin - left : undefined };
 	}
 </script>
 
-<div class="scope"><div class="lane" role="group" aria-label={summary}>
+<div class="scope" bind:clientWidth={laneWidth}><div class="lane" role="group" aria-label={summary}>
 	{#if axis}
 		<div class="axis" aria-hidden="true">
 			{#each labels as label (label.day)}
@@ -60,7 +78,7 @@
 			{/each}
 		</div>
 	{/if}
-	<div class="row">
+	<div class="row" class:pin-only={isPinOnly}>
 	<ol class="bed">
 		{#each segments as segment (segment.start)}
 			{@const span = spanOf(segment)}
@@ -75,10 +93,12 @@
 				style:--pad-start={span.pad === undefined ? undefined : `calc(${span.pad}% + var(--space-3))`}
 			>
 				{#if isHole(segment) && onFill}
+					{@const verb = fillLabel?.(segment)}
 					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hole is a stretch of the drawing that is itself the target, which the Button atom's own padding, minimum size and label cannot draw -->
 					<button type="button" onclick={() => onFill(segment)}>
-						{#if span.width >= NARROW}<span class="label" aria-hidden="true">{said.label}</span>{/if}
-						<span class="visually-hidden">{said.text}</span>
+						{#if verb}<Icon name="plus" size={16} />{/if}
+						{#if span.width >= NARROW}<span class="label" aria-hidden="true">{verb ?? said.label}</span>{/if}
+						<span class="visually-hidden">{verb ? `${verb}, ${name}, ${spanWords(segment.start, segment.end)}` : said.text}</span>
 					</button>
 				{:else}
 					{#if span.width >= NARROW}<span class="label" aria-hidden="true">{said.label}</span>{/if}
@@ -88,7 +108,9 @@
 		{/each}
 	</ol>
 	{#if due}
-		{#if pin === undefined}
+		{#if isPinOnly}
+			{#if pin !== undefined}<span class="due" style:inset-inline-start="{pin}%"></span>{/if}
+		{:else if pin === undefined}
 			<span class="due off"><span class="text">{due.label}</span></span>
 		{:else}
 			<span class="due" class:late={isLate} style:inset-inline-start="{pin}%"><span class="text">{due.label}</span></span>
@@ -114,6 +136,10 @@
 		.row {
 			position: relative;
 			padding-block-start: var(--space-7);
+		}
+
+		.row.pin-only {
+			padding-block-start: var(--space-5);
 		}
 
 		.axis {
@@ -249,6 +275,15 @@
 
 		.hole.narrow button {
 			justify-content: center;
+		}
+
+		.hole button :global(svg) {
+			flex: none;
+			margin-inline-end: var(--space-2);
+		}
+
+		.hole.narrow button :global(svg) {
+			margin-inline-end: 0;
 		}
 
 		.hole button:focus-visible {

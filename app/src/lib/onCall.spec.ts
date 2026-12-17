@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	clearGap,
-	COVER_FIRST,
 	describeNoWindow,
 	engagementOnCallPath,
 	FROM_BEFORE_TODAY,
@@ -9,8 +8,8 @@ import {
 	loadEngagementOnCall,
 	onCallEmptyNextStep,
 	onCallHref,
-	onCallResultSummary,
-	onCallRuleFact,
+	onCallEmptyWords,
+	onCallFromToday,
 	onCallStep,
 	onCallViewFromParameters,
 	resolveOnCallRead,
@@ -25,12 +24,7 @@ import {
 	onCallDaysOf,
 	personWords,
 	ownStartWords,
-	onCallOrderOptions,
-	atOnceLabel,
-	withDefaultDays,
 	type OnCallView,
-	type Roster,
-	type RosterDoula,
 	type RosterWindow
 } from './onCall.js';
 import { jsonResponse } from './testResponse.js';
@@ -47,7 +41,7 @@ const view = (overrides: Partial<OnCallView> = {}): OnCallView => ({
 	isMine: false,
 	doula: '',
 	needsCover: false,
-	order: '',
+	by: 'births',
 	...overrides
 });
 
@@ -75,31 +69,12 @@ const outOfReach = (startsAt: string, endsAt: string, coveringStaffName?: string
 	coveringStaffName
 });
 
-function doula(overrides: Partial<RosterDoula> = {}): RosterDoula {
-	return { staffId: 'staff-1', name: 'Maya Primary', births: [], unreachable: [], isOnCallTonight: false, ...overrides };
-}
-
-function roster(windows: RosterWindow[], doulas: RosterDoula[] = []): Roster {
-	return {
-		from: TODAY,
-		to: '2026-11-15',
-		today: TODAY,
-		rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 },
-		windows,
-		noWindow: [],
-		doulas
-	};
-}
-
 const days = { from: TODAY, to: '2026-11-15' };
 const nobodyTonight = { holders: [], isNobody: true };
 const tonightHeld = { holders: [{ staffId: 'staff-1', name: 'Maya Primary' }], isNobody: false };
 
 const read = (query: string, canMine = true, withoutPicker?: { staffId: string | undefined }) =>
 	onCallViewFromParameters(new URLSearchParams(query), canMine, withoutPicker);
-
-const say = (r: Roster, who = {}, span = days) =>
-	onCallResultSummary(r, span, EASTERN, who, now).replaceAll('\u{A0}', ' ');
 
 describe('reading the narrowing off the address', () => {
 
@@ -121,11 +96,14 @@ describe('reading the narrowing off the address', () => {
 		expect(read('mine=true', false).isMine).toBe(false);
 	});
 
-	it('reads a Doula, Needing cover and the order', () => {
-		expect(read('doula=staff-2&cover=needed&order=cover')).toEqual(
-			view({ doula: 'staff-2', needsCover: true, order: COVER_FIRST })
-		);
-		expect(read('order=soonest').order).toBe('');
+	it('reads a Doula and Needing cover', () => {
+		expect(read('doula=staff-2&cover=needed')).toEqual(view({ doula: 'staff-2', needsCover: true }));
+	});
+
+	it('reads what the timeline shows, and drops Needing cover from the Doulas', () => {
+		expect(read('show=doulas').by).toBe('doulas');
+		expect(read('show=births').by).toBe('births');
+		expect(read('show=doulas&cover=needed').needsCover).toBe(false);
 	});
 
 	it('gives a reader with no Doula picker her own id as Mine and ignores any other', () => {
@@ -143,13 +121,10 @@ describe('the address for a view', () => {
 		expect(onCallHref(BASE, view({ chosen: { from: '2026-10-20', to: '2026-10-22' } }))).toBe(
 			`${BASE}?from=2026-10-20&to=2026-10-22`
 		);
-		expect(onCallHref(BASE, view({ isMine: true, doula: 'staff-2', needsCover: true, order: COVER_FIRST }))).toBe(
-			`${BASE}?mine=true&doula=staff-2&cover=needed&order=cover`
+		expect(onCallHref(BASE, view({ isMine: true, doula: 'staff-2', needsCover: true }))).toBe(
+			`${BASE}?mine=true&doula=staff-2&cover=needed`
 		);
-	});
-
-	it('goes back to the default days, keeping the rest', () => {
-		expect(withDefaultDays(view({ preset: 7, isMine: true }))).toEqual(view({ isMine: true }));
+		expect(onCallHref(BASE, view({ by: 'doulas', needsCover: true }))).toBe(`${BASE}?show=doulas`);
 	});
 
 	it('says whether anything beyond the default is named', () => {
@@ -160,7 +135,7 @@ describe('the address for a view', () => {
 			{ isMine: true },
 			{ doula: 'a' },
 			{ needsCover: true },
-			{ order: COVER_FIRST }
+			{ by: 'doulas' }
 		] as Partial<OnCallView>[]) {
 			expect(isOnCallNarrowed(view(change))).toBe(true);
 		}
@@ -171,8 +146,8 @@ describe('the address for a view', () => {
 			'/api/practices/practice-1/on-call?from=2026-10-01&to=2026-10-31'
 		);
 		expect(
-			rosterPath('practice-1', { from: TODAY, to: TODAY, staffId: 'staff-2', needsCover: true, order: COVER_FIRST })
-		).toBe(`/api/practices/practice-1/on-call?from=${TODAY}&to=${TODAY}&staffId=staff-2&cover=needed&order=cover`);
+			rosterPath('practice-1', { from: TODAY, to: TODAY, staffId: 'staff-2', needsCover: true })
+		).toBe(`/api/practices/practice-1/on-call?from=${TODAY}&to=${TODAY}&staffId=staff-2&cover=needed`);
 	});
 });
 
@@ -197,9 +172,9 @@ describe('the days a view reads', () => {
 		expect(resolveOnCallRead(view(), EASTERN, 'staff-1', now).filters?.staffId).toBeUndefined();
 	});
 
-	it('carries Needing cover and the order to the BFF', () => {
-		const { filters } = resolveOnCallRead(view({ needsCover: true, order: COVER_FIRST }), EASTERN, 'staff-1', now);
-		expect(filters).toMatchObject({ needsCover: true, order: COVER_FIRST });
+	it('carries Needing cover to the BFF', () => {
+		const { filters } = resolveOnCallRead(view({ needsCover: true }), EASTERN, 'staff-1', now);
+		expect(filters).toMatchObject({ needsCover: true });
 	});
 
 	it('reads Mine beside a different Doula as nothing to show', () => {
@@ -229,19 +204,45 @@ describe('stepping the days', () => {
 });
 
 describe('the way on from an empty result', () => {
-	it('goes back to the opening days first, then to every Doula, then to every birth', () => {
-		expect(onCallEmptyNextStep(view({ preset: 7, isMine: true }))).toEqual({
-			label: 'Show next 30 days',
-			view: view({ isMine: true })
+	const next = { engagementId: 'eng-9', clientName: 'Testa Moreau', from: '2027-01-12' };
+
+	it('goes to the next birth by name and day, for as many days as were shown', () => {
+		expect(onCallEmptyNextStep(view({ preset: 7 }), next, { from: TODAY, to: '2026-10-23' })).toEqual({
+			label: 'Testa Moreau, from Jan 12',
+			view: view({ preset: 7, chosen: { from: '2027-01-12', to: '2027-01-18' } })
 		});
-		expect(onCallEmptyNextStep(view({ chosen: { from: TODAY, to: TODAY } }))?.label).toBe('Show next 30 days');
-		expect(onCallEmptyNextStep(view({ doula: 'staff-2', needsCover: true }))).toEqual({
-			label: 'Show all births',
-			view: view({ needsCover: true })
-		});
-		expect(onCallEmptyNextStep(view({ isMine: true }))?.label).toBe('Show all births');
-		expect(onCallEmptyNextStep(view({ needsCover: true }))).toEqual({ label: 'Show all births', view: view() });
-		expect(onCallEmptyNextStep(view({ order: COVER_FIRST }))).toBeUndefined();
+	});
+
+	it('has none to go to when the BFF names no next birth', () => {
+		expect(onCallEmptyNextStep(view(), undefined, days)).toBeUndefined();
+		expect(onCallEmptyNextStep(view(), next, undefined)).toBeUndefined();
+	});
+
+	it('goes to every birth when Needing cover found none, whatever comes next', () => {
+		expect(onCallEmptyNextStep(view({ needsCover: true }), next, days)).toEqual({ label: 'Show all births', view: view() });
+	});
+});
+
+describe('the way back to today', () => {
+	it('is the same days from today, a preset when it is one', () => {
+		expect(onCallFromToday(view({ chosen: { from: '2026-10-24', to: '2026-10-30' } }), EASTERN, now)).toEqual(view({ preset: 7 }));
+		expect(onCallFromToday(view({ chosen: { from: '2026-10-24', to: '2026-10-26' } }), EASTERN, now)).toEqual(
+			view({ chosen: { from: TODAY, to: '2026-10-19' } })
+		);
+	});
+
+	it('is nothing while today is the first day shown', () => {
+		expect(onCallFromToday(view(), EASTERN, now)).toBeUndefined();
+		expect(onCallFromToday(view({ chosen: { from: '', to: '' } }), EASTERN, now)).toBeUndefined();
+	});
+});
+
+describe('what an empty range says', () => {
+	it('says it once, by who it asks about', () => {
+		expect(onCallEmptyWords({})).toBe('No births on call');
+		expect(onCallEmptyWords({ isMine: true })).toBe('No births for you');
+		expect(onCallEmptyWords({ doulaName: 'Priya Raman' })).toBe('No births for Priya Raman');
+		expect(onCallEmptyWords({ needsCover: true, doulaName: 'Priya Raman' })).toBe('Every birth is covered');
 	});
 });
 
@@ -289,20 +290,6 @@ describe('the words a reader meets', () => {
 		expect(describeNoWindow('something_new')).toBe('There are no on-call days for this work.');
 	});
 
-	it('states the rule in force as a short fact', () => {
-		const rule = { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } as const;
-		expect(onCallRuleFact(rule)).toBe('On call from week 37 to 14 days after the due date');
-		expect(onCallRuleFact({ ...rule, startRule: 'attachment_granted' })).toBe(
-			'On call from the day a Doula takes the birth to 14 days after the due date'
-		);
-		expect(onCallRuleFact({ ...rule, graceDays: 0 })).toBe('On call from week 37 to the due date');
-		expect(onCallRuleFact({ ...rule, graceDays: 1 })).toContain('to 1 day after');
-	});
-
-	it('says two-at-once on a badge by the births held', () => {
-		expect(atOnceLabel(1)).toBe('On 2 births at once');
-		expect(atOnceLabel(2)).toBe('On 3 births at once');
-	});
 });
 
 describe('who holds a birth tonight', () => {
@@ -407,89 +394,6 @@ describe('this week on the roster', () => {
 		expect(onCallDaysOf(view({ chosen: { from: '2026-10-20', to: '2026-10-22' } }), EASTERN, now).days).toEqual({ from: '2026-10-20', to: '2026-10-22' });
 		expect(onCallDaysOf(view({ preset: 7 }), EASTERN, now).days).toEqual({ from: '2026-10-17', to: '2026-10-23' });
 	});
-});
-
-describe('the result line', () => {
-	const atOnce = [{ days: { start: TODAY, end: '2026-10-22' }, engagementIds: ['eng-1', 'eng-2'] }];
-	const needs = windowRow({ uncovered: true });
-	const needsTonight = windowRow({ uncovered: true, tonight: nobodyTonight });
-
-	it('says how many births, that every one is covered, the days and the order', () => {
-		const line = say(roster([windowRow({ tonight: tonightHeld })]));
-
-		expect(line).toBe('Showing 1 birth on call from Sat Oct 17 to Sun Nov 15, nobody tonight first. Every one is covered.');
-	});
-
-	it('says how many need cover and how many of those tonight', () => {
-		const rows = [needsTonight, needs, needsTonight, windowRow()];
-
-		expect(say(roster(rows))).toBe(
-			'Showing 4 births on call from Sat Oct 17 to Sun Nov 15, nobody tonight first. 3 need cover, 2 tonight.'
-		);
-		const mixed = roster([needs, windowRow()]);
-
-		expect(say(mixed)).toContain('1 needs cover.');
-		expect(say(roster([needsTonight]))).toContain('1 needs cover, tonight.');
-		expect(say(roster([needs, needs]))).toContain('2 need cover.');
-	});
-
-	it('says soonest due first when the days do not include today, and needing cover first under that order', () => {
-		const later = { from: '2026-10-20', to: '2026-10-25' };
-		const one = roster([windowRow()]);
-
-		expect(say(one, {}, later)).toContain('from Tue Oct 20 to Sun Oct 25, soonest due first.');
-		expect(say(one, { order: COVER_FIRST })).toContain('needing cover first.');
-	});
-
-	it('names whose births', () => {
-		const two = roster([windowRow(), windowRow()]);
-		const one = roster([windowRow()]);
-
-		expect(say(two, { isMine: true })).toContain('Showing your 2 births on call');
-		expect(say(one, { doulaName: 'Priya Raman' })).toContain("Showing Priya Raman's 1 birth on call");
-	});
-
-	it('says nothing of cover under Needing cover', () => {
-		expect(say(roster([needs, needs]), { needsCover: true })).toBe(
-			'Showing 2 births that need cover from Sat Oct 17 to Sun Nov 15, nobody tonight first.'
-		);
-		expect(say(roster([needs]), { needsCover: true })).toContain('1 birth that needs cover');
-	});
-
-	it('counts the Doulas on two births at once', () => {
-		const doulas = [doula({ atOnce }), doula({ staffId: 'staff-2', atOnce }), doula({ staffId: 'staff-3' })];
-
-		const two = roster([windowRow()], doulas);
-		const one = roster([windowRow()], [doula({ atOnce })]);
-
-		expect(say(two)).toContain('2 Doulas on two births at once.');
-		expect(say(one)).toContain('1 Doula on two births at once.');
-	});
-
-	it('says so for one Doula alone', () => {
-		const alone = roster([windowRow()], [doula({ staffId: 'staff-2', atOnce }), doula({ staffId: 'staff-3' })]);
-
-		expect(say(alone, { isMine: true, staffId: 'staff-2' })).toContain('You are on two births at once.');
-		expect(say(alone, { doulaName: 'Priya Raman', staffId: 'staff-2' })).toContain('Priya Raman is on two births at once.');
-		expect(say(alone, { isMine: true, staffId: 'staff-3' })).not.toContain('two births');
-	});
-
-	it('says an empty result once, by what narrowed it', () => {
-		const none = roster([]);
-
-		expect(say(none)).toBe('No births on call from Sat Oct 17 to Sun Nov 15.');
-		expect(say(none, { isMine: true })).toBe('You are on call for no births from Sat Oct 17 to Sun Nov 15.');
-		expect(say(none, { doulaName: 'Priya Raman' })).toBe('No births for Priya Raman from Sat Oct 17 to Sun Nov 15.');
-		expect(say(none, { needsCover: true })).toBe('No births need cover from Sat Oct 17 to Sun Nov 15.');
-		expect(say(none, { needsCover: true, doulaName: 'Rowan Petrosyan' })).toBe(
-			'Rowan Petrosyan has no births that need cover from Sat Oct 17 to Sun Nov 15.'
-		);
-		expect(say(none, { needsCover: true, isMine: true })).toBe(
-			'You have no births that need cover from Sat Oct 17 to Sun Nov 15.'
-		);
-		expect(say(none, {}, { from: TODAY, to: TODAY })).toBe('No births on call on Sat Oct 17.');
-	});
-
 });
 
 describe('the calls the screens make', () => {
@@ -608,30 +512,5 @@ describe('a birth’s own start', () => {
 
 	it('says its own week', () => {
 		expect(ownStartWords({ startRule: 'gestational_week', startWeek: 38 })).toBe('On call from week 38');
-	});
-});
-
-describe('the Order control’s first option', () => {
-	it('says what the result line says, by whether today is in the days shown', () => {
-		expect(onCallOrderOptions(true)[0]!.label).toBe('Tonight first');
-		expect(onCallOrderOptions(false)[0]!.label).toBe('Soonest due first');
-		expect(onCallOrderOptions(false)[1]!.value).toBe(COVER_FIRST);
-	});
-
-	it('leaves out Needing cover first where no one can cover (#3152)', () => {
-		expect(onCallOrderOptions(true, false).map((option) => option.value)).toEqual(['']);
-	});
-});
-
-describe('the result summary with no narrowing and no instant passed', () => {
-	afterEach(() => {
-		vi.useRealTimers();
-	});
-
-	it('says the same as one given an empty narrowing and the current instant', () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(now);
-		const r = roster([windowRow({ tonight: tonightHeld })]);
-		expect(onCallResultSummary(r, days, EASTERN)).toBe(onCallResultSummary(r, days, EASTERN, {}, now));
 	});
 });
