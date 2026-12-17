@@ -192,6 +192,9 @@ func TestExportClients_HoldsTheListsNarrowing(t *testing.T) {
 	if got := names(client.ListRequest{}); len(got) != 2 {
 		t.Fatalf("default = %v, want the two with work", got)
 	}
+	if got := names(client.ListRequest{Care: "nowork"}); !slices.Equal(got, []string{"Held No Work"}) {
+		t.Fatalf("no work yet = %v", got)
+	}
 	if got := names(client.ListRequest{Mine: true}); len(got) != 0 {
 		t.Fatalf("mine = %v, want none held by the Owner", got)
 	}

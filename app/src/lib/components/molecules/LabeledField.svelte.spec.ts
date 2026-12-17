@@ -3,7 +3,9 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import '#lib/styles/app.css';
 import LabeledField, { type ControlProperties } from './LabeledField.svelte';
+import InlineCheckbox from './harness/InlineCheckbox.svelte';
 
 function inputSnippet() {
 	return createRawSnippet<[ControlProperties]>((control) => ({
@@ -176,5 +178,24 @@ describe('LabeledField.svelte', () => {
 		const label = page.getByText(longLabel).element();
 
 		expect(label.getBoundingClientRect().top).toBeLessThan(control.getBoundingClientRect().bottom);
+	});
+
+	/*
+	 * #3613: a Checkbox and its label sat on two center lines, the box at the
+	 * row's top and the text 10px lower, because the rule that centers the box
+	 * in the first line was scoped to the field and never reached the control,
+	 * which another component draws.
+	 */
+	it('puts a checkbox and the first line of its label on one center line', async () => {
+		await render(InlineCheckbox, { label: 'Owes money' });
+		await page.getByRole('checkbox').click();
+		await expect.element(page.getByRole('checkbox')).toBeChecked();
+
+		const box = page.getByRole('checkbox').element().getBoundingClientRect();
+		const range = document.createRange();
+		range.selectNodeContents(page.getByText('Owes money').element());
+		const text = range.getBoundingClientRect();
+
+		expect(Math.abs(box.top + box.height / 2 - (text.top + text.height / 2))).toBeLessThan(1);
 	});
 });

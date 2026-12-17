@@ -16,13 +16,17 @@ const CONTINUUM = [
 ] as const;
 
 async function headingOrigin(page: Page): Promise<{ x: number; y: number }> {
-	const heading = page.getByRole('main').getByRole('heading', { level: 1 }).first();
-	await expect(heading).toBeVisible();
-	const box = await heading.boundingBox();
-	if (!box) {
-		throw new Error('The page heading has no box');
-	}
-	return { x: Math.round(box.x), y: Math.round(box.y) };
+	const main = page.getByRole('main');
+	await expect(main.locator('[aria-busy="true"]')).toHaveCount(0);
+	const heading = main.getByRole('heading', { level: 1 }).first();
+	let origin = { x: 0, y: 0 };
+	await expect(async () => {
+		await expect(heading).toBeVisible();
+		const box = await heading.boundingBox();
+		expect(box, 'The page heading has no box').not.toBeNull();
+		origin = { x: Math.round(box!.x), y: Math.round(box!.y) };
+	}).toPass();
+	return origin;
 }
 
 async function navHrefs(page: Page): Promise<string[]> {

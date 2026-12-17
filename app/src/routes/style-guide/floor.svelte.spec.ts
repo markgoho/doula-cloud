@@ -228,6 +228,21 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
 			"closed <details>' content needs a condition to be shown. The room it reads is the bar's own " +
 			'container, never the window (ADR-0024).'
 	},
+	/*
+	 * FilterRow's narrowing (#3613): the switches and selects sit in the
+	 * row from 43rem of the row's own width and fold behind one "Filters"
+	 * summary below it. What picks 43rem is whether the switches share one line
+	 * in the row; below it they are not drawn.
+	 */
+	'molecules/FilterRow.svelte#1': {
+		kind: 'single-row',
+		selector: '.narrow-items',
+		justification:
+			'Drawing the switches in the row or behind a disclosure is a different presentation of the ' +
+			'same markup, and a closed <details> needs a condition to show its content. Wrapping ' +
+			'reflows the switches but never hides them. The room it reads is the row\'s own container, ' +
+			'never the window (ADR-0024).'
+	},
 	// The start button is drawn as the primary Button, so its width swap
 	// is Button's, judged the same way on its own demo's section.
 	'atoms/Link.svelte#1': {

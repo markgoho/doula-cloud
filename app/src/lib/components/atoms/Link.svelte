@@ -29,6 +29,13 @@
 		 */
 		current?: boolean | 'true';
 		/*
+		 * A chip that switches a narrowing on or off, rather than going
+		 * anywhere: `true` is on. It is announced as a button that is
+		 * pressed, and Space presses it as Enter follows a link. The `href`
+		 * still names the address the switch leads to.
+		 */
+		pressed?: boolean;
+		/*
 		 * Text elsewhere on the page that qualifies this link, joined to it
 		 * the way `TextInput` joins a hint to a control. `StepRail` (#464)
 		 * needs it: a step's status is a sibling of its link, so without
@@ -68,6 +75,7 @@
 		variant = 'primary',
 		icon,
 		current = false,
+		pressed,
 		describedBy,
 		ariaLabel,
 		onClick,
@@ -80,13 +88,28 @@
 	// internal without a redundant `external` prop for callers to keep in sync.
 	const isExternal = $derived(/^(https?:)?\/\//.test(href));
 	const text = $derived(isExternal ? `${label} (opens in new tab)` : label);
+
+	const ariaCurrent = $derived.by(() => {
+		if (pressed !== undefined) return;
+		if (current === 'true') return 'true';
+		return current ? 'page' : undefined;
+	});
+
+	function pressWithSpace(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
+		if (pressed === undefined || event.key !== ' ') return;
+		event.preventDefault();
+		event.currentTarget.click();
+	}
 </script>
 
 <a
 	{href}
 	class={variant}
 	class:has-icon={Boolean(icon)}
-	aria-current={current === 'true' ? 'true' : (current ? 'page' : undefined)}
+	role={pressed === undefined ? undefined : 'button'}
+	aria-pressed={pressed}
+	onkeydown={pressWithSpace}
+	aria-current={ariaCurrent}
 	aria-describedby={describedBy}
 	aria-label={ariaLabel}
 	target={isExternal ? '_blank' : undefined}
@@ -427,16 +450,15 @@
 			color: var(--color-on-surface);
 		}
 
-		/* The applied filter (#2019). `a.chip` sets its own color and
+		/* The applied filter (#2019, #3613). `a.chip` sets its own color and
 		   weight, so the bare `a[aria-current]` rule above never reached a
-		   chip, and the applied one looked like the others. It takes the
-		   accent tint and the heavier weight, so the chip does not grow and
-		   the row does not shift as the filter changes; the weight is the
-		   signal that is not color. */
-		a.chip[aria-current] {
+		   chip. An applied one takes the accent tint and an inset ring: a
+		   ring is drawn inside the box, so the chip keeps its size and the
+		   row never shifts, and the ring is the signal that is not color. */
+		a.chip:is([aria-current], [aria-pressed='true']) {
 			background-color: var(--color-primary-container);
 			color: var(--color-on-primary-container);
-			font-weight: var(--font-weight-semibold);
+			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
 		}
 
 		/*

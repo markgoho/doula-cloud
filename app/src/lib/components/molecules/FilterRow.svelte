@@ -6,6 +6,13 @@
 	 * roster, the Schedule and the Clients list share it, so the three read as
 	 * one product.
 	 *
+	 * The Clients list uses the other shape (#3613): `picks`, the one choice
+	 * the list is of, in a capsule, then `narrow`, the switches and selects
+	 * that narrow it, with no Apply, no box and no fold of their own: they sit
+	 * in the row from 43rem of its own width and behind "Filters (n)" under
+	 * that. A chip that is on takes a ring inside its box and the tint, so no
+	 * box in the row changes size or place when one is turned on or off.
+	 *
 	 * A real `<form method="get">`, so Enter submits it and, with no script, a
 	 * pill link or Apply still reaches the right address. `onSubmit` is the
 	 * route's upgrade to a client-side navigation and owns `preventDefault()`.
@@ -28,6 +35,7 @@
 	 */
 	import { untrack, type Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { ChangeApply, type OnChangeApply } from '#lib/changeApply.js';
 
@@ -76,6 +84,19 @@
 		 */
 		children?: Snippet;
 		/**
+		 * The one choice the list is of, as chips in a tinted capsule, named by
+		 * `label`: each is a link to its own address, and the chosen one is
+		 * `current`.
+		 */
+		picks?: Snippet;
+		/**
+		 * What narrows the chosen list: switches (`Link` chips with `pressed`)
+		 * and selects. In the row from 43rem of the row's own width; under
+		 * that, behind "Filters", which says how many are on (`narrowCount`).
+		 */
+		narrow?: Snippet;
+		narrowCount?: number;
+		/**
 		 * Typed fields that wait for Apply, under the row with the Apply.
 		 */
 		typed?: Snippet;
@@ -105,6 +126,9 @@
 		onClear,
 		search,
 		children,
+		picks,
+		narrow,
+		narrowCount = 0,
 		typed,
 		more,
 		moreActions
@@ -133,6 +157,9 @@
 		if (isForcedOpen) isOpen = true;
 	});
 	const summary = $derived(moreCount > 0 ? `More filters (${moreCount})` : 'More filters');
+
+	let isNarrowOpen = $state(untrack(() => narrowCount > 0));
+	const narrowSummary = $derived(narrowCount > 0 ? `Filters (${narrowCount})` : 'Filters');
 </script>
 
 <svelte:window onpopstate={changes.handlePopstate} />
@@ -157,9 +184,22 @@
 		{#if search}
 			<div class="search">{@render search()}</div>
 		{/if}
-		<div class="pills" role="group" aria-label={label}>
-			{@render children?.()}
-		</div>
+		{#if picks}
+			<div class="picks" role="group" aria-label={label}>
+				{@render picks()}
+			</div>
+		{/if}
+		{#if children}
+			<div class="pills" role="group" aria-label={label}>
+				{@render children()}
+			</div>
+		{/if}
+		{#if narrow}
+			<details class="narrow" open={isNarrowOpen} ontoggle={(event) => (isNarrowOpen = event.currentTarget.open)}>
+				<summary><span class="summary-words"><span>{narrowSummary}</span></span><Icon name="caret-down" size={16} /></summary>
+				<div class="narrow-items">{@render narrow()}</div>
+			</details>
+		{/if}
 		{#if more}
 			<details class="fold" open={isOpen} ontoggle={(event) => (isOpen = event.currentTarget.open)}>
 				<summary>{summary}</summary>
@@ -217,7 +257,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			gap: var(--space-2) var(--space-related);
+			gap: var(--space-2) var(--space-1);
 		}
 
 		.pills {
@@ -226,6 +266,108 @@
 			align-items: center;
 			gap: var(--space-2);
 			min-inline-size: 0;
+		}
+
+		form {
+			container: filter-row / inline-size;
+			inline-size: 100%;
+		}
+
+		form > * {
+			font-size: var(--text-body-size);
+		}
+
+		.picks {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-1);
+			min-inline-size: 0;
+			padding: var(--space-1);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		.picks :global(a.chip:not([aria-current])) {
+			background-color: transparent;
+		}
+
+		.picks :global(a.chip:not([aria-current]):hover) {
+			background-color: var(--color-surface-container-high);
+		}
+
+		.narrow {
+			min-inline-size: 0;
+		}
+
+		.narrow > summary {
+			display: inline-flex;
+			align-items: center;
+			gap: var(--space-2);
+			min-block-size: var(--hit-target-min);
+			padding-inline: var(--space-4);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-surface-container-high);
+			color: var(--color-on-surface-variant);
+			font-size: var(--text-label-size);
+			font-weight: var(--font-weight-medium);
+			cursor: pointer;
+			list-style: none;
+		}
+
+		/* The words keep the room "Filters (9)" takes, so the count appearing moves nothing. */
+		.summary-words {
+			display: inline-grid;
+			justify-items: center;
+		}
+
+		.summary-words > span,
+		.summary-words::after {
+			grid-area: 1 / 1;
+		}
+
+		.summary-words::after {
+			content: 'Filters (9)';
+			visibility: hidden;
+		}
+
+		.narrow > summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.narrow[open] > summary {
+			background-color: var(--color-surface-container-highest);
+		}
+
+		.narrow > summary:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.narrow-items {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2);
+			padding-block: var(--space-related);
+		}
+
+		@container filter-row (min-width: 43rem) {
+			@supports selector(::details-content) {
+				.narrow,
+				.narrow-items {
+					display: contents;
+				}
+
+				.narrow > summary {
+					display: none;
+				}
+
+				.narrow::details-content {
+					content-visibility: visible;
+					display: contents;
+				}
+			}
 		}
 
 		.search {

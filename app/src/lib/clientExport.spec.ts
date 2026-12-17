@@ -62,6 +62,7 @@ describe('clientsExportedDetail', () => {
 		[{ noContract: true, mine: true, due: '2027-03', all: true, order: 'overdue', rows: 4 }, "4 Clients: with no Contract, the downloader's own, due in March 2027, including anyone not yet in care, most overdue first"],
 		[{ needs: true, rows: 3 }, '3 Clients: who need you'],
 		[{ care: 'past', rows: 5 }, '5 Clients: past care'],
+		[{ care: 'nowork', rows: 2 }, '2 Clients: with no work yet'],
 		[{ dueFrom: '2027-03-01', dueTo: '2027-03-15', rows: 2 }, '2 Clients: due Mar 1 to Mar 15, 2027']
 	])('says %j', (diff, line) => {
 		expect(clientsExportedDetail(diff)).toBe(line);

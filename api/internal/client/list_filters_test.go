@@ -77,8 +77,41 @@ func TestListHandler_OwesNarrowsToClientsWithAnOpenInvoiceNotOnItsWay(t *testing
 	srv, session := newServer(t, db, ownerUID)
 	defer srv.Close()
 
-	wantExactly(t, "owes", listWith(t, srv.URL, session, practiceID, "?owes=true"), open, overdue, completed)
-	wantExactly(t, "owes ignores all", listWith(t, srv.URL, session, practiceID, "?owes=true&all=true"), open, overdue, completed)
+	wantExactly(t, "owes narrows the current list", listWith(t, srv.URL, session, practiceID, "?owes=true"), open, overdue)
+	wantExactly(t, "owes narrows the past list", listWith(t, srv.URL, session, practiceID, "?owes=true&care=past"), completed)
+	wantExactly(t, "owes narrows everyone", listWith(t, srv.URL, session, practiceID, "?owes=true&all=true"), open, overdue, completed)
+	wantExactly(t, "owes of no work yet is nobody", listWith(t, srv.URL, session, practiceID, "?owes=true&care=nowork"))
+}
+
+func TestListHandler_NoWorkYetHoldsClientsWithNoEngagementAndNoRequest(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "No Work Practice")
+	const ownerUID = "staff-no-work-owner"
+	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, ownerUID, []string{ownerRole}, "employee")
+
+	bare := testdb.SeedNamedClient(t, db, practiceID, "Bare One", "bare-one@example.com")
+	bareToo := testdb.SeedNamedClient(t, db, practiceID, "Bare Two", "bare-two@example.com")
+	waiting := testdb.SeedNamedClient(t, db, practiceID, "Waiting Request", "waiting@example.com")
+	seedPendingRequest(t, db, practiceID, waiting, ownerID, "birth")
+	testdb.SeedEngagementInStatus(t, db, practiceID, "In Care", "in-care@example.com", "active")
+	testdb.SeedEngagementInStatus(t, db, practiceID, "Care Ended", "ended@example.com", "completed")
+
+	srv, session := newServer(t, db, ownerUID)
+	defer srv.Close()
+
+	wantExactly(t, "no work yet", listWith(t, srv.URL, session, practiceID, "?care=nowork"), bare, bareToo)
+	wantExactly(t, "no work yet by body", listByName(t, srv.URL, session, practiceID, client.ListRequest{Care: "nowork"}), bare, bareToo)
+	wantExactly(t, "no work yet, narrowed by a Doula who holds nobody", listWith(t, srv.URL, session, practiceID, "?care=nowork&doula=00000000-0000-0000-0000-000000000000"))
+
+	resp := readClients(t, srv.URL, session, practiceID, "?care=nowork")
+	if resp.ClientCount == nil || *resp.ClientCount != 2 {
+		t.Fatalf("count = %v, want 2", resp.ClientCount)
+	}
+	for _, item := range resp.Items {
+		if item.CareGroup != "notYet" {
+			t.Fatalf("%s group = %q, want notYet", item.Name, item.CareGroup)
+		}
+	}
 }
 
 func TestListHandler_NoContractNarrowsToEngagementsPastIntakeWithNoContractRow(t *testing.T) {

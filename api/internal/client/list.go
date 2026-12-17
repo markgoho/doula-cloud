@@ -277,8 +277,9 @@ type ListRequest struct {
 	// Needs is "Needs you": only the Clients with something waiting on someone
 	// (needsExpr).
 	Needs bool `json:"needs"`
-	// Care is "" for Clients in care or with a Request waiting, or "past" for
-	// the ones whose care has ended. `all` shows every Client, past included.
+	// Care is "" for Clients in care or with a Request waiting, "past" for the
+	// ones whose care has ended, or "nowork" for the ones with no work yet.
+	// `all` shows every Client, past included.
 	Care    string `json:"care"`
 	Doula   string `json:"doula"`
 	Name    string `json:"name"`
@@ -343,7 +344,7 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 	if !ok {
 		return listFilters{}, false
 	}
-	if req.Care != "" && req.Care != carePast {
+	if req.Care != "" && req.Care != carePast && req.Care != careNoWork {
 		apierr.WriteError(w, msgInvalidCare, http.StatusBadRequest)
 		return listFilters{}, false
 	}
@@ -701,6 +702,11 @@ func disableJIT(ctx context.Context, tx *sql.Tx) error {
 // 60.8 ms, later page 54.4 ms, ?care=past by name 18.2 ms, ?needs=true 167.7 ms
 // and 45.7 ms with ?doula. The Needs you test is once per Client over
 // correlated scalar subqueries (attentionFor says why it is not an EXISTS).
+// #3613 made owing and lacking a Contract narrow the chosen scope and added
+// the "no work yet" scope (re-run 2026-12-16 in WSL, same 5,000 Clients, policy
+// functions of migrations 00266 and 00267 in place): ?owes=true first page
+// 85.1 ms, ?care=past with ?owes=true 12.5 ms, ?care=nowork 12.2 ms, the same
+// nodes as the default view plus the existing owesExpr probes; no index.
 // Re-run 2026-11-14 (#2891): with the Contract a plain join the owed and
 // overdue first pages took 89.5 s and 106.5 s, the planner estimating one
 // Contract under the RLS check and scanning contracts_engagement_id_active_key

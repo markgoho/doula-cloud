@@ -90,10 +90,11 @@ func TestListHandler_AClientOwingOnlyOnEndedCareIsCountedListedAndOrdered(t *tes
 	srv, session := newServer(t, db, "staff-owner-owed-ended")
 	defer srv.Close()
 
-	for _, query := range []string{"?all=true", "?all=true&order=owed", "?owes=true"} {
+	for _, query := range []string{"?all=true", "?all=true&order=owed", "?care=past&owes=true"} {
 		wantOwed(t, owedByName(t, readClients(t, srv.URL, session, practiceID, query))["Ended Only"], 25000, 1)
 	}
-	wantExactly(t, "owes", listWith(t, srv.URL, session, practiceID, "?owes=true"), endedID, smallerID)
+	wantExactly(t, "owes", listWith(t, srv.URL, session, practiceID, "?owes=true"), smallerID)
+	wantExactly(t, "owes in past", listWith(t, srv.URL, session, practiceID, "?care=past&owes=true"), endedID)
 
 	got := idsInOrder(readClients(t, srv.URL, session, practiceID, "?all=true&order=owed").Items)
 	if want := []string{endedID, smallerID}; !slices.Equal(got, want) {

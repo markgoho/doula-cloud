@@ -169,7 +169,7 @@
 			gap: var(--choice-gap);
 		}
 
-		.inline-row > :first-child {
+		.inline-row > :global(:first-child) {
 			margin-block: calc((var(--hit-target-min) - var(--choice-size)) / 2);
 			grid-area: control;
 		}

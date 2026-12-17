@@ -46,6 +46,11 @@
 		 * screens elsewhere put it, ahead of any intro.
 		 */
 		actions?: Snippet;
+		/**
+		 * What sits at the far end of the title's line, such as the list's
+		 * search (#3613).
+		 */
+		trailing?: Snippet;
 		content: Snippet;
 		/**
 		 * What the act that led here did, such as "Pat Lee was removed from
@@ -63,7 +68,7 @@
 		read?: PageReadState;
 	}
 
-	let { title, serviceName, intro, actions, content, outcome, read = LOADED_PAGE }: Properties = $props();
+	let { title, serviceName, intro, actions, trailing, content, outcome, read = LOADED_PAGE }: Properties = $props();
 
 	const isInsidePanel = isInPanel();
 </script>
@@ -94,7 +99,7 @@
 				     The row holds one action's height with or without one, so
 				     the title sits at the same place on every list. -->
 				<stack-l space="var(--space-related)">
-					<PageHeader {title} {actions} />
+					<PageHeader {title} {actions} {trailing} />
 
 					{#if intro}
 						<!-- A stack, not a plain div (#2020): an intro of two

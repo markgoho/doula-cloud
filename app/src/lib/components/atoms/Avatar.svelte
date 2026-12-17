@@ -71,6 +71,7 @@
 			   glyph must not reflow: `line-height: 1` keeps the pair on the
 			   optical center whatever the fallback font's metrics are. */
 			line-height: 1;
+			white-space: nowrap;
 		}
 
 		.xs {
