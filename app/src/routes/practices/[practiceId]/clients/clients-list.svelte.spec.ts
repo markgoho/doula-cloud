@@ -547,7 +547,6 @@ describe('the narrowing filters', () => {
 
 		pageState.url.searchParams.set('owes', 'true');
 		pageState.url.searchParams.set('noContract', 'true');
-		pageState.url.searchParams.set('mine', 'true');
 		await expect.element(toggle('Owes money', true)).toBeVisible();
 
 		expect(rowBoxes()).toEqual(off);
@@ -575,11 +574,32 @@ describe('the narrowing filters', () => {
 		await expect.element(toggle('Owes money', false)).toBeVisible();
 	});
 
-	it('offers "Mine" only to a Doula who holds a live Client', async () => {
+	it('offers "You" in the Doula select only to a Doula who holds a live Client', async () => {
 		await setup(undefined, { isDoula: true, hasMine: false });
 
 		await expect.element(toggle('Owes money', false)).toBeVisible();
-		await expect.element(toggle('Mine', false)).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+	});
+
+	it('offers a Doula "Any Doula" and "You", and narrows to her own through the old address', async () => {
+		await setup(undefined, { isDoula: true });
+		await testPage.viewport(1440, 900);
+
+		const doula = testPage.getByRole('combobox', { name: 'Doula' });
+		await expect.element(doula.getByRole('option')).toHaveLength(2);
+		await doula.selectOptions('staff-1');
+
+		expect(goto).toHaveBeenCalledWith(`${base}?mine=true`, { state: { clientsName: '' }, replaceState: false, reset: false });
+	});
+
+	it('shows "You" chosen where the address says mine=true, and leaves it with "Any Doula"', async () => {
+		pageState.url.searchParams.set('mine', 'true');
+		await setup(undefined, { isDoula: true });
+		await testPage.viewport(1440, 900);
+
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveDisplayValue('You');
+		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('');
+		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: '' }, replaceState: false, reset: false });
 	});
 
 	it('offer no money filter to a contractor Doula, and no narrowing at all', async () => {

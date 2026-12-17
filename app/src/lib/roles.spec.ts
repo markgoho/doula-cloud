@@ -7,6 +7,8 @@ import {
 	isAmbientContractor,
 	canNarrowToMine,
 	hasDoulaChoice,
+	doulaFilterOptions,
+	isDoulaFilterOffered,
 	hasOtherOwnerOrAdmin,
 	hasOtherStaff,
 	opensOnMine,
@@ -78,6 +80,48 @@ describe('canNarrowToMine', () => {
 
 	it('is not offered at a Practice with one Doula, since every Visit is hers', () => {
 		expect(canNarrowToMine({ ...session(['doula']), hasOtherDoulas: false })).toBe(false);
+	});
+});
+
+describe('doulaFilterOptions and isDoulaFilterOffered (#3680)', () => {
+	const doulas = [
+		{ value: 'me', label: 'Renata Alvarez' },
+		{ value: 'other', label: 'Priya Raman' }
+	];
+
+	it('gives a Doula who may not pick others "Any Doula" and "You"', () => {
+		expect(doulaFilterOptions({ ...session(['doula']), staffId: 'me' }, [], false)).toEqual([
+			{ value: '', label: 'Any Doula' },
+			{ value: 'me', label: 'You' }
+		]);
+	});
+
+	it('names a reader whose id is not known "You" with no value', () => {
+		expect(doulaFilterOptions(session(['doula']), [], false)[1]).toEqual({ value: '', label: 'You' });
+	});
+
+	it('names the reader "You" in the list an Owner picks from, and the rest by name', () => {
+		expect(doulaFilterOptions({ ...session(['owner', 'doula']), staffId: 'me' }, doulas, true)).toEqual([
+			{ value: '', label: 'Any Doula' },
+			{ value: 'me', label: 'You' },
+			{ value: 'other', label: 'Priya Raman' }
+		]);
+	});
+
+	it('gives an Admin who is no Doula the others and no "You"', () => {
+		expect(doulaFilterOptions({ ...session(['admin']), staffId: 'boss' }, doulas, true).map((option) => option.label)).toEqual([
+			'Any Doula',
+			'Renata Alvarez',
+			'Priya Raman'
+		]);
+	});
+
+	it('draws the filter for a picker where there is a choice or one is applied, and for a Doula who can narrow', () => {
+		expect(isDoulaFilterOffered(session(['owner']), true, false)).toBe(true);
+		expect(isDoulaFilterOffered({ ...session(['owner']), hasMultipleDoulas: false }, true, false)).toBe(false);
+		expect(isDoulaFilterOffered({ ...session(['owner']), hasMultipleDoulas: false }, true, true)).toBe(true);
+		expect(isDoulaFilterOffered(session(['doula']), false, false)).toBe(true);
+		expect(isDoulaFilterOffered({ ...session(['doula']), hasOtherDoulas: false }, false, false)).toBe(false);
 	});
 });
 

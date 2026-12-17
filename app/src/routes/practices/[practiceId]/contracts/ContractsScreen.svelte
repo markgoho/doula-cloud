@@ -28,11 +28,10 @@
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
-	import { canNarrowToMine, hasDoulaChoice, hasOtherStaff, isAmbientContractor, isDoula, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
+	import { canNarrowToMine, doulaFilterOptions, hasDoulaChoice, hasOtherStaff, isAmbientContractor, isDoula, isDoulaFilterOffered, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -73,7 +72,6 @@
 	const LOAD_MORE_FAILED = 'More Contracts did not load. Try again.';
 	const QUEUE_FAILED = 'The void requests did not load.';
 	const QUEUE_MORE_FAILED = 'More void requests did not load. Try again.';
-	const ANY_DOULA = 'Any Doula';
 
 	const basePath = $derived(resolve('/practices/[practiceId]/contracts', { practiceId: page.params.practiceId! }));
 	const session = $derived((page.data as { session: PracticeSession }).session);
@@ -83,7 +81,7 @@
 	const canMine = $derived(canNarrowToMine(session));
 	const isMine = $derived(data?.isMine ?? false);
 	const doula = $derived(data?.doula ?? '');
-	const canPickDoula = $derived(isAdmin && (hasDoulaChoice(session) || doula !== ''));
+	const isDoulaFilterDrawn = $derived(isDoulaFilterOffered(session, isAdmin, doula !== ''));
 	const isAvatarNeutral = $derived(hasDoulaChoice(session));
 
 	// jscpd:ignore-start -- the search state and the read of one group a Contracts screen shares with the Invoices screen: two screens that group, page and search the same way over different reads, and a shared reader for both is a follow-up (ADR-0018)
@@ -248,10 +246,14 @@
 	}
 	const contractHref = (contract: ContractListItem) => addressOf({ isMine, doula }, contract.contractId);
 	const requestHref = (request: AwaitingVoidRequest) => addressOf({ isMine, doula }, undefined, request.requestId);
-	const mineHref = $derived(addressOf({ isMine: !isMine, doula }));
 	const doulaChoices = $derived(
-		!isRosterLanded && doula !== '' ? [{ value: doula, label: '' }] : [{ value: '', label: ANY_DOULA }, ...doulas]
+		!isRosterLanded && doula !== '' ? [{ value: doula, label: '' }] : doulaFilterOptions(session, doulas, isAdmin)
 	);
+	const doulaValue = $derived(isMine ? (session.staffId ?? '') : doula);
+	function chooseDoula(chosen: string) {
+		const isOwn = canMine && chosen !== '' && chosen === session.staffId;
+		return goto(addressOf({ isMine: isOwn, doula: isOwn ? '' : chosen }));
+	}
 
 	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : (isRosterLanded ? (doulas[0]?.value ?? '') : undefined));
 	const isDoulaShown = $derived(
@@ -361,22 +363,17 @@
 	<stack-l space="var(--space-group)">
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={csvWords} />
 
-		{#if canMine || canPickDoula}
+		{#if isDoulaFilterDrawn}
 			<div class="narrow" role="group" aria-label="Which Contracts">
-				{#if canMine}
-					<Link href={mineHref} label="Mine" variant="box" pressed={isMine} />
-				{/if}
-				{#if canPickDoula}
-					<Select
-						pill
-						ariaLabel="Doula"
-						name="doula"
-						options={doulaChoices}
-						value={doula}
-						disabled={!isRosterLanded}
-						onChange={(chosenDoula) => void goto(addressOf({ isMine, doula: chosenDoula }))}
-					/>
-				{/if}
+				<Select
+					pill
+					ariaLabel="Doula"
+					name="doula"
+					options={doulaChoices}
+					value={doulaValue}
+					disabled={isAdmin && !isRosterLanded}
+					onChange={(chosenDoula) => void chooseDoula(chosenDoula)}
+				/>
 			</div>
 		{/if}
 

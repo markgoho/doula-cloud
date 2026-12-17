@@ -61,7 +61,7 @@
 	import { hueOfPerson } from '#lib/personHue.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
+	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -71,7 +71,6 @@
 	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
@@ -564,17 +563,12 @@
 			<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} disabled={isOwnerView && knownDoulas.length === 0} value={doulaValue} onChange={onDoulaChange} />
 		{/if}
 		{#if isNeedsCoverDrawn}
-			<LabeledField label="Needing cover" orientation="inline">
-				{#snippet children(control)}
-					<Checkbox
-						name="cover"
-						value="needed"
-						checked={view.needsCover}
-						onChange={(checked) => void change({ ...view, needsCover: checked })}
-						{...control}
-					/>
-				{/snippet}
-			</LabeledField>
+			<CheckboxGroup
+				name="cover"
+				options={[{ value: 'needed', label: 'Needing cover' }]}
+				value={view.needsCover ? ['needed'] : []}
+				onChange={(chosen) => void change({ ...view, needsCover: chosen.length > 0 })}
+			/>
 		{/if}
 	</div>
 	{#if isChoosingDays}{@render typed()}{/if}

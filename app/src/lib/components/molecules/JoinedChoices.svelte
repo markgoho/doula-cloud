@@ -27,9 +27,49 @@
 	}
 
 	let { isRow = false, invalid = false, label, children }: Properties = $props();
+
+	let box = $state<HTMLDivElement>();
+
+	/*
+	 * The box clips its parts to its rounded corners, and the ring of a
+	 * chosen part is a square one: where a part sits in a corner it takes that
+	 * corner's radius, so the ring follows it. Only the browser knows which
+	 * parts reach a corner of a row that wrapped, so it is measured; the
+	 * stylesheet holds the answer for a column and a row that did not wrap.
+	 */
+	function markCorners(joined: HTMLElement) {
+		const edge = 1;
+		const top = joined.getBoundingClientRect().top + joined.clientTop;
+		const left = joined.getBoundingClientRect().left + joined.clientLeft;
+		const bottom = top + joined.clientHeight;
+		const right = left + joined.clientWidth;
+		for (const part of joined.children) {
+			const rect = part.getBoundingClientRect();
+			const isTop = rect.top - top < edge;
+			const isBottom = bottom - rect.bottom < edge;
+			const isLeft = rect.left - left < edge;
+			const isRight = right - rect.right < edge;
+			const corners = [isTop && isLeft && 'tl', isTop && isRight && 'tr', isBottom && isRight && 'br', isBottom && isLeft && 'bl'];
+			(part as HTMLElement).dataset.corners = corners.filter(Boolean).join(' ');
+		}
+	}
+
+	$effect(() => {
+		const joined = box!;
+		const place = () => markCorners(joined);
+		place();
+		const resized = new ResizeObserver(place);
+		resized.observe(joined);
+		const changed = new MutationObserver(place);
+		changed.observe(joined, { childList: true });
+		return () => {
+			resized.disconnect();
+			changed.disconnect();
+		};
+	});
 </script>
 
-<div class="joined" class:row={isRow} class:invalid role={label === undefined ? undefined : 'group'} aria-label={label}>
+<div bind:this={box} class="joined" class:row={isRow} class:invalid role={label === undefined ? undefined : 'group'} aria-label={label}>
 	{@render children()}
 </div>
 
@@ -46,6 +86,32 @@
 			border-radius: var(--radius-field);
 			background-color: var(--color-outline);
 			overflow: clip;
+		}
+
+		.joined {
+			--joined-inner-radius: calc(var(--radius-field) - var(--border-thin));
+		}
+
+		.joined > :global(.part[data-corners~='tl']),
+		.joined > :global(.part:not([data-corners]):first-child) {
+			border-top-left-radius: var(--joined-inner-radius);
+		}
+
+		.joined > :global(.part[data-corners~='tr']),
+		.joined:not(.row) > :global(.part:not([data-corners]):first-child),
+		.joined.row > :global(.part:not([data-corners]):last-child) {
+			border-top-right-radius: var(--joined-inner-radius);
+		}
+
+		.joined > :global(.part[data-corners~='br']),
+		.joined > :global(.part:not([data-corners]):last-child) {
+			border-bottom-right-radius: var(--joined-inner-radius);
+		}
+
+		.joined > :global(.part[data-corners~='bl']),
+		.joined:not(.row) > :global(.part:not([data-corners]):last-child),
+		.joined.row > :global(.part:not([data-corners]):first-child) {
+			border-bottom-left-radius: var(--joined-inner-radius);
 		}
 
 		.joined.row {
@@ -65,7 +131,7 @@
 			flex-direction: column;
 			justify-content: center;
 			min-block-size: var(--hit-target-min);
-			padding: var(--space-2) var(--space-4);
+			padding: var(--space-2) var(--space-3);
 			background-color: var(--color-surface-bright);
 			color: var(--color-on-surface);
 			font-family: var(--font-family-base);

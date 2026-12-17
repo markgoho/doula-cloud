@@ -8,6 +8,11 @@ const labels = ['First', 'Second', 'Third'];
 
 const top = (name: string) => page.getByRole('link', { name }).element().getBoundingClientRect().top;
 
+const radii = (name: string) => {
+	const style = getComputedStyle(page.getByRole('link', { name }).element());
+	return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map((radius) => radius !== '0px');
+};
+
 describe('JoinedChoices', () => {
 	it('names the box as a group where it is given a label', async () => {
 		await render(JoinedLinks, { label: 'Which Clients', labels, chosen: 'First', isRow: true });
@@ -34,6 +39,34 @@ describe('JoinedChoices', () => {
 
 		expect(getComputedStyle(page.getByRole('link', { name: 'First' }).element()).boxShadow).not.toBe('none');
 		expect(getComputedStyle(page.getByRole('link', { name: 'Second' }).element()).boxShadow).toBe('none');
+	});
+
+	it('rounds the corners of the part in each corner of a stack, so its ring follows the box', async () => {
+		await page.viewport(1280, 800);
+		await render(JoinedLinks, { label: 'Stack', labels, chosen: 'First' });
+
+		expect(radii('First')).toEqual([true, true, false, false]);
+		expect(radii('Second')).toEqual([false, false, false, false]);
+		expect(radii('Third')).toEqual([false, false, true, true]);
+	});
+
+	it('rounds the corners of the first and last part of a row', async () => {
+		await page.viewport(1280, 800);
+		await render(JoinedLinks, { label: 'Row', labels, chosen: 'First', isRow: true });
+
+		expect(radii('First')).toEqual([true, false, false, true]);
+		expect(radii('Second')).toEqual([false, false, false, false]);
+		expect(radii('Third')).toEqual([false, true, true, false]);
+	});
+
+	it('rounds the part in each corner of a row that wrapped, wherever the wrap fell', async () => {
+		await page.viewport(320, 800);
+		const long = ['Medicaid Managed Care plan', 'Commercial insurance', 'Private pay by the Client'];
+		await render(JoinedLinks, { label: 'Wrapped', labels: long, chosen: long[0]!, isRow: true });
+
+		await expect.poll(() => radii(long[0]!)).toEqual([true, true, false, false]);
+		expect(radii(long[1]!)).toEqual([false, false, false, false]);
+		expect(radii(long[2]!)).toEqual([false, false, true, true]);
 	});
 
 	it('keeps a row that is too wide for its place inside the box, at 320px', async () => {
