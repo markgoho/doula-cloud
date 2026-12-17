@@ -48,9 +48,6 @@ export function requestBadge(
 	request: ConsultationRequestDetail
 ): { label: string; variant: 'success' | 'neutral'; icon?: 'check' } | undefined {
 	switch (request.state) {
-		case 'waiting': {
-			return request.repliedAt ? { label: 'Replied', variant: 'success', icon: 'check' } : undefined;
-		}
 		case 'added': {
 			return { label: 'Added as a Client', variant: 'success', icon: 'check' };
 		}
@@ -68,10 +65,10 @@ export function requestBadge(
 
 /**
  * What the one press beside a waiting request says: it records a reply, or
- * takes a recorded one back.
+ * removes the mark from a recorded one; the reply itself stays sent.
  */
 export function replyLabel(request: ConsultationRequestDetail): string {
-	return request.repliedAt ? 'Undo reply' : 'Mark as replied';
+	return request.repliedAt ? 'Remove replied mark' : 'Mark as replied';
 }
 
 /**

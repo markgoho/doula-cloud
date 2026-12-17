@@ -124,6 +124,9 @@
 								<span class="figure">{formatMoney(item.expectedCents, 'usd')}</span>
 							{/if}
 						</div>
+						{#if item.statusSince}
+							<span class="muted">Since {item.statusSince}</span>
+						{/if}
 						{#if item.lineCount > 1}
 							<span class="muted">{item.lineCount} Visits</span>
 						{/if}

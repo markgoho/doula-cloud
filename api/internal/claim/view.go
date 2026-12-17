@@ -221,7 +221,7 @@ func ListHandler() http.Handler {
 				internalError(w)
 				return
 			}
-			items[i].StatusState, items[i].StatusLabel = st.State, st.Label
+			items[i].StatusState, items[i].StatusLabel, items[i].StatusSince = st.State, st.Label, st.Since
 		}
 		apierr.WriteJSON(w, http.StatusOK, ListResponse{Items: items})
 	}, staffauth.EngagementReach("engagement not found"))

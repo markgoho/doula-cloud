@@ -347,7 +347,7 @@ func TestVoid_WithdrawsAClaimThePayerHoldsAndFreesItsVisitsOnceThePayerAcceptsIt
 	if e.heldVisits(visitID) != 1 {
 		t.Fatal("the Visit was freed when the clearinghouse took the withdrawal, before the payer accepted it")
 	}
-	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateWithPayer || st.Label != "Withdrawal sent to "+payerName || st.CanVoid {
+	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateWithPayer || st.Label != "Withdrawal sent" || st.CanVoid {
 		t.Fatalf("status before the payer answers = %+v", st)
 	}
 	e.acknowledge(withdrawn.PatientControlNumber, accepted())

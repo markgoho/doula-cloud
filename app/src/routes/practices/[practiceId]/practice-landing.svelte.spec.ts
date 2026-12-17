@@ -852,20 +852,20 @@ describe('the Practice landing page', () => {
 	describe('the second-factor recommendation', () => {
 		it('is a quiet card below the list, and closes', async () => {
 			await setup({ secondFactor: false });
-			const card = testPage.getByRole('region', { name: 'Add a second step when you sign in' });
+			const card = testPage.getByRole('region', { name: 'Two-factor authentication' });
 			await expect.element(card).toBeVisible();
 			apiFetchWithSession.mockResolvedValueOnce(jsonResponse({}));
 
 			await card.getByRole('button', { name: 'Close' }).click();
 
-			expect(testPage.getByRole('region', { name: 'Add a second step when you sign in' }).elements()).toHaveLength(0);
+			expect(testPage.getByRole('region', { name: 'Two-factor authentication' }).elements()).toHaveLength(0);
 		});
 
 		it('is not shown to a Doula, who is never asked', async () => {
 			await setup({ roles: ['doula'] });
 
 			await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-			expect(testPage.getByRole('region', { name: 'Add a second step when you sign in' }).elements()).toHaveLength(0);
+			expect(testPage.getByRole('region', { name: 'Two-factor authentication' }).elements()).toHaveLength(0);
 		});
 	});
 

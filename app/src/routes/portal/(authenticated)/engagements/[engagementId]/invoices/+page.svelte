@@ -184,6 +184,17 @@
 		if (row.paidOn) return formatCalendarDayThisYear(row.paidOn, zone);
 		return undefined;
 	}
+
+	/*
+	 * An unpaid Invoice sits under "What you still owe", so its pill does not
+	 * say "Not yet paid" as well: it carries the day, the one thing that
+	 * differs from row to row. Without a day it keeps the status.
+	 */
+	function pillOf(row: ClientInvoice): { status: string; day: string | undefined } {
+		const day = dayOf(row);
+		const isUnpaid = row.status === 'open' && !row.paymentProcessing;
+		return isUnpaid && day ? { status: day, day: undefined } : { status: invoiceStatusText(row), day };
+	}
 </script>
 
 {#snippet cards(rows: ClientInvoice[], emptyMessage: string)}
@@ -195,8 +206,8 @@
 				<StatusCard
 					hue={hueOf(row)}
 					icon={iconOf(row)}
-					status={invoiceStatusText(row)}
-					day={dayOf(row)}
+					status={pillOf(row).status}
+					day={pillOf(row).day}
 					title={row.reference}
 					href={invoiceHref(row)}
 					figure={formatMoney(row.amountCents, row.currency)}

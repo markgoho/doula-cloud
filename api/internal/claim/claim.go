@@ -159,6 +159,7 @@ type Summary struct {
 	// StatusState and StatusLabel are where the Claim stands (#3475).
 	StatusState string `json:"statusState"`
 	StatusLabel string `json:"statusLabel"`
+	StatusSince string `json:"statusSince,omitempty"`
 }
 
 // ListResponse is an Engagement's Claims, newest first.

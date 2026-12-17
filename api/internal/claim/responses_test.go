@@ -140,7 +140,7 @@ func TestStatus_APayerWhoAcceptedItHasTheClaimSinceTheDateItWentOut(t *testing.T
 	e.acknowledge(v.PatientControlNumber, accepted())
 
 	got := e.read(v.ClaimID)
-	if got.ClaimStatus.State != claim.StateWithPayer || got.ClaimStatus.Label != "With "+payerName+" since Mar 20, 2027" ||
+	if got.ClaimStatus.State != claim.StateWithPayer || got.ClaimStatus.Label != "With "+payerName || got.ClaimStatus.Since != "Mar 20, 2027" ||
 		got.ClaimStatus.Action == nil || got.ClaimStatus.Action.Code != claim.ActionCheckStatus || got.ClaimStatus.Deadline != nil {
 		t.Fatalf("status = %+v", got.ClaimStatus)
 	}
@@ -187,7 +187,7 @@ func TestStatus_ARejectedClaimIsNotAcceptedWithThePayersWordsAndIsFiledAgainUnde
 
 	got := e.read(v.ClaimID)
 	st := got.ClaimStatus
-	if st.State != claim.StateNotAccepted || st.Label != "Not accepted by "+payerName || st.Reason != "Subscriber ID is not on file" ||
+	if st.State != claim.StateNotAccepted || st.Label != "Not accepted" || st.Reason != "Subscriber ID is not on file" ||
 		st.Action == nil || st.Action.Code != claim.ActionRefile || st.Deadline == nil {
 		t.Fatalf("status = %+v", st)
 	}
@@ -394,7 +394,7 @@ func TestList_EachRowCarriesWhereTheClaimStands(t *testing.T) {
 	e.acknowledge(v.PatientControlNumber, accepted())
 
 	list := reqtest.Expect[claim.ListResponse](t, http.MethodGet, e.base(), http.StatusOK, e.SignedIn)
-	if len(list.Items) != 1 || list.Items[0].StatusState != claim.StateWithPayer || list.Items[0].StatusLabel != "With "+payerName+" since Mar 20, 2027" {
+	if len(list.Items) != 1 || list.Items[0].StatusState != claim.StateWithPayer || list.Items[0].StatusLabel != "With "+payerName || list.Items[0].StatusSince != "Mar 20, 2027" {
 		t.Fatalf("list = %+v", list.Items)
 	}
 }

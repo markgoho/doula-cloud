@@ -67,16 +67,17 @@ describe('Client-portal Invoices (#1564)', () => {
 		await expect.element(page.getByText('$777.00')).toBeVisible();
 	});
 
-	it('gives each Invoice one fixed label, and a returned one its amount', async () => {
+	it('gives each Invoice one fixed label, an unpaid one its due day alone, and a returned one its amount', async () => {
 		await setupInvoices();
 
-		await expect.element(page.getByText('Not yet paid').last()).toBeVisible();
+		expect(page.getByText('Not yet paid').elements()).toHaveLength(0);
+		await expect.element(page.getByText('Due Feb 1, 2027').last()).toBeVisible();
 		await expect.element(page.getByText('Paid', { exact: true }).last()).toBeVisible();
 		await expect.element(page.getByText('Paid — $250.00 returned to you').last()).toBeVisible();
 		await expect.element(page.getByText('You no longer owe this', { exact: true }).last()).toBeVisible();
 	});
 
-	it('gives each unpaid Invoice its own due day beneath its status (#2836)', async () => {
+	it('gives each unpaid Invoice its own due day as its status (#2836)', async () => {
 		await setupInvoices();
 
 		await expect.element(page.getByText('Due Feb 1, 2027').last()).toBeVisible();
@@ -92,13 +93,12 @@ describe('Client-portal Invoices (#1564)', () => {
 		expect(document.body.textContent).not.toMatch(/\bdue\b/i);
 	});
 
-	it('reads the same when the day has long passed, and never says overdue or late', async () => {
+	it('reads the same way when the day has long passed, and never says overdue or late', async () => {
 		await setupInvoices(() =>
 			pageOf([{ ...openStripe, dueOn: '2020-01-31' }], { totalToPayCents: openStripe.amountCents, totalToPayCount: 1 })
 		);
 
 		await expect.element(page.getByText('Due Jan 31, 2020').last()).toBeVisible();
-		await expect.element(page.getByText('Not yet paid').last()).toBeVisible();
 		expect(document.body.textContent).not.toMatch(/overdue|\blate\b/i);
 	});
 

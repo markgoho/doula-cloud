@@ -171,7 +171,7 @@
 			align-items: center;
 			gap: var(--space-3);
 			min-inline-size: 0;
-			padding-inline: var(--space-3);
+			padding-inline: var(--space-4);
 			padding-block-end: var(--space-1);
 		}
 

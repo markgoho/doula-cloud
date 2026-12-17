@@ -237,11 +237,13 @@
 			data-sveltekit-keepfocus
 		>
 			<Avatar firstName={parts[0] ?? ''} lastName={parts.length > 1 ? parts.at(-1)! : ''} size="md" personId={avatarId(invoice)} />
-			<span class="who">
-				<span class="name">{invoice.clientName}</span>
-				<span class="line">{invoiceRowLine(invoice, group, timeZone)}</span>
+			<span class="text">
+				<span class="who">
+					<span class="name">{invoice.clientName}</span>
+					<span class="line">{invoiceRowLine(invoice, group, timeZone)}</span>
+				</span>
+				<span class="amount" class:late={group === 'overdue'}>{formatAmount(invoice.amountCents)}</span>
 			</span>
-			<span class="amount" class:late={group === 'overdue'}>{formatAmount(invoice.amountCents)}</span>
 		</a>
 	</li>
 {/snippet}
@@ -406,7 +408,7 @@
 
 		.row {
 			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-columns: auto minmax(0, 1fr);
 			align-items: center;
 			column-gap: var(--space-3);
 			padding: var(--space-3);
@@ -419,7 +421,15 @@
 			background-color: var(--color-surface-bright);
 		}
 
+		.text {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			column-gap: var(--space-3);
+		}
+
 		.who {
+			flex: 1 1 9rem;
 			display: grid;
 			min-inline-size: 0;
 		}
@@ -436,7 +446,6 @@
 		.amount {
 			font-variant-numeric: tabular-nums;
 			font-weight: var(--font-weight-semibold);
-			text-align: end;
 			white-space: nowrap;
 		}
 

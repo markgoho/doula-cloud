@@ -58,7 +58,7 @@
 				practiceId,
 				request.requestId
 			);
-			await onReplyChanged(isTakingBack ? 'Reply taken back' : 'Marked as replied');
+			await onReplyChanged(isTakingBack ? 'Mark removed' : 'Marked as replied');
 		} catch (error_) {
 			refusal = error_ instanceof Error ? error_.message : 'We could not save that.';
 			if (error_ instanceof RefusalError && error_.details?.repliedByName) await onReplyChanged(refusal);

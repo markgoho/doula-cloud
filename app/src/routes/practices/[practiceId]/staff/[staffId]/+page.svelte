@@ -8,7 +8,7 @@
 	 * "Sections of a record page"): the facts as a summary list, one
 	 * Change per fact that opens its own question page, the two histories
 	 * as sections, and the two acts that end something in a last Access
-	 * section, apart from each other and from everything benign.
+	 * section, together and apart from everything benign.
 	 *
 	 * ## Who sees what
 	 *
@@ -313,7 +313,7 @@
 		<div class="flush">
 			<Button label="End sessions everywhere" variant="text" onClick={() => (isEndSessionsOpen = true)} />
 		</div>
-		<div class="apart">
+		<div>
 			{#if route.isOwnRecord && isOnlyOwner}
 				<Link
 					href={resolve('/practices/[practiceId]/settings/delete', { practiceId: route.practiceId })}
@@ -378,10 +378,6 @@
 
 		.flush {
 			margin-inline-start: calc(-1 * var(--space-4));
-		}
-
-		.apart {
-			margin-block-start: var(--space-8);
 		}
 	}
 </style>

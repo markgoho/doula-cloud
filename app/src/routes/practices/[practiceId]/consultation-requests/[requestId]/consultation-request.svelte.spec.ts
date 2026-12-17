@@ -194,7 +194,7 @@ describe('replying to a waiting Consultation Request', () => {
 		await testPage.getByRole('button', { name: 'Mark as replied' }).click();
 
 		await expect.element(testPage.getByText('Replied by Renata Alvarez, Dec 3')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Undo reply' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remove replied mark' })).toBeVisible();
 		await expect.element(testPage.getByText(/^Kept until Mar 1/)).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith(`${path}/reply`, expect.objectContaining({ method: 'POST' }));
 	});
@@ -206,7 +206,7 @@ describe('replying to a waiting Consultation Request', () => {
 			return jsonResponse({ requestId });
 		});
 
-		await testPage.getByRole('button', { name: 'Undo reply' }).click();
+		await testPage.getByRole('button', { name: 'Remove replied mark' }).click();
 
 		await expect.element(testPage.getByRole('button', { name: 'Mark as replied' })).toBeVisible();
 		expect(testPage.getByText(/^Replied by/).elements()).toHaveLength(0);
@@ -222,7 +222,7 @@ describe('replying to a waiting Consultation Request', () => {
 		await testPage.getByRole('button', { name: 'Mark as replied' }).click();
 
 		await expect.element(testPage.getByText(sentence)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Undo reply' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remove replied mark' })).toBeVisible();
 		await expect.element(testPage.getByText('Replied by Renata Alvarez, Dec 3')).toBeVisible();
 	});
 

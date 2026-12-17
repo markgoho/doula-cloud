@@ -18,7 +18,7 @@ describe('SecondFactorRecommendation.svelte', () => {
 		await setup();
 
 		await expect
-			.element(page.getByRole('region', { name: 'Add a second step when you sign in' }))
+			.element(page.getByRole('region', { name: 'Two-factor authentication' }))
 			.toBeVisible();
 		expect(page.getByText(/you type a code/).elements()).toHaveLength(0);
 	});

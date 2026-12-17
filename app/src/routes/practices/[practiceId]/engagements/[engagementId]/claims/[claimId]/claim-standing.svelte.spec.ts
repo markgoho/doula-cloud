@@ -31,12 +31,13 @@ async function setup(claim: object, after?: object) {
 }
 
 describe('Where a Claim stands (#3475)', () => {
-	it('names the payer and the date, and checks status on request', async () => {
+	it('names the payer, gives the day under it, and checks status on request', async () => {
 		await setup(withPayer, {
 			...withPayer,
 			claimStatus: { ...withPayer.claimStatus, reason: 'Last checked Mar 21, 2027. Pending: In process.' }
 		});
-		await expect.element(page.getByRole('heading', { name: 'With New York Medicaid since Mar 20, 2027' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'With New York Medicaid' })).toBeVisible();
+		await expect.element(page.getByText('Since Mar 20, 2027', { exact: true })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Check status' }).click();
 

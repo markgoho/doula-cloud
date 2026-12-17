@@ -56,7 +56,7 @@
 
 <section aria-labelledby={headingId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<stack-l space="var(--space-2)">
-		<Heading level={2} variant="card" id={headingId} text="Add a second step when you sign in" />
+		<Heading level={2} variant="card" id={headingId} text="Two-factor authentication" />
 		{#if error}
 			<Notice variant="error" message={error} />
 		{/if}

@@ -67,6 +67,7 @@ type StatusCheck struct {
 type Standing struct {
 	State         string          `json:"state"`
 	Label         string          `json:"label"`
+	Since         string          `json:"since,omitempty"`
 	Reason        string          `json:"reason"`
 	Action        *StatusAction   `json:"action,omitempty"`
 	Deadline      *StatusDeadline `json:"deadline,omitempty"`
@@ -346,7 +347,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, 
 
 	switch {
 	case in.frequency == FrequencyVoid && !got.ackFound && got.paymentCount == 0:
-		st.State, st.Label = StateWithPayer, "Withdrawal sent to "+payerName
+		st.State, st.Label = StateWithPayer, "Withdrawal sent"
 		st.Reason = "The payer has the withdrawal and has not answered it yet. Until it does, the Visits stay on this Claim."
 		return st, nil
 	case in.frequency == FrequencyVoid && got.ackFound && !got.ackAccepted && got.paymentCount == 0:
@@ -363,7 +364,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, 
 	case got.paymentCount > 0:
 		return derivePaid(ctx, tx, in, st, got, file, filing)
 	case got.ackFound && !got.ackAccepted:
-		st.State, st.Label = StateNotAccepted, "Not accepted by "+payerName
+		st.State, st.Label = StateNotAccepted, "Not accepted"
 		st.Reason = payerWords(got.ackMessages)
 		if st.Reason == "" {
 			st.Reason = msgNoReason
@@ -374,7 +375,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, 
 	st.State = StateWithPayer
 	st.Label = "With " + payerName
 	if since != nil {
-		st.Label += " since " + prettyDate(since.UTC().Format(time.DateOnly))
+		st.Since = prettyDate(since.UTC().Format(time.DateOnly))
 	}
 	st.Reason = "The payer has the Claim and has not paid it yet."
 	if asked {
