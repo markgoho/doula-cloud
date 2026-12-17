@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -24,6 +25,12 @@ type LedgerEntry struct {
 	Origin    string    `json:"origin"`
 	Quantity  int       `json:"quantity"`
 	CreatedAt time.Time `json:"createdAt"`
+	// EngagementID and ClientName say whose care a consumed Credit went to
+	// (#3651). Both are absent together: a Credit that was not spent on an
+	// Engagement, an Engagement the reader's RLS does not reach, and a
+	// Client who has been erased.
+	EngagementID string `json:"engagementId,omitempty"`
+	ClientName   string `json:"clientName,omitempty"`
 }
 
 // LedgerPage is the cursor-pagination envelope from docs/api-design.md
@@ -73,13 +80,18 @@ func Balance(ctx context.Context, tx *sql.Tx, practiceID string) (int, error) {
 // 00015_credit_ledger.sql's own comment chose in advance so this could
 // adopt cursors without changing row order underneath existing callers.
 func ledgerHistory(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]LedgerEntry, error) {
-	query := `SELECT id, origin, quantity, created_at FROM credit_ledger WHERE practice_id = $1`
+	query := `SELECT l.id, l.origin, l.quantity, l.created_at,
+	            CASE WHEN c.id IS NOT NULL THEN e.id::text END, c.given_name, c.preferred_name, c.family_name
+	          FROM credit_ledger l
+	          LEFT JOIN engagements e ON e.id = l.consumed_engagement_id
+	          LEFT JOIN clients c ON c.id = e.client_id AND c.erased_at IS NULL
+	          WHERE l.practice_id = $1`
 	args := []any{practiceID}
 	if after != nil {
-		query += ` AND (created_at, id) < ($2, $3) ORDER BY created_at DESC, id DESC LIMIT $4`
+		query += ` AND (l.created_at, l.id) < ($2, $3) ORDER BY l.created_at DESC, l.id DESC LIMIT $4`
 		args = append(args, after.At, after.ID, pageSize+1)
 	} else {
-		query += ` ORDER BY created_at DESC, id DESC LIMIT $2`
+		query += ` ORDER BY l.created_at DESC, l.id DESC LIMIT $2`
 		args = append(args, pageSize+1)
 	}
 
@@ -93,9 +105,14 @@ func ledgerHistory(ctx context.Context, tx *sql.Tx, practiceID string, after *pa
 	entries := []LedgerEntry{}
 	for rows.Next() {
 		var e LedgerEntry
-		if err := rows.Scan(&e.ID, &e.Origin, &e.Quantity, &e.CreatedAt); err != nil {
+		var engagementID, given, preferred, family sql.NullString
+		if err := rows.Scan(&e.ID, &e.Origin, &e.Quantity, &e.CreatedAt, &engagementID, &given, &preferred, &family); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("billing: scan credit_ledger row: %w", err)
+		}
+		if engagementID.Valid {
+			e.EngagementID = engagementID.String
+			e.ClientName = personname.Full(given.String, preferred.String, family.String)
 		}
 		entries = append(entries, e)
 	}

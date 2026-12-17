@@ -13,6 +13,10 @@ export interface LedgerEntry {
 	origin: string;
 	quantity: number;
 	createdAt: string;
+	/** The care a spent Credit went to and its Client's name (#3651). Both are
+	 * absent for any other row, and for a Client who has been erased. */
+	engagementId?: string;
+	clientName?: string;
 }
 
 /** One page of the ledger -- the cursor-pagination envelope from
@@ -63,8 +67,9 @@ const ORIGIN_LABELS: Record<string, string> = {
 	signup_bonus: 'Welcome credits',
 	founding_grant: 'Founding member credits',
 	purchase: 'Purchase',
-	consumption: 'Work started',
-	refund: 'Refund'
+	consumption: 'Care started',
+	refund: 'Refund',
+	forfeit: 'Forfeited'
 };
 
 /** The label for a ledger row's origin. An origin with no label falls back
@@ -72,6 +77,19 @@ const ORIGIN_LABELS: Record<string, string> = {
  * leave the row blank. */
 export function originLabel(origin: string): string {
 	return ORIGIN_LABELS[origin] ?? origin;
+}
+
+/** A ledger row's title: its origin, then the Client whose care a spent
+ * Credit went to, "Care started, Nora Achebe" (#3651). */
+export function ledgerTitle(entry: LedgerEntry): string {
+	const label = originLabel(entry.origin);
+	return entry.clientName ? `${label}, ${entry.clientName}` : label;
+}
+
+/** Where a ledger row's title goes: the piece of care its Credit was spent
+ * on, or nothing for a row that names none. */
+export function ledgerHref(practiceId: string, entry: LedgerEntry): string | undefined {
+	return entry.engagementId ? `/practices/${practiceId}/engagements/${entry.engagementId}` : undefined;
 }
 
 /** Whether the balance is the signup bonus and nothing else (#1612).

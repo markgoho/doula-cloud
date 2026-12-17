@@ -200,6 +200,16 @@ describe('Credits history', () => {
 		expect(history.getByRole('listitem').elements()).toHaveLength(data.ledger.items.length);
 	});
 
+	it('opens the care a Credit was spent on, and gives an erased Client no name and no link', async () => {
+		await renderBilling();
+
+		const link = testPage.getByRole('link', { name: /^Care started, Anne-Marie/ });
+		await expect.element(link).toBeVisible();
+		await expect.element(link).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1');
+		expect(testPage.getByRole('link', { name: /Care started/ }).elements()).toHaveLength(1);
+		await expect.element(testPage.getByText('Care started', { exact: true }).last()).toBeVisible();
+	});
+
 	it('says there is no history yet', async () => {
 		await renderBilling({ ledger: { items: [], hasMore: false } });
 
