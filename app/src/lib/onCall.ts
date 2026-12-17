@@ -434,10 +434,10 @@ export function narrowingPath(
 export function describeNoWindow(reason: string): string {
 	switch (reason) {
 		case 'no_due_date': {
-			return 'No due date yet, so there are no on-call days.';
+			return 'Add a due date to see on-call days.';
 		}
 		case 'no_due_date_no_doula': {
-			return 'No due date and no Doula yet.';
+			return 'Add a due date and a Doula.';
 		}
 		case 'nobody_attached': {
 			return 'No Doula is on this birth yet.';

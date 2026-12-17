@@ -40,11 +40,6 @@
 		}
 	];
 
-	const quietFacts: RecordFact[] = [
-		{ label: 'Visit', icon: 'calendar-blank', value: 'Dec 18, 10:00am', href: '#visits' },
-		{ label: 'Offers', icon: 'handshake', value: 'Offers, none open', href: '#offers', isQuiet: true },
-		{ label: 'Payer', icon: 'credit-card', value: 'Payer, private pay', href: '#payer', isQuiet: true }
-	];
 
 	const unlabeled: RecordFact[] = [
 		{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0142', href: callHref('(585) 555-0142') },
@@ -88,8 +83,4 @@
 		<RecordFacts facts={isAlone ? unlabeled.slice(0, 1) : unlabeled} arrangement="card" />
 	</section>
 
-	<section>
-		<h2>Facts that say nothing, behind More</h2>
-		<RecordFacts facts={quietFacts} arrangement="card" />
-	</section>
 </stack-l>

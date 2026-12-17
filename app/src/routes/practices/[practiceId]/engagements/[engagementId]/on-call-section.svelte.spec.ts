@@ -681,7 +681,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			})
 		);
 
-		await expect.element(testPage.getByText('No due date yet, so there are no on-call days.')).toBeVisible();
+		await expect.element(testPage.getByText('Add a due date to see on-call days.')).toBeVisible();
 	});
 
 	// #2220: after a loss the BFF answers ended_before_start, and the page

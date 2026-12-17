@@ -28,7 +28,7 @@
 			props: { isSectionList: true, pickedSection: 'contract' }
 		},
 		{ name: 'Record detail, section list, loading', props: { isSectionList: true, isLoading: true } },
-		{ name: 'Record detail, one page with its card', props: { isRecordPage: true } },
+		{ name: 'Record detail, one page with its panels', props: { isRecordPage: true } },
 		{ name: 'Record detail, one page, a pane picked', props: { isRecordPage: true, pickedSection: 'contract' } },
 		{ name: 'Record detail, one page, loading', props: { isRecordPage: true, isLoading: true } }
 	];
@@ -38,9 +38,8 @@
 	import type { PageReadState } from '#lib/pageRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
-	import { callHref } from '#lib/contactDetails.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
-	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
+	import type { Panel } from '#lib/components/molecules/RecordPanels.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import DataTable from '#lib/components/organisms/DataTable.svelte';
@@ -97,6 +96,35 @@
 		return undefined;
 	});
 
+	const panels = $derived<Panel[]>([
+		{
+			id: 'care',
+			heading: 'Care',
+			status: 'Active',
+			act: panelAct,
+			gist: { text: 'Visit Fri Mar 4' },
+			rows: [
+				{ name: 'Visits', icon: 'calendar-blank', href: '#visits', value: 'Fri Mar 4' },
+				{ name: 'Birth Plan', icon: 'clipboard-text', href: '#birth-plan' }
+			]
+		},
+		{
+			id: 'billing',
+			heading: 'Billing',
+			gist: { text: '$4,250.00 overdue', tone: 'overdue' },
+			rows: [
+				{ name: 'Contract', icon: 'signature', href: '#contract', value: 'Draft', tone: 'attention' },
+				{ name: 'Invoices', icon: 'receipt', href: '#invoices', value: '$4,250.00 overdue', tone: 'overdue' }
+			]
+		},
+		{
+			id: 'doulas',
+			heading: 'Doulas',
+			act: panelAct,
+			gist: { text: 'Persephone Adeyemi-Wollstonecraft' },
+			rows: [{ name: 'Persephone Adeyemi-Wollstonecraft', avatar: { personId: 'persephone' } }]
+		}
+	]);
 	const sectionIds = ['visits', 'birth-plan', 'contract', 'invoices'];
 	const idFromHash = () => sectionIds.find((id) => id === location.hash.slice(1)) ?? pickedSection;
 	let picked = $state(idFromHash());
@@ -112,18 +140,10 @@
 	<span>37 weeks, due Mar 4</span>
 {/snippet}
 
-{#snippet recordCard()}
-	<RecordFacts
-		arrangement="card"
-		facts={[
-			{ label: 'Phone', icon: 'phone-call', value: '(585) 555-0142', href: callHref('(585) 555-0142') },
-			{ label: 'Doula', avatar: { name: 'Persephone Adeyemi-Wollstonecraft', personId: 'persephone' }, value: 'Persephone Adeyemi-Wollstonecraft' },
-			{ label: 'Visits', icon: 'calendar-blank', value: 'Visits, next Fri Mar 4', href: '#visits' },
-			{ label: 'Contract', icon: 'signature', value: 'Contract, draft, not sent', href: '#contract', tone: 'attention' },
-			{ label: 'Invoices', icon: 'receipt', value: 'Invoices, $4,250.00 overdue', href: '#invoices', tone: 'overdue' }
-		]}
-	/>
+{#snippet panelAct()}
+	<Button label="Change" variant="secondary" size="sm" />
 {/snippet}
+
 
 {#snippet summary()}
 	<SummaryList rows={summaryItems} isBordered />
@@ -220,7 +240,7 @@
 			}
 		: undefined}
 	recordPage={isRecordPage
-		? { picked, card: recordCard, cardLabel: 'Facts', backLabel: 'Anne-Marie Ochieng-Whitfield', pendingFacts: 5, pendingHome: ['Visits', 'Invoices'] }
+		? { picked, panels, backLabel: 'Anne-Marie Ochieng-Whitfield', pendingPanels: 3, pendingHome: ['Visits', 'Invoices'] }
 		: undefined}
 	sections={[
 		{

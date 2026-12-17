@@ -4,6 +4,7 @@
 	import { Streamed } from '#lib/streamedRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import { hasDoulaChoice } from '#lib/roles.js';
 	import { knownName } from '#lib/recordNames.svelte.js';
 	import { sectionOfHash } from './sectionAddress.js';
 	import FailedRead from '../../FailedRead.svelte';
@@ -19,12 +20,14 @@
 	const outcome = takeOutcome(page.url);
 
 	// The page while the Engagement loads: its card holds nine bars, and its main column the headings every record has.
-	const sectionIds = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'invoices', 'offers', 'doula-fees', 'activity', 'details'];
+	const sectionIds = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'invoices', 'offers', 'doula-fees', 'activity', 'kind-of-care'];
 	const picked = $derived(sectionOfHash(page.url.hash, sectionIds));
 </script>
 
 {#snippet message()}
 	<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" />
+	<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
+	<Link href="#messages" label="Client record" variant="outline" icon="identification-card" />
 {/snippet}
 
 {#snippet loadingCard()}{/snippet}
@@ -45,7 +48,13 @@
 		statusLine={loadingCard}
 		loadingActions={message}
 		sections={[]}
-		recordPage={{ picked, card: loadingCard, cardLabel: 'Facts', backLabel: '', pendingFacts: 9, pendingHome: ['Messages', 'On call', 'Activity'] }}
+		recordPage={{ picked, panels: [], backLabel: '', pendingPanels: hasDoulaChoice(data.session) ? 3 : 2, pendingHome: ['Messages', 'On call', 'Activity'] }}
 		read={{ status: 'loading', label: 'Loading the work' }}
 	/>
 {/if}
+
+<style>
+	.reserved {
+		visibility: hidden;
+	}
+</style>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sectionId, sectionOfHash } from './sectionAddress.js';
 
-const IDS = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'payer', 'invoices', 'claims', 'offers', 'doula-fees', 'activity', 'details'];
+const IDS = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'payer', 'invoices', 'claims', 'offers', 'doula-fees', 'activity', 'kind-of-care'];
 
 describe('sectionId', () => {
 	it.each([
@@ -10,7 +10,7 @@ describe('sectionId', () => {
 		['Birth Plan', 'birth-plan'],
 		['Care Plan', 'care-plan'],
 		['Doula fees', 'doula-fees'],
-		['Details', 'details']
+		['Kind of care', 'kind-of-care']
 	])('turns %s into %s, as RecordDetail does', (heading, id) => {
 		expect(sectionId(heading)).toBe(id);
 	});
@@ -28,7 +28,8 @@ describe('sectionOfHash', () => {
 		['#contract-earlier-77', 'contract'],
 		['#void-request-12', 'contract'],
 		['#payer-3f2a', 'payer'],
-		['#claim-9b1c', 'claims']
+		['#claim-9b1c', 'claims'],
+		['#details', 'kind-of-care']
 	])('opens the section that holds the row %s', (hash, section) => {
 		expect(sectionOfHash(hash, IDS)).toBe(section);
 	});

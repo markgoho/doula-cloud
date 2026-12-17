@@ -21,7 +21,7 @@ export type SectionHeading =
 	| 'Doula fees'
 	| 'Messages'
 	| 'Activity'
-	| 'Details';
+	| 'Kind of care';
 
 export type CarePhase = 'intake' | 'before-on-call' | 'on-call' | 'postpartum' | 'completed' | 'loss';
 
@@ -160,6 +160,6 @@ export function sectionOrder(input: SectionOrderInput): SectionHeading[] {
 	const empty = shown.filter((heading) => isEmpty(heading));
 	const order: SectionHeading[] = [...filled, ...empty];
 	if (ENDED.has(phase)) order.push('On call');
-	order.push('Activity', 'Details');
+	order.push('Activity', 'Kind of care');
 	return order;
 }

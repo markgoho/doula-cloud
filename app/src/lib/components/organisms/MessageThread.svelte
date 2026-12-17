@@ -575,14 +575,17 @@
 
 		.reply :global(textarea) {
 			max-inline-size: none;
+			box-sizing: border-box;
 			min-block-size: var(--hit-target-min);
 			max-block-size: min(calc(var(--textarea-max-lines) * 1lh), 25dvh);
+			padding-block: calc((var(--hit-target-min) - 1lh - 2 * var(--border-thin)) / 2);
 			border-radius: calc(var(--radius) * 2);
 			resize: none;
 		}
 
 		.reply > :global(button) {
-			min-block-size: var(--hit-target-min);
+			block-size: var(--hit-target-min);
+			padding-block: 0;
 		}
 
 		.attach {

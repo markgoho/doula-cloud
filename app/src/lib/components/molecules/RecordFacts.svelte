@@ -72,11 +72,6 @@
 		 * `Button` per move, each naming what it does.
 		 */
 		acts?: Snippet;
-		/**
-		 * A fact that says nothing yet ("none open", "not recorded"), kept behind
-		 * one "More" in a card. A toned fact is never quiet.
-		 */
-		isQuiet?: boolean;
 	}
 </script>
 
@@ -111,8 +106,6 @@
 	}
 
 	let { facts, arrangement = 'row', minLines, isPacked = false }: Properties = $props();
-	const main = $derived(arrangement === 'card' ? facts.filter((fact) => !fact.isQuiet) : facts);
-	const quiet = $derived(arrangement === 'card' ? facts.filter((fact) => fact.isQuiet) : []);
 </script>
 
 {#snippet cell(fact: RecordFact)}
@@ -149,21 +142,11 @@
 {/snippet}
 
 <div class="facts {arrangement}" class:packed={isPacked} style:--fact-lines={minLines}>
-	<dl class:compact={main.every((fact) => fact.icon || fact.lead || fact.avatar)}>
-		{#each main as fact, index (`${index}:${fact.label}`)}
+	<dl class:compact={facts.every((fact) => fact.icon || fact.lead || fact.avatar)}>
+		{#each facts as fact, index (`${index}:${fact.label}`)}
 			{@render cell(fact)}
 		{/each}
 	</dl>
-	{#if quiet.length > 0}
-		<details class="more-facts">
-			<summary>More</summary>
-			<dl class:compact={quiet.every((fact) => fact.icon || fact.lead || fact.avatar)}>
-				{#each quiet as fact, index (`${index}:${fact.label}`)}
-					{@render cell(fact)}
-				{/each}
-			</dl>
-		</details>
-	{/if}
 </div>
 <style>
 	.facts {
@@ -232,24 +215,6 @@
 		color: var(--color-on-surface);
 		text-decoration: underline;
 		text-underline-offset: var(--link-underline-offset);
-	}
-
-	.card .more-facts {
-		margin-block-start: var(--space-1);
-	}
-
-	.card .more-facts summary {
-		display: flex;
-		align-items: center;
-		min-block-size: var(--hit-target-min);
-		color: var(--color-on-surface-variant);
-		font-weight: var(--font-weight-medium);
-		cursor: pointer;
-	}
-
-	.card .more-facts summary:focus-visible {
-		outline: var(--focus-ring-width) solid var(--color-primary);
-		outline-offset: var(--focus-ring-offset);
 	}
 
 	.card .fact.led {

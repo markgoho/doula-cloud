@@ -106,7 +106,7 @@ export function careLine(client: ClientListItem, timeZone: string, now: Date = n
 		const weeks = weeksAlong(line.dueDate, timeZone, now);
 		return weeks === undefined ? `Due ${day}` : `${weeks} weeks, due ${day}`;
 	}
-	return 'No due date';
+	return undefined;
 }
 
 export function nextVisitLine(client: ClientListItem, timeZone: string, now: Date = new Date()): string | undefined {

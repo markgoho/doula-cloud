@@ -34,7 +34,7 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	Offers: 'handshake',
 	'Doula fees': 'hand-coins',
 	Activity: 'clock-counter-clockwise',
-	Details: 'identification-card'
+	'Kind of care': 'hand-heart'
 };
 
 const failed = (): LineState => ({ words: FAILED_WORDS, label: 'could not be read', tone: 'error' });
@@ -333,18 +333,6 @@ export function activityLine(input: ActivityInput): LineState {
 	return { words: input.newest ?? 'Nothing yet' };
 }
 
-export interface DetailsInput {
-	read: ReadStatus;
-	isErased: boolean;
-	/**
-	The Client's number, as it is read aloud.
-	*/
-	phone?: string;
-}
-
-export function detailsLine(input: DetailsInput): LineState {
-	const waiting = unready(input.read);
-	if (waiting) return waiting;
-	if (input.isErased) return { words: 'Client erased' };
-	return { words: input.phone ?? 'No phone given' };
+export function kindOfCareLine(kindWords: string): LineState {
+	return { words: kindWords };
 }

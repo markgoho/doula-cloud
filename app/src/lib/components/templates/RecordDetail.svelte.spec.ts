@@ -809,38 +809,51 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 });
 
 
-describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
-	const card = createRawSnippet(() => ({ render: () => '<ul><li><a href="#contract">Contract, signed</a></li></ul>' }));
+describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
+	const panels = [
+		{ id: 'care', heading: 'Care', rows: [{ name: 'Contract', href: '#contract', value: 'Signed' }, { name: 'Messages', href: '#messages' }] }
+	];
 	const lead = createRawSnippet(() => ({ render: () => '<span>AL</span>' }));
+	const recordPage = (options: Partial<NonNullable<ComponentProps<typeof RecordDetail>['recordPage']>> = {}) => ({
+		panels,
+		backLabel: 'Ada Lovelace',
+		pendingPanels: 3,
+		pendingHome: ['Messages'],
+		...options
+	});
 
-	function pageSetup(options: Partial<NonNullable<ComponentProps<typeof RecordDetail>['recordPage']>> = {}, overrides: SetupOptions = {}) {
+	async function pageSetup(options: Partial<NonNullable<ComponentProps<typeof RecordDetail>['recordPage']>> = {}, overrides: SetupOptions = {}) {
+		await page.viewport(1600, 900);
 		return setup({
 			lead,
 			sections: [
 				{ heading: 'Messages', content: textSnippet('Two messages'), isHome: true },
 				{ heading: 'Contract', content: textSnippet('Signed Oct 20') }
 			],
-			recordPage: { card, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], ...options },
+			recordPage: recordPage(options),
 			...overrides
 		});
 	}
 
-	it('draws the avatar before the name, the card, and the home sections on a bare address', async () => {
+	it('draws the avatar before the name, the panels, and the home sections on a bare address', async () => {
 		const { container } = await pageSetup();
 
 		expect(container.querySelector(':scope .lead')).not.toBeNull();
-		await expect.element(page.getByRole('complementary', { name: 'Facts' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Contract' })).toBeVisible();
 		await expect.element(page.getByText('Two messages')).toBeVisible();
 		expect(container.querySelector(':scope #contract')).toHaveAttribute('hidden', 'until-found');
 		expect(container.querySelector(':scope .split-back')).toBeNull();
 	});
 
-	it('draws the picked pane in place of the page, with a link back named for the record', async () => {
+	it('puts the panels away for a way back and the names of the panel\'s other rows when a pane is picked', async () => {
 		const { container } = await pageSetup({ picked: 'contract' });
 
 		await expect.element(page.getByText('Signed Oct 20')).toBeVisible();
 		expect(container.querySelector(':scope #messages')).toHaveAttribute('hidden', 'until-found');
 		await expect.element(page.getByRole('link', { name: 'Ada Lovelace' })).toBeVisible();
+		await expect.element(page.getByRole('navigation', { name: 'Care' }).getByRole('link', { name: 'Messages' })).toBeVisible();
+		expect(page.getByRole('heading', { level: 2, name: 'Care' }).elements()).toHaveLength(0);
 	});
 
 	it('keeps the page when the address names a home section', async () => {
@@ -859,22 +872,22 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		expect(onPick).toHaveBeenCalledExactlyOnceWith(undefined);
 	});
 
-	it('picks a card row through onPick without the browser scrolling to its address', async () => {
+	it('picks a row through onPick without the browser scrolling to its address', async () => {
 		const onPick = vi.fn();
 		await pageSetup({ onPick });
 
-		await page.getByRole('link', { name: 'Contract, signed' }).click();
+		await page.getByRole('link', { name: 'Contract' }).click();
 
 		expect(onPick).toHaveBeenCalledExactlyOnceWith('contract');
 	});
 
-	it('leaves a click beside the card rows, and a modified click on one, to the browser', async () => {
+	it('leaves a click beside the rows, and a modified click on one, to the browser', async () => {
 		const onPick = vi.fn();
 		const { container } = await pageSetup({ onPick });
 
-		container.querySelector(':scope aside')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		container.querySelector(':scope .rp-panels')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		container
-			.querySelector(':scope aside a')!
+			.querySelector(':scope .rp-panels a')!
 			.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
 
 		expect(onPick).not.toHaveBeenCalled();
@@ -900,15 +913,15 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		}
 	});
 
-	it('moves focus to a pane heading that is picked, and to its card link when the page comes back', async () => {
+	it('moves focus to a pane heading that is picked, and to its row when the page comes back', async () => {
 		const screen = await pageSetup();
-		await screen.rerender({ recordPage: { card, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], picked: 'contract' } });
+		await screen.rerender({ recordPage: recordPage({ picked: 'contract' }) });
 
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Contract' })).toHaveFocus();
 
-		await screen.rerender({ recordPage: { card, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'] } });
+		await screen.rerender({ recordPage: recordPage() });
 
-		await expect.element(page.getByRole('link', { name: 'Contract, signed' })).toHaveFocus();
+		await expect.element(page.getByRole('link', { name: 'Contract' })).toHaveFocus();
 	});
 
 	it('draws a section\'s aside beside its heading, on the page only', async () => {
@@ -925,7 +938,6 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 	});
 
 	it('lets a home section run the width of the main column', async () => {
-		await page.viewport(1600, 900);
 		const { container } = await pageSetup({ picked: 'messages' });
 
 		const home = container.querySelector(':scope section[data-home] > stack-l')!;
@@ -933,24 +945,10 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3540)', () => {
 		expect(child).toBeCloseTo(home.getBoundingClientRect().width, 0);
 	});
 
-	it('opens More to hand focus back to a card link behind it', async () => {
-		const quietCard = createRawSnippet(() => ({
-			render: () => '<ul><li><details><summary>More</summary><a href="#contract">Contract, signed</a></details></li></ul>'
-		}));
-		const quietPage = (picked?: string) => ({
-			recordPage: { card: quietCard, cardLabel: 'Facts', backLabel: 'Ada Lovelace', pendingFacts: 3, pendingHome: ['Messages'], picked }
-		});
-		const screen = await pageSetup({ card: quietCard });
-		await screen.rerender(quietPage('contract'));
-		await screen.rerender(quietPage());
-
-		await expect.element(page.getByRole('link', { name: 'Contract, signed' })).toHaveFocus();
-	});
-
-	it('holds the card and the home headings as bars while loading, so nothing moves when they land', async () => {
+	it('holds the panels and the home headings as bars while loading, so nothing moves when they land', async () => {
 		const { container } = await pageSetup({}, { read: { status: 'loading', label: 'Loading the record' }, title: '' });
 
-		expect(container.querySelectorAll(':scope .card-placeholder .value-placeholder')).toHaveLength(3);
+		expect(container.querySelectorAll(':scope .record-panels .panel')).toHaveLength(3);
 		expect(container.querySelector(':scope .lead-placeholder')).not.toBeNull();
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Messages' })).toBeVisible();
 		await expect.element(page.getByRole('status', { name: 'Loading the record' })).toBeVisible();
