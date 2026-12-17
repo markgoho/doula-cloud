@@ -90,6 +90,12 @@ type PracticeEntry struct {
 	Opens *activitypage.Opens  `json:"opens,omitempty"`
 	Facts *activitypage.Detail `json:"facts,omitempty"`
 	Count int                  `json:"count"`
+	// Small is an edit that folds into its run (activity.Kind.Small), drawn
+	// smaller than what matters (#3624). ActorStaffID is the acting Staff
+	// member's id, absent for a Client or DoulaCloud, so a screen can say
+	// "You" for the one reading.
+	Small        bool   `json:"small,omitempty"`
+	ActorStaffID string `json:"actorStaffId,omitempty"`
 }
 
 // PracticeListResponse is ListResponse of PracticeEntry.

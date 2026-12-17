@@ -16,7 +16,7 @@ import type { EraseEligibility } from '#lib/clientErasure.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalPilot.js';
 import type { ClientNotesPage } from '#lib/clientNotes.js';
-import { activityPage, detail, notesPage, otherNote } from './clientRecord.fixture.js';
+import { activityPage, detail, momentsPage, notesPage, otherNote } from './clientRecord.fixture.js';
 import Page from './+page.svelte';
 
 const eraseEligibility: EraseEligibility = {
@@ -45,6 +45,7 @@ const NOTHING_TO_SETTLE: EraseEligibility = { unsettledInvoices: [] };
 function answer(path: string, record: ClientDetail, eligibility: EraseEligibility = NOTHING_TO_SETTLE) {
 	if (path.endsWith('/api/staff/session')) return jsonResponse({ staffId: 'staff-1' });
 	if (path.endsWith('/erasure')) return jsonResponse(eligibility);
+	if (path.endsWith('/moments')) return jsonResponse(momentsPage);
 	if (path.includes('/activity')) return jsonResponse(activityPage);
 	if (path.includes('/notes')) return jsonResponse(notesPage);
 	return jsonResponse(record);
@@ -169,6 +170,7 @@ export const typical: RouteVariant = {
 	readyText: typicalClient.name,
 	respond: (path) => {
 		if (path.endsWith('/api/staff/session')) return jsonResponse({ staffId: typicalDoula.staffId });
+		if (path.endsWith('/moments')) return jsonResponse({ ...momentsPage, items: momentsPage.items.slice(0, 1) });
 		if (path.includes('/activity')) {
 			return jsonResponse({
 				hasMore: false,

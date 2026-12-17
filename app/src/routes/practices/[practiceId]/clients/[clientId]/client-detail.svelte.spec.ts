@@ -9,7 +9,8 @@ import { holdChangeFocus } from '#lib/changeFocus.js';
 import Page from './+page.svelte';
 import { installRecordPage } from './clientRecord.testing.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
-import { activityPage, detail as baseDetail, lastActivityPage, notesPage } from './clientRecord.fixture.js';
+import { forgetHeldReads } from '#lib/heldReads.svelte.js';
+import { activityPage, detail as baseDetail, lastActivityPage, momentsPage, notesPage } from './clientRecord.fixture.js';
 import { fixture } from './page.fixture.js';
 
 installRecordPage();
@@ -54,6 +55,8 @@ interface SetupOptions {
 	hasSecondFactor?: boolean;
 	hasMultipleDoulas?: boolean;
 	activity?: RecordActivityPage;
+	moments?: unknown;
+	momentsStatus?: number;
 	activityStatus?: number;
 	detailStatus?: number;
 	detailError?: Error;
@@ -74,6 +77,8 @@ async function setup({
 	hasSecondFactor = true,
 	hasMultipleDoulas,
 	activity = activityPage,
+	moments = momentsPage,
+	momentsStatus = 200,
 	activityStatus = 200,
 	detailStatus = 200,
 	detailError,
@@ -100,6 +105,7 @@ async function setup({
 			);
 		}
 		if (path.includes('/notes')) return Promise.resolve(jsonResponse(notesPage));
+		if (path.endsWith('/moments')) return Promise.resolve(jsonResponse(moments, momentsStatus));
 		if (path.includes('/activity?cursor=')) return Promise.resolve(jsonResponse(more, moreStatus));
 		if (path.endsWith('/activity')) return Promise.resolve(jsonResponse(activity, activityStatus));
 		if (path.includes('/engagement-requests/') || path.includes('/requests/')) return Promise.resolve(jsonResponse({}));
@@ -194,14 +200,14 @@ describe('the record header', () => {
 });
 
 describe('the sections', () => {
-	it('draws Care, About and Activity on the page with no box of links', async () => {
+	it('draws Care, About and Latest on the page with no box of links', async () => {
 		await setup({ isOwner: true, roles: ['owner'] });
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'About Persephone' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Notes' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Practice questions' })).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Activity' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Latest' })).toBeVisible();
 		await expect.element(testPage.getByRole('complementary', { name: 'Facts' })).not.toBeInTheDocument();
 	});
 
@@ -397,7 +403,7 @@ describe('Details', () => {
 			.element(testPage.getByRole('link', { name: /Open in Google Maps/ }))
 			.toHaveAttribute('href', expect.stringContaining('https://www.google.com/maps/search/?api=1&query='));
 		await expect
-			.element(testPage.getByRole('link', { name: 'Change' }).first())
+			.element(testPage.getByRole('dialog', { name: 'Details' }).getByRole('link', { name: 'Change' }).first())
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${clientId}/details?step=name`);
 	});
 
@@ -424,7 +430,7 @@ describe('Details', () => {
 		await setup({ overrides: { can: { changeDetails: false, startWork: false, join: false }, familyName: '' } });
 
 		await expect.element(testPage.getByText('Not given').first()).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Change' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('dialog', { name: 'Details' }).getByRole('link', { name: 'Change' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: "Add Persephone's details" })).not.toBeInTheDocument();
 	});
 
@@ -432,7 +438,7 @@ describe('Details', () => {
 		atSection('details');
 		await setup({ roles: ['owner'], isOwner: true, overrides: { can: { changeDetails: true, startWork: true, join: false } } });
 
-		await expect.element(testPage.getByRole('link', { name: 'Change' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Details' }).getByRole('link', { name: 'Change' }).first()).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Find the other record' })).not.toBeInTheDocument();
 	});
 
@@ -455,7 +461,7 @@ describe('Details', () => {
 		await setup({ overrides: { can: undefined } });
 
 		await expect.element(testPage.getByText('Not given').first()).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Change' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('dialog', { name: 'Details' }).getByRole('link', { name: 'Change' })).not.toBeInTheDocument();
 	});
 
 	it('draws no Add details button once all seven details are given', async () => {
@@ -674,12 +680,50 @@ describe('Practice questions', () => {
 	});
 });
 
-const showAllActivity = () => testPage.getByRole('button', { name: 'All activity' }).click();
-
-describe('Activity', () => {
-	it('says what changed, by whom, from which record, and the joined sentence', async () => {
+describe('Latest (#3624)', () => {
+	it('shows her latest three moments, each with its value, who and when, and a link to all of her activity', async () => {
 		await setup();
-		await showAllActivity();
+
+		const latest = testPage.getByRole('region', { name: 'Latest' });
+		await expect
+			.element(latest.getByRole('link', { name: 'All activity' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/activity?client=${clientId}`);
+		await expect.element(latest.getByText(/Feb 2(, 2027)?$/)).toBeVisible();
+		await expect.element(latest.getByText(/Jan 29(, 2027)?$/)).toBeVisible();
+		await expect.element(latest.getByText(/^\$2,000\.00, due Dec 14(, 2026)?$/)).toBeVisible();
+		await expect
+			.element(latest.getByRole('link', { name: 'Invoice created' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-2#invoice-invoice-1`);
+		await expect.element(latest.getByText('Invite refused')).toBeVisible();
+		await expect.element(latest.getByRole('link', { name: 'Invite refused' })).not.toBeInTheDocument();
+		await expect.element(latest.getByText(/^You, Nov 2(, 2026)?$/)).toBeVisible();
+	});
+
+	it('names the care each moment is about when she has more than one piece of care', async () => {
+		await setup();
+
+		const latest = testPage.getByRole('region', { name: 'Latest' });
+		await expect.element(latest.getByText('Birth', { exact: true })).toBeVisible();
+		await expect.element(latest.getByText('Postpartum', { exact: true })).toBeVisible();
+	});
+
+	it('draws no Latest when nothing has happened, and says so when the moments cannot be read', async () => {
+		await setup({ moments: { items: [], hasMore: false } });
+		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Latest' })).not.toBeInTheDocument();
+		cleanup();
+
+		forgetHeldReads();
+		await setup({ moments: 'no', momentsStatus: 500 });
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Latest' })).toBeVisible();
+		await expect.element(testPage.getByText('no', { exact: true })).toBeVisible();
+	});
+});
+
+describe('History, in the Details drawer', () => {
+	it('says what changed, by whom, from which record, and the joined sentence', async () => {
+		atSection('details');
+		await setup();
 
 		await expect.element(testPage.getByText('Record added')).toBeVisible();
 		await expect.element(testPage.getByText('Birth work asked for')).toBeVisible();
@@ -693,10 +737,10 @@ describe('Activity', () => {
 	});
 
 	it('names the signed-in Staff member You on her own entries, and everyone else by name (#3270)', async () => {
+		atSection('details');
 		await setup();
-		await showAllActivity();
 
-		const log = testPage.getByRole('region', { name: 'Activity', exact: true });
+		const log = testPage.getByRole('dialog', { name: 'Details' });
 		await expect.element(log.getByText('You', { exact: true }).first()).toBeVisible();
 		await expect.element(log.getByText('Bethany Kroll').first()).toBeVisible();
 		await expect.element(log.getByText('DoulaCloud').first()).toBeVisible();
@@ -704,8 +748,8 @@ describe('Activity', () => {
 	});
 
 	it('opens an entry that counted answers to name every one, and no other entry opens (#3212)', async () => {
+		atSection('details');
 		await setup();
-		await showAllActivity();
 		await expect.element(testPage.getByText('Care provider', { exact: true })).not.toBeVisible();
 
 		await testPage.getByText('All 4 answers changed').click();
@@ -716,8 +760,8 @@ describe('Activity', () => {
 	});
 
 	it('says a note was added, changed and removed, and by whom, never its words', async () => {
+		atSection('details');
 		await setup();
-		await showAllActivity();
 
 		await expect.element(testPage.getByText('Note added')).toBeVisible();
 		await expect.element(testPage.getByText('Note changed')).toBeVisible();
@@ -726,8 +770,8 @@ describe('Activity', () => {
 	});
 
 	it('loads more from the cursor and hides the button on the last page', async () => {
+		atSection('details');
 		await setup({ more: lastActivityPage });
-		await showAllActivity();
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByText('Data erased on request')).toBeVisible();
@@ -736,8 +780,8 @@ describe('Activity', () => {
 	});
 
 	it('keeps the entries and says so beside a refused Load more', async () => {
+		atSection('details');
 		await setup({ moreStatus: 500 });
-		await showAllActivity();
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByText('We could not load more Activity.')).toBeVisible();
@@ -745,16 +789,16 @@ describe('Activity', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 
-	it('says the Activity could not be loaded, marks the line, and reads again', async () => {
+	it('says the Activity could not be loaded, and reads again', async () => {
+		atSection('details');
 		await setup({ activityStatus: 500 });
 
 		await expect.element(testPage.getByText('We could not load the Activity.')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'All activity' })).not.toBeInTheDocument();
-		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 	});
 
 	it('says nothing has happened when a read comes back empty', async () => {
+		atSection('details');
 		await setup({ activity: { items: [], hasMore: false } });
 
 		await expect.element(testPage.getByText('Nothing has happened yet.')).toBeVisible();

@@ -101,11 +101,11 @@ test.describe('After a material change to the Terms starts', () => {
 		// Overview shows only the newest eight rows, and the signup row is
 		// the oldest.
 		await ownerPage.goto(`/practices/${owner.practiceId}/activity`);
-		const agreements = ownerPage.getByRole('listitem').filter({ hasText: 'Terms of Service and Privacy Policy agreed to' });
+		const agreements = ownerPage.getByRole('listitem').filter({ hasText: 'Terms accepted' });
 		await expect(agreements).toHaveCount(2);
 		const agreedOnTheDay = agreements.filter({ has: ownerPage.locator(`time[datetime^="${effective}"]`) });
 		await expect(agreedOnTheDay).toHaveCount(1);
-		await expect(agreedOnTheDay).toContainText('Jamie Owner');
+		await expect(agreedOnTheDay).toContainText('You,');
 
 		await ownerContext.close();
 	});

@@ -1,0 +1,89 @@
+<script lang="ts">
+	import type { ActivityEntryView } from '#lib/activityEntry.js';
+	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
+
+	const at = '2026-12-16T14:40:00Z';
+	const href = '#opens';
+
+	const entries: ActivityEntryView[] = [
+		{
+			id: 'moved',
+			at,
+			icon: 'calendar-blank',
+			title: 'Visit moved',
+			href,
+			subject: 'Persephone Adeyemi-Wollstonecraft',
+			value: { was: 'Dec 17, 1:00pm', now: 'Dec 18, 10:00am' },
+			meta: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone, 9:40am',
+			isSmall: false,
+			isAlarm: false
+		},
+		{
+			id: 'failed',
+			at,
+			icon: 'warning',
+			title: 'Payment failed',
+			href,
+			subject: 'Quinn Estrada',
+			value: { fact: '$1,000.00, by card' },
+			meta: 'DoulaCloud, 8:52am',
+			isSmall: false,
+			isAlarm: true
+		},
+		{
+			id: 'notes-1',
+			at,
+			icon: 'notebook',
+			title: 'Visit notes changed 3 times',
+			href,
+			meta: 'Imogen Achterberg, 1:30pm',
+			isSmall: true,
+			isAlarm: false
+		},
+		{
+			id: 'notes-2',
+			at,
+			icon: 'clipboard-text',
+			title: 'Care Plan changed',
+			href,
+			meta: 'Joss Adeyemi, 8:20am',
+			isSmall: true,
+			isAlarm: false
+		},
+		{
+			id: 'downloaded',
+			at,
+			icon: 'users',
+			title: 'Clients downloaded',
+			value: { fact: '16 Clients: who owe money' },
+			meta: 'Dee Whitlock, 2:44pm',
+			isSmall: false,
+			isAlarm: false
+		}
+	];
+</script>
+
+<stack-l space="var(--space-6)">
+	<Heading level={2} variant="section" text="Activity entries" />
+	<Text
+		text="What happened, whom it concerns, the value, then who and when, each under the one before. A title that opens something is underlined and its icon sits in a filled circle; one that only happened is plain, with a bare icon."
+		tone="variant"
+	/>
+
+	<stack-l space="var(--space-4)">
+		<h2>Stacked, every entry the same size</h2>
+		<ActivityEntries {entries} />
+	</stack-l>
+
+	<stack-l space="var(--space-4)">
+		<h2>Moments, small edits folded</h2>
+		<ActivityEntries {entries} size="moments" folds />
+	</stack-l>
+
+	<stack-l space="var(--space-4)">
+		<h2>Moments in a row, as a Client's latest three</h2>
+		<ActivityEntries entries={[entries[0]!, entries[1]!, entries[4]!]} size="moments" arrangement="row" />
+	</stack-l>
+</stack-l>

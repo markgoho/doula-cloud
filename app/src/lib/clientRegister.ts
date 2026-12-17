@@ -173,8 +173,8 @@ export function engagementWhen(engagement: EngagementWhenInput, timeZone: string
  * care, her visits, her Contract, her Invoice, her payments, her Birth
  * Plan, her login, her notifications.
  *
- * A hand-maintained per-action table, as the staff side's
- * `staffActivityPhrases.ts` now is too (#2006): the generic humanizer's
+ * A hand-maintained per-action table, as the staff side's titles in
+ * `activityEntry.ts` are too (#3624): the generic humanizer's
  * output is the raw action string with its underscores taken out, which
  * is a domain word, and ADR-0005's premise is that a Client never meets
  * one. What

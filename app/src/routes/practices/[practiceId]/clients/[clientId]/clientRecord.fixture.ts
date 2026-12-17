@@ -1,4 +1,6 @@
 import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
+import type { ActivityEntry } from '#lib/activityLedger.js';
+import type { CursorPage } from '#lib/paginatedList.svelte.js';
 import type { ClientNote, ClientNotesPage } from '#lib/clientNotes.js';
 import { persephone } from './client.fixture.js';
 
@@ -131,6 +133,50 @@ export const notesPage: ClientNotesPage = {
 	hasMore: true,
 	nextCursor: 'cursor-n2',
 	items: [ownNote, otherNote]
+};
+
+/*
+ * Her latest three moments (#3624), one for each way a moment draws: one
+ * that opens a piece of care with an old and a new value, one that opens
+ * an Invoice with an amount, one that only happened with no value.
+ */
+export const momentsPage: CursorPage<ActivityEntry> = {
+	hasMore: false,
+	items: [
+		{
+			id: 'moment-1',
+			subjectKind: 'engagement',
+			subjectId: 'engagement-1',
+			action: 'due_date_changed',
+			actorKind: 'staff',
+			actorName: 'Bethany Kroll',
+			actorStaffId: 'staff-3',
+			createdAt: '2026-11-03T15:00:00Z',
+			opens: { kind: 'engagement', engagementId: 'engagement-1' },
+			facts: { kind: 'change', values: { dueDateBefore: '2027-02-02', dueDateAfter: '2027-01-29' } }
+		},
+		{
+			id: 'moment-2',
+			subjectKind: 'engagement',
+			subjectId: 'engagement-2',
+			action: 'invoice_raised',
+			actorKind: 'staff',
+			actorName: 'Riverside Owner',
+			actorStaffId: 'staff-1',
+			createdAt: '2026-11-02T15:00:00Z',
+			opens: { kind: 'invoice', engagementId: 'engagement-2', invoiceId: 'invoice-1' },
+			facts: { kind: 'amount', values: { amountCents: 200_000, dueOn: '2026-12-14' } }
+		},
+		{
+			id: 'moment-3',
+			subjectKind: 'client',
+			subjectId: 'client-1',
+			action: 'portal_invite_refused',
+			actorKind: 'system',
+			actorName: 'DoulaCloud',
+			createdAt: '2026-11-01T15:00:00Z'
+		}
+	]
 };
 
 export const activityPage: RecordActivityPage = {

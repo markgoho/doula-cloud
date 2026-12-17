@@ -1,0 +1,550 @@
+/**
+ * What one activity entry shows a Staff reader (#3624): a short title, the
+ * thing it is about, its value as a fact or as old and new, and who and
+ * when, under it. Never a sentence. The title opens what the server says
+ * it opens (`opens`, #3623), and nothing when the server sends nothing, so
+ * no entry leads to a refusal.
+ */
+
+import type { IconName } from './components/atoms/Icon/manifest.js';
+import type { Fetcher } from './fetcher.js';
+import type { CursorPage } from './paginatedList.svelte.js';
+import type { ActivityEntry, ActivityGroup, ActivityOpens } from './activityLedger.js';
+
+import { activityIcon } from './activityLedger.js';
+import { actorWords } from './actorWords.js';
+import { apiErrorMessage } from './apiErrorMessage.js';
+import { clientsExportedDetail } from './clientExport.js';
+import { contractsExportedDetail } from './contractExport.js';
+import { invoicesExportedDetail } from './invoiceExport.js';
+import { DISMISSAL_REASONS } from './consultationRequest.js';
+import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
+import { engagementStatusText } from './engagementDetail.js';
+import { kindLabel } from './engagementRequest.js';
+import { formatAmount } from './invoice.js';
+import { employmentTypeLabel, roleLabel } from './roles.js';
+
+/**
+The title of every action a write site records: what happened, in a person's words, naming nobody.
+*/
+const TITLES: Record<string, string> = {
+	engagement_created: 'Care started',
+	care_phase_changed: 'Care phase changed',
+	engagement_completed: 'Care ended',
+	engagement_reopened: 'Care reopened',
+	kind_changed: 'Type of care changed',
+	due_date_changed: 'Due date changed',
+	birth_outcome_recorded: 'Birth recorded',
+	doula_attached: 'Doula added',
+	doula_taken_off: 'Doula taken off',
+
+	contract_created: 'Contract drafted',
+	contract_sent: 'Contract sent',
+	contract_signed: 'Contract signed',
+	contract_opened: 'Contract opened',
+	contract_reminded: 'Contract reminder sent',
+	contract_voided: 'Contract voided',
+	contract_voided_by_erasure: 'Contract voided on erasure',
+	contract_edited: 'Contract changed',
+	contract_priced: 'Contract price set',
+	contract_amount_overridden: 'Contract price changed',
+	contract_amount_repriced: 'Contract price matched to rates',
+	contract_void_requested: 'Void asked for',
+	contract_void_declined: 'Void declined',
+
+	visit_logged: 'Visit added',
+	visit_reassigned: 'Visit given to another doula',
+	visit_scheduled: 'Visit moved',
+	visit_notes_edited: 'Visit notes changed',
+	visit_timing_recorded: 'Visit length recorded',
+
+	care_plan_started: 'Care Plan started',
+	birth_plan_started: 'Birth Plan started',
+	care_plan_edited: 'Care Plan changed',
+	birth_plan_edited: 'Birth Plan changed',
+	birth_plan_acknowledged: 'Birth Plan read',
+
+	offer_sent: 'Offer sent',
+	offer_accepted: 'Offer accepted',
+	offer_declined: 'Offer declined',
+	offer_superseded: 'Offer replaced',
+	offer_withdrawn: 'Offer withdrawn',
+
+	invoice_raised: 'Invoice created',
+	invoice_medicaid_override: 'Medicaid check overridden',
+	invoice_notice_sent: 'Invoice email sent',
+	invoice_paid: 'Invoice paid',
+	invoice_payment_failed: 'Payment failed',
+	invoice_payment_processing: 'Payment on its way',
+	payment_recorded: 'Payment recorded',
+	payment_reversed: 'Payment removed',
+	payment_refunded: 'Refund recorded',
+	invoice_voided: 'Invoice voided',
+	invoice_written_off: 'Invoice written off',
+
+	superbill_draft_started: 'Superbill started',
+	superbill_draft_deleted: 'Superbill draft deleted',
+	superbill_issued: 'Superbill issued',
+	superbill_downloaded: 'Superbill downloaded',
+	superbill_voided: 'Superbill voided',
+	payer_recorded: 'Payer added',
+	payer_changed: 'Payer changed',
+	payer_ended: 'Payer ended',
+	eligibility_checked: 'Eligibility checked',
+	claim_drafted: 'Claim drafted',
+	claim_draft_deleted: 'Claim draft deleted',
+	birth_attestation_recorded: 'Birth attestation recorded',
+	claim_submitted: 'Claim sent',
+	eligibility_override: 'Coverage confirmed by hand',
+	claim_not_sent: 'Claim not sent',
+	claim_send_failed: 'Claim failed to send',
+	claim_file_received: 'Payer answered',
+	claim_status_checked: 'Claim checked',
+	claim_refiled: 'Claim ready to file again',
+	claim_corrected: 'Claim opened to correct',
+	claim_line_changed: 'Claim line changed',
+	claim_correction_discarded: 'Claim correction dropped',
+	claim_voided: 'Claim withdrawn',
+
+	contractor_fee_paid: 'Doula paid',
+	contractor_fee_payment_reversed: 'Doula payment removed',
+
+	portal_invite_sent: 'Invited to sign in',
+	portal_account_provisioned: 'Login created',
+	portal_account_linked: 'Care added to login',
+	portal_invite_refused: 'Invite refused',
+	push_notifications_enabled: 'Notifications on',
+	push_notifications_disabled: 'Notifications off',
+
+	coverage_gap_created: 'Time off call added',
+	coverage_gap_updated: 'Time off call changed',
+	coverage_gap_cleared: 'Time off call removed',
+	on_call_narrowing_changed: 'Doulas on call changed',
+	on_call_rule_changed: 'On-call rule changed',
+
+	created: 'Client added',
+	updated: 'Details changed',
+	merged: 'Records joined',
+	absorbed: 'Closed as a duplicate',
+	erased: 'Data erased',
+	erasure_finished: 'Held records deleted',
+	note_added: 'Note added',
+	note_changed: 'Note changed',
+	note_removed: 'Note removed',
+	portal_sign_in_address_changed: 'Sign-in email changed',
+	portal_sessions_ended: 'Signed out of every device',
+
+	consultation_request_received: 'Consultation request',
+	consultation_request_added: 'Consultation request added',
+	consultation_request_dismissed: 'Consultation request dismissed',
+	consultation_request_expired: 'Consultation request expired',
+
+	joined: 'Joined',
+	roles_changed: 'Roles changed',
+	employment_type_changed: 'Employment type changed',
+	removed: 'Left the Practice',
+	sessions_ended: 'Signed out of every device',
+	second_factor_cleared: 'Two-factor reset',
+	credentials_changed: 'NPI or certification changed',
+	program_enrollment_recorded: 'Program enrollment recorded',
+	certification_statement_recorded: 'Certification Statement recorded',
+
+	stripe_connect_form_returned: 'Back from Stripe setup',
+	stripe_connect_nudge_requested: 'Owners asked to connect Stripe',
+	payment_terms_changed: 'Payment terms changed',
+	billing_mode_changed: 'Payment setup changed',
+	practice_rate_changed: 'Rate changed',
+	practice_name_changed: 'Practice name changed',
+	practice_timezone_changed: 'Time zone changed',
+	practice_billing_details_changed: 'Billing details changed',
+	practice_on_call_changed: 'On-call rule changed',
+	practice_data_exported: 'Practice data downloaded',
+	invoices_exported: 'Invoices downloaded',
+	clients_exported: 'Clients downloaded',
+	contracts_exported: 'Contracts downloaded',
+	practice_deletion_requested: 'Practice set to be deleted',
+	practice_deletion_restored: 'Practice deletion canceled',
+	practice_deletion_finalized: 'Practice deleted',
+	terms_accepted: 'Terms accepted',
+	second_factor_refused: 'Stopped for two-factor',
+	mfa_required_enabled: 'Two-factor required',
+	mfa_required_disabled: 'Two-factor optional',
+	welcome_credits_email_sent: 'Welcome credits email sent',
+	credits_refunded: 'Credits refunded',
+	founding_grant_issued: 'Founding credits given',
+	staff_invited: 'Staff invited',
+	staff_invitation_resent: 'Invitation sent again',
+	staff_invitation_revoked: 'Invitation revoked',
+	request_link_turned_on: 'Request link on',
+	request_link_turned_off: 'Request link off',
+	baa_accepted: 'Business associate agreement accepted',
+	signing_consent_withdrawn: 'Signing consent withdrawn',
+	payer_enrollment_requested: 'Payer enrollment asked for',
+	payer_enrollment_status_changed: 'Payer enrollment status changed',
+	enrollment_task_assigned: 'Enrollment task assigned',
+	enrollment_task_uploaded: 'Enrollment form uploaded',
+	enrollment_task_closed: 'Enrollment task closed'
+};
+
+/**
+Every action the table words, sorted, for the usage spec and the PR's list.
+*/
+export function titledActions(): string[] {
+	return Object.keys(TITLES).toSorted((a, b) => a.localeCompare(b));
+}
+
+/**
+The title for an action alone, or the action humanized for one this build has not met.
+*/
+export function actionTitle(action: string): string {
+	return TITLES[action] ?? `${action.charAt(0).toUpperCase()}${action.slice(1).replaceAll('_', ' ')}`;
+}
+
+/**
+A value an entry carries: a fact, or what changed from and to.
+*/
+export type ActivityValue = { fact: string } | { was: string; now: string };
+
+/**
+One entry as a screen draws it.
+*/
+export interface ActivityEntryView {
+	id: string;
+	at: string;
+	icon: IconName;
+	title: string;
+	/**
+	Where the title goes; absent when the entry opens nothing for this reader, or opens the page it is on.
+	*/
+	href?: string;
+	/**
+	The Client, Staff member or piece of care it is about, after the title.
+	*/
+	subject?: string;
+	value?: ActivityValue;
+	/**
+	Who and when, together: "Priya Raman, 9:40am".
+	*/
+	meta: string;
+	isSmall: boolean;
+	isAlarm: boolean;
+}
+
+/**
+What the page the entries are on already is, so an entry that would open it opens nothing.
+*/
+export interface ActivityHere {
+	practiceId: string;
+	clientId?: string;
+	engagementId?: string;
+}
+
+const SETTINGS_SECTIONS: Record<string, string> = {
+	agreement: 'billing-setup',
+	'billing-setup': 'billing-setup'
+};
+
+/**
+The address an entry opens, built from the target the server sent.
+*/
+export function opensHref(opens: ActivityOpens, practiceId: string): string | undefined {
+	const practice = `/practices/${practiceId}`;
+	const care = `${practice}/engagements/${opens.engagementId ?? ''}`;
+	switch (opens.kind) {
+		case 'engagement': {
+			return care;
+		}
+		case 'contract': {
+			return `${care}#contract-${opens.contractId ?? ''}`;
+		}
+		case 'invoice': {
+			return `${care}#invoice-${opens.invoiceId ?? ''}`;
+		}
+		case 'visit': {
+			return `${care}#visit-${opens.visitId ?? ''}`;
+		}
+		case 'offers': {
+			return `${care}#offers`;
+		}
+		case 'doula_fees': {
+			return `${care}#doula-fees`;
+		}
+		case 'care_plan': {
+			return `${care}#care-plan`;
+		}
+		case 'birth_plan': {
+			return `${care}#birth-plan`;
+		}
+		case 'superbill': {
+			return `${care}/superbills/${opens.superbillId ?? ''}`;
+		}
+		case 'claim': {
+			return `${care}/claims/${opens.claimId ?? ''}`;
+		}
+		case 'client': {
+			return `${practice}/clients/${opens.clientId ?? ''}`;
+		}
+		case 'consultation_request': {
+			return `${practice}/consultation-requests/${opens.requestId ?? ''}`;
+		}
+		case 'staff': {
+			return `${practice}/staff/${opens.staffId ?? ''}`;
+		}
+		case 'settings': {
+			const section = opens.section ?? '';
+			return `${practice}/settings/${SETTINGS_SECTIONS[section] ?? section}`;
+		}
+		default: {
+			return undefined;
+		}
+	}
+}
+
+function isHere(opens: ActivityOpens, here: ActivityHere): boolean {
+	if (opens.kind === 'engagement') return opens.engagementId === here.engagementId;
+	if (opens.kind === 'client') return opens.clientId === here.clientId;
+	return false;
+}
+
+const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
+const cents = (value: unknown): string | undefined => (typeof value === 'number' ? formatAmount(value) : undefined);
+
+const PAID_BY: Record<string, string> = {
+	card: 'by card',
+	us_bank_account: 'by bank',
+	check: 'by check',
+	bank_transfer: 'by bank transfer',
+	cash: 'in cash'
+};
+
+function amountValue(values: Record<string, unknown>, zone: string): string | undefined {
+	const amount = cents(values.amountCents) ?? cents(values.amountCentsAfter) ?? cents(values.totalCents);
+	const due = text(values.dueOn);
+	const how = PAID_BY[text(values.paymentMethodType) ?? text(values.method) ?? ''];
+	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, how].filter(Boolean);
+	return parts.length > 0 ? parts.join(', ') : undefined;
+}
+
+type Side = (value: unknown, zone: string) => string | undefined;
+
+const CHANGES: readonly (readonly [key: string, side: Side])[] = [
+	['status', (value) => text(value) && engagementStatusText(value as string)],
+	['kind', (value) => text(value) && kindLabel(value as string)],
+	['dueDate', (value, zone) => text(value) && formatCalendarDayThisYear(value as string, zone)],
+	['scheduledAt', (value, zone) => text(value) && atClock(value as string, zone)],
+	['amountCents', (value) => cents(value)],
+	['netDays', (value) => (typeof value === 'number' ? `${value} ${value === 1 ? 'day' : 'days'}` : undefined)],
+	['name', (value) => text(value)],
+	['timezone', (value) => text(value)]
+];
+
+function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
+	if (action === 'birth_outcome_recorded') {
+		const ended = text(values.pregnancyEndedOnAfter);
+		return ended ? { fact: formatCalendarDayThisYear(ended, zone) } : undefined;
+	}
+	for (const key of ['roles', 'employmentType'] as const) {
+		const change = values[key] as { from?: unknown; to?: unknown } | undefined;
+		if (change && typeof change === 'object') {
+			const label = key === 'roles' ? (list: string) => list.split(',').map((role) => roleLabel(role)).join(', ') : employmentTypeLabel;
+			const was = text(change.from);
+			const now = text(change.to);
+			if (was && now) return { was: label(was), now: label(now) };
+			if (now) return { fact: label(now) };
+		}
+	}
+	for (const [key, side] of CHANGES) {
+		const before = `${key}Before`;
+		const after = `${key}After`;
+		if (!Object.hasOwn(values, before) && !Object.hasOwn(values, after)) continue;
+		const now = side(values[after], zone);
+		if (now === undefined) return undefined;
+		const was = side(values[before], zone);
+		return was ? { was, now } : { fact: now };
+	}
+	return undefined;
+}
+
+function atClock(value: string, zone: string): string {
+	return `${formatInstantThisYear(value, zone)}, ${formatActivityClock(value, zone)}`;
+}
+
+function gapValue(values: Record<string, unknown>, zone: string): string | undefined {
+	const side = (values.after ?? values.before) as { startsAt?: unknown; endsAt?: unknown } | undefined;
+	const from = text(side?.startsAt);
+	const to = text(side?.endsAt);
+	if (!from || !to) return undefined;
+	const end = formatInstantThisYear(to, zone) === formatInstantThisYear(from, zone) ? formatActivityClock(to, zone) : atClock(to, zone);
+	return `${atClock(from, zone)} to ${end}`;
+}
+
+const EXPORTS: Record<string, (values: Record<string, unknown>) => string | undefined> = {
+	invoices_exported: invoicesExportedDetail,
+	clients_exported: clientsExportedDetail,
+	contracts_exported: contractsExportedDetail
+};
+
+/**
+The value an entry carries, from the facts the server gave it.
+*/
+export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | undefined {
+	const facts = entry.facts;
+	if (!facts) return undefined;
+	const { values } = facts;
+	switch (facts.kind) {
+		case 'amount': {
+			const fact = amountValue(values, zone);
+			return fact ? { fact } : undefined;
+		}
+		case 'change': {
+			return changeValue(entry.action, values, zone);
+		}
+		case 'doula': {
+			const was = text(values.assignedStaffNameBefore);
+			const now = text(values.assignedStaffNameAfter);
+			if (was && now) return { was, now };
+			const booked = text(values.visitScheduledAt);
+			if (booked) return { fact: atClock(booked, zone) };
+			const fact = text(values.attachedStaffName) ?? text(values.assignedStaffName);
+			return fact ? { fact } : undefined;
+		}
+		case 'care': {
+			const kind = text(values.kind);
+			return kind ? { fact: kindLabel(kind) } : undefined;
+		}
+		case 'reason': {
+			const reason = DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
+			return reason ? { fact: reason } : undefined;
+		}
+		case 'gap': {
+			const fact = gapValue(values, zone);
+			return fact ? { fact } : undefined;
+		}
+		default: {
+			const fact = EXPORTS[entry.action]?.(values);
+			return fact ? { fact } : undefined;
+		}
+	}
+}
+
+function titleOf(entry: ActivityEntry): string {
+	let title = actionTitle(entry.action);
+	if (entry.action === 'birth_outcome_recorded' && entry.facts?.values.birthOutcomeAfter === 'loss') title = 'Pregnancy ended';
+	if (entry.action === 'visit_scheduled' && entry.facts && !text(entry.facts.values.scheduledAtBefore)) title = 'Visit booked';
+	const count = entry.count ?? 1;
+	if (count === 2) return `${title} twice`;
+	return count > 2 ? `${title} ${count} times` : title;
+}
+
+/**
+When, in a few words: the clock for today, the day otherwise.
+*/
+export function entryWhen(at: string, zone: string, isClockOnly: boolean, now: Date = new Date()): string {
+	const day = formatActivityDay(at, zone, now);
+	if (isClockOnly) return formatActivityClock(at, zone);
+	return day === 'today' ? `today, ${formatActivityClock(at, zone)}` : day;
+}
+
+/**
+Who and when as one line: the actor left out where the Client did it herself, since the entry already names her.
+*/
+function metaOf(entry: ActivityEntry, zone: string, viewerId: string | undefined, isClockOnly: boolean, now: Date): string {
+	const who = entry.actorKind === 'client' ? undefined : actorWords(entry.actorName, entry.actorStaffId, viewerId);
+	const when = entryWhen(entry.createdAt, zone, isClockOnly, now);
+	return who ? `${who}, ${when}` : `${when.charAt(0).toUpperCase()}${when.slice(1)}`;
+}
+
+export interface ViewOptions {
+	here: ActivityHere;
+	zone: string;
+	viewerId?: string;
+	/**
+	The subject after the title: the person, for a list across the Practice.
+	*/
+	subjectOf?: (entry: ActivityEntry) => string | undefined;
+	/**
+	The clock alone, for a list already under its day's heading.
+	*/
+	isClockOnly?: boolean;
+	now?: Date;
+}
+
+const ALARMS: ReadonlySet<string> = new Set(['invoice_payment_failed', 'claim_send_failed']);
+
+/**
+One entry as a screen draws it.
+*/
+export function entryView(entry: ActivityEntry, options: ViewOptions): ActivityEntryView {
+	const opens = entry.opens && !isHere(entry.opens, options.here) ? entry.opens : undefined;
+	const value = entryValue(entry, options.zone);
+	return {
+		id: entry.id ?? `${entry.action}-${entry.createdAt}`,
+		at: entry.createdAt,
+		icon: activityIcon(entry.action),
+		title: titleOf(entry),
+		...(opens && { href: opensHref(opens, options.here.practiceId) }),
+		...(options.subjectOf?.(entry) && { subject: options.subjectOf(entry) }),
+		...(value && { value }),
+		meta: metaOf(entry, options.zone, options.viewerId, options.isClockOnly ?? false, options.now ?? new Date()),
+		isSmall: entry.small ?? false,
+		isAlarm: ALARMS.has(entry.action)
+	};
+}
+
+/**
+What the Practice's activity is narrowed to: a kind, a person, one Client, one piece of care.
+*/
+export interface ActivityNarrowing {
+	kind?: ActivityGroup | '';
+	person?: string;
+	client?: string;
+	engagement?: string;
+}
+
+/**
+The query a narrowing reads, in the address and on the wire alike.
+*/
+export function narrowingQuery(narrowing: ActivityNarrowing, cursor = ''): string {
+	const parameters = new URLSearchParams();
+	if (narrowing.kind) parameters.set('kind', narrowing.kind);
+	if (narrowing.person) parameters.set('person', narrowing.person);
+	if (narrowing.client) parameters.set('client', narrowing.client);
+	if (narrowing.engagement) parameters.set('engagement', narrowing.engagement);
+	if (cursor) parameters.set('cursor', cursor);
+	const query = parameters.toString();
+	return query ? `?${query}` : '';
+}
+
+/**
+One page of the Practice's activity, narrowed.
+*/
+export async function loadActivityPage(
+	fetcher: Fetcher,
+	practiceId: string,
+	narrowing: ActivityNarrowing,
+	cursor = ''
+): Promise<CursorPage<ActivityEntry>> {
+	const response = await fetcher(`/api/practices/${practiceId}/activity${narrowingQuery(narrowing, cursor)}`);
+	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	return (await response.json()) as CursorPage<ActivityEntry>;
+}
+
+/**
+A Client's three latest moments across all of her care.
+*/
+export async function loadClientMoments(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ActivityEntry[]> {
+	const response = await fetcher(`/api/practices/${practiceId}/clients/${clientId}/moments`);
+	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	return ((await response.json()) as CursorPage<ActivityEntry>).items;
+}
+
+/**
+The kinds a list narrows by, in the words its pills show.
+*/
+export const ACTIVITY_GROUPS: readonly { kind: ActivityGroup | ''; label: string }[] = [
+	{ kind: '', label: 'All' },
+	{ kind: 'care', label: 'Care' },
+	{ kind: 'money', label: 'Money' },
+	{ kind: 'doulas', label: 'Doulas' },
+	{ kind: 'practice', label: 'Practice' }
+];

@@ -555,7 +555,7 @@ describe('the second-factor recommendation', () => {
 });
 
 // #455's roll-up, cursor-paginated on its own -- mirrors
-// activityLedger.spec.ts's loadPracticeActivityPage tests.
+// activityLedger.spec.ts's loadPortalActivityPage tests.
 describe('loadWaitingOnReplyPage', () => {
 	it('reads the first page without a cursor parameter', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));

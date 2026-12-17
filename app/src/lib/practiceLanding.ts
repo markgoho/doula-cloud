@@ -212,7 +212,7 @@ export interface WaitingOnReply {
 }
 
 /** One page of #455's roll-up, cursor-paginated on its own -- like
- * `loadPracticeActivityPage` in `activityLedger.ts`, unlike the one-shot
+ * `loadActivityPage` in `activityEntry.ts`, unlike the one-shot
  * blocks `loadPracticeLanding` merges below. A Practice with more
  * Engagements waiting than one page holds needs "Load more", not a
  * silently truncated list, so it is not folded into `PracticeLanding`. */

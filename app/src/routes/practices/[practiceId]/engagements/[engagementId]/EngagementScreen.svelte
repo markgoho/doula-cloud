@@ -61,9 +61,9 @@
 	import { stampText } from '#lib/stamp.js';
 	import { landOnSection } from '#lib/landOnRow.js';
 	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
-	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
+	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
+	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { actorWords } from '#lib/actorWords.js';
 	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, scheduledVisitParts } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { callHref, formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
@@ -87,14 +87,8 @@
 		type LineState,
 		type ReadStatus
 	} from './sectionLines.js';
-	import {
-		ACTIVITY_KINDS,
-		activityEventText,
-		activityIcon,
-		loadEngagementActivityPage,
-		type ActivityEntry,
-		type ActivityKind
-	} from '#lib/activityLedger.js';
+	import type { ActivityEntry, ActivityGroup } from '#lib/activityLedger.js';
+	import { ACTIVITY_GROUPS, entryView, loadActivityPage } from '#lib/activityEntry.js';
 	import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 	import PlanInstanceForm from '#lib/components/organisms/PlanInstanceForm.svelte';
 	import {
@@ -664,13 +658,16 @@
 	// The kind is in the address (`?activity=`, #2755), so Back and a shared link
 	// keep it; the Engagement's own read never takes the query, so a change of
 	// kind re-reads only the Activity.
+	type ActivityKind = Exclude<ActivityGroup, 'practice'> | '';
+	const ACTIVITY_CARE_KINDS = ACTIVITY_GROUPS.filter((option): option is { kind: ActivityKind; label: string } => option.kind !== 'practice');
 	const kindOfAddress = (): ActivityKind =>
-		ACTIVITY_KINDS.find((option) => option.kind !== '' && option.kind === page.url.searchParams.get('activity'))
+		ACTIVITY_CARE_KINDS.find((option) => option.kind !== '' && option.kind === page.url.searchParams.get('activity'))
 			?.kind ?? '';
 	let activityKind = $state<ActivityKind>(kindOfAddress());
+	const careNarrowing = (kind: ActivityKind) => ({ engagement: reference.engagementId, kind });
 	const activity = new PaginatedList<ActivityEntry>({
 		first: { items: [], hasMore: false },
-		loadPage: (cursor) => loadEngagementActivityPage(apiFetchWithSession, reference, cursor, activityKind),
+		loadPage: (cursor) => loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(activityKind), cursor),
 		failureMessage: 'We could not load more Activity.'
 	});
 	const activityLoad = new SectionState<void>(undefined);
@@ -1284,7 +1281,7 @@
 		const read = ++activityRead;
 		const kind = activityKind;
 		await activityLoad.load(async () => {
-			const loaded = await loadEngagementActivityPage(apiFetchWithSession, reference, '', kind);
+			const loaded = await loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(kind));
 			if (read === activityRead) activity.reset(loaded);
 		}, 'We could not load the Activity.');
 	}
@@ -3304,31 +3301,35 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet activitySection()}
-	<!-- #2755: the kinds are the BFF's (?kind=), each re-reading the first page. -->
-	{@const isActivityReady = activityLoad.hasSettled && !activityLoad.isBusy && !activityError}
+	<!-- #2755: the kinds are the BFF's (?kind=), each re-reading the first page; the entries drawn stay until the new ones land (#3624). -->
+	{@const isActivityReady = activityLoad.hasSettled && !activityError}
 	<stack-l space="var(--space-4)">
-		<ActivityLog
-			{timeZone}
-			kinds={isSearchShown({ count: activity.items.length, hasNextPage: activity.hasMore, isSearching: activityKind !== '' })
-				? {
-				current: activityKind,
-				options: ACTIVITY_KINDS.map((option) => ({ kind: option.kind, label: option.label, href: activityKindHref(option.kind) })),
-				onPick: (kind, event) => {
-					event.preventDefault();
-					void goto(activityKindHref(kind as ActivityKind), { reset: false });
-				}
-					}
-				: undefined}
-			lines={isActivityReady
-				? shownActivity.map((row) => ({
-						at: row.createdAt,
-						icon: activityIcon(row.action),
-						text: activityEventText(row, timeZone),
-						who: actorWords(row.actorName, row.actorStaffId, callerStaffId)
-					}))
-				: []}
-		/>
-		{#if !activityLoad.hasSettled || activityLoad.isBusy}
+		{#if isSearchShown({ count: activity.items.length, hasNextPage: activity.hasMore, isSearching: activityKind !== '' })}
+			<FilterRow action={page.url.pathname} label="Which activity">
+				{#each ACTIVITY_CARE_KINDS.filter((option) => isMultiDoula || option.kind !== 'doulas') as option (option.kind)}
+					<Link
+						href={activityKindHref(option.kind)}
+						label={option.label}
+						variant="chip"
+						current={option.kind === activityKind ? 'true' : false}
+						onClick={(event) => {
+							event.preventDefault();
+							void goto(activityKindHref(option.kind), { reset: false });
+						}}
+					/>
+				{/each}
+			</FilterRow>
+		{/if}
+		{#if isActivityReady && shownActivity.length > 0}
+			<ActivityEntries
+				size="moments"
+				folds
+				entries={shownActivity.map((row) =>
+					entryView(row, { here: { practiceId: reference.practiceId, engagementId: reference.engagementId }, zone: timeZone, viewerId: callerStaffId })
+				)}
+			/>
+		{/if}
+		{#if !activityLoad.hasSettled}
 			<Skeleton label="Loading the Activity" />
 		{:else if activityError}
 			{@render loadFailure('the Activity', loadActivity)}

@@ -74,6 +74,7 @@ describe('invoicesExportedDetail', () => {
 	it('says nothing for a diff it cannot read', () => {
 		expect(invoicesExportedDetail({ view: 'bogus', rows: 1 })).toBeUndefined();
 		expect(invoicesExportedDetail({ view: 'all' })).toBeUndefined();
+		expect(invoicesExportedDetail({ rows: 1 })).toBeUndefined();
 		expect(invoicesExportedDetail({ view: 'all', rows: 2, order: 'bogus' })).toBe('2 Invoices: All');
 	});
 });

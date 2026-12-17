@@ -42,7 +42,12 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
+	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import { entryView, loadClientMoments } from '#lib/activityEntry.js';
+	import type { ActivityEntry } from '#lib/activityLedger.js';
+	import { kindLabel } from '#lib/engagementRequest.js';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import FailedRead from '../../FailedRead.svelte';
@@ -55,8 +60,6 @@
 	import QuestionsSection from './QuestionsSection.svelte';
 	import { callHrefOf, isInviteUndelivered, isUnderWay, mailHref } from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
-
-	const LATEST_ACTIVITY = 3;
 
 	let { data }: { data?: PageProperties['data'] } = $props();
 	const session = $derived(data?.session);
@@ -99,9 +102,10 @@
 		failureMessage: 'We could not load more Activity.'
 	});
 	const activityLoad = new SectionState<void>(undefined);
-	let isAllActivity = $state(false);
+	const moments = new PageRead<ActivityEntry[]>({ hold: 'client-moments', holdSearch: [] });
 
 	async function loadActivity() {
+		void moments.load(() => loadClientMoments(apiFetchWithSession, practiceId, clientId), 'We could not load the latest activity.');
 		await activityLoad.load(async () => {
 			try {
 				activity.reset(await loadClientActivityPage(apiFetchWithSession, practiceId, clientId, ''));
@@ -258,7 +262,10 @@
 	});
 
 	const zoneNote = $derived(practiceZoneNote(activity.items.some((entry) => hasClockTime(entry.at))));
-	const hasMoreActivity = $derived(activity.items.length > LATEST_ACTIVITY || activity.hasMore);
+	const hasLatest = $derived(moments.state.status === 'failed' || (moments.value?.length ?? 0) > 0);
+	const careKinds = $derived(new Map((detail?.engagements ?? []).map((piece) => [piece.engagementId, kindLabel(piece.kind)])));
+	const careOf = (entry: ActivityEntry): string | undefined =>
+		careKinds.size > 1 && entry.subjectKind === 'engagement' ? careKinds.get(entry.subjectId ?? '') : undefined;
 </script>
 
 {#snippet recordLead()}
@@ -370,8 +377,25 @@
 {/snippet}
 
 {#snippet allActivity()}
-	{#if !isAllActivity && hasMoreActivity && !activityLoad.error}
-		<Button label="All activity" variant="link" onClick={() => (isAllActivity = true)} />
+	<Link href={`/practices/${practiceId}/activity?client=${clientId}`} label="All activity" />
+{/snippet}
+
+{#snippet latestSection()}
+	{#if moments.state.status === 'failed'}
+		<Notice variant="error" message={moments.state.message} />
+	{:else}
+		<ActivityEntries
+			size="moments"
+			arrangement="row"
+			entries={(moments.value ?? []).map((entry) =>
+				entryView(entry, {
+					here: { practiceId, clientId },
+					zone,
+					viewerId: staffId,
+					subjectOf: careOf
+				})
+			)}
+		/>
 	{/if}
 {/snippet}
 
@@ -388,7 +412,6 @@
 		{staffId}
 		mergedFrom={detail!.mergedFrom ?? []}
 		{zoneNote}
-		limit={isAllActivity ? undefined : LATEST_ACTIVITY}
 		onRetry={loadActivity}
 		onLoadMore={() => activity.loadMore()}
 	/>
@@ -417,7 +440,7 @@
 			? [
 					{ heading: 'Care', content: careSection, aside: startWork },
 					{ heading: `About ${name}`, content: aboutSection },
-					{ heading: 'Activity', content: activitySection, aside: allActivity },
+					...(hasLatest ? [{ heading: 'Latest', content: latestSection, aside: allActivity }] : []),
 					...(isHeldShown ? [{ heading: 'Held records', content: heldSection }] : [])
 				]
 			: []}
@@ -443,6 +466,12 @@
 					saved={savedDetails}
 					onInvite={sendInvite}
 				/>
+				{#if isDetailsOpen}
+					<div class="history" id="activity">
+						<Heading level={3} variant="card" text="History" />
+						{@render activitySection()}
+					</div>
+				{/if}
 				{#if isEraseShown && isDetailsOpen}
 					<div class="erase" id="erase-data">
 						<Heading level={3} variant="card" text="Erase data" />
@@ -544,7 +573,8 @@
 			gap: var(--space-section);
 		}
 
-		.erase {
+		.erase,
+		.history {
 			display: grid;
 			gap: var(--space-4);
 		}

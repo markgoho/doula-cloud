@@ -1,0 +1,247 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ActivityEntry, ActivityOpens } from './activityLedger.js';
+import {
+	actionTitle,
+	entryValue,
+	entryView,
+	entryWhen,
+	loadActivityPage,
+	loadClientMoments,
+	narrowingQuery,
+	opensHref,
+	titledActions
+} from './activityEntry.js';
+
+const ZONE = 'America/New_York';
+const NOW = new Date('2026-12-16T17:00:00Z');
+const P = 'p1';
+
+beforeAll(() => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(NOW);
+});
+
+afterAll(() => {
+	vi.useRealTimers();
+});
+
+function entry(overrides: Partial<ActivityEntry> = {}): ActivityEntry {
+	return {
+		id: 'a1',
+		action: 'invoice_raised',
+		actorKind: 'staff',
+		actorName: 'Priya Raman',
+		actorStaffId: 's2',
+		createdAt: '2026-12-16T14:40:00Z',
+		...overrides
+	} as ActivityEntry;
+}
+
+describe('opensHref', () => {
+	const cases: [ActivityOpens, string | undefined][] = [
+		[{ kind: 'engagement', engagementId: 'e1' }, '/practices/p1/engagements/e1'],
+		[{ kind: 'contract', engagementId: 'e1', contractId: 'c1' }, '/practices/p1/engagements/e1#contract-c1'],
+		[{ kind: 'invoice', engagementId: 'e1', invoiceId: 'i1' }, '/practices/p1/engagements/e1#invoice-i1'],
+		[{ kind: 'visit', engagementId: 'e1', visitId: 'v1' }, '/practices/p1/engagements/e1#visit-v1'],
+		[{ kind: 'offers', engagementId: 'e1' }, '/practices/p1/engagements/e1#offers'],
+		[{ kind: 'doula_fees', engagementId: 'e1' }, '/practices/p1/engagements/e1#doula-fees'],
+		[{ kind: 'care_plan', engagementId: 'e1' }, '/practices/p1/engagements/e1#care-plan'],
+		[{ kind: 'birth_plan', engagementId: 'e1' }, '/practices/p1/engagements/e1#birth-plan'],
+		[{ kind: 'superbill', engagementId: 'e1', superbillId: 'b1' }, '/practices/p1/engagements/e1/superbills/b1'],
+		[{ kind: 'claim', engagementId: 'e1', claimId: 'k1' }, '/practices/p1/engagements/e1/claims/k1'],
+		[{ kind: 'client', clientId: 'c9' }, '/practices/p1/clients/c9'],
+		[{ kind: 'consultation_request', requestId: 'r1' }, '/practices/p1/consultation-requests/r1'],
+		[{ kind: 'staff', staffId: 's1' }, '/practices/p1/staff/s1'],
+		[{ kind: 'settings', section: 'agreement' } as ActivityOpens, '/practices/p1/settings/billing-setup'],
+		[{ kind: 'settings', section: 'rates' } as ActivityOpens, '/practices/p1/settings/rates'],
+		[{ kind: 'settings' }, '/practices/p1/settings/'],
+		[{ kind: 'engagement' }, '/practices/p1/engagements/'],
+		[{ kind: 'contract' }, '/practices/p1/engagements/#contract-'],
+		[{ kind: 'invoice' }, '/practices/p1/engagements/#invoice-'],
+		[{ kind: 'visit' }, '/practices/p1/engagements/#visit-'],
+		[{ kind: 'superbill' }, '/practices/p1/engagements//superbills/'],
+		[{ kind: 'claim' }, '/practices/p1/engagements//claims/'],
+		[{ kind: 'client' }, '/practices/p1/clients/'],
+		[{ kind: 'consultation_request' }, '/practices/p1/consultation-requests/'],
+		[{ kind: 'staff' }, '/practices/p1/staff/'],
+		[JSON.parse('{"kind":"unknown"}') as ActivityOpens, undefined]
+	];
+	it.each(cases)('builds the address for %o', (opens, href) => {
+		expect(opensHref(opens, P)).toBe(href);
+	});
+});
+
+describe('titles', () => {
+	it('words every action it knows and humanizes one it does not', () => {
+		expect(titledActions()).toContain('invoice_raised');
+		expect(titledActions()).toEqual([...titledActions()].toSorted((a, b) => a.localeCompare(b)));
+		expect(actionTitle('visit_scheduled')).toBe('Visit moved');
+		expect(actionTitle('brand_new_thing')).toBe('Brand new thing');
+	});
+});
+
+const value = (facts: ActivityEntry['facts'], action = 'x') => entryValue(entry({ action, facts }), ZONE);
+
+describe('entryValue', () => {
+	it('reads no facts as no value', () => {
+		expect(entryValue(entry(), ZONE)).toBeUndefined();
+	});
+
+	it('reads an amount with its due day and how it was paid', () => {
+		expect(value({ kind: 'amount', values: { amountCents: 75_000, dueOn: '2027-01-14', paymentMethodType: 'card' } })).toEqual({
+			fact: '$750.00, due Jan 14, 2027, by card'
+		});
+		expect(value({ kind: 'amount', values: { amountCentsAfter: 5000, method: 'cash' } })).toEqual({ fact: '$50.00, in cash' });
+		expect(value({ kind: 'amount', values: { totalCents: 100 } })).toEqual({ fact: '$1.00' });
+		expect(value({ kind: 'amount', values: {} })).toBeUndefined();
+	});
+
+	it('reads a change as was and now, or a fact when only now is known', () => {
+		expect(value({ kind: 'change', values: { statusBefore: 'intake', statusAfter: 'active' } })).toEqual({ was: 'Intake', now: 'Active' });
+		expect(value({ kind: 'change', values: { kindAfter: 'postpartum' } })).toEqual({ fact: 'Postpartum' });
+		expect(value({ kind: 'change', values: { dueDateBefore: '2027-02-02', dueDateAfter: '2026-12-29' } })).toEqual({
+			was: 'Feb 2, 2027',
+			now: 'Dec 29'
+		});
+		expect(value({ kind: 'change', values: { scheduledAtAfter: '2026-12-18T15:00:00Z' } })).toEqual({ fact: 'Dec 18, 10:00am' });
+		expect(value({ kind: 'change', values: { amountCentsBefore: 100, amountCentsAfter: 200 } })).toEqual({ was: '$1.00', now: '$2.00' });
+		expect(value({ kind: 'change', values: { netDaysBefore: 1, netDaysAfter: 14 } })).toEqual({ was: '1 day', now: '14 days' });
+		expect(value({ kind: 'change', values: { netDaysBefore: '7', netDaysAfter: 30 } })).toEqual({ fact: '30 days' });
+		expect(value({ kind: 'change', values: { nameAfter: 'Rooted' } })).toEqual({ fact: 'Rooted' });
+		expect(value({ kind: 'change', values: { timezoneAfter: 'America/Chicago' } })).toEqual({ fact: 'America/Chicago' });
+		expect(value({ kind: 'change', values: { nameAfter: '' } })).toBeUndefined();
+		expect(value({ kind: 'change', values: { other: 1 } })).toBeUndefined();
+	});
+
+	it('reads roles and employment type', () => {
+		expect(value({ kind: 'change', values: { roles: { from: 'doula', to: 'doula,admin' } } })).toEqual({ was: 'Doula', now: 'Doula, Admin' });
+		expect(value({ kind: 'change', values: { employmentType: { to: 'contractor' } } })).toEqual({ fact: 'Contractor' });
+		expect(value({ kind: 'change', values: { employmentType: {} } })).toBeUndefined();
+	});
+
+	it('reads the day a pregnancy ended', () => {
+		expect(value({ kind: 'change', values: { pregnancyEndedOnAfter: '2026-12-10' } }, 'birth_outcome_recorded')).toEqual({ fact: 'Dec 10' });
+		expect(value({ kind: 'change', values: {} }, 'birth_outcome_recorded')).toBeUndefined();
+	});
+
+	it('reads a doula, a kind of care, a reason, a gap and an export', () => {
+		expect(value({ kind: 'doula', values: { assignedStaffNameBefore: 'Delphine Roux', assignedStaffNameAfter: 'Priya Raman' } })).toEqual({
+			was: 'Delphine Roux',
+			now: 'Priya Raman'
+		});
+		expect(value({ kind: 'doula', values: { attachedStaffName: 'Lena Vasquez' } })).toEqual({ fact: 'Lena Vasquez' });
+		expect(value({ kind: 'doula', values: { assignedStaffName: 'Lena Vasquez' } })).toEqual({ fact: 'Lena Vasquez' });
+		expect(value({ kind: 'doula', values: { assignedStaffName: 'Lena Vasquez', visitScheduledAt: '2027-01-05T15:00:00Z' } })).toEqual({ fact: 'Jan 5, 2027, 10:00am' });
+		expect(value({ kind: 'doula', values: {} })).toBeUndefined();
+		expect(value({ kind: 'care', values: { kind: 'birth' } })).toEqual({ fact: 'Birth' });
+		expect(value({ kind: 'care', values: {} })).toBeUndefined();
+		expect(value({ kind: 'reason', values: { reason: 'duplicate' } })).toEqual({ fact: 'Already asked, or a duplicate' });
+		expect(value({ kind: 'reason', values: { reason: 'spam' } })).toBeUndefined();
+		expect(value({ kind: 'reason', values: {} })).toBeUndefined();
+		expect(value({ kind: 'gap', values: { after: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-16T20:00:00Z' } } })).toEqual({
+			fact: 'Dec 16, 9:00am to 3:00pm'
+		});
+		expect(value({ kind: 'gap', values: { before: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-18T20:00:00Z' } } })).toEqual({
+			fact: 'Dec 16, 9:00am to Dec 18, 3:00pm'
+		});
+		expect(value({ kind: 'gap', values: {} })).toBeUndefined();
+		expect(value({ kind: 'export', values: { count: 3 } }, 'nothing_exported')).toBeUndefined();
+		expect(value({ kind: 'export', values: { rows: 16, owes: true } }, 'clients_exported')).toEqual({ fact: '16 Clients: who owe money' });
+	});
+});
+
+describe('entryWhen', () => {
+	it('says the clock under a day heading, and the day otherwise', () => {
+		expect(entryWhen('2026-12-16T14:40:00Z', ZONE, true, NOW)).toBe('9:40am');
+		expect(entryWhen('2026-12-16T14:40:00Z', ZONE, false, NOW)).toBe('today, 9:40am');
+		expect(entryWhen('2026-11-27T14:40:00Z', ZONE, false, NOW)).toBe('Nov 27');
+		expect(entryWhen('2026-11-27T14:40:00Z', ZONE, false)).toBe('Nov 27');
+	});
+});
+
+const here = { practiceId: P, engagementId: 'e1', clientId: 'c1' };
+const title = (overrides: Partial<ActivityEntry>) => entryView(entry(overrides), { here, zone: ZONE, now: NOW }).title;
+
+describe('entryView', () => {
+
+	it('opens what the server says, with its subject, value and who and when', () => {
+		const view = entryView(
+			entry({
+				opens: { kind: 'invoice', engagementId: 'e1', invoiceId: 'i1' },
+				facts: { kind: 'amount', values: { amountCents: 75_000 } },
+				subjectName: 'Millie Boyd'
+			}),
+			{ here: { practiceId: P }, zone: ZONE, viewerId: 's1', subjectOf: (row) => row.subjectName, isClockOnly: true, now: NOW }
+		);
+		expect(view).toEqual({
+			id: 'a1',
+			at: '2026-12-16T14:40:00Z',
+			icon: expect.any(String),
+			title: 'Invoice created',
+			href: '/practices/p1/engagements/e1#invoice-i1',
+			subject: 'Millie Boyd',
+			value: { fact: '$750.00' },
+			meta: 'Priya Raman, 9:40am',
+			isSmall: false,
+			isAlarm: false
+		});
+	});
+
+	it('opens nothing for the page it is on, or when the server sends nothing', () => {
+		const onEngagement = entryView(entry({ opens: { kind: 'engagement', engagementId: 'e1' } }), { here, zone: ZONE, now: NOW });
+		const onClient = entryView(entry({ opens: { kind: 'client', clientId: 'c1' } }), { here, zone: ZONE, now: NOW });
+		const nothing = entryView(entry({ id: undefined }), { here, zone: ZONE, now: NOW });
+		expect(onEngagement.href).toBeUndefined();
+		expect(onClient.href).toBeUndefined();
+		expect(nothing.href).toBeUndefined();
+		expect(nothing.id).toBe('invoice_raised-2026-12-16T14:40:00Z');
+		expect(entryView(entry({ opens: { kind: 'engagement', engagementId: 'e2' } }), { here, zone: ZONE, now: NOW }).href).toBe(
+			'/practices/p1/engagements/e2'
+		);
+	});
+
+	it('names the viewer as you, leaves out a Client acting for herself, and marks small and alarming entries', () => {
+		expect(entryView(entry({ actorStaffId: 's1' }), { here, zone: ZONE, viewerId: 's1', now: NOW }).meta).toBe('You, today, 9:40am');
+		expect(entryView(entry({ actorKind: 'client' }), { here, zone: ZONE, now: NOW }).meta).toBe('Today, 9:40am');
+		const failed = entryView(entry({ action: 'invoice_payment_failed', small: true }), { here, zone: ZONE, now: NOW });
+		expect(failed.isAlarm).toBe(true);
+		expect(failed.isSmall).toBe(true);
+	});
+
+	it('words a loss, a first booking and a folded run', () => {
+		expect(title({ action: 'birth_outcome_recorded', facts: { kind: 'change', values: { birthOutcomeAfter: 'loss' } } })).toBe('Pregnancy ended');
+		expect(title({ action: 'birth_outcome_recorded', facts: { kind: 'change', values: { birthOutcomeAfter: 'live_birth' } } })).toBe('Birth recorded');
+		expect(title({ action: 'visit_scheduled', facts: { kind: 'change', values: { scheduledAtAfter: '2026-12-18T15:00:00Z' } } })).toBe('Visit booked');
+		expect(
+			title({
+				action: 'visit_scheduled',
+				facts: { kind: 'change', values: { scheduledAtBefore: '2026-12-17T15:00:00Z', scheduledAtAfter: '2026-12-18T15:00:00Z' } }
+			})
+		).toBe('Visit moved');
+		expect(title({ action: 'visit_scheduled' })).toBe('Visit moved');
+		expect(title({ action: 'care_plan_edited', count: 2 })).toBe('Care Plan changed twice');
+		expect(title({ action: 'care_plan_edited', count: 4 })).toBe('Care Plan changed 4 times');
+	});
+});
+
+describe('reads', () => {
+	it('builds the narrowing query', () => {
+		expect(narrowingQuery({})).toBe('');
+		expect(narrowingQuery({ kind: 'money', person: 's1', client: 'c1', engagement: 'e1' }, 'next')).toBe(
+			'?kind=money&person=s1&client=c1&engagement=e1&cursor=next'
+		);
+	});
+
+	it('loads a page of activity and a Client’s moments, and says why one was refused', async () => {
+		const page = { items: [entry()], hasMore: false };
+		const fetcher = vi.fn(async () => Response.json(page));
+		await expect(loadActivityPage(fetcher, P, { kind: 'care' })).resolves.toEqual(page);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/p1/activity?kind=care');
+		await expect(loadClientMoments(fetcher, P, 'c1')).resolves.toEqual(page.items);
+		expect(fetcher).toHaveBeenLastCalledWith('/api/practices/p1/clients/c1/moments');
+
+		const refused = vi.fn(async () => Response.json({ error: { message: 'Choose a Client at this Practice' } }, { status: 400 }));
+		await expect(loadActivityPage(refused, P, {})).rejects.toThrow('Choose a Client at this Practice');
+		await expect(loadClientMoments(refused, P, 'c1')).rejects.toThrow('Choose a Client at this Practice');
+	});
+});
