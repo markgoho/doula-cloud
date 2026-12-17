@@ -89,7 +89,10 @@ describe('AddVisitDrawer', () => {
 			hasMore: false
 		};
 
-		it('says when nobody matches, and ignores a read that lands after a newer one', async () => {
+		it.each([
+			['lands', (late: PromiseWithResolvers<Response>) => late.resolve(jsonResponse(many))],
+			['fails', (late: PromiseWithResolvers<Response>) => late.reject(new TypeError('late'))]
+		])('says when nobody matches, and ignores an older read that %s after it', async (_outcome, settle) => {
 			const late = Promise.withResolvers<Response>();
 			apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
 				const name = asked(init);
@@ -103,25 +106,7 @@ describe('AddVisitDrawer', () => {
 			await vi.waitFor(() => expect(apiFetchWithSession.mock.calls.some(([, init]) => asked(init) === 'a')).toBe(true), { timeout: 3000 });
 			await search('abc');
 			await expect.element(page.getByText('No Clients in care match')).toBeVisible();
-			late.resolve(jsonResponse(many));
-			await expect.element(page.getByText('No Clients in care match')).toBeVisible();
-		});
-
-		it('ignores a read that fails after a newer one landed', async () => {
-			const late = Promise.withResolvers<Response>();
-			apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
-				const name = asked(init);
-				if (name === 'a') return late.promise;
-				return Promise.resolve(jsonResponse(name ? { items: [], hasMore: false } : many));
-			});
-			await setup();
-
-			await expect.element(page.getByRole('searchbox', { name: 'Client' })).toBeVisible();
-			await search('a');
-			await vi.waitFor(() => expect(apiFetchWithSession.mock.calls.some(([, init]) => asked(init) === 'a')).toBe(true), { timeout: 3000 });
-			await search('abc');
-			await expect.element(page.getByText('No Clients in care match')).toBeVisible();
-			late.reject(new TypeError('late'));
+			settle(late);
 			await expect.element(page.getByText('No Clients in care match')).toBeVisible();
 			expect(page.getByText('Your Clients did not load.').elements()).toHaveLength(0);
 		});

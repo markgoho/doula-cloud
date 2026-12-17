@@ -116,6 +116,14 @@ async function addVisitAt(day: string, time: string) {
 	await testPage.getByRole('button', { name: 'Save Visit' }).click();
 }
 
+async function addVisitFor(doula: string, day: string, time: string) {
+	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
+	await testPage.getByLabelText('Doula').selectOptions(doula);
+	await testPage.getByLabelText('Day (optional)').fill(day);
+	await testPage.getByLabelText('Time (optional)').fill(time);
+	await testPage.getByRole('button', { name: 'Save Visit' }).click();
+}
+
 async function moveTo(day: string, time: string, opener: string | RegExp) {
 	await testPage.getByRole('button', { name: opener }).click();
 	await testPage.getByLabelText('Day', { exact: true }).fill(day);
@@ -403,11 +411,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		);
 		await renderVisits({ upcoming: [], items: [], doulas: twoDoulas });
 
-		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-		await testPage.getByLabelText('Doula').selectOptions('Jordan Reyes');
-		await testPage.getByLabelText('Day (optional)').fill('2020-01-02');
-		await testPage.getByLabelText('Time (optional)').fill('09:00');
-		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+		await addVisitFor('Jordan Reyes', '2020-01-02', '09:00');
 
 		const summary = testPage.getByRole('alert').first();
 		await expect.element(summary).toHaveTextContent('There is a problem');
