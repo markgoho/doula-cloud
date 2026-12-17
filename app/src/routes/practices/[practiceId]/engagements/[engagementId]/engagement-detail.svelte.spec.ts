@@ -5058,7 +5058,7 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		await setupFellToOne();
 
 		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
-		await expect.element(visitsLog().getByText('Removed from this work')).toBeVisible();
+		await expect.element(visitsLog().getByText('Removed')).toBeVisible();
 	});
 
 	it('does not ask who a new Visit is for, and still names the one Doula left', async () => {

@@ -407,7 +407,7 @@ export interface Visit {
 
 /** What Staff screens say beside a booked Visit whose Doula was taken off
  * its Engagement (#2596). */
-export const NO_LONGER_ON_THIS_ENGAGEMENT = 'Removed from this work';
+export const NO_LONGER_ON_THIS_ENGAGEMENT = 'Removed';
 
 /** A Visit's Doula as a Staff list names her: her name, and the flag where
  * she is no longer on the Engagement. */

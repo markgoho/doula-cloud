@@ -466,7 +466,7 @@ describe('takeOffWords and takenOffMessage', () => {
 describe('visitDoulaText', () => {
 	it('adds the flag only for a Visit whose Doula was taken off', () => {
 		expect(visitDoulaText('Lena Vasquez', false)).toBe('Lena Vasquez');
-		expect(visitDoulaText('Lena Vasquez', true)).toBe('Lena Vasquez (Removed from this work)');
+		expect(visitDoulaText('Lena Vasquez', true)).toBe('Lena Vasquez (Removed)');
 	});
 });
 
