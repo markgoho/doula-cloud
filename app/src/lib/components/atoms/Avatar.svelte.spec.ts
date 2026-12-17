@@ -1,11 +1,14 @@
 import '#lib/styles/app.css';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { forgetPictures, rememberPictureAddress } from '#lib/personPictures.svelte.js';
 import Avatar from './Avatar.svelte';
 
 // The circle has no role and no name, by design: it is aria-hidden decoration, so the style is the only thing to read (case 2 of the querySelector exceptions).
 const circleOf = (container: HTMLElement) => container.querySelector('.avatar')!;
 const backgroundOf = (container: HTMLElement) => getComputedStyle(circleOf(container)).backgroundColor;
+
+const imageOf = (container: HTMLElement) => circleOf(container).querySelector('img');
 
 describe('Avatar', () => {
 	it('holds a person icon and no letters', async () => {
@@ -58,5 +61,64 @@ describe('Avatar', () => {
 		const { container } = await render(Avatar, {});
 
 		expect(circleOf(container).getAttribute('aria-hidden')).toBe('true');
+	});
+
+	describe('a picture', () => {
+		// A 1x1 PNG: it loads from the page itself, with no request.
+		const LOADS =
+			'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+		// Not an image at all, so the browser reports the load failed.
+		const FAILS = 'data:text/plain,not-a-picture';
+		beforeEach(() => forgetPictures());
+
+		it('draws no picture for a person nobody has one for, and never for no key', async () => {
+			rememberPictureAddress('someone', LOADS);
+
+			const unknown = await render(Avatar, { pictureOf: 'nobody' });
+			const unasked = await render(Avatar, { personId: 'someone' });
+
+			expect(imageOf(unknown.container)).toBeNull();
+			expect(imageOf(unasked.container)).toBeNull();
+		});
+
+		it('keeps the icon underneath and shows the picture once it has loaded', async () => {
+			rememberPictureAddress('priya', LOADS);
+
+			const { container } = await render(Avatar, { pictureOf: 'priya', personId: 'priya' });
+			const image = imageOf(container)!;
+
+			expect(circleOf(container).querySelector('svg')).not.toBeNull();
+			expect(image.getAttribute('src')).toBe(LOADS);
+			expect(image.getAttribute('alt')).toBe('');
+			await expect.poll(() => image.classList.contains('shown')).toBe(true);
+		});
+
+		it('does not change the size of the circle', async () => {
+			const before = await render(Avatar, { size: 'md' });
+			rememberPictureAddress('priya', LOADS);
+			const after = await render(Avatar, { size: 'md', pictureOf: 'priya' });
+
+			expect(circleOf(after.container).getBoundingClientRect().width).toBe(
+				circleOf(before.container).getBoundingClientRect().width
+			);
+		});
+
+		it('lays the picture over the whole circle and leaves the icon alone if it never loads', async () => {
+			rememberPictureAddress('priya', FAILS);
+
+			const { container } = await render(Avatar, { pictureOf: 'priya' });
+
+			await expect.poll(() => imageOf(container)).toBeNull();
+			expect(circleOf(container).querySelector('svg')).not.toBeNull();
+		});
+
+		it('is still hidden from assistive technology', async () => {
+			rememberPictureAddress('priya', LOADS);
+
+			const { container } = await render(Avatar, { pictureOf: 'priya' });
+
+			expect(circleOf(container).getAttribute('aria-hidden')).toBe('true');
+			expect(imageOf(container)!.getAttribute('alt')).toBe('');
+		});
 	});
 });

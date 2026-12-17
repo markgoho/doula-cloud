@@ -59,8 +59,12 @@ type SessionResponse struct {
 	WorkStateReportedAt time.Time `json:"workStateReportedAt"`
 	// NPI and Certification are her own, entered on /account (#3389);
 	// empty when she has entered none.
-	NPI            string       `json:"npi"`
-	Certification  string       `json:"certification"`
+	NPI           string `json:"npi"`
+	Certification string `json:"certification"`
+	// PictureVersion is the version of her own picture (#3671), left out
+	// while she has none. The shell's avatar and /account draw it at
+	// /api/staff/picture?v=<version>.
+	PictureVersion string       `json:"pictureVersion,omitempty"`
 	LastPracticeID *string      `json:"lastPracticeId,omitempty"`
 	Memberships    []Membership `json:"memberships"`
 	// SecondFactor is this session's own second-factor fact (#606,
@@ -158,6 +162,7 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 		WorkStateReportedAt: self.WorkStateReportedAt,
 		NPI:                 self.NPI,
 		Certification:       self.Certification,
+		PictureVersion:      self.PictureVersion,
 		Memberships:         memberships,
 		SecondFactor:        secondFactor,
 		SoleOwner:           soleOwner,

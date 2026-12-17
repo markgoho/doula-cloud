@@ -41,8 +41,10 @@ type selfStaff struct {
 	WorkState           string
 	WorkStateReportedAt time.Time
 	// NPI and Certification are empty when nothing is stored (#3389).
-	NPI            string
-	Certification  string
+	NPI           string
+	Certification string
+	// PictureVersion is empty while there is no picture (#3671).
+	PictureVersion string
 	LastPracticeID sql.NullString
 	// ActivityStampStale answers Middleware's #1197 question ("does
 	// last_active_at need refreshing?") at clock.Now(ctx), the instant
@@ -97,7 +99,7 @@ func querySelf(ctx context.Context, tx *sql.Tx, identityUID string, forUpdate bo
 		return selfStaff{}, false, fmt.Errorf("staffauth: set current identity uid: %w", err)
 	}
 
-	query := `SELECT id, name, first_name, last_name, email, work_state, work_state_reported_at, COALESCE(npi, ''), COALESCE(certification, ''), last_practice_id,
+	query := `SELECT id, name, first_name, last_name, email, work_state, work_state_reported_at, COALESCE(npi, ''), COALESCE(certification, ''), COALESCE(picture_version::text, ''), last_practice_id,
 	                 last_active_at IS NULL OR last_active_at < $2,
 	                 deleted_at
 	            FROM staff WHERE identity_uid = $1`
@@ -108,7 +110,7 @@ func querySelf(ctx context.Context, tx *sql.Tx, identityUID string, forUpdate bo
 	var self selfStaff
 	err := tx.QueryRowContext(ctx, query, identityUID, activityStaleBefore(clock.Now(ctx))).Scan(
 		&self.ID, &self.Name, &self.FirstName, &self.LastName, &self.Email, &self.WorkState,
-		&self.WorkStateReportedAt, &self.NPI, &self.Certification, &self.LastPracticeID, &self.ActivityStampStale, &self.DeletedAt,
+		&self.WorkStateReportedAt, &self.NPI, &self.Certification, &self.PictureVersion, &self.LastPracticeID, &self.ActivityStampStale, &self.DeletedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return selfStaff{}, false, nil

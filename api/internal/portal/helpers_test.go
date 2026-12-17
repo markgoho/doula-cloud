@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/portal"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -33,10 +34,7 @@ const (
 // in as the Client; the Engagement's routes are engagementURL(suffix).
 type env struct {
 	*fixture.Scene
-}
-
-func mountPortal(g *staffauth.GatedRouter, _ *idempotency.Router, app *sql.DB) {
-	portal.Mount(g, app)
+	store *objectstore.MemoryStore
 }
 
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
@@ -45,7 +43,11 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 		fixture.WithClient(fixture.WithPortalLogin()),
 		fixture.SignedInAs(fixture.StaffName(doulaName)),
 	}, opts...)
-	return &env{fixture.NewScene(t, mountPortal, all...)}
+	store := objectstore.NewMemoryStore()
+	mount := func(g *staffauth.GatedRouter, _ *idempotency.Router, app *sql.DB) {
+		portal.Mount(g, app, store)
+	}
+	return &env{Scene: fixture.NewScene(t, mount, all...), store: store}
 }
 
 // newEnvWithOutcome is newEnv for an Engagement due 2027-06-15 whose

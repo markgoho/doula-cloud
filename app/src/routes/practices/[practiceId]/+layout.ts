@@ -6,6 +6,7 @@ import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.j
 import { PRACTICE_SESSION_DEPENDENCY, noteSessionRead, practiceDetour, sessionHeldFor } from '#lib/practiceSession.js';
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
 import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
+import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
 import type { LayoutLoad } from './$types';
 
@@ -196,6 +197,7 @@ export const load: LayoutLoad = async ({
 		clientsCanPay: boolean;
 		billingMode?: BillingMode;
 		timezone: string;
+		pictures?: { staffId: string; version: string }[];
 	} = await response.json();
 
 	const detour = practiceDetour(params.practiceId, pathname, body);
@@ -220,6 +222,7 @@ export const load: LayoutLoad = async ({
 		timezone: body.timezone
 	};
 	noteSessionRead(session);
+	rememberPracticePictures(params.practiceId, body.pictures);
 	holdScope(`staff ${body.staffId} ${params.practiceId}`);
 	return { session };
 };

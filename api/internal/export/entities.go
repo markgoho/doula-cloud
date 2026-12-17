@@ -91,10 +91,11 @@ func entities() []entity {
 			// last_practice_id (which Practice she last visited, not
 			// specific to this one) are deliberately not selected.
 			file:        "staff.csv",
-			description: "Every Staff member's Membership at this Practice: her roles, employment type, work state, and the date she signed New York's Certification Statement.",
-			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "certification_statement_signed_on"},
+			description: "Every Staff member's Membership at this Practice: her roles, employment type, work state, the date she signed New York's Certification Statement, and the file of her picture when she has one.",
+			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "certification_statement_signed_on", "picture_file"},
 			query: `SELECT s.id::text, s.first_name, s.last_name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
-			               s.work_state, s.last_active_at::text, pm.created_at::text, pm.certification_statement_signed_on::text
+			               s.work_state, s.last_active_at::text, pm.created_at::text, pm.certification_statement_signed_on::text,
+			               CASE WHEN s.picture_version IS NULL THEN '' ELSE '` + pictureDirectory + `' || s.id::text || '.jpg' END
 			          FROM practice_memberships pm
 			          JOIN staff s ON s.id = pm.staff_id
 			         WHERE pm.practice_id = $1

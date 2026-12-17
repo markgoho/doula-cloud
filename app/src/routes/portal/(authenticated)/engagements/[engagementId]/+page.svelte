@@ -328,13 +328,13 @@
 	}
 </script>
 
-{#snippet person(name: string, isPerson: boolean)}
-	<Avatar personId={isPerson ? name : undefined} size="md" />
+{#snippet person(name: string, isPerson: boolean, picture?: string)}
+	<Avatar personId={isPerson ? name : undefined} pictureOf={picture} size="md" />
 {/snippet}
 
 {#snippet nextVisitCard(visit: PortalVisit)}
 	{#snippet doula()}
-		{@render person(visit.doulaName || page.data.practiceName, Boolean(visit.doulaName))}
+		{@render person(visit.doulaName || page.data.practiceName, Boolean(visit.doulaName), visit.doulaPicture)}
 	{/snippet}
 	<RecordFacts
 		arrangement="card"
@@ -424,7 +424,7 @@
 				<Heading level={2} text={MESSAGES_HEADING} />
 				<div class="contact">
 					<div class="who">
-						{@render person(contact.name, contact.isPerson)}
+						{@render person(contact.name, contact.isPerson, contact.picture)}
 						<div class="said">
 							<strong>{contact.name}</strong>
 							{#if contact.preview}<span class="preview">{contact.preview}</span>{/if}
@@ -452,6 +452,7 @@
 								
 								
 									personId={visit.doulaName || undefined}
+									pictureOf={visit.doulaPicture}
 								/>
 								<span class="visit-when">
 									<time datetime={visit.scheduledAt}>{formatPortalVisit(visit.scheduledAt, visit.hasHappened, zone)}</time>

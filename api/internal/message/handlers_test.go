@@ -69,6 +69,10 @@ func (failingStore) Get(_ context.Context, _ string) (io.ReadCloser, error) {
 	return nil, errors.New("simulated store failure")
 }
 
+func (failingStore) Delete(_ context.Context, _ string) error {
+	return errors.New("simulated store failure")
+}
+
 func authedGet(t *testing.T, session, url string) *http.Response {
 	t.Helper()
 	resp := reqtest.Get(t, url, reqtest.Session(session))

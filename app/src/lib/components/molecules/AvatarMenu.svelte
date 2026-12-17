@@ -23,6 +23,10 @@
 	interface Properties {
 		firstName: string;
 		lastName?: string;
+		/**
+		The signed-in person, by the id their picture is kept under.
+		*/
+		pictureOf?: string;
 		email?: string;
 		accountHref?: string;
 		/**
@@ -49,6 +53,7 @@
 	let {
 		firstName,
 		lastName = '',
+		pictureOf,
 		email,
 		accountHref,
 		onOpenFeedback,
@@ -81,7 +86,7 @@
 </script>
 
 {#snippet face()}
-	<Avatar />
+	<Avatar {pictureOf} />
 	{#if named}<span class="shown-name" aria-hidden="true">{fullName()}</span>{/if}
 {/snippet}
 
@@ -97,7 +102,7 @@
 {:else if inline}
 	<div class="rows">
 		<div class="who">
-			<Avatar size="sm" />
+			<Avatar size="sm" {pictureOf} />
 			<div class="who-text">
 				<span class="who-name">{fullName()}</span>
 				{#if email}<span class="email">{email}</span>{/if}

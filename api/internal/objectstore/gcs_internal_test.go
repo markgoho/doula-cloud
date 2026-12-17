@@ -18,6 +18,22 @@ func TestWrapGetError_NotExistMapsToErrNotFound(t *testing.T) {
 	}
 }
 
+func TestWrapDeleteError_AMissingObjectIsASuccess(t *testing.T) {
+	if err := wrapDeleteError("some/path", nil); err != nil {
+		t.Fatalf("err = %v, want nil", err)
+	}
+	if err := wrapDeleteError("some/path", storage.ErrObjectNotExist); err != nil {
+		t.Fatalf("err = %v, want nil for a missing object", err)
+	}
+}
+
+func TestWrapDeleteError_OtherErrorsPassThrough(t *testing.T) {
+	cause := errors.New("simulated network failure")
+	if err := wrapDeleteError("some/path", cause); !errors.Is(err, cause) {
+		t.Fatalf("err = %v, want it to wrap %v", err, cause)
+	}
+}
+
 // TestWrapGetError_OtherErrorsPassThrough proves a non-not-found failure
 // (a genuine storage-layer problem) is neither swallowed nor misreported
 // as ErrNotFound.

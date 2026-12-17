@@ -488,7 +488,7 @@
 						}}
 					>
 						{#snippet lead()}
-							<Avatar size="md" personId={hasManyDoulas ? visit.staffId : visit.engagementId} />
+							<Avatar size="md" personId={hasManyDoulas ? visit.staffId : visit.engagementId} pictureOf={hasManyDoulas ? visit.staffId : undefined} />
 						{/snippet}
 					</ListRow>
 				</li>

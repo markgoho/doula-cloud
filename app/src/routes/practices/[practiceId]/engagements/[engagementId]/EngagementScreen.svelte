@@ -2084,7 +2084,7 @@ if (contractBilling) {
 		const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : []);
 		const doulaRows: PanelRow[] = [
 			...(doulaFacts.length > 0
-				? doulaFacts.map((doula) => ({ name: doula.name, avatar: { personId: doula.staffId } }))
+				? doulaFacts.map((doula) => ({ name: doula.name, avatar: { personId: doula.staffId, pictureOf: doula.staffId } }))
 				: (displayStatus === 'completed' ? [] : [{ name: NO_DOULA_YET_LABEL, icon: 'users' as const, tone: 'attention' as const }])),
 			...DOULA_HEADINGS.flatMap((heading) => panelRow(heading))
 		];

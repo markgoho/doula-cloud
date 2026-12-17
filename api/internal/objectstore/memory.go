@@ -39,6 +39,22 @@ func (m *MemoryStore) Put(_ context.Context, path, _ string, r io.Reader) error 
 	return nil
 }
 
+// Delete removes path's object. A path with none is a success.
+func (m *MemoryStore) Delete(_ context.Context, path string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.objects, path)
+	return nil
+}
+
+// Has reports whether an object is stored at path, for a test.
+func (m *MemoryStore) Has(path string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, ok := m.objects[path]
+	return ok
+}
+
 // Get returns a reader over path's stored bytes, or ErrNotFound.
 func (m *MemoryStore) Get(_ context.Context, path string) (io.ReadCloser, error) {
 	m.mu.Lock()

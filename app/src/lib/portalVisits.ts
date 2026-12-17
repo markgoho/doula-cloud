@@ -19,6 +19,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
 import { formatPortalVisit } from './dates.js';
+import { rememberPortalPictures } from './personPictures.svelte.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { areZonesApart, zoneName } from './zonedTime.js';
 
@@ -55,6 +56,10 @@ export interface PortalVisit {
 	Empty for a booked Visit whose Doula was taken off the work (#2596).
 	*/
 	doulaName: string;
+	/**
+	The version of the Doula's picture, when they have one a Client may see.
+	*/
+	doulaPicture?: string;
 	hasHappened: boolean;
 }
 
@@ -160,5 +165,10 @@ export async function loadPortalVisitsPage(
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`/api/portal/engagements/${engagementId}/visits${query}`);
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as CursorPage<PortalVisit>;
+	const page = (await response.json()) as CursorPage<PortalVisit>;
+	rememberPortalPictures(
+		engagementId,
+		page.items.map((visit) => visit.doulaPicture)
+	);
+	return page;
 }

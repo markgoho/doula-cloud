@@ -28,6 +28,10 @@ func (failingStore) Get(_ context.Context, _ string) (io.ReadCloser, error) {
 	return nil, errors.New("simulated store failure")
 }
 
+func (failingStore) Delete(_ context.Context, _ string) error {
+	return errors.New("simulated store failure")
+}
+
 // signedRow is the row shape sign_test.go reads back via db.Admin to
 // assert what ClientPostSignContractHandler actually persisted.
 type signedRow struct {

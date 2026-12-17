@@ -69,6 +69,7 @@
 		currentPracticeId: string;
 		firstName: string;
 		lastName: string;
+		pictureOf?: string;
 		email?: string;
 		accountHref?: string;
 		onOpenFeedback?: () => void;
@@ -82,6 +83,7 @@
 		currentPracticeId,
 		firstName,
 		lastName,
+		pictureOf,
 		email,
 		accountHref,
 		onOpenFeedback,
@@ -179,6 +181,7 @@
 					<AvatarMenu
 						{firstName}
 						{lastName}
+						{pictureOf}
 						{email}
 						{accountHref}
 						{onOpenFeedback}
@@ -196,7 +199,7 @@
 				<BrandLockup />
 				<PracticeSwitcher {practices} {currentPracticeId} />
 				<div class="end">
-					<AvatarMenu {firstName} {lastName} {email} {accountHref} {onOpenFeedback} {signOut} />
+					<AvatarMenu {firstName} {lastName} {pictureOf} {email} {accountHref} {onOpenFeedback} {signOut} />
 				</div>
 			</header>
 		{/if}
@@ -260,6 +263,7 @@
 					<AvatarMenu
 						{firstName}
 						{lastName}
+						{pictureOf}
 						{email}
 						{accountHref}
 						onOpenFeedback={onOpenFeedback && openFeedbackFromMore}

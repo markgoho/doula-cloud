@@ -27,7 +27,7 @@
 		 * Avatar from the name. With a `personId` the circle takes that person's
 		 * hue; without, it is neutral.
 		 */
-		avatar?: { name: string; personId?: string };
+		avatar?: { name: string; personId?: string; pictureOf?: string };
 		/**
 		 * The fact in words, medium weight. A fact that draws `rich` has none.
 		 */
@@ -121,7 +121,7 @@
 		>
 			<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
 			<dd class:with-acts={fact.acts || isLed} class:has-acts={fact.acts}>
-				{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'regular'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
+				{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'regular'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar personId={fact.avatar.personId} pictureOf={fact.avatar.pictureOf} /></span>{/if}{#if fact.rich}
 					{@render fact.rich()}
 				{:else if fact.names}
 					<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>

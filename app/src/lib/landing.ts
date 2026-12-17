@@ -36,6 +36,8 @@ export interface SessionInfo {
 	// instead, since that is the type its own `loadAccountSession()` already
 	// holds.
 	email: string;
+	// The version of her picture, absent when she has none (#3671).
+	pictureVersion?: string;
 	// The USPS two-letter code, e.g. "NY" -- workStateName() in
 	// workStates.ts turns it into something a person recognizes.
 	workState: string;

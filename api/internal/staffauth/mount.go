@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/authn"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/ratelimit"
 	"doula-cloud/api/internal/tasknudge"
 )
@@ -120,6 +121,14 @@ var mfaRecoverySpendRules = []ratelimit.Rule{
 	ratelimit.IPRule(50, time.Hour),
 }
 
+// pictureRules limits adding, replacing and removing a picture: each add
+// decodes an image, so the cap is far below what an honest person does in
+// an hour and well above a few tries at the right photograph.
+var pictureRules = []ratelimit.Rule{
+	ratelimit.SessionCookieRule(20, time.Hour),
+	ratelimit.IPRule(100, time.Hour),
+}
+
 // mfaRecoveryRotateRules limits the signed-in "show me my saved codes
 // again" self-service action. Generous, like verifyRequestRules.
 var mfaRecoveryRotateRules = []ratelimit.Rule{
@@ -134,15 +143,19 @@ var mfaRecoveryRotateRules = []ratelimit.Rule{
 // and the person-level facts (work state, email, MFA enrollment) that
 // #437 and #613 keep off any one Membership (mounted directly on g,
 // since there is no session yet for Middleware to establish).
-func Mount(g *GatedRouter, ir WriteRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker) {
-	mountPracticeRoutes(g, ir, verifier, accounts, enq, suppressed)
-	mountSessionRoutes(g, db, verifier, accounts, enq)
+func Mount(g *GatedRouter, ir WriteRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker, store objectstore.ObjectStore) {
+	mountPracticeRoutes(g, ir, verifier, accounts, enq, suppressed, store)
+	mountSessionRoutes(g, db, verifier, accounts, enq, store)
 }
 
 // mountPracticeRoutes is the Practice-scoped half of Mount: Staff roster,
 // Membership, Invitation, ending sessions, and the MFA-required switch.
-func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker) {
+func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker, store objectstore.ObjectStore) {
 	g.Get("/api/practices/{practiceId}/session", AnyStaff, PracticeSessionHandler())
+	// A fellow Member's picture (#3671). Any Staff member of the Practice may
+	// read it: it is drawn wherever the Member's name is, and every Member's
+	// name is a thing every Staff member of the Practice already reads.
+	g.Get("/api/practices/{practiceId}/staff/{staffId}/picture", AnyStaff, PracticePictureHandler(store))
 	// Roles and employment type are edited together on one surface
 	// (RA-G2, #261) -- ADR-0008 makes them the two halves of what a
 	// person is at a Practice, so there is one endpoint, not two.
@@ -249,7 +262,7 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 // Portal session, and fails on a route mounted here that the table does
 // not classify, so a new one cannot quietly rejoin the group that was not
 // checking.
-func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer) {
+func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, store objectstore.ObjectStore) {
 	// Not rate limited: gated by authn.Begin's own __session cookie check
 	// -- there is no bootstrap window here for an attacker to spend.
 	g.Write("POST /api/staff/signup",
@@ -284,6 +297,16 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// Her NPI and certification are facts about the person too (#3389):
 	// same shape, so self-edit only.
 	g.Write("PUT /api/staff/credentials", UpdateCredentialsHandler(db))
+	// Her picture is a fact about the person too (#3671): same shape, so
+	// self-edit only. PUT replaces it wholesale and DELETE of one that is
+	// already gone answers the same 204, so neither needs an Idempotency-Key.
+	g.Write("PUT /api/staff/picture",
+		ratelimit.Wrap(db, "staff_picture", pictureRules)(PutPictureHandler(db, store)))
+	g.Write("DELETE /api/staff/picture",
+		ratelimit.Wrap(db, "staff_picture_remove", pictureRules)(DeletePictureHandler(db, store)))
+	g.OpenGet("/api/staff/picture",
+		"her own picture, for the shell's avatar and /account before any {practiceId} is chosen -- the row is the one the session resolves to",
+		OwnPictureHandler(db, store))
 	g.Write("POST /api/staff/accept-invite",
 		ratelimit.Wrap(db, "staff_accept_invite", bootstrapRules)(AcceptInviteHandler(verifier, accounts, db, enq)))
 	// A read, but a POST so the token rides in the body and not the URL.
@@ -353,7 +376,7 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// self-service act here takes: it is gated by a live session and by
 	// RequireConfirmed, and it can only ever succeed once.
 	g.Write("DELETE /api/staff/account",
-		ratelimit.Wrap(db, "staff_login_delete", verifyRequestRules)(DeleteLoginHandler(accounts, db)))
+		ratelimit.Wrap(db, "staff_login_delete", verifyRequestRules)(DeleteLoginHandler(accounts, db, store)))
 	// #1523: any signed-in Staff member sends a piece of Feedback from
 	// any screen. Same "no {practiceId}, no staff id" shape as
 	// PUT /api/staff/work-state above -- a practiceId, when the sending

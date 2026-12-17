@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -38,12 +39,14 @@ const (
 type env struct {
 	*fixture.Scene
 	accounts *authntest.FakeAccountManager
+	store    objectstore.ObjectStore
 }
 
 type envSpec struct {
 	scene    []fixture.SceneOption
 	verifier authn.Verifier
 	accounts *authntest.FakeAccountManager
+	store    objectstore.ObjectStore
 }
 
 type envOption func(*envSpec)
@@ -62,6 +65,11 @@ func withVerifier(verifier authn.Verifier) envOption {
 	return func(s *envSpec) { s.verifier = verifier }
 }
 
+// withStore swaps the object store, for a test that makes it fail.
+func withStore(store objectstore.ObjectStore) envOption {
+	return func(s *envSpec) { s.store = store }
+}
+
 // withAccounts swaps the Identity Platform account manager, for a test
 // that seeds or inspects accounts.
 func withAccounts(accounts *authntest.FakeAccountManager) envOption {
@@ -70,14 +78,14 @@ func withAccounts(accounts *authntest.FakeAccountManager) envOption {
 
 func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
-	spec := envSpec{verifier: authntest.Verifier{}, accounts: authntest.NewFakeAccountManager()}
+	spec := envSpec{verifier: authntest.Verifier{}, accounts: authntest.NewFakeAccountManager(), store: objectstore.NewMemoryStore()}
 	for _, opt := range opts {
 		opt(&spec)
 	}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		staffauth.Mount(g, ir, app, spec.verifier, spec.accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed)
+		staffauth.Mount(g, ir, app, spec.verifier, spec.accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, spec.store)
 	}
-	return &env{Scene: fixture.NewScene(t, mount, spec.scene...), accounts: spec.accounts}
+	return &env{Scene: fixture.NewScene(t, mount, spec.scene...), accounts: spec.accounts, store: spec.store}
 }
 
 // serveStaffauth mounts this package's whole surface through
@@ -92,7 +100,7 @@ func staffauthMux(db *testdb.DB, verifier authn.Verifier, accounts authn.Account
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, verifier, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed)
+	staffauth.Mount(g, ir, db.App, verifier, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
 	return mux
 }
 
