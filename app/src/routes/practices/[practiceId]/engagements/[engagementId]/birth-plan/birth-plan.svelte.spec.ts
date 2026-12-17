@@ -111,9 +111,7 @@ describe('the page frame (#1576)', () => {
 	it('frames the not-yet-created state', async () => {
 		await setup(() => ({ status: 404, ok: false, text: () => Promise.resolve('none') }) as Response);
 
-		await expect
-			.element(page.getByText('No Birth Plan yet.'))
-			.toBeVisible();
+		await expect.element(page.getByText('No Birth Plan yet.')).toBeVisible();
 		await expectOneFramedHeading(clientBirthPlan);
 	});
 
