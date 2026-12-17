@@ -1,28 +1,27 @@
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, sessionCookieFrom, signIn } from './auth';
-import { readStaffInviteToken } from './stack';
+import { readStaffInviteToken, seedConsultationRequest } from './stack';
 import { staffLandingSettled } from './mountSettled';
-import { acceptStaffInvite, seedFoundingOwner, uniqueEmail } from './staffSignup';
+import { acceptStaffInvite, seedFoundingOwner } from './staffSignup';
 
 // #2272: one person holding Memberships at two Practices switches from
 // one to the other in the header. Both Overviews are the same route, so
 // SvelteKit keeps the page mounted across the move; before the fix its
-// reads ran once, on mount, and the first Practice's Clients stayed on
-// screen under the second Practice's name until a reload.
+// reads ran once, on mount, and what waited at the first Practice stayed
+// on screen under the second Practice's name until a reload.
 test('switching Practice from the header draws the second Practice, with nothing of the first', async ({
 	page,
 	request,
 	context
 }) => {
-	// Practice A: she is its Owner, and it holds a Client.
+	// Practice A: she is its Owner, and a Consultation Request waits there.
 	const sasha = await seedFoundingOwner(request, { practiceName: 'Rooted Test Collective', staffName: 'Sasha Two' });
-	const sashaAtA = await signIn(request, API_URL, sasha.idToken);
-	const createClient = await request.post(`${API_URL}/api/practices/${sasha.practiceId}/clients`, {
-		headers: sashaAtA,
-		data: { givenName: 'Reese', familyName: 'Bishop', email: uniqueEmail('client') }
+	seedConsultationRequest(sasha.practiceId, {
+		name: 'Dana Whitfield',
+		email: 'dana.whitfield@example.com',
+		message: 'We are due in March.'
 	});
-	expect(createClient.ok(), `create client failed: ${createClient.status()} ${await createClient.text()}`).toBe(true);
 
 	// Practice B: another Owner's, with no Client, where Sasha joins as a
 	// contractor Doula.
@@ -42,7 +41,7 @@ test('switching Practice from the header draws the second Practice, with nothing
 	const firstSettled = staffLandingSettled(page, sasha.practiceId);
 	await enterPractice(context, page, sashaHeaders, sasha.practiceId);
 	await firstSettled;
-	await expect(page.getByRole('button', { name: 'Rooted Test Collective' }).filter({ visible: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Dana Whitfield/ })).toBeVisible();
 
 	// The switcher is a menu button named for the Practice she is in.
 	// Not staffLandingSettled: the layout's who-am-I read is not made again
@@ -66,5 +65,5 @@ test('switching Practice from the header draws the second Practice, with nothing
 	// She is a contractor there, so its empty Overview says how work
 	// reaches her (#2273).
 	await expect(page.getByText(/Work at this Practice reaches you as an Offer/)).toBeVisible();
-	await expect(page.getByText(/Reese Bishop/)).toHaveCount(0);
+	await expect(page.getByText(/Dana Whitfield/)).toHaveCount(0);
 });
