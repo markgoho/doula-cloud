@@ -1,94 +1,88 @@
 <script lang="ts">
 	/*
-	 * Who is on call (#1093). The question an agency owner asks every
-	 * evening -- who is on call tonight, and is anyone covering two
-	 * births at once -- with a hole shown as a hole rather than hidden.
+	 * Who is on call (#1093, #3669). The question an agency owner asks every
+	 * evening -- who is on call tonight, and is anyone covering two births at
+	 * once -- with a hole shown as a hole, and as the button that fills it.
 	 *
-	 * The Schedule's sibling (#2748): `ListPage` for the frame, `FilterRow`
-	 * for the narrowing, `OnCallBar` for each birth. The narrowing is
-	 * `FilterRow`'s real `<form method="get">`; `applyFilters` upgrades it to a
-	 * client-side navigation rather than replacing it (Rule of Least Power), and
-	 * the address is the state.
+	 * Tonight first, then one timeline: each birth over the days, or each
+	 * Doula. The controls are real controls that apply when changed; the
+	 * address is the state, so Back and a shared link open the same view
+	 * (`onCallHref`). Typed days still wait for Apply.
 	 *
 	 * What a reader sees is the BFF's answer and nothing more: a contractor
 	 * Doula's roster carries only births she is on, decided in the query, so
 	 * this screen hides nothing and needs to hide nothing. The roster is one
-	 * whole answer for the days chosen, never a page of one: the births that
-	 * need cover and each Doula's births are counted over all of it.
+	 * whole answer for the days chosen, never a page of one.
 	 */
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
-	import { THIS_WEEK, addDays, daysIn, daysWords, isCalendarDay, rangeErrors as rangeErrorsOf, rangeHold, type RangeErrors } from '#lib/dayRange.js';
+	import { THIS_WEEK, addDays, isCalendarDay, rangeErrors as rangeErrorsOf, type RangeErrors } from '#lib/dayRange.js';
 	import { focusResultAfterChange } from '#lib/listFocus.svelte.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
+	import { daysWords } from '#lib/dayRange.js';
 	import { formatCalendarWeekdayDay, weeksAlong } from '#lib/dates.js';
 	import { keepListReturn, restoreList, type ListReturn } from '#lib/listReturn.js';
 	import {
-		COVER_FIRST,
 		ON_CALL_READ,
 		DEFAULT_ON_CALL_DAYS,
 		nextDaysLabel,
 		MOST_ON_CALL_DAYS,
 		SHORT_ON_CALL_DAYS,
 		TONIGHT_DAYS,
-		atOnceLabel,
-		coveringWords,
-		isOnCallNarrowed,
 		onCallDaysOf,
-		onCallOrderOptions,
-		personWords,
-		ownStartWords,
 		onCallEmptyNextStep,
+		onCallEmptyWords,
+		onCallFromToday,
 		onCallHref,
 		onCallLimits,
-		onCallResultSummary,
-		onCallRuleFact,
 		onCallStep,
 		onCallViewFromParameters,
+		ownStartWords,
+		personWords,
+		type OnCallBy,
 		type OnCallDaysChoice,
-		type OnCallOrder,
 		type OnCallView,
 		type RosterDoula,
-		type UnreachableGap
+		type RosterWindow
 	} from '#lib/onCall.js';
 	import { journeyHref } from '#lib/cannotBeReached.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { canNarrowToMine, hasDoulaChoice, isAmbientContractor, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
-	import { practiceZoneNote } from '#lib/practiceZone.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { backupBirths } from '#lib/findBackup.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
-	import { barSegments, isHole, shortDay, type BarSegment } from '#lib/onCallBar.js';
+	import { axisLabels, barSegments, isHole, shortDay, type BarSegment } from '#lib/onCallBar.js';
+	import { doulaLanes, tonightOf } from '#lib/onCallTimeline.js';
+	import { hueOfPerson } from '#lib/personHue.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
-	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
-	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import FindBackupDrawer from './FindBackupDrawer.svelte';
-	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import type { EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
-	import CoverageGapWhen from '#lib/components/molecules/CoverageGapWhen.svelte';
+	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
+	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
-	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
+	import type { EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
+	import FindBackupDrawer from './FindBackupDrawer.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import type { OnCallPageData } from './+page.js';
 
 	/*
 	 * `data` is the read once it lands (#2255). Until then the screen draws
-	 * what the URL and the session already say -- the filter bar -- and a
-	 * row skeleton where the births will land.
+	 * what the URL and the session already say -- the controls -- and a row
+	 * skeleton where the births will land.
 	 */
 	let {
 		data,
@@ -106,11 +100,9 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Who is on call did not load.';
-	const RESULT_ID = 'on-call-result';
 	const ANY_DOULA = 'Any Doula';
-	const NEEDS_COVER = 'Needing cover';
-	const UNKNOWN_DOULA = 'that Doula';
 	const NO_DOULA = 'No Doula yet';
+	const UNKNOWN_DOULA = 'that Doula';
 
 	// jscpd:ignore-start -- the lines a Practice-wide list opens with: its own path, and the session's zone and role, each read through its own route's typed `resolve` and `page`
 	const practiceId = $derived(page.params.practiceId!);
@@ -133,6 +125,7 @@
 		journeyHref(practiceId, 'doula', { back: viewKey(view).replace(/^\?/, ''), doula: isOwnerView ? view.doula : '' })
 	);
 	const wantedKey = $derived(viewKey(view));
+	const isSolo = $derived(!hasDoulaChoice(session));
 
 	/*
 	 * The instant "Tonight" is read from: the landed read's own, so a heading
@@ -153,8 +146,7 @@
 		const doulas = landed?.roster?.doulas;
 		if (doulas) untrack(() => (knownDoulas = doulas));
 	});
-	const doulaNameOf = (id: string) => knownDoulas.find((doula) => doula.staffId === id)?.name ?? UNKNOWN_DOULA;
-	const doulaChoices = $derived(knownDoulas.map((doula) => ({ value: doula.staffId, label: doula.name })));
+	const doulaNameOf = (id: string) => (id === session.staffId ? 'you' : (knownDoulas.find((doula) => doula.staffId === id)?.name ?? UNKNOWN_DOULA));
 
 	const readFailure = $derived(hasReadFailed ? LOAD_FAILED : '');
 	const isReadLanded = $derived(data !== undefined && viewKey(data.view) === wantedKey);
@@ -211,17 +203,13 @@
 	});
 
 	/*
-	 * What the controls hold before Apply, put back in step with the address
+	 * What the typed days hold before Apply, put back in step with the address
 	 * after every navigation. "Choose days" opens the From and To fields; a
 	 * range the address names that is not one is said in place, beside them.
 	 */
 	let draftChoice = $state<OnCallDaysChoice>('30');
 	let fromValue = $state('');
 	let toValue = $state('');
-	let isMineChecked = $state(false);
-	let isNeedsCoverChecked = $state(false);
-	let draftDoula = $state('');
-	let draftOrder = $state<OnCallOrder>('');
 	let rangeErrors = $state<RangeErrors>({});
 
 	const PRESET_OF_CHOICE = { tonight: TONIGHT_DAYS, '7': SHORT_ON_CALL_DAYS, week: THIS_WEEK, '30': DEFAULT_ON_CALL_DAYS, choose: DEFAULT_ON_CALL_DAYS } as const;
@@ -234,7 +222,7 @@
 		return of.preset === SHORT_ON_CALL_DAYS ? '7' : '30';
 	};
 
-	// The key of the days a step landed on: the fields stay shut for them, so the bar does not move.
+	// The key of the days a step landed on: the fields stay shut for them, so the controls do not move.
 	let steppedKey: string | undefined;
 	let isStepped = $state(false);
 
@@ -245,10 +233,6 @@
 		const shown = view.chosen ?? onCallDaysOf(view, timeZone, now).days!;
 		fromValue = shown.from;
 		toValue = shown.to;
-		isMineChecked = view.isMine;
-		isNeedsCoverChecked = view.needsCover;
-		draftDoula = view.doula;
-		draftOrder = view.order;
 		rangeErrors = view.chosen ? rangeErrorsOf(view.chosen.from, view.chosen.to, limits) : {};
 	}
 	seedDrafts();
@@ -256,13 +240,13 @@
 		const refused = data?.rangeErrors;
 		if (refused) rangeErrors = refused;
 	});
-	let filterRow = $state<{ focusStatus: () => void }>();
+	let datesElement = $state<HTMLElement>();
 	focusResultAfterChange({
 		seed: seedDrafts,
 		wantedKey: () => wantedKey,
 		isLanded: () => isReadLanded,
 		isOwnChange: () => changeApplies > 0,
-		focus: () => filterRow?.focusStatus()
+		focus: () => datesElement?.focus()
 	});
 
 	// Picking "Choose days" starts its fields on the days the choice before it showed.
@@ -276,52 +260,73 @@
 		draftChoice = choice;
 	}
 
-	const draftView = $derived<OnCallView>({
-		preset: presetOf(draftChoice),
-		chosen: draftChoice === 'choose' ? { from: fromValue, to: toValue } : undefined,
-		isMine: canMine && isMineChecked,
-		doula: draftDoula,
-		needsCover: isOwnerView && isNeedsCoverChecked,
-		order: draftOrder
-	});
-
-	// While the days typed are refused, the rows and the result line still answer the days before them, so neither is drawn.
+	// While the days typed are refused, the rows still answer the days before them, so none are drawn.
 	const isRangeRefused = $derived(Boolean(rangeErrors.from || rangeErrors.to));
 	const isRosterDrawn = $derived(!readFailure && !data?.rangeErrors && !isRangeRefused);
 	const isChoosingDays = $derived(draftChoice === 'choose' && !isStepped);
 
-	let isApplying = $state(false);
 	// Moves a change of control began and has not finished: the list lands without taking focus from the control.
 	let changeApplies = 0;
 	async function show(href: string, change?: { replace: boolean }) {
-		isApplying = true;
 		if (change) changeApplies += 1;
 		try {
 			await goto(href, change && { replaceState: change.replace, reset: false });
 		} finally {
-			isApplying = false;
 			if (change) changeApplies -= 1;
 		}
 	}
 
-	// The screen's own check comes first; the BFF's refusal of the same days is the second.
+	// Whatever held focus may be gone once the controls change (the Earlier arrow at today, "Today"): the days shown take it.
+	async function keepFocus() {
+		await tick();
+		const held = document.activeElement;
+		if (!held || held === document.body || !held.isConnected) datesElement?.focus();
+	}
+
+	async function change(to: OnCallView) {
+		await show(onCallHref(basePath, to), { replace: false });
+		await keepFocus();
+	}
+
+	function onDaysChange(value: string) {
+		const choice = value as OnCallDaysChoice;
+		chooseDays(choice);
+		if (choice === 'choose') return;
+		rangeErrors = {};
+		void change({ ...view, preset: presetOf(choice), chosen: undefined });
+	}
+
+	const doulaValue = $derived(view.isMine ? session.staffId! : view.doula);
+	function onDoulaChange(value: string) {
+		void change({ ...view, isMine: false, doula: value });
+	}
+
+	const isBirthsShown = $derived(view.by === 'births');
+	function onByChange(by: OnCallBy) {
+		void change({ ...view, by, needsCover: by === 'births' && view.needsCover });
+	}
+	const byOptions = [
+		{ value: 'births' as const, label: 'Births' },
+		{ value: 'doulas' as const, label: 'Doulas' }
+	];
+
+	const shownDays = $derived(onCallDaysOf(view, timeZone, now).days);
+	const shortRange = (days: { from: string; to: string }) => (days.from === days.to ? shortDay(days.from) : `${shortDay(days.from)} to ${shortDay(days.to)}`);
+	const rangeLine = $derived(shownDays ? shortRange(shownDays) : '');
+	const daysOptions = $derived<readonly { value: OnCallDaysChoice; label: string }[]>([
+		{ value: 'tonight', label: 'Tonight' },
+		{ value: '7', label: nextDaysLabel(SHORT_ON_CALL_DAYS) },
+		{ value: 'week', label: 'This week' },
+		{ value: '30', label: nextDaysLabel(DEFAULT_ON_CALL_DAYS) },
+		{ value: 'choose', label: isStepped ? rangeLine : 'Choose days' }
+	]);
+
+	// The typed days are checked here first; the BFF's refusal of the same days is the second check.
 	function problemsOfDraft(): RangeErrors {
 		return draftChoice === 'choose' ? rangeErrorsOf(fromValue, toValue, limits) : {};
 	}
 
-	// A box, a radio or a select applies the bar as drawn; "Choose days" alone only opens its fields.
-	function applyOnChange({ replace, changed }: { replace: boolean; changed: readonly string[] }) {
-		const hold = rangeHold(draftChoice === 'choose', changed, problemsOfDraft);
-		if (hold) {
-			if (hold.errors) rangeErrors = hold.errors;
-			return false;
-		}
-		rangeErrors = {};
-		void show(onCallHref(basePath, draftView), { replace });
-		return true;
-	}
-
-	async function applyFilters(event: SubmitEvent) {
+	async function applyTyped(event: SubmitEvent) {
 		event.preventDefault();
 		const problems = problemsOfDraft();
 		if (problems.from || problems.to) {
@@ -331,78 +336,34 @@
 			return;
 		}
 		rangeErrors = {};
-		await show(onCallHref(basePath, draftView));
+		await show(onCallHref(basePath, { ...view, chosen: { from: fromValue, to: toValue } }));
 	}
 
 	// The days one step each way from the ones the rows show.
 	const earlier = $derived(onCallStep(view, -1, timeZone, now));
 	const later = $derived(onCallStep(view, 1, timeZone, now));
-	function step(event: MouseEvent, to: OnCallView) {
+	const fromToday = $derived(onCallFromToday(view, timeZone, now));
+	async function step(event: MouseEvent, to: OnCallView | undefined) {
 		event.preventDefault();
+		if (!to) return;
 		steppedKey = isChoosingDays ? undefined : viewKey(to);
-		void show(onCallHref(basePath, to));
+		await show(onCallHref(basePath, to), { replace: false });
+		await keepFocus();
 	}
 
-	/*
-	 * What the rows on screen were read under. While a newer narrowing loads
-	 * they still answer to the last one, so the result line and the empty
-	 * state never describe rows that are not there.
-	 */
-	const resultSummary = $derived.by(() => {
-		if (!roster || !data?.filters) return '';
-		const shown = data.view;
-		const isOwn = shown.isMine || shown.doula === session.staffId;
-		const isPicked = shown.doula !== '' && !isOwn;
-		return onCallResultSummary(
-			roster,
-			data.filters,
-			timeZone,
-			{
-				isMine: isOwn,
-				doulaName: isPicked ? doulaNameOf(shown.doula) : undefined,
-				staffId: data.filters.staffId,
-				needsCover: shown.needsCover,
-				order: shown.order
-			},
-			now
-		);
+	const isDoulaFilterDrawn = $derived((isOwnerView && (hasDoulaChoice(session) || view.doula !== '')) || (canMine && hasDoulaChoice(session)));
+	const doulaOptions = $derived.by(() => {
+		const own = { value: session.staffId ?? '', label: 'You' };
+		const others = isOwnerView ? knownDoulas.filter((doula) => doula.staffId !== session.staffId).map((doula) => ({ value: doula.staffId, label: doula.name })) : [];
+		const list = isOwnerView && knownDoulas.some((doula) => doula.staffId === session.staffId) ? [own, ...others] : (isOwnerView ? others : [own]);
+		return [{ value: '', label: ANY_DOULA }, ...list];
 	});
-	// Said once, under the result line, and only where a clock time is on the screen.
-	const isBusy = $derived(isApplying || (data !== undefined && !isReadLanded && readFailure === ''));
-	const isEmpty = $derived(roster !== undefined && roster.windows.length === 0);
-
-	// H10: the way on from an empty result, by what narrowed it.
-	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
-		if (!data) return undefined;
-		const next = onCallEmptyNextStep(data.view);
-		return next ? { label: next.label, href: onCallHref(basePath, next.view) } : undefined;
-	});
-
-	const isDoulaFilterDrawn = $derived(isOwnerView && (hasDoulaChoice(session) || view.doula !== ''));
 	const isCoverOffered = $derived(
-		hasDoulaChoice(session) || view.needsCover || view.order === COVER_FIRST || (roster?.windows.some((window) => window.gaps.length > 0) ?? false)
+		hasDoulaChoice(session) || view.needsCover || (roster?.windows.some((window) => window.gaps.length > 0) ?? false)
 	);
-	const isNeedsCoverDrawn = $derived(isOwnerView && isCoverOffered);
-	const doulaOptions = $derived([{ value: '', label: ANY_DOULA }, ...doulaChoices]);
-	const shortRange = (days: { from: string; to: string }) => (days.from === days.to ? shortDay(days.from) : `${shortDay(days.from)} to ${shortDay(days.to)}`);
-	const rangeLine = $derived.by(() => {
-		const shown = onCallDaysOf(view, timeZone, now).days;
-		return shown ? shortRange(shown) : '';
-	});
-	const daysOptions = $derived<readonly { value: OnCallDaysChoice; label: string }[]>([
-		{ value: 'tonight', label: 'Tonight' },
-		{ value: '7', label: nextDaysLabel(SHORT_ON_CALL_DAYS) },
-		{ value: 'week', label: 'This week' },
-		{ value: '30', label: nextDaysLabel(DEFAULT_ON_CALL_DAYS) },
-		{ value: 'choose', label: isStepped ? rangeLine : 'Choose days' }
-	]);
-	const moreCount = $derived([view.isMine, view.order !== ''].filter(Boolean).length);
-	const needsCoverHref = $derived(onCallHref(basePath, { ...view, needsCover: !view.needsCover }));
+	const isNeedsCoverDrawn = $derived(isOwnerView && isBirthsShown && isCoverOffered);
 
 	const say = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
-	const isTonightShown = $derived(onCallDaysOf(view, timeZone, now).days?.from === today);
-	const orderOptions = $derived(onCallOrderOptions(isTonightShown, isCoverOffered));
-
 	const engagementHref = (row: { engagementId: string }) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: row.engagementId });
 	const birthHref = (row: { engagementId: string }) => `${engagementHref(row)}#on-call`;
@@ -418,65 +379,54 @@
 			(row) => (row.dueDate ? say(row.dueDate) : '')
 		)
 	);
-	const coverings = $derived(
-		new Map(
-			roster?.windows.flatMap((row) =>
-				row.gaps.map((gap) => [gap.id, { staffId: gap.coveringStaffId, name: gap.coveringStaffName }] as const)
-			)
-		)
-	);
-	const coverWords = (gap: UnreachableGap) => coveringWords(gap.isCovered, coverings.get(gap.gapId), session.staffId);
 
-	const count = (n: number, one: string, many: string) => ({ n, text: n === 1 ? one : many });
-	const isSolo = $derived(!hasDoulaChoice(session));
 	const dueOf = (day: string | null | undefined) => {
 		if (!day) return;
 		if (day === today) return { day, label: 'Due today' };
 		return { day, label: day === addDays(today, 1) ? 'Due tomorrow' : `Due ${shortDay(day)}` };
 	};
+	const weeksOf = (row: RosterWindow) => {
+		const weeks = row.dueDate ? weeksAlong(row.dueDate, timeZone, now) : undefined;
+		return weeks === undefined ? '' : `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+	};
 	const births = $derived(
-		(roster?.windows ?? []).map((row) => {
-			const weeks = row.dueDate ? weeksAlong(row.dueDate, timeZone, now) : undefined;
-			const segments = barSegments(
+		(roster?.windows ?? []).map((row) => ({
+			row,
+			segments: barSegments(
 				{
 					window: row.window,
 					doulas: row.onCall.map((doula) => ({ staffId: doula.staffId, name: doula.name, from: doula.from, to: doula.to })),
 					gaps: row.gaps
 				},
 				{ today, from: roster!.from, to: roster!.to, timeZone, clientHueId: isSolo ? row.engagementId : undefined }
-			);
-			return {
-				row,
-				segments,
-				due: dueOf(row.dueDate),
-				weeks: weeks === undefined ? '' : `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`,
-				hole: segments.find((segment) => isHole(segment))
-			};
+			),
+			due: dueOf(row.dueDate),
+			weeks: weeksOf(row)
+		}))
+	);
+	const isEmpty = $derived(roster !== undefined && roster.windows.length === 0);
+	const noDueRows = $derived(isBirthsShown ? (roster?.noWindow ?? []) : []);
+	const hasDuePin = $derived(births.some((birth) => birth.due && birth.due.day >= roster!.from && birth.due.day <= roster!.to));
+	const axis = $derived(roster ? axisLabels(roster.from, roster.to, today) : []);
+	let timelineWidth = $state(0);
+	const AXIS_ROOM = 512;
+	const axisShown = $derived(timelineWidth > 0 && timelineWidth < AXIS_ROOM ? axis.filter((_, index) => index % 2 === 0) : axis);
+
+	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
+		if (!data) return undefined;
+		const next = onCallEmptyNextStep(data.view, roster?.nextBirth, onCallDaysOf(data.view, timeZone, now).days);
+		return next ? { label: next.label, href: onCallHref(basePath, next.view) } : undefined;
+	});
+	const emptyWords = $derived(
+		onCallEmptyWords({
+			isMine: data?.view.isMine || (data?.view.doula !== '' && data?.view.doula === session.staffId),
+			doulaName: data && data.view.doula !== '' && data.view.doula !== session.staffId ? doulaNameOf(data.view.doula) : undefined,
+			needsCover: data?.view.needsCover
 		})
 	);
-	const holes = $derived(births.flatMap((birth) => birth.segments.filter((segment) => isHole(segment))));
-	const awayDays = $derived(
-		new Set(
-			births.flatMap((birth) =>
-				birth.segments
-					.filter((segment) => segment.kind === 'away')
-					.flatMap((segment) => Array.from({ length: daysIn({ from: segment.start, to: segment.end }) }, (_, index) => addDays(segment.start, index)))
-			)
-		).size
-	);
-	const chips = $derived.by(() => {
-		const born = { ...count(births.length, 'birth', 'births'), isWarning: false };
-		if (isSolo) {
-			return [born, ...(awayDays > 0 ? [{ ...count(awayDays, 'day away, no backup', 'days away, no backup'), isWarning: true }] : [])];
-		}
-		const tonightNobody = births.filter((birth) => birth.row.tonight?.isNobody).length;
-		const ahead = holes.filter((segment) => segment.start > today).length;
-		return [
-			...(tonightNobody > 0 ? [{ ...count(tonightNobody, 'uncovered tonight', 'uncovered tonight'), isWarning: true }] : []),
-			...(ahead > 0 ? [{ ...count(ahead, 'gap ahead', 'gaps ahead'), isWarning: true }] : []),
-			born
-		];
-	});
+
+	const tonight = $derived(tonightOf(data?.tonight));
+	const hasTonight = $derived(tonight.holders.length > 0 || tonight.nobody.length > 0);
 
 	let isHoleOpen = $state(false);
 	let hole = $state<HoleTarget>();
@@ -485,274 +435,312 @@
 	let backupSpan = $state({ start: '', end: '' });
 	const backupFor = $derived(backupBirths(births.map((birth) => ({ ...birth.row, segments: birth.segments })), backupSpan));
 
-	type Birth = (typeof births)[number];
-	const describeBirth = (birth: Birth) =>
-		[birth.weeks, birth.row.dueDate ? `due ${shortDay(birth.row.dueDate)}` : ''].filter(Boolean).join(', ');
+	const describeBirth = (row: RosterWindow) =>
+		[weeksOf(row), row.dueDate ? `due ${shortDay(row.dueDate)}` : ''].filter(Boolean).join(', ');
 
-	function fill(birth: Birth, segment: BarSegment) {
+	function fill(row: RosterWindow, segment: Pick<BarSegment, 'kind' | 'start' | 'end' | 'gapIds'>) {
 		if (isSolo && segment.kind === 'away') {
 			backupSpan = { start: segment.start, end: segment.end };
 			isBackupOpen = true;
 			return;
 		}
-		hole = holeTarget(practiceId, timeZone, birth.row, segment);
-		holeDescription = describeBirth(birth);
+		hole = holeTarget(practiceId, timeZone, row, segment);
+		holeDescription = describeBirth(row);
 		isHoleOpen = true;
 	}
-	const fillLabel = (segment: BarSegment) => (isSolo && segment.kind === 'away' ? 'Find a backup' : 'Add a Doula');
+	const fillLabel = (segment: Pick<BarSegment, 'kind'>) => (isSolo && segment.kind === 'away' ? 'Find a backup' : 'Add a Doula');
 	const refreshRead = () => invalidate(ON_CALL_READ);
 
-	const isDoulasShown = $derived(
-		roster !== undefined &&
-			roster.doulas.length > 1 &&
-			data !== undefined &&
-			!data.view.isMine &&
-			!data.view.needsCover &&
-			data.view.doula === ''
-	);
-	const isFreeDoula = (doula: RosterDoula) => doula.births.length === 0 && doula.unreachable.length === 0;
-	// A contractor's roster holds only her own births, so a colleague's days say nothing of being free.
-	const freeDoulas = $derived(isAmbientContractor(session) ? [] : (roster?.doulas ?? []).filter((doula) => isFreeDoula(doula)));
-	const busyDoulas = $derived((roster?.doulas ?? []).filter((doula) => !freeDoulas.includes(doula)));
-	// Said once under the days, and only where a clock time is on the screen.
-	const hasClock = $derived(isDoulasShown && (roster?.doulas.some((doula) => doula.unreachable.length > 0) ?? false));
-	const zoneNote = $derived(hasClock ? practiceZoneNote(true, now) : undefined);
+	function fillTonight(row: RosterWindow) {
+		const segment = barSegments(
+			{
+				window: row.window,
+				doulas: row.onCall.map((doula) => ({ staffId: doula.staffId, name: doula.name, from: doula.from, to: doula.to })),
+				gaps: row.gaps
+			},
+			{ today, from: today, to: today, timeZone }
+		).find((each) => isHole(each));
+		if (segment) fill(row, segment);
+	}
+	const tonightGapKind = (row: RosterWindow) => (isSolo && row.gaps.length > 0 ? 'away' : 'nobody');
 
+	// A contractor's roster holds only her own births, so a colleague's days say nothing of being free.
+	const isFreeDoula = (doula: RosterDoula) => doula.births.length === 0 && doula.unreachable.length === 0;
+	const isFilteredToDoula = $derived(view.isMine || view.doula !== '');
+	const lanes = $derived(
+		roster && !isBirthsShown
+			? doulaLanes(roster, timeZone, today).filter((each) => !isFilteredToDoula || each.staffId === doulaValue)
+			: []
+	);
+	const freeDoulas = $derived(
+		isFilteredToDoula || isAmbientContractor(session) ? [] : (roster?.doulas ?? []).filter((doula) => isFreeDoula(doula))
+	);
+	const hasLanes = $derived(lanes.length > 0);
+	const days = $derived(roster ? Math.round((Date.parse(roster.to) - Date.parse(roster.from)) / 86_400_000) + 1 : 1);
+	const shareOf = (start: string) => ((Date.parse(start) - Date.parse(roster!.from)) / 86_400_000 / days) * 100;
+	const spanOf = (start: string, end: string) => ({ left: shareOf(start), width: ((Date.parse(end) - Date.parse(start)) / 86_400_000 + 1) / days * 100 });
+	const nameOf = (staffId: string, name: string) => personWords(staffId, name, session.staffId, true);
 </script>
 
-{#snippet typed()}
-	<DateRangeFields
-		bind:from={fromValue}
-		bind:to={toValue}
-		fromError={rangeErrors.from}
-		toError={rangeErrors.to}
-		hint={`Both days are included. Up to ${MOST_ON_CALL_DAYS} days, starting today or later.`}
-		earliest={today}
-		latest={isCalendarDay(fromValue) ? addDays(fromValue, MOST_ON_CALL_DAYS - 1) : undefined}
-	/>
-{/snippet}
-
-{#snippet more()}
-	<div class="more">
-		{#if canMine}
-			<LabeledField label="Mine" orientation="inline">
-				{#snippet children(control)}
-					<Checkbox name="mine" value="true" checked={isMineChecked} onChange={(checked) => (isMineChecked = checked)} {...control} />
-				{/snippet}
-			</LabeledField>
-		{/if}
-		{#if isCoverOffered}
-			<LabeledField label="Order" width={20}>
-				{#snippet children({ id, describedBy, invalid, width })}
-					<Select {id} {describedBy} {invalid} {width} name="order" options={orderOptions} bind:value={draftOrder} />
-				{/snippet}
-			</LabeledField>
-		{/if}
-		<!-- Each steps the days the reader sees by their own length; the days it lands on are in its name. Earlier is not drawn at today. -->
-		<span class="steps">
-			{#if earlier}
-				<Link
-					href={onCallHref(basePath, earlier.view)}
-					label="Earlier"
-					ariaLabel={`Earlier, ${daysWords(earlier.days, timeZone, now)}`}
-					onClick={(event) => step(event, earlier.view)}
-				/>
-			{/if}
-			{#if later}
-				<Link
-					href={onCallHref(basePath, later.view)}
-					label="Later"
-					ariaLabel={`Later, ${daysWords(later.days, timeZone, now)}`}
-					onClick={(event) => step(event, later.view)}
-				/>
-			{/if}
-		</span>
+{#snippet axisRow()}
+	<div class="row axis-row" aria-hidden="true">
+		<div class="client"></div>
+		<div class="track">
+			<div class="axis">
+				{#each axisShown as label (label.day)}
+					<span style:inset-inline-start="min({label.left}%, calc(100% - 3.5rem))">{label.label}</span>
+				{/each}
+			</div>
+		</div>
 	</div>
 {/snippet}
 
-{#snippet content()}
-	<!-- The bar and the list it narrows are one group, held closer than the page's sections, as on the Schedule. -->
-	<stack-l space="var(--space-section)">
-		<stack-l space="var(--space-related)">
-			<FilterRow
-				bind:this={filterRow}
-				action={basePath}
-				onSubmit={applyFilters}
-				onChangeApply={applyOnChange}
-				label="Which births"
-				status={readFailure || isRangeRefused ? '' : (isEmpty ? resultSummary : rangeLine)}
-				isStatusHidden={isEmpty}
-				statusId={RESULT_ID}
-				{moreCount}
-				isBusy={isBusy}
-				clearHref={isOnCallNarrowed(view) ? basePath : undefined}
-				onClear={(event) => {
-					event.preventDefault();
-					void show(basePath);
-				}}
-				typed={isChoosingDays ? typed : undefined}
-				{more}
-			>
-				<Select pill ariaLabel="Days" name="days" options={daysOptions} value={isStepped ? 'choose' : draftChoice} onChange={(value) => chooseDays(value as OnCallDaysChoice)} />
-				{#if isDoulaFilterDrawn}
-					<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} disabled={knownDoulas.length === 0} bind:value={draftDoula} />
-				{/if}
-				{#if isNeedsCoverDrawn}
-					<Link
-						href={needsCoverHref}
-						label={NEEDS_COVER}
-						variant="chip"
-						current={view.needsCover ? 'true' : false}
-						onClick={(event) => {
-							event.preventDefault();
-							void show(needsCoverHref);
-						}}
-					/>
-				{/if}
-			</FilterRow>
+{#snippet typed()}
+	<!-- stacked-form:ignore: the one GET narrowing form: From, To and Apply side by side, not a stack of questions -->
+	<form class="typed" method="get" action={basePath} onsubmit={applyTyped} novalidate>
+		<!-- eslint-disable svelte/no-restricted-html-elements -- a hidden input carries the rest of the narrowing through a form that has no JavaScript, which no atom draws -->
+		<input type="hidden" name="show" value={view.by === 'doulas' ? 'doulas' : undefined} disabled={view.by !== 'doulas'} />
+		<input type="hidden" name="doula" value={doulaValue} disabled={doulaValue === ''} />
+		<input type="hidden" name="cover" value="needed" disabled={!view.needsCover} />
+		<!-- eslint-enable svelte/no-restricted-html-elements -->
+		<DateRangeFields
+			bind:from={fromValue}
+			bind:to={toValue}
+			fromError={rangeErrors.from}
+			toError={rangeErrors.to}
+			hint={`Both days are included. Up to ${MOST_ON_CALL_DAYS} days, starting today or later.`}
+			earliest={today}
+			latest={isCalendarDay(fromValue) ? addDays(fromValue, MOST_ON_CALL_DAYS - 1) : undefined}
+		/>
+		<Button label="Apply" type="submit" variant="secondary" />
+	</form>
+{/snippet}
 
-			<!-- T8: in place of the list, so no row from another narrowing is read as this one's; the bar keeps the narrowing. -->
+{#snippet controls()}
+	<div class="controls">
+		<div class="stepper" role="group" aria-label="Days shown">
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the stepper's arrow is a link that stays in the tab order while it is aria-disabled, which the Link atom has no state for -->
+			<a
+				class="arrow"
+				href={onCallHref(basePath, earlier?.view ?? view)}
+				aria-disabled={earlier ? undefined : 'true'}
+				aria-label={earlier ? `Earlier, ${daysWords(earlier.days, timeZone, now)}` : 'Earlier'}
+				onclick={(event) => step(event, earlier?.view)}><Icon name="caret-left" size={20} /></a
+			>
+			<span class="dates" role="status" tabindex="-1" bind:this={datesElement}>{rangeLine}</span>
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the stepper's arrow stays in the tab order while it is aria-disabled, a state the Link atom has none for -->
+			<a
+				class="arrow"
+				href={onCallHref(basePath, later?.view ?? view)}
+				aria-disabled={later ? undefined : 'true'}
+				aria-label={later ? `Later, ${daysWords(later.days, timeZone, now)}` : 'Later'}
+				onclick={(event) => step(event, later?.view)}><Icon name="caret-right" size={20} /></a
+			>
+		</div>
+		<Select pill ariaLabel="Days" name="days" options={daysOptions} value={isStepped ? 'choose' : draftChoice} onChange={onDaysChange} />
+		{#if fromToday}
+			<Link href={onCallHref(basePath, fromToday)} label="Today" variant="outline" onClick={(event) => step(event, fromToday)} />
+		{/if}
+		{#if isDoulaFilterDrawn}
+			<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} disabled={isOwnerView && knownDoulas.length === 0} value={doulaValue} onChange={onDoulaChange} />
+		{/if}
+		{#if isNeedsCoverDrawn}
+			<LabeledField label="Needing cover" orientation="inline">
+				{#snippet children(control)}
+					<Checkbox
+						name="cover"
+						value="needed"
+						checked={view.needsCover}
+						onChange={(checked) => void change({ ...view, needsCover: checked })}
+						{...control}
+					/>
+				{/snippet}
+			</LabeledField>
+		{/if}
+	</div>
+	{#if isChoosingDays}{@render typed()}{/if}
+{/snippet}
+
+{#snippet tonightSection()}
+	<section class="tonight">
+		<Heading level={2} text="Tonight" />
+		<ul class="cards">
+			{#each tonight.nobody as row (row.engagementId)}
+				<li class="card warning">
+					<span class="mark" aria-hidden="true"><Icon name="warning" size={24} /></span>
+					<span class="who">
+						<span class="name">{tonightGapKind(row) === 'away' ? 'Away' : 'Nobody'}</span>
+						<span class="muted">{row.clientName}</span>
+					</span>
+					{#if isOwnerView}
+						<Button
+							label={fillLabel({ kind: tonightGapKind(row) })}
+							ariaLabel={`${fillLabel({ kind: tonightGapKind(row) })}, ${row.clientName}`}
+							variant="secondary"
+							onClick={() => fillTonight(row)}
+						/>
+					{/if}
+				</li>
+			{/each}
+			{#each tonight.holders as holder (holder.staffId)}
+				<li class="card">
+					<Avatar personId={holder.staffId} size="lg" />
+					<span class="who">
+						<span class="name">{nameOf(holder.staffId, holder.name)}</span>
+						<span class="muted">{holder.births.map((birth) => birth.clientName).join(', ')}</span>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/snippet}
+
+{#snippet births_()}
+	{#if isEmpty}
+		<EmptyState message={emptyWords} action={emptyAction} />
+	{:else}
+		{@render axisRow()}
+		<ol class="rows births" aria-label={`Births on call (${births.length})`}>
+			{#each births as birth (birth.row.engagementId)}
+				<li class="row" id={rowDomId(birth.row.engagementId)}>
+					<div class="client">
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight, as on the Clients page, which the Link atom's underlined variants do not draw -->
+						<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{birth.row.clientName}</a>
+						{#if birth.weeks || birth.row.dueDate}
+							<span class="muted">{[birth.weeks, birth.row.dueDate ? `due ${shortDay(birth.row.dueDate)}` : ''].filter(Boolean).join(', ')}</span>
+						{/if}
+						{#if birth.row.ownStart}<span class="muted">{ownStartWords(birth.row.ownStart)}</span>{/if}
+					</div>
+					<div class="track">
+						<OnCallBar
+							name={birth.row.clientName}
+							segments={birth.segments}
+							from={roster!.from}
+							to={roster!.to}
+							{today}
+							{isSolo}
+							due={birth.due}
+							isPinOnly
+							{fillLabel}
+							onFill={isOwnerView ? (segment) => fill(birth.row, segment) : undefined}
+						/>
+					</div>
+				</li>
+			{/each}
+		</ol>
+	{/if}
+	{#if noDueRows.length > 0}
+		<ul class="rows nodue" aria-label="Births with no due date">
+			{#each noDueRows as row (row.engagementId)}
+				<li class="row">
+					<div class="client">
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight -->
+						<a class="name" href={engagementHref(row)}>{row.clientName}</a>
+						<span class="muted">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
+					</div>
+					<div class="track">
+						<Link href={engagementHref(row)} label="Add the due date" ariaLabel={`Add the due date, ${row.clientName}`} variant="outline" icon="plus" />
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if hasDuePin}
+		<span class="key"><span class="pin" aria-hidden="true"></span>Due date</span>
+	{/if}
+{/snippet}
+
+{#snippet doulas()}
+	{#if hasLanes}
+		{@render axisRow()}
+		<ul class="rows doulas" aria-label="Doulas">
+			{#each lanes as lane (lane.staffId)}
+				<li class="row">
+					<div class="client who-row">
+						<Avatar personId={lane.staffId} size="md" />
+						<span class="name">{nameOf(lane.staffId, lane.name)}</span>
+					</div>
+					<div class="track" style:--lanes={lane.laneCount}>
+						<ul class="lane">
+							{#each lane.items as item (item.key)}
+								{@const span = spanOf(item.start, item.end)}
+								<li
+									class="item {item.kind}"
+									class:narrow={span.width < 14}
+									style:--item-bg={item.kind === 'away' ? undefined : `var(--color-person-${hueOfPerson(lane.staffId)})`}
+									style:--item-fg={item.kind === 'away' ? undefined : `var(--color-on-person-${hueOfPerson(lane.staffId)})`}
+									style:inset-inline-start="{span.left}%"
+									style:inline-size="calc({span.width}% - var(--space-1))"
+									style:inset-block-start="calc({item.lane} * var(--hit-target-min) + var(--space-1))"
+								>
+									{#if span.width >= 14}<span class="label" aria-hidden="true">{item.label}</span>{/if}
+									<span class="visually-hidden">{item.text}</span>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if freeDoulas.length > 0}
+		<div class="free">
+			<Heading level={3} text="Free" />
+			<ul class="free-list" aria-label="Free Doulas">
+				{#each freeDoulas as doula (doula.staffId)}
+					<li>
+						<Avatar personId={doula.staffId} size="sm" />
+						<span>{nameOf(doula.staffId, doula.name)}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{:else if !hasLanes}
+		<EmptyState message={emptyWords} action={emptyAction} />
+	{/if}
+{/snippet}
+
+{#snippet content()}
+	<stack-l space="var(--space-section)">
+		{#if data?.tonight && hasTonight}{@render tonightSection()}{/if}
+
+		<section class="timeline" bind:clientWidth={timelineWidth}>
+			{#if isSolo}
+				<Heading level={2} text="Births" />
+			{:else}
+				<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the group's legend is read, not drawn, which RadioGroup's own legend cannot be -->
+				<fieldset class="switch">
+					<legend class="visually-hidden">Show</legend>
+					<RadioGroup name="show" isInline options={byOptions} value={view.by} onChange={onByChange} />
+				</fieldset>
+			{/if}
+
+			{@render controls()}
+
+			<!-- T8: in place of the list, so no row from another narrowing is read as this one's; the controls keep the narrowing. -->
 			{#if readFailure}
 				<ReadFailure message={readFailure} {onRetry} />
 			{:else if data}
 				{#if roster && isRosterDrawn}
-					{#if births.length === 0}
-						<EmptyState message={resultSummary} action={emptyAction} isMessageSpoken={false} />
-					{:else}
-						<ul class="chips">
-							{#each chips as chip (chip.text)}
-								<li class:warning={chip.isWarning}><strong>{chip.n}</strong> {chip.text}</li>
-							{/each}
-						</ul>
-
-							<ol class="births" aria-label={`Births on call (${births.length})`}>
-								{#each births as birth, index (birth.row.engagementId)}
-									<li class="birth" id={rowDomId(birth.row.engagementId)}>
-										<div class="client">
-											<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight, as on the Clients page, which the Link atom's underlined variants do not draw -->
-											<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{birth.row.clientName}</a>
-											{#if birth.weeks}<span class="muted">{birth.weeks}</span>{/if}
-										</div>
-										<div class="bar">
-											<OnCallBar
-												name={birth.row.clientName}
-												segments={birth.segments}
-												from={roster.from}
-												to={roster.to}
-												{today}
-												{isSolo}
-												due={birth.due}
-												axis={index % 6 === 0}
-												onFill={isOwnerView ? (segment) => fill(birth, segment) : undefined}
-											/>
-										</div>
-										{#if isOwnerView}
-											<div class="act">
-												{#if birth.hole}
-													<Button
-														label={fillLabel(birth.hole)}
-														ariaLabel={`${fillLabel(birth.hole)}, ${birth.row.clientName}`}
-														variant="secondary"
-														size="sm"
-														onClick={() => fill(birth, birth.hole!)}
-													/>
-												{/if}
-											</div>
-										{/if}
-											{#if birth.row.ownStart}<span class="muted note">{ownStartWords(birth.row.ownStart)}</span>{/if}
-									</li>
-								{/each}
-							</ol>
-						{#if holes.length > 0}
-							<span class="key"><span class="swatch"></span>{isSolo ? 'Away, no backup' : 'Nobody on call'}</span>
-						{/if}
-					{/if}
-
-					<div class="rule">
-						<span class="muted">{onCallRuleFact(roster.rule)}</span>
-						{#if isOwnerView}
-							<Link href={resolve('/practices/[practiceId]/settings/on-call', { practiceId })} label="Change the on-call rule" />
-						{/if}
-					</div>
+					{#if isBirthsShown}{@render births_()}{:else}{@render doulas()}{/if}
 				{/if}
 			{:else}
 				<Skeleton variant="row" lines={6} label="Loading who is on call" />
 			{/if}
-		</stack-l>
-
-		{#if roster && isRosterDrawn}
-			{#if roster.noWindow.length > 0}
-				<section>
-					<Heading level={2} text="No due date yet" />
-					<ul class="people plain">
-						{#each roster.noWindow as row (row.engagementId)}
-							<li>
-								<span class="who">
-									<span class="name"><Link href={engagementHref(row)} label={row.clientName} /></span>
-									<span class="fact">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
-								</span>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/if}
-
-			{#if isDoulasShown}
-				<section>
-					<Heading level={2} text="Doulas" />
-					{#if busyDoulas.length > 0}
-						<ul class="people">
-							{#each busyDoulas as doula (doula.staffId)}
-								<li>
-									<Avatar personId={doula.staffId} size="md" />
-									<span class="who">
-										<span class="name">{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
-										{#if doula.births.length > 0}
-											<span class="fact">
-												{#each doula.births as birth, index (birth.engagementId)}{index > 0 ? ', ' : ''}{birth.clientName}{birth.covering ? ', covering' : ''}{/each}
-											</span>
-										{/if}
-										{#each doula.unreachable as gap (gap.gapId)}
-											<span class="fact">Away <CoverageGapWhen startsAt={gap.startsAt} endsAt={gap.endsAt} {timeZone} {now} />, {gap.clientName}, {coverWords(gap)}</span>
-										{/each}
-									</span>
-									<span class="state">
-										{#if doula.isOnCallTonight}<Badge label="On call tonight" variant="accent" />{/if}
-										{#each doula.atOnce ?? [] as group (group.engagementIds.join(','))}
-											<Badge label={atOnceLabel(group.engagementIds.length - 1)} variant="warning" />
-										{/each}
-									</span>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if freeDoulas.length > 0}
-						<div class="free">
-							<span class="muted">Free</span>
-							<ul class="free-list" aria-label="Free Doulas">
-								{#each freeDoulas as doula (doula.staffId)}
-									<li>
-										<Avatar personId={doula.staffId} size="xs" />
-										<span>{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
-									</li>
-								{/each}
-							</ul>
-						</div>
-					{/if}
-					{#if zoneNote}<span class="muted">{zoneNote}</span>{/if}
-				</section>
-			{/if}
-		{/if}
+		</section>
 	</stack-l>
 {/snippet}
 
 <svelte:document onvisibilitychange={refreshNow} />
 
 {#snippet actions()}
-	<Link href={recordGapHref} label="Add time away" variant="pill" icon="plus" />
+	<span class="acts">
+		{#if canRecordGap}<Link href={recordGapHref} label="Add time away" variant="pill" icon="plus" />{/if}
+		{#if isOwnerView}<Link href={resolve('/practices/[practiceId]/settings/on-call', { practiceId })} label="On-call rule" variant="outline" icon="gear" />{/if}
+	</span>
 {/snippet}
 
-<ListPage title="On call" actions={canRecordGap ? actions : undefined} {outcome} {content} />
+<ListPage title="On call" actions={canRecordGap || isOwnerView ? actions : undefined} {outcome} {content} />
 
 {#if isOwnerView}
 	<AvailableDoulasDrawer bind:open={isHoleOpen} {hole} fetcher={apiFetchWithSession} description={holeDescription} onDone={refreshRead} />
@@ -771,25 +759,246 @@
 
 <style>
 	@layer components {
-		.more {
+		.acts {
+			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-related);
+		}
+
+		.timeline {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-related);
+			/* tokens:ignore -- the name column's width, the longest Client name that wraps in two lines */
+			--name-column: 12.5rem;
+			min-inline-size: 0;
+		}
+
+		.tonight {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-related);
+		}
+
+		.cards {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-related);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.card {
+			display: flex;
+			align-items: center;
+			gap: var(--space-4);
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		.card.warning {
+			flex-wrap: wrap;
+			background-color: var(--color-warning-container);
+			color: var(--color-warning);
+		}
+
+		.card .mark {
+			display: grid;
+			place-items: center;
+			inline-size: var(--avatar-size-lg);
+		}
+
+		.who {
+			display: flex;
+			flex-direction: column;
+			flex: 1 1 auto;
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.name {
+			font-weight: var(--font-weight-semibold);
+			overflow-wrap: anywhere;
+		}
+
+		.muted {
+			color: var(--color-on-surface-variant);
+		}
+
+		.card.warning .muted {
+			color: inherit;
+		}
+
+		.switch {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			min-inline-size: 0;
+		}
+
+		.controls {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-related);
+		}
+
+		.stepper {
+			display: inline-flex;
+			align-items: center;
+			max-inline-size: 100%;
+			border-radius: var(--radius-pill);
+			background-color: var(--color-surface-container-high);
+		}
+
+		.arrow {
+			display: grid;
+			place-items: center;
+			inline-size: var(--hit-target-min);
+			block-size: var(--hit-target-min);
+			border-radius: var(--radius-pill);
+			color: var(--color-on-surface);
+		}
+
+		.arrow:hover {
+			background-color: var(--color-surface-container-highest);
+		}
+
+		.arrow[aria-disabled='true'] {
+			opacity: var(--opacity-disabled);
+			cursor: default;
+		}
+
+		.arrow:focus-visible,
+		.dates:focus-visible,
+		a.name:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.dates {
+			/* tokens:ignore -- the dates' least width, so a range never wraps and the arrows keep their place */
+			min-inline-size: 9.6em;
+			padding-inline: var(--space-1);
+			font-weight: var(--font-weight-semibold);
+			text-align: center;
+			white-space: nowrap;
+		}
+
+		.typed {
 			display: flex;
 			flex-wrap: wrap;
 			align-items: flex-end;
-			gap: var(--space-related) var(--space-group);
+			gap: var(--space-related);
 		}
 
-		.steps {
-			display: inline-flex;
-			gap: var(--space-related);
-			min-block-size: var(--hit-target-min);
+		.rows {
+			font-size: var(--text-body-size);
+			display: grid;
+			gap: var(--space-4);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.row {
+			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
+			gap: var(--space-1) var(--space-6);
+			min-inline-size: 0;
+		}
+
+		.axis-row {
+			row-gap: 0;
+		}
+
+		.axis-row .client {
+			block-size: 0;
+		}
+
+		.client {
+			flex: 0 1 var(--name-column);
+			display: flex;
+			flex-direction: column;
+			min-inline-size: 0;
+		}
+
+		.who-row {
+			flex-direction: row;
+			align-items: center;
+			gap: var(--space-3);
+		}
+
+		a.name {
+			align-self: flex-start;
+			color: var(--color-on-surface);
+			text-decoration: underline;
+			text-decoration-thickness: var(--border-thin);
+			text-underline-offset: var(--space-1);
+		}
+
+		.axis {
+			position: relative;
+			block-size: var(--space-6);
+			color: var(--color-on-surface-muted);
+		}
+
+		.axis span {
+			position: absolute;
+			white-space: nowrap;
+			line-height: var(--space-6);
+		}
+
+		.track {
+			flex: 1 1 20rem;
+			min-inline-size: 0;
+		}
+
+		.lane {
+			position: relative;
+			display: block;
+			block-size: calc(var(--lanes) * var(--hit-target-min) + var(--space-2));
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			border-radius: var(--radius-chart);
+			background-color: var(--color-surface-container);
+		}
+
+		.item {
+			position: absolute;
+			display: flex;
+			align-items: center;
+			box-sizing: border-box;
+			block-size: calc(var(--hit-target-min) - var(--space-1));
+			padding-inline: var(--space-3);
+			border-radius: var(--radius-chart);
+			background-color: var(--item-bg, var(--color-surface-container-highest));
+			color: var(--item-fg, var(--color-on-surface-variant));
+			font-weight: var(--font-weight-semibold);
+			white-space: nowrap;
+			overflow: hidden;
+		}
+
+		.item .label {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.item.narrow {
+			padding-inline: 0;
 		}
 
 		.free {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr);
-			align-items: baseline;
-			gap: var(--space-2) var(--space-related);
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-3);
 		}
 
 		.free-list {
@@ -807,102 +1016,6 @@
 			gap: var(--space-2);
 		}
 
-		section {
-			display: flex;
-			flex-direction: column;
-			gap: var(--space-3);
-		}
-
-		.rule {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: baseline;
-			gap: var(--space-1) var(--space-related);
-		}
-
-		.chips {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-3);
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
-
-		.chips li {
-			padding: var(--space-3) var(--space-4);
-			border-radius: var(--radius-pill);
-			background-color: var(--color-surface-container);
-			color: var(--color-on-surface);
-		}
-
-		.chips li.warning {
-			background-color: var(--color-warning-container);
-			color: var(--color-warning);
-		}
-
-		.chips strong {
-			font-size: var(--text-title-size);
-			font-weight: var(--font-weight-semibold);
-		}
-
-		.births {
-			display: grid;
-			gap: var(--space-5) var(--space-2);
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
-
-		.birth {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: end;
-			gap: var(--space-2) var(--space-5);
-			min-inline-size: 0;
-		}
-
-		.client {
-			display: flex;
-			flex-direction: column;
-			flex: 0 1 12rem;
-			min-inline-size: 0;
-			padding-block-end: var(--space-1);
-		}
-
-		.name {
-			font-weight: var(--font-weight-semibold);
-			overflow-wrap: anywhere;
-		}
-
-		a.name {
-			color: var(--color-on-surface);
-			text-decoration: none;
-		}
-
-		a.name:hover {
-			text-decoration: underline;
-		}
-
-		a.name:focus-visible {
-			outline: var(--focus-ring-width) solid var(--color-primary);
-			outline-offset: var(--focus-ring-offset);
-		}
-
-		.muted,
-		.fact {
-			color: var(--color-on-surface-variant);
-		}
-
-		.bar {
-			flex: 999 1 22rem;
-			min-inline-size: 0;
-		}
-
-		.act {
-			flex: 0 0 10rem;
-		}
-
 		.key {
 			display: inline-flex;
 			align-items: center;
@@ -910,54 +1023,23 @@
 			color: var(--color-on-surface-variant);
 		}
 
-		.swatch {
-			inline-size: var(--space-6);
-			block-size: var(--space-4);
-			border-radius: var(--radius-field);
-			background-color: var(--color-warning-container);
-			outline: var(--border-active) dashed var(--color-warning);
-			outline-offset: calc(-1 * var(--border-active));
+		.pin {
+			flex: none;
+			position: relative;
+			inline-size: calc(2 * var(--space-1));
+			block-size: var(--space-5);
+			background: linear-gradient(var(--color-on-surface), var(--color-on-surface)) center / var(--border-active) 100% no-repeat;
 		}
 
-		.note {
-			flex: 1 0 100%;
-			display: block;
-		}
-
-		.people {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-4) var(--space-6);
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
-
-		.people li {
-			flex: 1 1 24rem;
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr);
-			align-items: center;
-			gap: var(--space-1) var(--space-3);
-		}
-
-		.people.plain li {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.people .who {
-			display: grid;
-			overflow-wrap: anywhere;
-		}
-
-		.people .state {
-			grid-column: 2;
-		}
-
-		.state {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-1) var(--space-2);
+		.pin::before {
+			content: '';
+			position: absolute;
+			inset-block-start: calc(-1 * var(--space-1));
+			inset-inline-start: 0;
+			inline-size: calc(2 * var(--space-1));
+			block-size: calc(2 * var(--space-1));
+			border-radius: 50%;
+			background-color: var(--color-on-surface);
 		}
 	}
 </style>

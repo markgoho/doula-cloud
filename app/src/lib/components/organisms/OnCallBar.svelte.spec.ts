@@ -22,9 +22,11 @@ interface SetupOptions {
 	hasDue?: boolean;
 	axis?: boolean;
 	withFill?: boolean;
+	fillLabel?: () => string;
+	isPinOnly?: boolean;
 }
 
-async function setup({ source: shown = source, isSolo = true, due = { day: '2027-01-04', label: 'Due Jan 4' }, hasDue = true, axis = false, withFill = true }: SetupOptions = {}) {
+async function setup({ source: shown = source, isSolo = true, due = { day: '2027-01-04', label: 'Due Jan 4' }, hasDue = true, axis = false, withFill = true, fillLabel, isPinOnly }: SetupOptions = {}) {
 	const onFill = vi.fn();
 	await render(OnCallBar, {
 		name: 'Millie Boyd',
@@ -35,6 +37,8 @@ async function setup({ source: shown = source, isSolo = true, due = { day: '2027
 		isSolo,
 		due: hasDue ? due : undefined,
 		axis,
+		fillLabel,
+		isPinOnly,
 		onFill: withFill ? onFill : undefined
 	});
 	return { onFill };
@@ -92,6 +96,41 @@ describe('OnCallBar', () => {
 	it('puts a late due date to the left of its pin', async () => {
 		await setup({ due: { day: '2027-01-15', label: 'Due Jan 15' } });
 		await expect.element(page.getByText('Due Jan 15')).toBeVisible();
+	});
+
+	it('words a gap as what pressing it does, with the birth and days in its accessible name', async () => {
+		const { onFill } = await setup({ fillLabel: () => 'Add a Doula' });
+
+		const button = page.getByRole('button', { name: 'Add a Doula, Millie Boyd, Jan 10 to Jan 11' });
+		await expect.element(button).toBeVisible();
+		await button.click();
+
+		expect(onFill).toHaveBeenCalledWith(expect.objectContaining({ kind: 'away' }));
+	});
+
+	it('keeps the plus alone, named in full, on a gap too narrow for words', async () => {
+		await setup({
+			fillLabel: () => 'Add a Doula',
+			source: { ...source, gaps: [{ id: 'g1', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-11T05:00:00Z' }] }
+		});
+
+		const button = page.getByRole('button', { name: /^Add a Doula, Millie Boyd/ });
+		await expect.element(button).toBeVisible();
+		expect(button.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+		expect(button.element().textContent).not.toContain('Add a Doula ');
+	});
+
+	it('draws the due date as the pin alone, with its words in the group’s name', async () => {
+		await setup({ isPinOnly: true });
+
+		await expect.element(page.getByRole('group', { name: 'Millie Boyd, Due Jan 4' })).toBeVisible();
+		expect(page.getByText('Due Jan 4', { exact: true }).elements()).toHaveLength(0);
+	});
+
+	it('draws no pin when the due date is past the days shown, and still no words', async () => {
+		await setup({ isPinOnly: true, due: { day: '2027-03-01', label: 'Due Mar 1' } });
+
+		expect(page.getByText('Due Mar 1', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('names Doulas by first name when there are several', async () => {

@@ -92,6 +92,9 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 		}
 		resp.Windows = append(resp.Windows, b.row)
 	}
+	if len(resp.Windows) == 0 && !q.coverNeeded {
+		resp.NextBirth = nextBirthAfter(engagements, q)
+	}
 	for _, n := range noWindow {
 		if q.coverNeeded || (q.staffID != "" && !slices.ContainsFunc(n.Doulas, func(s StaffRef) bool { return s.StaffID == q.staffID })) {
 			continue
@@ -102,6 +105,35 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 		return cmp.Or(cmp.Compare(a.ClientName, b.ClientName), cmp.Compare(a.EngagementID, b.EngagementID))
 	})
 	return resp, nil
+}
+
+// nextBirthAfter is the birth whose on-call days start soonest after the
+// range, among the Engagements the reader may read and, under staffId, those
+// that Doula is attached to. Nil when none starts later.
+func nextBirthAfter(engagements []engagementOnCall, q rosterQuery) *NextBirth {
+	var next *NextBirth
+	for _, e := range engagements {
+		if e.window == nil {
+			continue
+		}
+		start := e.window.Start
+		if q.staffID != "" {
+			start = ""
+			for _, d := range e.doulas {
+				if eff, ok := e.window.Effective(d.from, d.to); ok && d.staffID == q.staffID {
+					start = eff.Start
+				}
+			}
+		}
+		if start <= q.rng.End {
+			continue
+		}
+		candidate := &NextBirth{EngagementID: e.id, ClientName: e.clientName, From: start}
+		if next == nil || cmp.Or(cmp.Compare(candidate.From, next.From), cmp.Compare(candidate.ClientName, next.ClientName), cmp.Compare(candidate.EngagementID, next.EngagementID)) < 0 {
+			next = candidate
+		}
+	}
+	return next
 }
 
 func staffRefs(doulas []attachedDoula) []StaffRef {

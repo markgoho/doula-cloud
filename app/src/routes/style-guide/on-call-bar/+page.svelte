@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import type { DemoVariant } from '../drag-surface/dragSurface.js';
 
-	type Shown = 'one-doula' | 'many-doulas';
+	type Shown = 'one-doula' | 'many-doulas' | 'on-the-page';
 
 	interface Properties {
 		shown?: Shown;
@@ -9,7 +9,8 @@
 
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'On call bar, one Doula', props: { shown: 'one-doula' } },
-		{ name: 'On call bar, many Doulas', props: { shown: 'many-doulas' } }
+		{ name: 'On call bar, many Doulas', props: { shown: 'many-doulas' } },
+		{ name: 'On call bar, as the On call page draws it', props: { shown: 'on-the-page' } }
 	];
 </script>
 
@@ -83,6 +84,13 @@
 			? solo.map((row) => ({ ...row, hue: row.clientId }))
 			: many.map((row) => ({ ...row, hue: undefined }))
 	);
+	const isOnThePage = $derived(shown === 'on-the-page');
+	const headings: Record<Shown, string> = {
+		'one-doula': 'One Doula, in the Client’s hue',
+		'many-doulas': 'Many Doulas, one hue each',
+		'on-the-page': 'Gap worded as its action, due date as the pin alone'
+	};
+	const heading = $derived(headings[shown]);
 	const segmentsOf = (row: { source: BarSource; hue?: string }): BarSegment[] =>
 		barSegments(row.source, { today, to, timeZone, clientHueId: row.hue });
 </script>
@@ -91,7 +99,9 @@
 	<h1>On call bar</h1>
 
 	<section>
-		<h2>{shown === 'one-doula' ? 'One Doula, in the Client’s hue' : 'Many Doulas, one hue each'}</h2>
+		<h2>
+			{heading}
+		</h2>
 		<p>
 			Each birth over the coming weeks: who is on call when, the due date as a pin, and any days
 			nobody is on call as a dashed orange gap. A gap is a button where a way to fill it is passed,
@@ -109,6 +119,8 @@
 					isSolo={shown === 'one-doula'}
 					due={row.due}
 					axis={index === 0}
+					isPinOnly={isOnThePage}
+					fillLabel={isOnThePage ? () => 'Add a Doula' : undefined}
 					onFill={() => {}}
 				/>
 			{/each}

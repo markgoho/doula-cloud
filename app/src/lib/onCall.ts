@@ -11,12 +11,15 @@
  * (ADR-0036). A coverage gap is the one thing with a clock on it -- "a
  * few drinks on Saturday night" -- so it alone carries instants.
  */
-import { showAllLabel, showFilterLabel } from './emptyFilter.js';
+import { showAllLabel } from './emptyFilter.js';
 import type { Fetcher } from './fetcher.js';
+import { shortDay } from './onCallBar.js';
 import {
 	THIS_WEEK,
+	addDays,
+	daysIn,
 	daysOf,
-	daysSpan,
+	presetDays,
 	stepDays,
 	type Days,
 	type DaysStep,
@@ -152,6 +155,16 @@ export interface Roster {
 	windows: RosterWindow[];
 	noWindow: NoWindowRow[];
 	doulas: RosterDoula[];
+	/**
+	The birth an empty range goes on to: the one whose on-call days start soonest after it. Absent while the range holds a birth.
+	*/
+	nextBirth?: NextBirth;
+}
+
+export interface NextBirth {
+	engagementId: string;
+	clientName: string;
+	from: string;
 }
 
 /**
@@ -213,17 +226,9 @@ export const TOO_MANY_DAYS = `Choose a range of ${MOST_ON_CALL_DAYS} days or few
 export type OnCallDaysChoice = 'tonight' | '7' | 'week' | '30' | 'choose';
 
 /**
- * The orders the roster is read in: the empty one is tonight's births first,
- * then by due date.
+ * What the screen draws under the controls: each birth over the days, or each Doula.
  */
-export type OnCallOrder = '' | 'cover';
-
-export const COVER_FIRST: OnCallOrder = 'cover';
-
-export const ON_CALL_ORDER_OPTIONS: readonly { value: OnCallOrder; label: string }[] = [
-	{ value: '', label: 'Tonight first' },
-	{ value: COVER_FIRST, label: 'Needing cover first' }
-];
+export type OnCallBy = 'births' | 'doulas';
 
 /** What the address says, before any day is worked out: a preset or two
  * typed days, and which births. */
@@ -240,7 +245,7 @@ export interface OnCallView extends DaysView {
 	Only the births that need cover.
 	*/
 	needsCover: boolean;
-	order: OnCallOrder;
+	by: OnCallBy;
 }
 
 /** Reads the narrowing off a URL's search parameters. `canMine` is whether
@@ -256,13 +261,14 @@ export function onCallViewFromParameters(
 	const doula = parameters.get('doula') ?? '';
 	const isOwnDoula = withoutPicker !== undefined && doula !== '' && doula === withoutPicker.staffId;
 	const days = parameters.get('days');
+	const isDoulas = parameters.get('show') === 'doulas';
 	return {
 		preset: PRESET_OF_PARAMETER.get(days ?? '') ?? DEFAULT_ON_CALL_DAYS,
 		chosen: hasChosen ? { from: parameters.get('from') ?? '', to: parameters.get('to') ?? '' } : undefined,
 		isMine: canMine && (parameters.get('mine') === 'true' || isOwnDoula),
 		doula: withoutPicker ? '' : doula,
-		needsCover: !withoutPicker && parameters.get('cover') === 'needed',
-		order: parameters.get('order') === COVER_FIRST ? COVER_FIRST : ''
+		needsCover: !withoutPicker && !isDoulas && parameters.get('cover') === 'needed',
+		by: isDoulas ? 'doulas' : 'births'
 	};
 }
 
@@ -279,24 +285,17 @@ export function onCallHref(basePath: string, view: OnCallView): string {
 	}
 	if (view.isMine) parameters.set('mine', 'true');
 	if (view.doula) parameters.set('doula', view.doula);
-	if (view.needsCover) parameters.set('cover', 'needed');
-	if (view.order) parameters.set('order', view.order);
+	if (view.needsCover && view.by === 'births') parameters.set('cover', 'needed');
+	if (view.by === 'doulas') parameters.set('show', 'doulas');
 	const query = parameters.toString();
 	return query ? `${basePath}?${query}` : basePath;
-}
-
-/**
- * The view on the days the screen opens on, keeping the rest.
- */
-export function withDefaultDays(view: OnCallView): OnCallView {
-	return { ...view, preset: DEFAULT_ON_CALL_DAYS, chosen: undefined };
 }
 
 /**
 Whether the address names anything beyond the default days.
 */
 export function isOnCallNarrowed(view: OnCallView): boolean {
-	return view.preset !== DEFAULT_ON_CALL_DAYS || view.chosen !== undefined || view.isMine || view.doula !== '' || view.needsCover || view.order !== '';
+	return view.preset !== DEFAULT_ON_CALL_DAYS || view.chosen !== undefined || view.isMine || view.doula !== '' || view.needsCover || view.by !== 'births';
 }
 
 /**
@@ -316,7 +315,6 @@ export function onCallLimits(today: string): RangeLimits {
 export interface OnCallFilters extends Days {
 	staffId?: string;
 	needsCover?: boolean;
-	order?: OnCallOrder;
 }
 
 /**
@@ -352,7 +350,6 @@ export function resolveOnCallRead(
 	const filters: OnCallFilters = { ...read.days };
 	if (staffId) filters.staffId = staffId;
 	if (view.needsCover) filters.needsCover = true;
-	if (view.order) filters.order = view.order;
 	return { days: read.days, filters, isEmpty: view.isMine && view.doula !== '' && view.doula !== ownStaffId };
 }
 
@@ -360,7 +357,6 @@ export function rosterPath(practiceId: string, filters: OnCallFilters): string {
 	const parameters = new URLSearchParams({ from: filters.from, to: filters.to });
 	if (filters.staffId) parameters.set('staffId', filters.staffId);
 	if (filters.needsCover) parameters.set('cover', 'needed');
-	if (filters.order) parameters.set('order', filters.order);
 	return `/api/practices/${practiceId}/on-call?${parameters.toString()}`;
 }
 
@@ -390,20 +386,36 @@ export function onCallStep(view: OnCallView, direction: -1 | 1, timeZone: string
 }
 
 /**
- * The action an empty result offers, by what narrowed it: the days the
- * screen opens on first, then every Doula's births, then every birth, the
- * last two worded alike because each goes to the births with that much less
- * narrowing them.
+ * The way on from a range with no births: to the next birth when the BFF
+ * names one, from its first day for as many days as were shown; to every
+ * birth when "Needing cover" found none.
  */
-export function onCallEmptyNextStep(view: OnCallView): { label: string; view: OnCallView } | undefined {
-	if (view.preset !== DEFAULT_ON_CALL_DAYS || view.chosen) {
-		return { label: showFilterLabel(nextDaysLabel(DEFAULT_ON_CALL_DAYS)), view: withDefaultDays(view) };
-	}
-	if (view.isMine || view.doula) {
-		return { label: showAllLabel('births'), view: { ...view, isMine: false, doula: '' } };
-	}
+export function onCallEmptyNextStep(
+	view: OnCallView,
+	next: NextBirth | undefined,
+	shown: Days | undefined
+): { label: string; view: OnCallView } | undefined {
 	if (view.needsCover) return { label: showAllLabel('births'), view: { ...view, needsCover: false } };
-	return undefined;
+	if (!next || !shown) return undefined;
+	const from = next.from;
+	const days = { from, to: addDays(from, daysIn(shown) - 1) };
+	return { label: `${next.clientName}, from ${shortDay(next.from)}`, view: { ...view, chosen: days } };
+}
+
+/**
+ * The same days from today on, for as many days as are shown. Nothing while
+ * today is the first day shown.
+ */
+export function onCallFromToday(view: OnCallView, timeZone: string, now: Date): OnCallView | undefined {
+	const shown = onCallDaysOf(view, timeZone, now).days;
+	const today = dayIn(now, timeZone);
+	if (!shown || shown.from <= today) return undefined;
+	const days = { from: today, to: addDays(today, daysIn(shown) - 1) };
+	for (const preset of PRESETS) {
+		const read = presetDays(preset, today);
+		if (days.from === read.from && days.to === read.to) return { ...view, preset, chosen: undefined };
+	}
+	return { ...view, chosen: days };
 }
 
 export function engagementOnCallPath(
@@ -457,15 +469,6 @@ export function describeNoWindow(reason: string): string {
 			return 'There are no on-call days for this work.';
 		}
 	}
-}
-
-/**
- * The rule in force, said where the days are read.
- */
-export function onCallRuleFact(rule: OnCallSettings): string {
-	const opens = rule.startRule === 'gestational_week' ? `On call from week ${rule.startWeek}` : 'On call from the day a Doula takes the birth';
-	if (rule.graceDays === 0) return `${opens} to the due date`;
-	return `${opens} to ${rule.graceDays} ${rule.graceDays === 1 ? 'day' : 'days'} after the due date`;
 }
 
 /**
@@ -531,111 +534,13 @@ export function ownStartWords(own: NonNullable<RosterWindow['ownStart']>): strin
 }
 
 /**
- * The Order control's first option: tonight first while today is in the days
- * shown, soonest due first when it is not. The result line says the same with
- * the one thing the option has no room for, "nobody tonight first", because a
- * longer option widens the bar's Order select and moves Apply.
+ * What an empty range says, by who it is asked about.
  */
-export function onCallOrderOptions(isTonightShown: boolean, isCoverOffered = true): readonly { value: OnCallOrder; label: string }[] {
-	const first = { value: '' as const, label: isTonightShown ? 'Tonight first' : 'Soonest due first' };
-	return isCoverOffered ? [first, ON_CALL_ORDER_OPTIONS[1]!] : [first];
-}
-
-/**
- * How many births a Doula holds on one day, as the badge says it.
- */
-export function atOnceLabel(others: number): string {
-	return `On ${others + 1} births at once`;
-}
-
-export interface OnCallWho {
-	/**
-	The reader's own births are asked for.
-	*/
-	isMine?: boolean;
-	/**
-	The picked Doula's name, when one is.
-	*/
-	doulaName?: string;
-	/**
-	The Staff id whose births are asked for, for the one line that counts Doulas.
-	*/
-	staffId?: string;
-	/**
-	Only the births that need cover.
-	*/
-	needsCover?: boolean;
-	order?: OnCallOrder;
-}
-
-interface SummaryCounts {
-	births: number;
-	needCover: number;
-	tonightNobody: number;
-	atOnce: number;
-	isTonightShown: boolean;
-}
-
-function plural(count: number, one: string, many: string): string {
-	return count === 1 ? one : many;
-}
-
-function summaryOf(counts: SummaryCounts, span: string, who: OnCallWho): string {
-	if (counts.births === 0) {
-		if (who.needsCover) {
-			if (who.isMine) return `You have no births that need cover ${span}.`;
-			if (who.doulaName) return `${who.doulaName} has no births that need cover ${span}.`;
-			return `No births need cover ${span}.`;
-		}
-		if (who.isMine) return `You are on call for no births ${span}.`;
-		if (who.doulaName) return `No births for ${who.doulaName} ${span}.`;
-		return `No births on call ${span}.`;
-	}
-	const whose = who.isMine ? 'your ' : (who.doulaName ? `${who.doulaName}'s ` : '');
-	const ordered =
-		who.order === COVER_FIRST ? 'needing cover first' : (counts.isTonightShown ? 'nobody tonight first' : 'soonest due first');
-	const what = `${counts.births} ${plural(counts.births, 'birth', 'births')}`;
-	const state = who.needsCover ? ` that ${plural(counts.births, 'needs', 'need')} cover` : ' on call';
-	const sentences = [`Showing ${whose}${what}${state} ${span}, ${ordered}.`];
-	if (!who.needsCover) {
-		if (counts.needCover === 0) sentences.push('Every one is covered.');
-		else if (counts.tonightNobody === 0) {
-			sentences.push(`${counts.needCover} ${plural(counts.needCover, 'needs', 'need')} cover.`);
-		} else if (counts.needCover === 1) sentences.push('1 needs cover, tonight.');
-		else sentences.push(`${counts.needCover} need cover, ${counts.tonightNobody} tonight.`);
-	}
-	if (counts.atOnce > 0) {
-		if (who.isMine) sentences.push('You are on two births at once.');
-		else if (who.doulaName) sentences.push(`${who.doulaName} is on two births at once.`);
-		else sentences.push(`${counts.atOnce} ${plural(counts.atOnce, 'Doula', 'Doulas')} on two births at once.`);
-	}
-	return sentences.join(' ');
-}
-
-/** What the result line says: how many births, how many need cover and how
- * many of those tonight, who is on two births at once, the days, whose, and
- * the order. */
-export function onCallResultSummary(
-	roster: Roster,
-	days: Days,
-	timeZone: string,
-	who: OnCallWho = {},
-	now: Date = new Date()
-): string {
-	const doulas = roster.doulas.filter(
-		(doula) => (doula.atOnce?.length ?? 0) > 0 && (who.staffId === undefined || doula.staffId === who.staffId)
-	);
-	return summaryOf(
-		{
-			births: roster.windows.length,
-			needCover: roster.windows.filter((window) => window.uncovered).length,
-			tonightNobody: roster.windows.filter((window) => window.tonight?.isNobody).length,
-			atOnce: doulas.length,
-			isTonightShown: days.from === roster.today
-		},
-		daysSpan(days, timeZone, now),
-		who
-	);
+export function onCallEmptyWords(who: { isMine?: boolean; doulaName?: string; needsCover?: boolean }): string {
+	if (who.needsCover) return 'Every birth is covered';
+	if (who.isMine) return 'No births for you';
+	if (who.doulaName) return `No births for ${who.doulaName}`;
+	return 'No births on call';
 }
 
 /**

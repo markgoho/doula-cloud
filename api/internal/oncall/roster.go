@@ -24,6 +24,18 @@ type RosterResponse struct {
 	Windows  []RosterWindow `json:"windows"`
 	NoWindow []NoWindowRow  `json:"noWindow"`
 	Doulas   []RosterDoula  `json:"doulas"`
+	// NextBirth is present only when no birth is on call in the range: the
+	// one whose on-call days start soonest after it, among the births the
+	// reader may read.
+	NextBirth *NextBirth `json:"nextBirth,omitempty"`
+}
+
+// NextBirth is the birth an empty range goes on to, and the day its on-call
+// days begin.
+type NextBirth struct {
+	EngagementID string `json:"engagementId"`
+	ClientName   string `json:"clientName"`
+	From         string `json:"from"`
 }
 
 // RosterWindow is one birth with on-call days in the range: who is on call
