@@ -12,6 +12,7 @@ import {
 	stillAskable
 } from './visitRequest.js';
 
+// jscpd:ignore-start -- a Response stand-in, as the hub spec has
 function reply(status: number, body: unknown = {}): Response {
 	return {
 		ok: status < 400,
@@ -20,6 +21,8 @@ function reply(status: number, body: unknown = {}): Response {
 		text: () => Promise.resolve(JSON.stringify(body))
 	} as Response;
 }
+
+// jscpd:ignore-end
 
 const input = { days: ['2026-12-22'], timesOfDay: ['morning' as const], note: '' };
 

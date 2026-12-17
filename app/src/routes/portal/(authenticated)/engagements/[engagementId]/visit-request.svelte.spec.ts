@@ -1,3 +1,4 @@
+// jscpd:ignore-start -- the module mocks every route spec of this kind opens with, and a Response stand-in
 import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -14,6 +15,8 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('$app/navigation', () => ({ invalidate: vi.fn(() => Promise.resolve()) }));
+
+// jscpd:ignore-end
 
 const waiting = visitRequest.request;
 const asking = { canAsk: true, askableDays };
@@ -50,6 +53,13 @@ const days = (...picked: number[]) => picked.map((index) => askableDays[index]);
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 });
+
+async function askForTheSecondDay(note = '') {
+	await page.getByRole('button', { name: 'Ask for a visit' }).click();
+	await page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').nth(1).click();
+	await page.getByLabelText('Note (optional)').fill(note);
+	await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
+}
 
 describe('A Client asks for a visit', () => {
 	it('offers the ask under the next visit, and asks for the days she picks', async () => {
@@ -95,10 +105,7 @@ describe('A Client asks for a visit', () => {
 			init?.method === 'POST' ? Promise.reject(new TypeError('Failed to fetch')) : base(path, init)
 		);
 		await render(Hub);
-		await page.getByRole('button', { name: 'Ask for a visit' }).click();
-		await page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').nth(1).click();
-		await page.getByLabelText('Note (optional)').fill('Still here');
-		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
+		await askForTheSecondDay('Still here');
 
 		await expect
 			.element(page.getByRole('alert').getByText('We could not reach the service. Check your connection and try again.'))
@@ -112,9 +119,7 @@ describe('A Client asks for a visit', () => {
 			answer(422, { code: 'INVALID_ARGUMENT', message: 'Invalid', details: { note: 'Use 500 characters or fewer for the note' } })
 		);
 		await render(Hub);
-		await page.getByRole('button', { name: 'Ask for a visit' }).click();
-		await page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').nth(1).click();
-		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
+		await askForTheSecondDay();
 		await expect.element(page.getByText('Use 500 characters or fewer for the note')).toBeVisible();
 	});
 
@@ -136,6 +141,20 @@ describe('A Client asks for a visit', () => {
 		await expect.element(page.getByRole('alert').getByText('The service is busy')).toBeVisible();
 	});
 });
+
+async function setupAnsweredFirst() {
+	let reads = 0;
+	setup(visitRequest, () => answer(409, { code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }));
+	const base = apiFetchWithSession.getMockImplementation()!;
+	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+		if (path.includes('/visit-request') && (init?.method ?? 'GET') === 'GET') {
+			reads += 1;
+			return Promise.resolve(answer(200, reads > 1 ? asking : visitRequest));
+		}
+		return base(path, init);
+	});
+	await render(Hub);
+}
 
 describe('A Client changes or cancels her request', () => {
 	it('shows what she asked for, and changes it with the days that are still open', async () => {
@@ -174,34 +193,14 @@ describe('A Client changes or cancels her request', () => {
 	});
 
 	it('reads the request again when a person answered it first', async () => {
-		let reads = 0;
-		setup(visitRequest, () => answer(409, { code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }));
-		const base = apiFetchWithSession.getMockImplementation()!;
-		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-			if (path.includes('/visit-request') && (init?.method ?? 'GET') === 'GET') {
-				reads += 1;
-				return Promise.resolve(answer(200, reads > 1 ? asking : visitRequest));
-			}
-			return base(path, init);
-		});
-		await render(Hub);
+		await setupAnsweredFirst();
 		await page.getByRole('button', { name: 'Cancel the request' }).click();
 		await expect.element(page.getByText('That request was already answered')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Ask for a visit' })).toBeVisible();
 	});
 
 	it('reads it again too when the change finds it answered', async () => {
-		let reads = 0;
-		setup(visitRequest, () => answer(409, { code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }));
-		const base = apiFetchWithSession.getMockImplementation()!;
-		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-			if (path.includes('/visit-request') && (init?.method ?? 'GET') === 'GET') {
-				reads += 1;
-				return Promise.resolve(answer(200, reads > 1 ? asking : visitRequest));
-			}
-			return base(path, init);
-		});
-		await render(Hub);
+		await setupAnsweredFirst();
 		await page.getByRole('button', { name: 'Change' }).click();
 		await page.getByRole('button', { name: 'Save the request' }).click();
 		await expect.element(page.getByText('That request was already answered')).toBeVisible();
