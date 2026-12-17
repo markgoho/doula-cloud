@@ -268,7 +268,7 @@ func PracticePictureHandler(store objectstore.ObjectStore) http.Handler {
 			c.ID("staffId"), c.PracticeID,
 		).Scan(&version)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && !version.Valid) {
-			apierr.WriteError(w, "picture not found", http.StatusNotFound)
+			apierr.WriteError(w, "Picture not found", http.StatusNotFound)
 			return
 		}
 		if err != nil {
@@ -286,13 +286,13 @@ func PracticePictureHandler(store objectstore.ObjectStore) http.Handler {
 // again every time, so it can never show a stale picture.
 func ServePicture(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, staffID, version string) {
 	if version == "" {
-		apierr.WriteError(w, "picture not found", http.StatusNotFound)
+		apierr.WriteError(w, "Picture not found", http.StatusNotFound)
 		return
 	}
 	// jscpd:ignore-start -- an object read and its two refusals, as the attachment download makes them for its own path
 	obj, err := store.Get(r.Context(), pictureObjectPath(staffID, version))
 	if errors.Is(err, objectstore.ErrNotFound) {
-		apierr.WriteError(w, "picture not found", http.StatusNotFound)
+		apierr.WriteError(w, "Picture not found", http.StatusNotFound)
 		return
 	}
 	if err != nil {

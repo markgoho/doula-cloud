@@ -34,7 +34,7 @@ func DoulaPictureHandler(store objectstore.ObjectStore) http.Handler {
 			version, c.EngagementID, clock.Now(r.Context()),
 		).Scan(&staffID)
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "picture not found", http.StatusNotFound)
+			apierr.WriteError(w, "Picture not found", http.StatusNotFound)
 			return
 		}
 		if err != nil {
