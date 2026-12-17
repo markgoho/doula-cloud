@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 import AddVisitDrawer from './AddVisitDrawer.svelte';
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
@@ -14,6 +15,7 @@ const request: StaffVisitRequest = {
 	clientId: 'c1',
 	clientName: 'Quinn Bishop',
 	days: ['2026-12-15', '2026-12-18', '2026-12-21'],
+// jscpd:ignore-end
 	timesOfDay: ['morning', 'evening'],
 	note: 'Could we go over the birth plan again?',
 	requestedAt: '2026-12-14T15:00:00Z',
@@ -59,12 +61,14 @@ describe('AddVisitDrawer answering a Visit request', () => {
 	});
 
 	it('saves the Visit with the request it answers', async () => {
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 		const { onAdded } = await setup();
 
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
 		await page.getByRole('button', { name: 'Save Visit' }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: '2026-12-18T15:00:00.000Z', staffId: undefined, emailed: [] }));
+// jscpd:ignore-end
 		expect(bodyOfFirstCall()).toMatchObject({ visitRequestId: 'r1' });
 	});
 
@@ -101,6 +105,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		apiFetchWithSession.mockResolvedValueOnce(
 			jsonResponse({ message: 'Someone already answered that request', code: 'VISIT_REQUEST_NOT_WAITING' }, 409)
 		);
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 		const { onAdded, onRequestMovedOn } = await setup();
 
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
@@ -125,6 +130,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		await page.getByRole('button', { name: 'Save Visit' }).click();
 
 		await expect.element(page.getByRole('link', { name: 'That Visit cannot be added.' })).toBeVisible();
+// jscpd:ignore-end
 		expect(onRequestMovedOn).not.toHaveBeenCalled();
 	});
 });

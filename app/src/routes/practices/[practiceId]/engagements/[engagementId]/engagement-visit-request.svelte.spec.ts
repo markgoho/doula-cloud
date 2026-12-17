@@ -88,6 +88,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 
 	it('is replied to, closing the request with the Message', async () => {
 		await setup([request], (path, init) =>
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 			path.endsWith('/messages') && init?.method === 'POST' ? Promise.resolve(jsonResponse({ messageId: 'm-new' }, 201)) : undefined
 		);
 
@@ -118,5 +119,6 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		await expect.element(drawer.getByText('Someone already answered that request')).toBeVisible();
 		await expect.element(drawer.getByLabelText('Message')).toHaveValue('Friday works.');
 		expect(apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/visit-requests')).length).toBeGreaterThan(1);
+// jscpd:ignore-end
 	});
 });

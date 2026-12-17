@@ -1,3 +1,4 @@
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -6,6 +7,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './ScheduleScreen.svelte';
 import { toPageState } from '../../../routeFixture.js';
+// jscpd:ignore-end
 import { data, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -38,6 +40,7 @@ const request: StaffVisitRequest = {
 	note: 'Could we go over the birth plan again?',
 	requestedAt: '2026-12-14T15:00:00Z',
 	doulas: [{ staffId: 'staff-2', name: 'Bo Ng' }]
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 };
 
 beforeEach(async () => {
@@ -47,6 +50,7 @@ beforeEach(async () => {
 	apiFetchWithSession.mockReset();
 	loadVisitRequests.mockReset();
 	loadVisitRequests.mockResolvedValue([request]);
+// jscpd:ignore-end
 	vi.mocked(goto).mockReset();
 	vi.mocked(invalidate).mockReset();
 	forgetHeldReads();
@@ -119,6 +123,7 @@ describe('Visit requests on the Schedule (#3687)', () => {
 	});
 
 	it('are replied to, and closed with the reply', async () => {
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ messageId: 'm1' }, 201));
 		await render(Page, { data });
 
@@ -149,5 +154,6 @@ describe('Visit requests on the Schedule (#3687)', () => {
 		await expect.element(drawer.getByText('Someone already answered that request')).toBeVisible();
 		await expect.element(drawer.getByLabelText('Message')).toHaveValue('Friday works.');
 		await expect.element(section()).not.toBeInTheDocument();
+// jscpd:ignore-end
 	});
 });

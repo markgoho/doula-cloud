@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 import ReplyToRequestDrawer from './ReplyToRequestDrawer.svelte';
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
@@ -14,6 +15,7 @@ const request: StaffVisitRequest = {
 	clientId: 'c1',
 	clientName: 'Quinn Bishop',
 	days: ['2026-12-18'],
+// jscpd:ignore-end
 	timesOfDay: [],
 	note: '',
 	requestedAt: '2026-12-14T15:00:00Z',

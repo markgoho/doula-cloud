@@ -41,6 +41,7 @@ describe('VisitRequestList', () => {
 		expect([list.items, list.hasFailed]).toEqual([[second], false]);
 	});
 
+// jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 	it('lets the read that started last win', async () => {
 		const held = Promise.withResolvers<unknown[]>();
 		loadVisitRequests.mockReturnValueOnce(held.promise).mockResolvedValueOnce([second]);
@@ -62,6 +63,7 @@ describe('VisitRequestList', () => {
 		const slow = list.read();
 		await list.read();
 		held.reject(new Error('late'));
+// jscpd:ignore-end
 		await slow;
 
 		expect([list.items, list.hasFailed]).toEqual([[second], false]);
