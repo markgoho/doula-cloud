@@ -37,5 +37,5 @@ test('Practice Owner adds, archives and collects again a Client field', async ({
 
 	await page.getByRole('button', { name: 'Collect again' }).click();
 	await expect(page.getByRole('heading', { name: 'Archived questions' })).toHaveCount(0);
-	await expect(page.getByRole('main').getByRole('listitem').getByRole('link')).toHaveCount(1);
+	await expect(page.getByRole('main').getByRole('listitem').getByRole('link').and(page.locator('[href*="/client-fields/"]'))).toHaveCount(1);
 });

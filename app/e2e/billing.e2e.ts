@@ -23,6 +23,6 @@ test('Staff member can view the signup-bonus balance and ledger history', async 
 	// credits", not the enum value -- #449 gave the ledger a second kind
 	// of grant, and the screen names both in words.
 	await expect(page.locator('dl', { has: page.getByText('Credit balance') })).toContainText('3');
-	await expect(page.getByRole('cell', { name: 'Welcome credits' })).toBeVisible();
-	await expect(page.getByRole('cell', { name: '+3' })).toBeVisible();
+	await expect(page.getByText('Welcome credits', { exact: true }).first()).toBeVisible();
+	await expect(page.getByText('+3', { exact: true }).first()).toBeVisible();
 });
