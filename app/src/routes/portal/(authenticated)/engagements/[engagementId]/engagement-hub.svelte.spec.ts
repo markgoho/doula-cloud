@@ -6,6 +6,7 @@ import Hub from './+page.svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { createdAt, detail, fixture, practiceName, visits } from './page.fixture.js';
+import { isEngagementReadNew, noteEngagementRead } from '#lib/portalEngagementRead.js';
 import { engagementLabel } from '#lib/clientRegister.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
@@ -320,14 +321,17 @@ describe('the Activity disclosure (#486)', () => {
 		await expect.element(log.getByText('Your practice')).toBeVisible();
 	});
 
-	// The sweep waits on the fixture's `readyText`; the rows must already be
-	// rendered when that signal is met, or it passes over an empty ledger.
+	// The sweep waits on the fixture's `readyText`, then for the reads to go
+	// quiet (#885); the rows must be rendered by then, or it passes over an
+	// empty ledger.
 	it("has the ledger's rows rendered by the time the sweep's own signal is met", async () => {
 		const { container } = await setupActivity();
 		await expect.element(page.getByRole('heading', { name: fixture.readyText, level: 1 })).toBeVisible();
 
-		expect(container.querySelector(':scope details')?.textContent).toContain(
-			'A payment recorded earlier was removed.'
+		await vi.waitFor(() =>
+			expect(container.querySelector(':scope details')?.textContent ?? '').toContain(
+				'A payment recorded earlier was removed.'
+			)
 		);
 	});
 
@@ -477,23 +481,58 @@ describe('the hub while her Visits are loading (#2218)', () => {
 	});
 });
 
+function engagementReads() {
+	return apiFetchWithSession.mock.calls.filter(([path]) => path === `/api/portal/engagements/${detail.engagementId}`);
+}
+
+/** The hub reached from another of the Engagement's pages: the layout holds
+ * the fixture's record, and the service answers `record` (or `status`). */
+async function setupReturn(record: unknown, status = 200) {
+	invalidate.mockClear();
+	apiFetchWithSession.mockClear();
+	isEngagementReadNew();
+	Object.assign(pageState, toPageState(fixture));
+	const answer = toApiResponder(fixture);
+	apiFetchWithSession.mockImplementation((path: string) =>
+		path.endsWith(detail.engagementId) ? Promise.resolve(Response.json(record, { status })) : answer(path)
+	);
+	await render(Hub);
+}
+
 describe('Client portal Engagement hub, the Engagement read (#2587)', () => {
 	// The layout's load already read the Engagement; the hub draws from
 	// page.data and asks for the lists only.
 	it('does not read the Engagement itself', async () => {
+		noteEngagementRead();
 		apiFetchWithSession.mockClear();
 		await setupHub();
 
 		await expect.element(page.getByRole('heading', { name: 'Next visit' })).toBeVisible();
-		const paths = apiFetchWithSession.mock.calls.map(([path]) => String(path));
-		expect(paths.filter((path) => !path.includes('/activity') && !path.includes('/visits'))).toEqual([]);
+		expect(engagementReads()).toHaveLength(0);
 	});
 
-	it('reads the Engagement again when the layout has not since it last drew', async () => {
-		invalidate.mockClear();
-		await setupHub();
+	// Invalidating the layout would make a link pressed meanwhile wait for it.
+	it('reads the Engagement itself, and leaves the layout alone, when the layout has not since it last drew', async () => {
+		await setupReturn({ ...detail, totalToPayCents: 12_300 });
+
+		await expect.element(page.getByText('$123.00').first()).toBeVisible();
+		expect(engagementReads()).toHaveLength(1);
+		expect(invalidate).not.toHaveBeenCalled();
+	});
+
+	it('has the layout read again when the answer changes what the other pages take from it', async () => {
+		await setupReturn({ ...detail, offersBirthPlan: false, birthPlan: undefined });
 
 		await expect.element(page.getByRole('heading', { name: 'Next visit' })).toBeVisible();
 		expect(invalidate).toHaveBeenCalledWith('portal:engagement');
+	});
+
+	it('leaves a refusal to the layout, and a failure to the page', async () => {
+		await setupReturn(detail, 404);
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith('portal:engagement'));
+
+		await setupReturn(detail, 500);
+		await expect.element(page.getByRole('alert').last()).toBeVisible();
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 });

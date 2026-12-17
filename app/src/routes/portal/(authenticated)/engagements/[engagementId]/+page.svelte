@@ -17,6 +17,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { PORTAL_ENGAGEMENT_DEPENDENCY, isEngagementReadNew } from '#lib/portalEngagementRead.js';
 	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
 	import type { Fetcher } from '#lib/fetcher.js';
@@ -68,6 +69,7 @@
 	type Detail = {
 		engagementId: string;
 		practiceName: string;
+		practiceTimezone: string;
 		clientName: string;
 		/** Who pays for her care today, present only for a Payer an Eligibility
 		 * check has confirmed (#3466); nothing else about it crosses. */
@@ -152,6 +154,31 @@
 		}
 	}
 
+	/*
+	 * Read here rather than by invalidating the layout: a link pressed while
+	 * a layout read runs waits for it. The layout reads again only when
+	 * something the other pages take from it has changed, or the service
+	 * refused, which is the layout's to say.
+	 */
+	const FROM_LAYOUT = ['practiceName', 'practiceTimezone', 'clientName', 'offersBirthPlan'] as const;
+
+	async function readDetail(engagementId: string): Promise<Detail> {
+		if (isEngagementReadNew()) return { ...(page.data as Detail) };
+		try {
+			const fresh = await readWithStatus(apiFetchWithSession, async (fetcher) => {
+				const response = await fetcher(`/api/portal/engagements/${engagementId}`);
+				if (!response.ok) throw new Error(await apiErrorMessage(response));
+				return (await response.json()) as Detail;
+			});
+			const held = page.data as Detail;
+			if (FROM_LAYOUT.some((field) => fresh[field] !== held[field])) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
+			return fresh;
+		} catch (error_) {
+			if (isRefusedRead(error_)) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
+			throw error_;
+		}
+	}
+
 	$effect.pre(() => {
 		const read = care.value;
 		if (read === undefined) return;
@@ -169,16 +196,12 @@
 		// A refreshed read that never answered is the service's problem,
 		// said as such, rather than a Skeleton that stands for good.
 		await care.load(async () => {
-			const listsRead = Promise.all([
+			const [detailRead, activityRead, visitsRead] = await Promise.all([
+				readDetail(engagementId),
 				readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity'),
 				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits')
 			]);
-			if (!isEngagementReadNew()) {
-				await invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
-				isEngagementReadNew();
-			}
-			const [activityRead, visitsRead] = await listsRead;
-			return { detail: { ...(page.data as Detail) }, activity: activityRead, visits: visitsRead };
+			return { detail: detailRead, activity: activityRead, visits: visitsRead };
 		}, () => SERVICE_PROBLEM);
 	});
 
