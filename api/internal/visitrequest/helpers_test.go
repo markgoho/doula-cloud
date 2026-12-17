@@ -109,6 +109,7 @@ func (e *env) count(query string, args ...any) int {
 	return testdb.Scalar[int](e.T, e.DB.Admin, query, args...)
 }
 
+// jscpd:ignore-start -- a plain read of one text column, the same shape as every other test's
 func (e *env) actions() []string {
 	e.T.Helper()
 	rows, err := e.DB.Admin.QueryContext(e.T.Context(),
@@ -130,3 +131,5 @@ func (e *env) actions() []string {
 	}
 	return out
 }
+
+// jscpd:ignore-end

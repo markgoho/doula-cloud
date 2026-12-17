@@ -33,6 +33,7 @@ func (f visitRequestFixture) notice() staffnotice.Notice {
 
 func TestWorker_TellsADoulaAClientAskedForAVisitAndNamesNoOne(t *testing.T) {
 	f := newVisitRequestFixture(t)
+	// jscpd:ignore-start -- every kind's mail test queues one notice, runs the worker and reads one mail
 	f.queue(t, f.notice())
 
 	sent := requireMails(t, f.run(t, putOnNow), 1)
@@ -42,6 +43,7 @@ func TestWorker_TellsADoulaAClientAskedForAVisitAndNamesNoOne(t *testing.T) {
 		t.Fatalf("mail = %q / %q, want the subject and the link %q on its own line", sent[0].Subject, sent[0].Text, link)
 	}
 	requireContentFree(t, sent[0].Subject+sent[0].Text)
+	// jscpd:ignore-end
 }
 
 func TestWorker_SaysNothingOnceTheVisitRequestIsNoLongerWaiting(t *testing.T) {

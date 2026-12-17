@@ -223,10 +223,7 @@ func TestCompleting_TheCareClosesAWaitingRequest(t *testing.T) {
 	e := newEnv(t, fixture.Attached())
 	testdb.SeedBirthOutcome(t, e.DB, e.Engagement.ID)
 	asked := e.ask(oneDay())
-	reason := "care_complete"
-
-	reqtest.ExpectStatus(t, http.MethodPatch, e.PracticeURL("/engagements/"+e.Engagement.ID+"/status"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(engagement.TransitionRequest{Status: engagement.StatusCompleted, EndingReason: &reason}))
+	e.complete()
 
 	state, visitID, messageID := e.stateOf(asked.ID)
 	if state != visitrequest.StateClosed || visitID != nil || messageID != nil {
@@ -243,12 +240,16 @@ func TestCompleting_TheCareClosesAWaitingRequest(t *testing.T) {
 func TestCompleting_WithNothingWaitingChangesNoRequest(t *testing.T) {
 	e := newEnv(t, fixture.Attached())
 	testdb.SeedBirthOutcome(t, e.DB, e.Engagement.ID)
-	reason := "care_complete"
-
-	reqtest.ExpectStatus(t, http.MethodPatch, e.PracticeURL("/engagements/"+e.Engagement.ID+"/status"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(engagement.TransitionRequest{Status: engagement.StatusCompleted, EndingReason: &reason}))
+	e.complete()
 
 	if got := e.actions(); len(got) != 0 {
 		t.Fatalf("activity = %v", got)
 	}
+}
+
+func (e *env) complete() {
+	e.T.Helper()
+	reason := "care_complete"
+	reqtest.ExpectStatus(e.T, http.MethodPatch, e.PracticeURL("/engagements/"+e.Engagement.ID+"/status"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(engagement.TransitionRequest{Status: engagement.StatusCompleted, EndingReason: &reason}))
 }

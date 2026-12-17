@@ -259,6 +259,7 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/enrollment-tasks/" + p.subjectID
 			subject, text = enrollmentTaskAssignedSubject, enrollmentTaskAssignedText(link)
 		case KindVisitRequested:
+			// jscpd:ignore-start -- each kind's arm reads its subject, then builds its link, in the same order
 			engagementID, err := waitingVisitRequestEngagement(ctx, tx, p.subjectID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -273,6 +274,7 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				return "", "", "", err
 			}
 			subject, text = visitRequestedSubject, visitRequestedText(link)
+			// jscpd:ignore-end
 		case KindBillingDateDue:
 			doulaID, err := billingDateDoula(ctx, tx, p.subjectID)
 			if err != nil {

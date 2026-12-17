@@ -133,19 +133,8 @@ func AskHandler() http.Handler {
 		if !ratelimit.Enforce(w, r, tx, "portal_visit_request", askRules) {
 			return
 		}
-		scope, err := scopeOf(ctx, tx, c.EngagementID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		var in Input
-		if !apierr.DecodeJSON(w, r, &in) {
-			return
-		}
-		fields, bad := validate(in, scope.today)
-		if bad != nil {
-			bad.write(w)
+		scope, fields, ok := readInput(w, r, tx, c.EngagementID)
+		if !ok {
 			return
 		}
 		if scope.ended {
@@ -156,7 +145,7 @@ func AskHandler() http.Handler {
 
 		now := clock.Now(ctx)
 		var id string
-		err = tx.QueryRowContext(ctx,
+		err := tx.QueryRowContext(ctx,
 			`INSERT INTO visit_requests (id, practice_id, engagement_id, days, times_of_day, note, requested_at)
 			 VALUES ($1, $2, $3, ARRAY(SELECT jsonb_array_elements_text($4::jsonb))::date[],
 			         ARRAY(SELECT jsonb_array_elements_text($5::jsonb)), $6, $7)
@@ -198,25 +187,14 @@ func ChangeHandler() http.Handler {
 		if !clientstanding.ActChangeVisitRequest.RequireForEngagement(w, r, tx, c.EngagementID) {
 			return
 		}
-		scope, err := scopeOf(ctx, tx, c.EngagementID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		var in Input
-		if !apierr.DecodeJSON(w, r, &in) {
-			return
-		}
-		fields, bad := validate(in, scope.today)
-		if bad != nil {
-			bad.write(w)
+		scope, fields, ok := readInput(w, r, tx, c.EngagementID)
+		if !ok {
 			return
 		}
 		days, times := arrays(fields)
 
 		var id string
-		err = tx.QueryRowContext(ctx,
+		err := tx.QueryRowContext(ctx,
 			`UPDATE visit_requests
 			    SET days = ARRAY(SELECT jsonb_array_elements_text($2::jsonb))::date[],
 			        times_of_day = ARRAY(SELECT jsonb_array_elements_text($3::jsonb)),
@@ -225,21 +203,9 @@ func ChangeHandler() http.Handler {
 			  RETURNING id`,
 			c.EngagementID, days, times, fields.note, clock.Now(ctx),
 		).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.Write(w, http.StatusConflict, apierr.CodeVisitRequestNotWaiting, MsgClientGone, nil)
+		if !recordClientEnd(ctx, w, tx, c, scope.practiceID, id, err, activity.ActionVisitRequestChanged) {
 			return
 		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		if err := record(ctx, tx, scope.practiceID, c.EngagementID, id, activity.ActionVisitRequestChanged, activity.ClientActor(c.ClientID)); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-
 		answerWith(ctx, w, tx, c.EngagementID, http.StatusOK)
 	})
 }
@@ -262,22 +228,52 @@ func CancelHandler() http.Handler {
 			  RETURNING id`,
 			c.EngagementID, clock.Now(ctx),
 		).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.Write(w, http.StatusConflict, apierr.CodeVisitRequestNotWaiting, MsgClientGone, nil)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		if err := record(ctx, tx, scope.practiceID, c.EngagementID, id, activity.ActionVisitRequestCanceled, activity.ClientActor(c.ClientID)); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
+		if !recordClientEnd(ctx, w, tx, c, scope.practiceID, id, err, activity.ActionVisitRequestCanceled) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+}
+
+// readInput reads the Practice's day, the body and its validation, and has
+// answered the request itself when any of them refuses.
+func readInput(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID string) (scope portalScope, fields clean, ok bool) {
+	scope, err := scopeOf(r.Context(), tx, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return scope, fields, false
+	}
+	var in Input
+	if !apierr.DecodeJSON(w, r, &in) {
+		return scope, fields, false
+	}
+	fields, bad := validate(in, scope.today)
+	if bad != nil {
+		bad.write(w)
+		return scope, fields, false
+	}
+	return scope, fields, true
+}
+
+// recordClientEnd finishes a Client's change or cancel of the waiting request:
+// none waiting is the 409, and the move is written to the ledger.
+func recordClientEnd(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c clientauth.Call, practiceID, id string, err error, action activity.EngagementAction) bool {
+	if errors.Is(err, sql.ErrNoRows) {
+		apierr.Write(w, http.StatusConflict, apierr.CodeVisitRequestNotWaiting, MsgClientGone, nil)
+		return false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	if err := record(ctx, tx, practiceID, c.EngagementID, id, action, activity.ClientActor(c.ClientID)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	return true
 }
 
 // arrays are the days and times as JSON arrays. Both hold only what validate

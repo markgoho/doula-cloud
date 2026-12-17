@@ -18,10 +18,12 @@ func TestHandler_ExportsVisitRequestsOfThisPracticeOnly(t *testing.T) {
 	elsewhere := fixture.Engagement(t, e.DB, other)
 	testdb.SeedVisitRequest(t, e.DB, elsewhere.ID)
 
+	// jscpd:ignore-start -- every entity's export test fetches the archive and unzips it the same way
 	resp := reqtest.Do(t, http.MethodGet, e.exportURL(), e.SignedIn)
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 	files := readZIP(t, reqtest.ReadBody(t, resp))
+	// jscpd:ignore-end
 
 	body, ok := files["visit_request.csv"]
 	if !ok {
