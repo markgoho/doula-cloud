@@ -5,6 +5,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ListPage from './ListPage.svelte';
+import InPanel from '#testing/InPanel.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
 // root layout. See practice-landing.svelte.spec.ts's identical import.
@@ -209,4 +210,21 @@ describe('ListPage.svelte', () => {
 		expect(titleToIntro).toBeLessThan(introToContent - 0.5);
 	});
 
+});
+
+describe('ListPage.svelte in a settings panel (#3617)', () => {
+	it.each([
+		['loaded', undefined],
+		['failed', { status: 'failed', message: 'Failed to load Staff' }]
+	] as const)('titles a %s page as a level 2 heading', async (_state, read) => {
+		await render(InPanel, {
+			props: {
+				component: ListPage,
+				props: { title: 'Blocked email addresses', content: textSnippet('A list'), read }
+			}
+		});
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Blocked email addresses' })).toBeVisible();
+		expect(page.getByRole('heading', { level: 1 }).query()).toBeNull();
+	});
 });

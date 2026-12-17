@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import PageHeader from './PageHeader.svelte';
+import InPanel from '#testing/InPanel.svelte';
 
 const action = createRawSnippet(() => ({ render: () => '<a href="/add">Add a Client</a>' }));
 const twoActions = createRawSnippet(() => ({
@@ -38,5 +39,13 @@ describe('PageHeader', () => {
 
 		expect(heading.top).toBeGreaterThanOrEqual(row.top);
 		expect(heading.top - row.top).toBeLessThan(10);
+	});
+});
+
+describe('PageHeader in a settings panel (#3617)', () => {
+	it('draws the title as a level 2 heading under the screen\'s', async () => {
+		await render(InPanel, { props: { component: PageHeader, props: { title: 'Rates' } } });
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Rates' })).toBeVisible();
 	});
 });
