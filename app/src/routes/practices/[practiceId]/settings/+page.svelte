@@ -7,7 +7,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import type { PracticeSession } from '../+layout.js';
 	import NamePage from './name/+page.svelte';
-	import PlanTemplatesPage from './plan-templates/+page.svelte';
+	import PlanTemplateList from './plan-templates/PlanTemplateList.svelte';
 	import RequestLinkPage from './request-link/+page.svelte';
 	import { settingGroups } from './settingsList.js';
 
@@ -20,5 +20,5 @@
 {:else if first === 'requestLink'}
 	<RequestLinkPage />
 {:else}
-	<PlanTemplatesPage />
+	<PlanTemplateList />
 {/if}

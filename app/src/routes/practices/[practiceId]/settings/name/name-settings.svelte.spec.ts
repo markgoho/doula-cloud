@@ -47,22 +47,15 @@ describe('the Practice name screen', () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
-	it('says where Clients see the name, and what does not change, before the press', async () => {
+	it('says where Clients see the name, and what keeps the old one, before the press', async () => {
 		await setup();
 
-		await expect
-			.element(control())
-			.toHaveAccessibleDescription(
-				'Your Clients see it on the portal, your Practice Page, your emails and new Contracts.'
-			);
-		await testPage.getByText('What keeps the old name').click();
-		await expect
-			.element(testPage.getByText(/already sent or signed keeps the name it was sent with/))
-			.toBeVisible();
-		await expect
-			.element(testPage.getByText(/name on your Stripe statement does not change/))
-			.toBeVisible();
+		await expect.element(control()).toHaveAccessibleDescription('On the portal, your page, emails and new Contracts');
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Keeps the old name' })).toBeVisible();
+		await expect.element(testPage.getByText('Contracts already sent or signed')).toBeVisible();
+		await expect.element(testPage.getByText('Your Stripe statement, changed in Stripe')).toBeVisible();
 	});
+
 
 	it('sends the new name, confirms it, and refreshes the Practice session', async () => {
 		await setup();

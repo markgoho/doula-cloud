@@ -1,6 +1,8 @@
 /*
- * One Client field on its own page (#2193), as the continuum check sees
- * it. It opens on the list fixture's choice question, so the answers box,
+ * One Client field in its drawer (#2193, #3617), as its spec reads it: a
+ * drawer is not swept (route-continuum's UNSWEPT says why), so this is
+ * not a page.fixture.ts.
+ * It opens on the list fixture's choice question, so the answers box,
  * the locked kind and the place select are all drawn. A field not yet
  * saved is a second branch (no place, no Archive, a kind still open), and
  * a Doula, who may not change the fields, a third.

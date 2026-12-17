@@ -55,10 +55,10 @@ describe('request link settings screen', () => {
 		await expect.element(testPage.getByText('Last changed by Anne-Marie Ochieng-Whitfield', { exact: false })).toBeVisible();
 	});
 
-	it('says why the link exists on the screen', async () => {
+	it('says its page links to DoulaCloud', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('The page ends with a link to DoulaCloud.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('Your request page ends with a link to DoulaCloud')).toBeVisible();
 	});
 
 	it('turns the link on, and says the page is not live yet', async () => {

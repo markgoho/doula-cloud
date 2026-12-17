@@ -1,23 +1,17 @@
 /**
- * What the Client Fields list and its question pages share (#2193).
+ * What the Practice questions list and its question drawers share (#2193).
  */
 import { resolve } from '$app/paths';
 
 /**
- * What a save says on the list (#2194's words): a Client's values are read
- * live (GLOSSARY.md, Client Field Template), so the questions reach every
- * Client's record at once, and the archive rule is what keeps a recorded
- * fact.
+ * What a save says on the list: a short status (#3617, Voice rule 10). What
+ * a save reaches, and what an archive keeps, the form and its confirmation
+ * say before the press.
  */
-export const clientFieldsSavedMessage =
-	"Client Fields saved. These questions are on every Client's record now, and an archived field keeps what was already recorded.";
+export const clientFieldsSavedMessage = 'Practice questions saved';
 
-/**
- * What archiving a question says on the list (#2572): the question taken off,
- * and the dialog's own promise about what a Client already answered.
- */
 export function clientFieldsArchivedMessage(question: string): string {
-	return `"${question}" archived. New Clients will not be asked it, and a Client who already answered keeps that answer, read-only on the Client's record.`;
+	return `"${question}" archived`;
 }
 
 export function clientFieldsHref(practiceId: string): string {

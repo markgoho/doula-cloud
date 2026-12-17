@@ -29,6 +29,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
 	import { isOwner } from '#lib/roles.js';
@@ -55,6 +56,8 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import type { FormError } from '#lib/formErrors.js';
+
+	const onSaved = onSavedInPanel();
 
 	type Choice = '' | 'own' | 'hosted';
 	type Fact = 'ownUrl' | 'serviceDescription' | 'cancellationPolicy';
@@ -248,6 +251,7 @@
 			);
 			site.set(saved);
 			fieldErrors = {};
+			onSaved();
 			if (isFromGettingPaid) {
 				await gotoWithOutcome(gettingPaidHref, websiteSavedMessage(saved.mode));
 				return;

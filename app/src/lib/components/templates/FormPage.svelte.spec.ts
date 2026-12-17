@@ -67,6 +67,12 @@ describe('FormPage.svelte', () => {
 		await expect.element(page.getByRole('heading', { level: 1, name: 'New client' })).toBeVisible();
 	});
 
+	it('draws an act beside the title', async () => {
+		await setup({ titleAction: createRawSnippet(() => ({ render: () => '<a href="#add">Add a question</a>' })) });
+
+		await expect.element(page.getByRole('link', { name: 'Add a question' })).toBeVisible();
+	});
+
 	// #1710: a save that lands on a form says what it did there, in
 	// GOV.UK's position for a notification banner, before the h1, and
 	// after an error summary, which comes first on any page that has one.

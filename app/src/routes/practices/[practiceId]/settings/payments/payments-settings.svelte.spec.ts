@@ -434,37 +434,12 @@ describe('telling an Owner the Practice still has to connect Stripe (#917)', () 
 	});
 });
 
-describe('what Getting paid is, who it is between, and how it differs from Credits (#256)', () => {
+describe('what Getting paid is called (#256)', () => {
 	it('is titled Stripe and invoices, not Payments', async () => {
 		await setup({ status: 'not_connected', roles: ['owner'] });
 
 		await expect
 			.element(testPage.getByRole('heading', { level: 1, name: 'Stripe and invoices' }))
-			.toBeVisible();
-	});
-
-	// The intro is a fixed sentence, not the Connect status -- present
-	// before that fetch resolves (FormPage renders `intro` in its
-	// `loading` branch too, #256) and for every role, not only an Owner
-	// or Admin.
-	it('states its purpose and names Credits as the other screen, before the Connect status resolves', async () => {
-		await setup({ status: 'not_connected', roles: ['owner'] });
-
-		await expect
-			.element(testPage.getByText('This is where a Practice connects Stripe, so its Clients can pay it directly.'))
-			.toBeVisible();
-		await expect
-			.element(
-				testPage.getByText('Credits is a separate screen, where this Practice buys Credits from DoulaCloud.')
-			)
-			.toBeVisible();
-	});
-
-	it('states its purpose for a Doula too, who sees no Connect status at all', async () => {
-		await setup({ status: 'not_connected', roles: ['doula'] });
-
-		await expect
-			.element(testPage.getByText('This is where a Practice connects Stripe, so its Clients can pay it directly.'))
 			.toBeVisible();
 	});
 });

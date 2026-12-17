@@ -3,12 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
-// DataTable's frame needs stack-l's display:block default (primitives.css)
-// to work as a container-query context -- see DataTable.svelte.spec.ts. This
-// route's ListPage (#491) also needs the primitives registered, not just
+// This route's ListPage (#491) needs the primitives registered, not just
 // their CSS: <center-l max="none"> only lifts the default var(--measure) cap
-// via the custom element's own attribute handling, and an unregistered
-// center-l never runs it, leaving every DataTable narrower than its floor.
+// via the custom element's own attribute handling.
 import '#lib/styles/app.css';
 import Page from './CreditsScreen.svelte';
 import { toPageState } from '../../../../routeFixture.js';
@@ -94,16 +91,17 @@ describe('what a Credit buys (#286)', () => {
 	it('defaults the purchase form Quantity to 5, not 1', async () => {
 		await renderBilling();
 
-		await expect.element(testPage.getByLabelText('Quantity')).toHaveValue(5);
+		await expect.element(testPage.getByLabelText('Credits to buy')).toHaveValue(5);
 	});
 });
 
 describe('what Credits is', () => {
-	it('says the balance as one figure under its label', async () => {
+	it('says the balance as one figure and "left", named Credit balance for assistive technology', async () => {
 		await renderBilling();
 
-		await expect.element(testPage.getByText('Credit balance')).toBeVisible();
+		await expect.element(testPage.getByText('Credit balance')).toBeInTheDocument();
 		await expect.element(testPage.getByText('42', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/^42 left$/)).toBeVisible();
 	});
 
 	it('is titled Credits, not Billing', async () => {
@@ -117,30 +115,23 @@ describe('what a Credit costs (#285)', () => {
 	it('states the unit price and the subtotal for the default quantity', async () => {
 		await renderBilling();
 
-		// exact: true, not a plain substring match -- #256's intro sentence
-		// ("One Credit costs $20.00.") also contains "$20.00", and this
-		// test means the SummaryList's own Price per Credit value.
-		await expect.element(testPage.getByText('$20.00', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('$100.00')).toBeVisible();
-		await expect
-			.element(testPage.getByText('New York sales tax is added at checkout where it applies.'))
-			.toBeVisible();
+		await expect.element(testPage.getByText('$20.00 each', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('$100.00, before New York sales tax')).toBeVisible();
 	});
 
 	it('tracks the subtotal as the quantity changes', async () => {
 		await renderBilling();
 
-		await testPage.getByLabelText('Quantity').fill('3');
+		await testPage.getByLabelText('Credits to buy').fill('3');
 
-		await expect.element(testPage.getByText('$60.00')).toBeVisible();
+		await expect.element(testPage.getByText('$60.00, before New York sales tax')).toBeVisible();
 	});
 
 	it('states the price checkout charges today, not a fixed $20.00', async () => {
 		await renderBilling({ price: { unitAmountCents: 2500, currency: 'usd' } });
 
-		await expect.element(testPage.getByText('Price per Credit')).toBeVisible();
-		await expect.element(testPage.getByText('$25.00', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('$125.00')).toBeVisible();
+		await expect.element(testPage.getByText('$25.00 each', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('$125.00, before New York sales tax')).toBeVisible();
 	});
 
 	it('says nothing of a new price while none is announced', async () => {
@@ -157,7 +148,7 @@ describe('a rise in the price of a Credit that has been announced (#1834)', () =
 		await expect
 			.element(testPage.getByText('From Mar 1, 2027, one Credit costs $25.00. Until then, you pay $20.00.'))
 			.toBeVisible();
-		await expect.element(testPage.getByText('$100.00')).toBeVisible();
+		await expect.element(testPage.getByText('$100.00, before New York sales tax')).toBeVisible();
 	});
 });
 
@@ -175,49 +166,60 @@ describe('who may buy Credits (#257, #1162)', () => {
 	 * left is the one session that does reach it, finding the control
 	 * usable -- which is what #257 was about.
 	 */
-	it('offers Buy credits, enabled, to the session that reaches this screen', async () => {
+	it('offers Buy Credits, enabled, to the session that reaches this screen', async () => {
 		await renderBilling();
 
-		await expect.element(testPage.getByRole('button', { name: 'Buy credits' })).toBeEnabled();
+		await expect.element(testPage.getByRole('button', { name: 'Buy Credits' })).toBeEnabled();
 	});
 });
 
 // #1228: the Quantity box's own `required min={1}` was the only refusal
 // this form had -- StackedForm's `novalidate` (ADR-0021) takes it away.
 describe('what an empty or zero Quantity refuses (#1228)', () => {
-	it('refuses a zero quantity through the summary, without starting checkout', async () => {
+	it.each([
+		['a zero quantity', '0'],
+		['an emptied quantity', '']
+	])('refuses %s through the summary, without starting checkout', async (_name, typed) => {
 		await renderBilling();
 
-		await testPage.getByLabelText('Quantity').fill('0');
-		await testPage.getByRole('button', { name: 'Buy credits' }).click();
-
-		expect(apiFetchWithSession).not.toHaveBeenCalled();
-		await expect.element(testPage.getByText('Enter a quantity of 1 or more').first()).toBeVisible();
-	});
-
-	it('refuses an emptied quantity the same way', async () => {
-		await renderBilling();
-
-		await testPage.getByLabelText('Quantity').fill('');
-		await testPage.getByRole('button', { name: 'Buy credits' }).click();
+		await testPage.getByLabelText('Credits to buy').fill(typed);
+		await testPage.getByRole('button', { name: 'Buy Credits' }).click();
 
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		await expect.element(testPage.getByText('Enter a quantity of 1 or more').first()).toBeVisible();
 	});
 });
 
-describe('billing ledger', () => {
-	it('right-aligns the Quantity column, header and body cell alike (#509)', async () => {
-		// DataTable's own content floor (#508) stacks it into a <dl> below
-		// 46rem, and this checks the <table> cells specifically.
-		await testPage.viewport(1440, 900);
+describe('Credits history', () => {
+	it('lists each entry as what it was, its day and the Credits it added or used', async () => {
 		await renderBilling();
 
-		const header = testPage.getByRole('columnheader', { name: 'Quantity' });
-		const cell = testPage.getByRole('cell', { name: '+20' });
-		await expect.element(cell).toBeVisible();
-		expect(getComputedStyle(header.element()).textAlign).toBe('end');
-		expect(getComputedStyle(cell.element()).textAlign).toBe('end');
+		const history = testPage.getByRole('list');
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'History' })).toBeVisible();
+		await expect.element(history.getByText('+20')).toBeVisible();
+		expect(history.getByRole('listitem').elements()).toHaveLength(data.ledger.items.length);
+	});
+
+	it('says there is no history yet', async () => {
+		await renderBilling({ ledger: { items: [], hasMore: false } });
+
+		await expect.element(testPage.getByText('No Credits used or bought yet')).toBeVisible();
+		expect(testPage.getByRole('list').elements()).toHaveLength(0);
+	});
+
+	it('adds the next page under the last and moves focus to its first entry', async () => {
+		await renderBilling({ ledger: { ...data.ledger, hasMore: true, nextCursor: 'cursor-1' } });
+		const before = data.ledger.items.length;
+
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse({ ...data, ledger: { items: [{ origin: 'purchase', quantity: 7, createdAt: '2026-01-02T15:00:00Z' }], hasMore: false } })
+		);
+		await testPage.getByRole('button', { name: 'Load more' }).click();
+
+		const items = testPage.getByRole('list').getByRole('listitem');
+		await expect.element(items.nth(before)).toHaveFocus();
+		await expect.element(items.nth(before)).toHaveTextContent(/Purchase.*\+7/);
+		await expect.element(testPage.getByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 	});
 
 	// #506: handleLoadMoreLedger used to return silently on a failed
@@ -225,12 +227,13 @@ describe('billing ledger', () => {
 	// it must surface the failure instead, next to the existing rows.
 	it('surfaces a "Load more" failure instead of swallowing it', async () => {
 		await renderBilling({ ledger: { ...data.ledger, hasMore: true, nextCursor: 'cursor-1' } });
-		await expect.element(testPage.getByRole('cell', { name: '+20' })).toBeVisible();
+		await expect.element(testPage.getByText('+20')).toBeVisible();
 
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('the practice is gone', 403));
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByText('the practice is gone')).toBeVisible();
-		await expect.element(testPage.getByRole('cell', { name: '+20' })).toBeVisible();
+		await expect.element(testPage.getByText('+20')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });

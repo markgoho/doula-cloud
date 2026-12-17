@@ -235,6 +235,21 @@ describe('when it is narrower than the full width', () => {
 		outside.remove();
 	});
 
+	it('stays open on Escape that closes a confirmation opened over it', async () => {
+		await page.viewport(...WIDE);
+		await setupOpenFromTrigger();
+		const confirmation = document.createElement('dialog');
+		confirmation.setAttribute('aria-label', 'Archive this question?');
+		document.body.append(confirmation);
+		confirmation.showModal();
+
+		await userEvent.keyboard('{Escape}');
+
+		await expect.element(page.getByRole('dialog', { name: 'Archive this question?' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('dialog', { name: HEADING })).toBeVisible();
+		confirmation.remove();
+	});
+
 	it('does nothing on Escape while closed', async () => {
 		await page.viewport(...WIDE);
 		const { rerender } = await setup();

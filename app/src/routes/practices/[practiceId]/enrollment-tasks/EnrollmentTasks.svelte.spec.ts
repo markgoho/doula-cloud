@@ -54,7 +54,7 @@ describe('Enrollment tasks', () => {
 	it('says nothing is waiting when there is no task', async () => {
 		await setup([]);
 
-		await expect.element(testPage.getByText('Nothing is waiting on anyone.')).toBeVisible();
+		await expect.element(testPage.getByText('No tasks waiting')).toBeVisible();
 	});
 
 	it('shows the refusal in place of the list', async () => {

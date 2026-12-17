@@ -37,12 +37,17 @@
 		 * passed through to the control (#1216).
 		 */
 		width?: InputWidth;
+		/**
+		 * The label stays for assistive technology and is not drawn, where a
+		 * heading already names the one field (#3617).
+		 */
+		isLabelHidden?: boolean;
 		children: Snippet<[ControlProperties]>;
 	}
 
 	const generatedId = $props.id();
 
-	let { id = generatedId, label, hint, error, orientation = 'stacked', width, children }: Properties = $props();
+	let { id = generatedId, label, hint, error, orientation = 'stacked', width, isLabelHidden = false, children }: Properties = $props();
 
 	const errorId = $derived(`${id}-error`);
 	const hintId = $derived(`${id}-hint`);
@@ -63,7 +68,7 @@
 {/snippet}
 
 {#snippet fieldLabel()}
-	<label for={id}>{label}</label>
+	<label for={id} class:visually-hidden={isLabelHidden}>{label}</label>
 {/snippet}
 
 {#snippet fieldHint()}

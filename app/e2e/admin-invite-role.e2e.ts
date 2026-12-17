@@ -76,7 +76,6 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 	// The Credits screen is OwnerAndAdmin too (#272): a Doula meets the
 	// refusal screen there, the Admin reads the Practice's balance.
 	await page.goto(`/practices/${practiceId}/settings/credits`);
-	await expect(page.getByText('Credit balance')).toBeVisible();
 	await expect(page.locator('dl', { has: page.getByText('Credit balance') })).toContainText('3');
 	await expect(page.getByText('Welcome credits', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 

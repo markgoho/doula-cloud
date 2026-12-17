@@ -39,9 +39,13 @@ import { globFiles } from './globFiles';
  *
  * `NamePage` is the Settings root (#3617), which draws the first setting's
  * own page in the panel; that page composes `FormPage`.
+ *
+ * `QuestionDrawer` is Settings' drawer for one of a Practice's own
+ * questions (#3617), which writes the title of the question it opens.
  */
 const TEMPLATES_WITH_PAGE_TITLE = [
 	'NamePage',
+	'QuestionDrawer',
 	'JourneyQuestion',
 	'MembershipQuestion',
 	'SignupQuestion',

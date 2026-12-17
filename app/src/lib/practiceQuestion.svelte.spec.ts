@@ -49,7 +49,7 @@ describe('PracticeQuestion', () => {
 		expect(question.retireConsequence).toBe('Plans already filled in keep it.');
 	});
 
-	it('frames the page by its title, and says it is loading until the list is read', () => {
+	it('is titled for what it does, and says it is loading until the list is read', () => {
 		const question = new PracticeQuestion<Field>({
 			name: 'spec',
 			questionId: 'new',
@@ -62,18 +62,14 @@ describe('PracticeQuestion', () => {
 			retire: { verb: 'Remove', consequence: '', apply: (list) => list, onDone: async () => {} }
 		});
 
-		expect(question.frame.question).toEqual({ as: 'legend', text: 'Add a question' });
-		expect(question.waiting).toEqual({
-			title: 'Add a question',
-			fieldsets: [],
-			read: { status: 'loading', label: 'Loading the question' }
-		});
+		expect(question.title).toBe('Add a question');
+		expect(question.read.frame('Loading the question')).toEqual({ status: 'loading', label: 'Loading the question' });
 	});
 
 	it('says why it cannot be shown instead of loading', async () => {
 		const { question } = await setup({ load: () => Promise.reject(new Error('The list is down.')) });
 
-		expect(question.waiting.read).toEqual({ status: 'failed', message: 'The list is down.' });
+		expect(question.read.frame('Loading the question')).toEqual({ status: 'failed', message: 'The list is down.' });
 	});
 
 	it('opens a question with no answers on an empty answers box', async () => {
@@ -169,14 +165,15 @@ describe('PracticeQuestion', () => {
 		expect(question.id).not.toBe('');
 	});
 
-	it('sends a new question back to choose a kind when none was chosen', async () => {
+	it('opens a new question with no kind chosen, and refuses its save until one is', async () => {
 		const { question } = await setup({ questionId: 'new', kind: 'nonsense' });
 
-		expect(question.waiting.read).toEqual({
-			status: 'failed',
-			message: 'Choose the kind of answer first, from Add a question.'
-		});
-		expect(question.isLoaded).toBe(false);
+		expect(question.isLoaded).toBe(true);
+		expect(question.type).toBeUndefined();
+		question.label = 'Anything else';
+		await question.save(submit());
+
+		expect(question.submission.errors.map((error) => error.message)).toEqual(['Choose the kind of answer']);
 	});
 
 	it('keeps the kind of a saved question when the caller locks it', async () => {
@@ -188,12 +185,12 @@ describe('PracticeQuestion', () => {
 	it('says so for a question the caller does not let this page change', async () => {
 		const { question } = await setup({ isEditable: () => false });
 
-		expect(question.waiting.read).toEqual({ status: 'failed', message: 'Not on the list any more.' });
+		expect(question.read.frame('Loading the question')).toEqual({ status: 'failed', message: 'Not on the list any more.' });
 	});
 
 	it('falls back to the caller words for a rejection that carries none', async () => {
 		const { question } = await setup({ load: () => Promise.reject('down') });
 
-		expect(question.waiting.read).toEqual({ status: 'failed', message: 'Failed to load' });
+		expect(question.read.frame('Loading the question')).toEqual({ status: 'failed', message: 'Failed to load' });
 	});
 });

@@ -30,6 +30,7 @@
 		netDaysOutOfRangeMessage
 	} from '#lib/invoice.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -56,6 +57,7 @@
 	let currentValue = $state('');
 	const termsRead = new PageRead();
 	const submission = new FormSubmission();
+	const onSaved = onSavedInPanel();
 
 	onMount(() =>
 		termsRead.load(async () => {
@@ -75,6 +77,7 @@
 				return [{ message: netDaysOutOfRangeMessage, targetId: NET_DAYS_ID }];
 			}
 			const saved = await setPaymentTerms(apiFetchWithSession, page.params.practiceId!, netDays);
+			onSaved();
 			await gotoWithOutcome(gettingPaidHref, paymentTermsSavedMessage(saved));
 		}, orThrownMessage);
 	}

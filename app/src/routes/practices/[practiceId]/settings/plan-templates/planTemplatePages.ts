@@ -37,19 +37,14 @@ export function planTemplatesHref(practiceId: string, planType: PlanType): strin
 }
 
 /**
- * What a save says on the list (#2194's words, ADR-0001's snapshot): the
- * plan type saved, and which plans it reaches.
+ * What a save says on the list: a short status (#3617, Voice rule 10). The
+ * list's own line says a plan already filled in keeps its questions
+ * (ADR-0001), and the removal's confirmation says it before the press.
  */
 export function planTemplateSavedMessage(planType: PlanType): string {
-	const label = planLabel(planType);
-	return `${label} questions saved. Every ${label} filled in from now on asks them, and a ${label} already filled in keeps the questions it had.`;
+	return `${planLabel(planType)} questions saved`;
 }
 
-/**
- * What a removal says on the list (#2572): the question taken off, and the
- * dialog's own promise about plans already filled in.
- */
-export function planTemplateRemovedMessage(planType: PlanType, question: string): string {
-	const label = planLabel(planType);
-	return `"${question}" removed. Every ${label} filled in from now on will not ask it, and a ${label} already filled in keeps it, with its answer.`;
+export function planTemplateRemovedMessage(question: string): string {
+	return `"${question}" removed`;
 }

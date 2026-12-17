@@ -11,7 +11,7 @@ interface SetupOptions {
 }
 
 async function setup({ value = '', error }: SetupOptions = {}) {
-	await render(TimezoneField, { value, hint: 'We use it to work out which day a Visit falls on.', error });
+	await render(TimezoneField, { value, hint: 'Decides which day a Visit falls on', error });
 }
 
 describe('TimezoneField', () => {
@@ -23,7 +23,7 @@ describe('TimezoneField', () => {
 		await expect.element(field).toBeRequired();
 		await expect
 			.element(field)
-			.toHaveAccessibleDescription('We use it to work out which day a Visit falls on.');
+			.toHaveAccessibleDescription('Decides which day a Visit falls on');
 	});
 
 	it('offers a placeholder and the seven US zones when nothing is chosen', async () => {

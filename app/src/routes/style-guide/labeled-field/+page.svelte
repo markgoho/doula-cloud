@@ -29,6 +29,15 @@
 	</section>
 
 	<section>
+		<h2>Label not drawn</h2>
+		<LabeledField label="Practice name" hint="On the portal, your page, emails and new Contracts" isLabelHidden>
+			{#snippet children({ id, describedBy, invalid })}
+				<TextInput {id} {describedBy} {invalid} value={name} onInput={(value) => (name = value)} />
+			{/snippet}
+		</LabeledField>
+	</section>
+
+	<section>
 		<h2>Focus</h2>
 		<p>Tab to any control on this page to see its focus outline.</p>
 	</section>

@@ -1,8 +1,9 @@
 /*
- * #2193: a Practice's own questions as GOV.UK's "Add another" list -- a
- * row per question with its kind of answer and a Change, and one "Add a
- * question". A reader who may not change the list reads the same rows
- * with neither.
+ * #2193, #3617: a Practice's own questions as they are asked. A section
+ * heading is a heading with its questions under it, each row its words
+ * with the kind of answer under them, and a row or a heading opens that
+ * question. A reader who may not change the list reads the same list with
+ * nothing to open.
  */
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +13,8 @@ import PracticeQuestionList, { type ListedQuestion } from './PracticeQuestionLis
 const questions: ListedQuestion[] = [
 	{ id: 'a', type: 'long_text', label: 'Who do you want in the room?' },
 	{ id: 'b', type: 'section_header', label: 'After the birth' },
-	{ id: 'c', type: 'checkbox', label: '' }
+	{ id: 'c', type: 'checkbox', label: '' },
+	{ id: 'd', type: 'section_header', label: '' }
 ];
 
 interface SetupOptions {
@@ -24,8 +26,7 @@ async function setup({ list = questions, isReadOnly = false }: SetupOptions = {}
 	await render(PracticeQuestionList, {
 		questions: list,
 		emptyMessage: 'No questions yet.',
-		changeHref: isReadOnly ? undefined : (question: ListedQuestion) => `/questions/${question.id}`,
-		addHref: isReadOnly ? undefined : '/questions/kind'
+		changeHref: isReadOnly ? undefined : (question: ListedQuestion) => `/questions/${question.id}`
 	});
 }
 
@@ -34,42 +35,42 @@ describe('PracticeQuestionList', () => {
 		await setup();
 
 		await expect.element(page.getByRole('link', { name: /^Who do you want in the room\?/ })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: /^After the birth/ })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: /^Untitled question/ })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: /^Untitled question/ }).first()).toBeVisible();
 		await expect.element(page.getByText('Long answer')).toBeVisible();
-		await expect.element(page.getByText('Section heading')).toBeVisible();
 		await expect.element(page.getByText('Yes or no')).toBeVisible();
 	});
 
-	it("makes each row a link to the question's own page, named by its question and kind", async () => {
+	it('draws a section heading as a heading, with its questions under it', async () => {
+		await setup();
+
+		const heading = page.getByRole('heading', { level: 3, name: 'After the birth' });
+		await expect.element(heading).toBeVisible();
+		await expect.element(heading.getByRole('link')).toHaveAttribute('href', '/questions/b');
+		expect(page.getByText('Section heading').elements()).toHaveLength(0);
+		expect(page.getByRole('list').elements()).toHaveLength(2);
+	});
+
+	it("makes each row a link to the question's own drawer, named by its question and kind", async () => {
 		await setup();
 
 		const rows = page.getByRole('list').getByRole('link');
-		expect(rows.elements()).toHaveLength(3);
+		expect(rows.elements()).toHaveLength(2);
 		await expect.element(rows.first()).toHaveAttribute('href', '/questions/a');
 		await expect.element(rows.first()).toHaveAccessibleName(/Who do you want in the room\?/);
 		await expect.element(rows.last()).toHaveAttribute('href', '/questions/c');
-		await expect.element(rows.last()).toHaveAccessibleName(/Untitled question/);
 	});
 
-	it('has one way to add a question, to the page that asks its kind', async () => {
-		await setup();
-
-		await expect.element(page.getByRole('link', { name: 'Add a question' })).toHaveAttribute('href', '/questions/kind');
-		expect(page.getByRole('button').elements()).toHaveLength(0);
-	});
-
-	it('says the list is empty, and still offers the add', async () => {
+	it('says the list is empty', async () => {
 		await setup({ list: [] });
 
 		await expect.element(page.getByText('No questions yet.')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Add a question' })).toBeVisible();
 	});
 
-	it('draws no Change and no add for a reader who may not change the list', async () => {
+	it('opens nothing for a reader who may not change the list', async () => {
 		await setup({ isReadOnly: true });
 
 		await expect.element(page.getByText('Long answer')).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 3, name: 'After the birth' })).toBeVisible();
 		expect(page.getByRole('link').elements()).toHaveLength(0);
 	});
 });

@@ -1,8 +1,8 @@
 /*
- * One Client field on its own page (#2193). It saves the whole template
- * with this one field changed, added or archived, keeps a saved field to
- * its kind of answer, refuses a structural fact, and lands on the list
- * with #2194's words.
+ * One Client field in its drawer over the list (#2193, #3617). It saves the
+ * whole template with this one field changed, added or archived, keeps a
+ * saved field to its kind of answer, refuses a structural fact, and lands
+ * on the list with #2194's words.
  */
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,12 +14,12 @@ import Page from './+page.svelte';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../../routeFixture.js';
 import { template } from '../page.fixture.js';
 import { clientFieldsSavedMessage } from '../clientFieldPages.js';
-import { asDoula, asNewField, changedField, fixture } from './page.fixture.js';
+import { asDoula, asNewField, changedField, fixture } from './question.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-vi.mock('$app/navigation', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: () => {} }));
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
@@ -64,12 +64,19 @@ describe('a Client field (#2193)', () => {
 	it('opens the field as it is saved, its kind of answer kept', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Change a question' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Change a question' })).toBeVisible();
 		await expect.element(testPage.getByLabelText('Question', { exact: true })).toHaveValue(changedField.label);
 		await expect.element(testPage.getByLabelText('Kind of answer')).toBeDisabled();
 		// Its place counts only the questions still asked.
 		await expect.element(testPage.getByRole('option', { name: '2 of 2' })).toBeInTheDocument();
-		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', listHref);
+	});
+
+	it('goes back to the list when it is closed', async () => {
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Close' }).click();
+
+		expect(goto).toHaveBeenCalledWith(listHref);
 	});
 
 	it('saves the whole template with this field changed and moved, and lands on the list saying so', async () => {
@@ -110,12 +117,10 @@ describe('a Client field (#2193)', () => {
 		const landing = captureLanding(goto);
 
 		await testPage.getByRole('button', { name: 'Archive question' }).click();
-		await testPage.getByRole('dialog').getByRole('button', { name: 'Archive question' }).click();
+		await testPage.getByRole('dialog', { name: /^Archive "/ }).getByRole('button', { name: 'Archive question' }).click();
 
 		await expect.poll(() => landing.href).toBe(listHref);
-		expect(landing.message).toBe(
-			`"${changedField.label}" archived. New Clients will not be asked it, and a Client who already answered keeps that answer, read-only on the Client's record.`
-		);
+		expect(landing.message).toBe(`"${changedField.label}" archived`);
 		expect(sentFields().find((field) => field.id === changedField.id)?.archived).toBe(true);
 		expect(sentFields()).toHaveLength(template.fields.length);
 	});
@@ -127,7 +132,7 @@ describe('a Client field not yet saved (#2193)', () => {
 	it('opens empty with the kind chosen and still open, and nothing to archive', async () => {
 		await setup(asNew);
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Add a question' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a question' })).toBeVisible();
 		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('multi_select');
 		await expect.element(testPage.getByLabelText('Kind of answer')).toBeEnabled();
 		expect(testPage.getByLabelText('Place in the list').query()).toBeNull();
@@ -152,10 +157,27 @@ describe('a Client field not yet saved (#2193)', () => {
 		});
 	});
 
-	it('sends a reader with no kind chosen back to choose one', async () => {
+	it('asks the kind of answer in the same form, and refuses a save without one', async () => {
 		await setup({ ...asNew, url: 'https://example.test/practices/practice-1/settings/client-fields/new' });
 
-		await expect.element(testPage.getByText('Choose the kind of answer first, from Add a question.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('');
+		await testPage.getByLabelText('Question', { exact: true }).fill('Languages spoken at home');
+		await saveButton().click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Choose the kind of answer' })).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('saves once a kind is chosen there', async () => {
+		await setup({ ...asNew, url: 'https://example.test/practices/practice-1/settings/client-fields/new' });
+		const landing = captureLanding(goto);
+
+		await testPage.getByLabelText('Kind of answer').selectOptions('Long answer');
+		await testPage.getByLabelText('Question', { exact: true }).fill('Anything else');
+		await saveButton().click();
+
+		await expect.poll(() => landing.href).toBe(listHref);
+		expect(sentFields().at(-1)).toMatchObject({ type: 'long_text', label: 'Anything else' });
 	});
 
 	it('saves a field with no answers to choose from as it is', async () => {
@@ -174,14 +196,14 @@ describe('a Client field that cannot be changed here (#2193)', () => {
 	it('tells a Doula who may change it', async () => {
 		await setup({ ...fixture, ...asDoula });
 
-		await expect.element(testPage.getByText('Only a Practice Owner or Admin can change the Client Fields.')).toBeVisible();
+		await expect.element(testPage.getByText('Only an Owner or Admin can change the Practice questions')).toBeVisible();
 		expect(saveButton().query()).toBeNull();
 	});
 
 	it('says so for an archived field, which is collected again from the list', async () => {
 		await setup({ ...fixture, params: { ...fixture.params, questionId: template.fields[2].id } });
 
-		await expect.element(testPage.getByText('This question is not on the Client Fields any more.')).toBeVisible();
+		await expect.element(testPage.getByText('This question is not on the Practice questions any more.')).toBeVisible();
 	});
 
 	it('says so when the template cannot be read', async () => {

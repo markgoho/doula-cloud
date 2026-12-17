@@ -29,7 +29,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Template } from '#lib/clientFieldTemplate.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
-import Page from './+page.svelte';
+import Page from './ClientFieldsList.svelte';
 
 export const template: Template = {
 	fields: [

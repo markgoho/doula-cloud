@@ -116,6 +116,14 @@ export function settingPath(pathname: string): string[] {
 }
 
 /**
+ * A question of the Practice questions or of a plan template, which opens
+ * in a drawer over its list rather than as a page of its own.
+ */
+export function isQuestionPath(steps: readonly string[]): boolean {
+	return (steps[0] === 'client-fields' && steps.length === 2) || (steps[0] === 'plan-templates' && steps.length === 3);
+}
+
+/**
  * The setting an address is: a plan template by the plan the address names,
  * and a step inside a setting (a question, the payment terms) by the
  * setting it belongs to.

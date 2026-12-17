@@ -15,6 +15,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiBaseURL, apiFetchWithSession } from '#lib/api.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner as checkIsOwner } from '#lib/roles.js';
 	import {
@@ -26,7 +27,6 @@
 	import { formatInstant } from '#lib/dates.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -35,6 +35,8 @@
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import type { PracticeSession } from '../../+layout.js';
+
+	const onSaved = onSavedInPanel();
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	let isOwner = $derived(checkIsOwner(session));
@@ -72,6 +74,7 @@
 		actionError = '';
 		try {
 			await initiateDeletion(apiFetchWithSession, page.params.practiceId!);
+			onSaved();
 			successNotice = '';
 			await reloadStatus();
 		} catch (error_) {
@@ -119,8 +122,6 @@
 		<!-- Notice renders in body below; intro stays generic here. -->
 	{:else if status?.pending}
 		<Badge label="Deletion pending" variant="accent" />
-	{:else}
-		<Text text="Delete this Practice only when you are closing it for good." />
 	{/if}
 {/snippet}
 

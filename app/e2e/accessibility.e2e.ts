@@ -961,21 +961,22 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		url: (s) => `/practices/${s.practiceId}/settings/plan-templates`,
 		h1: 'Settings'
 	},
-	// #2193: "Add a question" asks the kind of answer on a page of its own,
-	// then opens the new question on its own page. A question not yet
-	// saved needs no seeded id, so it is the one scanned; a saved one adds
-	// the place select and Remove, both atoms already scanned elsewhere.
+	// #3617: a question opens in a drawer over its list, and the address
+	// that asked the kind first redirects to the new question. A question
+	// not yet saved needs no seeded id, so it is the one scanned; a saved
+	// one adds the place select and Remove, both atoms already scanned
+	// elsewhere.
 	{
 		key: 'practices/[practiceId]/settings/plan-templates/[planType]/kind',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/plan-templates/care_plan/kind`,
-		h1: 'What kind of answer do you need?'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/plan-templates/[planType]/[questionId]',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/plan-templates/care_plan/new?kind=single_select`,
-		h1: 'Add a question'
+		h1: 'Settings'
 	},
 	// The settings screens from here down postdate #405's A-G survey --
 	// the first two arrived with #452's Settings hub -- so they are
@@ -999,18 +1000,18 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		url: (s) => `/practices/${s.practiceId}/settings/client-fields`,
 		h1: 'Settings'
 	},
-	// #2193: the Client Fields' own kind and question pages, as above.
+	// #3617: the Practice questions' drawer and old kind address, as above.
 	{
 		key: 'practices/[practiceId]/settings/client-fields/kind',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/client-fields/kind`,
-		h1: 'What kind of answer do you need?'
+		h1: 'Settings'
 	},
 	{
 		key: 'practices/[practiceId]/settings/client-fields/[questionId]',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/settings/client-fields/new?kind=multi_select`,
-		h1: 'Add a question'
+		h1: 'Settings'
 	},
 	{
 		// #871: postdates the #405 survey the same way website/client-fields

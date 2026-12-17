@@ -103,7 +103,7 @@ async function startEnrollment(
 		'Start enrollment'
 	);
 	await expect(
-		page.getByRole('heading', { level: 3, name: PAYER })
+		page.getByRole('heading', { level: 4, name: PAYER })
 	).toBeVisible();
 	const ids = enrollmentIdsOf(practiceId);
 	expect(ids).toHaveLength(4);

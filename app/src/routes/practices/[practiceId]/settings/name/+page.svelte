@@ -14,6 +14,7 @@
 	 * fact, not on a Save button that exists only to be refused.
 	 */
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { invalidateAll } from '$app/navigation';
 	import { savePracticeName } from '#lib/practiceName.js';
@@ -25,11 +26,13 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
-	import Details from '#lib/components/atoms/Details.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
+
+	const onSaved = onSavedInPanel();
 
 	const nameId = 'practice-name';
 
@@ -60,6 +63,7 @@
 			const saved = await savePracticeName(apiFetchWithSession, page.params.practiceId!, name);
 			name = saved.name;
 			savedName = saved.name;
+			onSaved();
 			await invalidateAll();
 		}, mapRefusal);
 	}
@@ -85,13 +89,13 @@
 		GOV.UK's rule for a consequence a person can still act on: say it
 		before the press. Where a Client meets the name is the field's one
 		hint; where the old name stays (a sent Contract, Stripe's own copy)
-		is behind a Details under the box, rather than three paragraphs
-		between the field and Save (#2023).
+		is a short list under the box (#2023, #3617).
 	-->
 	<LabeledField
 		id={nameId}
 		label="Practice name"
-		hint="Your Clients see it on the portal, your Practice Page, your emails and new Contracts."
+		hint="On the portal, your page, emails and new Contracts"
+		isLabelHidden
 		error={submission.errorFor(nameId)}
 	>
 		{#snippet children({ id, describedBy, invalid })}
@@ -108,16 +112,14 @@
 			/>
 		{/snippet}
 	</LabeledField>
-	<Details summary="What keeps the old name">
-		<stack-l space="var(--space-2)">
-			<Text
-				text="A Contract that is already sent or signed keeps the name it was sent with. Your Practice Page keeps its web address."
-			/>
-			<Text
-				text="The name on your Stripe statement does not change with this. You change it in your Stripe dashboard."
-			/>
-		</stack-l>
-	</Details>
+	<stack-l space="var(--space-related)">
+		<Heading level={2} variant="card" text="Keeps the old name" />
+		<ul class="kept">
+			<li><Icon name="signature" size={20} />Contracts already sent or signed</li>
+			<li><Icon name="arrow-square-out" size={20} />Your page's web address</li>
+			<li><Icon name="credit-card" size={20} />Your Stripe statement, changed in Stripe</li>
+		</ul>
+	</stack-l>
 {/snippet}
 
 {#snippet actions()}
@@ -135,3 +137,26 @@
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	/>
 </form>
+
+<style>
+	@layer components {
+		.kept {
+			display: grid;
+			gap: var(--space-2);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.kept li {
+			display: flex;
+			gap: var(--space-2);
+			align-items: center;
+		}
+
+		.kept :global(svg) {
+			flex: none;
+			color: var(--color-on-surface-muted);
+		}
+	}
+</style>

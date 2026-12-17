@@ -23,12 +23,17 @@
 	interface Properties {
 		rows: readonly Row[];
 		value?: Snippet<[Row]>;
+		/**
+		 * Rows on the page's own ground, with no card: a list read as one
+		 * column of a panel, such as a plan's questions under their headings.
+		 */
+		isPlain?: boolean;
 	}
 
-	let { rows, value }: Properties = $props();
+	let { rows, value, isPlain = false }: Properties = $props();
 </script>
 
-<ul>
+<ul class:plain={isPlain}>
 	{#each rows as row, index (index)}
 		<li>
 			{#if row.href}
@@ -57,6 +62,23 @@
 			list-style: none;
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
+		}
+
+		ul.plain {
+			padding: 0;
+			background-color: transparent;
+		}
+
+		/* The text lines up with the page's; the hover tint reaches past it
+		   on both sides as a shadow, which takes no room. */
+		.plain .row {
+			padding: var(--space-2) 0;
+		}
+
+		.plain a.row:hover {
+			box-shadow:
+				calc(-1 * var(--space-3)) 0 0 0 var(--color-surface-container-high),
+				var(--space-3) 0 0 0 var(--color-surface-container-high);
 		}
 
 		.row {

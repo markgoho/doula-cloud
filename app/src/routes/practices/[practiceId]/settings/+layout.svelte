@@ -9,19 +9,22 @@
 	 * (`loadSettingsSummary`, three reads at a time: the API holds four
 	 * connections an instance) and again for the one a save changed.
 	 *
-	 * A row is drawn only for someone who may see it (`shownSettings`). A step
-	 * inside a setting (a question, the payment terms) is a page of its own
-	 * with its own Back, so it is drawn without the list around it.
+	 * A row is drawn only for someone who may see it (`shownSettings`). A
+	 * question opens in a drawer over its list, which stays in the panel
+	 * (`isStep` is false for it); the payment terms are a page of their own
+	 * with their own Back, drawn without the list around them.
 	 *
 	 * Moving to another setting with something typed and not saved asks first
 	 * (`isDirty`), rather than dropping it: the panel's page unmounts with its
-	 * fields.
+	 * fields. Only a save that succeeded forgets the typing: the page says so
+	 * through `provideOnSaved`, and a refused save leaves it to be asked about.
 	 */
 	import { onMount, type Snippet } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { provideLeaveHeld, provideOnSaved } from '#lib/panelContext.js';
 	import { hasSecondFactor } from '#lib/roles.js';
 	import {
 		loadSettingsSummary,
@@ -36,7 +39,15 @@
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import PanelScope from './PanelScope.svelte';
-	import { deleteRow, settingAt, settingGroups, settingPath, type RowKey, type SettingRow } from './settingsList.js';
+	import {
+		deleteRow,
+		isQuestionPath,
+		settingAt,
+		settingGroups,
+		settingPath,
+		type RowKey,
+		type SettingRow
+	} from './settingsList.js';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -47,7 +58,7 @@
 	const settingsHref = $derived(resolve('/practices/[practiceId]/settings', { practiceId }));
 
 	const steps = $derived(settingPath(page.url.pathname));
-	const isStep = $derived(steps.length > 1);
+	const isStep = $derived(steps.length > 1 && !isQuestionPath(steps));
 	const chosen = $derived(settingAt(page.url));
 	const firstKey = $derived(groups[0]?.rows[0]?.key);
 	const shown = $derived<RowKey | undefined>(chosen ?? (steps.length === 0 ? firstKey : undefined));
@@ -74,6 +85,8 @@
 
 	let isDirty = false;
 	let isLeaveAsked = $state(false);
+	let isLeaving = $state(false);
+	provideLeaveHeld(() => isLeaveAsked || isLeaving);
 	let wanted: URL | undefined;
 
 	function isSwitch(target: EventTarget | null): boolean {
@@ -89,25 +102,25 @@
 		else isDirty = true;
 	}
 
-	function submitted() {
-		isDirty = false;
-		refreshAfterSave();
+	function pressed(event: Event) {
+		if (event.target instanceof Element && event.target.closest('button') !== null) refreshAfterSave();
 	}
 
-	function pressed(event: Event) {
-		if (event.target instanceof Element && event.target.closest('button') !== null) submitted();
-	}
+	provideOnSaved(() => {
+		isDirty = false;
+		refreshAfterSave();
+	});
 
 	function watchPanel(node: HTMLElement) {
 		node.addEventListener('input', typed);
 		node.addEventListener('change', changed);
-		node.addEventListener('submit', submitted);
+		node.addEventListener('submit', refreshAfterSave);
 		node.addEventListener('click', pressed);
 		return {
 			destroy() {
 				node.removeEventListener('input', typed);
 				node.removeEventListener('change', changed);
-				node.removeEventListener('submit', submitted);
+				node.removeEventListener('submit', refreshAfterSave);
 				node.removeEventListener('click', pressed);
 			}
 		};
@@ -130,12 +143,14 @@
 	let left: SettingKey | undefined;
 	afterNavigate(() => {
 		isDirty = false;
+		isLeaving = false;
 		if (left !== undefined && left !== chosen) void refresh(left);
 		left = chosen;
 	});
 
 	function leave() {
 		isDirty = false;
+		isLeaving = true;
 		if (wanted) void goto(wanted.pathname + wanted.search);
 	}
 
@@ -211,6 +226,7 @@
 		hasSelection={steps.length > 0}
 		listHref={settingsHref}
 		listLabel="All settings"
+		isTitleFoldedWhenChosen
 	/>
 {/if}
 
@@ -227,7 +243,7 @@
 	@layer components {
 		section {
 			display: grid;
-			gap: var(--space-related);
+			gap: var(--space-2);
 		}
 
 		ul {
@@ -236,17 +252,28 @@
 			list-style: none;
 		}
 
+		/* The row's text lines up with the headings; its tint reaches past
+		   the text on both sides as a shadow, which takes no room. */
 		.row {
+			--row-tint: transparent;
 			display: grid;
-			gap: var(--space-1);
-			padding: var(--space-3);
+			padding-block: var(--space-2);
+			line-height: var(--text-subheading-leading);
 			border-radius: var(--radius-field);
+			background-color: var(--row-tint);
+			box-shadow:
+				calc(-1 * var(--space-3)) 0 0 0 var(--row-tint),
+				var(--space-3) 0 0 0 var(--row-tint);
 			color: var(--color-on-surface);
 			text-decoration: none;
 		}
 
+		.row:hover {
+			--row-tint: var(--color-surface-container);
+		}
+
 		.row[aria-current='true'] {
-			background-color: var(--color-surface-bright);
+			--row-tint: var(--color-surface-bright);
 		}
 
 		.name {

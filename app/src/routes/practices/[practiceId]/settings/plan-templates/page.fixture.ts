@@ -25,7 +25,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Template } from '#lib/planTemplate.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
-import Page from './+page.svelte';
+import Page from './PlanTemplateList.svelte';
 
 export const careTemplate: Template = {
 	planType: 'care_plan',

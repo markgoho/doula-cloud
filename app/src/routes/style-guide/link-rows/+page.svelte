@@ -35,4 +35,9 @@
 		<h2>Questions, one row without a link</h2>
 		<LinkRows rows={questions} />
 	</section>
+
+	<section>
+		<h2>Plain, on the page's own ground</h2>
+		<LinkRows rows={questions} isPlain />
+	</section>
 </stack-l>

@@ -16,8 +16,8 @@
 	 * One of a Practice's own questions, on its own page (#2193): its words,
 	 * its kind of answer, the answers to choose from on a choice question,
 	 * and its place in the list. The Plan Templates and the Client Fields
-	 * question pages both draw it inside `QuestionPage`'s fieldset, whose
-	 * legend is the page's <h1>; what saving does, and removing, stay with
+	 * question drawers both draw it (#3617), under the drawer's heading;
+	 * what saving does, and removing, stay with
 	 * each page.
 	 *
 	 * Reordering is the "Place in the list" select (#2193): GOV.UK has no
@@ -39,7 +39,7 @@
 		The stem of every control's id (`practiceQuestionIds`).
 		*/
 		name: string;
-		type: FieldType;
+		type: FieldType | undefined;
 		label: string;
 		/**
 		The answers box's text, one answer on each line.
@@ -100,6 +100,7 @@
 	<LabeledField
 		id={ids.type}
 		label="Kind of answer"
+		error={errorFor?.(ids.type)}
 		hint={isKindLocked ? 'You cannot change this once it is saved.' : undefined}
 		width={20}
 	>
@@ -109,14 +110,15 @@
 				{describedBy}
 				{invalid}
 				{width}
-				value={type}
+				value={type ?? ''}
+				placeholder={type === undefined ? 'Choose a kind' : undefined}
 				options={FIELD_TYPE_OPTIONS}
 				disabled={isKindLocked}
 				onChange={(value) => onTypeChange(value as FieldType)}
 			/>
 		{/snippet}
 	</LabeledField>
-	{#if isSelectType(type)}
+	{#if type !== undefined && isSelectType(type)}
 		<LabeledField
 			id={ids.options}
 			label="Answers to choose from"

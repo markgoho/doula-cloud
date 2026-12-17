@@ -16,6 +16,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import {
 		loadPayerEnrollments,
 		sendPayerEnrollmentAgain,
@@ -43,6 +44,8 @@
 
 	let { practiceId, timezone }: Properties = $props();
 
+	const onSaved = onSavedInPanel();
+
 	let overview = $state<PayerEnrollments | undefined>();
 	let error = $state('');
 	let isSubmitting = $state(false);
@@ -61,6 +64,7 @@
 		isSubmitting = true;
 		try {
 			overview = await run();
+			onSaved();
 		} catch (error_) {
 			error = error_ instanceof Error ? error_.message : 'Failed to save this change';
 		} finally {
@@ -90,10 +94,7 @@
 </script>
 
 <stack-l space="var(--space-related)">
-	<Heading level={2} variant="section" text="Payer enrollments" />
-	<Text
-		text="A payer lets your Practice check eligibility and send claims only after it enrolls you. DoulaCloud fills the request from your billing details, asks once for the whole Practice however many doulas you have, and keeps the status here."
-	/>
+	<Heading level={3} variant="card" text="Payer enrollments" />
 	{#if error}
 		<Notice variant="error" message={error} />
 	{/if}
@@ -104,7 +105,7 @@
 		{/if}
 		{#each enrolled as payer (payer.id)}
 			<stack-l space="var(--space-related)">
-				<Heading level={3} variant="card" text={payer.name} />
+				<Heading level={4} variant="card" text={payer.name} />
 				<SummaryList rows={rowsOf(payer)} />
 				{#each payer.enrollments.filter((row) => row.canSendAgain) as row (row.id)}
 					<Button

@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import '#lib/styles/app.css';
 import LabeledField, { type ControlProperties } from './LabeledField.svelte';
 
 function inputSnippet() {
@@ -32,6 +33,13 @@ describe('LabeledField.svelte', () => {
 		await setup({ label: 'Client name' });
 
 		await expect.element(page.getByLabelText('Client name')).toBeInTheDocument();
+	});
+
+	it('keeps a label it does not draw, for assistive technology', async () => {
+		await setup({ isLabelHidden: true });
+
+		await expect.element(page.getByLabelText('Client name')).toBeVisible();
+		expect(page.getByText('Client name').element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
 	});
 
 	it('passes the width of the field through to the control', async () => {

@@ -1,7 +1,7 @@
 /*
- * One Plan Template question on its own page (#2193). It saves the whole
- * template with this one question changed, added or removed, and lands on
- * the list on its own tab with #2194's words.
+ * One Plan Template question in its drawer over the list (#2193, #3617). It
+ * saves the whole template with this one question changed, added or
+ * removed, and lands on the list of its own plan with #2194's words.
  */
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,20 +12,19 @@ import type { Field } from '#lib/planTemplate.js';
 import Page from './+page.svelte';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../../../routeFixture.js';
 import { careTemplate } from '../../page.fixture.js';
-import { asNewQuestion, changedQuestion, fixture } from './page.fixture.js';
+import { asNewQuestion, changedQuestion, fixture } from './question.fixture.js';
 import { pageState } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 const goto = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto, replaceState: vi.fn(), afterNavigate: () => {} }));
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const templatePath = '/api/practices/practice-1/plan-templates/care_plan';
-const savedMessage =
-	'Care Plan questions saved. Every Care Plan filled in from now on asks them, and a Care Plan already filled in keeps the questions it had.';
+const savedMessage = 'Care Plan questions saved';
 
 /** The fixture's read, and a PUT that echoes what it is sent -- or
  * refuses it, where `putRefusal` says how. */
@@ -65,19 +64,23 @@ beforeEach(() => {
 });
 
 describe('a Plan Template question (#2193)', () => {
-	it('opens the question as it is saved, under its plan type', async () => {
+	it('opens the question as it is saved', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Change a question' })).toBeVisible();
-		await expect.element(testPage.getByText('Care Plan', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Change a question' })).toBeVisible();
 		await expect.element(testPage.getByLabelText('Question', { exact: true })).toHaveValue(changedQuestion.label);
 		await expect
 			.element(testPage.getByLabelText('Answers to choose from'))
 			.toHaveValue(changedQuestion.options!.join('\n'));
 		await expect.element(testPage.getByLabelText('Place in the list')).toHaveValue('2');
-		await expect
-			.element(testPage.getByRole('link', { name: 'Back' }))
-			.toHaveAttribute('href', '/practices/practice-1/settings/plan-templates');
+	});
+
+	it('goes back to the list when it is closed', async () => {
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Close' }).click();
+
+		expect(goto).toHaveBeenCalledWith('/practices/practice-1/settings/plan-templates');
 	});
 
 	it('saves the whole template with this question changed, and lands on the list saying so', async () => {
@@ -150,13 +153,12 @@ describe('a Plan Template question (#2193)', () => {
 		const landing = captureLanding(goto);
 
 		await testPage.getByRole('button', { name: 'Remove question' }).click();
-		await expect.element(testPage.getByRole('dialog')).toBeVisible();
-		await testPage.getByRole('dialog').getByRole('button', { name: 'Remove question' }).click();
+		const confirmation = testPage.getByRole('dialog', { name: /^Remove "/ });
+		await expect.element(confirmation).toBeVisible();
+		await confirmation.getByRole('button', { name: 'Remove question' }).click();
 
 		await expect.poll(() => landing.href).toBe('/practices/practice-1/settings/plan-templates');
-		expect(landing.message).toBe(
-			`"${changedQuestion.label}" removed. Every Care Plan filled in from now on will not ask it, and a Care Plan already filled in keeps it, with its answer.`
-		);
+		expect(landing.message).toBe(`"${changedQuestion.label}" removed`);
 		expect(sentFields().map((field) => field.id)).toEqual([careTemplate.fields[0].id]);
 	});
 });
@@ -167,7 +169,7 @@ describe('a Plan Template question not yet saved (#2193)', () => {
 	it('opens empty with the kind chosen, no place to choose and nothing to remove', async () => {
 		await setup(asNew);
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Add a question' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a question' })).toBeVisible();
 		await expect.element(testPage.getByLabelText('Question', { exact: true })).toHaveValue('');
 		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('single_select');
 		expect(testPage.getByLabelText('Place in the list').query()).toBeNull();
@@ -188,10 +190,15 @@ describe('a Plan Template question not yet saved (#2193)', () => {
 		expect(sent[2]).toMatchObject({ type: 'single_select', label: 'Hospital transfer plan', options: ['Drive', 'Ambulance'], order: 2 });
 	});
 
-	it('sends a reader with no kind chosen back to choose one', async () => {
+	it('asks the kind of answer in the same form, and refuses a save without one', async () => {
 		await setup({ ...asNew, url: asNew.url.replace('?kind=single_select', '') });
 
-		await expect.element(testPage.getByText('Choose the kind of answer first, from Add a question.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Kind of answer')).toHaveValue('');
+		await testPage.getByLabelText('Question', { exact: true }).fill('Hospital transfer plan');
+		await saveButton().click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Choose the kind of answer' })).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
 	});
 });
 

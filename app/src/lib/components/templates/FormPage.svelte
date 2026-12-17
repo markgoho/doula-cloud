@@ -85,6 +85,11 @@
 		 */
 		actions?: Snippet;
 		/**
+		 * The page's one act beside its title (#3617), such as "Add a
+		 * question" over a list that has no Save of its own.
+		 */
+		titleAction?: Snippet;
+		/**
 		 * The page's own read (#480, `pageRead.svelte.ts`): loading, with
 		 * the Skeleton's accessible label; failed, with the Notice's
 		 * message; or loaded, which is also what leaving it out means. One
@@ -132,6 +137,7 @@
 		fieldsets,
 		errorSummary,
 		actions,
+		titleAction,
 		read = LOADED_PAGE,
 		isTitleFocused = false,
 		backHref,
@@ -186,7 +192,15 @@
 					<Notice variant="status" message={outcome} isFocusedOnAppear />
 				{/if}
 
-				<div class="title"><Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} focusOnAppearing={isTitleFocused && !errorSummary} /></div>
+				<div class="title">
+					<Heading
+						level={isInsidePanel ? 2 : 1}
+						variant={isInsidePanel ? 'section' : 'page'}
+						text={title}
+						focusOnAppearing={isTitleFocused && !errorSummary}
+					/>
+					{@render titleAction?.()}
+				</div>
 
 				{@render introRegion()}
 
@@ -229,6 +243,8 @@
 
 		.title {
 			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2) var(--space-4);
 			align-items: center;
 			min-block-size: var(--start-button-block-size);
 			min-inline-size: 0;

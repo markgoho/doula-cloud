@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import {
@@ -11,12 +12,12 @@
 		type LedgerEntry
 	} from '#lib/billing.js';
 	import { formatMoney } from '#lib/money.js';
-	import { formatCalendarDay, formatInstantWithClock } from '#lib/dates.js';
-	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
+	import { formatCalendarDay, formatInstantThisYear } from '#lib/dates.js';
+	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { readApprovalReturn } from '#lib/engagementRequest.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import type { FormError } from '#lib/formErrors.js';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -28,6 +29,8 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { Balance } from '#lib/billing.js';
+
+	const onSaved = onSavedInPanel();
 
 	const quantityId = 'buy-credits-quantity';
 
@@ -46,18 +49,16 @@
 
 	let checkoutStatus = $derived(page.url.searchParams.get('checkout'));
 
-	const zoneNote = $derived(practiceZoneNote(ledger.items.length > 0));
+	let historyItems = $state<HTMLLIElement[]>([]);
 
-	const columns = [
-		// createdAt is an instant (billing/balance.go), to the minute.
-		{ label: 'Date', accessor: (entry: LedgerEntry) => formatInstantWithClock(entry.createdAt, practiceTimeZone()) },
-		{ label: 'Origin', accessor: (entry: LedgerEntry) => originLabel(entry.origin) },
-		{
-			label: 'Quantity',
-			accessor: (entry: LedgerEntry) => formatSignedQuantity(entry.quantity),
-			numeric: true
-		}
-	];
+	// A page loaded by "Load more" moves focus to its first entry, so a
+	// keyboard reader goes on from where the list grew.
+	async function loadMoreHistory() {
+		const firstNew = ledger.items.length;
+		await ledger.loadMore();
+		await tick();
+		historyItems[firstNew]?.focus();
+	}
 
 	/*
 	 * An approver sent here by an empty balance mid-decision (#502) is
@@ -80,8 +81,10 @@
 	// so it is always there and needs no Stripe call.
 	const unitPrice = $derived(formatMoney(data.price.unitAmountCents, data.price.currency));
 	const priceItems = $derived([
-		{ label: 'Price per Credit', value: unitPrice },
-		{ label: 'Subtotal', value: formatMoney(data.price.unitAmountCents * quantity, data.price.currency) }
+		{
+			label: `${unitPrice} each`,
+			value: `${formatMoney(data.price.unitAmountCents * quantity, data.price.currency)}, before New York sales tax`
+		}
 	]);
 	// A new price that has been announced and has not started: the Terms
 	// promise "until the new price starts you can buy as many Credits as
@@ -108,6 +111,7 @@
 				return [error];
 			}
 			const checkoutUrl = await purchaseCredits(apiFetchWithSession, page.params.practiceId!, quantity);
+			onSaved();
 			location.assign(checkoutUrl);
 		}, orThrownMessage);
 	}
@@ -115,8 +119,8 @@
 
 {#snippet intro()}
 	<dl class="balance">
-		<dt>Credit balance</dt>
-		<dd>{data.balance}</dd>
+		<dt class="visually-hidden">Credit balance</dt>
+		<dd><span class="count">{data.balance}</span> left</dd>
 	</dl>
 	{#if comingPrice}
 		<Text text={comingPrice} />
@@ -124,19 +128,6 @@
 {/snippet}
 
 {#snippet content()}
-	{#if zoneNote}
-		<Text text={zoneNote} tone="muted" />
-	{/if}
-	<DataTable
-		{columns}
-		rows={ledger.items}
-		hasMore={ledger.hasMore}
-		onLoadMore={() => ledger.loadMore()}
-		isLoadingMore={ledger.isLoadingMore}
-		loadMoreError={ledger.loadMoreError}
-		emptyMessage="No ledger history yet."
-	/>
-
 	{#if approvalReturn}
 		<Link href={approvalReturn} label="Back to the request you were deciding" />
 	{/if}
@@ -154,14 +145,8 @@
 		{#if purchaseSubmission.errors.length > 0}
 			<ErrorSummary errors={purchaseSubmission.errors} />
 		{/if}
-		<!--
-			Through LabeledField and TextInput rather than a raw <label> around a
-			raw <input>: reaching around the atoms put the word "Quantity" on the
-			same line as its box, which is the defect #425 found and #475 walked
-			the pages to catch the rest of.
-		-->
-		<!-- A count of credits, GOV.UK's 4-character step (#1216). -->
-		<LabeledField id={quantityId} label="Quantity" error={purchaseSubmission.errorFor(quantityId)} width={4}>
+		<!-- A count of Credits, GOV.UK's 4-character step (#1216). -->
+		<LabeledField id={quantityId} label="Credits to buy" error={purchaseSubmission.errorFor(quantityId)} width={4}>
 			{#snippet children({ id, describedBy, invalid, width })}
 				<TextInput
 					{id}
@@ -179,7 +164,6 @@
 		</LabeledField>
 
 		<SummaryList rows={priceItems} />
-		<Text text="New York sales tax is added at checkout where it applies." step="body-sm" tone="variant" />
 
 		<!--
 			Unconditional, and this screen reads no role of its own
@@ -189,12 +173,40 @@
 			staffauth.OwnerAndAdmin in billing/mount.go. A session outside
 			that seat has its balance read refused, and +page.svelte draws
 			the refusal instead of this component; every session that does mount it
-			may buy. Drawing this button disabled for a caller who cannot
-			reach the page was #257's fix, which #272 and #910 between
-			them left with no session to fire for.
+			may buy.
 		-->
-		<Button label="Buy credits" type="submit" loading={purchaseSubmission.isSubmitting} />
+		<Button label="Buy Credits" type="submit" loading={purchaseSubmission.isSubmitting} />
 	</StackedForm>
+
+	<stack-l space="var(--space-related)">
+		<Heading level={2} variant="card" text="History" />
+		{#if ledger.items.length === 0}
+			<Text text="No Credits used or bought yet" tone="muted" />
+		{:else}
+			<ul class="history">
+				{#each ledger.items as entry, index (index)}
+					<li bind:this={historyItems[index]} tabindex="-1">
+						<span>{originLabel(entry.origin)}</span>
+						<span class="day">{formatInstantThisYear(entry.createdAt, practiceTimeZone())}</span>
+						<span class="quantity">{formatSignedQuantity(entry.quantity)}</span>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if ledger.loadMoreError}
+			<Notice variant="error" message={ledger.loadMoreError} />
+		{/if}
+		{#if ledger.hasMore}
+			<div>
+				<Button
+					variant="secondary"
+					label={ledger.loadMoreError ? 'Try again' : 'Load more'}
+					loading={ledger.isLoadingMore}
+					onClick={loadMoreHistory}
+				/>
+			</div>
+		{/if}
+	</stack-l>
 {/snippet}
 
 <ListPage title="Credits" {intro} {content} />
@@ -202,25 +214,49 @@
 <style>
 	@layer components {
 		.balance {
-			display: grid;
-			gap: var(--space-1);
 			margin: 0;
-			padding: var(--space-4) var(--space-5);
-			border-radius: var(--radius-field);
-			background-color: var(--color-surface-container);
-			inline-size: fit-content;
-		}
-
-		.balance dt {
-			color: var(--color-on-surface-muted);
 		}
 
 		.balance dd {
 			margin: 0;
+			color: var(--color-on-surface-muted);
+		}
+
+		.count {
+			color: var(--color-on-surface);
 			font-size: var(--text-display-size);
 			font-variant-numeric: tabular-nums;
 			font-weight: var(--font-weight-semibold);
-			line-height: 1.1;
+			line-height: var(--text-display-leading);
+		}
+
+		.history {
+			display: grid;
+			grid-template-columns: minmax(0, max-content) auto auto;
+			justify-content: start;
+			column-gap: var(--space-4);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.history li {
+			display: grid;
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+			align-items: baseline;
+			padding-block: var(--space-1);
+		}
+
+
+		.day {
+			color: var(--color-on-surface-muted);
+		}
+
+		.quantity {
+			font-variant-numeric: tabular-nums;
+			font-weight: var(--font-weight-semibold);
+			text-align: end;
 		}
 	}
 </style>

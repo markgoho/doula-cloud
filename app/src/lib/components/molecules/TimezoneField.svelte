@@ -22,11 +22,12 @@
 		 * consequence sentence belongs to the caller rather than here.
 		 */
 		hint: string;
+		isLabelHidden?: boolean;
 	}
 
 	const uid = $props.id();
 
-	let { value = $bindable(''), id = uid, error, hint }: Properties = $props();
+	let { value = $bindable(''), id = uid, error, hint, isLabelHidden = false }: Properties = $props();
 
 	/* The seven US zones, plus whatever this Practice already holds when
 	   that is not one of them -- see timezoneOptions. Derived, not
@@ -52,7 +53,7 @@
 	option cuts the chosen answer off. A stored zone outside the seven is
 	labeled from its IANA name (zoneLabel), and can be longer still.
 -->
-<LabeledField {id} {error} label="What timezone does this Practice work in?" {hint}>
+<LabeledField {id} {error} label="What timezone does this Practice work in?" {hint} {isLabelHidden}>
 	{#snippet children({ id: controlId, describedBy, invalid })}
 		<Select
 			id={controlId}

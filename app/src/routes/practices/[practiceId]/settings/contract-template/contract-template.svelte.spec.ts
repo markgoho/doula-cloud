@@ -29,7 +29,7 @@ vi.mock('#lib/api.js', () => ({
 /*
  * What the screen says it is -- the one fact both sessions are asked for.
  */
-const PURPOSE = 'Every Contract this Practice sends starts from the terms written here';
+const PURPOSE = 'Contracts already written keep their terms';
 
 interface SetupOptions {
 	/*
@@ -55,30 +55,10 @@ function intro(fact: string) {
 }
 
 describe('contract-template settings screen: it introduces itself (#865)', () => {
-	it('says what the terms on it are for', async () => {
+	it('says a Contract already written keeps its terms', async () => {
 		await setup();
 
 		await expect.element(intro(PURPOSE)).toBeVisible();
-	});
-
-	it('says the seeded terms are a starting point meant to be replaced', async () => {
-		await setup();
-
-		await expect
-			.element(intro("are meant to be replaced with this Practice's own"))
-			.toBeVisible();
-	});
-
-	it('says editing the terms never reaches a Contract already written', async () => {
-		await setup();
-
-		await expect
-			.element(
-				intro(
-					'keeps the terms it was written from, so nothing changed here reaches a Contract already made'
-				)
-			)
-			.toBeVisible();
 	});
 
 	it('introduces itself to a caller who cannot change the terms', async () => {

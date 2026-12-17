@@ -21,7 +21,7 @@
 		practiceId: string;
 		timezone: string;
 		/**
-		 * Whose tasks to list. Unset lists the Practice's, for Claims.
+		 * Whose tasks to list. Unset lists the Practice's, in the Claims panel under Settings.
 		 */
 		staffId?: string;
 	}
@@ -54,7 +54,11 @@
 </script>
 
 <stack-l space="var(--space-related)">
-	<Heading level={2} variant="section" text={staffId ? 'Your enrollment tasks' : 'Enrollment tasks'} />
+	{#if staffId}
+		<Heading level={2} variant="section" text="Your enrollment tasks" />
+	{:else}
+		<Heading level={3} variant="card" text="Enrollment tasks" />
+	{/if}
 	{#if error}
 		<Notice variant="error" message={error} />
 	{:else if tasks}
@@ -67,7 +71,7 @@
 				<Text text={describe(task)} tone="muted" />
 			</stack-l>
 		{:else}
-			<Text text="Nothing is waiting on anyone." />
+			<Text text="No tasks waiting" />
 		{/each}
 	{:else}
 		<Text text="Loading tasks" />
