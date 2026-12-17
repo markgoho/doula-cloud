@@ -1,6 +1,7 @@
 import { redirect, error } from '@sveltejs/kit';
 import { apiFetch } from '#lib/api.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { PORTAL_ENGAGEMENT_DEPENDENCY, noteEngagementRead } from '#lib/portalEngagementRead.js';
 import { portalLoginAfterRefusal } from '#lib/sessionEnded.js';
 import type { LayoutLoad } from './$types';
@@ -43,12 +44,15 @@ export const load: LayoutLoad = async ({ params, url, untrack, fetch, depends })
 	const response = await apiFetch(`/api/portal/engagements/${params.engagementId}`, {}, fetch);
 
 	if (response.status === 401) {
+		forgetHeldReads();
 		// Untracked, so moving between this Engagement's pages does not read it again.
 		redirect(303, portalLoginAfterRefusal(untrack(() => `${url.pathname}${url.search}`)));
 	} else if (!response.ok) {
+		forgetHeldReads();
 		error(response.status, await apiErrorMessage(response));
 	}
 
 	noteEngagementRead();
+	holdScope(`portal ${params.engagementId}`);
 	return response.json();
 };

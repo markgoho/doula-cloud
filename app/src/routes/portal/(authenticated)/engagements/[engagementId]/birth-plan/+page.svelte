@@ -6,6 +6,7 @@
 	import { loadClientBirthPlan, acknowledgeClientBirthPlan, downloadClientBirthPlanPdf, type Instance } from '#lib/planInstance.js';
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { readWithStatus } from '#lib/refusalStatus.js';
 	import { formatInstant } from '#lib/dates.js';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -15,7 +16,7 @@
 
 	// `null` once loaded is "no birth plan created yet"; not loaded is the
 	// read's own state, never the value standing in for it.
-	const instanceRead = new PageRead<Instance | null>();
+	const instanceRead = new PageRead<Instance | null>({ hold: 'portal-birth-plan', holdSearch: [] });
 	const instance = $derived(instanceRead.value);
 	let isAcknowledging = $state(false);
 	let acknowledgeError = $state('');
@@ -32,7 +33,7 @@
 		// only spares her the request.
 		if (!page.data.offersBirthPlan) return;
 		await instanceRead.load(
-			() => loadClientBirthPlan(apiFetchWithSession, page.params.engagementId!),
+			() => readWithStatus(apiFetchWithSession, (fetcher) => loadClientBirthPlan(fetcher, page.params.engagementId!)),
 			'Failed to load birth plan'
 		);
 	});

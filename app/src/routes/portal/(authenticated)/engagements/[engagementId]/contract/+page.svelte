@@ -11,6 +11,7 @@
 	} from '#lib/contract.js';
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { readWithStatus } from '#lib/refusalStatus.js';
 	import {
 		NO_CONTRACT_MESSAGE,
 		contractOpenedNotice,
@@ -37,7 +38,7 @@
 
 	// `null` once loaded is "no Contract sent yet"; not loaded is the
 	// read's own state, never the value standing in for it.
-	const contractRead = new PageRead<Contract | null>();
+	const contractRead = new PageRead<Contract | null>({ hold: 'portal-contract', holdSearch: [] });
 	const contract = $derived(contractRead.value);
 	const pdf = new BlobDownload();
 	// Set only by a signature made on this visit, so the Notice is news
@@ -45,7 +46,10 @@
 	let isSignedHere = $state(false);
 
 	onMount(() =>
-		contractRead.load(() => loadClientContract(apiFetchWithSession, page.params.engagementId!), 'Failed to load contract')
+		contractRead.load(
+			() => readWithStatus(apiFetchWithSession, (fetcher) => loadClientContract(fetcher, page.params.engagementId!)),
+			'Failed to load contract'
+		)
 	);
 
 	let hasSentOpen = false;

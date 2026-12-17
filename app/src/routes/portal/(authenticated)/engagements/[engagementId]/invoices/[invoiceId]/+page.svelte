@@ -36,9 +36,11 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { readWithStatus } from '#lib/refusalStatus.js';
+	import { noteWrite } from '#lib/heldReads.svelte.js';
 	import PayInvoice from './PayInvoice.svelte';
 
-	const invoiceRead = new PageRead<ClientInvoice>();
+	const invoiceRead = new PageRead<ClientInvoice>({ hold: 'portal-invoice', holdSearch: [] });
 	const invoice = $derived(invoiceRead.value);
 	// What the Payment Element mounts with, or the Practice's setup in the
 	// way (#2039), or the server's own sentence for why this Invoice cannot
@@ -66,7 +68,10 @@
 		}
 		returnUrl = url.href;
 		const isLoaded = await invoiceRead.load(
-			() => loadClientInvoice(apiFetchWithSession, page.params.engagementId!, page.params.invoiceId!),
+			() =>
+				readWithStatus(apiFetchWithSession, (fetcher) =>
+					loadClientInvoice(fetcher, page.params.engagementId!, page.params.invoiceId!)
+				),
 			'Failed to load invoice'
 		);
 		if (!isLoaded) return;
@@ -103,6 +108,7 @@
 	/** Stripe says her payment is on its way: the page says so where the
 	 * Element was, as it will once the webhook has recorded it. */
 	function markProcessing() {
+		noteWrite('/payment');
 		if (invoice) invoiceRead.set({ ...invoice, paymentProcessing: true });
 	}
 </script>

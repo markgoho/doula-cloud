@@ -6,6 +6,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { expectPrivacyLinkAfterMain } from '#lib/testPrivacyLink.js';
 import { inReaderZone } from '#lib/testZone.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
+import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
 
 // The nav marks the current section off the pathname, so the URL moves per
@@ -335,5 +336,18 @@ describe('the Feedback drawer (#1528, #3441)', () => {
 				)
 			)
 			.toBeVisible();
+	});
+
+	it('says a page may be out of date when its refresh failed, (#3610)', async () => {
+		await setup();
+		heldReadState.isOutOfDate = true;
+
+		await expect.element(page.getByText('This page may be out of date. It could not be refreshed.')).toBeVisible();
+	});
+
+	it('says nothing while a refresh is running (#3633)', async () => {
+		await setup();
+
+		expect(page.getByText(/refreshing|out of date/i).elements()).toHaveLength(0);
 	});
 });

@@ -29,12 +29,13 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { forgetHeldReads } from '#lib/heldReads.svelte.js';
 
 	// Read while the page renders, before `goto` settles (#1710): what the
 	// change question sent, said once.
 	const outcome = takeOutcome(page.url);
 
-	const address = new PageRead<string>();
+	const address = new PageRead<string>({ hold: 'portal-sign-in-address', holdSearch: [] });
 
 	// #618, ADR-0026: her own "sign out everywhere", a separate act from
 	// the address change -- its own section, its own confirmation.
@@ -49,7 +50,7 @@
 	onMount(() =>
 		address.load(async () => {
 			const response = await apiFetchWithSession('/api/portal/session');
-			if (!response.ok) throw new Error(SERVICE_PROBLEM);
+			if (!response.ok) throw Object.assign(new Error(SERVICE_PROBLEM), { status: response.status });
 			const session: { signInAddress?: string } = await response.json();
 			return session.signInAddress ?? '';
 		}, () => SERVICE_PROBLEM)
@@ -82,6 +83,7 @@
 			// otherwise reuse the still-signed-in load instead of
 			// re-checking the session (#487) -- the same reason the portal
 			// layout's own sign-out invalidates before it navigates.
+			forgetHeldReads();
 			await refreshAll();
 			await goto(resolve('/portal/(signed-out)/login'));
 		} catch (error_) {

@@ -3,6 +3,7 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { heldReadState } from '#lib/heldReads.svelte.js';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
 	import {
 		portalNotificationPreferencePath,
@@ -15,6 +16,7 @@
 	import { engagementLabel } from '#lib/clientRegister.js';
 	import { sendPortalFeedback } from '#lib/feedback.js';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import PortalFeedback from '#lib/components/organisms/PortalFeedback.svelte';
 	import PortalShell, { type PortalNavItem } from '#lib/components/organisms/PortalShell.svelte';
 
@@ -82,6 +84,11 @@
 				)
 			: (detail.practiceName ?? '')
 	);
+
+	$effect(() => {
+		void page.url.pathname;
+		heldReadState.isOutOfDate = false;
+	});
 
 	onMount(() => {
 		// Push registration lives here rather than on the hub page (#61's
@@ -219,6 +226,11 @@
 	onOpenFeedback={() => feedback?.open()}
 	signOut={handleSignOut}
 >
+	{#if heldReadState.isOutOfDate}
+		<div class="out-of-date">
+			<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
+		</div>
+	{/if}
 	{@render children()}
 </PortalShell>
 <!--
@@ -239,3 +251,10 @@
 		onSend={(input) => sendPortalFeedback(apiFetchWithSession, { ...input, engagementId })}
 	/>
 {/key}
+
+<style>
+	.out-of-date {
+		padding-block-start: var(--space-3);
+		padding-inline: var(--page-gutter);
+	}
+</style>
