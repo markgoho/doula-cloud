@@ -97,8 +97,9 @@
 		}
 
 		.joined > :global(.part:has(:disabled)) {
+			background-color: var(--color-surface-container);
+			color: var(--color-on-surface-muted);
 			cursor: not-allowed;
-			opacity: var(--opacity-disabled);
 		}
 
 		/* The tint and the ring are painted backgrounds and shadows, which

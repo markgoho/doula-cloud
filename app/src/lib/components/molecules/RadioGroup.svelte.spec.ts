@@ -339,6 +339,18 @@ describe('RadioGroup.svelte, one joined box (#3670)', () => {
 		expect(onChange).toHaveBeenCalledWith('cash');
 	});
 
+	it('puts the pressed radio back where the caller keeps the old answer', async () => {
+		await page.viewport(1280, 800);
+		const onChange = vi.fn();
+		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'check', onChange });
+
+		await page.getByRole('radio', { name: 'Cash' }).click();
+
+		expect(onChange).toHaveBeenCalledWith('cash');
+		await expect.element(page.getByRole('radio', { name: 'Check' })).toBeChecked();
+		await expect.element(page.getByRole('radio', { name: 'Cash' })).not.toBeChecked();
+	});
+
 	it('draws the chosen part with a ring that is not only a color', async () => {
 		await page.viewport(1280, 800);
 		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'cash', onChange: vi.fn() });

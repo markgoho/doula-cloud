@@ -87,7 +87,7 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/activity?kind=care&client=client-1');
 		await expect.element(testPage.getByRole('link', { name: 'Care', exact: true })).toHaveAttribute('aria-current', 'true');
 		await expect
-			.element(testPage.getByRole('link', { name: 'Persephone Adeyemi-Wollstonecraft' }))
+			.element(testPage.getByRole('checkbox', { name: 'Persephone Adeyemi-Wollstonecraft' }))
 			.toHaveAttribute('href', '/practices/practice-1/activity?kind=care');
 	});
 

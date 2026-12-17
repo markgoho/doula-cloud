@@ -155,3 +155,32 @@ describe('CheckboxGroup.svelte', () => {
 		expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(320);
 	});
 });
+
+describe('CheckboxGroup.svelte, separate boxes (#3670)', () => {
+	it('draws every answer as its own outlined box, with the chosen one tinted and ringed', async () => {
+		await page.viewport(1280, 800);
+		await setup({ value: ['admin'] });
+
+		const boxOf = (name: string) => getComputedStyle(page.getByRole('checkbox', { name }).element().closest('.box')!);
+		expect(boxOf('Admin').boxShadow).not.toBe('none');
+		expect(boxOf('Admin').backgroundColor).not.toBe(boxOf('Doula').backgroundColor);
+		expect(boxOf('Doula').boxShadow).not.toBe('none');
+	});
+
+	it('names a box by its words and not by its description, which describes it', async () => {
+		await setup();
+
+		const owner = page.getByRole('checkbox', { name: 'Owner' });
+		await expect.element(owner).toHaveAccessibleDescription('Runs the Practice');
+	});
+
+	it('makes the whole box the target', async () => {
+		await page.viewport(1280, 800);
+		const { onChange } = await setup();
+
+		const owner = page.getByRole('checkbox', { name: 'Owner' }).element().closest('.box')!.getBoundingClientRect();
+		await page.getByText('Runs the Practice').click();
+		expect(onChange).toHaveBeenCalledWith(['owner']);
+		expect(owner.height).toBeGreaterThanOrEqual(44);
+	});
+});

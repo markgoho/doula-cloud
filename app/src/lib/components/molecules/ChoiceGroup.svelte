@@ -9,13 +9,18 @@
 
 	interface Properties {
 		legend?: string;
+		/*
+		 * The legend names the group for a screen reader only, where the
+		 * section around it already says what is being asked.
+		 */
+		isLegendHidden?: boolean;
 		hint?: string;
 		error?: string;
 		name: string;
 		children: Snippet;
 	}
 
-	let { legend, hint, error, name, children }: Properties = $props();
+	let { legend, isLegendHidden = false, hint, error, name, children }: Properties = $props();
 
 	const errorId = $derived(`${name}-error`);
 	const hintId = $derived(`${name}-hint`);
@@ -36,7 +41,7 @@
 	     which <fieldset> carries implicitly. The refusal reaches the reader
 	     through the description and through role="alert". -->
 	<fieldset aria-describedby={describedBy}>
-		<legend>{legend}</legend>
+		<legend class:visually-hidden={isLegendHidden}>{legend}</legend>
 		{#if hint}
 			<p id={hintId} class="hint">{hint}</p>
 		{/if}

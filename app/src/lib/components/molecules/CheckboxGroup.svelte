@@ -142,13 +142,13 @@
 			background-color: var(--color-surface-container);
 		}
 
-		.box:has(:checked) {
+		.box:has(:global(:checked)) {
 			background-color: var(--color-primary-container);
 			color: var(--color-on-primary-container);
 			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
 		}
 
-		.box:has(:disabled) {
+		.box:has(:global(:disabled)) {
 			cursor: not-allowed;
 			opacity: var(--opacity-disabled);
 		}
@@ -177,7 +177,7 @@
 			min-inline-size: 0;
 		}
 
-		.box:has(:focus-visible) {
+		.box:has(:global(:focus-visible)) {
 			outline: var(--focus-ring-width) solid var(--color-primary);
 			outline-offset: var(--focus-ring-offset);
 		}
@@ -197,12 +197,12 @@
 			font-weight: var(--font-weight-normal);
 		}
 
-		.box:has(:checked) .description {
+		.box:has(:global(:checked)) .description {
 			color: inherit;
 		}
 
 		@media (forced-colors: active) {
-			.box:has(:checked) {
+			.box:has(:global(:checked)) {
 				outline: var(--border-active) solid Highlight;
 				outline-offset: calc(-1 * var(--border-active));
 			}

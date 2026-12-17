@@ -278,7 +278,7 @@ const nameOf = (button: HTMLButtonElement) => button.getAttribute('aria-label') 
 function changeButton(changes: string): HTMLButtonElement | undefined {
 	// The care kind is a toggle in Kind of care: the half that is not pressed is the change.
 	if (changes === 'care') {
-		return document.querySelector<HTMLButtonElement>('#kind-of-care [role="group"] button[aria-pressed="false"]') ?? undefined;
+		return document.querySelector<HTMLButtonElement>('#kind-of-care input[type="radio"]:not(:checked)') ?? undefined;
 	}
 	const { panel, act } = HEADER_ACTS[changes]!;
 	const roots =
@@ -298,7 +298,7 @@ function summaryCard() {
 }
 
 // One half of the Care toggle in Kind of care (#3039).
-const careHalf = (name: string) => summaryCard().getByRole('group', { name: 'Kind of care' }).getByRole('button', { name });
+const careHalf = (name: string) => summaryCard().getByRole('group', { name: 'Kind of care' }).getByRole('radio', { name });
 
 // The header and the panels: care phase, due day and the Doulas (#2755). Not
 // the Kind of care region.
@@ -2142,7 +2142,7 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 
 		await openSection('Kind of care');
-		await testPage.getByRole('group', { name: 'Kind of care' }).getByRole('button', { name: 'Postpartum' }).click();
+		await testPage.getByRole('group', { name: 'Kind of care' }).getByRole('radio', { name: 'Postpartum' }).click();
 
 		await openSection('Contract');
 		await expect
@@ -4173,8 +4173,8 @@ describe('the Kind section (#874)', () => {
 		await setupKind();
 		await openSection('Kind of care');
 
-		await expect.element(careHalf('Birth')).toHaveAttribute('aria-pressed', 'true');
-		await expect.element(careHalf('Postpartum')).toHaveAttribute('aria-pressed', 'false');
+		await expect.element(careHalf('Birth')).toBeChecked();
+		await expect.element(careHalf('Postpartum')).not.toBeChecked();
 	});
 
 	it("offers a contractor Doula no way to change it, matching the BFF's own refusal", async () => {
@@ -4194,7 +4194,7 @@ describe('the Kind section (#874)', () => {
 		await openSection('Kind of care');
 		apiFetchWithSession.mockClear();
 
-		await expect.element(careHalf('Birth')).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(careHalf('Birth')).toBeDisabled();
 		await expect.element(summaryCard().getByText('Birth is not offered once a birth outcome is recorded.')).toBeVisible();
 		await careHalf('Birth').click({ force: true });
 
@@ -4210,7 +4210,7 @@ describe('the Kind section (#874)', () => {
 		});
 		await openSection('Kind of care');
 
-		await expect.element(careHalf('Birth')).not.toHaveAttribute('aria-disabled');
+		await expect.element(careHalf('Birth')).toBeEnabled();
 	});
 
 	it('puts the other kind to the kind endpoint on one press, reads it back and says so', async () => {
@@ -4234,10 +4234,10 @@ describe('the Kind section (#874)', () => {
 			'/api/practices/practice-1/engagements/engagement-1/kind',
 			expect.objectContaining({ method: 'PUT', body: JSON.stringify({ kind: 'postpartum' }) })
 		);
-		await expect.element(careHalf('Postpartum')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(careHalf('Postpartum')).toBeChecked();
 		// The fixture's own birth outcome rides along unchanged, so this
 		// Engagement is now the state ADR-0015's upgrade caveat describes.
-		await expect.element(careHalf('Birth')).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(careHalf('Birth')).toBeDisabled();
 		await expect.element(testPage.getByText('Now set to Postpartum.')).toBeVisible();
 	});
 
@@ -4259,7 +4259,7 @@ describe('the Kind section (#874)', () => {
 		await expect
 			.element(testPage.getByText('only a Practice Owner, Admin or Doula can do that').first())
 			.toBeVisible();
-		await expect.element(careHalf('Birth')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(careHalf('Birth')).toBeChecked();
 	});
 });
 

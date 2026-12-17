@@ -484,7 +484,7 @@
 	const isBirthRefused = $derived(displayKind !== 'birth' && birthOutcome.birthOutcome !== undefined);
 
 	async function handleChangeKind(target: string) {
-		if (target === displayKind) return;
+		if (target === displayKind || kindChange.isBusy) return;
 		kindChangedMessage = '';
 		const isChanged = await kindChange.mutate(async () => {
 			const result = await changeEngagementKind(apiFetchWithSession, reference, target);
@@ -2322,24 +2322,19 @@ if (contractBilling) {
 	<stack-l class="kind-body" space="var(--space-6)">
 		<div class="care-block">
 			{#if canWriteFact}
-				<span class="seg" role="group" aria-label="Kind of care">
-					{#each CARE_KINDS as kind (kind)}
-						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a two-part toggle holds aria-pressed and the half that is refused stays focusable, which the Button atom carries neither of (#3039); this is its one user -->
-						<button
-							type="button"
-							aria-pressed={displayKind === kind}
-							aria-disabled={kindChange.isBusy || (kind === 'birth' && isBirthRefused) ? 'true' : undefined}
-							aria-describedby={kind === 'birth' && isBirthRefused ? 'care-birth-refused' : undefined}
-							onclick={() => {
-								if (kindChange.isBusy || (kind === 'birth' && isBirthRefused)) return;
-								void handleChangeKind(kind);
-							}}
-						>{kindLabel(kind)}</button>
-					{/each}
-				</span>
-				{#if isBirthRefused}
-					<p class="care-note" id="care-birth-refused">Birth is not offered once a birth outcome is recorded.</p>
-				{/if}
+				<RadioGroup
+					legend="Kind of care"
+					isLegendHidden
+					name="care-kind"
+					options={CARE_KINDS.map((kind) => ({
+						value: kind,
+						label: kindLabel(kind),
+						isDisabled: kind === 'birth' && isBirthRefused,
+						description: kind === 'birth' && isBirthRefused ? 'Birth is not offered once a birth outcome is recorded.' : undefined
+					}))}
+					value={displayKind}
+					onChange={(kind) => void handleChangeKind(kind)}
+				/>
 			{:else}
 				<p class="care-kind">{kindLabel(displayKind)}</p>
 			{/if}
@@ -3249,12 +3244,12 @@ if (contractBilling) {
 	{@const isActivityReady = activityLoad.hasSettled && !activityError}
 	<stack-l space="var(--space-4)">
 		{#if isSearchShown({ count: activity.items.length, hasNextPage: activity.hasMore, isSearching: activityKind !== '' })}
-			<FilterRow action={page.url.pathname} label="Which activity">
+			{#snippet activityPicks()}
 				{#each ACTIVITY_CARE_KINDS.filter((option) => isMultiDoula || option.kind !== 'doulas') as option (option.kind)}
 					<Link
 						href={activityKindHref(option.kind)}
 						label={option.label}
-						variant="chip"
+						variant="part"
 						current={option.kind === activityKind ? 'true' : false}
 						onClick={(event) => {
 							event.preventDefault();
@@ -3262,7 +3257,8 @@ if (contractBilling) {
 						}}
 					/>
 				{/each}
-			</FilterRow>
+			{/snippet}
+			<FilterRow action={page.url.pathname} label="Which activity" picks={activityPicks} />
 		{/if}
 		{#if isActivityReady && shownActivity.length > 0}
 			<ActivityEntries
@@ -3386,35 +3382,6 @@ if (contractBilling) {
 
 	.care-note {
 		color: var(--color-on-surface-variant);
-	}
-
-	.seg {
-		display: inline-flex;
-		border: var(--border-thin) solid var(--color-outline);
-		border-radius: var(--radius);
-		overflow: hidden;
-	}
-
-	.seg button {
-		min-block-size: var(--hit-target-min);
-		min-inline-size: var(--hit-target-min);
-		padding-inline: var(--space-4);
-		font: inherit;
-		color: var(--color-on-surface);
-		cursor: pointer;
-		background: none;
-		border: 0;
-	}
-
-	.seg button[aria-pressed='true'] {
-		font-weight: var(--font-weight-semibold);
-		color: var(--color-on-primary);
-		background-color: var(--color-primary);
-	}
-
-	.seg button[aria-disabled='true']:not([aria-pressed='true']) {
-		color: var(--color-on-surface-muted);
-		cursor: not-allowed;
 	}
 
 	.quote {

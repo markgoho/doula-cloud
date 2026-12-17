@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts" generics="T extends string">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import ChoiceGroup from './ChoiceGroup.svelte';
 	import JoinedChoices from './JoinedChoices.svelte';
 
@@ -36,6 +36,10 @@
 		 * not picked is not on the page at all.
 		 */
 		conditional?: Snippet;
+		/*
+		 * An answer that is not on offer, with its reason in `description`.
+		 */
+		isDisabled?: boolean;
 	}
 
 	interface Properties<T> {
@@ -47,6 +51,10 @@
 		 * the question twice.
 		 */
 		legend?: string;
+		/*
+		 * The legend is read aloud and not drawn, where the section says it.
+		 */
+		isLegendHidden?: boolean;
 		/* GOV.UK's hint for the question itself, under the legend (#1590).
 		   Only drawn with a legend: without one the Template owns the
 		   question and its hint. */
@@ -76,7 +84,18 @@
 
 	const generatedName = $props.id();
 
-	let { legend, hint, name = generatedName, options, value, onChange, error, isInline = false }: Properties<T> = $props();
+	let { legend, isLegendHidden = false, hint, name = generatedName, options, value, onChange, error, isInline = false }: Properties<T> = $props();
+
+	/*
+	 * The group is controlled: where the caller keeps the old answer (a change
+	 * the server refused), the radio that was just pressed goes back.
+	 */
+	async function choose(input: HTMLInputElement, answer: T) {
+		onChange(answer);
+		await tick();
+		if (answer === value) return;
+		for (const radio of input.closest('.joined')!.querySelectorAll('input')) radio.checked = radio.value === value;
+	}
 
 	const longestShortAnswer = 20;
 	const mostShortAnswers = 5;
@@ -97,7 +116,8 @@
 					value={option.value}
 					checked={option.value === value}
 					aria-describedby={option.description ? `${name}-${option.value}-hint` : undefined}
-					onchange={() => onChange(option.value)}
+					disabled={option.isDisabled}
+					onchange={(event) => void choose(event.currentTarget, option.value)}
 				/>
 				<span class="text">{option.label}</span>
 			</label>
@@ -114,7 +134,7 @@
 	{/each}
 {/snippet}
 
-<ChoiceGroup {legend} {hint} {error} {name}>
+<ChoiceGroup {legend} {isLegendHidden} {hint} {error} {name}>
 	<JoinedChoices {isRow} invalid={error !== undefined}>
 		{@render choices()}
 	</JoinedChoices>

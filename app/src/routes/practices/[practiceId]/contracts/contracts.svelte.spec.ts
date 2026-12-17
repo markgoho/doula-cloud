@@ -473,7 +473,7 @@ describe('who the list is narrowed to', () => {
 			props: { data, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('link', { name: 'Mine' })).toHaveAttribute('href', '/practices/practice-1/contracts?mine=true');
+		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).toHaveAttribute('href', '/practices/practice-1/contracts?mine=true');
 		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
 	});
 
@@ -483,7 +483,7 @@ describe('who the list is narrowed to', () => {
 			props: { data, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('link', { name: 'Mine' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).not.toBeInTheDocument();
 	});
 
 	it('keeps Mine when it is on, and leaves it with its link', async () => {
@@ -494,7 +494,7 @@ describe('who the list is narrowed to', () => {
 			props: { data: mine, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('link', { name: 'Mine' })).toHaveAttribute('href', '/practices/practice-1/contracts');
+		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).toHaveAttribute('href', '/practices/practice-1/contracts');
 		await expect.element(row(/persephone/)).toHaveAttribute('href', '/practices/practice-1/contracts?mine=true&contract=contract-2');
 	});
 });

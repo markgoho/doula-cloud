@@ -500,7 +500,7 @@ describe('the Name field', () => {
 	});
 });
 
-const toggle = (name: string, isPressed: boolean) => testPage.getByRole('button', { name, pressed: isPressed });
+const toggle = (name: string, isPressed: boolean) => testPage.getByRole('checkbox', { name, checked: isPressed });
 
 // Every control the row draws, as a box: what a filter turning on or off must not move.
 // `querySelectorAll` is the document-level case of `.claude/rules/svelte-tests.md`: the row's controls
@@ -515,19 +515,19 @@ function rowBoxes(): number[][] {
 }
 
 describe('the narrowing filters', () => {
-	it('are in the row at a wide width, with no Apply and no checkbox', async () => {
+	it('are in the row at a wide width, with no Apply and no form checkbox', async () => {
 		await setup(undefined, { doulas });
 
 		await expect.element(toggle('Owes money', false)).toBeVisible();
 		await expect.element(toggle('No Contract', false)).toBeVisible();
 		await expect.element(doulaSelect()).toBeVisible();
 		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).toHaveDisplayValue('Due any time');
-		await expect.element(testPage.getByRole('checkbox')).not.toBeInTheDocument();
+		expect(document.querySelector('form input[type="checkbox"]')).toBeNull();
 		await expect.element(testPage.getByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText(/^Filters/)).not.toBeVisible();
 	});
 
-	it('say they are on as pressed buttons, and apply at once', async () => {
+	it('say they are on as checked boxes, and apply at once', async () => {
 		pageState.url.searchParams.set('noContract', 'true');
 		await setup();
 
