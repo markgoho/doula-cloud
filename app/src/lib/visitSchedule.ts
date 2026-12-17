@@ -65,6 +65,11 @@ export interface SchedulePage extends CursorPage<ScheduledVisit> {
 }
 
 /**
+What the Schedule's read depends on, so a write or a "Try again" reads it again.
+*/
+export const SCHEDULE_READ = 'app:schedule';
+
+/**
 How many Visits a page of the month's read holds: the most the BFF gives (`maxSchedulePageSize`), so a month of a large Practice is a few requests, not a dozen.
 */
 export const SCHEDULE_PAGE_SIZE = 100;

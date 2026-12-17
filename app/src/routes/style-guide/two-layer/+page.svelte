@@ -133,7 +133,7 @@
 
 {#snippet detail()}
 	{#if chosen}
-		<stack-l space="var(--space-group)">
+		<stack-l class="detail" space="var(--space-group)">
 			<PanelHeader
 				name={chosen.client}
 				line={chosen.reference}
@@ -208,6 +208,12 @@
 		font-size: var(--text-heading-size);
 		font-weight: var(--text-heading-weight);
 		line-height: var(--text-heading-leading);
+	}
+
+	/* An always-shown panel runs to the edges when stacked; its content
+	   puts the gutter back. */
+	.detail {
+		padding-inline: var(--panel-bleed, 0);
 	}
 
 	ul {

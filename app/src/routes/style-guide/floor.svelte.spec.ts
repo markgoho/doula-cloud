@@ -304,6 +304,12 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 		'shown two ways, which no intrinsic mechanism does. The panel is a flexible track, so nothing overflows, ' +
 		'wraps or loses a cap just under it. Permanent.'
 	),
+	'templates/TwoLayer.svelte#2': (
+		'66rem is a decided floor (#3631) for a panel that is always shown, the Schedule\'s month: a list that gives ' +
+		'up width first, down to 18rem, beside the 48rem the month keeps for names. The query moves the list beside ' +
+		'the panel or under it, the same three regions shown two ways, which no intrinsic mechanism does. The panel ' +
+		'is a flexible track, so nothing overflows, wraps or loses a cap just under it. Permanent.'
+	),
 	'organisms/PortalShell.svelte#1': (
 		"48rem is a decided floor (#3513), the left nav's 15rem and a panel of 33rem. The query swaps which of two " +
 		"navigations is drawn, the left nav or the phone's bottom bar with its More drawer, two trees with one always " +

@@ -10,6 +10,7 @@
 	let email = $state('anne-marie.ochieng-whitfield@highland-midwifery-group.example.org');
 	let quantity = $state('1');
 	let dueDate = $state('');
+	let visitTime = $state('14:30');
 	let password = $state('correct horse battery staple');
 </script>
 
@@ -48,9 +49,11 @@
 	</section>
 
 	<section>
-		<h2>Date type</h2>
+		<h2>Date and time types</h2>
 		<p>Sized to its own segments, not to the column.</p>
-		<TextInput type="date" value={dueDate} onInput={(value) => (dueDate = value)} />
+		<TextInput type="date" ariaLabel="Due date" value={dueDate} onInput={(value) => (dueDate = value)} />
+		<p>A time on its own, beside a day a calendar press may already have chosen.</p>
+		<TextInput type="time" ariaLabel="Time" value={visitTime} onInput={(value) => (visitTime = value)} />
 	</section>
 
 	<!--

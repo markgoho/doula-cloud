@@ -162,8 +162,11 @@ describe('TwoLayer, while the read is not done', () => {
 });
 
 describe('TwoLayer, with its panel always shown', () => {
-	it('draws the panel and the list together on a phone, the panel first, with no way back', async () => {
-		await setup({ viewport: NARROW, hasSelection: false, isPanelAlwaysShown: true });
+	it.each([
+		['on a phone', NARROW],
+		['past the floor, until the panel has room beside the list', [960, 800] as const]
+	])('draws the panel and the list together %s, the panel first, with no way back', async (_, viewport) => {
+		await setup({ viewport, hasSelection: false, isPanelAlwaysShown: true });
 
 		const panel = page.getByRole('heading', { level: 2, name: 'Invoice 1042' }).element().getBoundingClientRect();
 		const entry = page.getByRole('link', { name: 'Millie Boyd' }).element().getBoundingClientRect();

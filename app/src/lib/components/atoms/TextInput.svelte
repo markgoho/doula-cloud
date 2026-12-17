@@ -129,8 +129,10 @@
 		 * type="datetime-local" is the same case, plus a time: a Visit's
 		 * scheduled instant (#250) is chosen, not memorized, and carries a
 		 * time of day GOV.UK's three-box Dates pattern has no room for.
+		 * type="time" is that time on its own, beside a day that may come
+		 * already chosen: a day pressed on the Schedule's month (#3631).
 		 */
-		type?: 'text' | 'email' | 'password' | 'tel' | 'url' | 'search' | 'number' | 'date' | 'datetime-local';
+		type?: 'text' | 'email' | 'password' | 'tel' | 'url' | 'search' | 'number' | 'date' | 'time' | 'datetime-local';
 		name?: string;
 		/*
 		 * No `placeholder` (#1751). GOV.UK's Text input guidance, adopted by
@@ -362,13 +364,13 @@
 		   capped at its own content width rather than at a guessed
 		   character count. Still under the 100% base, so a 320px column
 		   wins over it. */
-		input:is([type='date'], [type='datetime-local']) {
+		input:is([type='date'], [type='time'], [type='datetime-local']) {
 			max-inline-size: max-content;
 		}
 
 		/* The browser pads its own field row by a pixel either side, which made a
 		   date box two pixels taller than a text box or a select beside it. */
-		input:is([type='date'], [type='datetime-local'])::-webkit-datetime-edit-fields-wrapper {
+		input:is([type='date'], [type='time'], [type='datetime-local'])::-webkit-datetime-edit-fields-wrapper {
 			padding: 0;
 		}
 

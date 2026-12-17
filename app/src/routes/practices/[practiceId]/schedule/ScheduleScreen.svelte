@@ -11,7 +11,7 @@
 	 * Paging months is the one move that can be made many times a second, so
 	 * the calendar turns at once and the read waits for the reader to stop.
 	 */
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
@@ -22,9 +22,10 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
-	import { addMonths, dayHeading, monthAt, monthTitle, visitsByDay } from '#lib/scheduleMonth.js';
-	import { dayIn } from '#lib/zonedTime.js';
+	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay } from '#lib/scheduleMonth.js';
+	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import {
+		SCHEDULE_READ,
 		SCHEDULE_TYPE_OPTIONS,
 		isScheduleNarrowed,
 		loadPracticeSchedule,
@@ -49,7 +50,10 @@
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import type { SchedulePageData } from './+page.js';
+	import AddVisitDrawer from './AddVisitDrawer.svelte';
 	import MonthCalendar from './MonthCalendar.svelte';
+	import MoveVisitDrawer from './MoveVisitDrawer.svelte';
+	import { namesOf } from './careChoice.js';
 	import VisitDialog from './VisitDialog.svelte';
 
 	let {
@@ -199,16 +203,18 @@
 		if (!hasManyDoulas) return `${clockOf(visit)}, ${visitTypeLabel(visit.type)}`;
 		return `${clockOf(visit)}, ${visit.isOffEngagement ? NO_LONGER_ON_THIS_ENGAGEMENT : firstName(visit.staffName)}`;
 	};
-	const namesOf = (name: string) => {
-		const parts = name.trim().split(/\s+/);
-		return { first: parts[0]!, last: parts.length > 1 ? parts.at(-1)! : '' };
-	};
 
 	let openVisit = $state<ScheduledVisit>();
 	let isDialogOpen = $state(false);
 	function openDialog(visit: ScheduledVisit) {
 		openVisit = visit;
 		isDialogOpen = true;
+	}
+
+	let pressedDay = $state('');
+	function pressDay(day: string) {
+		pressedDay = day;
+		void showDay(day);
 	}
 
 	async function showDay(day: string) {
@@ -220,6 +226,76 @@
 		heading.scrollIntoView({ block: 'start' });
 		heading.focus({ preventScroll: true });
 	}
+
+	// #3631: a Doula adds her own Visits, an Owner or an Admin anyone's.
+	const canAdd = $derived(isDoula(session) || isDoulaPickerOffered);
+	const zoneHint = $derived(zoneNote(timeZone, readerTimeZone(), now));
+	let isAddOpen = $state(false);
+	let addDay = $state('');
+	function addOn(day = '') {
+		addDay = day;
+		savedMessage = '';
+		isAddOpen = true;
+	}
+
+	let movingVisit = $state<ScheduledVisit>();
+	let isMoveOpen = $state(false);
+	let hasMoved = false;
+	function openMove() {
+		movingVisit = openVisit;
+		hasMoved = false;
+		savedMessage = '';
+		isDialogOpen = false;
+		isMoveOpen = true;
+	}
+
+	// The Move step's opener closed with the Visit's dialog, so a Cancel
+	// returns to the Visit's row.
+	$effect(() => {
+		if (isMoveOpen || !movingVisit || hasMoved) return;
+		const visit = movingVisit;
+		untrack(() => {
+			movingVisit = undefined;
+			document.querySelector<HTMLElement>(`a[href="${CSS.escape(visitHref(visit))}"]`)?.focus();
+		});
+	});
+
+	let savedMessage = $state('');
+	let landingDay = $state<string>();
+
+	/*
+	 * After a Visit is added or moved, the month it is in is drawn and read
+	 * again, the list moves to its day, and a narrowing it would not pass is
+	 * let go, so it shows at once. The write itself dropped every held read
+	 * (ADR-0078), so this one read is the only one.
+	 */
+	async function land(scheduledAt: string, words: string, staffId?: string) {
+		const day = dayIn(new Date(scheduledAt), timeZone);
+		const month = monthOfDay(day);
+		const isOwn = staffId === undefined || staffId === session.staffId;
+		const next: ScheduleView = {
+			month: month === currentMonth ? undefined : month,
+			isMine: view.isMine && isOwn,
+			doula: view.doula !== '' && view.doula === staffId ? view.doula : '',
+			needsDoula: false,
+			type: ''
+		};
+		clearTimeout(settleTimer);
+		pendingMonth = undefined;
+		draftSearch = '';
+		savedMessage = words;
+		landingDay = day;
+		await (scheduleHref(basePath, next) === scheduleHref(basePath, view) ? invalidate(SCHEDULE_READ) : go(next));
+	}
+
+	$effect(() => {
+		const day = landingDay;
+		if (day === undefined || !isFullyLoaded || !byDay.has(day)) return;
+		untrack(() => {
+			landingDay = undefined;
+			void showDay(day);
+		});
+	});
 
 	const hasFilter = $derived(isScheduleNarrowed(view) || needle !== '');
 	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownMonth).split(' ', 1)[0]}`);
@@ -287,7 +363,12 @@
 
 {#snippet dayGroup(day: string)}
 	<section class="day" aria-labelledby="day-{day}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-		<Heading level={2} variant="section" id="day-{day}" text={dayHeading(day, today)} />
+		<div class="day-head">
+			<Heading level={2} variant="section" id="day-{day}" text={dayHeading(day, today)} />
+			{#if canAdd && day === pressedDay}
+				<Button label={`Add a Visit, ${dayWords(day)}`} icon="plus" iconOnly variant="secondary" onClick={() => addOn(day)} />
+			{/if}
+		</div>
 		<ul>
 			{#each byDay.get(day)! as visit (visit.visitId)}
 				<li>
@@ -322,6 +403,9 @@
 	{:else if !data || !isMonthRead}
 		<Skeleton variant="row" lines={6} label="Loading your schedule" />
 	{:else}
+		{#if savedMessage}
+			<div class="saved"><Notice variant="status" message={savedMessage} /></div>
+		{/if}
 		{#if earlierCount > 0}
 			<div class="earlier">
 				<Button
@@ -365,14 +449,20 @@
 		onPage={pageMonth}
 		onToday={backToToday}
 		onOpen={openDialog}
-		onShowDay={showDay}
+		onShowDay={pressDay}
+		onAddOn={canAdd ? addOn : undefined}
 	/>
+{/snippet}
+
+{#snippet actions()}
+	<Button label="Add a Visit" icon="plus" onClick={() => addOn()} />
 {/snippet}
 
 <svelte:document onvisibilitychange={refreshNow} />
 
 <TwoLayer
 	title="Schedule"
+	actions={canAdd ? actions : undefined}
 	intro={filters}
 	{list}
 	{detail}
@@ -388,13 +478,54 @@
 	{hasManyDoulas}
 	{timeZone}
 	{now}
-	recordHref={openVisit ? engagementHref(openVisit) : basePath}
-	changeHref={openVisit ? visitHref(openVisit) : basePath}
+	recordHref={openVisit ? visitHref(openVisit) : basePath}
+	onMove={openMove}
+/>
+
+{#if canAdd}
+	<AddVisitDrawer
+		bind:open={isAddOpen}
+		{practiceId}
+		callerStaffId={session.staffId}
+		canName={isDoulaPickerOffered}
+		{timeZone}
+		{now}
+		{zoneHint}
+		day={addDay}
+		onAdded={({ scheduledAt, staffId }) => land(scheduledAt, 'Visit added', staffId)}
+	/>
+{/if}
+
+<MoveVisitDrawer
+	bind:open={isMoveOpen}
+	{practiceId}
+	visit={movingVisit}
+	{timeZone}
+	{now}
+	{zoneHint}
+	onMoved={({ scheduledAt }) => {
+		hasMoved = true;
+		return land(scheduledAt, 'Visit moved', movingVisit?.staffId);
+	}}
 />
 
 <style>
 	@layer components {
+		/* Holds the plus button's hidden name inside the scrolling list, so it
+		   never stretches the page below it. */
+		.day-head {
+			position: relative;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-3);
+		}
+
 		.day {
+			margin-block-end: var(--space-group);
+		}
+
+		.saved {
 			margin-block-end: var(--space-group);
 		}
 

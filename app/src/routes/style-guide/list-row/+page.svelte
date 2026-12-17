@@ -43,6 +43,15 @@
 			<li><ListRow href="#f" name="Lakeside Birth Collective" status="Mark Goho, 3 Staff" amount="2 Credits" badge={{ label: 'Deletion asked for', variant: 'warning' }} lead={millie} onClick={stay} /></li>
 		</ul>
 	</section>
+
+	<section>
+		<h2>A pick list</h2>
+		<p>With no address the row is a button: choosing a piece of care in a Drawer.</p>
+		<ul>
+			<li><ListRow name="Persephone Adeyemi-Wollstonecraft" status="Birth, due Jan 4" lead={person} onClick={stay} /></li>
+			<li><ListRow name="Millie Boyd" status="Postpartum" lead={millie} onClick={stay} /></li>
+		</ul>
+	</section>
 </stack-l>
 
 <style>

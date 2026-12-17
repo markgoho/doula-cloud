@@ -64,7 +64,9 @@
 		/**
 		The panel is the same whatever the list holds (the Schedule's month), so
 		a narrow screen draws it above the list, both under the title, with no
-		way back to draw. `hasSelection` and `listHref` then do nothing.
+		way back to draw. `hasSelection` and `listHref` then do nothing. Such a
+		panel is worked on, so it sits beside the list only from 66rem, and the
+		list gives up width before the panel does.
 		*/
 		isPanelAlwaysShown?: boolean;
 		/**
@@ -220,6 +222,15 @@
 			display: block;
 		}
 
+		/* Stacked, an always-shown panel runs to the page's edges and says by
+		   how much in `--panel-bleed`, so a month of days keeps a 44px target
+		   at 320px and puts its own gutter back where it has room. */
+		.always-both > .panel {
+			--panel-bleed: var(--page-gutter);
+
+			margin-inline: calc(-1 * var(--page-gutter));
+		}
+
 		.back {
 			padding-block-end: var(--space-group);
 		}
@@ -228,9 +239,9 @@
 		   are two presentations of three regions, and nothing intrinsic picks
 		   between them. 52rem is a decided floor, the list column's 24rem and
 		   a panel of 28rem, which holds a Visit or an Invoice's facts on one
-		   line. */
+		   line. A panel that is always shown has its own floor, below. */
 		@container two-layer (min-width: 52rem) {
-			.layers {
+			.layers:not(.always-both) {
 				grid-template-columns: minmax(var(--list-column-min), var(--list-column-max)) minmax(0, 1fr);
 				grid-template-rows: auto minmax(0, 1fr);
 				column-gap: 0;
@@ -239,14 +250,14 @@
 				background-color: transparent;
 			}
 
-			.head {
+			.layers:not(.always-both) > .head {
 				grid-column: 1;
 				grid-row: 1;
 				padding-block-start: var(--page-top, var(--space-8));
 				padding-inline: var(--page-gutter);
 			}
 
-			.list {
+			.layers:not(.always-both) > .list {
 				display: block;
 				grid-column: 1;
 				grid-row: 2;
@@ -256,8 +267,7 @@
 				scrollbar-width: thin;
 			}
 
-			.panel,
-			.has-selection .panel {
+			.layers:not(.always-both) > .panel {
 				display: block;
 				grid-column: 2;
 				grid-row: 1 / span 2;
@@ -267,13 +277,57 @@
 				background-color: var(--color-surface-bright);
 			}
 
-			.has-selection .list {
-				display: block;
-			}
-
 			.back {
 				display: none;
 			}
 		}
+
+		/* A panel that is always shown is a surface worked on, the Schedule's
+		   month, so the floor is the month's (#3631): 66rem holds a list that
+		   gives up width first, from 24rem down to 18rem, beside a calendar of
+		   44rem (MonthCalendar's floor for names) and its gutters. Below it the
+		   list moves under the month rather than squeezing it. The same
+		   arrangement as above, at another width: a container query takes no
+		   variable, so the rules are written twice. */
+		/* jscpd:ignore-start -- the 52rem arrangement again at 66rem: a container query takes no variable */
+		@container two-layer (min-width: 66rem) {
+			.always-both {
+				grid-template-columns: clamp(var(--list-column-least), 100cqi - var(--panel-always-min), var(--list-column-max)) minmax(0, 1fr);
+				grid-template-rows: auto minmax(0, 1fr);
+				column-gap: 0;
+				block-size: var(--stage-block-size, 100dvh);
+				padding: 0;
+				background-color: transparent;
+			}
+
+			.always-both > .head {
+				grid-column: 1;
+				grid-row: 1;
+				padding-block-start: var(--page-top, var(--space-8));
+				padding-inline: var(--page-gutter);
+			}
+
+			.always-both > .list {
+				grid-column: 1;
+				grid-row: 2;
+				overflow-y: auto;
+				padding-inline: var(--page-gutter);
+				padding-block-end: var(--space-8);
+				scrollbar-width: thin;
+			}
+
+			.always-both > .panel {
+				--panel-bleed: 0;
+
+				margin-inline: 0;
+				grid-column: 2;
+				grid-row: 1 / span 2;
+				overflow-y: auto;
+				padding: var(--page-top, var(--space-8)) var(--page-gutter) var(--space-8);
+				border-radius: var(--panel-radius, var(--radius-panel));
+				background-color: var(--color-surface-bright);
+			}
+		}
+		/* jscpd:ignore-end */
 	}
 </style>

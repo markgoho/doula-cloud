@@ -30,6 +30,21 @@ describe('ListRow.svelte', () => {
 		await expect.element(page.getByRole('link', { name: 'Millie Boyd Mark Goho Deletion asked for' })).toBeVisible();
 	});
 
+	it('is one button named the same way when it leads nowhere, and does its act', async () => {
+		const { onClick } = await setup({ href: undefined, status: 'Birth, due Jan 4' });
+
+		const row = page.getByRole('button', { name: 'Millie Boyd Birth, due Jan 4' });
+		await expect.element(row).toHaveAttribute('type', 'button');
+		await row.click();
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
+	it('keeps a badge inside the one button', async () => {
+		await setup({ href: undefined, status: 'Birth', badge: { label: 'Needs a Doula', variant: 'warning' } });
+
+		await expect.element(page.getByRole('button')).toHaveTextContent('Needs a Doula');
+	});
+
 	it('says which row is chosen with aria-current', async () => {
 		await setup({ isCurrent: true });
 

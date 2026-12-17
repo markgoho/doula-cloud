@@ -539,6 +539,41 @@ export function assigneeBlock(assignees: readonly VisitAssignee[], staffId: stri
 	return `${chosen.name} ${unnameableClause(chosen.reason, chosen.name)}`;
 }
 
+/**
+ * Who a new Visit is for, as the add forms ask it (#909, #911): on the
+ * Engagement's Visits and on the Schedule. `assignees` is `undefined` for a
+ * reader who may not name a colleague, a plain Doula, who is never asked
+ * and sends no one: the BFF reads that as her own Visit. One nameable
+ * Doula is the answer without a question. Otherwise the picker opens on
+ * the reader herself when she is on the list.
+ */
+export interface NewVisitAssignee {
+	options: LabeledValue[];
+	isAsked: boolean;
+	/**
+	 * The answer standing before anyone chooses: the one Doula, or the reader, or `''`.
+	 */
+	standing: string;
+}
+
+export function newVisitAssignee(assignees: readonly VisitAssignee[] | undefined, callerStaffId: string): NewVisitAssignee {
+	if (assignees === undefined) return { options: [], isAsked: false, standing: '' };
+	const options = visitAssigneeOptions(assignees, { callerStaffId });
+	const isAsked = options.length !== 1 || !!assigneeBlock(assignees, options[0]!.value);
+	if (!isAsked) return { options, isAsked, standing: options[0]!.value };
+	return { options, isAsked, standing: assignees.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : '' };
+}
+
+/**
+ * Why a new Visit cannot be sent for `staffId`, or `''`: nobody chosen, once
+ * a save was tried, or somebody this Engagement cannot admit (#911, #1228).
+ */
+export function newVisitRefusal(assignees: readonly VisitAssignee[] | undefined, staffId: string, hasAttempted: boolean): string {
+	if (assignees === undefined) return '';
+	if (!staffId) return hasAttempted ? 'Select who this Visit is for' : '';
+	return assigneeBlock(assignees, staffId);
+}
+
 /** Loads who may be named on a Visit at one Engagement: every Doula on
  * the Practice's roster, each marked with whether this Engagement admits
  * her now. Throws with the response body text on a non-2xx response,
