@@ -80,10 +80,6 @@ func MsgAlreadyReplied(by string) string {
 	return by + " already marked this request as replied"
 }
 
-func recordReply(ctx context.Context, tx *sql.Tx, practiceID, requestID, staffID string, action activity.ConsultationRequestAction, now time.Time) error {
-	return record(ctx, tx, practiceID, requestID, staffID, action, struct{}{}, now)
-}
-
 // lockForReply locks the request and answers the refusal itself, so a
 // caller that gets false has already written its response.
 func lockForReply(w http.ResponseWriter, r *http.Request, c staffauth.Call) (replyMark, bool) {
@@ -98,80 +94,67 @@ func lockForReply(w http.ResponseWriter, r *http.Request, c staffauth.Call) (rep
 	return mark, true
 }
 
+func failTransaction(w http.ResponseWriter, c staffauth.Call) {
+	_ = c.Tx.Rollback()
+	apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+}
+
+// applyReply sets the reply mark to the caller and now, or clears it, and
+// records which in the Activity trail. The caller has locked the request.
+func applyReply(w http.ResponseWriter, r *http.Request, c staffauth.Call, isReplying bool) {
+	requestID := c.ID("requestId")
+	now := clock.Now(r.Context())
+	var at, by any
+	action := activity.ActionConsultationRequestReplyUndone
+	resp := ReplyResponse{RequestID: requestID}
+	if isReplying {
+		at, by, action, resp.RepliedAt = now, c.StaffID, activity.ActionConsultationRequestReplied, &now
+	}
+	if _, err := c.Tx.ExecContext(r.Context(),
+		`UPDATE consultation_requests SET replied_at = $3, replied_by_staff_id = $4
+		  WHERE id = $1 AND practice_id = $2 AND state = 'waiting'`,
+		requestID, c.PracticeID, at, by,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		failTransaction(w, c)
+		return
+	}
+	if err := record(r.Context(), c.Tx, c.PracticeID, requestID, c.StaffID, action, struct{}{}, now); err != nil {
+		failTransaction(w, c)
+		return
+	}
+	apierr.WriteJSON(w, http.StatusOK, resp)
+}
+
 // ReplyHandler records that the caller replied to a waiting request. The
 // request keeps waiting and its deletion day does not move. A second press
 // by the same person changes nothing and answers the same; a press by
 // another is a 409 naming the first. Owner and Admin only, declared at the
 // mount.
-func ReplyHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		requestID := c.ID("requestId")
-		mark, ok := lockForReply(w, r, c)
-		if !ok {
-			return
-		}
-		if mark.isSet {
-			if mark.byID != c.StaffID {
-				apierr.Write(w, http.StatusConflict, apierr.CodeConflict, MsgAlreadyReplied(mark.byName),
-					map[string]string{DetailRepliedByName: mark.byName})
-				return
-			}
-			apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: requestID, RepliedAt: &mark.at})
-			return
-		}
-		now := clock.Now(r.Context())
-		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE consultation_requests SET replied_at = $3, replied_by_staff_id = $4
-			  WHERE id = $1 AND practice_id = $2 AND state = 'waiting'`,
-			requestID, c.PracticeID, now, c.StaffID,
-		); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			_ = c.Tx.Rollback()
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if err := recordReply(r.Context(), c.Tx, c.PracticeID, requestID, c.StaffID, activity.ActionConsultationRequestReplied, now); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			_ = c.Tx.Rollback()
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: requestID, RepliedAt: &now})
-	}, staffauth.PathID("request", "requestId"))
-}
+func ReplyHandler() http.Handler { return replyHandler(true) }
 
 // UnreplyHandler takes the reply mark back, whoever put it there: a request
 // that nobody has replied to is the state it leaves, so taking it back from
 // one that has no mark changes nothing and answers the same. Owner and
 // Admin only, declared at the mount.
-func UnreplyHandler() http.Handler {
+func UnreplyHandler() http.Handler { return replyHandler(false) }
+
+func replyHandler(isReplying bool) http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		requestID := c.ID("requestId")
 		mark, ok := lockForReply(w, r, c)
 		if !ok {
 			return
 		}
-		if !mark.isSet {
-			apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: requestID})
-			return
+		switch {
+		case isReplying && mark.isSet && mark.byID != c.StaffID:
+			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, MsgAlreadyReplied(mark.byName),
+				map[string]string{DetailRepliedByName: mark.byName})
+		case isReplying && mark.isSet:
+			apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: c.ID("requestId"), RepliedAt: &mark.at})
+		case !isReplying && !mark.isSet:
+			apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: c.ID("requestId")})
+		default:
+			applyReply(w, r, c, isReplying)
 		}
-		now := clock.Now(r.Context())
-		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE consultation_requests SET replied_at = NULL, replied_by_staff_id = NULL
-			  WHERE id = $1 AND practice_id = $2 AND state = 'waiting'`,
-			requestID, c.PracticeID,
-		); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			_ = c.Tx.Rollback()
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if err := recordReply(r.Context(), c.Tx, c.PracticeID, requestID, c.StaffID, activity.ActionConsultationRequestReplyUndone, now); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			_ = c.Tx.Rollback()
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: requestID})
 	}, staffauth.PathID("request", "requestId"))
 }

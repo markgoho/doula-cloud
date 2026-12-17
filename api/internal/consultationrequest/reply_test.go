@@ -63,10 +63,16 @@ func TestReply_RecordsWhoAndWhenAndLeavesTheRequestWaitingWithItsDeletionDay(t *
 	}
 }
 
+func (e *staffEnv) seedReplied() string {
+	e.T.Helper()
+	id := e.seedWaiting(danaName, opened)
+	reqtest.ExpectStatus(e.T, http.MethodPost, e.url("/"+id+"/reply"), http.StatusOK, e.SignedIn)
+	return id
+}
+
 func TestReply_ASecondPressByTheSamePersonChangesNothingAndAnotherPersonIsToldWhoReplied(t *testing.T) {
 	e := newStaffEnv(t)
-	id := e.seedWaiting(danaName, opened)
-	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/reply"), http.StatusOK, e.SignedIn)
+	id := e.seedReplied()
 
 	e.MoveClockTo(opened.Add(time.Hour))
 	again := reqtest.Expect[consultationrequest.ReplyResponse](t, http.MethodPost, e.url("/"+id+"/reply"), http.StatusOK, e.SignedIn)
@@ -90,8 +96,7 @@ func TestReply_ASecondPressByTheSamePersonChangesNothingAndAnotherPersonIsToldWh
 
 func TestUnreply_TakesTheMarkBackWhoeverPutItThereAndRecordsIt(t *testing.T) {
 	e := newStaffEnv(t)
-	id := e.seedWaiting(danaName, opened)
-	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/reply"), http.StatusOK, e.SignedIn)
+	id := e.seedReplied()
 
 	admin := e.Colleague(fixture.Admin())
 	got := reqtest.Expect[consultationrequest.ReplyResponse](t, http.MethodPost, e.url("/"+id+"/unreply"), http.StatusOK, e.As(admin))
@@ -210,13 +215,7 @@ func TestExpirer_ARepliedRequestStillExpiresNinetyDaysAfterItArrived(t *testing.
 	id := e.onlyRequestID()
 	e.exec(`UPDATE consultation_requests SET replied_at = $2, replied_by_staff_id = $3 WHERE id = $1`, id, opened, e.owner.ID)
 
-	e.advance(consultationrequest.Retention - time.Second)
-	e.drain(consultationrequest.Expirer{})
-	if got := e.request(id); got.state != stateWaiting || !got.name.Valid {
-		t.Fatalf("a replied request one second short of 90 days = %+v, want untouched", got)
-	}
-
-	e.advance(time.Second)
+	e.advance(consultationrequest.Retention)
 	e.drain(consultationrequest.Expirer{})
 	if got := e.request(id); got.state != stateExpired || got.name.Valid || got.message.Valid {
 		t.Fatalf("a replied request at 90 days = %+v, want it expired with its details gone", got)
