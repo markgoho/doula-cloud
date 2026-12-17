@@ -4,7 +4,7 @@
  * so the two cannot say a request differently.
  */
 import type { RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
-import { dismissalReasonLabel, type ConsultationRequestDetail } from '#lib/consultationRequest.js';
+import { dismissalReasonLabel, type ConsultationRequestDetail, type ConsultationRequestItem } from '#lib/consultationRequest.js';
 import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';
 import { formatActivityDay, formatInstantThisYear } from '#lib/dates.js';
 
@@ -34,10 +34,23 @@ export function receivedDay(receivedAt: string, timeZone: string, now: Date): st
 	return `${day.charAt(0).toUpperCase()}${day.slice(1)}`;
 }
 
+/**
+ * A request's status in the list: the day it arrived, or, once a Staff
+ * member has recorded a reply, who replied and the day.
+ */
+export function listStatus(request: Pick<ConsultationRequestItem, 'receivedAt' | 'repliedAt' | 'repliedByName'>, timeZone: string, now: Date): string {
+	return request.repliedAt
+		? `Replied by ${request.repliedByName}, ${formatActivityDay(request.repliedAt, timeZone, now)}`
+		: receivedDay(request.receivedAt, timeZone, now);
+}
+
 export function requestBadge(
 	request: ConsultationRequestDetail
 ): { label: string; variant: 'success' | 'neutral'; icon?: 'check' } | undefined {
 	switch (request.state) {
+		case 'waiting': {
+			return request.repliedAt ? { label: 'Replied', variant: 'success', icon: 'check' } : undefined;
+		}
 		case 'added': {
 			return { label: 'Added as a Client', variant: 'success', icon: 'check' };
 		}
@@ -51,6 +64,28 @@ export function requestBadge(
 			return undefined;
 		}
 	}
+}
+
+/**
+ * What the one press beside a waiting request says: it records a reply, or
+ * takes a recorded one back.
+ */
+export function replyLabel(request: ConsultationRequestDetail): string {
+	return request.repliedAt ? 'Undo reply' : 'Mark as replied';
+}
+
+/**
+ * Who replied to a request and when, said once under the request's name.
+ */
+export function repliedFacts(request: ConsultationRequestDetail, timeZone: string, now: Date): RecordFact[] {
+	if (request.state !== 'waiting' || !request.repliedAt) return [];
+	return [
+		{
+			label: 'Replied',
+			icon: 'check-circle',
+			value: `Replied by ${request.repliedByName}, ${formatInstantThisYear(request.repliedAt, timeZone, now)}`
+		}
+	];
 }
 
 /**

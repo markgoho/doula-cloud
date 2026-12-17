@@ -32,6 +32,11 @@ export const bare: RouteVariant = {
 	respond: () => jsonResponse({ ...detail, phone: undefined, message: undefined })
 };
 
+export const replied: RouteVariant = {
+	name: 'A waiting Consultation Request somebody has replied to',
+	respond: () => jsonResponse({ ...detail, repliedAt: '2026-12-03T15:00:00Z', repliedByName: longName })
+};
+
 export const added: RouteVariant = {
 	name: 'A Consultation Request added as a Client',
 	respond: () => jsonResponse({ ...decided, state: 'added', message: detail.message, clientId: 'client-9', clientName: longName })
@@ -45,7 +50,7 @@ export const dismissed: RouteVariant = {
 
 export const fixture: RouteFixture = {
 	name: 'A waiting Consultation Request',
-	variants: [bare, added, dismissed],
+	variants: [bare, replied, added, dismissed],
 	component: Page,
 	params: { practiceId: 'practice-1', requestId: 'consultation-1' },
 	pageData: practiceSession(['owner']),

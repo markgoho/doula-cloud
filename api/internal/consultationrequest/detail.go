@@ -33,6 +33,8 @@ type DetailResponse struct {
 	DeleteOn        *time.Time `json:"deleteOn,omitempty"`
 	DecidedAt       *time.Time `json:"decidedAt,omitempty"`
 	DecidedByName   *string    `json:"decidedByName,omitempty"`
+	RepliedAt       *time.Time `json:"repliedAt,omitempty"`
+	RepliedByName   *string    `json:"repliedByName,omitempty"`
 	DismissalReason *string    `json:"dismissalReason,omitempty"`
 	ClientID        *string    `json:"clientId,omitempty"`
 	ClientName      *string    `json:"clientName,omitempty"`
@@ -49,20 +51,24 @@ func DetailHandler() http.Handler {
 			decidedAt                            sql.NullTime
 			decidedByStaffID, decidedByName      sql.NullString
 			dismissalReason, clientID            sql.NullString
+			repliedAt                            sql.NullTime
+			repliedByName                        sql.NullString
 			givenName, preferredName, familyName sql.NullString
 		)
 		err := c.Tx.QueryRowContext(r.Context(),
 			`SELECT r.id, r.state::text, r.name, r.email, r.phone, r.message, r.received_at,
 			        r.decided_at, r.decided_by_staff_id, s.name, r.dismissal_reason::text,
-			        r.client_id, cl.given_name, cl.preferred_name, cl.family_name
+			        r.client_id, cl.given_name, cl.preferred_name, cl.family_name,
+			        r.replied_at, rs.name
 			   FROM consultation_requests r
 			   LEFT JOIN staff s ON s.id = r.decided_by_staff_id
+			   LEFT JOIN staff rs ON rs.id = r.replied_by_staff_id
 			   LEFT JOIN clients cl ON cl.id = r.client_id
 			  WHERE r.id = $1 AND r.practice_id = $2`,
 			c.ID("requestId"), c.PracticeID,
 		).Scan(&resp.RequestID, &resp.State, &name, &email, &phone, &message, &resp.ReceivedAt,
 			&decidedAt, &decidedByStaffID, &decidedByName, &dismissalReason,
-			&clientID, &givenName, &preferredName, &familyName)
+			&clientID, &givenName, &preferredName, &familyName, &repliedAt, &repliedByName)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, MsgNotFound, http.StatusNotFound)
 			return
@@ -89,6 +95,11 @@ func DetailHandler() http.Handler {
 				}
 			}
 			resp.DecidedByName = &by
+		}
+		if repliedAt.Valid {
+			resp.RepliedAt = &repliedAt.Time
+			by := staffNameOrDeparted(repliedByName)
+			resp.RepliedByName = &by
 		}
 		if clientID.Valid {
 			resp.ClientID = &clientID.String

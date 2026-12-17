@@ -9,7 +9,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { receivedDay } from './requestView.js';
+	import { listStatus } from './requestView.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { loadConsultationRequests, type ConsultationRequestItem } from '#lib/consultationRequest.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
@@ -62,9 +62,9 @@
 						<ListRow
 							href={requestHref(request)}
 							name={request.name}
-							status={receivedDay(request.receivedAt, practiceTimeZone(), now)}
+							status={listStatus(request, practiceTimeZone(), now)}
 						>
-							{#snippet lead()}<IconCircle icon="tray" />{/snippet}
+							{#snippet lead()}<IconCircle icon={request.repliedAt ? 'check-circle' : 'tray'} />{/snippet}
 						</ListRow>
 					</li>
 				{/each}

@@ -48,6 +48,16 @@ describe('the Consultation Requests inbox', () => {
 		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/practices/${practiceId}/consultation-requests`);
 	});
 
+	it('keeps a replied request in the list, saying so, with the day of the reply', async () => {
+		await setup({
+			items: [first, { ...second!, repliedAt: '2026-12-03T15:00:00Z', repliedByName: 'Renata Alvarez' }],
+			hasMore: false
+		});
+
+		await expect.element(testPage.getByRole('link', { name: second!.name })).toHaveTextContent(/Replied by Renata Alvarez, Dec 3/);
+		await expect.element(testPage.getByRole('link', { name: first!.name })).toBeVisible();
+	});
+
 	it('says what the act that sent the reader here did', async () => {
 		takeOutcome.mockReturnValueOnce('Request dismissed');
 		await setup({ items: [], hasMore: false });

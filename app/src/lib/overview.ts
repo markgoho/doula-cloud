@@ -286,6 +286,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 
 	const consultations = input.consultations ?? [];
 	for (const request of consultations) {
+		if (request.repliedAt) continue;
 		needs.push({
 			kind: 'consultation',
 			id: `consultation-${request.requestId}`,

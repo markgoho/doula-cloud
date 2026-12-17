@@ -310,10 +310,12 @@ var catalog = map[string]Kind{
 	string(ActionPortalSignInAddressChanged): clientKind(TargetClient),
 	string(ActionPortalSessionsEnded):        clientKind(TargetNothing).small(),
 
-	string(ActionConsultationRequestReceived):  request(),
-	string(ActionConsultationRequestAdded):     request(),
-	string(ActionConsultationRequestDismissed): request().with(DetailReason, "reason"),
-	string(ActionConsultationRequestExpired):   request(),
+	string(ActionConsultationRequestReceived):    request(),
+	string(ActionConsultationRequestAdded):       request(),
+	string(ActionConsultationRequestDismissed):   request().with(DetailReason, "reason"),
+	string(ActionConsultationRequestExpired):     request(),
+	string(ActionConsultationRequestReplied):     request(),
+	string(ActionConsultationRequestReplyUndone): request(),
 
 	string(ActionMembershipJoined):               member(),
 	string(ActionRolesChanged):                   member().with(DetailChange, "roles"),

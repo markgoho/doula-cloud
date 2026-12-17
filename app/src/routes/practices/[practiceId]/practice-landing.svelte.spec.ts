@@ -185,6 +185,15 @@ async function choose(name: string, status: string, overrides: Record<string, Re
 	await row(name, status).click();
 }
 
+	async function chooseAndRefuseReply(refusalBody: object) {
+		await choose('Dana Lead', 'Consultation request', lead);
+		const before = apiFetchWithSession.getMockImplementation()!;
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.endsWith('/reply') ? Promise.resolve(Response.json(refusalBody, { status: 409 })) : before(path)
+		);
+		await testPage.getByRole('button', { name: 'Mark as replied' }).click();
+	}
+
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
 const consultation = {
@@ -528,6 +537,45 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByRole('link', { name: 'Phone: (585) 555-0147' })).toHaveAttribute('href', 'tel:+15855550147');
 			await expect.element(testPage.getByRole('link', { name: 'Add as a Client' })).toHaveAttribute('href', `/practices/${practiceId}/clients/new`);
 			expect(testPage.getByRole('link', { name: 'Open request' }).elements()).toHaveLength(0);
+		});
+
+		it('takes a request marked as replied off the list, and says so', async () => {
+			await choose('Dana Lead', 'Consultation request', lead);
+			await testPage.getByRole('button', { name: 'Mark as replied' }).click();
+
+			await expect.element(testPage.getByText('Marked as replied')).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Dana Lead/ }).elements()).toHaveLength(0);
+			expect(apiFetchWithSession).toHaveBeenCalledWith(
+				`/api/practices/${practiceId}/consultation-requests/consultation-2/reply`,
+				expect.objectContaining({ method: 'POST' })
+			);
+		});
+
+		it('does not bring back a replied request a read still lists', async () => {
+			await setup({ overrides: {
+				'consultation-requests': jsonResponse({
+					items: [{ requestId: 'consultation-2', name: 'Dana Lead', email: 'dana@example.org', receivedAt: hoursAgo(4), deleteOn: '2027-03-01T00:00:00Z', repliedAt: hoursAgo(1), repliedByName: 'Renata Alvarez' }],
+					hasMore: false
+				})
+			} });
+
+			await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Dana Lead/ }).elements()).toHaveLength(0);
+		});
+
+		it('says who replied first when another Staff member got there before, and takes the request off the list', async () => {
+			const message = 'Renata Alvarez already marked this request as replied';
+			await chooseAndRefuseReply({ code: 'CONFLICT', message, details: { repliedByName: 'Renata Alvarez' } });
+
+			await expect.element(testPage.getByText(message)).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Dana Lead/ }).elements()).toHaveLength(0);
+		});
+
+		it('says a refusal that is not about a reply, and keeps the request on the list', async () => {
+			await chooseAndRefuseReply({ code: 'CONFLICT', message: 'This request was already decided' });
+
+			await expect.element(testPage.getByText('This request was already decided')).toBeVisible();
+			await expect.element(needsYou().getByRole('link', { name: /Dana Lead/ })).toBeVisible();
 		});
 
 		it('takes a dismissed consultation request off the list and moves to the next need', async () => {

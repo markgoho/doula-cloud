@@ -29,6 +29,11 @@ type ListItem struct {
 	Message    *string   `json:"message,omitempty"`
 	ReceivedAt time.Time `json:"receivedAt"`
 	DeleteOn   time.Time `json:"deleteOn"`
+	// RepliedAt and RepliedByName are set once a Staff member has recorded
+	// that someone replied (#3608). The request keeps waiting and keeps its
+	// deletion day.
+	RepliedAt     *time.Time `json:"repliedAt,omitempty"`
+	RepliedByName *string    `json:"repliedByName,omitempty"`
 }
 
 // ListResponse is the standard cursor-pagination envelope.
@@ -41,12 +46,15 @@ type ListResponse struct {
 // ListHandler lists the requests still waiting, the one that will be
 // deleted soonest first: this is a queue of requests to answer, not a
 // feed, and the oldest has the least time left. Decided and expired
-// requests never appear. Owner and Admin only, declared at the mount.
+// requests never appear. With unreplied=true, the ones a Staff member has
+// recorded a reply to are left out too, which is what the Overview reads so
+// that a page of replied requests cannot hide a newer one nobody has
+// answered. Owner and Admin only, declared at the mount.
 func ListHandler() http.Handler {
 	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
 			func(after *pagecursor.Cursor) ([]ListItem, error) {
-				return listWaiting(r.Context(), c.Tx, c.PracticeID, after)
+				return listWaiting(r.Context(), c.Tx, c.PracticeID, r.URL.Query().Get("unreplied") == "true", after)
 			},
 			func(v ListItem) (time.Time, string) { return v.ReceivedAt, v.RequestID })
 		if !ok {
@@ -56,16 +64,20 @@ func ListHandler() http.Handler {
 	})
 }
 
-func listWaiting(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]ListItem, error) {
-	query := `SELECT id, name, email, phone, message, received_at
-	            FROM consultation_requests
-	           WHERE practice_id = $1 AND state = 'waiting'`
+func listWaiting(ctx context.Context, tx *sql.Tx, practiceID string, unrepliedOnly bool, after *pagecursor.Cursor) ([]ListItem, error) {
+	query := `SELECT r.id, r.name, r.email, r.phone, r.message, r.received_at, r.replied_at, rs.name
+	            FROM consultation_requests r
+	            LEFT JOIN staff rs ON rs.id = r.replied_by_staff_id
+	           WHERE r.practice_id = $1 AND r.state = 'waiting'`
 	args := []any{practiceID}
+	if unrepliedOnly {
+		query += ` AND r.replied_at IS NULL`
+	}
 	if after != nil {
-		query += ` AND (received_at, id) > ($2, $3) ORDER BY received_at, id LIMIT $4`
+		query += ` AND (r.received_at, r.id) > ($2, $3) ORDER BY r.received_at, r.id LIMIT $4`
 		args = append(args, after.At, after.ID, pageSize+1)
 	} else {
-		query += ` ORDER BY received_at, id LIMIT $2`
+		query += ` ORDER BY r.received_at, r.id LIMIT $2`
 		args = append(args, pageSize+1)
 	}
 
@@ -81,13 +93,20 @@ func listWaiting(ctx context.Context, tx *sql.Tx, practiceID string, after *page
 		var (
 			item           ListItem
 			phone, message sql.NullString
+			repliedAt      sql.NullTime
+			repliedByName  sql.NullString
 		)
-		if err := rows.Scan(&item.RequestID, &item.Name, &item.Email, &phone, &message, &item.ReceivedAt); err != nil {
+		if err := rows.Scan(&item.RequestID, &item.Name, &item.Email, &phone, &message, &item.ReceivedAt, &repliedAt, &repliedByName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("consultationrequest: scan waiting: %w", err)
 		}
 		item.Phone, item.Message = ptr(phone), ptr(message)
 		item.DeleteOn = item.ReceivedAt.Add(RetentionPeriod)
+		if repliedAt.Valid {
+			item.RepliedAt = &repliedAt.Time
+			by := staffNameOrDeparted(repliedByName)
+			item.RepliedByName = &by
+		}
 		list = append(list, item)
 	}
 	if err := rows.Err(); err != nil {
