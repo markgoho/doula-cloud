@@ -52,9 +52,11 @@ const (
 )
 
 const (
-	msgAgreementRequired = "The business associate agreement has not been accepted. An Owner accepts it in Settings, under Billing setup"
-	msgConsentWithdrawn  = "The Owner withdrew consent for the clearinghouse to sign for this Practice. Ask an Owner to open Billing setup in Settings and give consent again"
-	msgStaleVersions     = "The agreement changed while this page was open. Reload Billing setup and read it again"
+	msgAgreementRequired      = "The business associate agreement has not been accepted. Accept it in Billing setup in Settings"
+	msgAgreementRequiredToAsk = "The business associate agreement has not been accepted. Ask an Owner to accept it in Billing setup in Settings"
+	msgConsentWithdrawn       = "Consent for the clearinghouse to sign for this Practice was withdrawn. Give it again in Billing setup in Settings"
+	msgConsentWithdrawnToAsk  = "The Owner withdrew consent for the clearinghouse to sign for this Practice. Ask an Owner to give it again in Billing setup in Settings"
+	msgStaleVersions          = "The agreement changed while this page was open. Reload Billing setup and read it again"
 )
 
 // ErrClaimsAgreementRequired is the refusal of an act that needs the
@@ -202,17 +204,26 @@ func ConsentWithdrawn(ctx context.Context, tx *sql.Tx, practiceID string) (bool,
 
 // WriteRefusal writes the 409 for a refusal either Require function
 // returned and reports true. It writes nothing and reports false for any
-// other error, which is the caller's to answer.
-func WriteRefusal(w http.ResponseWriter, err error) bool {
+// other error, which is the caller's to answer. Only an Owner accepts the
+// agreement or gives the consent, so an Owner is told to do it and anyone
+// else to ask one.
+func WriteRefusal(w http.ResponseWriter, err error, isOwner bool) bool {
 	switch {
 	case errors.Is(err, ErrClaimsAgreementRequired):
-		apierr.Write(w, http.StatusConflict, apierr.CodeClaimsAgreementRequired, msgAgreementRequired, nil)
+		apierr.Write(w, http.StatusConflict, apierr.CodeClaimsAgreementRequired, ownerOrAsk(isOwner, msgAgreementRequired, msgAgreementRequiredToAsk), nil)
 	case errors.Is(err, ErrSigningConsentWithdrawn):
-		apierr.Write(w, http.StatusConflict, apierr.CodeClaimsAgreementRequired, msgConsentWithdrawn, nil)
+		apierr.Write(w, http.StatusConflict, apierr.CodeClaimsAgreementRequired, ownerOrAsk(isOwner, msgConsentWithdrawn, msgConsentWithdrawnToAsk), nil)
 	default:
 		return false
 	}
 	return true
+}
+
+func ownerOrAsk(isOwner bool, owner, other string) string {
+	if isOwner {
+		return owner
+	}
+	return other
 }
 
 func record(ctx context.Context, tx *sql.Tx, practiceID, staffID, action string, diff any) error {

@@ -63,6 +63,11 @@ func (r Reader) IsContractor() bool {
 	return r.employmentType == "contractor"
 }
 
+// IsOwner reports whether the Reader's caller holds the owner role.
+func (r Reader) IsOwner() bool {
+	return r.Has(roleOwner)
+}
+
 // IsOwnerOrAdmin reports whether the Reader's caller holds the owner or
 // admin role -- ADR-0008's other ambient-reach population, alongside an
 // employee Doula. Replaces the "Has(owner) || Has(admin)" predicate that

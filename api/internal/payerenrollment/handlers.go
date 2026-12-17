@@ -123,7 +123,7 @@ func SendAgainHandler(client clearinghouse.Client) http.Handler {
 func request(w http.ResponseWriter, r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
 	ctx := r.Context()
 	if err := claimsagreement.RequireSigningConsent(ctx, c.Tx, c.PracticeID); err != nil {
-		if claimsagreement.WriteRefusal(w, err) {
+		if claimsagreement.WriteRefusal(w, err, c.Reader.IsOwner()) {
 			return
 		}
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

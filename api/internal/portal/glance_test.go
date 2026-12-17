@@ -58,6 +58,20 @@ func TestDetailHandler_GlancesCarryHerDocumentsAndThread(t *testing.T) {
 	}
 }
 
+// TestDetailHandler_BirthPlanNotYetReadIsPresent holds a Birth Plan Staff
+// has started and she has not confirmed: the glance has no field to
+// carry, and the key is still there, because its absence says no plan.
+func TestDetailHandler_BirthPlanNotYetReadIsPresent(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement(fixture.DueDate("2027-06-15")))
+	e.Exec(`INSERT INTO plan_instances (engagement_id, plan_type, fields, changed_at)
+		 VALUES ($1, 'birth_plan', '[]'::jsonb, now())`,
+		e.Engagement.ID)
+
+	if _, present := e.detailFields()["birthPlan"]; !present {
+		t.Fatalf("birthPlan absent for a Birth Plan she has not read, want it present")
+	}
+}
+
 // TestDetailHandler_GlancesHideWhatIsNotHers holds the two reads the hub
 // must not widen: a Contract still a Draft is the Practice's, not hers, so
 // it reads as no Contract at all; and a postpartum-only Engagement with a

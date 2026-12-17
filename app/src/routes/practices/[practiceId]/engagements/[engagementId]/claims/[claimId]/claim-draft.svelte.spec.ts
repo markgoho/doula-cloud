@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
-import { toApiResponder, toPageState } from '../../../../../../routeFixture.js';
+import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { draft, fixture, notSent, readyDraft, sendFailed, unanswered } from './page.fixture.js';
 import Page from './+page.svelte';
@@ -45,8 +45,57 @@ describe('The Claim draft screen (#3473)', () => {
 		await setup();
 
 		await expect.element(page.getByText('Your Practice has no live claims enrollment with New York Medicaid yet')).toBeVisible();
-		await expect.element(page.getByRole('list', { name: 'Reasons line 2 cannot be sent' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 2, name: 'What stops this Claim' })).toBeVisible();
+		await expect.element(page.getByRole('group', { name: 'What stops line 2' })).toBeVisible();
 		await expect.element(page.getByText('A visit that is not kept is not reimbursed.')).toBeVisible();
+	});
+
+	describe('where each reason is settled', () => {
+		const stopped = {
+			...draft,
+			problems: [
+				{ code: 'claims_agreement_required', text: 'The business associate agreement has not been accepted' },
+				{ code: 'enrollment_not_live', text: 'Your Practice has no live claims enrollment with New York Medicaid yet' },
+				{ code: 'payer_not_confirmed', text: 'Check this Client\'s eligibility to confirm New York Medicaid covers Mar 1, 2027', lineId: 'line-1' },
+				{ code: 'rendering_npi_missing', text: 'Maya has no NPI on file', lineId: 'line-1' }
+			]
+		};
+
+		async function openAs(roles: string[], isContractor = false) {
+			pageState.data = { ...pageState.data, session: { ...practiceSession(roles).session, isContractor } };
+			await setup(() => jsonResponse(stopped));
+			await expect.element(page.getByRole('heading', { name: 'What stops this Claim' })).toBeVisible();
+		}
+
+		it('sends an Owner to Billing setup, the payer enrollment and Check eligibility, by code', async () => {
+			await openAs(['owner']);
+
+			await expect.element(page.getByRole('link', { name: 'Open Billing setup' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
+			await expect.element(page.getByRole('link', { name: 'Open payer enrollment' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
+			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#payer');
+			expect(page.getByRole('link', { name: /NPI/ }).elements()).toHaveLength(0);
+		});
+
+		it('gives an Admin the enrollment and the check, but not the agreement an Owner accepts', async () => {
+			await openAs(['admin']);
+
+			await expect.element(page.getByRole('link', { name: 'Open payer enrollment' })).toBeVisible();
+			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toBeVisible();
+			expect(page.getByRole('link', { name: 'Open Billing setup' }).elements()).toHaveLength(0);
+		});
+
+		it('gives a Doula who may record who pays the check and nothing else', async () => {
+			await openAs(['doula']);
+
+			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toBeVisible();
+			expect(page.getByRole('link', { name: /Billing setup|payer enrollment/ }).elements()).toHaveLength(0);
+		});
+
+		it('gives a contractor Doula no link at all', async () => {
+			await openAs(['doula'], true);
+
+			expect(page.getByRole('link', { name: /Billing setup|payer enrollment|Check eligibility/ }).elements()).toHaveLength(0);
+		});
 	});
 
 	it('shows no notice above the lines when nothing stands in the way', async () => {

@@ -1,5 +1,6 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
+import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
 
 export interface ClaimLimit {
 	kind: 'count' | 'minimum-minutes';
@@ -155,6 +156,30 @@ export const placesOfService = [
 ];
 
 export const diagnoses = ['Z32.2', 'Z32.3'];
+
+export interface ClaimProblemLink {
+	href: string;
+	label: string;
+}
+
+/**
+Where a reason a Claim cannot be sent is settled, for a person who may open
+it: the server's code says which reason it is, never its words. Only an Owner
+accepts the agreement; an Owner or Admin reaches the payer enrollment; whoever
+may record who pays checks eligibility. Anyone else gets no link.
+*/
+export function problemLink(
+	code: string,
+	session: RoleSession,
+	hrefs: { billingSetup: string; payer: string }
+): ClaimProblemLink | undefined {
+	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
+	if (code === 'enrollment_not_live' && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
+	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
+		return { href: hrefs.payer, label: 'Check eligibility' };
+	}
+	return undefined;
+}
 
 export function claimsPath(practiceId: string, engagementId: string): string {
 	return `/api/practices/${practiceId}/engagements/${engagementId}/claims`;

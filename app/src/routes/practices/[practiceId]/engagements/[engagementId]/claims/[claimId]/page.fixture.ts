@@ -3,7 +3,7 @@
  * and a payer name too wide for a narrow screen.
  */
 import { jsonResponse } from '#lib/testResponse.js';
-import type { RouteFixture } from '../../../../../../routeFixture.js';
+import { practiceSession, type RouteFixture } from '../../../../../../routeFixture.js';
 import type { ClaimDraft, ClaimLine } from '../claim.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
@@ -177,6 +177,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1', claimId: 'claim-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/claims/claim-1',
+	pageData: practiceSession(['owner']),
 	// jscpd:ignore-start -- the Engagement summary every Engagement sub-route's fixture carries
 	props: {
 		data: {

@@ -265,7 +265,7 @@ func agreementHolds(ctx context.Context, w http.ResponseWriter, c staffauth.Call
 	if err == nil {
 		return true
 	}
-	if !claimsagreement.WriteRefusal(w, err) {
+	if !claimsagreement.WriteRefusal(w, err, c.Reader.IsOwner()) {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 	}
