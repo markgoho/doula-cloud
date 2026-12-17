@@ -3,6 +3,7 @@ package staffauth_test
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
@@ -122,6 +123,9 @@ func TestReader_RoleAndEmploymentTypePredicates(t *testing.T) {
 			}
 			if got := reader.IsContractor(); got != tc.wantContractor {
 				t.Errorf("IsContractor() = %v, want %v", got, tc.wantContractor)
+			}
+			if got := reader.IsOwner(); got != slices.Contains(tc.roles, ownerRole) {
+				t.Errorf("IsOwner() = %v for roles %v", got, tc.roles)
 			}
 			if got := reader.IsOwnerOrAdmin(); got != tc.wantOwnerOrAdmin {
 				t.Errorf("IsOwnerOrAdmin() = %v, want %v", got, tc.wantOwnerOrAdmin)

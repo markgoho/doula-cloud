@@ -284,18 +284,22 @@ func TestConsentWithdrawn_ReportsTheNewestAct(t *testing.T) {
 	}
 }
 
-func TestWriteRefusal_NamesTheOwnerAndBillingSetup(t *testing.T) {
+func TestWriteRefusal_SendsAnOwnerToBillingSetupAndAnyoneElseToAnOwner(t *testing.T) {
 	for _, c := range []struct {
-		name string
-		err  error
+		name    string
+		err     error
+		isOwner bool
+		asksOne bool
 	}{
-		{"before acceptance", claimsagreement.ErrClaimsAgreementRequired},
-		{"after withdrawal", claimsagreement.ErrSigningConsentWithdrawn},
+		{"before acceptance, an Owner", claimsagreement.ErrClaimsAgreementRequired, true, false},
+		{"before acceptance, anyone else", claimsagreement.ErrClaimsAgreementRequired, false, true},
+		{"after withdrawal, an Owner", claimsagreement.ErrSigningConsentWithdrawn, true, false},
+		{"after withdrawal, anyone else", claimsagreement.ErrSigningConsentWithdrawn, false, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 
-			if !claimsagreement.WriteRefusal(rec, c.err) {
+			if !claimsagreement.WriteRefusal(rec, c.err, c.isOwner) {
 				t.Fatal("WriteRefusal did not take its own refusal")
 			}
 
@@ -303,10 +307,11 @@ func TestWriteRefusal_NamesTheOwnerAndBillingSetup(t *testing.T) {
 			if rec.Code != http.StatusConflict || body.Code != apierr.CodeClaimsAgreementRequired {
 				t.Fatalf("got %d %q, want 409 %q", rec.Code, body.Code, apierr.CodeClaimsAgreementRequired)
 			}
-			for _, want := range []string{"Owner", "Billing setup"} {
-				if !strings.Contains(body.Message, want) {
-					t.Fatalf("message %q does not name %q", body.Message, want)
-				}
+			if !strings.Contains(body.Message, "Billing setup") {
+				t.Fatalf("message %q does not name Billing setup", body.Message)
+			}
+			if got := strings.Contains(body.Message, "Ask an Owner"); got != c.asksOne {
+				t.Fatalf("message %q: asks an Owner = %v, want %v", body.Message, got, c.asksOne)
 			}
 		})
 	}
@@ -315,7 +320,7 @@ func TestWriteRefusal_NamesTheOwnerAndBillingSetup(t *testing.T) {
 func TestWriteRefusal_LeavesOtherErrorsToTheCaller(t *testing.T) {
 	rec := httptest.NewRecorder()
 
-	if claimsagreement.WriteRefusal(rec, errors.New("boom")) || rec.Body.Len() != 0 {
+	if claimsagreement.WriteRefusal(rec, errors.New("boom"), true) || rec.Body.Len() != 0 {
 		t.Fatal("WriteRefusal answered an error that is not its own")
 	}
 }

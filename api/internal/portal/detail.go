@@ -109,9 +109,10 @@ type Detail struct {
 	// answers and no page of Messages to say one sentence. Each is absent
 	// when there is nothing yet; BirthPlan is also absent wherever
 	// OffersBirthPlan is false, so it never mentions a plan she cannot
-	// have.
+	// have. BirthPlan is `omitzero`: encoding/json/v2's `omitempty` drops
+	// a value that encodes as `{}`, which a plan she has not read does.
 	Contract    *contracts.ClientGlance `json:"contract,omitempty"`
-	BirthPlan   *plans.ClientGlance     `json:"birthPlan,omitempty"`
+	BirthPlan   *plans.ClientGlance     `json:"birthPlan,omitzero"`
 	LastMessage *message.Message        `json:"lastMessage,omitempty"`
 }
 

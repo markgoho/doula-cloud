@@ -4,12 +4,14 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
 )
 
@@ -21,6 +23,7 @@ const (
 	nyFFSPayerID      = "MCDNY"
 	periodStart       = "2027-01-01"
 	claimsAlias       = "claims"
+	agreementRequired = "agreement_required"
 )
 
 // ready accepts the agreement, gives the Practice an NPI and the Client the
@@ -190,14 +193,14 @@ func TestRecordPayer_RefusedChecksStillRecordThePayer(t *testing.T) {
 		setup  func(e *env)
 		reason string
 	}{
-		{"no agreement", func(*env) {}, "agreement_required"},
+		{"no agreement", func(*env) {}, agreementRequired},
 		{"no NPI", func(e *env) { e.Exec(`UPDATE practices SET billing_npi = NULL WHERE id = $1`, e.Practice.ID) }, "npi_missing"},
 		{"no live eligibility enrollment", func(e *env) { e.Enrollment.refuse(nyFFSPayerID, clearinghouse.TransactionEligibility) }, "not_enrolled"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t)
-			if tc.reason != "agreement_required" {
+			if tc.reason != agreementRequired {
 				e.ready()
 			}
 			tc.setup(e)
@@ -207,6 +210,31 @@ func TestRecordPayer_RefusedChecksStillRecordThePayer(t *testing.T) {
 			}
 			if e.storedChecks() != 0 || len(e.Clearinghouse.CallLog()) != 0 || len(e.payers()) != 1 || e.payers()[0].LastCheck != nil {
 				t.Fatal("a refused check must call nothing and store nothing")
+			}
+		})
+	}
+}
+
+func TestRecordPayer_TheAgreementRefusalSendsAnOwnerToBillingSetupAndAnyoneElseToAnOwner(t *testing.T) {
+	for _, tc := range []struct {
+		role    fixture.RoleCase
+		asksOne bool
+	}{
+		{fixture.OwnerCase, false},
+		{fixture.AdminCase, true},
+		{fixture.EmployeeDoulaCase, true},
+	} {
+		t.Run(tc.role.Name, func(t *testing.T) {
+			e := newEnv(t, signedInAs(tc.role.Opts...))
+			got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
+			if got.LastCheck.Reason != agreementRequired {
+				t.Fatalf("check = %+v", got.LastCheck)
+			}
+			if asks := strings.Contains(got.LastCheck.Message, "Ask an Owner"); asks != tc.asksOne {
+				t.Fatalf("message = %q, asks an Owner = %v, want %v", got.LastCheck.Message, asks, tc.asksOne)
+			}
+			if !strings.Contains(got.LastCheck.Message, "Billing setup") {
+				t.Fatalf("message = %q does not name Billing setup", got.LastCheck.Message)
 			}
 		})
 	}

@@ -203,8 +203,14 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 	}
 	if err := claimsagreement.RequireClaimsAgreement(ctx, tx, who.practiceID); err != nil {
 		if errors.Is(err, claimsagreement.ErrClaimsAgreementRequired) {
-			return CheckResult{}, &RefusedError{Reason: reasonAgreementRequired, cause: err,
-				Message: "Your Practice has not accepted the business associate agreement. Ask an Owner to open Billing setup in Settings and accept it, then check again."}
+			message := "Your Practice has not accepted the business associate agreement. Ask an Owner to accept it in Billing setup in Settings, then check again."
+			var isOwner bool
+			if err := tx.QueryRowContext(ctx,
+				`SELECT 'owner' = ANY(roles) FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`,
+				who.practiceID, who.staffID).Scan(&isOwner); err == nil && isOwner {
+				message = "Your Practice has not accepted the business associate agreement. Accept it in Billing setup in Settings, then check again."
+			}
+			return CheckResult{}, &RefusedError{Reason: reasonAgreementRequired, cause: err, Message: message}
 		}
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CheckResult{}, fmt.Errorf("engagement: claims agreement: %w", err)
@@ -561,7 +567,7 @@ func CheckPayerHandler(e *Eligibility) http.Handler {
 		}
 		res, err := e.check(r.Context(), c.Tx, asker{c.PracticeID, c.EngagementID, clientID, c.StaffID}, period, serviceDate(r.Context(), c.Tx, c.PracticeID, period))
 		if refusal, ok := errors.AsType[*RefusedError](err); ok {
-			if claimsagreement.WriteRefusal(w, err) {
+			if claimsagreement.WriteRefusal(w, err, c.Reader.IsOwner()) {
 				return
 			}
 			apierr.WriteError(w, refusal.Message, http.StatusConflict)

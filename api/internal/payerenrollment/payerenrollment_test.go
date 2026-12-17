@@ -126,7 +126,7 @@ func TestStart_RefusedWhileConsentIsWithdrawn(t *testing.T) {
 	e.MoveClockTo(now.Add(time.Minute))
 	reqtest.Expect[claimsagreement.Status](t, http.MethodPost, e.url("signing-consent/withdraw"), http.StatusOK, e.SignedIn)
 
-	e.refused("withdrew consent")
+	e.refused("Consent for the clearinghouse")
 	if got := e.count(`SELECT count(*) FROM payer_enrollments`); got != 0 {
 		t.Fatalf("enrollments = %d, want none", got)
 	}

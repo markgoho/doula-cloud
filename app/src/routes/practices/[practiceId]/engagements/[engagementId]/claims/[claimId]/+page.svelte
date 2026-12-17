@@ -8,6 +8,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
@@ -16,7 +17,8 @@
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { claimsPath, daysLeftWords, limitWords, loadClaim, namedFieldHelp, type ClaimDraft, type ClaimLine, type NamedField } from '../claim.js';
+	import { claimsPath, daysLeftWords, limitWords, loadClaim, namedFieldHelp, problemLink, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
@@ -29,6 +31,11 @@
 	const engagementId = $derived(page.params.engagementId!);
 	const claimId = $derived(page.params.claimId!);
 	const engagementHref = $derived(resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId }));
+	const session = $derived((page.data as { session: PracticeSession }).session);
+	const hrefs = $derived({
+		billingSetup: resolve('/practices/[practiceId]/settings/billing-setup', { practiceId }),
+		payer: `${engagementHref}#payer`
+	});
 	const heading = $derived(`Claim for ${data.clientDisplayName}`);
 
 	onMount(() =>
@@ -111,6 +118,20 @@
 	}
 </script>
 
+{#snippet reasons(list: ClaimProblem[])}
+	<ul class="reasons">
+		{#each list as problem (problem.lineId ? `${problem.lineId} ${problem.code}` : problem.code)}
+			{@const link = problemLink(problem.code, session, hrefs)}
+			<li>
+				<span>{problem.text}</span>
+				{#if link}
+					<Link href={link.href} label={link.label} />
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 <DocumentPage title={heading} backHref={engagementHref} backLabel={data.clientName} read={read.frame('Loading the Claim')}>
 	{#snippet content()}
 		{#if draft}
@@ -128,11 +149,10 @@
 					{/if}
 				{/if}
 				{#if wholeClaimProblems.length > 0}
-					<ul class="reasons" aria-label="Reasons this Claim cannot be sent">
-						{#each wholeClaimProblems as problem (problem.code)}
-							<li>{problem.text}</li>
-						{/each}
-					</ul>
+					<section class="stops" aria-labelledby="stops-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+						<Heading level={2} variant="section" id="stops-claim" text="What stops this Claim" />
+						{@render reasons(wholeClaimProblems)}
+					</section>
 				{/if}
 				{#if claim.warnings.length > 0}
 					<ul class="rules" aria-label="Payer rules">
@@ -168,11 +188,10 @@
 							{/if}
 						{/if}
 						{#if problemsOn(line).length > 0}
-							<ul class="reasons" aria-label="Reasons line {index + 1} cannot be sent">
-								{#each problemsOn(line) as problem (problem.code)}
-									<li>{problem.text}</li>
-								{/each}
-							</ul>
+							<Heading level={3} variant="card" id="stops-{line.lineId}" text="What stops line {index + 1}" />
+							<div aria-labelledby="stops-{line.lineId}" role="group"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+								{@render reasons(problemsOn(line))}
+							</div>
 						{/if}
 					</section>
 				{/each}
@@ -204,15 +223,27 @@
 			overflow-wrap: anywhere;
 		}
 
+		.stops {
+			display: grid;
+			gap: var(--space-3);
+			min-inline-size: 0;
+		}
+
 		.reasons {
 			display: grid;
-			gap: var(--space-2);
+			gap: var(--space-3);
 			margin: 0;
 			padding: var(--space-3) var(--space-4);
 			border-radius: var(--radius-field);
 			background-color: var(--color-warning-container);
 			color: var(--color-warning);
 			list-style: none;
+		}
+
+		.reasons li {
+			display: grid;
+			gap: var(--space-1);
+			justify-items: start;
 		}
 
 		.rules {

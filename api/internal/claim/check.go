@@ -76,7 +76,7 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return res, wrap(err)
 		}
-		res.add(CodeAgreementRequired, "An Owner has not accepted the business associate agreement on Billing setup", "")
+		res.add(CodeAgreementRequired, "The business associate agreement has not been accepted", "")
 	}
 	if len(v.Lines) == 0 {
 		return res, nil
