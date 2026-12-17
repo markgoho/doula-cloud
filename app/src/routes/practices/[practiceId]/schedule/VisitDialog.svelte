@@ -1,9 +1,9 @@
 <script lang="ts">
 	/*
 	 * One Visit as facts (ADR-0077, #3510): who, what kind, when and, where
-	 * there are several Doulas, whose. Two ways on, both to the Engagement,
-	 * where a Visit is changed with its steps and rules: its record, and the
-	 * Visit itself.
+	 * there are several Doulas, whose. Move takes it to another day or time
+	 * here (#3631); Open record goes to the Visit on its Engagement, where its
+	 * notes, timing and Doula are changed.
 	 */
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -11,7 +11,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
-		import { whenWords } from '#lib/scheduleMonth.js';
+	import { whenWords } from '#lib/scheduleMonth.js';
 	import { NO_LONGER_ON_THIS_ENGAGEMENT, visitTypeLabel } from '#lib/engagementDetail.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
 
@@ -22,10 +22,10 @@
 		timeZone: string;
 		now: Date;
 		recordHref: string;
-		changeHref: string;
+		onMove: () => void;
 	}
 
-	let { open = $bindable(), visit, hasManyDoulas, timeZone, now, recordHref, changeHref }: Properties = $props();
+	let { open = $bindable(), visit, hasManyDoulas, timeZone, now, recordHref, onMove }: Properties = $props();
 
 	const clientName = $derived(visit?.clientName ?? '');
 	const parts = $derived(clientName.trim().split(/\s+/));
@@ -63,8 +63,8 @@
 	</div>
 	<RecordFacts {facts} />
 	<div class="acts">
-		<Link href={recordHref} label="Open record" variant="pill" />
-		<Link href={changeHref} label="Change the Visit" variant="secondary" />
+		<Button label="Move" icon="calendar-blank" onClick={onMove} />
+		<Link href={recordHref} label="Open record" variant="secondary" />
 	</div>
 </Dialog>
 

@@ -10,7 +10,10 @@
 	 * a screen reader too. A row holds no sentence: a status is a few words.
 	 */
 	interface Properties {
-		href: string;
+		/**
+		Where the row leads. Without it the row is a button that does `onClick`: a pick list in a Drawer.
+		*/
+		href?: string;
 		name: string;
 		status?: string;
 		amount?: string;
@@ -34,17 +37,24 @@
 	let { href, name, status, amount, isAmountOverdue = false, isCurrent = false, lead, onClick, badge }: Properties = $props();
 </script>
 
-<a {href} aria-current={isCurrent ? 'true' : undefined} onclick={onClick} class:with-badge={badge !== undefined}>
+{#snippet parts()}
 	<span class="lead">{@render lead()}</span>
 	<span class="name">{name}</span>
 	{#if status}<span class="status">{status}</span>{/if}
 	{#if badge}<span class="badge"><Badge label={badge.label} variant={badge.variant} /></span>{/if}
 	{#if amount}<span class="amount" class:overdue={isAmountOverdue}>{amount}</span>{/if}
-</a>
+{/snippet}
+
+{#if href === undefined}
+	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a pick row is the row's own shape as a button; Button draws a pill, not an Avatar, a name and a status (#3631) -->
+	<button type="button" class="row" aria-current={isCurrent ? 'true' : undefined} onclick={onClick} class:with-badge={badge !== undefined}>{@render parts()}</button>
+{:else}
+	<a {href} class="row" aria-current={isCurrent ? 'true' : undefined} onclick={onClick} class:with-badge={badge !== undefined}>{@render parts()}</a>
+{/if}
 
 <style>
 	@layer components {
-		a {
+		.row {
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr) auto;
 			grid-template-areas:
@@ -59,11 +69,20 @@
 			text-decoration: none;
 		}
 
-		a:hover {
+		button.row {
+			inline-size: 100%;
+			border: 0;
+			background: none;
+			font: inherit;
+			text-align: start;
+			cursor: pointer;
+		}
+
+		.row:hover {
 			background-color: var(--color-surface-container-high);
 		}
 
-		a[aria-current='true'] {
+		.row[aria-current='true'] {
 			background-color: var(--color-surface-bright);
 		}
 
@@ -103,18 +122,18 @@
 			padding-block-start: var(--space-1);
 		}
 
-		a.with-badge {
+		.row.with-badge {
 			grid-template-areas:
 				'lead name amount'
 				'lead status status'
 				'lead badge badge';
 		}
 
-		a:not(:has(.status)):not(.with-badge) {
+		.row:not(:has(.status)):not(.with-badge) {
 			grid-template-areas: 'lead name amount';
 		}
 
-		a.with-badge:not(:has(.status)) {
+		.row.with-badge:not(:has(.status)) {
 			grid-template-areas:
 				'lead name amount'
 				'lead badge badge';

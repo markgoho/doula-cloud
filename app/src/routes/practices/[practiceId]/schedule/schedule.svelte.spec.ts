@@ -1,4 +1,4 @@
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { SvelteURL } from 'svelte/reactivity';
@@ -10,7 +10,7 @@ import { data, fixture, schedulePage } from './page.fixture.js';
 import type { SchedulePageData } from './+page.js';
 import { pageState } from '#testing/routePage.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { goto } from '$app/navigation';
+import { goto, invalidate } from '$app/navigation';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -20,7 +20,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
 // jscpd:ignore-end
 
 const { practiceId } = fixture.params;
@@ -37,6 +37,7 @@ beforeEach(async () => {
 	vi.setSystemTime(new Date('2026-12-16T13:00:00Z'));
 	apiFetchWithSession.mockReset();
 	vi.mocked(goto).mockReset();
+	vi.mocked(invalidate).mockReset();
 	Object.assign(pageState, toPageState(fixture));
 });
 
@@ -62,6 +63,11 @@ const manyVisits = (count: number) =>
 		scheduledAt: `2026-12-${String(20 + (index % 8)).padStart(2, '0')}T15:00:00Z`
 	}));
 
+function sent(method: string) {
+	const [url, init] = apiFetchWithSession.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === method)!;
+	return { url, body: JSON.parse(String((init as RequestInit).body)) as unknown };
+}
+
 describe('the month beside the list (#3510)', () => {
 	it('draws the month as a table of weekdays, with today marked', async () => {
 		await setup();
@@ -69,8 +75,8 @@ describe('the month beside the list (#3510)', () => {
 		await expect.element(testPage.getByRole('heading', { name: 'December 2026' })).toBeVisible();
 		await expect.element(testPage.getByRole('columnheader', { name: 'Sun' })).toBeVisible();
 		await expect.element(testPage.getByRole('columnheader', { name: 'Sat' })).toBeVisible();
-		const today = testPage.getByRole('cell', { name: /^16 / }).first();
-		await expect.element(today.getByText('16')).toHaveAttribute('aria-current', 'date');
+		const today = testPage.getByRole('cell', { name: /December 16/ }).first();
+		await expect.element(today.getByText('16', { exact: true })).toHaveAttribute('aria-current', 'date');
 	});
 
 	it('names a Visit in its day and keeps the whole name and time for a screen reader', async () => {
@@ -129,7 +135,7 @@ describe('the month beside the list (#3510)', () => {
 });
 
 describe('a Visit as facts', () => {
-	it('opens from the calendar with the Client, the kind, when and whose, and two ways on', async () => {
+	it('opens from the calendar with the Client, the kind, when and whose, a move and its record', async () => {
 		await setup();
 
 		await testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ }).click();
@@ -139,11 +145,9 @@ describe('a Visit as facts', () => {
 		await expect.element(dialog.getByText('Prenatal visit')).toBeVisible();
 		await expect.element(dialog.getByText('Fri Dec 18, 10:00am')).toBeVisible();
 		await expect.element(dialog.getByText('Bo Ng')).toBeVisible();
+		await expect.element(dialog.getByRole('button', { name: 'Move' })).toBeVisible();
 		await expect
 			.element(dialog.getByRole('link', { name: 'Open record' }))
-			.toHaveAttribute('href', `/practices/${practiceId}/engagements/eng-5`);
-		await expect
-			.element(dialog.getByRole('link', { name: 'Change the Visit' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/eng-5#visit-visit-5`);
 	});
 
@@ -375,5 +379,217 @@ describe('a longer month and the days it holds', () => {
 
 		await expect.element(testPage.getByRole('heading', { name: 'Today' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'Tomorrow' })).toBeVisible();
+	});
+});
+
+describe('adding a Visit from the Schedule (#3631)', () => {
+	const clients = {
+		items: [
+			{
+				clientId: 'c1',
+				name: 'Quinn Dunmore',
+				email: '',
+				hasWork: true,
+				careGroup: 'onCall',
+				openEngagements: [{ engagementId: 'eng-q', kind: 'birth', engagementStatus: 'active', dueDate: '2027-01-04' }]
+			},
+			{
+				clientId: 'c2',
+				name: 'Alma Sutherland',
+				email: '',
+				hasWork: true,
+				careGroup: 'ongoing',
+				openEngagements: [
+					{ engagementId: 'eng-a1', kind: 'birth', engagementStatus: 'active', dueDate: '2026-12-30' },
+					{ engagementId: 'eng-a2', kind: 'postpartum', engagementStatus: 'intake' }
+				]
+			},
+			{ clientId: 'c3', name: 'Joanna Ferreira', email: '', hasWork: true, careGroup: 'notYet', pendingRequestKinds: ['birth'] }
+		],
+		hasMore: false
+	};
+	const assignees = {
+		items: [
+			{ staffId: 'staff-1', name: 'Persephone Vandermeulen-Achterberg, CD(DONA)', employmentType: 'employee', nameable: true },
+			{ staffId: 'staff-2', name: 'Bo Ng', employmentType: 'employee', nameable: true }
+		]
+	};
+
+	function respond(soloAssignees = assignees) {
+		apiFetchWithSession.mockImplementation(async (url: string, init?: RequestInit) => {
+			if (url.endsWith('/clients') || url.endsWith('/clients/list')) return jsonResponse(clients);
+			if (url.endsWith('/visit-assignees')) return jsonResponse(soloAssignees);
+			if (url.endsWith('/visits') && init?.method === 'POST') return jsonResponse({ visitId: 'v-new', staffId: 'staff-2', notifiedStaffIds: [] }, 201);
+			if (url.endsWith('/schedule') && init?.method === 'PATCH') return jsonResponse({ visitId: 'visit-5' });
+			return jsonResponse({ message: 'not here' }, 404);
+		});
+	}
+
+
+	it('sits beside the heading and offers each piece of care under way, a birth and a postpartum told apart', async () => {
+		respond();
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+
+		const drawer = testPage.getByRole('dialog', { name: 'Add a Visit' });
+		await expect.element(drawer.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' })).toBeVisible();
+		await expect.element(drawer.getByRole('button', { name: 'Alma Sutherland Birth, due Dec 30' })).toBeVisible();
+		await expect.element(drawer.getByRole('button', { name: 'Alma Sutherland Postpartum' })).toBeVisible();
+		await expect.element(drawer.getByText('Joanna Ferreira')).not.toBeInTheDocument();
+		await expect.element(drawer.getByRole('searchbox', { name: 'Client' })).not.toBeInTheDocument();
+	});
+
+	it('asks for the day and the time before anything is sent', async () => {
+		respond();
+		await setup();
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+
+		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Enter the time of the Visit' })).toBeVisible();
+		expect(apiFetchWithSession.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
+	});
+
+	it("saves with the Engagement's own write, for the Doula chosen, in the Practice's zone, and moves to its month", async () => {
+		respond();
+		await setup();
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+
+		await testPage.getByLabelText('Day', { exact: true }).fill('2027-01-12');
+		await testPage.getByLabelText('Time', { exact: true }).fill('14:30');
+		const doula = testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('combobox', { name: 'Doula' });
+		await expect.element(doula).toHaveValue('staff-1');
+		await doula.selectOptions('staff-2');
+		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(sent('POST')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-q/visits`, body: { scheduledAt: '2027-01-12T19:30:00.000Z', staffId: 'staff-2' } });
+		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(`${schedulePath}?month=2027-01`);
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' })).not.toBeInTheDocument();
+	});
+
+	it('asks a Practice of one Doula nobody, and reads this month again for a Visit in it', async () => {
+		respond({ items: [assignees.items[0]!] });
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Add a Visit, Thursday, December 24' }).click();
+		const drawer = testPage.getByRole('dialog', { name: 'Add a Visit' });
+		await expect.element(drawer.getByText('Thursday, December 24')).toBeVisible();
+		await drawer.getByRole('button', { name: 'Alma Sutherland Postpartum' }).click();
+
+		await expect.element(testPage.getByLabelText('Time', { exact: true })).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2026-12-24');
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+		await testPage.getByLabelText('Time', { exact: true }).fill('09:00');
+		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+		expect(sent('POST').body).toEqual({ scheduledAt: '2026-12-24T14:00:00.000Z', staffId: 'staff-1' });
+		await expect.element(testPage.getByRole('status').getByText('Visit added')).toBeVisible();
+	});
+
+	it('lets a Doula who names nobody add her own Visit, sending no one', async () => {
+		pageState.data = { session: { ...practiceSession(['doula']).session } };
+		respond();
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+		await testPage.getByLabelText('Day', { exact: true }).fill('2026-12-21');
+		await testPage.getByLabelText('Time', { exact: true }).fill('10:00');
+		await testPage.getByRole('button', { name: 'Save Visit' }).click();
+
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+		expect(sent('POST').body).toEqual({ scheduledAt: '2026-12-21T15:00:00.000Z' });
+		expect(apiFetchWithSession.mock.calls.some(([url]) => String(url).endsWith('/visit-assignees'))).toBe(false);
+	});
+
+	it('goes back to whose care from the chosen one', async () => {
+		respond();
+		await setup();
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+		await testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' }).click();
+
+		await testPage.getByRole('button', { name: 'Change whose care' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' })).toHaveFocus();
+	});
+
+	it('finds a Client by name past ten pieces of care', async () => {
+		const many = Array.from({ length: 11 }, (_, index) => ({
+			...clients.items[0]!,
+			clientId: `m${index}`,
+			name: `Client ${String.fromCodePoint(65 + index)}`,
+			openEngagements: [{ engagementId: `eng-m${index}`, kind: 'birth', engagementStatus: 'active' }]
+		}));
+		apiFetchWithSession.mockImplementation(async (url: string, init?: RequestInit) =>
+			jsonResponse(init?.method === 'POST' ? { items: [many[2]], hasMore: false } : { items: many, hasMore: false })
+		);
+		await setup();
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+
+		await testPage.getByRole('searchbox', { name: 'Client' }).fill('client c');
+		await vi.advanceTimersByTimeAsync(250);
+
+		await expect.element(testPage.getByRole('button', { name: 'Client C Birth' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Client D Birth' })).not.toBeInTheDocument();
+		expect(sent('POST').body).toMatchObject({ name: 'client c' });
+	});
+
+	it('says the Clients did not load, and reads them again', async () => {
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ message: 'No.' }, 500));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(clients));
+		await setup();
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+
+		await expect.element(testPage.getByText('Your Clients did not load.')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Try again' }).click();
+		await expect.element(testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' })).toBeVisible();
+	});
+
+	it('moves through the days with the arrow keys, one tab stop for the month', async () => {
+		await setup();
+
+		const today = testPage.getByRole('button', { name: 'Add a Visit, Wednesday, December 16' });
+		await expect.element(today).toHaveAttribute('tabindex', '0');
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit, Thursday, December 17' })).toHaveAttribute('tabindex', '-1');
+		(today.element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit, Thursday, December 24' })).toHaveFocus();
+	});
+
+	it('moves a Visit to another time from its own step, and lands on its day', async () => {
+		respond();
+		await setup();
+		await testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ }).click();
+
+		await testPage.getByRole('dialog', { name: 'Millie Boyd' }).getByRole('button', { name: 'Move' }).click();
+
+		const drawer = testPage.getByRole('dialog', { name: 'Move the Visit' });
+		await expect.element(drawer.getByText('Millie Boyd, Fri Dec 18, 10:00am')).toBeVisible();
+		await expect.element(drawer.getByLabelText('Day', { exact: true })).toHaveValue('2026-12-18');
+		await expect.element(drawer.getByLabelText('Time', { exact: true })).toHaveValue('10:00');
+		await drawer.getByLabelText('Time', { exact: true }).fill('16:15');
+		await drawer.getByRole('button', { name: 'Move the Visit' }).click();
+
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+		expect(sent('PATCH')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-5/visits/visit-5/schedule`, body: { scheduledAt: '2026-12-18T21:15:00.000Z' } });
+		await expect.element(testPage.getByRole('heading', { name: 'Friday, December 18' })).toHaveFocus();
+	});
+
+	it('returns to the Visit’s row when the move is called off', async () => {
+		await setup();
+		await testPage.getByRole('link', { name: /^Millie Boyd/ }).click();
+		await testPage.getByRole('dialog', { name: 'Millie Boyd' }).getByRole('button', { name: 'Move' }).click();
+
+		await testPage.getByRole('dialog', { name: 'Move the Visit' }).getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveFocus();
 	});
 });

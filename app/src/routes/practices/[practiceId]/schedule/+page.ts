@@ -4,6 +4,7 @@ import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import {
 	practiceSchedulePath,
 	resolveScheduleRead,
+	SCHEDULE_READ,
 	scheduleViewFromParameters,
 	type ResolvedScheduleFilters,
 	type SchedulePage,
@@ -11,7 +12,7 @@ import {
 } from '#lib/visitSchedule.js';
 import type { PageLoad } from './$types';
 
-export const _SCHEDULE_READ = 'app:schedule';
+export const _SCHEDULE_READ = SCHEDULE_READ;
 
 export interface SchedulePageData {
 	page: SchedulePage;

@@ -6,6 +6,8 @@ import {
 	doulaOptions,
 	loadVisitAssignees,
 	loadVisitAssigneesOrNone,
+	newVisitAssignee,
+	newVisitRefusal,
 	unnameableHint,
 	visitAssigneeOptions,
 	endSessions,
@@ -497,6 +499,47 @@ describe('visitAssigneeOptions', () => {
 			{ value: 'staff-1', label: 'Bess Nakamura-Oduya (you)' },
 			{ value: 'staff-2', label: 'Maya Oyelaran-Fitzgerald (cannot be named yet)' }
 		]);
+	});
+});
+
+describe('newVisitAssignee', () => {
+	it('asks a plain Doula nothing and sends no one', () => {
+		expect(newVisitAssignee(undefined, 'staff-1')).toEqual({ options: [], isAsked: false, standing: '' });
+	});
+
+	it('answers with the one Doula a solo Practice has, without asking', () => {
+		expect(newVisitAssignee([nameableEmployee], 'staff-1')).toEqual({
+			options: [{ value: 'staff-1', label: 'Bess Nakamura-Oduya (you)' }],
+			isAsked: false,
+			standing: 'staff-1'
+		});
+	});
+
+	it('asks when the one Doula cannot be named, standing on nobody', () => {
+		expect(newVisitAssignee([unattachedContractor], 'staff-9')).toMatchObject({ isAsked: true, standing: '' });
+	});
+
+	it('asks among several, standing on the reader when she is one of them', () => {
+		expect(newVisitAssignee([nameableEmployee, unattachedContractor], 'staff-1')).toMatchObject({ isAsked: true, standing: 'staff-1' });
+		expect(newVisitAssignee([nameableEmployee, unattachedContractor], 'staff-9')).toMatchObject({ isAsked: true, standing: '' });
+	});
+});
+
+describe('newVisitRefusal', () => {
+	const assignees = [nameableEmployee, unattachedContractor];
+
+	it('refuses nothing for a reader who names no one', () => {
+		expect(newVisitRefusal(undefined, '', true)).toBe('');
+	});
+
+	it('asks for a choice only once a save was tried', () => {
+		expect(newVisitRefusal(assignees, '', false)).toBe('');
+		expect(newVisitRefusal(assignees, '', true)).toBe('Select who this Visit is for');
+	});
+
+	it('refuses somebody this Engagement cannot admit', () => {
+		expect(newVisitRefusal(assignees, 'staff-1', false)).toBe('');
+		expect(newVisitRefusal(assignees, 'staff-2', false)).toBe(assigneeBlock(assignees, 'staff-2'));
 	});
 });
 

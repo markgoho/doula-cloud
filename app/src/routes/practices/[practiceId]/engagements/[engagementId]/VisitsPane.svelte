@@ -17,7 +17,7 @@
 		visitTypeLabel,
 		type Visit
 	} from '#lib/engagementDetail.js';
-	import { assigneeBlock, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
+	import { assigneeBlock, newVisitAssignee, newVisitRefusal, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -274,49 +274,16 @@
 		}
 	});
 
-	// #909: the standing answer to "Who is this Visit for?" for a reader who is
-	// herself on the roster: a Doula-Owner is being asked a question the
-	// service can already answer -- `assignee` in api/internal/visit reads
-	// an absent assignee as the caller, which is exactly why a plain Doula
-	// is never asked at all. Derived from the loaded roster rather than
-	// from her roles, so the value is always an option the picker really
-	// offers: an Owner or Admin who holds no Doula role is not on this
-	// list, gets `''`, and must answer for herself.
-	const defaultVisitStaffId = $derived(
-		doulas?.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : ''
-	);
-	// One derivation, both pickers (#911), taking #909's per-caller axis on
-	// the way through: two independently built lists on one page is the
-	// failure this closes, so neither picker can come to disagree with the
-	// other about who is on offer or about how she is drawn. The reassign
-	// picker adds its own per-Visit exclusion at the call site.
-	const createAssigneeOptions = $derived(visitAssigneeOptions(doulas ?? [], { callerStaffId }));
-	// A question with one answer is not a question: one nameable option is
-	// the Visit's Doula, sent without being asked.
-	const isVisitQuestion = $derived(
-		canAssignVisits && (createAssigneeOptions.length !== 1 || !!assigneeBlock(doulas ?? [], createAssigneeOptions[0]!.value))
-	);
-	const soleVisitStaffId = $derived(canAssignVisits && !isVisitQuestion ? createAssigneeOptions[0]!.value : '');
-	const visitStaffId = $derived(newVisitStaffId ?? (soleVisitStaffId || defaultVisitStaffId));
-	// The hard block, derived rather than raised on submit: the refusal
-	// and its remedy are on screen the moment she picks the name, and
-	// handleCreateVisit below returns without sending anything. Prevented
-	// here, still enforced at the BFF (api/internal/visit/roles.go).
-	//
-	// #1228: an empty pick used to fall to the Select's own `required` --
-	// StackedForm's `novalidate` (ADR-0021) takes that away, so an empty
-	// visitStaffId is refused here too, but only once a submit has been
-	// attempted (hasAttemptedCreateVisit): there is no live indicator for
-	// "nothing chosen yet" the way #911's ineligible-pick block already is
-	// one. Guarded on canAssignVisits, because visitStaffId also reads ''
-	// for a plain Doula logging her own Visit, who is never shown this
-	// picker at all and so has nothing to refuse.
+	// #909, #911, #1228: who the new Visit is for, the rule the Schedule's add
+	// form reads too (`newVisitAssignee` in staff.ts). The block is derived,
+	// so the refusal and its remedy show the moment a name is picked, and
+	// handleCreateVisit sends nothing; the BFF still enforces it.
+	const newAssignee = $derived(newVisitAssignee(doulas, callerStaffId));
+	const createAssigneeOptions = $derived(newAssignee.options);
+	const isVisitQuestion = $derived(newAssignee.isAsked);
+	const visitStaffId = $derived(newVisitStaffId ?? newAssignee.standing);
 	let hasAttemptedCreateVisit = $state(false);
-	const newVisitBlock = $derived(
-		canAssignVisits && !visitStaffId
-			? (hasAttemptedCreateVisit ? 'Select who this Visit is for' : '')
-			: assigneeBlock(doulas ?? [], visitStaffId)
-	);
+	const newVisitBlock = $derived(newVisitRefusal(doulas, visitStaffId, hasAttemptedCreateVisit));
 
 	// The same block the create picker carries (#911): the reassign picker
 	// offers the same people from the same list, so it refuses the same
