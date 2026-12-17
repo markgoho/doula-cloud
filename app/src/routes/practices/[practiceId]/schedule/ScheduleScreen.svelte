@@ -22,7 +22,7 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
-	import { addMonths, dayHeading, monthAt, monthOfDay, monthTitle, visitsByDay } from '#lib/scheduleMonth.js';
+	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay } from '#lib/scheduleMonth.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import {
 		SCHEDULE_READ,
@@ -214,6 +214,12 @@
 		isDialogOpen = true;
 	}
 
+	let pressedDay = $state('');
+	function pressDay(day: string) {
+		pressedDay = day;
+		void showDay(day);
+	}
+
 	async function showDay(day: string) {
 		if (isCurrentMonth && day < today) isEarlierShown = true;
 		await tick();
@@ -360,7 +366,12 @@
 
 {#snippet dayGroup(day: string)}
 	<section class="day" aria-labelledby="day-{day}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-		<Heading level={2} variant="section" id="day-{day}" text={dayHeading(day, today)} />
+		<div class="day-head">
+			<Heading level={2} variant="section" id="day-{day}" text={dayHeading(day, today)} />
+			{#if canAdd && day === pressedDay}
+				<Button label={`Add a Visit, ${dayWords(day)}`} icon="plus" iconOnly variant="secondary" onClick={() => addOn(day)} />
+			{/if}
+		</div>
 		<ul>
 			{#each byDay.get(day)! as visit (visit.visitId)}
 				<li>
@@ -441,7 +452,7 @@
 		onPage={pageMonth}
 		onToday={backToToday}
 		onOpen={openDialog}
-		onShowDay={showDay}
+		onShowDay={pressDay}
 		onAddOn={canAdd ? addOn : undefined}
 	/>
 {/snippet}
@@ -503,6 +514,16 @@
 
 <style>
 	@layer components {
+		/* Holds the plus button's hidden name inside the scrolling list, so it
+		   never stretches the page below it. */
+		.day-head {
+			position: relative;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-3);
+		}
+
 		.day {
 			margin-block-end: var(--space-group);
 		}

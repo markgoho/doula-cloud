@@ -554,6 +554,18 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Quinn Dunmore Birth, due Jan 4' })).toBeVisible();
 	});
 
+	it('adds on a day of Visits pressed in a narrow calendar, from beside its heading', async () => {
+		respond();
+		await testPage.viewport(390, 900);
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Friday, December 18, 4 Visits' }).click();
+		await testPage.getByRole('button', { name: 'Add a Visit, Friday, December 18' }).click();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByText('Friday, December 18')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit, Thursday, December 17' })).not.toBeInTheDocument();
+	});
+
 	it('moves through the days with the arrow keys, one tab stop for the month', async () => {
 		await setup();
 

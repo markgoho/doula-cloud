@@ -374,9 +374,10 @@
 
 		/* Unavoidable (ADR-0024): a name is one of two presentations of a day's
 		   Visits, and nothing intrinsic picks between "a name" and "a dot".
-		   44rem is a decided floor: seven days of about 97px, each holding a
-		   chip whose first name of eight letters at 16px sits on one line; a
-		   longer name wraps inside its chip rather than being cut. */
+		   44rem is a decided floor: seven days of 93px to 100px (93px where the
+		   page gutters are taken back), each holding a chip whose first name of
+		   eight letters at 16px sits on one line; a longer name wraps inside its
+		   chip rather than being cut. */
 		@container calendar (min-width: 44rem) {
 			table {
 				--day-gap: var(--space-1);
