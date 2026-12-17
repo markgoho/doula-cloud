@@ -44,6 +44,7 @@ func TestPracticeFeed_PlanStaysSmall(t *testing.T) {
 		"the first page":     {zone: planZone},
 		"a later page":       {zone: planZone, after: after},
 		"one kind":           {zone: planZone, actions: []string{string(activity.ActionInvoicePaid)}},
+		"a kind with none":   {zone: planZone, actions: activity.ActionsWhere(func(k activity.Kind) bool { return k.Group == activity.GroupPractice })},
 		"one person":         {zone: planZone, actor: ownerID},
 		"a Client's moments": {zone: planZone, subjects: []string{clientID, engagementID}, actions: clientPageActions},
 	} {
@@ -92,6 +93,16 @@ func TestPracticeFeedPlanAtScale(t *testing.T) {
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "feed-scale-owner", []string{planRole}, "employee")
 	_, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Scale Client", "feed-scale@example.com", "active")
 	seedMixedActivity(t, db, practiceID, engagementID, ownerID, 5000)
+	quietID := testdb.SeedStaffAtPractice(t, db, practiceID, "feed-scale-quiet", []string{planRole}, "employee")
+	quietClient, quietEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Quiet Client", "feed-scale-quiet@example.com", "active")
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, created_at)
+		 SELECT $1, 'engagement', $2, 'visit_logged', '{}'::jsonb, 'staff', $3, now() - interval '30 days' - (n || ' minutes')::interval
+		   FROM generate_series(1, 4) AS n`,
+		practiceID, quietEngagement, quietID,
+	); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.Admin.ExecContext(t.Context(), `ANALYZE activity`); err != nil {
 		t.Fatal(err)
 	}
@@ -99,8 +110,11 @@ func TestPracticeFeedPlanAtScale(t *testing.T) {
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 	defer func() { _ = tx.Rollback() }()
 	for name, n := range map[string]narrowing{
-		"every kind": {zone: planZone},
-		"money":      {zone: planZone, actions: []string{string(activity.ActionInvoicePaid)}},
+		"every kind":                 {zone: planZone},
+		"money":                      {zone: planZone, actions: []string{string(activity.ActionInvoicePaid)}},
+		"kind=practice, none at all": {zone: planZone, actions: activity.ActionsWhere(func(k activity.Kind) bool { return k.Group == activity.GroupPractice })},
+		"a quiet person's four":      {zone: planZone, actor: quietID},
+		"a quiet Client's moments":   {zone: planZone, subjects: []string{quietClient, quietEngagement}, actions: clientPageActions},
 	} {
 		t.Logf("%s:", name)
 		logPlan(t, tx, n, practiceID)

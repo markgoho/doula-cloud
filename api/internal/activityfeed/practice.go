@@ -351,12 +351,13 @@ const personSubjectKind = activity.SubjectMembership
 // index condition on activity_practice_recent (00269), so a deep page
 // starts where it resumes rather than reading every newer row first.
 // Re-measured after #3623 (2026-12-16): without 00269 the fold costed the
-// plan past jit_above_cost and the first page took 9.5 s, 9.4 s of it JIT.
-// With it the plan is a Limit over activity_practice_recent in order, no
-// Sort and no JIT section: TestPracticeQueryPlanAtScale 9.9 ms,
-// TestPracticeQueryPlanWithDepartedMembershipSubjects 23.2 ms, and
-// TestPracticeFeedPlanAtScale (5,000 rows, a third of them small edits)
-// 7.2 ms for every kind and 4.2 ms for money. TestPracticeFeed_PlanStaysSmall
+// plan past jit_above_cost and the first page took 9.5 s, 9.4 s of it JIT;
+// a narrowing that matched four rows of 5,000 took 8.4 s, all JIT. With
+// 00269's three indexes every plan is an index walk in order with no JIT
+// section. TestPracticeFeedPlanAtScale (5,000 rows, a third of them small
+// edits): every kind 4.2 ms, money 2.4 ms, a kind with no rows 1.8 ms, a
+// person with four rows 3.2 ms, a Client's moments 3.1 ms;
+// TestPracticeQueryPlanAtScale 9.9 ms. TestPracticeFeed_PlanStaysSmall
 // holds every narrowing under jit_above_cost and its subplans to 45.
 const listPracticeActivityQueryTemplate = `SELECT a.id, a.subject_kind, a.subject_id, a.action, a.actor_kind::text,
 	       %[3]s, subj.name, sc.given_name, sc.preferred_name, sc.family_name, a.created_at,

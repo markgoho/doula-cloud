@@ -3,11 +3,13 @@ package activityfeed_test
 import (
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activityfeed"
+	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -185,5 +187,16 @@ func TestClientMomentsHandler_ReadsTheClientsLatestAcrossHerCare(t *testing.T) {
 	contractor := readPage(t, db, "contractor-feed-moments", url)
 	if len(contractor.Items) != 2 || contractor.Items[0].Action != string(activity.ActionVisitLogged) || contractor.Items[1].Action != "note_added" {
 		t.Errorf("contractor reads %+v, want the Visit on the Engagement she is on and the record she reaches through it, and no money", contractor.Items)
+	}
+
+	fixture.EraseClient(t, db, clientID)
+	erased := readPage(t, db, uid, url).Items
+	if len(erased) == 0 {
+		t.Fatal("an erased Client's moments read nothing, want her record's entries without her")
+	}
+	for _, entry := range erased {
+		if entry.Opens != nil || entry.Facts != nil || strings.Contains(entry.SubjectName, "Moments") {
+			t.Errorf("an erased Client's %s reads %q, opens %+v, facts %+v; want none of her", entry.Action, entry.SubjectName, entry.Opens, entry.Facts)
+		}
 	}
 }
