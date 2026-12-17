@@ -22,6 +22,7 @@
 	 */
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
@@ -67,6 +68,8 @@
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { LOADED_PAGE, PageRead, type PageReadState } from '#lib/pageRead.svelte.js';
+
+	const onSaved = onSavedInPanel();
 
 	/* The website read is here only to decide whether the Connect button
 	   may be offered, so it is asked for with the Connect status and a
@@ -171,6 +174,7 @@
 			// to that mode, so a guard would be a branch that never runs.
 			const saved = await setBillingMode(apiFetchWithSession, page.params.practiceId!, chosenBillingMode!);
 			billingModeRead.set(saved);
+			onSaved();
 			isBillingModeOpen = false;
 			// Cleared first, so a message already showing (the payment terms') is
 			// drawn again and takes focus, rather than changing its words in place.
@@ -271,6 +275,7 @@
 		isConnecting = true;
 		try {
 			const onboardingUrl = await connect(apiFetchWithSession, page.params.practiceId!);
+			onSaved();
 			location.assign(onboardingUrl);
 		} catch (error_) {
 			connectError = error_ instanceof Error ? error_.message : 'Failed to start Stripe Connect onboarding';
@@ -477,21 +482,6 @@
 	});
 </script>
 
-{#snippet intro()}
-	<!--
-		#256: this screen used to say nothing about itself until the Connect
-		status resolved, so a person landing here directly had no way to
-		tell it apart from Credits (DoulaCloud's own billing to the
-		Practice) without opening both -- two different counterparties
-		hidden behind two similar-sounding names. FormPage now renders
-		`intro` in the loading and loadError branches too (#256), so this
-		sentence is on screen before the Stripe fetch resolves, not after.
-		"Stripe account" itself is on GLOSSARY.md's Connected-account _Avoid_
-		list, so this says "connects Stripe", matching the button copy.
-	-->
-	<Text text="This is where a Practice connects Stripe, so its Clients can pay it directly." />
-	<Text text="Credits is a separate screen, where this Practice buys Credits from DoulaCloud." />
-{/snippet}
 
 {#snippet facts()}
 	{#if isPracticeOwnerOrAdmin}
@@ -773,7 +763,6 @@
 <FormPage
 	isWide
 	title="Stripe and invoices"
-	{intro}
 	{outcome}
 	fieldsets={[{ content: facts }, { content: onboarding }]}
 	{actions}

@@ -1,9 +1,9 @@
 /*
- * The Client Fields list (#2193): GOV.UK's "Add another" shape on the
- * Plan Templates' component. A row per question still asked, a Change on
- * each to its own page, one "Add a question", and the archived questions
- * as a list of their own with "Collect again". What a question's save did
- * is said here when it lands (#2194, #1710).
+ * The Practice questions list (#2193, #3617): a row per question still
+ * asked, each the way into its own drawer, one "Add a question" beside the
+ * heading, and the archived questions as a list of their own with
+ * "Collect again". What a question's save did is said here when it lands
+ * (#2194, #1710).
  *
  * Read is every Staff member (ADR-0017), write is Owner or Admin (#460).
  */
@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Field } from '#lib/clientFieldTemplate.js';
-import Page from './+page.svelte';
+import Page from './ClientFieldsList.svelte';
 import { practiceSession, toPageState } from '../../../../routeFixture.js';
 import { fixture, template } from './page.fixture.js';
 import { clientFieldsSavedMessage } from './clientFieldPages.js';
@@ -20,6 +20,8 @@ import { pageState } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
+
+vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
 
 const takeOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ takeOutcome, gotoWithOutcome: vi.fn() }));
@@ -74,7 +76,7 @@ beforeEach(() => {
 });
 
 describe('client fields settings screen (#2193)', () => {
-	it('lists each question still asked with a Change to its own page, for an Owner', async () => {
+	it('lists each question still asked as the way into its own drawer, for an Owner', async () => {
 		await setup();
 
 		// The list is drawn once its read lands, not by the time render returns.
@@ -83,7 +85,7 @@ describe('client fields settings screen (#2193)', () => {
 		await expect
 			.element(changeLinks().first())
 			.toHaveAttribute('href', `/practices/practice-1/settings/client-fields/${activeFields[0].id}`);
-		await expect.element(addLink()).toHaveAttribute('href', '/practices/practice-1/settings/client-fields/kind');
+		await expect.element(addLink()).toHaveAttribute('href', '/practices/practice-1/settings/client-fields/new');
 		expect(testPage.getByRole('button', { name: 'Save' }).query()).toBeNull();
 	});
 
@@ -100,13 +102,13 @@ describe('client fields settings screen (#2193)', () => {
 		expect(changeLinks().query()).toBeNull();
 		expect(addLink().query()).toBeNull();
 		expect(testPage.getByRole('button', { name: 'Collect again' }).query()).toBeNull();
-		await expect.element(testPage.getByText('Ask a Practice Owner or Admin to change the Client Fields.')).toBeVisible();
+		await expect.element(testPage.getByText('Only an Owner or Admin can change these')).toBeVisible();
 	});
 
 	it('says what the save that landed here did', async () => {
 		await setup({ outcome: clientFieldsSavedMessage });
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Client Fields saved.' })).toBeVisible();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Practice questions saved' })).toBeVisible();
 	});
 
 	it('says so when the template cannot be read', async () => {
@@ -153,7 +155,7 @@ describe('client fields settings screen: the archived questions (#461, #2193)', 
 
 		await testPage.getByRole('button', { name: 'Collect again' }).click();
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Client Fields saved.' })).toBeVisible();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Practice questions saved' })).toBeVisible();
 		const put = apiFetchWithSession.mock.calls.find((call: unknown[]) => (call[1] as RequestInit | undefined)?.method === 'PUT');
 		const sent = (JSON.parse(String((put![1] as RequestInit).body)) as { fields: Field[] }).fields;
 		expect(sent.find((field) => field.id === archivedField.id)?.archived).toBe(false);
@@ -177,34 +179,11 @@ describe('client fields settings screen: the archived questions (#461, #2193)', 
 	});
 });
 
-/*
- * #865: the intro, for every caller -- orientation is not a write control.
- * `intro` matches a substring, so it fails when a fact goes missing, not
- * when a comma moves.
- */
-function intro(fact: string) {
-	return testPage.getByText(fact, { exact: false });
-}
-
-describe('client fields settings screen: it introduces itself (#865)', () => {
-	it('says what the fields are, for a caller who cannot edit them', async () => {
+describe('client fields settings screen: what the questions are (#865, #3617)', () => {
+	it('says it in one line, for a caller who cannot edit them too', async () => {
 		await setup({ roles: ['doula'] });
 
-		await expect
-			.element(intro('The extra questions this Practice asks about every Client, beyond name, contact details and address'))
-			.toBeVisible();
-	});
-
-	it('says the list starts empty and that no Client ever sees a field', async () => {
-		await setup();
-
-		await expect.element(intro('Nothing is here to start with, no Client ever sees one')).toBeVisible();
-	});
-
-	it('says removing a field archives it rather than losing what was recorded', async () => {
-		await setup();
-
-		await expect.element(intro('removing a field archives it, so what was already recorded stays')).toBeVisible();
+		await expect.element(testPage.getByText('Asked about every Client, never shown to them')).toBeVisible();
 	});
 });
 
@@ -234,7 +213,7 @@ describe('client fields settings screen: the way on (#2194)', () => {
 	it('draws no link for a Doula, who cannot change the fields', async () => {
 		await setup({ roles: ['doula'], hasClients: false });
 
-		await expect.element(testPage.getByText('Ask a Practice Owner or Admin to change the Client Fields.')).toBeVisible();
+		await expect.element(testPage.getByText('Only an Owner or Admin can change these')).toBeVisible();
 		expect(firstClientLink().query()).toBeNull();
 	});
 });

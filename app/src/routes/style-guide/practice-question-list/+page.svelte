@@ -41,5 +41,4 @@
 	questions={isEmpty ? [] : questions}
 	emptyMessage="No questions yet."
 	changeHref={isReadOnly ? undefined : (question) => `/style-guide/practice-question-form#${question.id}`}
-	addHref={isReadOnly ? undefined : '/style-guide/practice-question-form'}
 />

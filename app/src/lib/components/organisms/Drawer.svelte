@@ -139,7 +139,10 @@
 	// uncovered screen interactive, so focus can be out there when Escape
 	// is pressed, and a keydown there never bubbles through the dialog.
 	function handleKeydown(event: KeyboardEvent) {
-		if (dialog?.open && event.key === 'Escape' && !dialog.matches(':modal')) {
+		// A modal opened from inside the drawer (a confirmation) takes its own
+		// Escape; the drawer stays.
+		if (event.key !== 'Escape' || document.querySelector('dialog:modal') !== null) return;
+		if (dialog?.open && !dialog.matches(':modal')) {
 			open = false;
 		}
 	}

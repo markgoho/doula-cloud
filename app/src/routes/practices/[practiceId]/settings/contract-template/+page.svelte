@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwner } from '#lib/roles.js';
 	import ContractTemplateEditor from '#lib/components/organisms/ContractTemplateEditor.svelte';
@@ -12,6 +13,8 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
+
+	const onSaved = onSavedInPanel();
 
 	// #970: the mount now refuses this write to everyone but an Owner
 	// (staffauth.OwnerOnly). The read stays open to every Staff member, so
@@ -49,6 +52,7 @@
 			const template = await saveContractTemplate(apiFetchWithSession, page.params.practiceId!, prose);
 			prose = template.prose;
 			isSaved = true;
+			onSaved();
 		} catch (error_) {
 			error = error_ instanceof Error ? error_.message : 'Failed to save contract template';
 		}
@@ -70,9 +74,7 @@
 	rather than aspirational.
 -->
 {#snippet intro()}
-	<Text
-		text="Every Contract this Practice sends starts from the terms written here, with the Client's name, dates and price filled in, and the terms DoulaCloud seeded are meant to be replaced with this Practice's own. A Contract already written for a Client keeps the terms it was written from, so nothing changed here reaches a Contract already made."
-	/>
+	<Text text="Contracts already written keep their terms" tone="muted" />
 {/snippet}
 
 {#snippet editor()}

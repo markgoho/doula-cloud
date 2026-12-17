@@ -22,6 +22,11 @@
 	</section>
 
 	<section>
+		<h2>Label not drawn</h2>
+		<TimezoneField value="America/New_York" hint={TIMEZONE_HINT} isLabelHidden />
+	</section>
+
+	<section>
 		<h2>With an error</h2>
 		<TimezoneField value="" hint={TIMEZONE_HINT} error={TIMEZONE_NEEDED} />
 	</section>

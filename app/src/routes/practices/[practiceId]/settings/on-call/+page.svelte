@@ -14,6 +14,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatActivityTimestamp } from '#lib/dates.js';
 	import {
@@ -42,6 +43,8 @@
 	import { errorsFromCause, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
+
+	const onSaved = onSavedInPanel();
 
 	const startRuleId = 'on-call-start-rule';
 	const startWeekId = 'on-call-start-week';
@@ -114,6 +117,7 @@
 			apply(saved);
 			ruleRead.set(saved);
 			savedMessage = describeSavedOnCall(saved);
+			onSaved();
 		}, mapRefusal);
 	}
 

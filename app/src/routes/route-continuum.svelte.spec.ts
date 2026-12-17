@@ -250,8 +250,21 @@ const fixtures = new Map(
  * with the app.
  */
 const UNSWEPT_ON = '#595';
-// The old Credits address draws nothing: its load redirects (#3617).
-const UNSWEPT: readonly string[] = ['practices/[practiceId]/billing'];
+/*
+ * The old Credits address and the old question-kind addresses draw nothing:
+ * their loads redirect (#3617). A question opens in a Drawer over its list,
+ * and a Drawer on a narrow screen is a modal in the top layer, sized by the
+ * window rather than the frame (#1674); its form is swept on the
+ * PracticeQuestionForm and Drawer style-guide pages, and its list on the
+ * list's own fixture.
+ */
+const UNSWEPT: readonly string[] = [
+	'practices/[practiceId]/billing',
+	'practices/[practiceId]/settings/client-fields/kind',
+	'practices/[practiceId]/settings/client-fields/[questionId]',
+	'practices/[practiceId]/settings/plan-templates/[planType]/kind',
+	'practices/[practiceId]/settings/plan-templates/[planType]/[questionId]'
+];
 
 /*
  * Known-broken today, named rather than suppressed -- the same shape and

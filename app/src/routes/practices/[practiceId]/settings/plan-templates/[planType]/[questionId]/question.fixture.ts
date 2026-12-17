@@ -1,6 +1,7 @@
 /*
- * One Plan Template question on its own page (#2193), as the continuum
- * check sees it. It opens on the list fixture's choice question, whose
+ * One Plan Template question in its drawer (#2193, #3617), as its spec
+ * reads it: a drawer is not swept (route-continuum's UNSWEPT says why),
+ * so this is not a page.fixture.ts. It opens on the list fixture's choice question, whose
  * label and answers are the hostile values (#530's URL among them), so the
  * answers box and the place select are both drawn. A question not yet
  * saved is a second branch: no place to choose, and no Remove.

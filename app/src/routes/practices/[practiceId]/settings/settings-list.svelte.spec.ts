@@ -29,7 +29,10 @@ vi.mock('$app/navigation', () => ({
 	replaceState: vi.fn()
 }));
 
-async function setup(variant: Partial<typeof fixture> = {}, answer = toApiResponder(fixture)) {
+async function setup(
+	variant: Partial<typeof fixture> = {},
+	answer: (path: string, init?: RequestInit) => Promise<Response> = toApiResponder(fixture)
+) {
 	Object.assign(pageState, toPageState({ ...fixture, ...variant }));
 	apiFetchWithSession.mockImplementation(answer);
 	await render(Page, {});
@@ -180,14 +183,30 @@ describe('leaving a setting with something typed', () => {
 		expect(navigation.goto).toHaveBeenCalledWith('/practices/practice-1/settings/rates');
 	});
 
-	it('lets a move through once a button in the panel was pressed, as a save is', async () => {
-		await setup({ url: 'https://example.test/practices/practice-1/settings/name' });
+	it.each([
+		{
+			name: 'lets a move through once a save landed',
+			answer: () => jsonResponse({ name: 'Rooted Birth Circle' }),
+			shown: 'Practice name changed to Rooted Birth Circle',
+			isAsked: false
+		},
+		{
+			name: 'still asks after a save the boundary refused, so the answers are not lost',
+			answer: () => jsonResponse({ message: 'Enter a name of 100 characters or fewer' }, 400),
+			shown: 'Enter a name of 100 characters or fewer',
+			isAsked: true
+		}
+	])('$name', async ({ answer, shown, isAsked }) => {
+		await setup({ url: 'https://example.test/practices/practice-1/settings/name' }, (path: string, init?: RequestInit) =>
+			Promise.resolve(init?.method === 'PUT' ? answer() : respond(path))
+		);
 		await testPage.getByLabelText('Practice name', { exact: true }).fill('Rooted Birth Circle');
 		await userEvent.click(testPage.getByRole('button', { name: 'Save' }));
+		await expect.element(testPage.getByText(shown, { exact: false }).first()).toBeVisible();
 
 		const event = leave('https://example.test/practices/practice-1/settings/rates');
 
-		expect(event.cancel).not.toHaveBeenCalled();
+		expect(event.cancel.mock.calls.length > 0).toBe(isAsked);
 	});
 
 	it('still asks after a press that is not on a button', async () => {

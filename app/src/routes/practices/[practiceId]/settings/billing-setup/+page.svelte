@@ -90,9 +90,6 @@
 	});
 </script>
 
-{#snippet intro()}
-	<Text text="Set this up before your Practice bills an insurer. A Practice that is paid in cash never needs it." />
-{/snippet}
 
 {#snippet notices()}
 	{#if actionError}
@@ -109,7 +106,7 @@
 
 {#snippet agreementSection()}
 	<stack-l space="var(--space-related)">
-		<Heading level={2} variant="section" text="Agreement and consent" />
+		<Heading level={3} variant="card" text="Agreement and consent" />
 		<Text
 			text="Your first electronic eligibility check makes your Practice a HIPAA covered entity. From then on, everything DoulaCloud holds for your Practice is protected health information. The business associate agreement says how DoulaCloud handles it."
 		/>
@@ -135,7 +132,7 @@
 
 {#snippet consent(read: ClaimsAgreement)}
 	<stack-l space="var(--space-related)">
-		<Heading level={3} variant="card" text="Clearinghouse signing consent" />
+		<Heading level={4} variant="card" text="Clearinghouse signing consent" />
 		<Text text={read.consentText} />
 		{#if isPracticeOwner}
 			<Button
@@ -164,7 +161,6 @@
 -->
 <FormPage
 	title="Claims"
-	{intro}
 	fieldsets={canSee
 		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: enrollmentTasks }, { content: doulasByPrograms }]
 		: [{ content: notAllowed }]}

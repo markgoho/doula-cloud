@@ -120,11 +120,6 @@
 	const isUnconfirmed = $derived(shown === 'pending' || shown === 'failed');
 </script>
 
-{#snippet intro()}
-	<Text
-		text="Put a link on your own website. A family opens it and sends you a name, an email address and a message. The page ends with a link to DoulaCloud."
-	/>
-{/snippet}
 
 {#snippet notices()}
 	{#if successNotice}
@@ -178,6 +173,7 @@
 			{/if}
 		{/snippet}
 	</SummaryList>
+	<Text text="Your request page ends with a link to DoulaCloud" tone="muted" />
 	{#if link?.forTesting}
 		<Text
 			text="This Practice is for testing, so your request page is not published on doula.cloud. Requests sent to the API still arrive."
@@ -210,7 +206,6 @@
 
 <FormPage
 	title="Request link"
-	{intro}
 	fieldsets={[
 		{ content: notices },
 		{ content: switchField },

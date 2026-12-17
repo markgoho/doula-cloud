@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadPracticeTimezone, savePracticeTimezone } from '#lib/practiceTimezone.js';
 	import { TIMEZONE_HINT, TIMEZONE_NEEDED, timezoneOptions } from '#lib/timezones.js';
@@ -17,6 +18,8 @@
 	import { errorsFromCause, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
+
+	const onSaved = onSavedInPanel();
 
 	const timezoneId = 'practice-timezone';
 
@@ -78,6 +81,7 @@
 			);
 			timezone = saved.timezone;
 			savedLabel = timezoneLabel;
+			onSaved();
 		}, mapRefusal);
 	}
 
@@ -104,6 +108,7 @@
 		bind:value={timezone}
 		error={submission.errorFor(timezoneId)}
 		hint={TIMEZONE_HINT}
+		isLabelHidden
 	/>
 	<!--
 		GOV.UK's rule for a consequence a person can still act on: it is
@@ -115,7 +120,7 @@
 		calendar day an evening Visit belongs to.
 	-->
 	<WarningText
-		message="Changing this changes how Visits already recorded are typed. A Visit worked late in the evening can move between birth and postpartum work, because the day it falls on is worked out in this timezone."
+		message="Visits already recorded are judged again by the new day. A late evening Visit can change between birth and postpartum."
 	/>
 {/snippet}
 

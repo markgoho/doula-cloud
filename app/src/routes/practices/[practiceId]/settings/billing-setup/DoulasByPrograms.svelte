@@ -22,7 +22,6 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
 	import DataTable from '#lib/components/organisms/DataTable.svelte';
 
 	const section = new SectionState<Grid | undefined>(undefined);
@@ -49,10 +48,7 @@
 </script>
 
 <stack-l space="var(--space-related)">
-	<Heading level={2} variant="section" text="Doulas and programs" />
-	<Text
-		text="Each doula records an enrollment with each program or plan, or an Owner or Admin records it. A claim goes out only for a doula who is ready."
-	/>
+	<Heading level={3} variant="card" text="Doulas and programs" />
 	{#if section.error}
 		<Notice variant="error" message={section.error} />
 	{:else if grid}

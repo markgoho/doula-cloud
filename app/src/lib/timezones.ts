@@ -32,7 +32,7 @@ import type { LabeledValue } from './roles.js';
  * Visit counts as birth or postpartum work.
  */
 export const TIMEZONE_HINT =
-	'We use it to work out which day a Visit falls on.';
+	'Decides which day a Visit falls on';
 
 /**
  * What a person reads when she has chosen no zone at all. GOV.UK's rule

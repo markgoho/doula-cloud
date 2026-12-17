@@ -1,19 +1,14 @@
 /*
- * A plan's questions (#2193, #3617): GOV.UK's "Add another" shape. A
- * Summary list of the plan type's questions, a Change on each to its own
- * page, one "Add a question", and no Save of its own -- what a question's
- * save did is said here when it lands (#2194, #1710).
- *
- * #866's Care Plan / Birth Plan switcher stays: `aria-selected` names the
- * current type, a roving `tabindex` keeps both reachable, and arrow keys
- * move focus between them without switching the plan shown (manual
- * activation -- selecting a tab fetches its template).
+ * A plan's questions (#2193, #3617): the plan type's questions as they are
+ * asked, each the way into its own drawer, one "Add a question" beside the
+ * heading, and no Save of its own -- what a question's save did is said
+ * here when it lands (#2194, #1710).
  */
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import Page from './+page.svelte';
+import Page from './PlanTemplateList.svelte';
 import { practiceSession, toApiResponder, toPageState, type RouteFixture } from '../../../../routeFixture.js';
 import { asDoula, birthTemplate, careTemplate, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
@@ -21,7 +16,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 const replaceState = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ replaceState, goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ replaceState, goto: vi.fn(), afterNavigate: vi.fn() }));
 
 const takeOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ takeOutcome }));
@@ -48,27 +43,27 @@ async function setup({ subject = fixture, url = fixture.url, outcome }: SetupOpt
 }
 
 function changeLinks() {
-	return testPage.getByRole('listitem').getByRole('link');
+	return testPage.getByRole('link').filter({ hasNotText: 'Add a question' });
 }
 
 describe('plan-templates settings screen: the plan type (#3617)', () => {
 	it('shows the Care Plan questions by default, titled for the plan', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { name: 'Care Plan' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Care Plan' })).toBeVisible();
 		await expect.element(changeLinks().first()).toHaveTextContent(careTemplate.fields[0].label);
 	});
 
 	it('opens on the plan type the address names', async () => {
 		await setup({ url: `${fixture.url}?plan=birth_plan` });
 
-		await expect.element(testPage.getByRole('heading', { name: 'Birth Plan' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Birth Plan' })).toBeVisible();
 		await expect.element(changeLinks().first()).toHaveTextContent(birthTemplate.fields[0].label);
 	});
 });
 
 describe('plan-templates settings screen: the list (#2193)', () => {
-	it("gives each question a Change to its own page, on the plan type's address", async () => {
+	it("makes each question the way into its own drawer, on the plan type's address", async () => {
 		await setup();
 
 		await expect.element(changeLinks().first()).toHaveAttribute(
@@ -78,7 +73,7 @@ describe('plan-templates settings screen: the list (#2193)', () => {
 		expect(changeLinks().elements()).toHaveLength(careTemplate.fields.length);
 	});
 
-	it('gives each Birth Plan question a Change on the Birth Plan address', async () => {
+	it('opens each Birth Plan question on the Birth Plan address', async () => {
 		await setup({ url: `${fixture.url}?plan=birth_plan` });
 
 		await expect.element(changeLinks().first()).toHaveAttribute(
@@ -87,19 +82,19 @@ describe('plan-templates settings screen: the list (#2193)', () => {
 		);
 	});
 
-	it('has one add, which asks the kind of answer first, and no Save', async () => {
+	it('has one add, which opens a new question, and no Save', async () => {
 		await setup();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Add a question' }))
-			.toHaveAttribute('href', '/practices/practice-1/settings/plan-templates/care_plan/kind');
+			.toHaveAttribute('href', '/practices/practice-1/settings/plan-templates/care_plan/new');
 		expect(testPage.getByRole('button', { name: 'Save' }).query()).toBeNull();
 	});
 
 	it('says what the save that landed here did', async () => {
-		await setup({ outcome: 'Care Plan questions saved.' });
+		await setup({ outcome: 'Care Plan questions saved' });
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Care Plan questions saved.' })).toBeVisible();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Care Plan questions saved' })).toBeVisible();
 	});
 
 	it('says so when the plan type cannot be read', async () => {
@@ -118,7 +113,7 @@ describe('plan-templates settings screen: what plans keep', () => {
 	it('says a plan already filled in keeps its questions', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Plans already filled in keep their questions.')).toBeVisible();
+		await expect.element(testPage.getByText('Plans already filled in keep their questions')).toBeVisible();
 	});
 });
 
@@ -135,7 +130,7 @@ describe('plan-templates settings screen: a reader who may not change them (#224
 		await setup({ subject: { ...fixture, pageData } });
 
 		await expect.element(testPage.getByText(careTemplate.fields[0].label)).toBeVisible();
-		await expect.element(testPage.getByText('Only a Practice Owner can change these questions.')).toBeVisible();
+		await expect.element(testPage.getByText('Only an Owner can change these')).toBeVisible();
 		expect(changeLinks().query()).toBeNull();
 		expect(testPage.getByRole('link', { name: 'Add a question' }).query()).toBeNull();
 	});
@@ -144,6 +139,6 @@ describe('plan-templates settings screen: a reader who may not change them (#224
 		await setup();
 
 		await expect.element(changeLinks().first()).toBeVisible();
-		expect(testPage.getByText('Only a Practice Owner can change these questions.').query()).toBeNull();
+		expect(testPage.getByText('Only an Owner can change these').query()).toBeNull();
 	});
 });

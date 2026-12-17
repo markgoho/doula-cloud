@@ -36,6 +36,13 @@ describe('LabeledField.svelte', () => {
 		await expect.element(page.getByLabelText('Client name')).toBeInTheDocument();
 	});
 
+	it('keeps a label it does not draw, for assistive technology', async () => {
+		await setup({ isLabelHidden: true });
+
+		await expect.element(page.getByLabelText('Client name')).toBeVisible();
+		expect(page.getByText('Client name').element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+	});
+
 	it('passes the width of the field through to the control', async () => {
 		await setup({ width: 20 });
 

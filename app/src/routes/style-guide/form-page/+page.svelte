@@ -3,6 +3,7 @@
 
 	interface Properties {
 		hasError?: boolean;
+		hasTitleAction?: boolean;
 	}
 
 	/*
@@ -12,13 +13,15 @@
 	 * drag surface.
 	 */
 	export const variants: readonly DemoVariant<Properties>[] = [
-		{ name: 'Form page, with errors', props: { hasError: true } }
+		{ name: 'Form page, with errors', props: { hasError: true } },
+		{ name: 'Form page, with an act beside its title', props: { hasTitleAction: true } }
 	];
 </script>
 
 <script lang="ts">
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -35,7 +38,7 @@
 	let dueDate = $state('');
 	let birthPlace = $state('');
 
-	let { hasError = false }: Properties = $props();
+	let { hasError = false, hasTitleAction = false }: Properties = $props();
 
 	const dueDateId = 'style-guide-form-page-due-date';
 
@@ -111,6 +114,10 @@
 	</LabeledField>
 {/snippet}
 
+{#snippet titleAction()}
+	<Link href="#add" label="Add a question" variant="outline" icon="plus" />
+{/snippet}
+
 {#snippet actions()}
 	<Button label="Save this Client and send the portal invite" type="submit" onClick={noop} />
 	<Button label="Cancel" variant="secondary" onClick={noop} />
@@ -119,6 +126,7 @@
 <FormPage
 	title="Add a Client to Highland Midwifery"
 	{intro}
+	titleAction={hasTitleAction ? titleAction : undefined}
 	errorSummary={hasError ? errorSummary : undefined}
 	fieldsets={[
 		{ legend: 'About the Client and how to reach the Client', content: coreFields },

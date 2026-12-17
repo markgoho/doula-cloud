@@ -73,7 +73,11 @@ export class PracticeQuestion<F extends Listed> {
 	readonly submission = new FormSubmission();
 	fields = $state.raw<F[]>([]);
 	id = $state('');
-	type = $state<FieldType>('short_text');
+	/**
+	Undefined for a new question until its kind of answer is chosen
+	(ADR-0055: nothing chosen when it opens).
+	*/
+	type = $state<FieldType | undefined>();
 	label = $state('');
 	optionsText = $state('');
 	position = $state<number | undefined>();
@@ -93,10 +97,8 @@ export class PracticeQuestion<F extends Listed> {
 	#open(): void {
 		const { kind, questionId, notOnList, isEditable } = this.#options;
 		if (this.isNew) {
-			const started = FIELD_TYPES.find((candidate) => candidate === kind);
-			if (!started) throw new Error('Choose the kind of answer first, from Add a question.');
 			this.id = crypto.randomUUID();
-			this.type = started;
+			this.type = FIELD_TYPES.find((candidate) => candidate === kind);
 		} else {
 			const question = this.fields.find((field) => field.id === questionId && (isEditable?.(field) ?? true));
 			if (!question) throw new Error(notOnList);
@@ -126,22 +128,6 @@ export class PracticeQuestion<F extends Listed> {
 
 	get title() {
 		return this.isNew ? 'Add a question' : 'Change a question';
-	}
-
-	get frame() {
-		return {
-			journey: 'Adding or changing a question',
-			steps: [],
-			question: { as: 'legend' as const, text: this.title }
-		};
-	}
-
-	get waiting() {
-		return {
-			title: this.title,
-			fieldsets: [],
-			read: this.read.frame('Loading the question')
-		};
 	}
 
 	get shownLabel() {
@@ -176,16 +162,20 @@ export class PracticeQuestion<F extends Listed> {
 		event.preventDefault();
 		await this.submission.run(async () => {
 			const options = optionsFromText(this.optionsText);
+			const kind = this.type;
 			const errors = questionErrors(
-				{ type: this.type, label: this.label, options },
+				{ type: kind ?? 'short_text', label: this.label, options },
 				this.ids,
 				this.#options.refuseLabel
 			);
-			if (errors.length > 0) {
+			if (kind === undefined) {
+				errors.push({ message: 'Choose the kind of answer', targetId: this.ids.type });
+			}
+			if (kind === undefined || errors.length > 0) {
 				return errors;
 			}
-			const draft: Draft = { id: this.id, type: this.type, label: this.label.trim() };
-			if (isSelectType(this.type)) {
+			const draft: Draft = { id: this.id, type: kind, label: this.label.trim() };
+			if (isSelectType(kind)) {
 				draft.options = options;
 			}
 			const placed = withQuestion(this.fields, this.#options.toField(draft));

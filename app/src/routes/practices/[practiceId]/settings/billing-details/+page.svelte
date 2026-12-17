@@ -7,6 +7,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		loadPracticeBilling,
@@ -24,6 +25,8 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
+
+	const onSaved = onSavedInPanel();
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	let canChange = $derived(isOwnerOrAdmin(session));
@@ -71,6 +74,7 @@
 		await submission.run(async () => {
 			billing = await savePracticeBilling(apiFetchWithSession, page.params.practiceId!, billing);
 			wasSaved = true;
+			onSaved();
 		}, mapRefusal);
 	}
 

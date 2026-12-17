@@ -17,6 +17,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		loadRates,
@@ -37,6 +38,8 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+
+	const onSaved = onSavedInPanel();
 
 	const FIELD_IDS: Readonly<Record<EngagementKind, string>> = {
 		birth: 'rate-birth',
@@ -94,6 +97,7 @@
 			}
 			const { rates } = await loadRates(apiFetchWithSession, page.params.practiceId!);
 			fill(rates);
+			onSaved();
 			savedMessage = `Rates saved. ${ratesValue(rates)}.`;
 		}, orThrownMessage);
 	}
