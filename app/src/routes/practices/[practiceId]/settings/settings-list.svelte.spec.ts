@@ -179,6 +179,26 @@ describe('leaving a setting with something typed', () => {
 		expect(navigation.goto).toHaveBeenCalledWith('/practices/practice-1/settings/rates');
 	});
 
+	it('lets a move through once a button in the panel was pressed, as a save is', async () => {
+		await setup({ url: 'https://example.test/practices/practice-1/settings/name' });
+		await testPage.getByLabelText('Practice name', { exact: true }).fill('Rooted Birth Circle');
+		await userEvent.click(testPage.getByRole('button', { name: 'Save' }));
+
+		const event = leave('https://example.test/practices/practice-1/settings/rates');
+
+		expect(event.cancel).not.toHaveBeenCalled();
+	});
+
+	it('still asks after a press that is not on a button', async () => {
+		await setup({ url: 'https://example.test/practices/practice-1/settings/name' });
+		await testPage.getByLabelText('Practice name', { exact: true }).fill('Rooted Birth Circle');
+		await userEvent.click(testPage.getByRole('heading', { name: 'Practice name', level: 2 }));
+
+		const event = leave('https://example.test/practices/practice-1/settings/rates');
+
+		expect(event.cancel).toHaveBeenCalled();
+	});
+
 	it('stays on the setting when told to keep editing', async () => {
 		await setup({ url: 'https://example.test/practices/practice-1/settings/name' });
 		await testPage.getByLabelText('Practice name', { exact: true }).fill('Rooted Birth Circle');

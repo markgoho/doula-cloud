@@ -1700,7 +1700,7 @@ test('the sweep refuses a screen whose loading affordance is still up', async ({
 		// bare 'F' would imply a scanned route that does not exist.
 		archetype: 'F, as a guard fixture rather than an inventory row',
 		url: `/practices/${practiceId}/settings/mfa`,
-		h1: 'Two-factor authentication'
+		h1: 'Settings'
 	};
 
 	// The h1 signal is satisfied here -- FormPage renders the title in its
@@ -1738,7 +1738,7 @@ test('the sweep refuses a screen whose Template is in its loadError branch', asy
 		// the loading guard's own fixture above.
 		archetype: 'F, as a guard fixture rather than an inventory row',
 		url: `/practices/${practiceId}/settings/mfa`,
-		h1: 'Two-factor authentication'
+		h1: 'Settings'
 	};
 
 	// Both the h1 and loading-affordance waits are satisfied here -- FormPage

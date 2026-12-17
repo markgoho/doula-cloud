@@ -78,7 +78,7 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 	await page.goto(`/practices/${practiceId}/settings/credits`);
 	await expect(page.getByText('Credit balance')).toBeVisible();
 	await expect(page.locator('dl', { has: page.getByText('Credit balance') })).toContainText('3');
-	await expect(page.getByText('Welcome credits', { exact: true }).first()).toBeVisible();
+	await expect(page.getByText('Welcome credits', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
 	// The invite send is Owner-only: the same screen that just worked for
 	// Jamie refuses Avery, with the sentence the route's own OwnerOnly

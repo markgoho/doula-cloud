@@ -94,15 +94,21 @@
 		refreshAfterSave();
 	}
 
+	function pressed(event: Event) {
+		if (event.target instanceof Element && event.target.closest('button') !== null) submitted();
+	}
+
 	function watchPanel(node: HTMLElement) {
 		node.addEventListener('input', typed);
 		node.addEventListener('change', changed);
 		node.addEventListener('submit', submitted);
+		node.addEventListener('click', pressed);
 		return {
 			destroy() {
 				node.removeEventListener('input', typed);
 				node.removeEventListener('change', changed);
 				node.removeEventListener('submit', submitted);
+				node.removeEventListener('click', pressed);
 			}
 		};
 	}
