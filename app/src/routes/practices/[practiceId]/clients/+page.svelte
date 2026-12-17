@@ -23,7 +23,7 @@
 	import { typedIn } from '#lib/typedIn.js';
 	import { clientsDownloadedWords, requestClientsExport } from '#lib/clientExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
-	import { isOwnerOrAdmin } from '#lib/roles.js';
+	import { ANY_DOULA, isOwnerOrAdmin, YOU } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
 	import { RefusalError } from '#lib/formErrors.js';
 	import { holdClientsName } from '#lib/clientsReturn.js';
@@ -171,7 +171,10 @@
 	// Where a filter could match nothing in the chosen list, it is not drawn unless it is on:
 	// "No work yet" holds no Engagement to owe on, hold or be due, and "Past" holds none still open.
 	const isInCare = $derived(!isShowingPast && !isShowingNoWork);
-	const isDoulaFilterDrawn = $derived(canChooseDoula && ((data?.hasDoulaChoice ?? true) || appliedDoula !== '') && (isInCare || appliedDoula !== ''));
+	const isYouOffered = $derived(canNarrowToMine && (hasMine || isShowingMine) && (!isShowingNoWork || isShowingMine));
+	const isDoulaFilterDrawn = $derived(
+		(canChooseDoula && ((data?.hasDoulaChoice ?? true) || appliedDoula !== '') && (isInCare || appliedDoula !== '')) || isYouOffered
+	);
 	// A Client's name is in no address (#1829): it rides in the history entry's state.
 	let appliedName = $derived((page.state.clientsName ?? '').trim());
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
@@ -181,7 +184,7 @@
 
 	// The narrowing filters that are on, which "Filters" says under 43rem.
 	const narrowApplied = $derived(
-		[isShowingOwing, isShowingNoContract, isShowingMine, appliedDoula !== '', isDueApplied(appliedDue)].filter(Boolean).length
+		[isShowingOwing, isShowingNoContract, isShowingMine || appliedDoula !== '', isDueApplied(appliedDue)].filter(Boolean).length
 	);
 
 	type ClientsView = {
@@ -369,13 +372,13 @@
 	}
 
 	// The form as drawn, typed name included; the pill and the Doula in the address stay unless changed.
-	function applyDrawn(doula = appliedDoula, change?: { replace: boolean }) {
+	function applyDrawn(doula = appliedDoula, change?: { replace: boolean }, isMine = isShowingMine) {
 		return go(
 			clientsPath({
 				needs: isShowingNeeds,
 				care: appliedCare,
 				all: isShowingEveryone,
-				mine: isShowingMine,
+				mine: isMine,
 				owing: isShowingOwing,
 				noContract: isShowingNoContract,
 				doula,
@@ -403,8 +406,12 @@
 	}
 	// jscpd:ignore-end
 
+	const session = $derived((page.data as { session?: PracticeSession }).session);
+	const ownId = $derived(session?.staffId ?? '');
+	const doulaValue = $derived(isShowingMine ? ownId : appliedDoula);
 	function chooseDoula(doula: string) {
-		return applyDrawn(doula, { replace: false });
+		const isOwn = canNarrowToMine && doula !== '' && doula === ownId;
+		return applyDrawn(isOwn ? '' : doula, { replace: false }, isOwn);
 	}
 
 	// A pill is a link, so it works with no script; with one it keeps the typed name.
@@ -435,13 +442,7 @@
 	const switches = $derived(
 		[
 			{ label: 'Owes money', isOn: isShowingOwing, isDrawn: !isContractor && (!isShowingNoWork || isShowingOwing), href: appliedAsPath({ owing: !isShowingOwing }) },
-			{ label: 'No Contract', isOn: isShowingNoContract, isDrawn: isInCare || isShowingNoContract, href: appliedAsPath({ noContract: !isShowingNoContract }) },
-			{
-				label: 'Mine',
-				isOn: isShowingMine,
-				isDrawn: canNarrowToMine && (hasMine || isShowingMine) && (!isShowingNoWork || isShowingMine),
-				href: appliedAsPath({ mine: !isShowingMine })
-			}
+			{ label: 'No Contract', isOn: isShowingNoContract, isDrawn: isInCare || isShowingNoContract, href: appliedAsPath({ noContract: !isShowingNoContract }) }
 		].filter((item) => item.isDrawn)
 	);
 
@@ -449,7 +450,9 @@
 	const doulaOptions = $derived.by(() => {
 		if (isDoulaPending) return [{ value: appliedDoula, label: '' }];
 		const named = doulas.some((doula) => doula.value === appliedDoula) ? undefined : everyDoula.find((doula) => doula.value === appliedDoula);
-		return [{ value: '', label: 'All Doulas' }, ...doulas, ...(named ? [named] : [])];
+		const own = isYouOffered ? [{ value: ownId, label: YOU }] : [];
+		const others = isYouOffered ? doulas.filter((doula) => doula.value !== ownId) : doulas;
+		return [{ value: '', label: ANY_DOULA }, ...own, ...others, ...(named ? [named] : [])];
 	});
 	const thisMonth = $derived(dayIn(new Date(), practiceTimeZone()).slice(0, 7));
 	const dueOptions = $derived.by(() => {
@@ -469,7 +472,6 @@
 	const isShownDoulaPending = $derived(!isRosterLanded && shown.doula !== '');
 	const isReady = $derived(isLoaded && hasAnyClient !== undefined && !(isShownDoulaPending && clients.items.length === 0));
 
-	const session = $derived((page.data as { session?: PracticeSession }).session);
 	const runs = $derived(careRuns(clients.items));
 	const timeZone = $derived(practiceTimeZone());
 	// A Practice of one Doula names her on no card, unless a card still holds someone who left.
@@ -708,7 +710,7 @@
 		<Link href={item.href} label={item.label} variant="box" pressed={item.isOn} onClick={(event) => pickPill(event, item.href)} />
 	{/each}
 	{#if isDoulaFilterDrawn}
-		<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} value={appliedDoula} disabled={!isRosterLanded} onChange={chooseDoula} />
+		<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} value={doulaValue} disabled={canChooseDoula && !isRosterLanded} onChange={chooseDoula} />
 	{/if}
 	{#if isInCare || isDueApplied(appliedDue)}
 		<Select pill ariaLabel="Due" name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />

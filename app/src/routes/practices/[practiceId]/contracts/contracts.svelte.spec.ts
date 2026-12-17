@@ -467,26 +467,27 @@ describe('who the list is narrowed to', () => {
 		expect(goto).toHaveBeenCalledWith('/practices/practice-1/contracts?doula=staff-2');
 	});
 
-	it('offers Mine to an employed Doula at a Practice with another Doula, and no Doula select', async () => {
+	it('offers an employed Doula at a Practice with another Doula "Any Doula" and "You", and nobody else', async () => {
 		await setup({
 			session: sessionOf(['doula'], { hasOtherDoulas: true }),
 			props: { data, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).toHaveAttribute('href', '/practices/practice-1/contracts?mine=true');
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' }).getByRole('option')).toHaveLength(2);
+		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-1');
+		expect(goto).toHaveBeenCalledWith('/practices/practice-1/contracts?mine=true');
 	});
 
-	it('offers neither to a contractor Doula', async () => {
+	it('offers no Doula select to a contractor Doula', async () => {
 		await setup({
 			session: sessionOf(['doula'], { isContractor: true, hasOtherDoulas: true }),
 			props: { data, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
 	});
 
-	it('keeps Mine when it is on, and leaves it with its link', async () => {
+	it('shows "You" where the address says mine=true, leaves it with "Any Doula", and keeps it on the links of the rows', async () => {
 		const mine: ContractGroupsData = { ...data, isMine: true };
 		await setup({
 			query: '?mine=true',
@@ -494,7 +495,9 @@ describe('who the list is narrowed to', () => {
 			props: { data: mine, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).toHaveAttribute('href', '/practices/practice-1/contracts');
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveDisplayValue('You');
+		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('');
+		expect(goto).toHaveBeenCalledWith('/practices/practice-1/contracts');
 		await expect.element(row(/persephone/)).toHaveAttribute('href', '/practices/practice-1/contracts?mine=true&contract=contract-2');
 	});
 });

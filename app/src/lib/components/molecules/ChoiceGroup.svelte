@@ -61,7 +61,7 @@
 
 		legend {
 			padding: 0;
-			margin-block-end: var(--space-5);
+			margin-block-end: var(--space-label);
 			font-weight: var(--font-weight-medium);
 			color: var(--color-on-surface);
 		}
@@ -70,18 +70,14 @@
 			opacity: var(--opacity-disabled);
 		}
 
-		legend:has(+ .hint) {
-			margin-block-end: var(--space-1);
-		}
-
 		.hint {
-			margin: 0 0 var(--space-5);
+			margin: 0 0 var(--space-label);
 			color: var(--color-on-surface-muted);
 			font-size: var(--text-body-sm-size);
 		}
 
 		.error {
-			margin: 0 0 var(--space-3);
+			margin: 0 0 var(--space-label);
 			color: var(--color-error);
 			font-size: var(--text-body-sm-size);
 		}

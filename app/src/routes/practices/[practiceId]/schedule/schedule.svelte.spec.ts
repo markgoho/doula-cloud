@@ -275,13 +275,22 @@ describe('narrowing', () => {
 		await setup({ data: { ...data, view: { ...data.view, month: '2027-01' }, filters: { ...data.filters, month: '2027-01' } } });
 
 		await testPage.getByText('Filters', { exact: true }).click();
-		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-1');
+		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-2');
 
-		expect(goto).toHaveBeenCalledWith(`${schedulePath}?month=2027-01&doula=staff-1`, expect.anything());
+		expect(goto).toHaveBeenCalledWith(`${schedulePath}?month=2027-01&doula=staff-2`, expect.anything());
 	});
 
-	it('offers a Doula select only to an Owner or Admin who has a choice', async () => {
-		pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true } };
+	it('offers a Doula who is no Owner a Doula select of "Any Doula" and "You" and nobody else', async () => {
+		pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true, hasOtherDoulas: true } };
+
+		await setup();
+
+		await testPage.getByText('Filters', { exact: true }).click();
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' }).getByRole('option')).toHaveLength(2);
+	});
+
+	it('offers no Doula select to a contractor Doula', async () => {
+		pageState.data = { session: { ...practiceSession(['doula']).session, isContractor: true, hasMultipleDoulas: true } };
 
 		await setup();
 
@@ -303,13 +312,27 @@ describe('narrowing', () => {
 		await expect.element(testPage.getByRole('combobox', { name: 'Type' })).not.toBeInTheDocument();
 	});
 
-	it('toggles "Mine"', async () => {
+	it('narrows to the reader through "You" in the Doula select, and back through "Any Doula"', async () => {
+		pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true, hasOtherDoulas: true } };
 		await setup();
 
 		await testPage.getByText('Filters', { exact: true }).click();
-		await testPage.getByRole('checkbox', { name: 'Mine' }).click();
+		const doula = testPage.getByRole('combobox', { name: 'Doula' });
+		await expect.element(doula.getByRole('option')).toHaveLength(2);
+		await doula.selectOptions('staff-1');
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?mine=true`, expect.anything());
+		await expect.element(testPage.getByRole('checkbox', { name: 'Mine' })).not.toBeInTheDocument();
+	});
+
+	it('shows "You" as chosen where the address says mine=true, which an old link still does', async () => {
+		pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true, hasOtherDoulas: true } };
+		setAddress('?mine=true');
+		await setup();
+
+		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveDisplayValue('You');
+		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('');
+		expect(goto).toHaveBeenCalledWith(schedulePath, expect.anything());
 	});
 
 	it('offers the Visits that need a Doula only where there are some, or the filter is on', async () => {

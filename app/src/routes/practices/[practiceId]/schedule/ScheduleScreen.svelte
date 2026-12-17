@@ -20,7 +20,7 @@
 	import { NO_LONGER_ON_THIS_ENGAGEMENT, visitTypeLabel } from '#lib/engagementDetail.js';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
+	import { canNarrowToMine, doulaFilterOptions, hasDoulaChoice, isDoula, isDoulaFilterOffered, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, whenWords } from '#lib/scheduleMonth.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -72,7 +72,6 @@
 
 	const LOAD_FAILED = 'Your schedule did not load.';
 	const LOAD_MORE_FAILED = 'More Visits did not load.';
-	const ANY_DOULA = 'Any Doula';
 	const SETTLE_MS = 300;
 
 	const practiceId = $derived(page.params.practiceId!);
@@ -88,7 +87,7 @@
 			isDoulaPickerOffered ? undefined : { staffId: session.staffId }
 		)
 	);
-	const isDoulaFilterDrawn = $derived(isDoulaPickerOffered && (hasDoulaChoice(session) || view.doula !== ''));
+	const isDoulaFilterDrawn = $derived(isDoulaFilterOffered(session, isDoulaPickerOffered, view.doula !== ''));
 
 	// jscpd:ignore-start -- the refreshed "now" the On call screen keeps the same way
 	let now = $state(untrack(() => data?.now) ?? new Date());
@@ -132,7 +131,12 @@
 	$effect(() => stopSettling);
 
 	const doulas = $derived(data?.doulas ?? []);
-	const doulaOptions = $derived([{ value: '', label: ANY_DOULA }, ...doulas]);
+	const doulaOptions = $derived(doulaFilterOptions(session, doulas, isDoulaPickerOffered));
+	const doulaValue = $derived(view.isMine ? (session.staffId ?? '') : view.doula);
+	function onDoulaChange(chosen: string) {
+		const isOwn = canMine && chosen !== '' && chosen === session.staffId;
+		void go({ ...view, isMine: isOwn, doula: isOwn ? '' : chosen });
+	}
 	const readMonth = $derived(data?.filters.month);
 	const isMonthRead = $derived(readMonth === shownMonth);
 
@@ -297,13 +301,15 @@
 		});
 	});
 
+	const waitingCount = $derived(data?.page.offEngagementCount ?? 0);
 	const narrowCount = $derived([view.doula !== '', view.type !== '', view.isMine, view.needsDoula].filter(Boolean).length);
+	const isNeedsDoulaDrawn = $derived(isDoulaPickerOffered && (waitingCount > 0 || view.needsDoula));
+	const narrowControls = $derived([isDoulaFilterDrawn, isTypeDrawn, isNeedsDoulaDrawn].filter(Boolean).length);
 	const hasFilter = $derived(isScheduleNarrowed(view) || needle !== '');
 	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownMonth).split(' ', 1)[0]}`);
 	const emptyAction = $derived<EmptyStateAction | undefined>(
 		hasFilter ? { label: showAllLabel('Visits'), href: scheduleHref(basePath, { isMine: false, doula: '', needsDoula: false, type: '', month: view.month }) } : undefined
 	);
-	const waitingCount = $derived(data?.page.offEngagementCount ?? 0);
 </script>
 
 {#snippet searchField()}
@@ -313,7 +319,7 @@
 {/snippet}
 
 {#snippet filters()}
-	<FilterRow action={basePath} label="Which Visits" onSubmit={(event) => event.preventDefault()} search={searchField} {narrow} {narrowCount} />
+	<FilterRow action={basePath} label="Which Visits" onSubmit={(event) => event.preventDefault()} search={searchField} {narrow} {narrowCount} {narrowControls} />
 {/snippet}
 
 {#snippet narrow()}
@@ -323,9 +329,9 @@
 				ariaLabel="Doula"
 				name="doula"
 				options={doulaOptions}
-				value={view.doula}
-				disabled={!data || data.isRosterUnavailable}
-				onChange={(doula) => void go({ ...view, doula })}
+				value={doulaValue}
+				disabled={isDoulaPickerOffered && (!data || data.isRosterUnavailable)}
+				onChange={onDoulaChange}
 			/>
 		{/if}
 		{#if isTypeDrawn}
@@ -338,19 +344,7 @@
 				onChange={(type) => void go({ ...view, type: type as ScheduleType })}
 			/>
 		{/if}
-		{#if canMine}
-			<Link
-				href={scheduleHref(basePath, { ...view, isMine: !view.isMine })}
-				label="Mine"
-				variant="box"
-				pressed={view.isMine}
-				onClick={(event) => {
-					event.preventDefault();
-					void go({ ...view, isMine: !view.isMine });
-				}}
-			/>
-		{/if}
-		{#if isDoulaPickerOffered && (waitingCount > 0 || view.needsDoula)}
+		{#if isNeedsDoulaDrawn}
 			<Link
 				href={scheduleHref(basePath, { ...view, needsDoula: !view.needsDoula })}
 				label="Needs a Doula"

@@ -182,6 +182,39 @@ export function canNarrowToMine(session: RoleSession & { hasOtherDoulas?: boolea
 	return isDoula(session) && !isAmbientContractor(session) && session.hasOtherDoulas !== false;
 }
 
+export const ANY_DOULA = 'Any Doula';
+export const YOU = 'You';
+
+/**
+ * The answers of a list's Doula filter (#3680): "Any Doula", then "You" where
+ * the reader is a Doula and may narrow to her own, then the others where she
+ * may pick one (an Owner or an Admin). One word for "Mine" on every list.
+ */
+export function doulaFilterOptions(
+	session: RoleSession & { staffId?: string; hasOtherDoulas?: boolean },
+	doulas: readonly LabeledValue[],
+	isPickerOffered: boolean
+): LabeledValue[] {
+	const own = { value: session.staffId ?? '', label: YOU };
+	const isOwnListed = doulas.some((doula) => doula.value === own.value);
+	const others = isPickerOffered ? doulas.filter((doula) => doula.value !== own.value) : [];
+	const isOwnOffered = isPickerOffered ? isOwnListed || canNarrowToMine(session) : true;
+	return [{ value: '', label: ANY_DOULA }, ...(isOwnOffered ? [own] : []), ...others];
+}
+
+/**
+ * Whether the Doula filter is drawn on a list (#3680): a picker for an Owner
+ * or an Admin where there is a choice, and for a Doula the filter that holds
+ * "You" in the place of the old "Mine" switch.
+ */
+export function isDoulaFilterOffered(
+	session: RoleSession & { hasOtherDoulas?: boolean; hasMultipleDoulas?: boolean },
+	isPickerOffered: boolean,
+	isApplied: boolean
+): boolean {
+	return (isPickerOffered && (hasDoulaChoice(session) || isApplied)) || (canNarrowToMine(session) && hasDoulaChoice(session));
+}
+
 /**
  * Whether the Practice holds two or more Doulas (#3122), so a Doula filter,
  * column or picker has a choice to offer. Only an explicit `false` says no,

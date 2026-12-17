@@ -99,6 +99,11 @@
 		narrow?: Snippet;
 		narrowCount?: number;
 		/**
+		 * How many controls `narrow` draws. With one there is nothing to fold:
+		 * it is drawn in the row, at every width, with no "Filters" button.
+		 */
+		narrowControls?: number;
+		/**
 		 * Typed fields that wait for Apply, under the row with the Apply.
 		 */
 		typed?: Snippet;
@@ -131,6 +136,7 @@
 		picks,
 		narrow,
 		narrowCount = 0,
+		narrowControls = 2,
 		typed,
 		more,
 		moreActions
@@ -196,7 +202,9 @@
 				{@render children()}
 			</div>
 		{/if}
-		{#if narrow}
+		{#if narrow && narrowControls <= 1}
+			<div class="narrow-single">{@render narrow()}</div>
+		{:else if narrow}
 			<details class="narrow" open={isNarrowOpen} ontoggle={(event) => (isNarrowOpen = event.currentTarget.open)}>
 				<summary><span class="summary-words"><span>{narrowSummary}</span></span><Icon name="caret-down" size={16} /></summary>
 				<div class="narrow-items">{@render narrow()}</div>
@@ -279,8 +287,30 @@
 			font-size: var(--text-body-size);
 		}
 
-		.narrow {
+		.narrow,
+		.narrow-single {
 			min-inline-size: 0;
+		}
+
+		.narrow-single {
+			display: contents;
+		}
+
+		/*
+		 * The summary keeps its place in the row, open or closed, and the
+		 * items it opens take the line below it, as the fold's do.
+		 */
+		@supports selector(::details-content) {
+			.narrow,
+			.narrow[open] {
+				display: contents;
+			}
+
+			.narrow::details-content {
+				order: 1;
+				flex-basis: 100%;
+				min-inline-size: 0;
+			}
 		}
 
 		.narrow > summary {
@@ -358,6 +388,7 @@
 			max-inline-size: calc(26 * var(--digit-width));
 		}
 
+		.search:empty,
 		.search:has(> :global(div:empty)) {
 			display: none;
 		}

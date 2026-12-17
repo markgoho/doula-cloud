@@ -473,8 +473,8 @@
 		 * part. The link is the part: `aria-current` marks the chosen one.
 		 */
 		a.part {
-			--link-inset-start: var(--space-4);
-			--link-inset-end: var(--space-4);
+			--link-inset-start: var(--space-3);
+			--link-inset-end: var(--space-3);
 			justify-content: center;
 			max-inline-size: none;
 			text-decoration: none;
@@ -493,7 +493,7 @@
 		a.box {
 			gap: var(--space-3);
 			--link-inset-start: var(--space-3);
-			--link-inset-end: var(--space-4);
+			--link-inset-end: var(--space-3);
 			padding-block: var(--space-2);
 			padding-inline: var(--link-inset-start) var(--link-inset-end);
 			border-radius: var(--radius-field);

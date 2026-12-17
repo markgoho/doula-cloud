@@ -213,4 +213,26 @@ describe('FilterRow with picks and narrowing (#3613)', () => {
 
 		expect(summary.getBoundingClientRect().width).toBe(off);
 	});
+
+	it('keeps the summary where it is when it is pressed, and opens the items on the line below it', async () => {
+		await page.viewport(390, 800);
+		await render(FilterRow, narrowRow(0));
+		const summary = page.getByText('Filters', { exact: true });
+		const closed = summary.element().getBoundingClientRect();
+
+		await summary.click();
+
+		const open = summary.element().getBoundingClientRect();
+		expect([open.x, open.y]).toEqual([closed.x, closed.y]);
+		expect(page.getByRole('button', { name: 'Owes money' }).element().getBoundingClientRect().top).toBeGreaterThan(open.bottom - 1);
+	});
+
+	it('draws one narrowing control in the row, with no "Filters" button, at every width', async () => {
+		await page.viewport(320, 800);
+		await render(FilterRow, { action: '/x', label: 'Which Visits', narrow: switches, narrowControls: 1 });
+
+		await expect.element(page.getByText('Filters')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('combobox', { name: 'Due' })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Owes money' }).element().getBoundingClientRect().left).toBeLessThan(40);
+	});
 });
