@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { trackRecordOrigin } from '#lib/listOrigin.svelte.js';
 	import { Streamed } from '#lib/streamedRead.svelte.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -19,17 +17,6 @@
 	// What the save that led here did, if one did (#1710). Taken while the
 	// navigation runs, which ends before the read lands.
 	const outcome = takeOutcome(page.url);
-
-	// #2864: the list the page was opened from, for the top bar to mark.
-	trackRecordOrigin(
-		() => ({
-			schedule: resolve('/practices/[practiceId]/schedule', { practiceId: page.params.practiceId! }),
-			invoices: resolve('/practices/[practiceId]/invoices', { practiceId: page.params.practiceId! }),
-			'on-call': resolve('/practices/[practiceId]/on-call', { practiceId: page.params.practiceId! }),
-			contracts: resolve('/practices/[practiceId]/contracts', { practiceId: page.params.practiceId! })
-		}),
-		() => page.url.pathname
-	);
 
 	// The page while the Engagement loads: its card holds nine bars, and its main column the headings every record has.
 	const sectionIds = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'invoices', 'offers', 'doula-fees', 'activity', 'details'];

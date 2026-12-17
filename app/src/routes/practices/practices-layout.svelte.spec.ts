@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { recordOrigin } from '#lib/recordOrigin.svelte.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
 import '#lib/styles/app.css';
@@ -379,36 +378,12 @@ describe('the nav', () => {
 			.toHaveAttribute('aria-current', 'page');
 	});
 
-	it('marks Clients on an Engagement record reached from no list, its Birth Plan page included', async () => {
-		recordOrigin.list = undefined;
+	it('marks Clients on an Engagement record, its Birth Plan page included', async () => {
 		await setup({ pathname: '/practices/practice-1/engagements/e1/birth-plan' });
 
 		await expect
 			.element(page.getByRole('link', { name: 'Clients', exact: true }).first())
 			.toHaveAttribute('aria-current', 'page');
-	});
-
-	it('marks the list an Engagement record was reached from', async () => {
-		recordOrigin.list = 'on-call';
-		await setup({ pathname: '/practices/practice-1/engagements/e1' });
-
-		await expect
-			.element(page.getByRole('link', { name: 'On call', exact: true }).first())
-			.toHaveAttribute('aria-current', 'page');
-		await expect
-			.element(page.getByRole('link', { name: 'Clients', exact: true }).first())
-			.not.toHaveAttribute('aria-current');
-		recordOrigin.list = undefined;
-	});
-
-	it('forgets the list a record came from once the reader leaves the record', async () => {
-		recordOrigin.list = 'on-call';
-		await setup({ pathname: '/practices/practice-1/engagements/e1' });
-
-		afterNavigateCallbacks.at(-1)!({ to: { url: new URL('https://example.test/practices/practice-1/engagements/e1/birth-plan') } });
-		expect(recordOrigin.list).toBe('on-call');
-		afterNavigateCallbacks.at(-1)!({ to: { url: new URL('https://example.test/practices/practice-1/clients') } });
-		expect(recordOrigin.list).toBeUndefined();
 	});
 
 	it('does not mark Overview current on a screen below it', async () => {

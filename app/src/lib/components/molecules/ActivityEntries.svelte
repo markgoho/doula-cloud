@@ -77,7 +77,7 @@
 		{#if group.kind === 'entry'}
 			{@render one(group.entry)}
 		{:else}
-			<li class="fold">
+			<li class="fold" data-size={size}>
 				<details>
 					<summary>
 						<span class="caret" aria-hidden="true"><Icon name="caret-right" size={16} /></span>
@@ -122,7 +122,7 @@
 			align-items: start;
 		}
 
-		.entries[data-size='moments'] > .entry:not([data-small]) {
+		.entries[data-size='moments'] > .entry {
 			grid-template-columns: var(--avatar-size-lg) minmax(0, 1fr);
 		}
 
@@ -232,12 +232,12 @@
 		}
 
 		.fold summary {
-			display: inline-flex;
-			gap: var(--space-2);
+			display: inline-grid;
+			grid-template-columns: var(--avatar-size-md) auto;
+			column-gap: var(--space-3);
 			align-items: center;
 			min-block-size: var(--hit-target-min);
-			padding-inline: var(--space-3);
-			margin-inline-start: calc(-1 * var(--space-3));
+			padding-inline-end: var(--space-4);
 			border-radius: var(--radius-pill);
 			color: var(--color-on-surface-variant);
 			font-weight: var(--font-weight-medium);
@@ -259,8 +259,13 @@
 			outline-offset: var(--focus-ring-offset);
 		}
 
+		.fold[data-size='moments'] summary {
+			grid-template-columns: var(--avatar-size-lg) auto;
+		}
+
 		.caret {
 			display: inline-flex;
+			justify-self: center;
 		}
 
 		.fold details[open] .caret {

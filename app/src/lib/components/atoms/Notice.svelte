@@ -59,7 +59,7 @@
 
 {#if children}
 	<div {role} class={variant} bind:this={element} {...focusTarget}>
-		<Icon name={iconByVariant[variant]} size={20} />
+		<span class="icon"><Icon name={iconByVariant[variant]} size={20} /></span>
 		<stack-l space="var(--space-related)">
 			<p>{message}</p>
 			{@render children()}
@@ -67,7 +67,7 @@
 	</div>
 {:else}
 	<p {role} class={variant} bind:this={element} {...focusTarget}>
-		<Icon name={iconByVariant[variant]} size={20} />
+		<span class="icon"><Icon name={iconByVariant[variant]} size={20} /></span>
 		{message}
 	</p>
 {/if}
@@ -87,6 +87,13 @@
 
 		p {
 			margin: 0;
+		}
+
+		.icon {
+			display: inline-flex;
+			flex: none;
+			align-items: center;
+			block-size: 1lh;
 		}
 
 		/* With something under it, the message is the notice's title. */
