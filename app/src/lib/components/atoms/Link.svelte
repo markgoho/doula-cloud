@@ -13,6 +13,8 @@
 			| 'card'
 			| 'rail'
 			| 'chip'
+			| 'part'
+			| 'box'
 			| 'start'
 			| 'nav'
 			| 'sheet'
@@ -29,10 +31,11 @@
 		 */
 		current?: boolean | 'true';
 		/*
-		 * A chip that switches a narrowing on or off, rather than going
-		 * anywhere: `true` is on. It is announced as a button that is
-		 * pressed, and Space presses it as Enter follows a link. The `href`
-		 * still names the address the switch leads to.
+		 * A link that switches a narrowing on or off, rather than going
+		 * anywhere: `true` is on. The `box` variant is announced as a
+		 * checkbox that is checked and any other as a button that is pressed,
+		 * and Space presses it as Enter follows a link. The `href` still
+		 * names the address the switch leads to.
 		 */
 		pressed?: boolean;
 		/*
@@ -95,6 +98,8 @@
 		return current ? 'page' : undefined;
 	});
 
+	const isCheckbox = $derived(variant === 'box' && pressed !== undefined);
+
 	function pressWithSpace(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
 		if (pressed === undefined || event.key !== ' ') return;
 		event.preventDefault();
@@ -106,8 +111,9 @@
 	{href}
 	class={variant}
 	class:has-icon={Boolean(icon)}
-	role={pressed === undefined ? undefined : 'button'}
-	aria-pressed={pressed}
+	role={pressed === undefined ? undefined : (isCheckbox ? 'checkbox' : 'button')}
+	aria-pressed={isCheckbox ? undefined : pressed}
+	aria-checked={isCheckbox ? pressed : undefined}
 	onkeydown={pressWithSpace}
 	aria-current={ariaCurrent}
 	aria-describedby={describedBy}
@@ -128,7 +134,7 @@
 		in the sentence's accessible text: "(opens in new tab) ." The gap
 		is drawn by CSS instead.
 	-->
-	{#if icon}<Icon name={icon} size={16} />{/if}<span class="label">{text}</span>{#if isExternal}<Icon
+	{#if variant === 'box'}<span class="square" aria-hidden="true"><Icon name="check" size={16} /></span>{/if}{#if icon}<Icon name={icon} size={16} />{/if}<span class="label">{text}</span>{#if isExternal}<Icon
 			name="arrow-square-out"
 			size={16}
 		/>{:else if variant === 'start'}<Icon name="arrow-right" size={20} />{/if}
@@ -459,6 +465,92 @@
 			background-color: var(--color-primary-container);
 			color: var(--color-on-primary-container);
 			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
+		}
+
+		/*
+		 * One answer of a pick-one question, joined to the others in
+		 * `JoinedChoices`, which draws the box, the divider and the chosen
+		 * part. The link is the part: `aria-current` marks the chosen one.
+		 */
+		a.part {
+			--link-inset-start: var(--space-4);
+			--link-inset-end: var(--space-4);
+			justify-content: center;
+			max-inline-size: none;
+			text-decoration: none;
+		}
+
+		a.part[aria-current] {
+			color: inherit;
+			font-weight: inherit;
+		}
+
+		/*
+		 * One answer of a pick-any question: its own outlined box with a check
+		 * square that is always drawn, so pressing it moves nothing. Chosen
+		 * takes the tint, a 2px ring inside the edge and a ticked square.
+		 */
+		a.box {
+			gap: var(--space-3);
+			--link-inset-start: var(--space-3);
+			--link-inset-end: var(--space-4);
+			padding-block: var(--space-2);
+			padding-inline: var(--link-inset-start) var(--link-inset-end);
+			border-radius: var(--radius-field);
+			background-color: var(--color-surface-bright);
+			box-shadow: inset 0 0 0 var(--border-thin) var(--color-outline);
+			color: var(--color-on-surface);
+			font-size: var(--text-label-size);
+			font-weight: var(--font-weight-medium);
+			text-decoration: none;
+		}
+
+		a.box:hover {
+			background-color: var(--color-surface-container);
+		}
+
+		a.box[aria-checked='true'] {
+			background-color: var(--color-primary-container);
+			color: var(--color-on-primary-container);
+			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
+		}
+
+		.square {
+			display: grid;
+			flex-shrink: 0;
+			place-items: center;
+			inline-size: var(--choice-size);
+			block-size: var(--choice-size);
+			border: var(--border-active) solid var(--color-outline);
+			border-radius: calc(var(--choice-size) / 5);
+			background-color: var(--color-surface-bright);
+			color: var(--color-on-primary);
+		}
+
+		.square :global(svg) {
+			visibility: hidden;
+		}
+
+		a.box[aria-checked='true'] .square {
+			border-color: var(--color-primary);
+			background-color: var(--color-primary);
+		}
+
+		a.box[aria-checked='true'] .square :global(svg) {
+			visibility: visible;
+		}
+
+		@media (forced-colors: active) {
+			a.box[aria-checked='true'] {
+				outline: var(--border-active) solid Highlight;
+				outline-offset: calc(-1 * var(--border-active));
+			}
+
+			a.box[aria-checked='true'] .square {
+				forced-color-adjust: none;
+				background-color: Highlight;
+				color: HighlightText;
+			}
 		}
 
 		/*

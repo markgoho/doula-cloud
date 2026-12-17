@@ -364,7 +364,7 @@
 		{#if canMine || canPickDoula}
 			<div class="narrow" role="group" aria-label="Which Contracts">
 				{#if canMine}
-					<Link href={mineHref} label="Mine" variant="chip" current={isMine} />
+					<Link href={mineHref} label="Mine" variant="box" pressed={isMine} />
 				{/if}
 				{#if canPickDoula}
 					<Select

@@ -1,4 +1,4 @@
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -289,60 +289,117 @@ describe('RadioGroup.svelte', () => {
 	});
 });
 
-function measure(legend: string) {
-	const radio = page.getByRole('group', { name: legend }).getByRole('radio').first().element();
-	return { circle: radio.getBoundingClientRect().height, label: radio.closest('label')!.getBoundingClientRect().height };
+const shortAnswers = [
+	{ value: 'check', label: 'Check' },
+	{ value: 'cash', label: 'Cash' },
+	{ value: 'transfer', label: 'Bank transfer' }
+] as const;
+
+async function renderMethod(value: (typeof shortAnswers)[number]['value'], onChange = vi.fn(), isInline = false) {
+	await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value, onChange, isInline });
+	return onChange;
 }
 
-describe('RadioGroup.svelte, size (#3101)', () => {
-	it('draws no circle bigger than 24px, and each label stays the full target tall at either size', async () => {
-		await render(RadioGroup<Mode>, { legend: 'Regular', name: 'regular', options, value: 'signup', onChange: vi.fn(), isInline: true });
-		await render(RadioGroup<Mode>, { legend: 'Small', name: 'small', options, value: 'signup', onChange: vi.fn(), isInline: true, size: 'small' });
-		const regular = measure('Regular');
-		const small = measure('Small');
-		const hitTargetMin = 44;
+function rowOf(label: string) {
+	return page.getByRole('radio', { name: label }).element().getBoundingClientRect();
+}
 
-		expect(small.circle).toBeLessThanOrEqual(regular.circle);
-		expect(small.label).toBeGreaterThanOrEqual(hitTargetMin - 1);
-		expect(regular.label).toBeGreaterThanOrEqual(hitTargetMin - 1);
-	});
-
-	it('keeps the regular circle inside a bar that sets the small choice tokens', async () => {
-		await render(RadioGroup<Mode>, { legend: 'Regular', name: 'regular', options, value: 'signup', onChange: vi.fn() });
-		const alone = measure('Regular').circle;
-		document.documentElement.style.setProperty('--choice-size', 'var(--choice-size-small)');
-		try {
-			expect(measure('Regular').circle).toBe(alone);
-		} finally {
-			document.documentElement.style.removeProperty('--choice-size');
-		}
-	});
-});
-
-describe('RadioGroup.svelte, inline (#2746)', () => {
-	it('puts short answers on one line where the row has room, and wraps them where it does not', async () => {
+describe('RadioGroup.svelte, one joined box (#3670)', () => {
+	it('puts short answers in a row, each part a full target tall', async () => {
 		await page.viewport(1280, 800);
-		const views = [
-			{ value: 'all', label: 'Every Invoice' },
-			{ value: 'unpaid', label: 'Unpaid' },
-			{ value: 'overdue', label: 'Overdue' }
+		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'cash', onChange: vi.fn() });
+
+		const parts = shortAnswers.map((answer) => rowOf(answer.label));
+		expect(new Set(parts.map((part) => part.top)).size).toBe(1);
+		for (const part of parts) expect(part.height).toBeGreaterThanOrEqual(43);
+	});
+
+	it('stacks answers that carry a description, one under the next', async () => {
+		await page.viewport(1280, 800);
+		const described = [
+			{ value: 'a', label: 'Medicaid', description: 'Paid by the state' },
+			{ value: 'b', label: 'TRICARE' }
 		] as const;
-		await render(RadioGroup<(typeof views)[number]['value']>, { name: 'show', options: views, value: 'all', onChange: vi.fn(), isInline: true });
+		await render(RadioGroup<'a' | 'b'>, { legend: 'Who pays', options: described, value: 'a', onChange: vi.fn() });
 
-		const tops = views.map((view) => page.getByRole('radio', { name: view.label }).element().getBoundingClientRect().top);
-		expect(new Set(tops).size).toBe(1);
-
-		await page.viewport(200, 800);
-		const wrapped = views.map((view) => page.getByRole('radio', { name: view.label }).element().getBoundingClientRect().top);
-		expect(new Set(wrapped).size).toBeGreaterThan(1);
+		expect(rowOf('TRICARE').top).toBeGreaterThan(rowOf('Medicaid').top);
+		await expect.element(page.getByText('Paid by the state')).toBeVisible();
 	});
 
-	it('draws trailing links on the answers’ own row, in the group but not among its radios', async () => {
-		await page.viewport(1280, 800);
-		const trailing = createRawSnippet(() => ({ render: () => '<a href="#earlier">Earlier</a>' }));
-		await render(RadioGroup<Mode>, { legend: 'Days', options, value: 'signup', onChange: vi.fn(), isInline: true, trailing });
+	it('wraps a row that does not fit inside the box, at 320px', async () => {
+		await page.viewport(320, 800);
+		await renderMethod('cash', vi.fn(), true);
 
-		await expect.element(page.getByRole('group', { name: 'Days' }).getByRole('link', { name: 'Earlier' })).toBeVisible();
-		expect(page.getByRole('radio').elements()).toHaveLength(2);
+		const group = page.getByRole('group', { name: 'Method' }).element();
+		for (const answer of shortAnswers) expect(rowOf(answer.label).right).toBeLessThanOrEqual(group.getBoundingClientRect().right);
+	});
+
+	it('moves with the arrow keys and reports the answer, as a native radio does', async () => {
+		await page.viewport(1280, 800);
+		const onChange = await renderMethod('check');
+
+		page.getByRole('radio', { name: 'Check' }).element().focus();
+		await userEvent.keyboard('{ArrowRight}');
+		expect(onChange).toHaveBeenCalledWith('cash');
+	});
+
+	it('puts the pressed radio back where the caller keeps the old answer', async () => {
+		await page.viewport(1280, 800);
+		const onChange = await renderMethod('check');
+
+		await page.getByRole('radio', { name: 'Cash' }).click();
+
+		expect(onChange).toHaveBeenCalledWith('cash');
+		await expect.element(page.getByRole('radio', { name: 'Check' })).toBeChecked();
+		await expect.element(page.getByRole('radio', { name: 'Cash' })).not.toBeChecked();
+	});
+
+	it('keeps an answer that is not on offer focusable and announced as disabled, and pressing it changes nothing', async () => {
+		await page.viewport(1280, 800);
+		const onChange = vi.fn();
+		const answers = [
+			{ value: 'birth', label: 'Birth', isDisabled: true, description: 'Not offered once an outcome is recorded.' },
+			{ value: 'postpartum', label: 'Postpartum' }
+		] as const;
+		await render(RadioGroup<'birth' | 'postpartum'>, { legend: 'Kind', options: answers, value: 'postpartum', onChange });
+
+		const birth = page.getByRole('radio', { name: 'Birth' });
+		await expect.element(birth).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(birth).toHaveAccessibleDescription('Not offered once an outcome is recorded.');
+		birth.element().focus();
+		await expect.element(birth).toHaveFocus();
+		await birth.click({ force: true });
+
+		expect(onChange).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('radio', { name: 'Postpartum' })).toBeChecked();
+	});
+
+	it('draws the chosen part with a ring that is not only a color', async () => {
+		await page.viewport(1280, 800);
+		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'cash', onChange: vi.fn() });
+
+		const chosen = getComputedStyle(page.getByRole('radio', { name: 'Cash' }).element().closest('.part')!);
+		const other = getComputedStyle(page.getByRole('radio', { name: 'Check' }).element().closest('.part')!);
+		expect(chosen.boxShadow).not.toBe('none');
+		expect(other.boxShadow).toBe('none');
+	});
+
+	it('draws a conditional under its answer, inside the box', async () => {
+		await page.viewport(1280, 800);
+		const reason = createRawSnippet(() => ({ render: () => '<input aria-label="Why" />' }));
+		await render(RadioGroup<'yes' | 'no'>, {
+			legend: 'Approve',
+			options: [
+				{ value: 'yes', label: 'Yes' },
+				{ value: 'no', label: 'No', conditional: reason }
+			],
+			value: 'no',
+			onChange: vi.fn()
+		});
+
+		const box = page.getByRole('group', { name: 'Approve' }).element();
+		const field = page.getByLabelText('Why').element().getBoundingClientRect();
+		expect(field.top).toBeGreaterThan(rowOf('No').top);
+		expect(field.bottom).toBeLessThanOrEqual(box.getBoundingClientRect().bottom);
 	});
 });

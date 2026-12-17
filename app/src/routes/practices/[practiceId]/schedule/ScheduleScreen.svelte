@@ -342,7 +342,7 @@
 			<Link
 				href={scheduleHref(basePath, { ...view, isMine: !view.isMine })}
 				label="Mine"
-				variant="chip"
+				variant="box"
 				pressed={view.isMine}
 				onClick={(event) => {
 					event.preventDefault();
@@ -354,7 +354,7 @@
 			<Link
 				href={scheduleHref(basePath, { ...view, needsDoula: !view.needsDoula })}
 				label="Needs a Doula"
-				variant="chip"
+				variant="box"
 				pressed={view.needsDoula}
 				onClick={(event) => {
 					event.preventDefault();

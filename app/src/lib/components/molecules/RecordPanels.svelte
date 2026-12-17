@@ -63,6 +63,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 
 	interface Properties {
 		panels: readonly Panel[];
@@ -101,11 +102,11 @@
 		</div>
 	{:else if home}
 		<nav class="siblings" aria-label={home.heading}>
-			<ul>
+			<JoinedChoices isRow>
 				{#each home.rows.filter((row) => row.href) as row (row.href)}
-					<li><Link href={row.href!} label={row.name} variant="chip" current={row.href === `#${picked}`} /></li>
+					<Link href={row.href!} label={row.name} variant="part" current={row.href === `#${picked}`} />
 				{/each}
-			</ul>
+			</JoinedChoices>
 		</nav>
 	{:else}
 		<div class="grid" data-count={panels.length}>
@@ -348,15 +349,6 @@
 
 	.siblings {
 		display: none;
-	}
-
-	.siblings ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 
 	/*

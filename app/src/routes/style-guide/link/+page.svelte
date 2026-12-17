@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Link from '#lib/components/atoms/Link.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 </script>
 
 <stack-l space="var(--space-6)">
@@ -35,6 +36,22 @@
 			<Link label="All invoices" href="/style-guide" variant="chip" current />
 			<Link label="Overdue (1)" href="/style-guide" variant="chip" />
 			<Link label="Paid (2)" href="/style-guide" variant="chip" current="true" />
+		</cluster-l>
+	</section>
+
+	<section>
+		<h2>Parts and boxes</h2>
+		<p>
+			<code>part</code> is one answer of a pick-one set, drawn inside a <code>JoinedChoices</code> box. <code>box</code> with
+			<code>pressed</code> is a pick-any answer: its own box, a check square always drawn, announced as a checkbox.
+		</p>
+		<JoinedChoices isRow label="Which invoices">
+			<Link label="All invoices" href="/style-guide" variant="part" current />
+			<Link label="Overdue (1)" href="/style-guide" variant="part" current={false} />
+		</JoinedChoices>
+		<cluster-l space="var(--space-3)">
+			<Link label="Owes money" href="/style-guide" variant="box" pressed />
+			<Link label="Mine" href="/style-guide" variant="box" pressed={false} />
 		</cluster-l>
 	</section>
 

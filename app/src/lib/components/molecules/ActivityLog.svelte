@@ -38,6 +38,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { formatActivityClock, formatActivityDay } from '#lib/dates.js';
 
@@ -103,8 +104,6 @@
 		);
 	}
 
-	const kindsLabelId = $props.id();
-
 	const days = $derived.by(() => {
 		const grouped: { day: string; lines: ActivityLogLine[] }[] = [];
 		for (const line of lines) {
@@ -120,22 +119,17 @@
 
 <div class="log" bind:this={log}>
 	{#if kinds}
-		<div class="kinds">
-			<span class="visually-hidden" id={kindsLabelId}>Show:</span>
-			<ul aria-labelledby={kindsLabelId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-				{#each kinds.options as option (option.kind)}
-					<li>
-						<Link
-							href={option.href}
-							label={option.label}
-							variant="chip"
-							current={option.kind === kinds.current ? 'true' : false}
-							onClick={(event) => kinds.onPick?.(option.kind, event)}
-						/>
-					</li>
-				{/each}
-			</ul>
-		</div>
+		<JoinedChoices isRow label="Show">
+			{#each kinds.options as option (option.kind)}
+				<Link
+					href={option.href}
+					label={option.label}
+					variant="part"
+					current={option.kind === kinds.current ? 'true' : false}
+					onClick={(event) => kinds.onPick?.(option.kind, event)}
+				/>
+			{/each}
+		</JoinedChoices>
 	{/if}
 	{#each days as group, index (index)}
 		<section>
@@ -188,20 +182,6 @@
 			max-inline-size: var(--measure);
 		}
 
-		.kinds {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-2);
-			align-items: center;
-		}
-
-		.kinds ul {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-2);
-		}
-
-		.kinds ul,
 		.entries {
 			margin: 0;
 			padding: 0;

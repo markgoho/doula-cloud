@@ -177,6 +177,31 @@ describe('Link.svelte', () => {
 		await expect.element(page.getByRole('link')).toHaveAttribute('aria-current', 'page');
 	});
 
+	it('announces a box that switches a narrowing as a checkbox, drawing its square whether or not it is on (#3670)', async () => {
+		await render(Link, { label: 'Owes money', href: '#', variant: 'box', pressed: false });
+		await expect.element(page.getByRole('checkbox', { name: 'Owes money', checked: false })).toBeVisible();
+		await render(Link, { label: 'No Contract', href: '#', variant: 'box', pressed: true });
+		await expect.element(page.getByRole('checkbox', { name: 'No Contract', checked: true })).toBeVisible();
+
+		const square = (name: string) => page.getByRole('checkbox', { name }).element().querySelector('.square')!.getBoundingClientRect();
+		expect(square('Owes money').width).toBe(square('No Contract').width);
+		expect(square('Owes money').width).toBeGreaterThan(0);
+	});
+
+	it('presses a box with Space, as a checkbox is', async () => {
+		const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+		await setup({ variant: 'box', pressed: false, href: '#nowhere', onClick });
+
+		page.getByRole('checkbox', { name: 'Docs' }).element().focus();
+		await userEvent.keyboard(' ');
+		expect(onClick).toHaveBeenCalledTimes(1);
+	});
+
+	it('marks the chosen part of a pick-one set with aria-current, and nothing else announces it', async () => {
+		await render(Link, { label: 'Current', href: '#', variant: 'part', current: 'true' });
+		await expect.element(page.getByRole('link', { name: 'Current' })).toHaveAttribute('aria-current', 'true');
+	});
+
 	// #3613: a chip that switches a narrowing is a pressed button, and turning
 	// it on changes no box in the row.
 	it('announces a chip that is on as a pressed button, and one that is off as not pressed', async () => {

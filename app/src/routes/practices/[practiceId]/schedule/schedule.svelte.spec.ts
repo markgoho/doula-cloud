@@ -307,21 +307,21 @@ describe('narrowing', () => {
 		await setup();
 
 		await testPage.getByText('Filters', { exact: true }).click();
-		await testPage.getByRole('button', { name: 'Mine' }).click();
+		await testPage.getByRole('checkbox', { name: 'Mine' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?mine=true`, expect.anything());
 	});
 
 	it('offers the Visits that need a Doula only where there are some, or the filter is on', async () => {
 		await setup();
-		await expect.element(testPage.getByRole('link', { name: 'Needs a Doula' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('checkbox', { name: 'Needs a Doula' })).not.toBeInTheDocument();
 	});
 
 	it('toggles the Visits that need a Doula', async () => {
 		await setup({ data: withVisits(schedulePage.items, { offEngagementCount: 2 }) });
 
 		await testPage.getByText('Filters', { exact: true }).click();
-		await testPage.getByRole('button', { name: 'Needs a Doula' }).click();
+		await testPage.getByRole('checkbox', { name: 'Needs a Doula' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${schedulePath}?needsDoula=true`, expect.anything());
 	});
@@ -332,7 +332,7 @@ describe('narrowing', () => {
 			data: { ...withVisits([]), view: { ...data.view, needsDoula: true } }
 		});
 
-		await expect.element(testPage.getByRole('button', { name: 'Needs a Doula' })).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(testPage.getByRole('checkbox', { name: 'Needs a Doula' })).toHaveAttribute('aria-checked', 'true');
 		await expect.element(testPage.getByText('No Visits match')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Show all Visits' }))

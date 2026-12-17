@@ -70,7 +70,7 @@ describe('ActivityLog.svelte', () => {
 			}
 		});
 
-		const links = page.getByRole('list', { name: 'Show:' }).getByRole('link');
+		const links = page.getByRole('group', { name: 'Show' }).getByRole('link');
 		expect(links.elements()).toHaveLength(2);
 		expect(page.getByRole('link', { name: 'Money' }).element().getAttribute('aria-current')).toBe('true');
 		expect(page.getByRole('link', { name: 'Everything' }).element().hasAttribute('aria-current')).toBe(false);

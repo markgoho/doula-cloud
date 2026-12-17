@@ -60,9 +60,13 @@
 		autocomplete?: HTMLInputAttributes['autocomplete'];
 	}
 
+	const longestShortAnswer = 20;
+
 	const generatedName = $props.id();
 
 	let { legend, hint, name = generatedName, options, value, onChange, error, autocomplete }: Properties<T> = $props();
+
+	const isRow = $derived(options.every((option) => !option.description && option.label.length <= longestShortAnswer));
 
 	function toggle(option: T, isChosen: boolean) {
 		const offered = options.map((entry) => entry.value);
@@ -72,30 +76,30 @@
 </script>
 
 {#snippet boxes()}
-	<stack-l space="var(--space-5)">
+	<div class="boxes" class:row={isRow}>
 		{#each options as option (option.value)}
-			<div class="choice">
-				<!-- The <label> wraps the box, as RadioGroup's wraps its
-				     circle (#1518): the box, the gap and the text are one
-				     click target that ends where the text ends. -->
-				<label class="option">
+			<div class="box">
+				<label class="option" class:described={Boolean(option.description)}>
 					<Checkbox
 						id={checkboxFieldId(name, option.value)}
 						{name}
 						checked={value.includes(option.value)}
 						invalid={error !== undefined}
+						namedBy={option.description ? `${name}-${option.value}-text` : undefined}
 						describedBy={option.description ? `${name}-${option.value}-hint` : undefined}
 						onChange={(isChosen) => toggle(option.value, isChosen)}
 						{autocomplete}
 					/>
-					<span class="text">{option.label}</span>
+					<span class="words">
+						<span id="{name}-{option.value}-text" class="text">{option.label}</span>
+						{#if option.description}
+							<span id="{name}-{option.value}-hint" class="description">{option.description}</span>
+						{/if}
+					</span>
 				</label>
-				{#if option.description}
-					<p id="{name}-{option.value}-hint" class="description">{option.description}</p>
-				{/if}
 			</div>
 		{/each}
-	</stack-l>
+	</div>
 {/snippet}
 
 <ChoiceGroup {legend} {hint} {error} {name}>
@@ -104,46 +108,104 @@
 
 <style>
 	@layer components {
-		.choice {
-			display: grid;
-			grid-template-columns: auto minmax(0, max-content);
-			justify-content: start;
-			column-gap: var(--choice-gap);
+		.boxes {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-2);
 		}
 
-		.option {
-			display: grid;
-			grid-column: 1 / -1;
-			grid-template-columns: subgrid;
-			align-items: start;
-			cursor: pointer;
+		.boxes.row {
+			flex-direction: row;
+			flex-wrap: wrap;
 		}
 
-		.option :global(input) {
-			margin-block: calc((var(--hit-target-min) - var(--choice-size)) / 2);
+		/*
+		 * Each answer is its own outlined box with its check square always
+		 * drawn, so nothing moves when one is pressed: the chosen box takes
+		 * the tint and a 2px ring inside its edge, and the square is ticked.
+		 * The label fills the whole box, so the whole box is the target.
+		 */
+		.box {
+			display: flex;
+			border-radius: var(--radius-field);
+			background-color: var(--color-surface-bright);
+			box-shadow: inset 0 0 0 var(--border-thin) var(--color-outline);
+			font-weight: var(--font-weight-medium);
 		}
 
-		.text {
-			padding-block: calc((var(--hit-target-min) - 1lh) / 2);
-			overflow-wrap: anywhere;
+		.boxes:not(.row) .box {
+			inline-size: 100%;
+			max-inline-size: calc(52 * var(--digit-width));
 		}
 
-		/* GOV.UK's hover halo, as on a radio. */
-		.option:hover :global(input:not(:disabled)) {
-			box-shadow: 0 0 0 var(--space-2) var(--color-outline-variant);
+		.box:hover {
+			background-color: var(--color-surface-container);
 		}
 
-		/* The box dims itself (Checkbox); the text dims with it here. */
-		.option:has(:global(input:disabled)) .text {
+		.box:has(:global(:checked)) {
+			background-color: var(--color-primary-container);
+			color: var(--color-on-primary-container);
+			box-shadow: inset 0 0 0 var(--border-active) var(--color-primary);
+		}
+
+		.box:has(:global(:disabled)) {
 			cursor: not-allowed;
 			opacity: var(--opacity-disabled);
 		}
 
+		.option {
+			display: flex;
+			flex: 1;
+			align-items: center;
+			gap: var(--space-3);
+			min-inline-size: 0;
+			min-block-size: var(--hit-target-min);
+			padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+			cursor: pointer;
+		}
+
+		.option.described {
+			align-items: flex-start;
+		}
+
+		.option.described :global(input) {
+			margin-block: calc((1lh - var(--choice-size)) / 2);
+		}
+
+		.words {
+			display: grid;
+			min-inline-size: 0;
+		}
+
+		.box:has(:global(:focus-visible)) {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.option :global(input:focus-visible) {
+			outline: none;
+		}
+
+		.text {
+			overflow-wrap: anywhere;
+		}
+
 		.description {
-			grid-column: 2;
-			margin: var(--space-1) 0 0;
+			margin: 0;
 			color: var(--color-on-surface-muted);
 			font-size: var(--text-body-sm-size);
+			font-weight: var(--font-weight-normal);
+		}
+
+		.box:has(:global(:checked)) .description {
+			color: inherit;
+		}
+
+		@media (forced-colors: active) {
+			.box:has(:global(:checked)) {
+				outline: var(--border-active) solid Highlight;
+				outline-offset: calc(-1 * var(--border-active));
+			}
 		}
 	}
 </style>

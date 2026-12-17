@@ -43,31 +43,31 @@
 {/snippet}
 
 {#snippet picks()}
-	<Link href={action} label="Current" variant="chip" current onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="Needs you" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="No work yet" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="Past" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Current" variant="part" current onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Needs you" variant="part" current={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="No work yet" variant="part" current={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Past" variant="part" current={false} onClick={(event) => event.preventDefault()} />
 {/snippet}
 
 {#snippet switchesOff()}
-	<Link href={action} label="Owes money" variant="chip" pressed={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="No Contract" variant="chip" pressed={false} onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="Mine" variant="chip" pressed={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Owes money" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="No Contract" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Mine" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
 	<Select pill ariaLabel="Doula" name="doula" options={doulas} value="" />
 	<Select pill ariaLabel="Due" name="due" options={dueOptions} value="" />
 {/snippet}
 
 {#snippet switchesOn()}
-	<Link href={action} label="Owes money" variant="chip" pressed onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="No Contract" variant="chip" pressed onClick={(event) => event.preventDefault()} />
-	<Link href={action} label="Mine" variant="chip" pressed onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Owes money" variant="box" pressed onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="No Contract" variant="box" pressed onClick={(event) => event.preventDefault()} />
+	<Link href={action} label="Mine" variant="box" pressed onClick={(event) => event.preventDefault()} />
 	<Select pill ariaLabel="Doula" name="doula" options={doulas} value="staff-2" />
 	<Select pill ariaLabel="Due" name="due" options={dueOptions} value="2027-03" />
 {/snippet}
 
 {#snippet slots()}
 	{#each ['Owes money', 'No Contract', 'Mine', 'Doula', 'Due'] as name (name)}
-		<span style:inline-size="8.1rem"><Link href={action} label={name} variant="chip" pressed={false} onClick={(event) => event.preventDefault()} /></span>
+		<span style:inline-size="8.1rem"><Link href={action} label={name} variant="box" pressed={false} onClick={(event) => event.preventDefault()} /></span>
 	{/each}
 {/snippet}
 
@@ -99,9 +99,9 @@
 	<section>
 		<h2>A search, a filter on and the fold open</h2>
 		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {more} moreCount={1} clearHref={action}>
-			<Link href={action} label="Current" variant="chip" current onClick={(event) => event.preventDefault()} />
-			<Link href={action} label="Needs you" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
-			<Link href={action} label="Past" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
+			<Link href={action} label="Current" variant="part" current onClick={(event) => event.preventDefault()} />
+			<Link href={action} label="Needs you" variant="part" current={false} onClick={(event) => event.preventDefault()} />
+			<Link href={action} label="Past" variant="part" current={false} onClick={(event) => event.preventDefault()} />
 		</FilterRow>
 	</section>
 
@@ -126,8 +126,8 @@
 	<section>
 		<h2>Pills only</h2>
 		<FilterRow {action} onSubmit={stay} label="Which Visits">
-			<Link href={action} label="Mine" variant="chip" current={false} onClick={(event) => event.preventDefault()} />
-			<Link href={action} label="Needs a Doula" variant="chip" current onClick={(event) => event.preventDefault()} />
+			<Link href={action} label="Mine" variant="box" pressed={false} onClick={(event) => event.preventDefault()} />
+			<Link href={action} label="Needs a Doula" variant="box" pressed onClick={(event) => event.preventDefault()} />
 		</FilterRow>
 	</section>
 </stack-l>
