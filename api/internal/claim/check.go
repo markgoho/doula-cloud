@@ -26,7 +26,7 @@ const (
 	CodePayerNotCovered        = "payer_not_covered"
 	CodePayerUnsupported       = "payer_unsupported"
 	CodeRenderingNPIMissing    = "rendering_npi_missing"
-	CodeBillingAddressMissing  = "billing_address_missing"
+	CodeClientZIPMissing       = "client_zip_missing"
 	CodeNoRate                 = "no_rate"
 	CodeNoDuration             = "no_duration"
 	CodeUnderMinimum           = "under_minimum"
@@ -189,7 +189,7 @@ func checkPayer(ctx context.Context, tx *sql.Tx, res *Result, engagementID strin
 func checkPrice(res *Result, l *Line, payer payerrates.Payer) {
 	switch {
 	case l.Region == "":
-		res.add(CodeBillingAddressMissing, "Add your Practice's billing city so DoulaCloud can tell which rate region applies", l.LineID)
+		res.add(CodeClientZIPMissing, "Add this Client's ZIP code so DoulaCloud can tell which rate region applies", l.LineID)
 	case l.RateCents == nil && payer.Status == payerrates.StatusRateNotPublished:
 		warning := payer.Name + " has not published its rate, so no expected amount shows"
 		if !slices.Contains(res.Warnings, warning) {

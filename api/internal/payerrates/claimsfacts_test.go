@@ -77,7 +77,7 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	if !plan.StandingOrderOn("2026-12-15") || plan.StandingOrderOn("2024-06-09") {
 		t.Error("a plan does not follow the program's standing order")
 	}
-	if plan.RegionFor("Kings") != "nyc" || plan.RegionFor("Monroe") != "rest-of-state" {
+	if plan.RegionFor("11201") != "nyc" || plan.RegionFor("14604") != "rest-of-state" {
 		t.Error("a plan does not follow the program's region rule")
 	}
 	if len(plan.NotCovered) != len(program.NotCovered) || len(plan.Unmodeled) != len(program.Unmodeled) {
@@ -91,8 +91,9 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 func TestNewYorkRegionRuleSeparatesTheCityFromTheRestOfTheState(t *testing.T) {
 	payer := newYork(t)
 	cases := map[string][]string{
-		"nyc":           {"Kings", "Kings County", "new york county", "brooklyn", " New York ", "Queens", "Bronx", "Richmond", "Staten Island"},
-		"rest-of-state": {"Monroe", "Nassau", ""},
+		"nyc":           {"10001", "10451", "11201", "11201-1234", " 11372 ", "10301", "11697", "11004", "10470", "11693"},
+		"rest-of-state": {"14604", "11501", "11001", "11040", "11559", "11580", "11096", "10550", "10704", "10803", "11003", "12207"},
+		"":              {"", "Brooklyn", "1120", "ABCDE"},
 	}
 
 	for want, places := range cases {
@@ -268,7 +269,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a retention of no years":                             withFact(`"retention":{"years":0,"from":"payment","source":"https://s.example"}`),
 		"a filing window of no days":                          withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
 		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
-		"a region rule naming a region the payer lacks":       withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["x"]}],"source":"https://s.example"}`),
+		"a region rule naming a region the payer lacks":       withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["12345"]}],"source":"https://s.example"}`),
+		"a region rule listing a place that is not a ZIP":     withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["Kings"]}],"source":"https://s.example"}`),
 		"a region rule with a default the payer lacks":        withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
 		"an unmodeled limit with no source":                   withFact(`"unmodeled":[{"text":"t","source":""}]`),
 		"an adjustment twice":                                 `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":"a"},{"kind":"carc","code":"1","plain":"b"}]}`,

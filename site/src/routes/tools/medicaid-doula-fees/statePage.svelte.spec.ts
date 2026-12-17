@@ -84,7 +84,8 @@ describe('/tools/medicaid-doula-fees/new-york (#3086, #3326)', () => {
 		expect(text).toContain(
 			'New York City means the five boroughs, which are the Bronx, Brooklyn (Kings County), Manhattan (New York County), Queens and Staten Island (Richmond County).'
 		);
-		expect(text).toContain("Ask eMedNY, New York's Medicaid billing site, before you count on the New York City rate.");
+		expect(text).toContain("The state's Medicaid maternal and child health policy team told me the ZIP code of the person on Medicaid decides the rate.");
+		expect(text).not.toContain('Ask eMedNY');
 	});
 
 	it('asks for nothing before the result: the one form, the waitlist, comes after the calculator', async () => {

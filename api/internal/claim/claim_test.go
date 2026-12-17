@@ -34,6 +34,7 @@ const (
 	doulaName = "Maya Chen"
 
 	diagnosisPrenatal = "Z32.2"
+	restOfState       = "rest-of-state"
 
 	timelyDay  = "2027-06-08"
 	zipProblem = "Billing provider address needs a ZIP+4"
@@ -51,7 +52,7 @@ type env struct {
 	eligibilityOff *atomic.Bool
 }
 
-// newEnv is an Owner who is also a Doula, at a Practice in Rochester ready to
+// newEnv is an Owner who is also a Doula, at a Brooklyn Practice with a Rochester Client, ready to
 // bill New York Medicaid: the agreement accepted, a live claims enrollment, her
 // Program enrollment and Certification Statement, and a confirmed Payer on the
 // Engagement. A test breaks one thing and reads the Problem it names.
@@ -76,9 +77,9 @@ func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOp
 		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
 	}, opts...)
 	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry, eligibilityOff: off}
-	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Rochester' WHERE id = $2`, groupNPI, e.Practice.ID)
+	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Brooklyn' WHERE id = $2`, groupNPI, e.Practice.ID)
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
-	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01' WHERE id = $1`, e.Engagement.Client.ID)
+	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)
 	e.enrollDoula(e.Staff.ID, "medicaid-ny")
 	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, live_from)
 	        VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), '2027-01-02')`, e.Practice.ID)
@@ -200,7 +201,7 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	if l.RenderingName != doulaName || l.RenderingNPI == nil || *l.RenderingNPI != doulaNPI {
 		t.Fatalf("rendering = %+v", l)
 	}
-	if l.Region != "rest-of-state" || l.RateCents == nil || *l.RateCents != 8437 || l.ExpectedCents == nil || *l.ExpectedCents != 8437 {
+	if l.Region != restOfState || l.RateCents == nil || *l.RateCents != 8437 || l.ExpectedCents == nil || *l.ExpectedCents != 8437 {
 		t.Fatalf("price = %+v", l)
 	}
 	if l.RateEffectiveFrom == nil || *l.RateEffectiveFrom != "2024-03-01" || len(l.Limits) != 2 || l.PayerID != "medicaid-ny" {
@@ -232,24 +233,57 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	}
 }
 
-func TestDraft_ABrooklynPracticeIsPricedForNewYorkCity(t *testing.T) {
+func TestDraft_ANewYorkCityClientIsPricedForNewYorkCity(t *testing.T) {
 	e := newEnv(t)
-	e.Exec(`UPDATE practices SET billing_address_locality = 'Brooklyn' WHERE id = $1`, e.Practice.ID)
+	e.Exec(`UPDATE practices SET billing_address_locality = 'Rochester' WHERE id = $1`, e.Practice.ID)
+	e.Exec(`UPDATE clients SET address_postal_code = '11201-1234' WHERE id = $1`, e.Engagement.Client.ID)
 
 	l := e.draft(e.visit(visitDay, 45)).Lines[0]
-	if l.Region != "nyc" || *l.RateCents != 9375 {
+	if l.Region != "nyc" || *l.RateCents != 9375 || l.RegionPlace == nil || *l.RegionPlace != "11201" {
 		t.Fatalf("line = %+v", l)
 	}
 }
 
-func TestDraft_WithNoBillingCityNamesTheMissingAddress(t *testing.T) {
+func TestDraft_ANewYorkCityBirthIsPricedForNewYorkCity(t *testing.T) {
 	e := newEnv(t)
-	e.Exec(`UPDATE practices SET billing_address_locality = NULL WHERE id = $1`, e.Practice.ID)
+	e.Exec(`UPDATE clients SET address_postal_code = '10025' WHERE id = $1`, e.Engagement.Client.ID)
+	e.endPregnancy(visitDay)
 
-	v := e.draft(e.visit(visitDay, 45))
-	e.wantCodes(v, claim.CodeBillingAddressMissing)
-	if v.Lines[0].RateCents != nil {
-		t.Fatalf("priced with no region: %+v", v.Lines[0])
+	l := e.draft(e.visit(visitDay, 0)).Lines[0]
+	if l.Region != "nyc" || *l.RateCents != 75000 {
+		t.Fatalf("birth line = %+v", l)
+	}
+}
+
+func TestDraft_ARochesterClientOfABrooklynPracticeIsPricedForTheRestOfTheState(t *testing.T) {
+	e := newEnv(t)
+
+	l := e.draft(e.visit(visitDay, 45)).Lines[0]
+	if l.Region != restOfState || *l.RateCents != 8437 || l.RegionPlace == nil || *l.RegionPlace != "14604" {
+		t.Fatalf("line = %+v", l)
+	}
+}
+
+func TestDraft_ANassauClientOfABrooklynPracticeIsPricedForTheRestOfTheState(t *testing.T) {
+	e := newEnv(t)
+	e.Exec(`UPDATE clients SET address_postal_code = '11001' WHERE id = $1`, e.Engagement.Client.ID)
+
+	l := e.draft(e.visit(visitDay, 45)).Lines[0]
+	if l.Region != restOfState || *l.RateCents != 8437 {
+		t.Fatalf("line = %+v", l)
+	}
+}
+
+func TestDraft_WithNoClientZIPNamesTheMissingZIP(t *testing.T) {
+	for _, zip := range []string{"NULL", "''", "'Brooklyn'"} {
+		e := newEnv(t)
+		e.Exec(`UPDATE clients SET address_postal_code = `+zip+` WHERE id = $1`, e.Engagement.Client.ID)
+
+		v := e.draft(e.visit(visitDay, 45))
+		e.wantCodes(v, claim.CodeClientZIPMissing)
+		if v.Lines[0].Region != "" || v.Lines[0].RateCents != nil || v.Lines[0].RegionPlace != nil {
+			t.Fatalf("zip %s: priced with no region: %+v", zip, v.Lines[0])
+		}
 	}
 }
 

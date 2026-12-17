@@ -2,6 +2,7 @@ package payerrates
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -19,9 +20,8 @@ type Clearinghouse struct {
 	Source      string `json:"source"`
 }
 
-// RegionRule decides which of a payer's regions a place falls in. Places are
-// county and borough names, compared without regard to case; a place no area
-// names is in Default.
+// RegionRule decides which of a payer's regions a Client's ZIP code falls in.
+// Places are five-digit ZIP codes; a ZIP no area names is in Default.
 type RegionRule struct {
 	Default string       `json:"default"`
 	Areas   []RegionArea `json:"areas"`
@@ -117,18 +117,25 @@ func (f File) Adjustment(kind AdjustmentKind, code string) (Adjustment, bool) {
 	return Adjustment{}, false
 }
 
-// RegionFor is the region a place (a county or borough name) is priced in:
-// the payer's region rule, or its only region when it has no rule. A trailing
-// "County" is ignored. The caller decides whose place counts, the Client's or
-// the Visit's.
-func (p Payer) RegionFor(place string) string {
+var fiveDigits = regexp.MustCompile(`^\d{5}`)
+
+// ZIP5 is the five-digit ZIP code at the start of a postal code, or empty when
+// there is none, so "14604-1234" and " 14604 " are both "14604".
+func ZIP5(postalCode string) string {
+	return fiveDigits.FindString(strings.TrimSpace(postalCode))
+}
+
+// RegionFor is the region a ZIP code is priced in: the payer's region rule, or
+// its only region when it has no rule. The ZIP is the Client's; a payer with a
+// rule and no usable ZIP has no region.
+func (p Payer) RegionFor(postalCode string) string {
 	if p.RegionRule != nil {
-		place = strings.TrimSpace(place)
-		if len(place) > len(" county") && strings.EqualFold(place[len(place)-len(" county"):], " county") {
-			place = place[:len(place)-len(" county")]
+		zip := ZIP5(postalCode)
+		if zip == "" {
+			return ""
 		}
 		for _, area := range p.RegionRule.Areas {
-			if slices.ContainsFunc(area.Places, func(name string) bool { return strings.EqualFold(name, place) }) {
+			if slices.Contains(area.Places, zip) {
 				return area.Region
 			}
 		}
@@ -233,6 +240,9 @@ func (p Payer) validateClaimsFacts() error {
 		for _, area := range r.Areas {
 			if !regionKnown(area.Region) {
 				return fail("regionRule", "names "+area.Region+", which the payer does not price by")
+			}
+			if slices.ContainsFunc(area.Places, func(zip string) bool { return ZIP5(zip) != zip }) {
+				return fail("regionRule", "lists "+area.Region+" by something other than five-digit ZIP codes")
 			}
 		}
 	}
