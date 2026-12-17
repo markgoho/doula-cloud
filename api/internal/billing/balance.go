@@ -84,7 +84,7 @@ func ledgerHistory(ctx context.Context, tx *sql.Tx, practiceID string, after *pa
 	            CASE WHEN c.id IS NOT NULL THEN e.id::text END, c.given_name, c.preferred_name, c.family_name
 	          FROM credit_ledger l
 	          LEFT JOIN engagements e ON e.id = l.consumed_engagement_id
-	          LEFT JOIN clients c ON c.id = e.client_id AND c.erased_at IS NULL
+	          LEFT JOIN clients c ON c.id = e.client_id AND c.standing IN ('live', 'merged')
 	          WHERE l.practice_id = $1`
 	args := []any{practiceID}
 	if after != nil {
