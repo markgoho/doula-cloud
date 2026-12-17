@@ -39,6 +39,12 @@ describe('ListRow.svelte', () => {
 		expect(onClick).toHaveBeenCalledOnce();
 	});
 
+	it('keeps a badge inside the one button', async () => {
+		await setup({ href: undefined, status: 'Birth', badge: { label: 'Needs a Doula', variant: 'warning' } });
+
+		await expect.element(page.getByRole('button')).toHaveTextContent('Needs a Doula');
+	});
+
 	it('says which row is chosen with aria-current', async () => {
 		await setup({ isCurrent: true });
 

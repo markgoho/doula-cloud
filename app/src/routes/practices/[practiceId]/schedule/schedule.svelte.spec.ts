@@ -11,6 +11,7 @@ import type { SchedulePageData } from './+page.js';
 import { pageState } from '#testing/routePage.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { goto, invalidate } from '$app/navigation';
+import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -38,6 +39,7 @@ beforeEach(async () => {
 	apiFetchWithSession.mockReset();
 	vi.mocked(goto).mockReset();
 	vi.mocked(invalidate).mockReset();
+	forgetHeldReads();
 	Object.assign(pageState, toPageState(fixture));
 });
 

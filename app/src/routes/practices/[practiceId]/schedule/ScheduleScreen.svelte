@@ -429,23 +429,21 @@
 {/snippet}
 
 {#snippet detail()}
-	<div class="month">
-		<MonthCalendar
-			month={shownMonth}
-			{today}
-			{timeZone}
-			{now}
-			{byDay}
-			{hasManyDoulas}
-			isBusy={!isFullyLoaded}
-			{isCurrentMonth}
-			onPage={pageMonth}
-			onToday={backToToday}
-			onOpen={openDialog}
-			onShowDay={showDay}
-			onAddOn={canAdd ? addOn : undefined}
-		/>
-	</div>
+	<MonthCalendar
+		month={shownMonth}
+		{today}
+		{timeZone}
+		{now}
+		{byDay}
+		{hasManyDoulas}
+		isBusy={!isFullyLoaded}
+		{isCurrentMonth}
+		onPage={pageMonth}
+		onToday={backToToday}
+		onOpen={openDialog}
+		onShowDay={showDay}
+		onAddOn={canAdd ? addOn : undefined}
+	/>
 {/snippet}
 
 {#snippet actions()}
@@ -511,23 +509,6 @@
 
 		.saved {
 			margin-block-end: var(--space-group);
-		}
-
-		/* At its narrowest the month runs to the panel's edges, so seven days
-		   still keep a 44px target where the gutters would take it: 22rem is
-		   seven of them, their gaps and the two gutters. */
-		.month {
-			--calendar-bar-inset: var(--page-gutter);
-
-			margin-inline: calc(-1 * var(--page-gutter));
-		}
-
-		@container two-layer (min-width: 22rem) {
-			.month {
-				--calendar-bar-inset: 0;
-
-				margin-inline: 0;
-			}
 		}
 
 		ul {

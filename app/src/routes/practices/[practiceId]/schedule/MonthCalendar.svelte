@@ -167,7 +167,7 @@
 			align-items: center;
 			justify-content: space-between;
 			gap: var(--space-3);
-			padding-inline: var(--calendar-bar-inset, 0);
+			padding-inline: var(--panel-bleed, 0);
 		}
 
 		.moves {
@@ -361,6 +361,15 @@
 		.olive {
 			--chip-bg: var(--color-person-olive);
 			--chip-fg: var(--color-on-person-olive);
+		}
+
+		/* Where the panel runs to the page's edges, the days take the gutter
+		   back once they keep 44px inside it: seven days, their gaps and two
+		   gutters. */
+		@container calendar (min-width: 24rem) {
+			table {
+				padding-inline: var(--panel-bleed, 0);
+			}
 		}
 
 		/* Unavoidable (ADR-0024): a name is one of two presentations of a day's

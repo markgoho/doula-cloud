@@ -222,6 +222,15 @@
 			display: block;
 		}
 
+		/* Stacked, an always-shown panel runs to the page's edges and says by
+		   how much in `--panel-bleed`, so a month of days keeps a 44px target
+		   at 320px and puts its own gutter back where it has room. */
+		.always-both > .panel {
+			--panel-bleed: var(--page-gutter);
+
+			margin-inline: calc(-1 * var(--page-gutter));
+		}
+
 		.back {
 			padding-block-end: var(--space-group);
 		}
@@ -283,7 +292,7 @@
 		/* jscpd:ignore-start */
 		@container two-layer (min-width: 66rem) {
 			.always-both {
-				grid-template-columns: clamp(18rem, 100cqi - 48rem, var(--list-column-max)) minmax(0, 1fr);
+				grid-template-columns: clamp(var(--list-column-least), 100cqi - var(--panel-always-min), var(--list-column-max)) minmax(0, 1fr);
 				grid-template-rows: auto minmax(0, 1fr);
 				column-gap: 0;
 				block-size: var(--stage-block-size, 100dvh);
@@ -308,6 +317,9 @@
 			}
 
 			.always-both > .panel {
+				--panel-bleed: 0;
+
+				margin-inline: 0;
 				grid-column: 2;
 				grid-row: 1 / span 2;
 				overflow-y: auto;

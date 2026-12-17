@@ -47,7 +47,7 @@
 
 {#if href === undefined}
 	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a pick row is the row's own shape as a button; Button draws a pill, not an Avatar, a name and a status (#3631) -->
-	<button type="button" class="row" aria-current={isCurrent ? 'true' : undefined} onclick={onClick} class:with-badge={badge !== undefined}>{@render parts()}</button>
+	<button type="button" class="row" onclick={onClick} class:with-badge={badge !== undefined}>{@render parts()}</button>
 {:else}
 	<a {href} class="row" aria-current={isCurrent ? 'true' : undefined} onclick={onClick} class:with-badge={badge !== undefined}>{@render parts()}</a>
 {/if}
