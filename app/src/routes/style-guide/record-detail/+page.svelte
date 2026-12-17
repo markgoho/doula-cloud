@@ -122,7 +122,7 @@
 			heading: 'Doulas',
 			act: panelAct,
 			gist: { text: 'Persephone Adeyemi-Wollstonecraft' },
-			rows: [{ name: 'Persephone Adeyemi-Wollstonecraft', avatar: { name: 'Persephone Adeyemi-Wollstonecraft', personId: 'persephone' } }]
+			rows: [{ name: 'Persephone Adeyemi-Wollstonecraft', avatar: { personId: 'persephone' } }]
 		}
 	]);
 	const sectionIds = ['visits', 'birth-plan', 'contract', 'invoices'];

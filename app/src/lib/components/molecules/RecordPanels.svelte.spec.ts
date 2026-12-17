@@ -31,7 +31,7 @@ const panels: Panel[] = [
 		heading: 'Doulas',
 		headingId: 'doulas-heading',
 		gist: { text: 'Priya Raman' },
-		rows: [{ name: 'Priya Raman', avatar: { name: 'Priya Raman', personId: 'priya' } }]
+		rows: [{ name: 'Priya Raman', avatar: { personId: 'priya' } }]
 	}
 ];
 

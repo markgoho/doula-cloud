@@ -1170,12 +1170,6 @@
 	const isRosterPending = $derived(isPracticeOwnerOrAdmin && !rosterState.hasSettled);
 	const dueDialogTitle = $derived(displayDueDate ? 'Change the due date' : 'Add the due date');
 	const doulaActLabel = $derived(attachedDoulas.length > 0 ? 'Change' : 'Add a Doula');
-	const clientInitials = $derived.by(() => {
-		const space = detail.clientDisplayName.indexOf(' ');
-		return space === -1
-			? { first: detail.clientDisplayName, last: '' }
-			: { first: detail.clientDisplayName.slice(0, space), last: detail.clientDisplayName.slice(space + 1) };
-	});
 
 	/*
 	 * #2755: the facts a reader wants on arriving, each from the read that
@@ -2089,7 +2083,7 @@ if (contractBilling) {
 		const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : []);
 		const doulaRows: PanelRow[] = [
 			...(doulaFacts.length > 0
-				? doulaFacts.map((doula) => ({ name: doula.name, avatar: { name: doula.name, personId: doula.staffId } }))
+				? doulaFacts.map((doula) => ({ name: doula.name, avatar: { personId: doula.staffId } }))
 				: (displayStatus === 'completed' ? [] : [{ name: NO_DOULA_YET_LABEL, icon: 'users' as const, tone: 'attention' as const }])),
 			...DOULA_HEADINGS.flatMap((heading) => panelRow(heading))
 		];

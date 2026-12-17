@@ -59,8 +59,8 @@
 						act: change,
 						gist: { text: 'Persephone Adeyemi-Wollstonecraft, Bo Ng' },
 						rows: [
-							{ name: 'Persephone Adeyemi-Wollstonecraft', avatar: { name: 'Persephone Adeyemi-Wollstonecraft', personId: 'persephone' } },
-							{ name: 'Bo Ng', avatar: { name: 'Bo Ng', personId: 'bo' } },
+							{ name: 'Persephone Adeyemi-Wollstonecraft', avatar: { personId: 'persephone' } },
+							{ name: 'Bo Ng', avatar: { personId: 'bo' } },
 							{ name: 'Offers', icon: 'handshake' as const, href: '#offers', value: '1 open' },
 							{ name: 'Doula fees', icon: 'hand-coins' as const, href: '#doula-fees' }
 						]
