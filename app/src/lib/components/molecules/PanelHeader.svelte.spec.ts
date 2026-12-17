@@ -21,6 +21,13 @@ describe('PanelHeader.svelte', () => {
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Quinn Dunmore' })).toBeVisible();
 	});
 
+	it('draws no lead where the name stands alone, as a Practice does', async () => {
+		await setup({ lead: undefined });
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Quinn Dunmore' })).toBeVisible();
+		await expect.element(page.getByText('QD', { exact: true })).not.toBeInTheDocument();
+	});
+
 	it('shows the line, the badge and the actions when given', async () => {
 		await setup({
 			line: '30 weeks, due Feb 20',
@@ -37,7 +44,7 @@ describe('PanelHeader.svelte', () => {
 		await setup();
 
 		await expect.element(page.getByRole('link')).not.toBeInTheDocument();
-		await expect.element(page.getByText('QD')).toBeVisible();
+		await expect.element(page.getByText('QD', { exact: true })).toBeVisible();
 	});
 
 	it('takes focus when asked, so the change of choice is announced', async () => {

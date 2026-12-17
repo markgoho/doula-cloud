@@ -16,9 +16,9 @@
 		line?: string;
 		badge?: { label: string; variant: 'success' | 'warning' | 'error' | 'neutral' | 'accent'; icon?: IconName };
 		/**
-		An Avatar or an IconCircle, large.
+		An Avatar or an IconCircle, large; left out where the name stands alone, as a Practice does.
 		*/
-		lead: Snippet;
+		lead?: Snippet;
 		actions?: Snippet;
 		/**
 		Takes focus as the panel shows a new item, so a keyboard or screen reader
@@ -31,7 +31,7 @@
 </script>
 
 <div class="header">
-	<div class="lead">{@render lead()}</div>
+	{#if lead}<div class="lead">{@render lead()}</div>{/if}
 	<div class="who">
 		<div class="name">
 			<Heading level={2} variant="section" text={name} focusOnAppearing={isFocusedOnAppear} />

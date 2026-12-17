@@ -23,9 +23,9 @@
 		isAmountOverdue?: boolean;
 		isCurrent?: boolean;
 		/**
-		An Avatar or an IconCircle.
+		An Avatar or an IconCircle; left out where the name stands alone, as a Practice does.
 		*/
-		lead: Snippet;
+		lead?: Snippet;
 		onClick?: (event: MouseEvent) => void;
 		/**
 		A state that asks someone to act, under the status. Orange or red, as
@@ -38,7 +38,7 @@
 </script>
 
 {#snippet parts()}
-	<span class="lead">{@render lead()}</span>
+	{#if lead}<span class="lead">{@render lead()}</span>{/if}
 	<span class="name">{name}</span>
 	{#if status}<span class="status">{status}</span>{/if}
 	{#if badge}<span class="badge"><Badge label={badge.label} variant={badge.variant} /></span>{/if}
@@ -131,6 +131,15 @@
 
 		.row:not(:has(.status)):not(.with-badge) {
 			grid-template-areas: 'lead name amount';
+		}
+
+		.row:not(:has(.lead)) {
+			grid-template-columns: 0 minmax(0, 1fr) auto;
+			column-gap: 0;
+		}
+
+		.row:not(:has(.lead)) .amount {
+			margin-inline-start: var(--space-3);
 		}
 
 		.row.with-badge:not(:has(.status)) {

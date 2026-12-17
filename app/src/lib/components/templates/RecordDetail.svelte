@@ -900,6 +900,11 @@
 			margin-block-start: var(--space-4);
 		}
 
+		.record-header cluster-l :global(a.outline) {
+			--link-inset-start: var(--space-3);
+			--link-inset-end: var(--space-3);
+		}
+
 		.title-with-line {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
@@ -999,6 +1004,10 @@
 			align-items: baseline;
 			gap: 0 var(--space-3);
 			visibility: hidden;
+		}
+
+		.under-placeholder .action-placeholder {
+			margin-inline-start: calc(-1 * var(--space-2));
 		}
 
 		.pending-facts :global(dt) {

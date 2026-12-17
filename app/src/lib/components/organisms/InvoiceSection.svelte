@@ -831,7 +831,7 @@
 {/snippet}
 
 {#snippet visual()}
-	<Icon name="dots-three" size={24} weight="fill" />
+	<Icon name="dots-three" size={24} />
 {/snippet}
 
 {#if hasCreated}

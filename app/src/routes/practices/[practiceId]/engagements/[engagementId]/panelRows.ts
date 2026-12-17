@@ -47,6 +47,9 @@ function shorten(heading: SectionHeading, words: string, hasInvoices: boolean): 
 			if (words === 'Nothing owed') return hasInvoices ? 'Paid' : undefined;
 			return words.replace(/ owed$/, '');
 		}
+		case 'Birth outcome': {
+			return words.replace(/^The baby was born alive,? ?/, 'Born ').replace(/^Not known how the pregnancy ended.*$/, 'Not known').trim();
+		}
 		case 'Offers': {
 			return words.replace(/,.*$/, '');
 		}

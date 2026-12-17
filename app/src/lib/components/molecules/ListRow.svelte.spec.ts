@@ -24,6 +24,13 @@ describe('ListRow.svelte', () => {
 			.toHaveAttribute('href', '/invoices/1');
 	});
 
+	it('draws no lead where the name stands alone, as a Practice does', async () => {
+		await setup({ lead: undefined, status: 'Jamie Owner, 1 Staff member' });
+
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd Jamie Owner, 1 Staff member' })).toBeVisible();
+		await expect.element(page.getByText('MB', { exact: true })).not.toBeInTheDocument();
+	});
+
 	it('draws a badge under the status, inside the one link', async () => {
 		await setup({ status: 'Mark Goho', badge: { label: 'Deletion asked for', variant: 'warning' } });
 

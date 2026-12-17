@@ -259,7 +259,7 @@
 
 	.row {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: var(--space-3);
 		min-block-size: var(--hit-target-min);
 		min-inline-size: 0;
@@ -270,6 +270,7 @@
 		flex: none;
 		align-items: center;
 		justify-content: center;
+		min-block-size: var(--hit-target-min);
 		min-inline-size: var(--avatar-size-xs);
 		color: var(--color-on-surface-muted);
 	}
@@ -292,6 +293,12 @@
 	.value,
 	.plain {
 		color: var(--color-on-surface-variant);
+	}
+
+	.plain {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--hit-target-min);
 	}
 
 	[data-quiet] .text :global(a) {

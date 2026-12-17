@@ -26,8 +26,9 @@
 
 {#snippet message()}
 	<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" />
-	<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
 	<Link href="#messages" label="Client record" variant="outline" icon="identification-card" />
+	<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
+
 {/snippet}
 
 {#snippet loadingCard()}{/snippet}
@@ -44,7 +45,7 @@
 	<RecordDetail
 		title={knownName(page.params.engagementId!) ?? ''}
 		pendingUnderTitle="37 weeks, due Jan 1"
-		pendingUnderTitleAct="Change"
+		pendingUnderTitleAct="Edit"
 		statusLine={loadingCard}
 		loadingActions={message}
 		sections={[]}
