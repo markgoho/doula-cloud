@@ -56,9 +56,6 @@
 
 	let isRecording = $state(false);
 
-	const nameParts = $derived(invoice.clientName.trim().split(/\s+/));
-	const firstName = $derived(nameParts[0] ?? '');
-	const lastName = $derived(nameParts.length > 1 ? nameParts.at(-1)! : '');
 
 	const isOpen = $derived(invoice.status === 'open');
 	const canRecordNow = $derived(canRecord && isOpen && !invoice.paymentProcessing);
@@ -137,7 +134,7 @@
 
 <stack-l space="var(--space-group)">
 	<header class="who">
-		<Avatar firstName={firstName} {lastName} size="xl" personId={avatarId} />
+		<Avatar size="xl" personId={avatarId} />
 		<div class="name">
 			<cluster-l space="var(--space-related)" align="center">
 				<Heading level={2} variant="section" text={invoice.clientName} />

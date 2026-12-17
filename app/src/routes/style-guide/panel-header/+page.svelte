@@ -6,10 +6,10 @@
 </script>
 
 {#snippet person()}
-	<Avatar firstName="Quinn" lastName="Dunmore" size="lg" personId="q" />
+	<Avatar size="lg" personId="q" />
 {/snippet}
 {#snippet longPerson()}
-	<Avatar firstName="Persephone" lastName="Adeyemi-Wollstonecraft" size="lg" personId="p" />
+	<Avatar size="lg" personId="p" />
 {/snippet}
 {#snippet away()}
 	<IconCircle icon="calendar-blank" tone="attention" size="lg" />

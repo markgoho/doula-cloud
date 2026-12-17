@@ -335,7 +335,7 @@ describe('narrowing', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Needs a Doula' })).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(testPage.getByText('No Visits match')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Show every Visit' }))
+			.element(testPage.getByRole('link', { name: 'Show all Visits' }))
 			.toHaveAttribute('href', schedulePath);
 	});
 

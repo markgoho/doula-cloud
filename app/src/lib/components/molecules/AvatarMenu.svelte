@@ -81,7 +81,7 @@
 </script>
 
 {#snippet face()}
-	<Avatar {firstName} {lastName} />
+	<Avatar />
 	{#if named}<span class="shown-name" aria-hidden="true">{fullName()}</span>{/if}
 {/snippet}
 
@@ -97,7 +97,7 @@
 {:else if inline}
 	<div class="rows">
 		<div class="who">
-			<Avatar {firstName} {lastName} size="sm" />
+			<Avatar size="sm" />
 			<div class="who-text">
 				<span class="who-name">{fullName()}</span>
 				{#if email}<span class="email">{email}</span>{/if}

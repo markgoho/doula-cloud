@@ -30,6 +30,7 @@
 		COVER_FIRST,
 		ON_CALL_READ,
 		DEFAULT_ON_CALL_DAYS,
+		nextDaysLabel,
 		MOST_ON_CALL_DAYS,
 		SHORT_ON_CALL_DAYS,
 		TONIGHT_DAYS,
@@ -390,9 +391,9 @@
 	});
 	const daysOptions = $derived<readonly { value: OnCallDaysChoice; label: string }[]>([
 		{ value: 'tonight', label: 'Tonight' },
-		{ value: '7', label: `Next ${SHORT_ON_CALL_DAYS} days` },
+		{ value: '7', label: nextDaysLabel(SHORT_ON_CALL_DAYS) },
 		{ value: 'week', label: 'This week' },
-		{ value: '30', label: `Next ${DEFAULT_ON_CALL_DAYS} days` },
+		{ value: '30', label: nextDaysLabel(DEFAULT_ON_CALL_DAYS) },
 		{ value: 'choose', label: isStepped ? rangeLine : 'Choose days' }
 	]);
 	const moreCount = $derived([view.isMine, view.order !== ''].filter(Boolean).length);
@@ -702,9 +703,8 @@
 					{#if busyDoulas.length > 0}
 						<ul class="people">
 							{#each busyDoulas as doula (doula.staffId)}
-								{@const parts = doula.name.split(' ')}
 								<li>
-									<Avatar firstName={parts[0]!} lastName={parts.slice(1).join(' ')} personId={doula.staffId} size="md" />
+									<Avatar personId={doula.staffId} size="md" />
 									<span class="who">
 										<span class="name">{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
 										{#if doula.births.length > 0}
@@ -731,9 +731,8 @@
 							<span class="muted">Free</span>
 							<ul class="free-list" aria-label="Free Doulas">
 								{#each freeDoulas as doula (doula.staffId)}
-									{@const parts = doula.name.split(' ')}
 									<li>
-										<Avatar firstName={parts[0]!} lastName={parts.slice(1).join(' ')} personId={doula.staffId} size="xs" />
+										<Avatar personId={doula.staffId} size="xs" />
 										<span>{personWords(doula.staffId, doula.name, session.staffId, true)}</span>
 									</li>
 								{/each}

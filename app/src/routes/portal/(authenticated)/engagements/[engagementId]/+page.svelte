@@ -247,16 +247,10 @@
 		if (kind === 'contract') return routes.contract;
 		return routes.onlyInvoice ?? routes.invoices;
 	}
-
-	function firstAndLast(name: string): [string, string] {
-		const [first = '', last = ''] = name.trim().split(/\s+/, 2);
-		return [first, last];
-	}
 </script>
 
 {#snippet person(name: string, isPerson: boolean)}
-	{@const [first, last] = firstAndLast(name)}
-	<Avatar firstName={first} lastName={last} personId={isPerson ? name : undefined} size="md" />
+	<Avatar personId={isPerson ? name : undefined} size="md" />
 {/snippet}
 
 {#snippet nextVisitCard(visit: PortalVisit)}
@@ -343,8 +337,8 @@
 						{#each later as visit (visit.visitId)}
 							<li>
 								<Avatar
-									firstName={firstAndLast(visit.doulaName || page.data.practiceName)[0]}
-									lastName={firstAndLast(visit.doulaName || page.data.practiceName)[1]}
+								
+								
 									personId={visit.doulaName || undefined}
 								/>
 								<span class="visit-when">

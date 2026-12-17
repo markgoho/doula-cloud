@@ -11,6 +11,7 @@
  * (ADR-0036). A coverage gap is the one thing with a clock on it -- "a
  * few drinks on Saturday night" -- so it alone carries instants.
  */
+import { showAllLabel, showFilterLabel } from './emptyFilter.js';
 import type { Fetcher } from './fetcher.js';
 import {
 	THIS_WEEK,
@@ -189,6 +190,8 @@ export const SHORT_ON_CALL_DAYS = 7;
 /** How many days ahead the roster looks when the address names none: today
  * through today plus 29, the Schedule's own 30 (#2026). */
 export const DEFAULT_ON_CALL_DAYS = 30;
+
+export const nextDaysLabel = (days: number) => `Next ${days} days`;
 
 /**
  * The longest range the BFF serves.
@@ -388,16 +391,18 @@ export function onCallStep(view: OnCallView, direction: -1 | 1, timeZone: string
 
 /**
  * The action an empty result offers, by what narrowed it: the days the
- * screen opens on first, then every Doula's births, then every birth.
+ * screen opens on first, then every Doula's births, then every birth, the
+ * last two worded alike because each goes to the births with that much less
+ * narrowing them.
  */
 export function onCallEmptyNextStep(view: OnCallView): { label: string; view: OnCallView } | undefined {
 	if (view.preset !== DEFAULT_ON_CALL_DAYS || view.chosen) {
-		return { label: `Show the next ${DEFAULT_ON_CALL_DAYS} days`, view: withDefaultDays(view) };
+		return { label: showFilterLabel(nextDaysLabel(DEFAULT_ON_CALL_DAYS)), view: withDefaultDays(view) };
 	}
 	if (view.isMine || view.doula) {
-		return { label: "Show every Doula's births", view: { ...view, isMine: false, doula: '' } };
+		return { label: showAllLabel('births'), view: { ...view, isMine: false, doula: '' } };
 	}
-	if (view.needsCover) return { label: 'Show every birth', view: { ...view, needsCover: false } };
+	if (view.needsCover) return { label: showAllLabel('births'), view: { ...view, needsCover: false } };
 	return undefined;
 }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	/*
-	 * One Client on the Clients page (ADR-0077, #3613): one circle of
-	 * initials beside her name, then a line for each fact, each led by an
+	 * One Client on the Clients page (ADR-0077, #3613): one person icon in a circle
+	 * beside her name, then a line for each fact, each led by an
 	 * icon that says what the line is: where her care stands, the next Visit,
 	 * what she owes, what needs doing, and the Doulas where there are several,
 	 * each a heart in a hand in the Doula's hue with the full name.
@@ -40,14 +40,11 @@
 
 	const uid = $props.id();
 	const hasFacts = $derived(Boolean(line || visit || owed || status || facts.length > 0) || doulas.length > 0);
-	const parts = $derived(name.trim().split(/\s+/));
-	const firstName = $derived(parts[0]!);
-	const lastName = $derived(parts.length > 1 ? parts.at(-1)! : '');
 </script>
 
 <div class="card">
 	<div class="head">
-		<Avatar {firstName} {lastName} size="lg" personId={clientId} />
+		<Avatar size="lg" personId={clientId} />
 		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the card stretches its one link over itself with the anchor's own ::after, which the Link atom does not draw -->
 		<a id={linkId} {href} class="name" aria-describedby={hasFacts ? `${uid}-facts` : undefined}><span>{name}</span></a>
 	</div>

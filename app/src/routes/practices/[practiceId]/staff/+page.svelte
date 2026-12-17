@@ -62,11 +62,6 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 		return [rolesLabel(roles) || 'No roles yet', employmentTypeLabel(employmentType)].join(', ');
 	}
 
-	function splitName(name: string): [string, string] {
-		const [first = '', ...rest] = name.trim().split(/\s+/);
-		return [first, rest.at(-1) ?? ''];
-	}
-
 	type Roster = Awaited<ReturnType<typeof loadStaff>>;
 
 	function drawRoster(roster: Roster) {
@@ -128,9 +123,8 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	{#if isLoaded}
 		<ul class="people">
 			{#each members as member (member.staffId)}
-				{@const [first, last] = splitName(member.name)}
 				<li class="person">
-					<Avatar firstName={first} lastName={last} size="md" personId={member.staffId} />
+					<Avatar size="md" personId={member.staffId} />
 					<div class="who">
 						<Link href={memberHref(page.params.practiceId!, member.staffId)} label={member.name} />
 						<span class="line">{summaryLine(member.roles, member.employmentType)}</span>
@@ -149,7 +143,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 				<ul class="people">
 					{#each invitations.items as invitation (invitation.invitationId)}
 						<li class="person">
-							<Avatar firstName={invitation.address} size="md" />
+							<Avatar size="md" />
 							<div class="who">
 								<span class="name" id="invitation-{invitation.invitationId}-name">{invitation.address}</span>
 								<span class="line">{summaryLine(invitation.roles, invitation.employmentType)}</span>

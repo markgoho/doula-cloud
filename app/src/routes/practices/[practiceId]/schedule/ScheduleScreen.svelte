@@ -44,6 +44,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
+	import { showAllLabel } from '#lib/emptyFilter.js';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
@@ -53,7 +54,6 @@
 	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
 	import MonthCalendar from './MonthCalendar.svelte';
 	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
-	import { namesOf } from '#lib/careChoice.js';
 	import VisitDialog from './VisitDialog.svelte';
 
 	let {
@@ -301,7 +301,7 @@
 	const hasFilter = $derived(isScheduleNarrowed(view) || needle !== '');
 	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownMonth).split(' ', 1)[0]}`);
 	const emptyAction = $derived<EmptyStateAction | undefined>(
-		hasFilter ? { label: 'Show every Visit', href: scheduleHref(basePath, { isMine: false, doula: '', needsDoula: false, type: '', month: view.month }) } : undefined
+		hasFilter ? { label: showAllLabel('Visits'), href: scheduleHref(basePath, { isMine: false, doula: '', needsDoula: false, type: '', month: view.month }) } : undefined
 	);
 	const waitingCount = $derived(data?.page.offEngagementCount ?? 0);
 </script>
@@ -386,11 +386,9 @@
 					>
 						{#snippet lead()}
 							{#if hasManyDoulas}
-								{@const doula = namesOf(visit.staffName)}
-								<Avatar firstName={doula.first} lastName={doula.last} size="md" personId={visit.staffId} />
+								<Avatar size="md" personId={visit.staffId} />
 							{:else}
-								{@const client = namesOf(visit.clientName)}
-								<Avatar firstName={client.first} lastName={client.last} size="md" personId={visit.engagementId} />
+								<Avatar size="md" personId={visit.engagementId} />
 							{/if}
 						{/snippet}
 					</ListRow>

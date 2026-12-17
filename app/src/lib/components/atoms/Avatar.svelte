@@ -1,30 +1,10 @@
-<script module lang="ts">
-	/*
-	 * Initials are taken from the two name fields, never guessed from white
-	 * space (#1537): "Mary Anne Smith" is first name "Mary Anne" and last
-	 * name "Smith", and a split on spaces cannot know that. They are derived
-	 * here rather than served, because both names are already on the wire
-	 * (`GET /api/staff/session`) and a second field holding two letters of
-	 * them would be a copy that can go stale.
-	 *
-	 * One letter from each. A caller that has only one name (the Client
-	 * portal knows the Client by the name she goes by) leaves `lastName`
-	 * empty and gets one letter. Exported so the style guide and the specs
-	 * use the same rule as the component.
-	 */
-	export function initialsOf(firstName: string, lastName = ''): string {
-		const first = firstName.trim().slice(0, 1);
-		const last = lastName.trim().slice(0, 1);
-		return (first + last).toLocaleUpperCase();
-	}
-</script>
-
 <script lang="ts">
+	import Icon from '#lib/components/atoms/Icon.svelte';
 	import { hueOfPerson } from '#lib/personHue.js';
 
+	const iconSizes = { xs: 16, sm: 20, md: 24, lg: 28, xl: 36 } as const;
+
 	interface Properties {
-		firstName: string;
-		lastName?: string;
 		size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 		/**
 		 * The person's id. Its presence is what colors the circle, by a stable
@@ -35,18 +15,19 @@
 		personId?: string;
 	}
 
-	let { firstName, lastName = '', size = 'sm', personId }: Properties = $props();
+	let { size = 'sm', personId }: Properties = $props();
 
-	const initials = $derived(initialsOf(firstName, lastName));
 	const hue = $derived(personId === undefined ? 'neutral' : hueOfPerson(personId));
 </script>
 
 <!--
-	aria-hidden, always. The avatar never carries the person's identity on
-	its own: the name is always in real text beside it, so announcing two
-	initials as well would only repeat a worse version of the same fact.
+	aria-hidden, always: the circle never names anyone. A person icon says
+	"a person" and nothing else, so whoever draws it puts the name in real
+	text beside it, or in the accessible name of the control around it.
+	This is the one place that decides what the circle holds; a picture a
+	person uploaded would replace the icon here.
 -->
-<span class="avatar {size} {hue}" aria-hidden="true">{initials}</span>
+<span class="avatar {size} {hue}" aria-hidden="true"><Icon name="user" size={iconSizes[size]} /></span>
 
 <style>
 	@layer components {

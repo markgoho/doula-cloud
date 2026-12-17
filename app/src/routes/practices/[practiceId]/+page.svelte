@@ -37,7 +37,7 @@
 	import { startHref } from './clients/new/intake.js';
 	import { datedWaitingHref, datedWaitingLabel } from '#lib/waitingVisits.js';
 	import { formatCalendarDayThisYear, hasClockTime } from '#lib/dates.js';
-	import { needsFrom, nameOnly, visitRows, NEEDS_SHOWN, type Need } from '#lib/overview.js';
+	import { needsFrom, visitRows, NEEDS_SHOWN, type Need } from '#lib/overview.js';
 	import { practiceZoneNote } from '#lib/practiceZone.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import type { PracticeSession } from './+layout.js';
@@ -326,9 +326,8 @@
 	);
 </script>
 
-{#snippet avatarOf(name: string, id?: string)}
-	{@const parts = nameOnly(name)}
-	<Avatar firstName={parts.firstName} lastName={parts.lastName} size="md" personId={isOneDoula ? id : undefined} />
+{#snippet avatarOf(id?: string)}
+	<Avatar size="md" personId={isOneDoula ? id : undefined} />
 {/snippet}
 
 {#snippet needRow(need: Need)}
@@ -343,7 +342,7 @@
 	>
 		{#snippet lead()}
 			{#if 'person' in need.lead}
-				{@render avatarOf(need.lead.person.name, need.lead.person.id)}
+				{@render avatarOf(need.lead.person.id)}
 			{:else}
 				<IconCircle icon={need.lead.icon} tone={need.tone} />
 			{/if}
@@ -427,7 +426,7 @@
 						{#each doulaRows as row (row.name)}
 							<li>
 								<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name={row.name} status={row.status}>
-									{#snippet lead()}{@render avatarOf(row.name)}{/snippet}
+									{#snippet lead()}{@render avatarOf()}{/snippet}
 								</ListRow>
 							</li>
 						{/each}
@@ -481,7 +480,7 @@
 									name={item.clientName}
 									status={`${item.undatedCount} ${item.undatedCount === 1 ? 'Visit' : 'Visits'}, no date`}
 								>
-									{#snippet lead()}{@render avatarOf(item.clientName)}{/snippet}
+									{#snippet lead()}{@render avatarOf()}{/snippet}
 								</ListRow>
 							</li>
 						{/each}
@@ -498,7 +497,7 @@
 						{#each visits as visit (visit.visitId)}
 							<li>
 								<ListRow href={offerEngagementHref(visit.engagementId)} name={visit.clientName} status={visit.when}>
-									{#snippet lead()}{@render avatarOf(visit.clientName)}{/snippet}
+									{#snippet lead()}{@render avatarOf()}{/snippet}
 								</ListRow>
 							</li>
 						{/each}
@@ -522,7 +521,7 @@
 										name={item.clientName}
 										status={requestState(item.state)}
 									>
-										{#snippet lead()}{@render avatarOf(item.clientName, item.clientId)}{/snippet}
+										{#snippet lead()}{@render avatarOf(item.clientId)}{/snippet}
 									</ListRow>
 								</li>
 							{/each}

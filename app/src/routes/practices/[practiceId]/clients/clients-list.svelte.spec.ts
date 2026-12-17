@@ -423,7 +423,7 @@ describe('the Doula pill', () => {
 		await setup(jsonResponse('no', 400), { doulas });
 
 		await expect.element(testPage.getByText('That Doula is not in this Practice')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show every Client' })).toHaveAttribute('href', base);
+		await expect.element(testPage.getByRole('link', { name: 'Show current Clients' })).toHaveAttribute('href', base);
 	});
 });
 
@@ -733,7 +733,7 @@ describe('an empty page', () => {
 		await setup(none);
 
 		await expect.element(testPage.getByText('Nothing needs you')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show every Client' })).toHaveAttribute('href', base);
+		await expect.element(testPage.getByRole('link', { name: 'Show current Clients' })).toHaveAttribute('href', base);
 	});
 
 	it('says there are no past Clients', async () => {
@@ -748,7 +748,7 @@ describe('an empty page', () => {
 		await setup(none);
 
 		await expect.element(testPage.getByText('No Clients match')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show every Client' })).toHaveAttribute('href', base);
+		await expect.element(testPage.getByRole('link', { name: 'Show current Clients' })).toHaveAttribute('href', base);
 	});
 
 	it('offers nothing further from "Mine" where the list opens on it', async () => {

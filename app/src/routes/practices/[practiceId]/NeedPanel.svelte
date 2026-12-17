@@ -91,10 +91,6 @@
 		}
 	}
 
-	function personLead(person: { name: string; id: string }, isColored: boolean) {
-		return { ...nameOnly(person.name), personId: isColored ? person.id : undefined };
-	}
-
 	const connectStatus = $derived(connect && connect.status !== 'not_connected' ? CONNECT_STATUS_BADGES[connect.status] : undefined);
 
 	function billingHref(current: Extract<Need, { kind: 'billing' }>): string {
@@ -121,8 +117,7 @@
 
 {#snippet leadOf(isLarge: boolean)}
 	{#if 'person' in need.lead}
-		{@const lead = personLead(need.lead.person, isOneDoula)}
-		<Avatar firstName={lead.firstName} lastName={lead.lastName} personId={lead.personId} size={isLarge ? 'lg' : 'md'} />
+		<Avatar personId={isOneDoula ? need.lead.person.id : undefined} size={isLarge ? 'lg' : 'md'} />
 	{:else}
 		<IconCircle icon={need.lead.icon} tone={need.tone} size={isLarge ? 'lg' : 'md'} />
 	{/if}

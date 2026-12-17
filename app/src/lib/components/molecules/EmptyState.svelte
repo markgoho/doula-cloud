@@ -52,44 +52,46 @@
 
 <div class="empty-state">
 	<span class="icon"><Icon name="tray" size={32} /></span>
-	<stack-l space="var(--space-3)">
-		<div aria-hidden={isMessageSpoken ? undefined : 'true'}><Text text={message} /></div>
-		{#if action && 'href' in action}
-			<div><Link href={action.href} label={action.label} /></div>
-		{:else if action}
-			<div><Button
-					label={action.label}
-					variant="secondary"
-					onClick={action.onClick}
-					focusOnAppearing={action.focusOnAppearing}
-				/></div>
-		{/if}
-	</stack-l>
+	<div class="message" aria-hidden={isMessageSpoken ? undefined : 'true'}><Text text={message} /></div>
+	{#if action && 'href' in action}
+		<div class="action"><Link href={action.href} label={action.label} /></div>
+	{:else if action}
+		<div class="action"><Button
+				label={action.label}
+				variant="secondary"
+				onClick={action.onClick}
+				focusOnAppearing={action.focusOnAppearing}
+			/></div>
+	{/if}
 </div>
 
 <style>
 	@layer components {
-		/* The icon beside the line, wrapping under it only when the line
-		   would be narrower than a few words: flex-wrap with a basis on the
-		   text, no width query (ADR-0024). */
+		/* The icon's row holds the words, so the icon is centered on them: on
+		   the one line, or on the first lines with the link under. The link
+		   sits in the words' column on the next row. */
 		.empty-state {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: start;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
 			gap: var(--space-3) var(--space-4);
 		}
 
-		.empty-state > stack-l {
-			flex: 1 1 12rem;
+		.message {
+			grid-column: 2;
 			min-inline-size: 0;
-			align-self: center;
+		}
+
+		.action {
+			grid-column: 2;
 		}
 
 		/* The subject of the screen, in a neutral so the accent keeps
 		   meaning a link or the primary action (brief: Iconography). */
 		.icon {
+			grid-column: 1;
+			grid-row: 1;
 			display: inline-flex;
-			flex: none;
 			align-items: center;
 			justify-content: center;
 			inline-size: var(--avatar-size-lg);

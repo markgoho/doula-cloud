@@ -121,7 +121,7 @@
 								onClick={(event) => choose(event, entry.id)}
 							>
 								{#snippet lead()}
-									<Avatar firstName={entry.client} lastName={entry.client.split(' ').at(-1)} size="md" personId={entry.id} />
+									<Avatar size="md" personId={entry.id} />
 								{/snippet}
 							</ListRow>
 						</li>
@@ -141,7 +141,7 @@
 				badge={chosen.group === 'Overdue' ? { label: chosen.note, variant: 'error', icon: 'receipt' } : undefined}
 			>
 				{#snippet lead()}
-					<Avatar firstName={chosen.client} lastName={chosen.client.split(' ').at(-1)} size="lg" personId={chosen.id} />
+					<Avatar size="lg" personId={chosen.id} />
 				{/snippet}
 			</PanelHeader>
 			<dl>

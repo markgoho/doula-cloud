@@ -128,7 +128,7 @@
 		>
 			<dt id={fact.labelId} class:visually-hidden={isLed}>{fact.label}</dt>
 			<dd class:with-acts={fact.acts || isLed} class:has-acts={fact.acts}>
-				{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'regular'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar firstName={fact.avatar.name.split(' ', 1).join('')} lastName={fact.avatar.name.split(' ').slice(1).join(' ')} personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
+				{#if fact.icon}<span class="lead"><Icon name={fact.icon} size={20} weight={fact.tone ? 'fill' : 'regular'} /></span>{:else if fact.lead}<span class="lead">{@render fact.lead()}</span>{:else if fact.avatar}<span class="lead"><Avatar personId={fact.avatar.personId} /></span>{/if}{#if fact.rich}
 					{@render fact.rich()}
 				{:else if fact.names}
 					<span>{#each fact.names as name, index (index)}<span class="name">{name}</span>{#if index < fact.names.length - 1}<span>,&#32;</span>{/if}{/each}</span>

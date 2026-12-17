@@ -275,7 +275,7 @@
 {/snippet}
 
 {#snippet lead()}
-	<Avatar firstName={name.split(' ', 1).join('')} lastName={name.split(' ').slice(1).join(' ')} size="lg" personId={route.staffId} />
+	<Avatar size="lg" personId={route.staffId} />
 {/snippet}
 
 {#snippet activitySection()}

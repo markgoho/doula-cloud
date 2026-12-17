@@ -231,16 +231,16 @@ describe('stepping the days', () => {
 describe('the way on from an empty result', () => {
 	it('goes back to the opening days first, then to every Doula, then to every birth', () => {
 		expect(onCallEmptyNextStep(view({ preset: 7, isMine: true }))).toEqual({
-			label: 'Show the next 30 days',
+			label: 'Show next 30 days',
 			view: view({ isMine: true })
 		});
-		expect(onCallEmptyNextStep(view({ chosen: { from: TODAY, to: TODAY } }))?.label).toBe('Show the next 30 days');
+		expect(onCallEmptyNextStep(view({ chosen: { from: TODAY, to: TODAY } }))?.label).toBe('Show next 30 days');
 		expect(onCallEmptyNextStep(view({ doula: 'staff-2', needsCover: true }))).toEqual({
-			label: "Show every Doula's births",
+			label: 'Show all births',
 			view: view({ needsCover: true })
 		});
-		expect(onCallEmptyNextStep(view({ isMine: true }))?.label).toBe("Show every Doula's births");
-		expect(onCallEmptyNextStep(view({ needsCover: true }))).toEqual({ label: 'Show every birth', view: view() });
+		expect(onCallEmptyNextStep(view({ isMine: true }))?.label).toBe('Show all births');
+		expect(onCallEmptyNextStep(view({ needsCover: true }))).toEqual({ label: 'Show all births', view: view() });
 		expect(onCallEmptyNextStep(view({ order: COVER_FIRST }))).toBeUndefined();
 	});
 });

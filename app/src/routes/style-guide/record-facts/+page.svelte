@@ -66,8 +66,8 @@
 {/snippet}
 
 {#snippet doulas()}
-	<Avatar firstName="Priya" lastName="Raman" size="xs" personId="priya" />
-	<Avatar firstName="Bethany" lastName="Kroll" size="xs" personId="bethany" />
+	<Avatar size="xs" personId="priya" />
+	<Avatar size="xs" personId="bethany" />
 {/snippet}
 
 <stack-l space="var(--space-6)">

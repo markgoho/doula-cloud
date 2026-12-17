@@ -39,11 +39,3 @@ function lineOf(care: OpenEngagement, timeZone: string, now: Date): string {
 	const stands = since || (day ? `${lead.toLocaleLowerCase()} ${day}` : '');
 	return stands ? `${kindLabel(care.kind)}, ${stands}` : kindLabel(care.kind);
 }
-
-/**
- * The first and last word of a name, for the initials an Avatar draws.
- */
-export function namesOf(name: string): { first: string; last: string } {
-	const parts = name.trim().split(/\s+/);
-	return { first: parts[0]!, last: parts.length > 1 ? parts.at(-1)! : '' };
-}

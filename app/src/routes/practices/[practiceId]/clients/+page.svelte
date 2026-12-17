@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadClients, UNKNOWN_DOULA, type ClientListItem } from '#lib/client.js';
+	import { showFilterLabel } from '#lib/emptyFilter.js';
 	import { careLine, careRuns, cardDoulas, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
 	import {
 		ANY_DUE,
@@ -491,7 +492,6 @@
 	const csv = new CsvDownload<typeof shown>();
 	const downloadedWords = $derived(csv.wordsWhile((key) => loadedKey === filterKey && key === shown));
 	const isExportDrawn = $derived(csv.isScripted && !isContractor && session !== undefined && isOwnerOrAdmin(session));
-	const hasExportRows = $derived(isReady && !error && clients.items.length > 0);
 	const exportCount = $derived(clients.hasMore ? shownTotal : clients.items.length);
 	const exportDescription = $derived(
 		exportCount === undefined
@@ -651,7 +651,7 @@
 		if (isNarrowed || needs || care) {
 			return !needs && !care && showMine && isOnMineByDefault && !shown.showOwing && !shown.showNoContract && shown.doula === ''
 				? undefined
-				: { label: 'Show every Client', href: clientsPath({}) };
+				: { label: showFilterLabel(pills[0]!.label, 'Clients'), href: clientsPath({}) };
 		}
 		return hasAnyClient ? { label: 'Show Clients with no work yet', href: clientsPath({ care: 'nowork' }) } : undefined;
 	});
@@ -670,7 +670,7 @@
 </script>
 
 {#snippet downloadControl()}
-	<DownloadCsvButton isExporting={csv.isExporting} hasRows={hasExportRows} description={exportDescription} onDownload={downloadCsv} isFlush />
+	<DownloadCsvButton isExporting={csv.isExporting} description={exportDescription} onDownload={downloadCsv} isFlush />
 {/snippet}
 
 {#snippet actions()}
@@ -741,13 +741,13 @@
 				<Button label="Try again" onClick={retry} />
 			</stack-l>
 		{:else if isReady}
-			<div class="count">
-				<p role="status" tabindex="-1" bind:this={resultLine}>{resultText}</p>
-				{#if isExportDrawn}{@render downloadControl()}{/if}
-			</div>
 			{#if clients.items.length === 0}
-				<EmptyState message={emptyMessage} action={emptyAction} />
+				<div role="status" tabindex="-1" bind:this={resultLine}><EmptyState message={emptyMessage} action={emptyAction} /></div>
 			{:else}
+				<div class="count">
+					<p role="status" tabindex="-1" bind:this={resultLine}>{resultText}</p>
+					{#if isExportDrawn}{@render downloadControl()}{/if}
+				</div>
 				<div class="groups" aria-busy={isBusy}>
 					{#each runs as run (`${run.group}-${run.clients[0]!.clientId}`)}
 						<section class="group" aria-labelledby={isOneList ? undefined : `group-${run.clients[0]!.clientId}`} aria-label={isOneList ? listName : undefined}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->

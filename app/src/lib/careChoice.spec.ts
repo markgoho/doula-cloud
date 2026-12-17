@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ClientListItem } from '#lib/client.js';
-import { careChoices, namesOf } from './careChoice.js';
+import { careChoices } from './careChoice.js';
 
 const NOW = new Date('2026-12-16T15:00:00Z');
 
@@ -50,12 +50,5 @@ describe('careChoices', () => {
 			NOW
 		);
 		expect(rows).toEqual([]);
-	});
-});
-
-describe('namesOf', () => {
-	it('takes the first and last word of a name, and no last word from one name', () => {
-		expect(namesOf('Anne Marie Ochieng')).toEqual({ first: 'Anne', last: 'Ochieng' });
-		expect(namesOf('Madonna')).toEqual({ first: 'Madonna', last: '' });
 	});
 });

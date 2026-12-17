@@ -9,21 +9,16 @@
 
 	<section>
 		<h2>Default</h2>
-		<DownloadCsvButton isExporting={false} hasRows description="A spreadsheet of the 35 Contracts this list shows." onDownload={noop} />
+		<DownloadCsvButton isExporting={false} description="A spreadsheet of the 35 Contracts this list shows." onDownload={noop} />
 	</section>
 
 	<section>
 		<h2>Flush</h2>
-		<DownloadCsvButton isExporting={false} hasRows isFlush description="A spreadsheet of the 41 Clients this list shows." onDownload={noop} />
-	</section>
-
-	<section>
-		<h2>Nothing to download</h2>
-		<DownloadCsvButton isExporting={false} hasRows={false} description="A spreadsheet of every Contract this list shows." onDownload={noop} />
+		<DownloadCsvButton isExporting={false} isFlush description="A spreadsheet of the 41 Clients this list shows." onDownload={noop} />
 	</section>
 
 	<section>
 		<h2>Downloading</h2>
-		<DownloadCsvButton isExporting hasRows description="A spreadsheet of the 35 Contracts this list shows." onDownload={noop} />
+		<DownloadCsvButton isExporting description="A spreadsheet of the 35 Contracts this list shows." onDownload={noop} />
 	</section>
 </stack-l>

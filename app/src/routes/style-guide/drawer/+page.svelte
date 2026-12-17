@@ -61,7 +61,7 @@
 				<ul class="people">
 					{#each people as person (person.last)}
 						<li>
-							<Avatar firstName={person.first} lastName={person.last} />
+							<Avatar />
 							<span class="who">
 								<span>{person.first} {person.last}</span>
 								<span class="fact">{person.fact}</span>

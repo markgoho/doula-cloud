@@ -284,7 +284,7 @@
 </script>
 
 {#snippet recordLead()}
-	<Avatar size="xl" firstName={name} lastName={detail?.familyName ?? ''} personId={hasDoulaColumn ? undefined : clientId} />
+	<Avatar size="xl" personId={hasDoulaColumn ? undefined : clientId} />
 {/snippet}
 
 {#snippet contact()}

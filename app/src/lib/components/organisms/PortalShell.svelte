@@ -14,7 +14,7 @@
 	}
 
 	/**
-	The first two words of a name, for the initials its mark carries.
+	The first two words of a name, for the name its account shows.
 	*/
 	export function nameParts(name: string): { first: string; last: string } {
 		const [first, last = ''] = name.trim().split(/\s+/, 2) as [string, string?];
@@ -76,7 +76,6 @@
 	const inBar = $derived(navItems.filter((item) => item.isInBar));
 	const behindMore = $derived(navItems.filter((item) => !item.isInBar));
 	const isCurrentBehindMore = $derived(behindMore.some((item) => item.current));
-	const mark = $derived(nameParts(practiceName));
 	const person = $derived(nameParts(name));
 
 	let isMoreOpen = $state(false);
@@ -93,7 +92,7 @@
 
 {#snippet brand()}
 	<div class="brand">
-		<Avatar firstName={mark.first} lastName={mark.last} size="md" />
+		<Avatar size="md" />
 		<Link href={resolve('/(signed-out)')} label={practiceName} ariaLabel={switcherLabel} variant="brand" />
 	</div>
 {/snippet}
