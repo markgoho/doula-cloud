@@ -2,7 +2,7 @@
 	/**
 	 * An Engagement's Doula fees (#2271): each contractor's accepted fee,
 	 * whether the Practice has recorded paying it, and the two acts an
-	 * Owner or Admin takes on one: Mark fee paid, and Remove payment for a
+	 * Owner or Admin takes on one: Record fee payment, and Remove payment for a
 	 * record made by mistake. A record only. The money moves outside
 	 * DoulaCloud (#391, ADR-0007).
 	 *
@@ -111,8 +111,8 @@
 						/>
 					{:else}
 						<Button
-							label="Mark fee paid"
-							ariaLabel="Mark fee paid to {fee.doulaName}"
+							label="Record fee payment"
+							ariaLabel="Record fee payment to {fee.doulaName}"
 							variant="secondary"
 							size="sm"
 							onClick={() => open({ kind: 'record', attachmentId: fee.attachmentId })}
@@ -154,7 +154,7 @@
 
 <Drawer
 	bind:open={() => openForm !== undefined && openFee !== undefined, close}
-	heading={openForm?.kind === 'remove' ? 'Remove this fee payment' : 'Record a fee paid'}
+	heading={openForm?.kind === 'remove' ? 'Remove this fee payment' : 'Record fee payment'}
 	initialFocus="first-field"
 >
 	{#if openForm && openFee}
@@ -163,7 +163,7 @@
 		{#key form}
 			{#if form.kind === 'record'}
 				<RecordPaymentForm
-					label="Record a fee paid"
+					label="Record fee payment"
 					heading="Record paying {fee.doulaName} {formatAmount(fee.amountCents)}"
 					amountCents={fee.amountCents}
 					dateLabel="Date paid"

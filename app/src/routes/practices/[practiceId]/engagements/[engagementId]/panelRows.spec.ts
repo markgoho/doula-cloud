@@ -55,7 +55,7 @@ describe('rowWords', () => {
 
 	it('carries a tone, and a failed read says so on its own row', () => {
 		expect(rowWords('Invoices', { words: '$750.00 overdue', tone: 'error' })).toEqual({ value: '$750.00 overdue', tone: 'overdue' });
-		expect(rowWords('On call', { words: 'Nobody tonight', tone: 'warning' })).toEqual({ value: 'Nobody tonight', tone: 'attention' });
+		expect(rowWords('On call', { words: 'Nobody on call tonight', tone: 'warning' })).toEqual({ value: 'Nobody on call tonight', tone: 'attention' });
 		expect(rowWords('Visits', { words: 'Could not be read', tone: 'error' })).toEqual({ value: 'Could not be read', tone: 'overdue' });
 	});
 });
@@ -64,7 +64,7 @@ describe('gistOf', () => {
 	it('says the late row first, in the row\'s own words for Invoices and On call', () => {
 		expect(
 			gistOf([
-				{ name: 'On call', value: 'Nobody tonight', tone: 'attention' },
+				{ name: 'On call', value: 'Nobody on call tonight', tone: 'attention' },
 				{ name: 'Invoices', value: '$750.00 overdue', tone: 'overdue' }
 			])
 		).toEqual({ text: '$750.00 overdue', tone: 'overdue' });

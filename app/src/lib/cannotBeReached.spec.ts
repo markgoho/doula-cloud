@@ -66,7 +66,7 @@ describe('the words', () => {
 		expect(birthLegend(birth, 'America/New_York', new Date('2026-11-14T12:00:00Z'))).toBe(
 			'Camille Boyd, Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am'
 		);
-		expect(coverRequired('Camille Boyd')).toBe("Choose who is covering Camille Boyd's birth, or Nobody yet");
+		expect(coverRequired('Camille Boyd')).toBe("Choose who is covering Camille Boyd's birth, or Nobody on call");
 		expect(nobodyElse('Camille Boyd')).toBe("Nobody else is on Camille Boyd's birth, so nobody can cover.");
 		expect(recordButton(1)).toBe('Record it on 1 birth');
 		expect(recordButton(3)).toBe('Record it on 3 births');
@@ -75,8 +75,8 @@ describe('the words', () => {
 	});
 
 	it('says nobody yet when no other Doula is on one birth or on several', () => {
-		expect(nobodyElseOn(1)).toBe('Nobody yet. No other Doula is on this birth.');
-		expect(nobodyElseOn(2)).toBe('Nobody yet. No other Doula is on these births.');
+		expect(nobodyElseOn(1)).toBe('Nobody on call. No other Doula is on this birth.');
+		expect(nobodyElseOn(2)).toBe('Nobody on call. No other Doula is on these births.');
 	});
 
 	it('leaves out who is told where nobody else is on Staff', () => {

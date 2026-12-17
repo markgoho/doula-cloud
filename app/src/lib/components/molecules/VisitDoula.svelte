@@ -5,7 +5,7 @@
 	 * warning badge, the one row that needs someone to act. The Schedule and
 	 * the Engagement page's Visits both draw their Doula cell with it, so the
 	 * two say it the same way. A screen reader hears one phrase, "Priya
-	 * Raman, No longer on this work".
+	 * Raman, Removed from this work".
 	 *
 	 * `isTracked` is the table's form, on one line: the badge's pill is
 	 * taller than a line of text by its own block padding, and a margin takes

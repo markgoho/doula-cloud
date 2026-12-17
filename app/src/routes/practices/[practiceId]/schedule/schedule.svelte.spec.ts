@@ -134,10 +134,10 @@ describe('the month beside the list (#3510)', () => {
 		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('10:30am, Postpartum');
 	});
 
-	it('draws the Doula in a row when there are several, and says a Doula taken off the work', async () => {
+	it('draws the Doula in a row when there are several, and says a Doula removed the work', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('10:30am, No longer on this work');
+		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('10:30am, Removed from this work');
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent('10:00am, Bo');
 	});
 });
@@ -166,7 +166,7 @@ describe('a Visit as facts', () => {
 
 		const dialog = testPage.getByRole('dialog', { name: 'Dara Quinn' });
 		await expect.element(dialog.getByText('Tomorrow, 10:30am')).toBeVisible();
-		await expect.element(dialog.getByText('No longer on this work')).toBeVisible();
+		await expect.element(dialog.getByText('Removed from this work')).toBeVisible();
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect.element(dialog).not.toBeInTheDocument();
 	});

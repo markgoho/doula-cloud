@@ -84,8 +84,8 @@ const button = (name: string | RegExp) => testPage.getByRole('button', { name, e
 const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).getByLabelText('Doula');
 const daysChange = (name: string) => button(`Change days for ${name}`);
 const gapChange = () => button(/^Change when .+ cannot be reached, from /).first();
-const putOnCall = (name: string) => button(`Put on call, ${name}`);
-const recordGapOpener = () => button('Add a time a Doula cannot be reached');
+const putOnCall = (name: string) => button(`Add, ${name}`);
+const recordGapOpener = () => button('Add time away');
 
 async function setupDays(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: ComponentProps<typeof Page>['data']) {
 	await setupOnCall(extra, data);
@@ -311,7 +311,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await gapStaffField().selectOptions('Bo Ng');
 
 			await vi.waitFor(() =>
-				expect(optionNames(coveringField())).toEqual(['Nobody yet', 'Persephone Vandermeulen-Achterberg, CD(DONA)'])
+				expect(optionNames(coveringField())).toEqual(['Nobody on call', 'Persephone Vandermeulen-Achterberg, CD(DONA)'])
 			);
 		});
 
@@ -570,7 +570,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		it('says no times are recorded to a Doula who may not record one', async () => {
 			await setupAway(answer({ ...onCallPanel, gaps: [] }), asDoulaData());
 
-			await expect.element(testPage.getByRole('heading', { name: 'Add a time a Doula cannot be reached' })).toBeVisible();
+			await expect.element(testPage.getByRole('heading', { name: 'Add time away' })).toBeVisible();
 		});
 	});
 
@@ -704,7 +704,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		it('offers a Doula who may put herself on a link that puts her on with one press', async () => {
 			await setupOnCall(nobodyOn, asDoulaData());
 
-			await testPage.getByRole('link', { name: 'Put yourself on this birth' }).click();
+			await testPage.getByRole('link', { name: 'Add yourself' }).click();
 
 			await expect
 				.poll(() => apiFetchWithSession.mock.calls.some(([path]) => String(path).endsWith('/attachments/me')))
@@ -714,7 +714,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		it('offers a reader who cannot put a Doula on the birth no link', async () => {
 			await setupOnCall(nobodyOn, { ...asDoulaData(), canAttachSelf: false });
 
-			await expect.element(testPage.getByText('No Doula is on this birth yet.')).toBeVisible();
+			await expect.element(testPage.getByLabelText('On call').getByText('No Doula')).toBeVisible();
 			expect(testPage.getByRole('link', { name: /on this birth/ }).elements()).toHaveLength(0);
 		});
 	});
@@ -841,7 +841,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			);
 
 			expect(testPage.getByRole('heading', { name: 'Nobody on call' }).query()).toBeNull();
-			expect(testPage.getByRole('button', { name: /^Put on call, / }).elements()).toHaveLength(0);
+			expect(testPage.getByRole('button', { name: /^Add, / }).elements()).toHaveLength(0);
 		});
 	});
 });

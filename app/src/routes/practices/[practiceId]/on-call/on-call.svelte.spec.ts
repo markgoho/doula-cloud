@@ -210,13 +210,13 @@ describe('the timeline of births', () => {
 		expect(testPage.getByRole('heading', { name: 'No due date yet' }).elements()).toHaveLength(0);
 	});
 
-	it('lists the births with no due date in the same list, each with “Add the due date” and the Doula on it', async () => {
+	it('lists the births with no due date in the same list, each with “Add due date” and the Doula on it', async () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('link', { name: 'Wilhelmina Featherstonehaugh-Pemberton', exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('No Doula yet')).toBeVisible();
+		await expect.element(testPage.getByText('No Doula')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Add the due date, Dot Nakamura' }))
+			.element(testPage.getByRole('link', { name: 'Add due date, Dot Nakamura' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/eng-no-due`);
 	});
 
@@ -225,7 +225,7 @@ describe('the timeline of births', () => {
 		await setup({ data: inDoulas.props!.data as OnCallPageData });
 
 		expect(testPage.getByRole('list', { name: /^Births on call/ }).elements()).toHaveLength(0);
-		expect(testPage.getByRole('link', { name: 'Add the due date, Dot Nakamura' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'Add due date, Dot Nakamura' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -254,7 +254,7 @@ describe('filling a gap', () => {
 		await setup();
 
 		await testPage.getByRole('button', { name: 'Add a Doula, Anne-Marie Ochieng-Whitfield' }).first().click();
-		await testPage.getByRole('button', { name: 'Put on call, Bethany Kroll' }).click();
+		await testPage.getByRole('button', { name: 'Add, Bethany Kroll' }).click();
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith(ON_CALL_READ));
 	});
@@ -287,7 +287,7 @@ describe('a Practice of one Doula, away with no backup', () => {
 		await expect.element(drawer.getByLabelText('Email address')).toBeVisible();
 		await expect.element(drawer.getByRole('checkbox', { name: /Bea Okafor, due Nov 20/ })).toBeChecked();
 		await expect.element(drawer.getByLabelText('Fee for each birth')).toBeVisible();
-		await expect.element(drawer.getByRole('button', { name: 'Send the Offer' })).toBeVisible();
+		await expect.element(drawer.getByRole('button', { name: 'Send Offer' })).toBeVisible();
 	});
 
 	it('draws no chips and no flag that cannot fire', async () => {
@@ -616,7 +616,7 @@ describe('when there is nothing to show', () => {
 		await setup({ data: emptyData({ roster: { ...roster, windows: [], doulas: [] } }) });
 
 		await expect.element(testPage.getByText('No births on call')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Add the due date, Dot Nakamura' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add due date, Dot Nakamura' })).toBeVisible();
 	});
 });
 

@@ -112,11 +112,11 @@ describe('doulaOptions', () => {
 		{ staffId: 'staff-2', name: 'Amara Okafor' }
 	];
 
-	it('marks the person at the form "(you)" and ends on No Doula yet', () => {
+	it('marks the person at the form "(you)" and ends on No Doula', () => {
 		expect(doulaOptions(roster, 'staff-1')).toEqual([
 			{ value: 'staff-1', label: 'Renata Alvarez (you)' },
 			{ value: 'staff-2', label: 'Amara Okafor' },
-			{ value: 'none', label: 'No Doula yet' }
+			{ value: 'none', label: 'No Doula' }
 		]);
 	});
 
@@ -124,12 +124,12 @@ describe('doulaOptions', () => {
 		expect(doulaOptions(roster, 'staff-9').map((option) => option.label)).toEqual([
 			'Renata Alvarez',
 			'Amara Okafor',
-			'No Doula yet'
+			'No Doula'
 		]);
 	});
 
-	it('still offers No Doula yet at a Practice with nobody to name', () => {
-		expect(doulaOptions([], 'staff-1')).toEqual([{ value: 'none', label: 'No Doula yet' }]);
+	it('still offers No Doula at a Practice with nobody to name', () => {
+		expect(doulaOptions([], 'staff-1')).toEqual([{ value: 'none', label: 'No Doula' }]);
 	});
 });
 
@@ -151,16 +151,16 @@ describe('doulaSelectOptions', () => {
 		{ staffId: 'staff-3', name: 'Beth Lin' }
 	];
 
-	it('puts the person at the form, then No Doula yet, before everybody else', () => {
+	it('puts the person at the form, then No Doula, before everybody else', () => {
 		expect(doulaSelectOptions(roster, 'staff-1').map((option) => option.label)).toEqual([
 			'Renata Alvarez (you)',
-			'No Doula yet',
+			'No Doula',
 			'Amara Okafor',
 			'Beth Lin'
 		]);
 	});
 
-	it('opens on No Doula yet where the person at the form is not in the list', () => {
+	it('opens on No Doula where the person at the form is not in the list', () => {
 		expect(doulaSelectOptions(roster, 'staff-9').map((option) => option.value)).toEqual([
 			'none',
 			'staff-1',

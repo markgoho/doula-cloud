@@ -14,17 +14,17 @@
 	 * Engagement's page; a request that waits ends on her record.
 	 *
 	 * She also answers "Who is the Doula?" (#1596, ADR-0017's amendment on
-	 * #1515): one Doula from the list, or "No Doula yet". The list is the
+	 * #1515): one Doula from the list, or "No Doula". The list is the
 	 * server's (engagementrequest.DoulasHandler) -- the roster for an Owner
 	 * or an Admin, herself alone for anybody else -- and so is the one fact
 	 * that selects an answer when the form opens: she is the only Doula at
 	 * the Practice. In every other case nothing is selected and the submit
 	 * is refused until she chooses. That pre-selection is a recorded
 	 * departure from GOV.UK (docs/design/govuk-alignment.md). Radios up to
-	 * seven Doulas, so "No Doula yet" is on screen beside her own name and
+	 * seven Doulas, so "No Doula" is on screen beside her own name and
 	 * one press away. Past seven it is a select (#2034, `DOULA_RADIOS_MAX`):
 	 * fifteen radios made a 2,000px page, and the select lists her own name
-	 * and "No Doula yet" first, where it opens.
+	 * and "No Doula" first, where it opens.
 	 *
 	 * Two button labels, not one, read from the signed-in Staff member's
 	 * own roles -- practices/[practiceId]/+layout.ts's already-resolved
@@ -269,7 +269,7 @@
 		if (isDueDateRequired && dueDate.trim() === '')
 			found.push({ message: 'Enter the due date', targetId: dueDateId });
 		if (doula === '')
-			found.push({ message: 'Select who the Doula is, or select No Doula yet', targetId: doulaFieldId });
+			found.push({ message: 'Select who the Doula is, or select No Doula', targetId: doulaFieldId });
 		// A balance already known to be empty is said beside the questions
 		// still unanswered, so one press tells her everything in the way.
 		// With every question answered the press still goes to the BFF,
@@ -324,7 +324,7 @@
 			// Safe: findRefusals above already refused an empty kind, so a
 			// refusals.length === 0 reader always has one of the two values.
 			// It refused an unanswered Doula question too, so `doula` is a
-			// staff id or "No Doula yet", which travels as no doulaStaffId at all.
+			// staff id or "No Doula", which travels as no doulaStaffId at all.
 			const request: NewEngagementRequest = {
 				kind: kind as 'birth' | 'postpartum',
 				dueDate,

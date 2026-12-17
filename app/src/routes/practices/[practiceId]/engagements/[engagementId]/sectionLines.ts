@@ -71,7 +71,7 @@ export interface OnCallInput {
 
 export function onCallLine(input: OnCallInput): LineState {
 	if (input.isDoulaWanted && !input.hasDoula) {
-		return { words: 'Nobody yet', label: 'no Doula on this work', tone: 'warning' };
+		return { words: 'No Doula', label: 'no Doula on this work', tone: 'warning' };
 	}
 	if (input.isEnded) {
 		if (input.isPostpartum) return { words: 'No on-call days' };
@@ -80,11 +80,11 @@ export function onCallLine(input: OnCallInput): LineState {
 	if (!input.tonight && input.isUnread) return failed();
 	if (input.tonight?.isNobody) {
 		return input.nobodyWhen === 'now'
-			? { words: 'Nobody on call now', label: 'nobody on call now', tone: 'warning' }
-			: { words: 'Nobody tonight', label: 'nobody tonight', tone: 'warning' };
+			? { words: 'Nobody on call', label: 'nobody on call now', tone: 'warning' }
+			: { words: 'Nobody on call tonight', label: 'nobody on call tonight', tone: 'warning' };
 	}
 	if (input.tonight) return { words: `${input.tonight.holders.join(' and ')} tonight` };
-	if (!input.hasDoula) return { words: 'Nobody yet' };
+	if (!input.hasDoula) return { words: 'No Doula' };
 	return { words: input.startsOn ? `Starts ${input.startsOn}` : 'No on-call days' };
 }
 

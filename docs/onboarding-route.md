@@ -22,7 +22,7 @@ An act is one thing she sets out to do, which leaves something of hers changed. 
 Five resolutions gave sentences to this spec. Each one is quoted as its resolution wrote it.
 
 - From [The signup screen and the screens after it, as a prototype (#1496)](https://github.com/markgoho/doula-cloud/issues/1496): "the route from `/signup` to First Value is five screens and four presses, the same for a solo Owner and an agency Owner but for one answer, and the founder walked it."
-- From [Who the Doula is on a first Engagement, and what an agency Owner does before it (#1515)](https://github.com/markgoho/doula-cloud/issues/1515): "the route is one route for a solo Owner and an agency Owner, and the Start work form is where the Doula is named or "No Doula yet" is said."
+- From [Who the Doula is on a first Engagement, and what an agency Owner does before it (#1515)](https://github.com/markgoho/doula-cloud/issues/1515): "the route is one route for a solo Owner and an agency Owner, and the Start work form is where the Doula is named or "No Doula" is said."
 - From [What stands between the empty Practice and First Value, and what an act is (#1516)](https://github.com/markgoho/doula-cloud/issues/1516): "the route from the empty Practice to First Value is three presses on three screens; the search is in front of intake from the second Client on; the other details are added from her record and nothing demands them."
 - From [When the product first asks an Owner to connect Stripe, and in what words (#1495)](https://github.com/markgoho/doula-cloud/issues/1495): "connecting Stripe is not on the route, and the first ask is the overview card after First Value."
 - From [When a new Owner verifies her email and enrolls a second factor, against ADR-0048's three acts (#1492)](https://github.com/markgoho/doula-cloud/issues/1492), which named no sentence for the spec, so its answer in short is used: "The order for a new Owner: Create Practice, then her empty Practice. Verification and enrollment are not on the route to First Value. When she enrolls, the order is verify, then enroll." and "A second factor is required for five acts and recommended after three acts."
@@ -97,7 +97,7 @@ After First Value, by the "Getting paid" card on the Practice overview. The card
 Nothing that a solo Owner does not do. Decided on #1515; the records are the amendments to ADR-0017 and [ADR-0008](adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md).
 
 - She sends no Invitation first. First Value is the Engagement existing, with or without a Doula on it.
-- She gives one answer that a solo Owner does not give. On the Start work form, the question "Who is the Doula?" has no option selected when the Practice has more than one employee Doula, so she selects a Doula or "No Doula yet". A solo Owner finds her own name selected.
+- She gives one answer that a solo Owner does not give. On the Start work form, the question "Who is the Doula?" has no option selected when the Practice has more than one employee Doula, so she selects a Doula or "No Doula". A solo Owner finds her own name selected.
 - The Offer or the Invitation that puts a different Doula on the Engagement is after First Value and is not on this route.
 
 ## The route, screen by screen
@@ -170,14 +170,14 @@ The heading and the button are "Start work with (name)".
 | The Credits sentence | "Starting work with (name) uses 1 Credit. This Practice has 3 Welcome credits. After this, it has 2." | #1516 under delegation; the rule for "Welcome credits" settled on #1496; build #1612 |
 | Kind of work | "Birth" or "Postpartum", with no option selected. Refusal: "Select whether this is birth or postpartum work" | As built (ADR-0017) |
 | Due date | Needed for birth work. The hint says so before anything is chosen, on both kinds: "Needed for birth work. Optional for postpartum work." ([#3230](https://github.com/markgoho/doula-cloud/issues/3230)). Refusal: "Enter the due date" | As built |
-| Who is the Doula? | The employee Doulas at the Practice, the person at the form first as "(her name) (you)", then "No Doula yet". Refusal: "Select who the Doula is, or select No Doula yet" | #1515 (Mark, Q1 and Q2); built by #1596 |
+| Who is the Doula? | The employee Doulas at the Practice, the person at the form first as "(her name) (you)", then "No Doula". Refusal: "Select who the Doula is, or select No Doula" | #1515 (Mark, Q1 and Q2); built by #1596 |
 | Note | Label "Note (optional)", with no hint about an approver | [Start work tells an Owner to write a note for an approver who is herself (#1512)](https://github.com/markgoho/doula-cloud/issues/1512), a defect from the walk |
 | The button | **Start work with (name)** | As built |
 | The second action | **Go to (name)'s record without starting work** | Settled from ADR-0021 on #1496; build #1611 |
 
 - **This is the one answer that differs between a solo Owner and an agency Owner.** Where the person at the form is the only Doula at the Practice, her option is selected when the form opens, and the question adds no press. With more than one Doula at the Practice, no answer is selected. The pre-selected answer is a recorded departure in `docs/design/govuk-alignment.md`.
 - **Who is in the list.** Employee Doulas only. A contractor Doula is not in it, because only her acceptance of an Offer attaches her. A person with a pending Invitation is not in it, because she is not Staff until she accepts. The form names one Doula at most.
-- **What the press writes**: the Engagement Request, asked and approved by her; the Engagement, with one Credit locked at approval; and, unless she said "No Doula yet", a granted Attachment with no fee that records her as the person who attached. Nobody offers herself work.
+- **What the press writes**: the Engagement Request, asked and approved by her; the Engagement, with one Credit locked at approval; and, unless she said "No Doula", a granted Attachment with no fee that records her as the person who attached. Nobody offers herself work.
 - **The model does not change.** The save of the Client and the start of the Engagement are two writes with two audit records. They are two acts in one flow.
 - **The second action** leaves the Client saved and nothing started. Its words do not say "Cancel", because nothing is canceled.
 - **A request that waits for an approver** has no Engagement, so that person lands on the Client's record with the pending block. An Owner is her own approver, so this is not on the route.
@@ -188,7 +188,7 @@ First Value. The flow ends here (#1516 position 4; confirmed on #1496, "The Enga
 
 - **A status message**: "Work with (name) started." The prototype showed these words and Mark asked for no change. Product copy has no gendered pronoun (`copy.pronoun.usage.spec.ts`), so the message cannot say "her".
 - **The link "Add (name)'s details"** opens the details journey (build #1610).
-- **The page's own sections** are as built. With "No Doula yet" on a birth, nobody is on call, because a birth Engagement has an On-call window only when it has a granted Attachment.
+- **The page's own sections** are as built. With "No Doula" on a birth, nobody is on call, because a birth Engagement has an On-call window only when it has a granted Attachment.
 - **After this screen** the Practice is not empty. The overview has the Getting paid card ([section 4](#4-when-and-how-she-is-first-asked-to-connect-stripe)), and First Value is the first of the three acts after which the product recommends a second factor ([section 3](#3-when-she-verifies-her-email-and-enrolls-a-second-factor)).
 
 ### At 320px
@@ -286,7 +286,7 @@ Each ticket that a decision of the map filed, with its state and its blocking ed
 | Ticket | On the route | State | Blocked by |
 | --- | --- | --- | --- |
 | [The Start work form asks who the Doula is, and starting the Engagement attaches her (#1596)](https://github.com/markgoho/doula-cloud/issues/1596) | Yes, screen 4 | Closed | None |
-| [The Clients list says "No Doula yet", not "No Doula assigned" (#1597)](https://github.com/markgoho/doula-cloud/issues/1597) | No | Closed | None |
+| [The Clients list says "No Doula", not "No Doula assigned" (#1597)](https://github.com/markgoho/doula-cloud/issues/1597) | No | Closed | None |
 | [Nobody offers herself work: the Offer list drops the sender, and an employee Doula puts herself on an Engagement directly (#1598)](https://github.com/markgoho/doula-cloud/issues/1598) | No, after First Value | Closed | #1596 and #1432, the two closed |
 | [The empty Practice's words are true for an Owner who is not the Doula (#1599)](https://github.com/markgoho/doula-cloud/issues/1599) | Yes, screen 2 | Closed | None |
 

@@ -50,7 +50,7 @@ async function setup({
 }
 
 async function recordCheckFee(paidOn: string, note?: string) {
-	await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+	await page.getByRole('button', { name: 'Record fee payment to Lena Vasquez' }).click();
 	await page.getByRole('radio', { name: 'Check' }).click();
 	if (note !== undefined) await page.getByLabelText('Note (optional)').fill(note);
 	await page.getByLabelText('Date paid').fill(paidOn);
@@ -141,10 +141,10 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByText('No agreed fee')).not.toBeInTheDocument();
 	});
 
-	it('opens Mark fee paid with focus in its first question', async () => {
+	it('opens Record fee payment with focus in its first question', async () => {
 		await setup();
 
-		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+		await page.getByRole('button', { name: 'Record fee payment to Lena Vasquez' }).click();
 
 		await expect.element(page.getByLabelText('Date paid')).toHaveFocus();
 	});
@@ -152,14 +152,14 @@ describe('DoulaFeeSection', () => {
 	it('names whose fee each act is on', async () => {
 		await setup();
 
-		await expect.element(page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Record fee payment to Lena Vasquez' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Remove payment to Hana Kim' })).toBeVisible();
 	});
 
 	it('records the whole fee as paid in a dialog, then says what it wrote', async () => {
 		const { onRecord } = await setup();
 
-		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+		await page.getByRole('button', { name: 'Record fee payment to Lena Vasquez' }).click();
 		await expect.element(page.getByRole('heading', { name: 'Record paying Lena Vasquez $450.00' })).toBeVisible();
 		await page.getByRole('radio', { name: 'Bank transfer' }).click();
 		await page.getByLabelText('Date paid').fill('2026-10-01');
@@ -172,7 +172,7 @@ describe('DoulaFeeSection', () => {
 			.toBeVisible();
 	});
 
-	it('keeps Mark fee paid open on its questions, filled in, with the BFF’s words in a focused Notice on a 403', async () => {
+	it('keeps Record fee payment open on its questions, filled in, with the BFF’s words in a focused Notice on a 403', async () => {
 		const onRecord = vi.fn().mockRejectedValue(new RefusalError('Only an Owner or Admin can record a fee.', undefined, 403));
 		await setup({ onRecord });
 
@@ -199,7 +199,7 @@ describe('DoulaFeeSection', () => {
 	it('refuses an empty date in its own words', async () => {
 		await setup();
 
-		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+		await page.getByRole('button', { name: 'Record fee payment to Lena Vasquez' }).click();
 		await page.getByRole('radio', { name: 'Check' }).click();
 		await page.getByLabelText('Date paid').fill('');
 		await page.getByRole('button', { name: 'Continue' }).click();
@@ -210,12 +210,12 @@ describe('DoulaFeeSection', () => {
 	it('cancels without recording, and returns focus to the button that opened it', async () => {
 		const { onRecord } = await setup();
 
-		await page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' }).click();
+		await page.getByRole('button', { name: 'Record fee payment to Lena Vasquez' }).click();
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
 		expect(page.getByRole('heading', { name: 'Record paying Lena Vasquez $450.00' }).all()).toHaveLength(0);
 		expect(onRecord).not.toHaveBeenCalled();
-		await expect.element(page.getByRole('button', { name: 'Mark fee paid to Lena Vasquez' })).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Record fee payment to Lena Vasquez' })).toHaveFocus();
 	});
 
 	it('removes a payment recorded by mistake, with a reason', async () => {

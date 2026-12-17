@@ -554,7 +554,7 @@ export const asDoula: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, as a Doula',
 	// #1598: the other state of the summary's Doula row, and the control
 	// that goes with it -- nobody is on the Engagement, so the row reads
-	// "No Doula yet" and an employee Doula is offered "Put me on this
+	// "No Doula" and an employee Doula is offered "Put me on this
 	// Engagement". It rides this variant because the base has its Doulas
 	// on it, the reader among them, and the sweep needs the empty row.
 	// The base's Owner, a contractor Doula, is offered the control too on

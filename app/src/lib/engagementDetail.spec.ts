@@ -440,13 +440,13 @@ describe('takeOffWords and takenOffMessage', () => {
 
 	it('names the act, the email and the Visits that stay', () => {
 		expect(takeOffWords({ ...lena, openVisits: 3 }, false)).toEqual({
-			title: 'Take Lena Vasquez off this work?',
+			title: 'Remove Lena Vasquez from this work?',
 			consequence:
 				"We will email Lena Vasquez to say so. Lena Vasquez still has 3 Visits that haven't happened yet. They stay with Lena Vasquez until you reassign them.",
-			confirm: 'Take Lena Vasquez off'
+			confirm: 'Remove Lena Vasquez'
 		});
 		expect(takenOffMessage({ ...lena, openVisits: 3 }, false)).toBe(
-			"Lena Vasquez is off this work. We emailed Lena Vasquez to say so. 3 Visits that haven't happened yet are still Lena Vasquez's. Reassign each one under Visits."
+			"Lena Vasquez is removed from this work. We emailed Lena Vasquez to say so. 3 Visits that haven't happened yet are still Lena Vasquez's. Reassign each one under Visits."
 		);
 	});
 
@@ -458,15 +458,15 @@ describe('takeOffWords and takenOffMessage', () => {
 	});
 
 	it('says nothing of an email to the person who pressed, or of Visits that are not there', () => {
-		expect(takeOffWords({ ...lena, openVisits: 0 }, true).consequence).toBe('Lena Vasquez can be put back on later.');
-		expect(takenOffMessage({ ...lena, openVisits: 0 }, true)).toBe('Lena Vasquez is off this work.');
+		expect(takeOffWords({ ...lena, openVisits: 0 }, true).consequence).toBe('Lena Vasquez can be added back later.');
+		expect(takenOffMessage({ ...lena, openVisits: 0 }, true)).toBe('Lena Vasquez is removed from this work.');
 	});
 });
 
 describe('visitDoulaText', () => {
 	it('adds the flag only for a Visit whose Doula was taken off', () => {
 		expect(visitDoulaText('Lena Vasquez', false)).toBe('Lena Vasquez');
-		expect(visitDoulaText('Lena Vasquez', true)).toBe('Lena Vasquez (No longer on this work)');
+		expect(visitDoulaText('Lena Vasquez', true)).toBe('Lena Vasquez (Removed from this work)');
 	});
 });
 
@@ -496,9 +496,9 @@ describe('doulaSummaryItem', () => {
 	const hana = { staffId: 'staff-1', name: 'Hana Kim', openVisits: 0 };
 	const renata = { staffId: 'staff-2', name: 'Renata Alvarez', openVisits: 0 };
 
-	it('says "No Doula yet" for a live Engagement nobody is on', () => {
-		expect(doulaSummaryItem([], 'intake')).toEqual({ label: 'Doula', names: ['No Doula yet'] });
-		expect(doulaSummaryItem([], 'active')).toEqual({ label: 'Doula', names: ['No Doula yet'] });
+	it('says "No Doula" for a live Engagement nobody is on', () => {
+		expect(doulaSummaryItem([], 'intake')).toEqual({ label: 'Doula', names: ['No Doula'] });
+		expect(doulaSummaryItem([], 'active')).toEqual({ label: 'Doula', names: ['No Doula'] });
 	});
 
 	it('names the one Doula', () => {

@@ -452,7 +452,7 @@ export function describeNoWindow(reason: string): string {
 			return 'Add a due date and a Doula.';
 		}
 		case 'nobody_attached': {
-			return 'No Doula is on this birth yet.';
+			return 'No Doula';
 		}
 		case 'postpartum': {
 			return 'Postpartum care is not on-call work.';

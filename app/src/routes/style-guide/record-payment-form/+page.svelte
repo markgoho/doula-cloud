@@ -15,8 +15,8 @@
 		<h2>A Client's Payment against an Invoice</h2>
 		<p>How the money arrived, and the day it was received.</p>
 		<RecordPaymentForm
-			label="Record a payment"
-			heading="Record a payment of $4,250.00"
+			label="Record payment"
+			heading="Record payment of $4,250.00"
 			{amountCents}
 			dateLabel="Date received"
 			dateMissingMessage="Enter the date the payment was received"
@@ -30,7 +30,7 @@
 		<h2>A Doula's fee, paid by the Practice</h2>
 		<p>The same questions, asking the day it was paid.</p>
 		<RecordPaymentForm
-			label="Record a fee paid"
+			label="Record fee payment"
 			heading="Record paying Alexandra Montgomery-Vasquez $4,250.00"
 			{amountCents}
 			dateLabel="Date paid"

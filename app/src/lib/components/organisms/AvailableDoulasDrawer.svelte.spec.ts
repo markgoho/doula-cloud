@@ -64,14 +64,14 @@ describe('AvailableDoulasDrawer', () => {
 
 	it('puts an employee on call and reports it done', async () => {
 		const { fetcher, onDone } = await setup();
-		await page.getByRole('button', { name: 'Put on call, Bethany Kroll' }).click();
+		await page.getByRole('button', { name: 'Add, Bethany Kroll' }).click();
 		await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
 		expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/attachments/bethany/on-call'), expect.anything());
 	});
 
 	it('says why a Doula could not be put on call, and stays open', async () => {
 		await setup({ failWrite: true });
-		await page.getByRole('button', { name: 'Put on call, Bethany Kroll' }).click();
+		await page.getByRole('button', { name: 'Add, Bethany Kroll' }).click();
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await expect.element(page.getByRole('dialog', { name: 'Casey Estrada' })).toBeVisible();
 	});
@@ -80,16 +80,16 @@ describe('AvailableDoulasDrawer', () => {
 		const { fetcher, onDone } = await setup();
 		await page.getByRole('button', { name: 'Send an Offer, Lena Vasquez' }).click();
 		await expect.element(page.getByRole('dialog', { name: 'Send an Offer' })).toBeVisible();
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await expect.element(page.getByText('Enter a fee', { exact: true })).toBeVisible();
 		await page.getByLabelText('Fee for the days').fill('0');
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await expect.element(page.getByText('Enter a fee greater than zero')).toBeVisible();
 		await page.getByLabelText('Fee for the days').fill('350');
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await expect.element(page.getByText('Enter an area')).toBeVisible();
 		await page.getByLabelText('Area').fill('Irondequoit');
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
 		const post = fetcher.mock.calls.find(([, init]) => init?.method === 'POST')!;
 		expect(JSON.parse(post[1]!.body as string)).toMatchObject({ staffId: 'lena', amountCents: 35_000, clientFirstInitial: 'C', clientArea: 'Irondequoit' });
@@ -100,10 +100,10 @@ describe('AvailableDoulasDrawer', () => {
 		await page.getByRole('button', { name: 'Send an Offer, Lena Vasquez' }).click();
 		await page.getByLabelText('Fee for the days').fill('350');
 		await page.getByLabelText('Area').fill('Irondequoit');
-		await page.getByRole('button', { name: 'Send the Offer' }).click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await page.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(page.getByRole('button', { name: 'Put on call, Bethany Kroll' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Add, Bethany Kroll' })).toBeVisible();
 	});
 
 	it('draws nothing while there is no hole to fill', async () => {
@@ -113,8 +113,8 @@ describe('AvailableDoulasDrawer', () => {
 
 	it('makes the first Doula the primary choice and the rest secondary', async () => {
 		await setup({ members: [member('a', 'Alpha Doula', 'employee'), member('b', 'Beta Doula', 'employee')] });
-		await expect.element(page.getByRole('button', { name: 'Put on call, Alpha Doula' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Put on call, Beta Doula' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Add, Alpha Doula' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Add, Beta Doula' })).toBeVisible();
 	});
 
 	it.each([

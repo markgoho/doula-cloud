@@ -28,7 +28,7 @@ const GROWS = [
  * snippet here, with why it is still one quick act.
  */
 const OPAQUE_BUT_QUICK = new Map<string, string>([
-	['doulaPanel', 'drawn in a Dialog only while one Doula is on the work, where it holds the one "Take off" confirm and nothing else']
+	['doulaPanel', 'drawn in a Dialog only while one Doula is on the work, where it holds the one "Remove" confirm and nothing else']
 ]);
 
 function dialogBlocks(source: string): string[] {

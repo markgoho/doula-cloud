@@ -73,7 +73,7 @@ describe('the care card', () => {
 	it('names the Doula only where the Practice has several', () => {
 		expect(card({ doulas: [{ name: 'Priya Raman' }] }).facts.map((each) => each.label)).toEqual(['Next Visit', 'Contract']);
 		expect(card({ doulas: [{ name: 'Priya Raman' }] }, true).facts[0]).toEqual({ label: 'Doula', icon: 'hand-heart', value: 'Priya Raman' });
-		expect(card({}, true).facts[0]?.value).toBe('No Doula yet');
+		expect(card({}, true).facts[0]?.value).toBe('No Doula');
 	});
 
 	it('words the next Visit', () => {

@@ -69,7 +69,7 @@
 				<Button label="Save these details" onClick={noop} />
 				<Button label="Cancel" variant="secondary" onClick={noop} />
 			</cluster-l>
-			<Button label="Record a time a doula cannot be reached" variant="secondary" onClick={noop} />
+			<Button label="Add time away" variant="secondary" onClick={noop} />
 		</stack-l>
 	</section>
 

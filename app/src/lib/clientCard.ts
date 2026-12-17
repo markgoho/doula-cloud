@@ -40,7 +40,7 @@ export interface Status {
 
 const STATUSES: Record<Attention, Status> = {
 	gap: { label: 'Nobody on call', variant: 'warning', icon: 'phone-x' },
-	'no-doula': { label: 'No Doula yet', variant: 'warning', icon: 'user-plus' },
+	'no-doula': { label: 'No Doula', variant: 'warning', icon: 'user-plus' },
 	reply: { label: 'New message', variant: 'warning', icon: 'chat-circle' },
 	request: { label: 'Request waiting', variant: 'accent', icon: 'tray' },
 	overdue: { label: 'Overdue', variant: 'error', icon: 'receipt' },

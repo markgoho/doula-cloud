@@ -24,11 +24,11 @@ describe('RecordFacts', () => {
 	});
 
 	it('starts a value with its own words, so a match on its start still finds it', async () => {
-		await setup([{ label: 'Doulas', names: ['No Doula yet'] }]);
+		await setup([{ label: 'Doulas', names: ['No Doula'] }]);
 
 		const value = page.getByRole('definition').element();
 
-		expect(value.textContent).toMatch(/^No Doula yet/);
+		expect(value.textContent).toMatch(/^No Doula/);
 	});
 
 	it('draws a day as a time, with its lighter words after it', async () => {

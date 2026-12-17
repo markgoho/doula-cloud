@@ -153,10 +153,10 @@ describe('Time away', () => {
 		render(OnCallPane, properties());
 
 		await testPage.getByRole('button', { name: 'Time away' }).click();
-		await expect.element(testPage.getByRole('heading', { name: 'Add a time a Doula cannot be reached' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Add time away' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-		expect(testPage.getByRole('heading', { name: 'Add a time a Doula cannot be reached' }).query()).toBeNull();
+		expect(testPage.getByRole('heading', { name: 'Add time away' }).query()).toBeNull();
 	});
 
 	it('lists a recorded time with Change and Clear, and asks before clearing', async () => {
@@ -176,7 +176,7 @@ describe('Time away', () => {
 
 		await testPage.getByRole('button', { name: 'Time away' }).click();
 		await testPage.getByRole('button', { name: /^Change when Bo Ng/ }).click();
-		await expect.element(testPage.getByRole('heading', { name: 'Change when a Doula cannot be reached' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Change time away' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
 
 		await expect.element(testPage.getByRole('button', { name: /^Change when Bo Ng/ })).toBeVisible();
@@ -207,9 +207,9 @@ describe('with no due date', () => {
 describe('no Doula on the work yet', () => {
 	it('offers the act where the reader may put one on', async () => {
 		const onCall: EngagementOnCall = { ...noDueDate, noWindowReason: 'nobody_attached' };
-		render(OnCallPane, properties({ onCall, isDoulaWanted: true, putDoulaOnWords: 'Put a Doula on this birth' }));
+		render(OnCallPane, properties({ onCall, isDoulaWanted: true, putDoulaOnWords: 'Add a Doula' }));
 
-		await expect.element(testPage.getByRole('link', { name: 'Put a Doula on this birth' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add a Doula' })).toBeVisible();
 	});
 
 	it('asks for the due date where neither is there', async () => {

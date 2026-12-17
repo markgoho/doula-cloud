@@ -16,7 +16,7 @@ async function setup({ onConfirm = vi.fn().mockResolvedValue(undefined) }: Setup
 	const onCancel = vi.fn();
 	await render(RecordPaymentForm, {
 		label: 'Record payment',
-		heading: 'Record a payment',
+		heading: 'Record payment',
 		amountCents: 450_000,
 		dateLabel: 'Date received',
 		dateMissingMessage: 'Enter the date the payment was received',
@@ -50,7 +50,7 @@ describe('RecordPaymentForm', () => {
 		await setup();
 
 		await expect.element(page.getByRole('region', { name: 'Record payment' })).toBeVisible();
-		await expect.element(page.getByRole('heading', { name: 'Record a payment' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Record payment' })).toBeVisible();
 		for (const name of ['Check', 'Bank transfer', 'Cash', 'Other']) {
 			await expect.element(page.getByRole('radio', { name })).not.toBeChecked();
 		}

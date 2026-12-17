@@ -162,19 +162,19 @@
 		])}
 		<div class="acts">
 			{#if canAct && invoice.status === 'open' && !invoice.paymentProcessing}
-				<Button label="Record a payment" onClick={() => (isRecording = true)} />
+				<Button label="Record payment" onClick={() => (isRecording = true)} />
 			{/if}
 			{@render open()}
 		</div>
 		<Drawer
 			bind:open={() => isRecording, (value) => (isRecording = value)}
-			heading="Record a payment"
+			heading="Record payment"
 			description="{need.name}, {formatAmount(invoice.amountCents)}"
 			initialFocus="first-field"
 		>
 			{#if isRecording}
 				<RecordPaymentForm
-					label="Record a payment"
+					label="Record payment"
 					amountCents={invoice.amountCents}
 					dateLabel="Date received"
 					dateMissingMessage="Enter the date the payment was received"
@@ -312,7 +312,7 @@
 			{
 				label: 'Offer',
 				icon: 'user-plus',
-				value: `${item.name} ${item.reason === 'declined' ? 'declined' : 'was taken off'}, ${formatInstant(item.at, timeZone)}`
+				value: `${item.name} ${item.reason === 'declined' ? 'declined' : 'was removed'}, ${formatInstant(item.at, timeZone)}`
 			}
 		])}
 		<div class="acts">{@render recordLink(`${engagementHref(item.engagementId)}#offers`, 'Offer to a Doula')}</div>

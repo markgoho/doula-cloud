@@ -460,11 +460,11 @@ const camille = 'Millie Boyd';
 function probes3b(): Probe[] {
 	const b = (s: Session) => s.page;
 	return [
-		{ key: 'due date Change', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change the due date'), shot: '3b-due-date' },
+		{ key: 'due date Change', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change due date'), shot: '3b-due-date' },
 		{ key: 'End care', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'End care'), shot: '5a-end-care' },
 		{ key: "Doulas' Change", reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change'), shot: '3b-doulas-change' },
 		{
-			key: 'Take off (inside the Doulas dialog)',
+			key: 'Remove (inside the Doulas dialog)',
 			reader: 'renata',
 			client: camille,
 			before: async (s) => {
@@ -472,13 +472,13 @@ function probes3b(): Probe[] {
 				await s.page.waitForTimeout(500);
 				return 1;
 			},
-			opener: (s) => () => s.page.getByRole('button', { name: /take off/i }).filter({ visible: true }),
+			opener: (s) => () => s.page.getByRole('button', { name: /^remove$/i }).filter({ visible: true }),
 			shot: '5a-take-off',
 			cancelOf: (page) => page.locator('.confirm').getByRole('button', { name: /^cancel$/i })
 		},
-		{ key: 'Put a Doula on (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Add a Doula') },
+		{ key: 'Add a Doula (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Add a Doula') },
 		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Put another Doula on this birth') },
-		{ key: 'Add a time a Doula cannot be reached', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Add a time a Doula cannot be reached') },
+		{ key: 'Add time away', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Add time away') },
 		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change when .* cannot be reached/) },
 		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change days/) },
 		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Clear /), shot: '5a-clear' },
@@ -565,7 +565,7 @@ function probes3b(): Probe[] {
 		},
 		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Offer this work') },
 		{ key: 'Offer Withdraw (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Withdraw'), shot: '5a-withdraw' },
-		{ key: 'Mark fee paid (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Mark fee paid/) },
+		{ key: 'Record fee payment (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Record fee payment/) },
 		{ key: 'Remove payment (Morgan Grier)', reader: 'renata', client: 'Morgan Grier', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Remove payment/), shot: '5a-remove-payment' },
 		{ key: 'Birth outcome first answer (Priya, 7f)', reader: 'priya', client: camille, pane: 'birth-outcome', opener: (s) => () => section(b(s), 'birth-outcome').getByRole('radio').filter({ visible: true }) }
 	];
@@ -854,10 +854,10 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				await section(s.page, 'invoices').getByRole('button', { name: 'Record payment' }).click();
 			}
 		},
-		{ key: 'the due date dialog', reader: 'renata', client: camille, open: async (s) => headerControl(s.page, 'Change the due date')().click() },
-		{ key: 'the gap form (Add a time a Doula cannot be reached)', reader: 'renata', client: camille, pane: 'on-call', open: async (s) => section(s.page, 'on-call').getByRole('button', { name: 'Add a time a Doula cannot be reached' }).click() },
+		{ key: 'the due date dialog', reader: 'renata', client: camille, open: async (s) => headerControl(s.page, 'Change due date')().click() },
+		{ key: 'the gap form (Add time away)', reader: 'renata', client: camille, pane: 'on-call', open: async (s) => section(s.page, 'on-call').getByRole('button', { name: 'Add time away' }).click() },
 		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', firstKey: 'staffId', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer this work' }).click() },
-		{ key: 'Mark fee paid (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', open: async (s) => section(s.page, 'doula-fees').getByRole('button', { name: /^Mark fee paid/ }).click() }
+		{ key: 'Record fee payment (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', open: async (s) => section(s.page, 'doula-fees').getByRole('button', { name: /^Record fee payment/ }).click() }
 	];
 	for (const save of saves) {
 		try {
@@ -1470,12 +1470,12 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		{ act: "Change or write notes on Marisol's Visit: the date", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}/schedule`, body: { scheduledAt: 'not-a-date' } },
 		{ act: "Change or write notes on Marisol's Visit: the notes", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}/notes`, body: { notes: 5 } },
 		{ act: 'Add a Visit', drawnPattern: /^visits: Add a Visit/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/visits`, body: { scheduledAt: 'not-a-date' } },
-		{ act: 'Add a time a Doula cannot be reached (for herself)', drawnPattern: /^on-call: Add a time a Doula cannot be reached/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: lenaId, ...badTimes } },
+		{ act: 'Add time away (for herself)', drawnPattern: /^on-call: Add time away/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: lenaId, ...badTimes } },
 		{ act: "Add Morgan's details", drawnPattern: /Add .*details/, isRefusedForLena: false, method: 'PUT', path: `${base}/clients/${clientId}`, body: { givenName: '' } },
 		...startPlan,
 		{ act: 'Message the Client', drawnPattern: /^header: Message the Client|^messages: Send/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/messages`, body: { body: '' } },
 		{ act: 'Ask an Owner or Admin to void this Contract', drawnPattern: /^contract: Ask an Owner or Admin to void/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/contract/void-request`, body: { reason: 'x'.repeat(121) } },
-		{ act: 'Add a time a Doula cannot be reached for Marisol', drawnPattern: /^on-call: Add a time a Doula cannot be reached for/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: marisolId, ...badTimes } },
+		{ act: 'Add time away for Marisol', drawnPattern: /^on-call: Add time away for/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: marisolId, ...badTimes } },
 		{ act: "Change or Clear Marisol's time a Doula cannot be reached", drawnPattern: /^on-call: (Change|Clear) when .*cannot be reached/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/coverage-gaps/${marisolGap?.id}`, body: { staffId: marisolId, ...badTimes } },
 		{ act: 'Change days', drawnPattern: /^on-call: Change days/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/attachments/${lenaId}/on-call`, body: { from: 'not-a-date' } },
 		{ act: 'Reassign a Visit to Marisol', drawnPattern: /^visits: Reassign/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}`, body: { staffId: marisolId } },
@@ -1675,8 +1675,8 @@ function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<
 function renderMarkdown(head: string, seconds: number) {
 	const sec1 = (results['1-3b+5a+7f'] ?? {}) as Record<string, Record<string, unknown>>;
 	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's and section 12's dry probes, each with a body no field accepts (section 12 sends an Idempotency-Key on each). Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
-	const fiveA = ['End care', 'Take off (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
-	const sevenF = ['Add a time a Doula cannot be reached', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Billing question Change (Imani, Dee)', 'Billing question Change (Camille, Dee)'];
+	const fiveA = ['End care', 'Remove (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
+	const sevenF = ['Add time away', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Record fee payment (Reese)', 'Billing question Change (Imani, Dee)', 'Billing question Change (Camille, Dee)'];
 	for (const [key, title] of Object.entries(SECTION_TITLES)) {
 		const section_ = results[key] as Record<string, unknown> | undefined;
 		md += `## ${title}\n\n`;

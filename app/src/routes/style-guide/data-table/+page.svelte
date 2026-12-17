@@ -342,7 +342,7 @@
 	/>
 	<span class="visually-hidden" id="{view}-{member.email}-end-sessions">{member.name}</span>
 	<Button
-		label="Remove from practice"
+		label="Remove from this Practice"
 		variant="destructive"
 		size="sm"
 		describedBy="{view}-{member.email}-remove"

@@ -17,7 +17,7 @@ import { refusalError } from './formErrors.js';
  *
  * `doulaStaffId` is the one Doula she names (#1596): an employee, or a
  * Doula who holds Owner or Admin under each Employment type (#1625). It
- * is left out for "No Doula yet", which the BFF reads as nobody named. The
+ * is left out for "No Doula", which the BFF reads as nobody named. The
  * form refuses the submit until she has answered, so leaving it out is
  * always her answer and never a question she skipped. */
 export interface NewEngagementRequest {
@@ -56,20 +56,20 @@ export async function loadRequestDoulas(fetcher: Fetcher, practiceId: string): P
 	return response.json();
 }
 
-/** The value the "No Doula yet" option carries on the form. A staff id
+/** The value the "No Doula" option carries on the form. A staff id
  * is a UUID, so this can never be one. */
 export const NO_DOULA_YET = 'none';
 
-/** The label of the "No Doula yet" answer, on the form, on the approval
+/** The label of the "No Doula" answer, on the form, on the approval
  * screen, and on the Clients list's line for an Engagement with no
  * Doula on it (#1597), so an Owner reads on the list what she answered
  * on the form. GLOSSARY.md lists "Assignment" under Avoid for an
  * Attachment, so it is never "No Doula assigned". */
-export const NO_DOULA_YET_LABEL = 'No Doula yet';
+export const NO_DOULA_YET_LABEL = 'No Doula';
 
 /** The options of "Who is the Doula?", in the order ADR-0017 gives them:
  * the person at the form first, her label ending "(you)"; then the rest
- * in the order the server sent them; "No Doula yet" last. The server
+ * in the order the server sent them; "No Doula" last. The server
  * already puts the reader first, so this marks her and reorders nothing. */
 export function doulaOptions(doulas: RequestDoula[], selfStaffId: string): { value: string; label: string }[] {
 	return [
@@ -99,10 +99,10 @@ export function isDoulaSelect(doulas: readonly unknown[]): boolean {
 
 /**
  * The select's options (#2034): the person at the form, then "No Doula
- * yet", then everybody else. The radios keep "No Doula yet" last because
+ * yet", then everybody else. The radios keep "No Doula" last because
  * every radio is on screen; a select folds the list behind a control, so
  * the two answers the pre-selection departure rests on (her own name and
- * "No Doula yet", docs/design/govuk-alignment.md) come first, where the
+ * "No Doula", docs/design/govuk-alignment.md) come first, where the
  * list opens. An Admin who is not a Doula has no "(you)" row.
  */
 export function doulaSelectOptions(doulas: RequestDoula[], selfStaffId: string): { value: string; label: string }[] {
@@ -191,7 +191,7 @@ export interface ApprovalDetail {
 	dueDate?: string;
 	note?: string;
 	/** The Doula the Request names (#1596). Both are absent where the
-	 * asker said "No Doula yet". */
+	 * asker said "No Doula". */
 	doulaStaffId?: string;
 	doulaName?: string;
 	requestedBy: string;

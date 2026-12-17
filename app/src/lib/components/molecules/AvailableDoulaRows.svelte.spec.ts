@@ -30,25 +30,25 @@ describe('AvailableDoulaRows', () => {
 	it('puts an employee on call, and sends a contractor an Offer', async () => {
 		const { onPut, onOffer } = await setup();
 
-		await page.getByRole('button', { name: 'Put on call, Bethany Kroll' }).click();
+		await page.getByRole('button', { name: 'Add, Bethany Kroll' }).click();
 		await page.getByRole('button', { name: 'Send an Offer, Lena Vasquez' }).click();
 
 		expect(onPut).toHaveBeenCalledWith(doulas[1]);
 		expect(onOffer).toHaveBeenCalledWith(doulas[2]);
-		expect(page.getByRole('button', { name: 'Put on call, Lena Vasquez' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Add, Lena Vasquez' }).elements()).toHaveLength(0);
 	});
 
 	it('makes only the first row primary', async () => {
 		await setup();
 
-		expect(page.getByRole('button', { name: 'Put on call, Priya Raman' }).element().className).toContain('primary');
-		expect(page.getByRole('button', { name: 'Put on call, Bethany Kroll' }).element().className).not.toContain('primary');
+		expect(page.getByRole('button', { name: 'Add, Priya Raman' }).element().className).toContain('primary');
+		expect(page.getByRole('button', { name: 'Add, Bethany Kroll' }).element().className).not.toContain('primary');
 	});
 
 	it('holds the other rows while one is being put on call', async () => {
 		await setup({ busyId: 'priya' });
 
-		await expect.element(page.getByRole('button', { name: 'Put on call, Bethany Kroll' })).toBeDisabled();
+		await expect.element(page.getByRole('button', { name: 'Add, Bethany Kroll' })).toBeDisabled();
 	});
 
 	it('tints each row with no edge when asked to', async () => {
@@ -69,7 +69,7 @@ describe('AvailableDoulaRows', () => {
 		});
 
 		const row = page.getByRole('listitem').element().getBoundingClientRect();
-		const button = page.getByRole('button', { name: /^Put on call/ }).element().getBoundingClientRect();
+		const button = page.getByRole('button', { name: /^Add/ }).element().getBoundingClientRect();
 		expect(button.right).toBeLessThanOrEqual(row.right);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 	});

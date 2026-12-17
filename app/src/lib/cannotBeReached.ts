@@ -18,7 +18,7 @@ import {
 } from './onCall.js';
 
 /**
-The answer "Nobody yet" for a birth's cover, in a draft and a radio group.
+The answer "Nobody on call" for a birth's cover, in a draft and a radio group.
 */
 export const NOBODY_YET = 'nobody';
 
@@ -107,7 +107,7 @@ export function birthLegend(birth: PreviewBirth, timeZone: string, now: Date): s
 }
 
 export function coverRequired(clientName: string): string {
-	return `Choose who is covering ${clientName}'s birth, or Nobody yet`;
+	return `Choose who is covering ${clientName}'s birth, or Nobody on call`;
 }
 
 export function nobodyElse(clientName: string): string {
@@ -119,7 +119,7 @@ export function recordButton(births: number): string {
 }
 
 export function nobodyElseOn(births: number): string {
-	return `Nobody yet. No other Doula is on ${births === 1 ? 'this birth' : 'these births'}.`;
+	return `Nobody on call. No other Doula is on ${births === 1 ? 'this birth' : 'these births'}.`;
 }
 
 export function reasonHint(birthWords: 'each birth' | 'this birth', hasOthers: boolean): string {

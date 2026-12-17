@@ -15,7 +15,7 @@
 	const doulaOptions: { value: string; label: string }[] = [
 		{ value: 'you', label: 'Maria-Guadalupe Hernandez-Castellanos (you)' },
 		{ value: 'staff-2', label: 'Anneliese Vandenberghe-Okonkwo' },
-		{ value: 'none', label: 'No Doula yet' }
+		{ value: 'none', label: 'No Doula' }
 	];
 
 	const clientOptions: { value: 'existing' | 'new'; label: string; description?: string }[] = [

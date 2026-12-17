@@ -33,10 +33,10 @@
 				<Button label="Send an Offer" variant="secondary" size="sm" ariaLabel="Send an Offer, {doula.name}" onClick={() => onOffer(doula)} />
 			{:else}
 				<Button
-					label="Put on call"
+					label="Add"
 					variant={index === 0 ? 'primary' : 'secondary'}
 					size="sm"
-					ariaLabel="Put on call, {doula.name}"
+					ariaLabel="Add, {doula.name}"
 					loading={busyId === doula.staffId}
 					disabled={busyId !== '' && busyId !== doula.staffId}
 					onClick={() => onPut(doula)}

@@ -358,7 +358,7 @@
 	<StackedForm onSubmit={submitCoverageGap}>
 		<Heading
 			level={3}
-			text={gapBeingChangedId ? 'Change when a Doula cannot be reached' : 'Add a time a Doula cannot be reached'}
+			text={gapBeingChangedId ? 'Change time away' : 'Add time away'}
 		/>
 		{#if gapSubmission.errors.length > 0}
 			<ErrorSummary errors={gapSubmission.errors} />
@@ -404,7 +404,7 @@
 				error={gapSubmission.errorFor(gapFieldIds.coveringStaffId)}
 			>
 				{#snippet children({ id, describedBy, invalid })}
-					<Select {id} {describedBy} {invalid} options={[{ value: '', label: 'Nobody yet' }, ...gapCoveringOptions]} bind:value={gapCoveringStaffId} />
+					<Select {id} {describedBy} {invalid} options={[{ value: '', label: 'Nobody on call' }, ...gapCoveringOptions]} bind:value={gapCoveringStaffId} />
 				{/snippet}
 			</LabeledField>
 		{/if}
@@ -576,7 +576,7 @@
 						</ul>
 					{/if}
 					{#if canRecordGap}
-						<div><Button label="Add a time a Doula cannot be reached" variant="secondary" onClick={openNewGap} /></div>
+						<div><Button label="Add time away" variant="secondary" onClick={openNewGap} /></div>
 					{/if}
 				</stack-l>
 			{/if}

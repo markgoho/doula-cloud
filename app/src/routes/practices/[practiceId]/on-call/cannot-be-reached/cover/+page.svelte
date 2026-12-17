@@ -125,7 +125,7 @@
 							name={nameId(birth.engagementId)}
 							options={[
 								...birth.coverOptions.map((option) => ({ value: option.staffId, label: option.name })),
-								{ value: NOBODY_YET, label: 'Nobody yet' }
+								{ value: NOBODY_YET, label: 'Nobody on call' }
 							]}
 							value={draft.answers.cover[birth.engagementId]}
 							onChange={(value) => draft.setCover(birth.engagementId, value)}

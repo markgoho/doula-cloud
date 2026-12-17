@@ -170,7 +170,7 @@
 					<Notice message={refusal} variant="error" />
 				{/if}
 				<div class="actions">
-					<Button label="Send the Offer" type="submit" loading={busyId !== ''} />
+					<Button label="Send Offer" type="submit" loading={busyId !== ''} />
 					<Button label="Cancel" variant="text" onClick={() => (offering = undefined)} />
 				</div>
 			</StackedForm>

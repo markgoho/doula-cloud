@@ -360,7 +360,7 @@ describe('BirthOutcomeSection', () => {
 
 		await expect.element(page.getByText(OUTCOME_KEPT_ON_COMPLETED)).toBeVisible();
 		await expect.element(page.getByText(OUTCOME_KEPT_ON_COMPLETED)).toHaveFocus();
-		await page.getByRole('button', { name: 'Go to Reopen (correction)' }).click();
+		await page.getByRole('button', { name: 'Go to Reopen care' }).click();
 		expect(onReopen).toHaveBeenCalledOnce();
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		expect(onRecord).not.toHaveBeenCalled();

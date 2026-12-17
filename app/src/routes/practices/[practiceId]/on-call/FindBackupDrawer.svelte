@@ -112,6 +112,6 @@
 				message={`${sentNames.length > 0 ? `Sent for ${sentNames.join(', ')}. ` : 'None were sent. '}Not sent for ${refusals.map((refusal) => `${refusal.clientName} (${refusal.message})`).join('; ')}.`}
 			/>
 		{/if}
-		<Button label={refusals.length > 0 ? 'Send the rest' : 'Send the Offer'} type="submit" loading={isSending} />
+		<Button label={refusals.length > 0 ? 'Send the rest' : 'Send Offer'} type="submit" loading={isSending} />
 	</StackedForm>
 </Drawer>

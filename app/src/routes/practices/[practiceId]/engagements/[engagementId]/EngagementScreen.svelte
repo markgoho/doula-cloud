@@ -627,7 +627,7 @@
 
 	function statusMoveLabel(move: string): string {
 		if (move === 'completed') return 'End care';
-		return displayStatus === 'completed' ? 'Reopen (correction)' : 'Start care';
+		return displayStatus === 'completed' ? 'Reopen care' : 'Start care';
 	}
 
 	// Visits are newest-logged-first from the BFF (#446); a further page is
@@ -1072,7 +1072,7 @@
 		await loadActivity();
 	}
 
-	// #2596, #3039: taking a Doula off is "Take off" beside that Doula's name
+	// #2596, #3039: removing a Doula is "Remove" beside that Doula's name
 	// in the Doulas dialog, apart from the add, and goes straight to a confirm
 	// that names the act. Offered only to an Owner or an Admin where somebody
 	// is on it and somebody else could hold it, so a Practice of one Doula is
@@ -1119,7 +1119,7 @@
 		try {
 			whoIsOnOverride = await takeOffDoula(apiFetchWithSession, reference, doula.staffId);
 		} catch (error) {
-			takeOffError = error instanceof Error ? error.message : 'Could not take off the Doula';
+			takeOffError = error instanceof Error ? error.message : 'Could not remove the Doula';
 			return;
 		}
 		isTakeOffConfirmShown = false;
@@ -1167,9 +1167,9 @@
 		canWriteFact && birthOutcome.birthOutcome === undefined && (Boolean(displayDueDate) || displayKind === 'birth')
 	);
 	const isPutOnByPress = $derived(canAttachSelf && !isAttachQuestion);
-	// An Owner's or an Admin's Doulas act is chosen by the roster read (a question, a sole Take off, or the one press), so none is drawn until it has settled.
+	// An Owner's or an Admin's Doulas act is chosen by the roster read (a question, a sole Remove, or the one press), so none is drawn until it has settled.
 	const isRosterPending = $derived(isPracticeOwnerOrAdmin && !rosterState.hasSettled);
-	const dueDialogTitle = $derived(displayDueDate ? 'Change the due date' : 'Add the due date');
+	const dueDialogTitle = $derived(displayDueDate ? 'Change due date' : 'Add due date');
 	const doulaActLabel = $derived(attachedDoulas.length > 0 ? 'Change' : 'Add a Doula');
 
 	/*
@@ -2164,7 +2164,7 @@ if (contractBilling) {
 
 	const putDoulaOnWords = $derived.by(() => {
 		if (!canChangeDoula || attachedDoulas.length > 0) return '';
-		return isAttachQuestion ? 'Put a Doula on this birth' : 'Put yourself on this birth';
+		return isAttachQuestion ? 'Add a Doula' : 'Add yourself';
 	});
 
 	// #3039: the same act as the header's, from where the gap is read.
@@ -2383,7 +2383,7 @@ if (contractBilling) {
 
 {#snippet dueActs()}
 	{#if displayDueDate}
-		<Button label="Change the due date" icon="pencil-simple" iconOnly variant="text" describedBy={`${FACT_DUE_ID} ${FACT_DUE_DAY_ID}`} onClick={() => openAct('due')} />
+		<Button label="Change due date" icon="pencil-simple" iconOnly variant="text" describedBy={`${FACT_DUE_ID} ${FACT_DUE_DAY_ID}`} onClick={() => openAct('due')} />
 	{:else}
 		<Button label="Add due date" icon="plus" variant="text" onClick={() => openAct('due')} />
 	{/if}
@@ -2421,7 +2421,7 @@ if (contractBilling) {
 						invalidField={dueRefusal?.fields}
 					/>
 					<cluster-l space="var(--space-3)">
-						<Button label="Save the due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
+						<Button label="Save due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('due')} />
 					</cluster-l>
 				</StackedForm>
@@ -2480,7 +2480,7 @@ if (contractBilling) {
 			<stack-l space="var(--space-4)">
 				{#if attachedDoulas.length > 0}
 					<!--
-						#2596, #3039: "Take off" beside the name goes straight to a
+						#2596, #3039: "Remove" beside the name goes straight to a
 						confirm that names the Doula, apart from the add below, so a
 						destructive button never sits beside a benign one.
 					-->
@@ -2500,7 +2500,7 @@ if (contractBilling) {
 									<span id="on-work-{doula.staffId}">{doula.name}</span>
 									{#if canTakeOff}
 										<Button
-											label="Take off"
+											label="Remove"
 											variant="link"
 											describedBy="on-work-{doula.staffId}"
 											focusOnAppearing={refocusedTakeOff === doula.staffId}
@@ -2518,7 +2518,7 @@ if (contractBilling) {
 					-->
 					<StackedForm onSubmit={handleAttachSubmit}>
 						{#if attachedDoulas.length > 0}
-							<Heading level={3} text="Put a Doula on" />
+							<Heading level={3} text="Add a Doula" />
 						{/if}
 						{#if attachSubmission.errors.length > 0}
 							<ErrorSummary errors={attachSubmission.errors} />

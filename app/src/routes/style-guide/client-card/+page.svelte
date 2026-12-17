@@ -64,7 +64,7 @@
 		<h2>Little to say, and a search result</h2>
 		<ul class="grid">
 			<li>
-				<ClientCard href="/style-guide/client-card" name="Wilhelmina Featherstonehaugh-Abernathy-Villiers" status={{ label: 'No Doula yet', variant: 'warning', icon: 'user-plus' }} clientId="client-3" />
+				<ClientCard href="/style-guide/client-card" name="Wilhelmina Featherstonehaugh-Abernathy-Villiers" status={{ label: 'No Doula', variant: 'warning', icon: 'user-plus' }} clientId="client-3" />
 			</li>
 			<li>
 				<ClientCard

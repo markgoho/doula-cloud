@@ -101,7 +101,7 @@
 
 	const LOAD_FAILED = 'Who is on call did not load.';
 	const ANY_DOULA = 'Any Doula';
-	const NO_DOULA = 'No Doula yet';
+	const NO_DOULA = 'No Doula';
 	const UNKNOWN_DOULA = 'that Doula';
 
 	// jscpd:ignore-start -- the lines a Practice-wide list opens with: its own path, and the session's zone and role, each read through its own route's typed `resolve` and `page`
@@ -656,7 +656,7 @@
 						<span class="muted">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
 					</div>
 					<div class="track">
-						<Link href={engagementHref(row)} label="Add the due date" ariaLabel={`Add the due date, ${row.clientName}`} variant="outline" icon="plus" />
+						<Link href={engagementHref(row)} label="Add due date" ariaLabel={`Add due date, ${row.clientName}`} variant="outline" icon="plus" />
 					</div>
 				</li>
 			{/each}

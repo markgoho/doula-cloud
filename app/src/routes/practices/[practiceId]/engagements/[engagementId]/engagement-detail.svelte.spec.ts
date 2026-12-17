@@ -268,8 +268,8 @@ async function moveVisitTo(row: number, day: string, time: string) {
  * button a container query hides is not the one to press.
  */
 const HEADER_ACTS: Record<string, { panel: string; act: RegExp }> = {
-	'due date': { panel: '.under-title', act: /^(Change the due date|Add due date)$/ },
-	'care phase': { panel: 'Care', act: /^(End care|Start care|Reopen \(correction\))$/ },
+	'due date': { panel: '.under-title', act: /^(Change due date|Add due date)$/ },
+	'care phase': { panel: 'Care', act: /^(End care|Start care|Reopen care)$/ },
 	Doula: { panel: 'Doulas', act: /^(Change|Add a Doula)$/ }
 };
 
@@ -553,7 +553,7 @@ describe('a birth Engagement with no due date (#2118)', () => {
 		await dueDateGroup().getByLabelText('Day').fill('15');
 		await dueDateGroup().getByLabelText('Year').fill('2027');
 
-		await testPage.getByRole('button', { name: 'Save the due date' }).click();
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
 		await expect.element(testPage.getByText('The due date is now Mar 15, 2027.')).toBeVisible();
 		await expect.element(statusLine().getByText(/due Mar 15/)).toBeVisible();
@@ -608,7 +608,7 @@ describe("the due date's Change (#2013)", () => {
 		await expect.element(dueDateGroup().getByLabelText('Month')).toHaveValue('03');
 		await expect.element(dueDateGroup().getByLabelText('Day')).toHaveValue('01');
 		await expect.element(dueDateGroup().getByLabelText('Year')).toHaveValue('2027');
-		await expect.element(testPage.getByRole('button', { name: 'Save the due date' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Save due date' })).toBeVisible();
 	});
 
 	it('saves the new date, closes the form and shows the new date on the card', async () => {
@@ -618,7 +618,7 @@ describe("the due date's Change (#2013)", () => {
 		const onCallReads = callsTo('/on-call').length;
 		const activityReads = apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity')).length;
 
-		await testPage.getByRole('button', { name: 'Save the due date' }).click();
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
 		await expect.element(testPage.getByText('The due date is now Mar 15, 2027.')).toBeVisible();
 		await expect.element(statusLine().getByText(/due Mar 15/)).toBeVisible();
@@ -642,7 +642,7 @@ describe("the due date's Change (#2013)", () => {
 		await openChange('due date');
 		await dueDateGroup().getByLabelText('Year').fill('');
 
-		await testPage.getByRole('button', { name: 'Save the due date' }).click();
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: 'The due date must include a year' })).toBeVisible();
 		expect(callsTo('/due-date')).toHaveLength(0);
@@ -655,7 +655,7 @@ describe("the due date's Change (#2013)", () => {
 		await dueDateGroup().getByLabelText('Day').fill('');
 		await dueDateGroup().getByLabelText('Year').fill('');
 
-		await testPage.getByRole('button', { name: 'Save the due date' }).click();
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: 'Enter the due date' })).toBeVisible();
 		expect(callsTo('/due-date')).toHaveLength(0);
@@ -673,7 +673,7 @@ describe("the due date's Change (#2013)", () => {
 		await setupDueDate(['owner'], refusal);
 		await openChange('due date');
 
-		await testPage.getByRole('button', { name: 'Save the due date' }).click();
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Enter the due date as a real date, like 2027-04-23' }))
@@ -701,7 +701,7 @@ describe("the due date's Change (#2013)", () => {
 		await expect.element(dueDateGroup()).not.toBeInTheDocument();
 		await expect.element(testPage.getByText(/weeks, due Mar 1/)).toBeVisible();
 		// Cancel hands focus back to the link that opened the form.
-		await expect.element(testPage.getByRole('button', { name: 'Change the due date' })).toHaveFocus();
+		await expect.element(testPage.getByRole('button', { name: 'Change due date' })).toHaveFocus();
 	});
 });
 
@@ -776,7 +776,7 @@ describe('the status-move controls (#253)', () => {
 		// the focus the pressed button had.
 		await expect.element(testPage.getByText('Care is now Active.')).toHaveFocus();
 		await expect.element(statusLine().getByRole('button', { name: 'End care' })).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Reopen (correction)' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Reopen care' }).elements()).toHaveLength(0);
 	});
 
 	// #2308: a completed Engagement keeps its outcome, so Remove points her
@@ -797,9 +797,9 @@ describe('the status-move controls (#253)', () => {
 		await testPage.getByRole('button', { name: 'Remove this record' }).click();
 
 		await expect.element(testPage.getByText(OUTCOME_KEPT_ON_COMPLETED)).toHaveFocus();
-		await testPage.getByRole('button', { name: 'Go to Reopen (correction)' }).click();
-		await expect.element(statusLine().getByRole('button', { name: 'Reopen (correction)' })).toHaveFocus();
-		await expect.element(statusLine().getByRole('button', { name: 'Reopen (correction)' })).toBeVisible();
+		await testPage.getByRole('button', { name: 'Go to Reopen care' }).click();
+		await expect.element(statusLine().getByRole('button', { name: 'Reopen care' })).toHaveFocus();
+		await expect.element(statusLine().getByRole('button', { name: 'Reopen care' })).toBeVisible();
 		expect(requests).toEqual([]);
 	});
 
@@ -3615,10 +3615,10 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		expect(putMeOnIt().elements()).toHaveLength(0);
 	});
 
-	it('says "No Doula yet" and offers the control where the BFF says the press would be accepted', async () => {
+	it('says "No Doula" and offers the control where the BFF says the press would be accepted', async () => {
 		await setupWhoIsOn(nobodyOnIt);
 
-		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
+		await expect.element(statusLine().getByText('No Doula', { exact: true })).toBeVisible();
 		await openChange('Doula');
 		await expect.element(putMeOnIt()).toBeVisible();
 	});
@@ -3632,7 +3632,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		expect(session).toMatchObject({ roles: ['owner', 'doula'], isContractor: true });
 		await render(Page, { data: { ...nobodyOnIt, session } });
 
-		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
+		await expect.element(statusLine().getByText('No Doula', { exact: true })).toBeVisible();
 		await openChange('Doula');
 		await expect.element(putMeOnIt()).toBeVisible();
 	});
@@ -3644,7 +3644,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 	it('offers no control with nobody on the Engagement, where the BFF says the reader may not attach herself', async () => {
 		await setupWhoIsOn({ ...nobodyOnIt, canAttachSelf: false });
 
-		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
+		await expect.element(statusLine().getByText('No Doula', { exact: true })).toBeVisible();
 		expect(putMeOnIt().elements()).toHaveLength(0);
 		expect(changeButton('Doula')).toBeUndefined();
 	});
@@ -3666,7 +3666,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		expect(apiFetchWithSession).toHaveBeenCalledWith(attachSelfPath, { method: 'PUT' });
 		// The result takes focus: the button she pressed is gone.
 		await expect.element(testPage.getByText('You are on this work.')).toHaveFocus();
-		expect(testPage.getByText('No Doula yet', { exact: true }).elements()).toHaveLength(0);
+		expect(testPage.getByText('No Doula', { exact: true }).elements()).toHaveLength(0);
 		expect(putMeOnIt().elements()).toHaveLength(0);
 		// The ledger has a new entry and the birth can now have an On-call
 		// window, so both sections are read again.
@@ -3683,7 +3683,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 
 		await expect.element(testPage.getByText('This work has completed, so nobody can be put on it.')).toBeVisible();
 		await expect.element(putMeOnIt()).toBeVisible();
-		await expect.element(statusLine().getByText('No Doula yet', { exact: true })).toBeVisible();
+		await expect.element(statusLine().getByText('No Doula', { exact: true })).toBeVisible();
 	});
 
 	// A Visit that names an employee grants her an Attachment, so the
@@ -3736,7 +3736,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		await testPage.getByRole('button', { name: 'Save Visit' }).click();
 
 		await expect.element(putMeOnIt()).not.toBeInTheDocument();
-		expect(testPage.getByText('No Doula yet', { exact: true }).elements()).toHaveLength(0);
+		expect(testPage.getByText('No Doula', { exact: true }).elements()).toHaveLength(0);
 	});
 });
 
@@ -3808,7 +3808,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 
 		expect(putMeOnIt().elements()).toHaveLength(0);
 		expect(changeButton('Doula')).toBeUndefined();
-		expect(testPage.getByRole('button', { name: 'Put a Doula on' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Add a Doula' }).elements()).toHaveLength(0);
 	});
 
 	it('offers the question to an Admin who holds no Doula role, without "(you)"', async () => {
@@ -4545,7 +4545,7 @@ describe('the Doula fees section (#2271)', () => {
 		await openSection('Doula fees');
 
 		await expect.element(doulaFeesSection()).toBeVisible();
-		await doulaFeesSection().getByRole('button', { name: 'Mark fee paid' }).click();
+		await doulaFeesSection().getByRole('button', { name: 'Record fee payment' }).click();
 		await testPage.getByRole('radio', { name: 'Check' }).click();
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
@@ -5058,7 +5058,7 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		await setupFellToOne();
 
 		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
-		await expect.element(visitsLog().getByText('No longer on this work')).toBeVisible();
+		await expect.element(visitsLog().getByText('Removed from this work')).toBeVisible();
 	});
 
 	it('does not ask who a new Visit is for, and still names the one Doula left', async () => {
@@ -5070,7 +5070,7 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
 	});
 
-	it('offers no Take off where nobody else could take the work over, the Doula who left not counting', async () => {
+	it('offers no Remove where nobody else could take the work over, the Doula who left not counting', async () => {
 		await setupFellToOne();
 		await expect.element(testPage.getByRole('link', { name: /^Anne-Marie Ochieng-Whitfield$/ })).toBeVisible();
 
@@ -5078,13 +5078,13 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 	});
 });
 
-// #2596, #3039: taking a Doula off, from "Take off" beside her name in the Doulas dialog.
+// #2596, #3039: taking a Doula off, from "Remove" beside her name in the Doulas dialog.
 const aloneOnTheRoster = () =>
 	jsonResponse({
 		items: [{ staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', employmentType: 'employee', nameable: true }]
 	});
 
-const takeOffLink = () => testPage.getByRole('dialog').getByRole('button', { name: 'Take off', exact: true });
+const takeOffLink = () => testPage.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true });
 const openDoulas = () => openChange('Doula');
 
 async function setupTakeOff(
@@ -5120,15 +5120,15 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		await expect.element(takeOffLink().first()).toBeVisible();
 	});
 
-	// #3665: one Doula on is still the one act, Change, and the Take off is in what it opens.
+	// #3665: one Doula on is still the one act, Change, and the Remove is in what it opens.
 	it('keeps the one act, Change, where one Doula is on, and opens the confirm from what it opens', async () => {
 		await setupTakeOff([lena], ['owner']);
 		await expect.poll(() => changeButton('Doula')?.textContent?.trim()).toBe('Change');
 		await openDoulas();
 		await takeOffLink().click();
 
-		await expect.element(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
-		expect(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' }).elements()).toHaveLength(1);
+		await expect.element(testPage.getByRole('heading', { name: 'Remove Lena Vasquez from this work?' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Remove Lena Vasquez from this work?' }).elements()).toHaveLength(1);
 	});
 
 	it('keeps "Change" and the list where two Doulas are on', async () => {
@@ -5149,12 +5149,12 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		expect(takeOffLink().elements()).toHaveLength(0);
 	});
 
-	it('goes straight to the confirm naming the Doula whose "Take off" was pressed', async () => {
+	it('goes straight to the confirm naming the Doula whose "Remove" was pressed', async () => {
 		await setupTakeOff([lena, priya], ['owner']);
 		await openDoulas();
-		await testPage.getByRole('button', { name: 'Take off', exact: true }).nth(1).click();
+		await testPage.getByRole('button', { name: 'Remove', exact: true }).nth(1).click();
 
-		await expect.element(testPage.getByRole('heading', { name: 'Take Priya Raman off this work?' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Remove Priya Raman from this work?' })).toBeVisible();
 		expect(testPage.getByText('Who comes off?').elements()).toHaveLength(0);
 	});
 
@@ -5163,16 +5163,16 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		await openDoulas();
 		await takeOffLink().click();
 
-		await expect.element(testPage.getByRole('heading', { name: 'Take Lena Vasquez off this work?' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Remove Lena Vasquez from this work?' })).toBeVisible();
 		await expect
 			.element(testPage.getByText("We will email Lena Vasquez to say so. Lena Vasquez still has 3 Visits that haven't happened yet. They stay with Lena Vasquez until you reassign them."))
 			.toBeVisible();
-		await testPage.getByRole('button', { name: 'Take Lena Vasquez off' }).click();
+		await testPage.getByRole('button', { name: 'Remove Lena Vasquez' }).click();
 
 		await expect
 			.element(
 				testPage.getByText(
-					"Lena Vasquez is off this work. We emailed Lena Vasquez to say so. 3 Visits that haven't happened yet are still Lena Vasquez's. Reassign each one under Visits."
+					"Lena Vasquez is removed from this work. We emailed Lena Vasquez to say so. 3 Visits that haven't happened yet are still Lena Vasquez's. Reassign each one under Visits."
 				)
 			)
 			.toBeVisible();
@@ -5183,7 +5183,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		await setupTakeOff([lena], ['owner'], () => jsonResponse('Only an Owner or an Admin can do that.', 403));
 		await openDoulas();
 		await takeOffLink().click();
-		await testPage.getByRole('button', { name: 'Take Lena Vasquez off' }).click();
+		await testPage.getByRole('button', { name: 'Remove Lena Vasquez' }).click();
 
 		await expect.element(testPage.getByText('Only an Owner or an Admin can do that.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
@@ -5195,14 +5195,14 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	it('confirms in the Doula\'s own row, not in a dialog over the Doulas dialog, and Cancel gives the row back', async () => {
 		await setupTakeOff([lena, priya], ['owner']);
 		await openDoulas();
-		await testPage.getByRole('button', { name: 'Take off', exact: true }).nth(1).click();
+		await testPage.getByRole('button', { name: 'Remove', exact: true }).nth(1).click();
 
-		await expect.element(testPage.getByRole('heading', { name: 'Take Priya Raman off this work?' })).toHaveFocus();
+		await expect.element(testPage.getByRole('heading', { name: 'Remove Priya Raman from this work?' })).toHaveFocus();
 		expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
-		await expect.element(testPage.getByRole('button', { name: 'Take off', exact: true }).nth(1)).toHaveFocus();
-		expect(testPage.getByRole('heading', { name: 'Take Priya Raman off this work?' }).elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('button', { name: 'Remove', exact: true }).nth(1)).toHaveFocus();
+		expect(testPage.getByRole('heading', { name: 'Remove Priya Raman from this work?' }).elements()).toHaveLength(0);
 	});
 
 	it('closes on Close with nobody taken off', async () => {
@@ -5215,7 +5215,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
 	});
 
-	it('sits in the Doulas dialog with the add beside each Take off, and the panel holds the one Change', async () => {
+	it('sits in the Doulas dialog with the add beside each Remove, and the panel holds the one Change', async () => {
 		await testPage.viewport(3200, 900);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
 		await render(Page, {
