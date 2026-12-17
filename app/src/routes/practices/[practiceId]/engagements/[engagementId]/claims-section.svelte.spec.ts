@@ -50,7 +50,7 @@ async function setup({ claims = [], visits = [], visitsStatus = 200, create }: S
 		if (path.endsWith('/visits')) return visitsStatus === 200 ? jsonResponse({ items: visits }) : jsonResponse({ message: 'No' }, visitsStatus);
 		return jsonResponse({ items: claims });
 	});
-	await render(ClaimsSection, { practiceId: 'practice-1', engagementId: 'engagement-1', timeZone: 'America/New_York' });
+	await render(ClaimsSection, { practiceId: 'practice-1', engagementId: 'engagement-1' });
 }
 
 const posts = () => apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
@@ -71,7 +71,7 @@ describe('The Claims section of an Engagement (#3473)', () => {
 		await expect.element(page.getByRole('link', { name: 'Mar 5, 2027 to Mar 6, 2027' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Feb 20, 2027' })).toBeVisible();
 		await expect.element(page.getByText('$168.74')).toBeVisible();
-		await expect.element(page.getByText(/^2 Visits, started /)).toBeVisible();
+		await expect.element(page.getByText('2 Visits', { exact: true })).toBeVisible();
 		const hrefs = page.getByRole('link').all().map((link) => link.element().getAttribute('href'));
 		expect(hrefs).toEqual([
 			'/practices/practice-1/engagements/engagement-1/claims/claim-1',
@@ -82,7 +82,7 @@ describe('The Claims section of an Engagement (#3473)', () => {
 	it('names a failed read', async () => {
 		apiFetchWithSession.mockReset();
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ message: 'No' }, 500));
-		await render(ClaimsSection, { practiceId: 'practice-1', engagementId: 'engagement-1', timeZone: 'America/New_York' });
+		await render(ClaimsSection, { practiceId: 'practice-1', engagementId: 'engagement-1' });
 
 		await expect.element(page.getByText('No', { exact: true })).toBeVisible();
 	});

@@ -19,7 +19,6 @@
 	 * to pay, green once paid, mulberry while a payment is on its way.
 	 */
 	import { onMount, untrack } from 'svelte';
-	import { readWithStatus } from '#lib/refusalStatus.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -106,7 +105,7 @@
 		firstPage.load(async () => {
 			const engagementId = page.params.engagementId!;
 			const [first, receiptsRead] = await Promise.all([
-				readWithStatus(apiFetchWithSession, (fetcher) => loadClientInvoicesPage(fetcher, engagementId, '')),
+				loadClientInvoicesPage(apiFetchWithSession, engagementId, ''),
 				readReceipts(engagementId)
 			]);
 			return { first, receipts: receiptsRead };

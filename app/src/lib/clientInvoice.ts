@@ -10,7 +10,7 @@
 
 import type { Fetcher } from './fetcher.js';
 
-import { apiErrorMessage } from './apiErrorMessage.js';
+import { refusalError } from './formErrors.js';
 import {
 	clientInvoiceStatusLabel,
 	DUE_LABEL,
@@ -87,7 +87,7 @@ export async function loadClientInvoicesPage(
 ): Promise<ClientInvoicesPage> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(`/api/portal/engagements/${engagementId}/invoices${query}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as ClientInvoicesPage;
 }
 
@@ -97,7 +97,7 @@ export async function loadClientInvoice(
 	invoiceId: string
 ): Promise<ClientInvoice> {
 	const response = await fetcher(`/api/portal/engagements/${engagementId}/invoices/${invoiceId}`);
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	if (!response.ok) throw await refusalError(response);
 	return (await response.json()) as ClientInvoice;
 }
 

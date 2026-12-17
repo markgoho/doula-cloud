@@ -27,6 +27,14 @@
 	 * underlined, for the reason `Link`'s own `menu` gives. `current`
 	 * marks the Practice she is in: `aria-current`, a fill, and a tick, so
 	 * color is not the only signal.
+	 *
+	 * `row` is a door in a list that sits on the page's own column (the
+	 * Practice chooser, the Client's choice of care): no fill and no inset,
+	 * so the name starts on the line the heading above it starts on, and
+	 * the arrow at its end says it is a door.
+	 *
+	 * A name that is an address breaks after its slashes, dots and hyphens
+	 * rather than in the middle of a word.
 	 */
 	import Icon from './Icon.svelte';
 
@@ -34,7 +42,7 @@
 		href: string;
 		label: string;
 		description: string;
-		variant?: 'primary' | 'secondary' | 'menu';
+		variant?: 'primary' | 'secondary' | 'menu' | 'row';
 		current?: boolean;
 		onClick?: (event: MouseEvent) => void;
 	}
@@ -51,16 +59,17 @@
 	const id = $props.id();
 	const nameId = `${id}-name`;
 	const descriptionId = `${id}-description`;
+	const labelParts = $derived(label.split(/(?<=[/.?&=-])/));
 </script>
 
 <a {href} class={variant} aria-current={current ? 'page' : undefined} aria-labelledby={nameId} aria-describedby={descriptionId} onclick={onClick}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<span class="text">
-		<span id={nameId} class="name">{label}</span>
+		<span id={nameId} class="name">{#each labelParts as part, index (index)}{part}{#if index < labelParts.length - 1}<wbr />{/if}{/each}</span>
 		<span id={descriptionId} class="description">{description}</span>
 	</span>
 	{#if variant === 'primary'}
 		<Icon name="arrow-right" size={24} />
-	{:else if variant === 'secondary'}
+	{:else if variant === 'secondary' || variant === 'row'}
 		<span class="arrow"><Icon name="arrow-right" size={24} /></span>
 	{:else if current}
 		<span class="tick"><Icon name="check" size={16} /></span>
@@ -136,8 +145,28 @@
 			color: var(--color-on-surface-variant);
 		}
 
-		.secondary .text {
+		.secondary .text,
+		.row .text {
 			align-self: flex-start;
+		}
+
+		.row {
+			padding-inline: 0;
+			padding-block: var(--space-3);
+			border-radius: 0;
+			color: var(--color-on-surface-variant);
+		}
+
+		.row:hover .name {
+			text-decoration: underline;
+		}
+
+		.row .name {
+			color: var(--color-on-surface);
+			font-size: var(--text-subheading-size);
+			font-weight: var(--font-weight-semibold);
+			line-height: var(--text-subheading-leading);
+			letter-spacing: var(--text-subheading-tracking);
 		}
 
 		.arrow {

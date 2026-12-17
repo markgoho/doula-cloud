@@ -223,10 +223,10 @@ describe('/+page.svelte', () => {
 		const link = testPage.getByRole('link', { name: ongoing.practiceName });
 		await expect.element(link).toBeVisible();
 		expect(link.element()).toHaveAttribute('href', `/portal/engagements/${ongoing.engagementId}`);
-		await expect.element(link).toHaveAccessibleDescription('Due Mar 4, 2027 · Ongoing');
+		await expect.element(link).toHaveAccessibleDescription('Due Mar 4, 2027, Ongoing');
 		await expect
 			.element(testPage.getByRole('link', { name: ended.practiceName }))
-			.toHaveAccessibleDescription('Started Mar 12, 2026 · Care ended');
+			.toHaveAccessibleDescription('Started Mar 12, 2026, Care ended');
 	});
 
 	it('names who is signed in on the Client chooser, and signs her out to the Client login', async () => {

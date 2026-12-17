@@ -3109,7 +3109,7 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet claimsSection()}
-	<ClaimsSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={claimsRead} {timeZone} />
+	<ClaimsSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={claimsRead} />
 {/snippet}
 
 {#snippet invoicesBody(contractStatus: string)}

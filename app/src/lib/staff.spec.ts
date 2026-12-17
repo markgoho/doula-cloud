@@ -544,24 +544,23 @@ describe('newVisitRefusal', () => {
 });
 
 describe('unnameableHint', () => {
-	it('explains the marker, and says nothing when nobody carries it', () => {
+	const hint = '"cannot be named yet" means no accepted Offer for this work.';
+
+	it('says nothing when nobody offered carries the marker', () => {
 		expect(unnameableHint([nameableEmployee])).toBe('');
 	});
 
-	// #2092: the brief's Voice rules 1 and 2 -- a known name by its first
-	// word, never a pronoun.
-	it('names the one person who carries the marker by first name', () => {
-		expect(unnameableHint([nameableEmployee, unattachedContractor])).toBe(
-			'Maya Oyelaran-Fitzgerald is marked "cannot be named yet": a contractor who has not accepted an Offer for this work. Send Maya an Offer, then name Maya on a Visit.'
-		);
-	});
-
-	it('speaks of several who carry the marker by the domain noun', () => {
+	it('is a few words, whoever carries the marker', () => {
 		const second = { ...unattachedContractor, staffId: 'staff-3', name: 'Trish Halvorsen' };
 
-		expect(unnameableHint([nameableEmployee, unattachedContractor, second])).toBe(
-			'Somebody marked "cannot be named yet" is a contractor who has not accepted an Offer for this work. Send an Offer, then name that doula on a Visit.'
-		);
+		expect(unnameableHint([nameableEmployee, unattachedContractor])).toBe(hint);
+		expect(unnameableHint([nameableEmployee, unattachedContractor, second])).toBe(hint);
+	});
+
+	it('is drawn only for somebody the picker offers', () => {
+		const offered = [{ value: nameableEmployee.staffId, label: nameableEmployee.name }];
+
+		expect(unnameableHint([nameableEmployee, unattachedContractor], offered)).toBe('');
 	});
 });
 

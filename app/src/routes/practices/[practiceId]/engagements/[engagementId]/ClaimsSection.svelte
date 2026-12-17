@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-	import { formatActivityDay, formatCalendarDay } from '#lib/dates.js';
+	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -27,10 +27,9 @@
 		practiceId: string;
 		engagementId: string;
 		read?: PageRead<ClaimSummary[]>;
-		timeZone: string;
 	}
 
-	let { practiceId, engagementId, read = new PageRead<ClaimSummary[]>(), timeZone }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<ClaimSummary[]>() }: Properties = $props();
 
 	const claims = $derived(read.value);
 	let visits = $state<ClaimVisitOption[]>();
@@ -125,7 +124,9 @@
 								<span class="figure">{formatMoney(item.expectedCents, 'usd')}</span>
 							{/if}
 						</div>
-						<span class="muted">{item.lineCount} {item.lineCount === 1 ? 'Visit' : 'Visits'}, started {formatActivityDay(item.createdAt, timeZone)}</span>
+						{#if item.lineCount > 1}
+							<span class="muted">{item.lineCount} Visits</span>
+						{/if}
 					</li>
 				{/each}
 			</ul>
