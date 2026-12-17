@@ -36,6 +36,13 @@
 		);
 	});
 
+	async function replyChanged() {
+		await detailRead.refresh(
+			() => loadConsultationRequest(apiFetchWithSession, practiceId, page.params.requestId!),
+			'Failed to load the consultation request'
+		);
+	}
+
 	async function dismissed() {
 		await gotoWithOutcome(resolve('/practices/[practiceId]/consultation-requests', { practiceId }), 'Request dismissed');
 	}
@@ -49,7 +56,7 @@
 {/snippet}
 
 {#snippet actions()}
-	<ConsultationRequestActs {practiceId} request={detail!} onDismiss={() => (isDismissing = true)} />
+	<ConsultationRequestActs {practiceId} request={detail!} onDismiss={() => (isDismissing = true)} onReplyChanged={replyChanged} />
 {/snippet}
 
 {#snippet summary()}

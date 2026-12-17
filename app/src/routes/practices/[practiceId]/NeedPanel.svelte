@@ -240,7 +240,12 @@
 	{:else if need.kind === 'consultation'}
 		{@const request = waitingDetail(need.request)}
 		{#snippet requestActs()}
-			<ConsultationRequestActs {practiceId} {request} onDismiss={() => (isDismissingRequest = true)} />
+			<ConsultationRequestActs
+				{practiceId}
+				{request}
+				onDismiss={() => (isDismissingRequest = true)}
+				onReplyChanged={(message) => onResolved(need.id, message)}
+			/>
 		{/snippet}
 		<PanelHeader name={requestHeading(request)} line={requestLine(request, timeZone, now)} {lead} actions={requestActs} {isFocusedOnAppear} />
 		<ConsultationRequestBody {practiceId} {request} {timeZone} {now} />

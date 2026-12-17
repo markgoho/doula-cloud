@@ -183,6 +183,15 @@ const (
 	ActionConsultationRequestDismissed ConsultationRequestAction = "consultation_request_dismissed"
 )
 
+// ActionConsultationRequestReplied is a Staff member recording that someone
+// replied to a waiting request (#3608), and ActionConsultationRequestReplyUndone
+// is one taking that back. Both carry an empty diff: the request itself holds
+// who and when, and neither names a detail the sender gave.
+const (
+	ActionConsultationRequestReplied     ConsultationRequestAction = "consultation_request_replied"
+	ActionConsultationRequestReplyUndone ConsultationRequestAction = "consultation_request_reply_undone"
+)
+
 // ActionConsultationRequestReceived is a request arriving through the
 // Practice's request link (#3623), written by consultation_request_receive()
 // with the system actor: the sender is not a Staff member or a Client. The

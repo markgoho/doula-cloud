@@ -453,7 +453,7 @@ export async function loadPracticeLanding(
 		// The inbox is Owner and Admin only (#3177), as the Requests above.
 		canReadRoster(roles)
 			? block(async () => {
-					const page = await loadConsultationRequests(fetcher, practiceId);
+					const page = await loadConsultationRequests(fetcher, practiceId, '', true);
 					return { count: page.items.length, hasMore: page.hasMore, items: page.items };
 				})
 			: undefined,

@@ -149,7 +149,10 @@ describe('needsFrom', () => {
 					{ requestId: 'r1', clientName: 'Birth Req', kind: 'birth' },
 					{ requestId: 'r2', clientName: 'Pp Req', kind: 'postpartum' }
 				] as never,
-				consultations: [{ requestId: 'q1', name: 'Dana Lead' }] as never,
+				consultations: [
+					{ requestId: 'q1', name: 'Dana Lead' },
+					{ requestId: 'q2', name: 'Replied Lead', repliedAt: '2026-12-15T20:00:00Z', repliedByName: 'Renata Alvarez' }
+				] as never,
 				contracts: [{ contractId: 'k1', clientId: 'c9', clientName: 'Unsigned Client' }] as never
 			})
 		);

@@ -10,7 +10,9 @@ import { refusalError } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 
 /** A waiting request, whole: the Overview deals with it in its panel. A phone
- * or message the person left blank is absent. */
+ * or message the person left blank is absent. `repliedAt` and `repliedByName`
+ * are set once a Staff member has recorded that someone replied; the request
+ * keeps waiting and keeps its deletion day. */
 export interface ConsultationRequestItem {
 	requestId: string;
 	name: string;
@@ -19,6 +21,8 @@ export interface ConsultationRequestItem {
 	message?: string;
 	receivedAt: string;
 	deleteOn: string;
+	repliedAt?: string;
+	repliedByName?: string;
 }
 
 export type ConsultationRequestPage = CursorPage<ConsultationRequestItem>;
@@ -37,6 +41,8 @@ export interface ConsultationRequestDetail {
 	message?: string;
 	receivedAt: string;
 	deleteOn?: string;
+	repliedAt?: string;
+	repliedByName?: string;
 	decidedAt?: string;
 	decidedByName?: string;
 	dismissalReason?: DismissalReason;
@@ -69,13 +75,21 @@ const consultationRequestsPath = (practiceId: string) =>
 	`/api/practices/${practiceId}/consultation-requests`;
 
 /** Loads one page of the requests still waiting, the one deleted soonest
- * first. Throws with the response body text on a refusal. */
+ * first. `isUnrepliedOnly` leaves out the ones a Staff member has recorded a
+ * reply to: the Overview reads that, so replied requests cannot fill the
+ * page and hide a newer one nobody has answered. Throws with the response
+ * body text on a refusal. */
 export async function loadConsultationRequests(
 	fetcher: Fetcher,
 	practiceId: string,
-	cursor = ''
+	cursor = '',
+	isUnrepliedOnly = false
 ): Promise<ConsultationRequestPage> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+	const parameters = [
+		...(cursor ? [`cursor=${encodeURIComponent(cursor)}`] : []),
+		...(isUnrepliedOnly ? ['unreplied=true'] : [])
+	];
+	const query = parameters.length > 0 ? `?${parameters.join('&')}` : '';
 	const response = await fetcher(`${consultationRequestsPath(practiceId)}${query}`);
 	if (!response.ok) {
 		throw await refusalError(response);
@@ -104,6 +118,21 @@ async function post(fetcher: Fetcher, url: string, body: object): Promise<void> 
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
+}
+
+/**
+Records that someone replied to a waiting request, by the signed-in Staff
+member. The request keeps waiting; nothing is deleted or moved.
+*/
+export function replyToConsultationRequest(fetcher: Fetcher, practiceId: string, requestId: string): Promise<void> {
+	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/reply`, {});
+}
+
+/**
+Takes a recorded reply back, whoever recorded it.
+*/
+export function undoConsultationRequestReply(fetcher: Fetcher, practiceId: string, requestId: string): Promise<void> {
+	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/unreply`, {});
 }
 
 /**

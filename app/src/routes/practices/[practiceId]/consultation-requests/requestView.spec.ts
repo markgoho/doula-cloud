@@ -5,7 +5,10 @@ import {
 	decidedFacts,
 	dismissWarning,
 	keptLine,
+	listStatus,
 	receivedDay,
+	repliedFacts,
+	replyLabel,
 	requestBadge,
 	requestHeading,
 	requestLine
@@ -23,6 +26,7 @@ const waiting: ConsultationRequestDetail = {
 	receivedAt: '2026-12-15T15:00:00Z',
 	deleteOn: '2027-03-15T15:00:00Z'
 };
+const replied: ConsultationRequestDetail = { ...waiting, repliedAt: '2026-12-15T20:00:00Z', repliedByName: 'Renata Alvarez' };
 const decided = { requestId: 'r1', receivedAt: '2026-12-01T15:00:00Z', decidedAt: '2026-12-03T15:00:00Z', decidedByName: 'Renata Alvarez' };
 const clientHref = (clientId: string) => `/clients/${clientId}`;
 
@@ -75,6 +79,23 @@ describe('the words a Consultation Request is drawn with', () => {
 		expect(decidedFacts({ ...decided, state: 'expired', decidedByName: 'DoulaCloud' }, zone, now, clientHref)).toEqual([
 			{ label: 'Deleted', icon: 'eraser', value: 'Deleted by DoulaCloud, Dec 3' }
 		]);
+	});
+
+	it('says a reply was recorded, who recorded it and when, and offers to take it back', () => {
+		expect(requestBadge(replied)).toEqual({ label: 'Replied', variant: 'success', icon: 'check' });
+		expect(repliedFacts(waiting, zone, now)).toEqual([]);
+		expect(repliedFacts(replied, zone, now)).toEqual([
+			{ label: 'Replied', icon: 'check-circle', value: 'Replied by Renata Alvarez, Dec 15' }
+		]);
+		expect(repliedFacts({ ...replied, state: 'added' }, zone, now)).toEqual([]);
+		expect(replyLabel(waiting)).toBe('Mark as replied');
+		expect(replyLabel(replied)).toBe('Undo reply');
+		expect(keptLine(replied, zone, now)).toEqual(keptLine(waiting, zone, now));
+	});
+
+	it('states a listed request by the day it arrived, or by the day of its reply', () => {
+		expect(listStatus(waiting, zone, now)).toBe('Yesterday');
+		expect(listStatus(replied, zone, now)).toBe('Replied by Renata Alvarez, yesterday');
 	});
 
 	it('names in the dismiss warning only what the request holds', () => {

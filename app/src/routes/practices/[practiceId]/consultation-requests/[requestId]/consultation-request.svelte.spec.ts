@@ -169,6 +169,80 @@ describe('a waiting Consultation Request', () => {
 	});
 });
 
+describe('replying to a waiting Consultation Request', () => {
+	const repliedAt = '2026-12-03T15:00:00Z';
+
+	let current: ConsultationRequestDetail = base;
+	const replied = { ...base, repliedAt, repliedByName: 'Renata Alvarez' };
+
+	async function renderAnswering(initial: ConsultationRequestDetail, act: (url: string) => Response | undefined) {
+		current = initial;
+		apiFetchWithSession.mockImplementation((url: string) =>
+			Promise.resolve(url === path ? jsonResponse(current) : (act(url) ?? jsonResponse({})))
+		);
+		await render(Page, {});
+		await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
+	}
+
+	it('records the reply, then says who replied and when, and offers to undo it', async () => {
+		await renderAnswering(base, (url) => {
+			if (url !== `${path}/reply`) return;
+			current = replied;
+			return jsonResponse({ requestId, repliedAt });
+		});
+
+		await testPage.getByRole('button', { name: 'Mark as replied' }).click();
+
+		await expect.element(testPage.getByText('Replied by Renata Alvarez, Dec 3')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Undo reply' })).toBeVisible();
+		await expect.element(testPage.getByText(/^Kept until Mar 1/)).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith(`${path}/reply`, expect.objectContaining({ method: 'POST' }));
+	});
+
+	it('takes the reply back in one press', async () => {
+		await renderAnswering(replied, (url) => {
+			if (url !== `${path}/unreply`) return;
+			current = base;
+			return jsonResponse({ requestId });
+		});
+
+		await testPage.getByRole('button', { name: 'Undo reply' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Mark as replied' })).toBeVisible();
+		expect(testPage.getByText(/^Replied by/).elements()).toHaveLength(0);
+	});
+
+	it('tells the second person who already replied, and shows the request as replied', async () => {
+		const sentence = 'Renata Alvarez already marked this request as replied';
+		await renderAnswering(base, () => {
+			current = replied;
+			return Response.json({ code: 'CONFLICT', message: sentence, details: { repliedByName: 'Renata Alvarez' } }, { status: 409 });
+		});
+
+		await testPage.getByRole('button', { name: 'Mark as replied' }).click();
+
+		await expect.element(testPage.getByText(sentence)).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Undo reply' })).toBeVisible();
+		await expect.element(testPage.getByText('Replied by Renata Alvarez, Dec 3')).toBeVisible();
+	});
+
+	it('says a refusal that is not about a reply, and changes nothing', async () => {
+		await renderAnswering(base, () => Response.json({ code: 'CONFLICT', message: 'This request was already decided' }, { status: 409 }));
+
+		await testPage.getByRole('button', { name: 'Mark as replied' }).click();
+
+		await expect.element(testPage.getByText('This request was already decided')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Mark as replied' })).toBeVisible();
+	});
+
+	it('still adds a replied request as a Client and dismisses it', async () => {
+		await setup({ ...base, repliedAt, repliedByName: 'Renata Alvarez' });
+
+		await expect.element(testPage.getByRole('link', { name: 'Add as a Client' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Dismiss', exact: true })).toBeVisible();
+	});
+});
+
 describe('a decided Consultation Request', () => {
 	const decided = { receivedAt: base.receivedAt, requestId, decidedAt: '2026-12-03T15:00:00Z', decidedByName: 'Renata Alvarez' };
 

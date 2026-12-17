@@ -138,6 +138,8 @@ const TITLES: Record<string, string> = {
 	consultation_request_added: 'Consultation request added',
 	consultation_request_dismissed: 'Consultation request dismissed',
 	consultation_request_expired: 'Consultation request expired',
+	consultation_request_replied: 'Consultation request replied',
+	consultation_request_reply_undone: 'Consultation request reply taken back',
 
 	joined: 'Joined',
 	roles_changed: 'Roles changed',

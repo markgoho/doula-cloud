@@ -6,6 +6,8 @@ import {
 	dismissConsultationRequest,
 	dismissalReasonLabel,
 	linkConsultationRequest,
+	replyToConsultationRequest,
+	undoConsultationRequestReply,
 	loadConsultationRequest,
 	loadConsultationRequests
 } from './consultationRequest.js';
@@ -38,6 +40,16 @@ describe('reading Consultation Requests', () => {
 		await expect(loadConsultationRequest(refusal(404), 'practice-1', 'r1')).rejects.toThrow();
 	});
 
+	it('asks for the unreplied requests only when told to', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
+
+		await loadConsultationRequests(fetcher, 'practice-1', '', true);
+		await loadConsultationRequests(fetcher, 'practice-1', 'next', true);
+
+		expect(fetcher).toHaveBeenNthCalledWith(1, `${base}?unreplied=true`);
+		expect(fetcher).toHaveBeenNthCalledWith(2, `${base}?cursor=next&unreplied=true`);
+	});
+
 	it('counts the waiting page, and says when more lie past it', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [{}, {}], hasMore: true }));
 
@@ -66,6 +78,17 @@ describe('acting on a Consultation Request', () => {
 			`${base}/r1/link`,
 			expect.objectContaining({ body: JSON.stringify({ clientId: 'c1' }) })
 		);
+	});
+
+	it('records a reply, and takes it back', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
+
+		await replyToConsultationRequest(fetcher, 'practice-1', 'r1');
+		await undoConsultationRequestReply(fetcher, 'practice-1', 'r1');
+
+		expect(fetcher).toHaveBeenCalledWith(`${base}/r1/reply`, expect.objectContaining({ method: 'POST' }));
+		expect(fetcher).toHaveBeenCalledWith(`${base}/r1/unreply`, expect.objectContaining({ method: 'POST' }));
+		await expect(replyToConsultationRequest(refusal(409), 'practice-1', 'r1')).rejects.toThrow();
 	});
 
 	it('throws a refusal', async () => {
