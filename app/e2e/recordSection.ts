@@ -10,8 +10,13 @@ export async function openSection(page: Page, name: string) {
 		.replaceAll(/[^a-z0-9]+/g, '-')
 		.replaceAll(/^-|-$/g, '');
 	const panels = page.locator('.record-panels');
-	await expect(panels.locator('details').first()).toBeVisible();
+	await expect(panels.locator('details, nav').first()).toBeVisible();
 	const row = panels.locator(`a[href="#${id}"]`);
+	const back = page.locator('.split-back a');
+	if ((await back.count()) > 0 && !(await row.first().isVisible())) {
+		await back.click();
+		await expect(panels.locator('details').first()).toBeVisible();
+	}
 	if ((await row.count()) > 0) {
 		await expect(async () => {
 			if (!(await row.isVisible())) await row.locator('xpath=ancestor::details/summary').click({ timeout: 2000 });
