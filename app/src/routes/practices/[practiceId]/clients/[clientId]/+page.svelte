@@ -10,6 +10,7 @@
 	import {
 		ClientReadError,
 		loadClientActivityPage,
+		type RecordActivityPage,
 		loadClientDetail,
 		type ClientDetail,
 		type RecordActivityEntry
@@ -101,19 +102,33 @@
 		},
 		failureMessage: 'We could not load more Activity.'
 	});
-	const activityLoad = new SectionState<void>(undefined);
+	const activityLoad = new SectionState<RecordActivityPage | undefined>(undefined);
 	const moments = new PageRead<ActivityEntry[]>({ hold: 'client-moments', holdSearch: [] });
 
 	async function loadActivity() {
 		void moments.load(() => loadClientMoments(apiFetchWithSession, practiceId, clientId), 'We could not load the latest activity.');
-		await activityLoad.load(async () => {
-			try {
-				activity.reset(await loadClientActivityPage(apiFetchWithSession, practiceId, clientId, ''));
-			} catch (error) {
-				if (error instanceof TypeError) throw error;
-				throw new Error('We could not load the Activity.', { cause: error });
+		let drawn = 0;
+		await activityLoad.load(
+			async () => {
+				try {
+					return await loadClientActivityPage(apiFetchWithSession, practiceId, clientId, '');
+				} catch (error) {
+					if (error instanceof TypeError) throw error;
+					throw Object.assign(new Error('We could not load the Activity.', { cause: error }), {
+						status: (error as { status?: number }).status
+					});
+				}
+			},
+			'We could not load the Activity.',
+			{
+				hold: 'client-activity',
+				apply: (first) => {
+					activity.reset(first);
+					drawn = first.items.length;
+				},
+				canRedraw: () => !activity.isLoadingMore && activity.items.length <= drawn
 			}
-		}, 'We could not load the Activity.');
+		);
 	}
 
 	let isDetailsOpen = $state(false);

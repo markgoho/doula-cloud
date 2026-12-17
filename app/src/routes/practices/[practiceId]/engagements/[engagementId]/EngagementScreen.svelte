@@ -142,6 +142,7 @@
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import type { SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { beginRefresh, dropHeld, heldRead, holdKey, isRefusedRead, sharedRead, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
 	import {
 		loadInvoices,
 		loadContractorInvoices,
@@ -236,9 +237,9 @@
 	// contract.ts's downloadSignedContractPdf hits the real endpoint,
 	// which refuses a contractor on its own.
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
-	const superbillRead = new PageRead<SuperbillList>();
-	const claimsRead = new PageRead<ClaimSummary[]>();
-	const payerRead = new PageRead<PayerPeriod[]>();
+	const superbillRead = new PageRead<SuperbillList>({ hold: 'superbills', holdSearch: [] });
+	const claimsRead = new PageRead<ClaimSummary[]>({ hold: 'claims', holdSearch: [] });
+	const payerRead = new PageRead<PayerPeriod[]>({ hold: 'payer', holdSearch: [] });
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
 	const timeZone = $derived(data.session.timezone);
 	const canReadContractMoney = $derived(!isAmbientContractor(data.session));
@@ -641,7 +642,7 @@
 		loadPage: (cursor) => loadVisitsPage(apiFetchWithSession, reference, cursor),
 		failureMessage: 'We could not load more Visits.'
 	});
-	const visitsLoad = new SectionState<void>(undefined);
+	const visitsLoad = new SectionState<Awaited<ReturnType<typeof loadVisitsPage>> | undefined>(undefined);
 	// The BFF's own "next" (#2755), over every Visit and not the rows loaded.
 	let nextVisit = $state<Visit | undefined>();
 	let upcomingVisits = $state<Visit[]>([]);
@@ -670,7 +671,7 @@
 		loadPage: (cursor) => loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(activityKind), cursor),
 		failureMessage: 'We could not load more Activity.'
 	});
-	const activityLoad = new SectionState<void>(undefined);
+	const activityLoad = new SectionState<Awaited<ReturnType<typeof loadActivityPage>> | undefined>(undefined);
 	const activityError = $derived(activityLoad.error);
 
 	// #2105: the newest eight entries, as the Overview's Recent activity
@@ -806,7 +807,7 @@
 	// older" spinner. Both write the one Notice the thread renders. A
 	// send is the compose form's own: MessageThread holds its refusals and
 	// its busy state, against the field each names (#1952).
-	const messagesLoad = new SectionState<void>(undefined);
+	const messagesLoad = new SectionState<Awaited<ReturnType<typeof loadMessagesPage<Message>>> | undefined>(undefined);
 	const messagesDownload = new SectionState<void>(undefined);
 	// "Show earlier" reads older Messages: its failure stays beside its
 	// button and never takes the thread's rows away.
@@ -1265,13 +1266,18 @@
 	}
 
 	async function loadVisits() {
-		await visitsLoad.load(async () => {
-			const first = await loadVisitsPage(apiFetchWithSession, reference, '');
-			nextVisit = first.next;
-			lastVisit = first.last;
-			upcomingVisits = first.upcoming;
-			visits.reset({ ...first, items: first.earlier });
-		}, 'We could not load the Visits.');
+		let drawnVisits = 0;
+		await visitsLoad.load(() => loadVisitsPage(apiFetchWithSession, reference, ''), 'We could not load the Visits.', {
+			hold: 'visits',
+			apply: (first) => {
+				nextVisit = first.next;
+				lastVisit = first.last;
+				upcomingVisits = first.upcoming;
+				visits.reset({ ...first, items: first.earlier });
+				drawnVisits = first.earlier.length;
+			},
+			canRedraw: () => !visits.isLoadingMore && visits.items.length <= drawnVisits
+		});
 	}
 
 	// A kind chosen quickly twice sends two reads; only the latest one's
@@ -1280,10 +1286,20 @@
 	async function loadActivity() {
 		const read = ++activityRead;
 		const kind = activityKind;
-		await activityLoad.load(async () => {
-			const loaded = await loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(kind));
-			if (read === activityRead) activity.reset(loaded);
-		}, 'We could not load the Activity.');
+		let drawnActivity = 0;
+		await activityLoad.load(
+			() => loadActivityPage(apiFetchWithSession, reference.practiceId, careNarrowing(kind)),
+			'We could not load the Activity.',
+			{
+				hold: `activity ${kind}`,
+				apply: (loaded) => {
+					if (read !== activityRead) return;
+					activity.reset(loaded);
+					drawnActivity = loaded.items.length;
+				},
+				canRedraw: () => !activity.isLoadingMore && activity.items.length <= drawnActivity
+			}
+		);
 	}
 
 	$effect(() => {
@@ -1301,14 +1317,17 @@
 	}
 
 	async function loadMessages() {
-		await messagesLoad.load(async () => {
-			const loaded = await loadMessagesPage<Message>(apiFetchWithSession, reference, '');
-			messages = loaded.items;
-			firstShownMessageId = firstShownMessage(messages, SHOWN_MESSAGES)?.messageId;
-			messagesCursor = loaded.nextCursor ?? '';
-			isMessagesHasMore = loaded.hasMore;
-			await refreshAttachmentPreviews(messages);
-		}, 'We could not load the Messages.');
+		await messagesLoad.load(() => loadMessagesPage<Message>(apiFetchWithSession, reference, ''), 'We could not load the Messages.', {
+			hold: 'messages',
+			apply: async (loaded) => {
+				messages = loaded.items;
+				firstShownMessageId = firstShownMessage(messages, SHOWN_MESSAGES)?.messageId;
+				messagesCursor = loaded.nextCursor ?? '';
+				isMessagesHasMore = loaded.hasMore;
+				await refreshAttachmentPreviews(messages);
+			},
+			canRedraw: () => !isEarlierMessagesShown && !messagesOlder.isBusy
+		});
 	}
 
 	/** #301's Staff visibility (AC4), as the Birth Plan's read view says it
@@ -1329,7 +1348,8 @@
 		if (isStarted) {
 			await planState[planType].load(
 				() => loadInstance(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, planType),
-				'We could not load the plan.'
+				'We could not load the plan.',
+				{ hold: `plan ${planType}`, canRedraw: () => !shownPlanForms[planType] }
 			);
 		}
 		planLoaded[planType] = true;
@@ -1451,7 +1471,8 @@
 		if (detail.hasContract) {
 			await contractState.load(
 				() => loadContract(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
-				'We could not load the Contract.'
+				'We could not load the Contract.',
+				{ hold: 'contract', canRedraw: () => !isContractFormOpen }
 			);
 		}
 		isContractLoaded = true;
@@ -1469,7 +1490,8 @@
 				const { rates } = await loadRates(apiFetchWithSession, page.params.practiceId!);
 				return rates;
 			},
-			'We could not load the rates.'
+			'We could not load the rates.',
+			{ hold: 'rates' }
 		);
 	}
 
@@ -1633,30 +1655,39 @@
 		// its money (ADR-0008, amended 2026-10-26), so the BFF answers her
 		// with rows of their own; everyone else reads the list with money.
 		if (canReadContractMoney) {
-			await invoicesState.load(async () => {
-				const read = await loadInvoices(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-				contractBilling = read.billing;
-				owed = read.owed;
-				return read.invoices;
-			}, 'We could not load the Invoices.');
+			await invoicesState.load(
+				() => loadInvoices(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
+				'We could not load the Invoices.',
+				{
+					hold: 'invoices',
+					select: (read) => read.invoices,
+					apply: (read) => {
+						contractBilling = read.billing;
+						owed = read.owed;
+					}
+				}
+			);
 		} else {
-			await contractorInvoicesState.load(async () => {
-				const read = await loadContractorInvoices(
-					apiFetchWithSession,
-					page.params.practiceId!,
-					page.params.engagementId!
-				);
-				hasUnbilledForContractor = read.hasUnbilled;
-				contractorOpen = read.open;
-				return read.invoices;
-			}, 'We could not load the Invoices.');
+			await contractorInvoicesState.load(
+				() => loadContractorInvoices(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
+				'We could not load the Invoices.',
+				{
+					hold: 'contractor-invoices',
+					select: (read) => read.invoices,
+					apply: (read) => {
+						hasUnbilledForContractor = read.hasUnbilled;
+						contractorOpen = read.open;
+					}
+				}
+			);
 		}
 		// #271: read alongside the Invoice list itself -- InvoiceSection
 		// needs to know the current mode (or its absence) before it can
 		// decide whether to show the "ask once" form.
 		await billingModeState.load(
 			() => loadBillingMode(apiFetchWithSession, page.params.practiceId!),
-			'We could not load how this Practice bills.'
+			'We could not load how this Practice bills.',
+			{ hold: 'billing-mode' }
 		);
 		await loadMedicaidBlockRead();
 	}
@@ -1682,10 +1713,10 @@
 	}
 
 	async function loadPaymentTermsSection() {
-		await paymentTermsState.load(async () => {
-			const terms = await loadPaymentTerms(apiFetchWithSession, page.params.practiceId!);
-			return terms.netDays;
-		}, 'We could not load the payment terms.');
+		await paymentTermsState.load(() => loadPaymentTerms(apiFetchWithSession, page.params.practiceId!), 'We could not load the payment terms.', {
+			hold: 'payment-terms',
+			select: (terms) => terms.netDays
+		});
 	}
 
 	// Reported by InvoiceSection's onCreate prop. No catch here, same as
@@ -1774,14 +1805,15 @@ if (contractBilling) {
 	// declaration above).
 	async function loadOffersSection() {
 		if (!isPracticeOwnerOrAdmin) return;
-		await offersState.load(() => loadOffers(apiFetchWithSession, reference, loadEngagementOffers), '');
+		await offersState.load(() => loadOffers(apiFetchWithSession, reference, loadEngagementOffers), '', { hold: 'offers' });
 	}
 
 	async function loadDoulaFeesSection() {
 		if (!isPracticeOwnerOrAdmin) return;
 		await doulaFeesState.load(
 			() => loadDoulaFees(apiFetchWithSession, reference.practiceId, reference.engagementId),
-			'We could not load the Doula fees.'
+			'We could not load the Doula fees.',
+			{ hold: 'doula-fees' }
 		);
 	}
 
@@ -2096,18 +2128,35 @@ if (contractBilling) {
 	let narrowFrom = $state<Record<string, string>>({});
 	let narrowTo = $state<Record<string, string>>({});
 
+	function drawOnCall(panel: EngagementOnCall) {
+		onCallNow = new Date();
+		onCall = panel;
+		onCallError = '';
+		narrowFrom = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.from ?? '']));
+		narrowTo = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.to ?? '']));
+	}
+
 	async function loadOnCall() {
+		const key = holdKey('on-call', []);
+		const held = onCall === undefined ? heldRead<EngagementOnCall>(key) : undefined;
+		const writes = writesSoFar();
+		if (held !== undefined) drawOnCall(held.value);
 		try {
-			const panel = await loadEngagementOnCall(
-				apiFetchWithSession,
-				reference.practiceId,
-				reference.engagementId
+			const panel = await sharedRead(key, () =>
+				loadEngagementOnCall(apiFetchWithSession, reference.practiceId, reference.engagementId)
 			);
-			onCallNow = new Date();
-			onCall = panel;
-			narrowFrom = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.from ?? '']));
-			narrowTo = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.to ?? '']));
+			if (held === undefined) drawOnCall(panel);
+			else if (writes === writesSoFar()) {
+				whenAtRest(() => {
+					if (writes === writesSoFar()) drawOnCall(panel);
+				});
+			}
 		} catch (error) {
+			if (held !== undefined && !isRefusedRead(error)) {
+				beginRefresh()('failed');
+				return;
+			}
+			if (held !== undefined) dropHeld(key);
 			onCallError = error instanceof Error ? error.message : 'We could not load who is on call.';
 		}
 	}
@@ -2128,7 +2177,8 @@ if (contractBilling) {
 		if (!isPracticeOwnerOrAdmin) return;
 		await rosterState.load(
 			() => loadVisitAssigneesOrNone(apiFetchWithSession, reference.practiceId, reference.engagementId),
-			'We could not load the Practice roster, so there is nobody to pick from. Try again.'
+			'We could not load the Practice roster, so there is nobody to pick from. Try again.',
+			{ hold: 'roster' }
 		);
 	}
 

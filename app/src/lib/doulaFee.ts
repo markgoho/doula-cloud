@@ -6,7 +6,6 @@
 
 import type { Fetcher } from './fetcher.js';
 
-import { apiErrorMessage } from './apiErrorMessage.js';
 import { formatCalendarDay } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatAmount, type PaymentMethod, type RecordPaymentInput } from './invoice.js';
@@ -71,7 +70,7 @@ export async function loadDoulaFees(
 		return undefined;
 	}
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await refusalError(response);
 	}
 	const body = (await response.json()) as { items: DoulaFee[] };
 	return body.items;

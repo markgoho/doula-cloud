@@ -26,8 +26,42 @@
  */
 
 import { CONNECTION_PROBLEM } from './formErrors.js';
+import {
+	beginRefresh,
+	dropHeld,
+	heldRead,
+	holdKey,
+	isRefusedRead,
+	sharedRead,
+	whenAtRest,
+	writesSoFar
+} from './heldReads.svelte.js';
+
+/**
+ * What a `load` draws before it reads, and what it does with each answer
+ * (#3611, ADR-0078). `hold` names the read; its key adds the page's path,
+ * so the name carries whatever else the read depends on. `search` names the
+ * query parameters that count, none by default. `apply` takes each answer
+ * as it is drawn, for what a section keeps outside `value`.
+ */
+export interface SectionHold<R, T = R> {
+	hold?: string;
+	search?: readonly string[];
+	apply?: (read: R) => void | Promise<void>;
+	/**
+	 * What `value` becomes, when it is a part of what the read returns.
+	 */
+	select?: (read: R) => T;
+	/**
+	 * Whether an answer that lands behind the drawn section may replace it:
+	 * not once the person has loaded more rows or opened a form.
+	 */
+	canRedraw?: () => boolean;
+}
 
 export class SectionState<T> {
+	#generation = 0;
+	#drawnKey: string | undefined;
 	value = $state<T>() as T;
 	/**
 	The last failure's message, or the empty string. Cleared when a load
@@ -49,6 +83,7 @@ export class SectionState<T> {
 	}
 
 	async #run(function_: () => Promise<T>, failureMessage: string): Promise<boolean> {
+		this.#generation += 1;
 		this.error = '';
 		this.isBusy = true;
 		try {
@@ -64,14 +99,90 @@ export class SectionState<T> {
 		}
 	}
 
+	/*
+	 * The section is drawn from what was held, `load` resolves at once, and
+	 * the read runs behind it, so a caller's next step never waits on it. An
+	 * answer is dropped when a save or another load has started since, and
+	 * waits while a person is part way through a field.
+	 */
+	async #refreshBehind(
+		held: unknown,
+		read: () => Promise<unknown>,
+		key: string,
+		failureMessage: string,
+		draw: (value: unknown) => Promise<void>,
+		canRedraw: () => boolean
+	): Promise<boolean> {
+		this.#generation += 1;
+		const generation = this.#generation;
+		const writes = writesSoFar();
+		const isStale = () => generation !== this.#generation || writes !== writesSoFar();
+		this.error = '';
+		this.hasSettled = true;
+		void draw(held).catch(() => {});
+		try {
+			const value = await read();
+			if (isStale()) return false;
+			whenAtRest(() => {
+				if (!isStale() && canRedraw()) void draw(value).catch(() => {});
+			});
+			return true;
+		} catch (error_) {
+			if (!isRefusedRead(error_)) {
+				beginRefresh()('failed');
+				return false;
+			}
+			dropHeld(key);
+			if (generation === this.#generation) {
+				this.error = error_ instanceof Error && error_.message ? error_.message : failureMessage;
+			}
+			return false;
+		}
+	}
+
 	/**
 	 * Runs `function_`, storing what it resolves to as `value`. On a
 	 * thrown `Error`, `error` becomes that error's own message; on
 	 * anything else thrown, `error` becomes `failureMessage`, so a
 	 * rejected non-Error never renders an empty error box.
 	 */
-	async load(function_: () => Promise<T>, failureMessage: string): Promise<boolean> {
-		return this.#run(function_, failureMessage);
+	async load<R = T>(function_: () => Promise<R>, failureMessage: string, options?: SectionHold<R, T>): Promise<boolean>;
+	async load(
+		function_: () => Promise<unknown>,
+		failureMessage: string,
+		options: SectionHold<unknown, T> = {}
+	): Promise<boolean> {
+		const { hold: name, search = [], apply, canRedraw = () => true } = options;
+		if (name === undefined && apply === undefined && options.select === undefined) {
+			return this.#run(function_ as () => Promise<T>, failureMessage);
+		}
+		const select = options.select ?? ((read: unknown) => read as T);
+		const read = async () => {
+			const value = await (name === undefined ? function_() : sharedRead(holdKey(name, search), function_));
+			return value;
+		};
+		const settle = async () => {
+			const value = await read();
+			await apply?.(value);
+			return select(value);
+		};
+		if (name === undefined) return this.#run(settle, failureMessage);
+		const key = holdKey(name, search);
+		const held = key === this.#drawnKey ? undefined : heldRead<unknown>(key);
+		this.#drawnKey = key;
+		if (held === undefined) return this.#run(settle, failureMessage);
+		void this.#refreshBehind(
+			held.value,
+			read,
+			key,
+			failureMessage,
+			async (value) => {
+				this.value = select(value);
+				await apply?.(value);
+			},
+			canRedraw
+		);
+		return true;
 	}
 
 	/**

@@ -49,7 +49,7 @@
 		Every Visit still to come and every unscheduled one, as the first page of the read names them. `visits` holds the Earlier run alone.
 		*/
 		upcoming: Visit[];
-		visitsLoad: SectionState<void>;
+		visitsLoad: Pick<SectionState<unknown>, 'error' | 'hasSettled'>;
 		lastVisit: Visit | undefined;
 		doulas: VisitAssignee[] | undefined;
 		rosterError: string;
