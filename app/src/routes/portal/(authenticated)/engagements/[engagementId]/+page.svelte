@@ -12,13 +12,16 @@
 	 * `portal/(authenticated)/+layout.svelte`, so a Client who lands straight
 	 * on her Contract is still registered for #61's alerts.
 	 */
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { PORTAL_ENGAGEMENT_DEPENDENCY, isEngagementReadNew } from '#lib/portalEngagementRead.js';
-	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
+	import type { Fetcher } from '#lib/fetcher.js';
+	import { isRefusedRead } from '#lib/heldReads.svelte.js';
+	import { readWithStatus } from '#lib/refusalStatus.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import {
@@ -94,8 +97,14 @@
 
 	// Her care as the page draws it, loaded once the lists below have
 	// answered too (#2218).
-	const care = new PageRead<Detail>();
-	const detail = $derived(care.value);
+	type ListRead<Item> = { page: CursorPage<Item> } | { error: string };
+	type HubRead = {
+		detail: Detail;
+		activity: ListRead<ActivityEntry>;
+		visits: ListRead<PortalVisit>;
+	};
+	const care = new PageRead<HubRead>({ hold: 'portal-hub', holdSearch: [] });
+	const detail = $derived(care.value?.detail);
 
 	const label = $derived(
 		engagementLabel(
@@ -129,36 +138,47 @@
 	 * have answered (#2218). Until her Visits have, the page cannot know
 	 * whether anybody is coming, and painting first would leave out the next Visit and
 	 * then swap it in with the rows under her.
-	 * The list reads catch their own failure, so neither can reject past here.
+	 * A list read keeps its own failure unless the service refused it.
 	 */
+	async function readList<Item>(
+		read: (fetcher: Fetcher) => Promise<CursorPage<Item>>,
+		failure: string
+	): Promise<ListRead<Item>> {
+		try {
+			return { page: await readWithStatus(apiFetchWithSession, read) };
+		} catch (error_) {
+			if (isRefusedRead(error_)) throw error_;
+			return { error: error_ instanceof Error ? error_.message : failure };
+		}
+	}
+
+	$effect.pre(() => {
+		const read = care.value;
+		if (read === undefined) return;
+		untrack(() => {
+			if ('page' in read.activity) activity.reset(read.activity.page);
+			activityError = 'error' in read.activity ? read.activity.error : '';
+			if ('page' in read.visits) visits.reset(read.visits.page);
+			visitsError = 'error' in read.visits ? read.visits.error : '';
+		});
+	});
+
 	onMount(async () => {
 		const engagementId = page.params.engagementId!;
-		const listsRead = Promise.all([
-			(async () => {
-				try {
-					activity.reset(await loadPortalActivityPage(apiFetchWithSession, engagementId, ''));
-				} catch (error_) {
-					activityError = error_ instanceof Error ? error_.message : 'Failed to load activity';
-				}
-			})(),
-			(async () => {
-				try {
-					visits.reset(await loadPortalVisitsPage(apiFetchWithSession, engagementId, ''));
-				} catch (error_) {
-					visitsError = error_ instanceof Error ? error_.message : 'Failed to load visits';
-				}
-			})()
-		]);
 
 		// A refreshed read that never answered is the service's problem,
 		// said as such, rather than a Skeleton that stands for good.
 		await care.load(async () => {
+			const listsRead = Promise.all([
+				readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity'),
+				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits')
+			]);
 			if (!isEngagementReadNew()) {
 				await invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
 				isEngagementReadNew();
 			}
-			await listsRead;
-			return page.data as Detail;
+			const [activityRead, visitsRead] = await listsRead;
+			return { detail: { ...(page.data as Detail) }, activity: activityRead, visits: visitsRead };
 		}, () => SERVICE_PROBLEM);
 	});
 

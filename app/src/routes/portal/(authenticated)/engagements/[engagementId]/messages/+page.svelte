@@ -7,7 +7,8 @@
 	 * and a nav item pointing at a section of another page is a nav item
 	 * that lies about where it goes.
 	 */
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
+	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
@@ -19,10 +20,15 @@
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
-	let messages = $state<Message[]>([]);
+	type Thread = { items: Message[]; cursor: string; hasMore: boolean };
+
+	// Every change to the thread goes through `thread`, so a refresh that
+	// lands behind a held thread never takes out a Message sent meanwhile.
+	const thread = new PageRead<Thread>({ hold: 'portal-messages', holdSearch: [] });
+	const messages = $derived(thread.value?.items ?? []);
+	const isMessagesHasMore = $derived(thread.value?.hasMore ?? false);
 	let messagesError = $state('');
-	let messagesCursor = $state('');
-	let isMessagesHasMore = $state(false);
+	const threadError = $derived(thread.state.status === 'failed' ? thread.state.message : '');
 	let isLoadingOlderMessages = $state(false);
 	// Object URLs for image attachments, keyed by messageId, so images
 	// render inline in the thread (not just downloadable) -- fetched via
@@ -74,28 +80,29 @@
 		);
 	}
 
-	async function loadMessages() {
+	async function fetchThread(): Promise<Thread> {
 		const response = await apiFetchWithSession(messagesURL());
 		if (!response.ok) {
-			messagesError = await apiErrorMessage(response);
-			return;
+			throw Object.assign(new Error(await apiErrorMessage(response)), { status: response.status });
 		}
 		const data = await response.json();
-		messages = data.items.toReversed();
-		messagesCursor = data.nextCursor ?? '';
-		isMessagesHasMore = data.hasMore;
-		await loadAttachmentPreviews(messages);
+		return { items: data.items.toReversed(), cursor: data.nextCursor ?? '', hasMore: data.hasMore };
 	}
 
+	$effect(() => {
+		const items = messages;
+		untrack(() => void loadAttachmentPreviews(items));
+	});
+
 	onMount(async () => {
-		await loadMessages();
+		await thread.load(fetchThread, 'Failed to load messages');
 
 		// #61: an open service worker push message ("a new Message arrived
 		// on this Engagement") triggers a refetch -- see push.ts's
 		// PUSH_MESSAGE_TYPE doc comment for why the service worker can't
 		// just fetch this itself.
 		unsubscribePushMessages = subscribeToThreadPushMessages(page.params.engagementId!, () => {
-			void loadMessages();
+			void thread.refresh(fetchThread, 'Failed to load messages');
 		});
 	});
 
@@ -104,7 +111,7 @@
 		isLoadingOlderMessages = true;
 		try {
 			const response = await apiFetchWithSession(
-				`${messagesURL()}?cursor=${encodeURIComponent(messagesCursor)}`
+				`${messagesURL()}?cursor=${encodeURIComponent(thread.value?.cursor ?? '')}`
 			);
 			if (!response.ok) {
 				messagesError = await apiErrorMessage(response);
@@ -112,10 +119,11 @@
 			}
 
 			const data = await response.json();
-			messages = [...data.items.toReversed(), ...messages];
-			messagesCursor = data.nextCursor ?? '';
-			isMessagesHasMore = data.hasMore;
-			await loadAttachmentPreviews(messages);
+			thread.set({
+				items: [...data.items.toReversed(), ...messages],
+				cursor: data.nextCursor ?? '',
+				hasMore: data.hasMore
+			});
 		} catch (error_) {
 			messagesError = error_ instanceof Error ? error_.message : 'Failed to load older messages';
 		} finally {
@@ -158,8 +166,11 @@
 		if (!response.ok) throw await refusalError(response);
 
 		const created = await response.json();
-		messages = [...messages, created];
-		await loadAttachmentPreviews([created]);
+		thread.set({
+			items: [...messages, created],
+			cursor: thread.value?.cursor ?? '',
+			hasMore: isMessagesHasMore
+		});
 	}
 
 	async function handleDownloadAttachment(messageId: string, filename: string) {
@@ -186,7 +197,7 @@
 	<MessageThread
 		timeZone={page.data.practiceTimezone}
 		{messages}
-		error={messagesError}
+		error={messagesError || threadError}
 		hasMore={isMessagesHasMore}
 		isLoadingOlder={isLoadingOlderMessages}
 		onLoadOlder={handleLoadOlderMessages}

@@ -18,7 +18,8 @@
 	 * state is the card's tint and its words: orange where she has something
 	 * to pay, green once paid, mulberry while a payment is on its way.
 	 */
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { readWithStatus } from '#lib/refusalStatus.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -31,7 +32,8 @@
 		stillOwed,
 		totalReturnedCents,
 		totalToPayFact,
-		type ClientInvoice
+		type ClientInvoice,
+		type ClientInvoicesPage
 	} from '#lib/clientInvoice.js';
 	import {
 		ALL_INVOICES_PAID_MESSAGE,
@@ -68,8 +70,17 @@
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
+	/*
+	 * Her Receipts for insurance (#3394) are read beside the Invoices, and a
+	 * failed read says so in its own section and leaves the money above it.
+	 */
+	type FirstRead = {
+		first: ClientInvoicesPage;
+		receipts: { items: ClientSuperbill[]; outOfDate: boolean } | { error: string };
+	};
+
 	// The first page's read; the pages after it are `invoices`' own.
-	const firstPage = new PageRead();
+	const firstPage = new PageRead<FirstRead>({ hold: 'portal-invoices', holdSearch: [] });
 	// The whole-Engagement figure from the server, repeated on every page.
 	let totalToPayCents = $state(0);
 
@@ -83,31 +94,40 @@
 		failureMessage: 'Failed to load more invoices'
 	});
 
+	async function readReceipts(engagementId: string): Promise<FirstRead['receipts']> {
+		try {
+			return await loadClientSuperbills(apiFetchWithSession, engagementId);
+		} catch (error) {
+			return { error: error instanceof Error ? error.message : 'Failed to load your receipts' };
+		}
+	}
+
 	onMount(() =>
 		firstPage.load(async () => {
-			const first = await loadClientInvoicesPage(apiFetchWithSession, page.params.engagementId!, '');
-			totalToPayCents = first.totalToPayCents;
-			invoices.reset(first);
+			const engagementId = page.params.engagementId!;
+			const [first, receiptsRead] = await Promise.all([
+				readWithStatus(apiFetchWithSession, (fetcher) => loadClientInvoicesPage(fetcher, engagementId, '')),
+				readReceipts(engagementId)
+			]);
+			return { first, receipts: receiptsRead };
 		}, 'Failed to load invoices')
 	);
 
-	/*
-	 * Her Receipts for insurance (#3394): read apart from the Invoices, so a
-	 * failed read says so in its own section and leaves the money above it.
-	 */
 	let receipts = $state<ClientSuperbill[]>([]);
 	let receiptsError = $state('');
 	let areReceiptsOutOfDate = $state(false);
 	const receiptPdf = new BlobDownload();
 
-	onMount(async () => {
-		try {
-			const read = await loadClientSuperbills(apiFetchWithSession, page.params.engagementId!);
-			receipts = read.items;
-			areReceiptsOutOfDate = read.outOfDate;
-		} catch (error) {
-			receiptsError = error instanceof Error ? error.message : 'Failed to load your receipts';
-		}
+	$effect.pre(() => {
+		const read = firstPage.value;
+		if (read === undefined) return;
+		untrack(() => {
+			totalToPayCents = read.first.totalToPayCents;
+			invoices.reset(read.first);
+			receiptsError = 'error' in read.receipts ? read.receipts.error : '';
+			receipts = 'items' in read.receipts ? read.receipts.items : [];
+			areReceiptsOutOfDate = 'outOfDate' in read.receipts && read.receipts.outOfDate;
+		});
 	});
 
 	const downloadReceipt = (receipt: ClientSuperbill) =>
