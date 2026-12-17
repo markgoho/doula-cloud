@@ -75,7 +75,8 @@
 
 		.who {
 			display: grid;
-			flex: 0 1 auto;
+			flex: 1 1 calc(15 * var(--digit-width));
+			max-inline-size: calc(20 * var(--digit-width));
 			min-inline-size: 0;
 			overflow-wrap: break-word;
 		}

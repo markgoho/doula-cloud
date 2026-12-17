@@ -611,10 +611,9 @@
 		}
 
 		.rows li {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2) var(--space-4);
+			display: grid;
+			justify-items: start;
+			gap: var(--space-2);
 			padding: var(--space-3) var(--space-4);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
@@ -622,7 +621,6 @@
 
 		.who {
 			display: grid;
-			flex: 0 1 auto;
 			min-inline-size: 0;
 			overflow-wrap: anywhere;
 		}
