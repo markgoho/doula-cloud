@@ -218,6 +218,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await expect(page.getByLabel('Jamie Owner')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Cancel' }).click();
 
+	await page.locator('.split-back a').click();
 	await page.getByRole('button', { name: 'Add a Doula' }).click();
 	await page.getByRole('button', { name: 'Add me' }).click();
 
