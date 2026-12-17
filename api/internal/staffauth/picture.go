@@ -88,7 +88,6 @@ func PictureObjectPath(staffID, version string) string {
 // picture again under a new version and the old one is deleted.
 func PutPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
 	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
-
 		r.Body = http.MaxBytesReader(w, r.Body, maxPictureRequestBytes)
 		if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above
 			if _, isTooLarge := errors.AsType[*http.MaxBytesError](err); isTooLarge {
@@ -247,7 +246,7 @@ func savePicture(ctx context.Context, tx *sql.Tx, staffID string, version sql.Nu
 // avatar and the account page. It belongs to no Practice, like the routes
 // that change it.
 func OwnPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
+	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, _ *sql.Tx, self selfStaff) {
 		ServePicture(w, r, store, self.ID, self.PictureVersion)
 	})
 }
