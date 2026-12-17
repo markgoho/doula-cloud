@@ -10,10 +10,8 @@ import { globFiles } from '#lib/globFiles.js';
  * place the element is written.
  */
 
-const ROOTS = ['../../../', '../../../../../ops/src/', '../../../../../site/src/'].map(
-	(relative) => new URL(relative, import.meta.url).pathname
-);
-const SELECT_ATOM = 'lib/components/atoms/Select.svelte';
+const repoRoot = new URL('../../../../../', import.meta.url).pathname;
+const SELECT_ATOM = 'app/src/lib/components/atoms/Select.svelte';
 
 const WITHOUT_COMMENTS = [/<!--[\s\S]*?-->/g, /\/\*[\s\S]*?\*\//g, /(^|\s)\/\/.*$/gm] as const;
 
@@ -27,13 +25,16 @@ function hasBareSelect(source: string): boolean {
 	return /<select[\s>]/.test(withoutComments(source));
 }
 
+const FROM_REPO_ROOT = [
+	'app/src/**/*.{svelte,ts,js,html}',
+	'ops/src/**/*.{svelte,ts,js,html}',
+	'site/src/**/*.{svelte,ts,js,html}'
+];
+
 function sources(): { file: string; source: string }[] {
-	return ROOTS.flatMap((root) =>
-		globFiles('**/*.{svelte,ts,js,html}', { cwd: root })
-			.filter((file) => !file.endsWith('.spec.ts') && !file.includes('node_modules'))
-			.filter((file) => !(file === SELECT_ATOM && root === ROOTS[0]))
-			.map((file) => ({ file: path.join(root, file), source: readFileSync(path.join(root, file), 'utf8') }))
-	);
+	return FROM_REPO_ROOT.flatMap((pattern) => globFiles(pattern, { cwd: repoRoot }))
+		.filter((file) => !file.endsWith('.spec.ts') && !file.includes('node_modules') && file !== SELECT_ATOM)
+		.map((file) => ({ file, source: readFileSync(path.join(repoRoot, file), 'utf8') }));
 }
 
 describe('every dropdown in app, ops and site', () => {
