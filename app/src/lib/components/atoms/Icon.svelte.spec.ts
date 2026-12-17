@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Icon from './Icon.svelte';
+import * as dotsThree from './Icon/generated/dots-three.js';
 import { fill, regular } from './Icon/generated/house.js';
 
 type SetupOptions = Partial<ComponentProps<typeof Icon>>;
@@ -52,6 +53,12 @@ describe('Icon.svelte', () => {
 		const { container } = await setup({ name: 'house', weight: 'fill' });
 
 		expect(drawn(container)).toBe(drawnFrom(fill));
+	});
+
+	it('keeps three dots as three dots when asked for the filled weight, which Phosphor draws as a solid bar', async () => {
+		const { container } = await setup({ name: 'dots-three', weight: 'fill' });
+
+		expect(drawn(container)).toBe(drawnFrom(dotsThree.regular));
 	});
 
 	it('marks the svg non-focusable', async () => {

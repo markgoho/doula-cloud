@@ -620,6 +620,7 @@
 	const END_CARE_HINT_ID = 'end-care-hint';
 	const FACT_PHASE_ID = 'panel-care-status';
 	const FACT_DUE_ID = 'fact-due';
+	const FACT_DUE_DAY_ID = 'fact-due-day';
 	const FACT_DOULAS_ID = 'panel-doulas-heading';
 	const endCareTitle = $derived(`End care for ${detail.clientDisplayName}?`);
 	const endCareHint = $derived(`Do this when your work with ${detail.clientDisplayName} is over, after the last postpartum Visit.`);
@@ -2100,7 +2101,7 @@ if (contractBilling) {
 				status: status || undefined,
 				statusId: FACT_PHASE_ID,
 				...(headerStatusMoves.length > 0 && { act: phaseActs }),
-				gist: gistOf(careRows, visitsValue ? `Visit ${visitsValue}` : status),
+				gist: gistOf(careRows, displayStatus === 'completed' || !visitsValue ? status : `Visit ${visitsValue}`),
 				rows: careRows
 			},
 			...(billingRows.length > 0
@@ -2387,7 +2388,7 @@ if (contractBilling) {
 
 {#snippet dueActs()}
 	{#if displayDueDate}
-		<Button label="Change the due date" icon="pencil-simple" iconOnly variant="text" describedBy={FACT_DUE_ID} onClick={() => openAct('due')} />
+		<Button label="Change the due date" icon="pencil-simple" iconOnly variant="text" describedBy={`${FACT_DUE_ID} ${FACT_DUE_DAY_ID}`} onClick={() => openAct('due')} />
 	{:else}
 		<Button label="Add due date" icon="plus" variant="text" onClick={() => openAct('due')} />
 	{/if}
@@ -2586,13 +2587,15 @@ if (contractBilling) {
 	<span hidden id={END_CARE_HINT_ID}>{endCareHint}</span>
 	{#if !isClientErased}
 		<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} />
+	{/if}
+	<Link href={clientDetailHref()} label="Client record" variant="outline" icon="identification-card" />
+	{#if !isClientErased}
 		{#if callNumber && callAddress}
 			<Link href={callAddress} label={callNumber} ariaLabel={`Call ${clientFirstName}, ${callNumber}`} variant="outline" icon="phone-call" />
 		{:else if !isClientRecordSettled}
 			<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
 		{/if}
 	{/if}
-	<Link href={clientDetailHref()} label="Client record" variant="outline" icon="identification-card" />
 {/snippet}
 
 {#snippet recordLead()}
@@ -2609,18 +2612,14 @@ if (contractBilling) {
 	{@const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined}
 	{@const bornOn = birthOutcome.birthOutcome === 'live_birth' ? birthOutcome.pregnancyEndedOn : undefined}
 	<span class="under-title">
-		<span id={FACT_DUE_ID}>
-			{#if dueDay && weeks !== undefined}
-				{weeks} weeks, due <time datetime={dueDay}>{formatCalendarDayNear(dueDay, timeZone)}</time>
-			{:else if dueDay}
-				Due <time datetime={dueDay}>{formatCalendarDayNear(dueDay, timeZone)}</time>
-			{:else if bornOn}
-				Born <time datetime={bornOn}>{formatCalendarDayNear(bornOn, timeZone)}</time>, {formatPostpartum(bornOn, timeZone)}
-			{:else if !canChangeDue && birthOutcome.birthOutcome !== 'loss'}
-				{engagementStatusText(displayStatus)}
+		{#if dueDay}
+			<span id={FACT_DUE_ID}>{weeks === undefined ? 'Due' : `${weeks} weeks, due`}</span> <span class="tail"><time id={FACT_DUE_DAY_ID} datetime={dueDay}>{formatCalendarDayNear(dueDay, timeZone)}</time>{#if canChangeDue}{@render dueActs()}{/if}</span>
+		{:else}
+			{#if bornOn}
+				<span id={FACT_DUE_ID}>Born <time datetime={bornOn}>{formatCalendarDayNear(bornOn, timeZone)}</time>, {formatPostpartum(bornOn, timeZone)}</span>
 			{/if}
-		</span>
-		{#if canChangeDue}{@render dueActs()}{/if}
+			{#if canChangeDue}{@render dueActs()}{/if}
+		{/if}
 	</span>
 {/snippet}
 
@@ -3333,12 +3332,22 @@ if (contractBilling) {
 
 <style>
 	.under-title {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 var(--space-1);
+		display: block;
 		color: var(--color-on-surface-variant);
 		font-weight: var(--font-weight-normal);
+	}
+
+	.tail {
+		white-space: nowrap;
+	}
+
+	.under-title :global(button) {
+		display: inline-flex;
+		vertical-align: middle;
+	}
+
+	.under-title :global(button.icon-only) {
+		margin-inline-start: calc(-1 * var(--space-2));
 	}
 
 	.gap-when {

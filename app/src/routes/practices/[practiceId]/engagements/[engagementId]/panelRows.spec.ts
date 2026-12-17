@@ -48,6 +48,11 @@ describe('rowWords', () => {
 		expect(rowWords('Invoices', { words: 'Nothing owed' }, true)).toEqual({ value: 'Paid' });
 	});
 
+	it('says a birth outcome as a few words, never the answer\'s whole sentence', () => {
+		expect(rowWords('Birth outcome', { words: 'The baby was born alive, Nov 26' })).toEqual({ value: 'Born Nov 26' });
+		expect(rowWords('Birth outcome', { words: 'Not known how the pregnancy ended' })).toEqual({ value: 'Not known' });
+	});
+
 	it('carries a tone, and a failed read says so on its own row', () => {
 		expect(rowWords('Invoices', { words: '$750.00 overdue', tone: 'error' })).toEqual({ value: '$750.00 overdue', tone: 'overdue' });
 		expect(rowWords('On call', { words: 'Nobody tonight', tone: 'warning' })).toEqual({ value: 'Nobody tonight', tone: 'attention' });

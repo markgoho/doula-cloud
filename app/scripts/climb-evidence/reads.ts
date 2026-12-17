@@ -182,7 +182,7 @@ async function settle(page: Page) {
 
 async function open(page: Page, url: string) {
 	await page.goto(url);
-	await quiet(page.waitForSelector('nav a.line', { timeout: 20_000 }));
+	await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 20_000 }));
 	await settle(page);
 }
 
@@ -199,10 +199,9 @@ async function accessibleName(page: Page, selector: string, index = 0) {
 }
 
 async function lines(page: Page) {
-	const base = await page.locator('nav a.line').evaluateAll((links) =>
+	const base = await page.locator('.record-panels li.row a').evaluateAll((links) =>
 		links.map((link) => {
-			const mark = link.querySelector('.line-mark');
-			const tone = mark?.dataset.tone;
+			const tone = (link.closest('li.row') as HTMLElement | null)?.dataset.tone;
 			const r = link.getBoundingClientRect();
 			return {
 				text: (link as HTMLElement).innerText.trim().replaceAll(/\s+/g, ' '),
@@ -216,7 +215,7 @@ async function lines(page: Page) {
 			};
 		})
 	);
-	const navSnapshot = (await page.locator('nav:has(a.line)').count()) ? await page.locator('nav:has(a.line)').ariaSnapshot() : '';
+	const navSnapshot = (await page.locator('.record-panels').count()) ? await page.locator('.record-panels').ariaSnapshot() : '';
 	const names = navSnapshot
 		.matchAll(/- link "((?:[^"\\]|\\.)*)"/g)
 		.map((m) => m[1])
@@ -235,7 +234,7 @@ async function header(page: Page) {
 				}))
 			: null;
 		const h1 = document.querySelector('h1') as HTMLElement | null;
-		const nav = document.querySelector('nav:has(a.line)');
+		const nav = document.querySelector('.record-panels');
 		const tel = [...document.querySelectorAll('a[href^="tel:"]')].map((a) => ({ href: a.getAttribute('href'), ariaLabel: a.getAttribute('aria-label'), text: (a as HTMLElement).innerText.trim() }));
 		return {
 			h1: h1?.innerText.trim(),
@@ -369,9 +368,9 @@ async function snapshotLoad(page: Page) {
 			strip: !!document.querySelector('.record-header .strip'),
 			stripPending: !!document.querySelector('.pending-facts'),
 			linePlaceholders: document.querySelectorAll('.split nav .value-placeholder').length,
-			lines: document.querySelectorAll('nav a.line').length,
+			lines: document.querySelectorAll('.record-panels li.row a').length,
 			paneBars: document.querySelectorAll('.pane .loading-bars, .pane [aria-busy="true"], .pane .skeleton').length,
-			marks: document.querySelectorAll('.line-mark').length,
+			marks: document.querySelectorAll('.record-panels li.row[data-tone]').length,
 			listTop: r(nav),
 			openPaneHeading: (openHeading as HTMLElement | null)?.innerText.trim() ?? null,
 			openPaneHeadingTop: r(openHeading),
@@ -470,9 +469,9 @@ await section(5, 'refused reads', async () => {
 				if (other) {
 					if (width < 600) {
 						await quiet(page.goto(addressOf(R, id)));
-						await quiet(page.waitForSelector('nav a.line', { timeout: 10_000 }));
+						await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 10_000 }));
 					}
-					await quiet(page.locator(`nav a.line[href="${other.href}"]`).click({ timeout: 5000 }));
+					await quiet(page.locator(`.record-panels a[href="${other.href}"]`).click({ timeout: 5000 }));
 					await settle(page);
 					const t = await paneText(page);
 					reading.otherPane = t ? { id: t.id, text: t.text.slice(0, 300) } : null;
@@ -516,7 +515,7 @@ await section(6, 'numbers', async () => {
 			const lineReadings = await lines(page);
 			const drawn: Record<string, unknown> = { strip: stripReading.facts, lines: lineReadings.map((l) => l.accessibleName ?? l.text) };
 			for (const line of ['Visits', 'Invoices', 'Messages']) {
-				const link = page.locator('nav a.line', { has: page.locator('.line-name', { hasText: new RegExp(`^${line}$`) }) });
+				const link = page.locator('.record-panels li.row a', { hasText: new RegExp(`^${line}$`) });
 				if (await link.count()) {
 					await link.first().click();
 					await settle(page);
@@ -582,7 +581,7 @@ await section(8, 'layout per pane', async () => {
 			for (const { href, text } of hrefs) {
 				await page.evaluate(() => window.scrollTo(0, 0));
 				await page.waitForTimeout(100);
-				await page.locator(`nav a.line[href="${href}"]`).click();
+				await page.locator(`.record-panels a[href="${href}"]`).click();
 				await page.waitForTimeout(600);
 				rows.push({
 					line: text,
@@ -637,7 +636,7 @@ await section(8, 'layout per pane', async () => {
 							scrollY: Math.round(window.scrollY),
 							h1: rect(document.querySelector('h1')),
 							paneHeading: rect(section?.querySelector('h2') ?? null),
-							firstLineBottom: rect(document.querySelector('nav a.line'))?.bottom,
+							firstLineBottom: rect(document.querySelector('.record-panels li.row a'))?.bottom,
 							firstRowInPane: rect(firstRow ?? null),
 							paneWidth: Math.round(paneR.width),
 							measurePx: measure,
@@ -688,7 +687,7 @@ await section(9, 'per pane 375 and 320', async () => {
 				await open(page, addressOf(R, id));
 				let isOpened = heading === '(header and list)';
 				if (!isOpened) {
-					const link = page.locator('nav a.line', { has: page.locator('.line-name', { hasText: new RegExp(`^${heading}$`) }) });
+					const link = page.locator('.record-panels li.row a', { hasText: new RegExp(`^${heading}$`) });
 					if (await link.count()) {
 						await link.first().click();
 						await settle(page);
@@ -806,13 +805,13 @@ async function everyPane(page: Page) {
 	const all = await lines(page);
 	const panes: unknown[] = [];
 	for (const l of all) {
-		await quiet(page.locator(`nav a.line[href="${l.href}"]`).click({ timeout: 5000 }));
+		await quiet(page.locator(`.record-panels a[href="${l.href}"]`).click({ timeout: 5000 }));
 		await settle(page);
 		const paneReading = await paneText(page);
 			panes.push({ line: l.accessibleName ?? l.text, text: paneReading?.text.slice(0, 2000) });
 		if ((page.viewportSize()?.width ?? 1280) < 700) {
 			await quiet(page.goBack());
-			await quiet(page.waitForSelector('nav a.line', { timeout: 5000 }));
+			await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
 		}
 	}
 	return { lines: all.map((l) => `${l.accessibleName ?? l.text}${l.mark ? ` [${l.mark}]` : ''}`), panes };
@@ -854,7 +853,7 @@ await section(10, 'roles', async () => {
 			await page.mouse.click(1, 1);
 			const fromTop = await tabStops(page, 60, 'Birth Plan');
 			await page.goto(addressOf(reach[who], id));
-			await quiet(page.waitForSelector('nav a.line', { timeout: 20_000 }));
+			await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 20_000 }));
 			await settle(page);
 			await page.keyboard.press('Tab');
 			const first = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.innerText?.trim());
@@ -875,7 +874,7 @@ await section(10, 'roles', async () => {
 			await open(page, addressOf(L, lenaMorgan));
 			const h = await header(page);
 			const walk = await everyPane(page);
-			const fee = page.locator('nav a.line', { has: page.locator('.line-name', { hasText: /^Doula fees$/ }) });
+			const fee = page.locator('.record-panels li.row a', { hasText: /^Doula fees$/ });
 			if (await fee.count()) {
 				await fee.first().click();
 				await settle(page);
@@ -940,24 +939,24 @@ await section(11, 'offline', async () => {
 			await open(page, addressOf(reach[who], id));
 			const swControlled = await page.evaluate(() => !!navigator.serviceWorker?.controller);
 			for (const name of ['Birth Plan', 'Visits']) {
-				const link = page.locator('nav a.line', { has: page.locator('.line-name', { hasText: new RegExp(`^${name}$`) }) });
+				const link = page.locator('.record-panels li.row a', { hasText: new RegExp(`^${name}$`) });
 				if (await link.count()) {
 					await link.first().click();
 					await settle(page);
 					await quiet(page.goBack());
-					await quiet(page.waitForSelector('nav a.line', { timeout: 5000 }));
+					await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
 				}
 			}
 			await context.setOffline(true);
 			const offlinePanes: unknown[] = [];
 			const all = await lines(page);
 			for (const l of all) {
-				await quiet(page.locator(`nav a.line[href="${l.href}"]`).click({ timeout: 5000 }));
+				await quiet(page.locator(`.record-panels a[href="${l.href}"]`).click({ timeout: 5000 }));
 				await page.waitForTimeout(1200);
 				const offlinePane = await paneText(page);
 				offlinePanes.push({ line: l.accessibleName ?? l.text, text: offlinePane?.text.slice(0, 800) });
 				await quiet(page.goBack());
-				await quiet(page.waitForSelector('nav a.line', { timeout: 5000 }));
+				await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
 			}
 			const reloaded = await quiet(page.reload({ timeout: 10_000 }));
 			await page.waitForTimeout(1500);
@@ -998,7 +997,6 @@ type Screen = 'record' | 'client' | 'list';
 
 // One role per row, each screen's selector for the same component, so a role is only ever compared with itself.
 const ROLE_SELECTORS: Record<string, Partial<Record<Screen, string>>> = {
-	'RecordFacts label (strip)': { record: '.record-header .strip dt', client: '.strip dt' },
 	'RecordFacts label (Invoices figures)': { record: '#invoices .strip dt' },
 	'SummaryList key': { record: '#details dl .row > dt', client: 'main dl .row > dt', list: 'main dl .row > dt' },
 	'secondary Button': { record: 'main button.secondary', client: 'main button.secondary', list: 'main :is(button, a).secondary' },
@@ -1035,7 +1033,7 @@ await section(12, 'craft C2', async () => {
 			await open(page, addressOf(R, R.engagements.get(CAMILLE)!));
 			await typeStyles(page, record, 'record');
 			for (const pane of ['activity', 'visits', 'details', 'invoices']) {
-				await quiet(page.locator(`nav a.line[href="#${pane}"]`).click({ timeout: 4000 }));
+				await quiet(page.locator(`.record-panels a[href="#${pane}"]`).click({ timeout: 4000 }));
 				await settle(page);
 				await typeStyles(page, record, 'record');
 			}
@@ -1146,13 +1144,13 @@ await section(13, 'craft C3', async () => {
 				const cs = getComputedStyle(document.documentElement);
 				return { caretColor: cs.caretColor, scrollbarColor: cs.scrollbarColor, scrollbarWidth: cs.scrollbarWidth, scrollbarGutter: cs.scrollbarGutter };
 			});
-			await quiet(page.locator('nav a.line[href="#messages"]').click({ timeout: 4000 }));
+			await quiet(page.locator('.record-panels a[href="#messages"]').click({ timeout: 4000 }));
 			await settle(page);
 			const textareaCaret = await page.evaluate(() => {
 				const area = document.querySelector('main textarea');
 				return area ? getComputedStyle(area).caretColor : null;
 			});
-			await quiet(page.locator('nav a.line[href="#activity"]').click({ timeout: 4000 }));
+			await quiet(page.locator('.record-panels a[href="#activity"]').click({ timeout: 4000 }));
 			await settle(page);
 			const selection = await page.evaluate(() => {
 				const paragraph = [...document.querySelectorAll('.pane p, .pane li')].find((element) => (element as HTMLElement).innerText.trim().length > 20 && element.getBoundingClientRect().height > 0) as HTMLElement | undefined;
@@ -1175,7 +1173,7 @@ await section(13, 'craft C3', async () => {
 				return { text: element.innerText.trim().slice(0, 40), textUnderlineOffset: cs.textUnderlineOffset, textDecorationThickness: cs.textDecorationThickness, textDecorationLine: cs.textDecorationLine, fontSize: cs.fontSize };
 			});
 			await page.goto(addressOf(R, R.engagements.get(CAMILLE)!));
-			await quiet(page.waitForSelector('nav a.line', { timeout: 20_000 }));
+			await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 20_000 }));
 			await settle(page);
 			const buttonName = await tabTo(page, (name) => name === 'Message the Client');
 			const button = buttonName ? await contrastOf(page, '[data-evidence-focus]') : null;
@@ -1197,10 +1195,9 @@ await section(13, 'craft C3', async () => {
 				);
 			underlines['End care (link Button)'] = await underlineOf('main button.link', /End care/);
 			for (const [pane, label, selector] of [
-				['visits', "a Visit's Change (link Button)", 'section#visits button.link'],
-				['details', 'the Details email link', 'section#details a[href^="mailto:"]']
+				['visits', "a Visit's Change (link Button)", 'section#visits button.link']
 			] as const) {
-				await quiet(page.locator(`nav a.line[href="#${pane}"]`).click({ timeout: 4000 }));
+				await quiet(page.locator(`.record-panels a[href="#${pane}"]`).click({ timeout: 4000 }));
 				await settle(page);
 				underlines[label] = await underlineOf(selector);
 			}
@@ -1277,14 +1274,14 @@ await section(15, '8a at 375x740', async () => {
 		for (const { href, text } of hrefs) {
 			const reading: Record<string, unknown> = { line: text, role: 'Renata', viewport: '375x740' };
 			try {
-				if (!(await page.locator('nav a.line').first().isVisible())) {
+				if (!(await page.locator('.record-panels li.row a').first().isVisible())) {
 					await quiet(page.goBack());
-					await quiet(page.waitForSelector('nav a.line', { timeout: 5000 }));
+					await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
 				}
 				await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 				await page.waitForTimeout(250);
 				reading.scrollYBefore = await page.evaluate(() => Math.round(window.scrollY));
-				await page.locator(`nav a.line[href="${href}"]`).click({ timeout: 5000 });
+				await page.locator(`.record-panels a[href="${href}"]`).click({ timeout: 5000 });
 				await page.waitForTimeout(600);
 				reading.after = await page.evaluate(() => {
 					const h1 = document.querySelector('h1') as HTMLElement | null;
@@ -1415,7 +1412,7 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 			for (const href of order) {
 				const reading: Record<string, unknown> = { picked: href, role: 'Renata', viewport: `${width}x${height}` };
 				try {
-					await page.locator(`nav a.line[href="${href}"]`).click({ timeout: 5000 });
+					await page.locator(`.record-panels a[href="${href}"]`).click({ timeout: 5000 });
 					if (href === '#messages') await quiet(page.locator('.pane textarea').first().waitFor({ state: 'visible', timeout: 8000 }));
 					await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 					await page.waitForTimeout(600);
@@ -1445,7 +1442,7 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 	]) {
 		await withPage('renata', width, height, async (page) => {
 			await open(page, addressOf(R, engagementId));
-			await page.locator('nav a.line[href="#care-plan"]').click({ timeout: 5000 });
+			await page.locator('.record-panels a[href="#care-plan"]').click({ timeout: 5000 });
 			await page.waitForTimeout(600);
 			out.push({
 				carePlan: `${width}x${height}`,

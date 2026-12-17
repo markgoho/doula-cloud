@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import { PagedList } from '../pagedList.svelte.ts';
 	import { readPracticeListings, type PracticeListing, type PracticeListKind } from '../practices.ts';
-	import Avatar from '$ui/atoms/Avatar.svelte';
 	import Button from '$ui/atoms/Button.svelte';
 	import Link from '$ui/atoms/Link.svelte';
 	import EmptyState from '$ui/molecules/EmptyState.svelte';
@@ -61,10 +60,6 @@
 	);
 </script>
 
-{#snippet avatar(id: string, size: 'md' | 'xl')}
-	<Avatar {size} personId={id} />
-{/snippet}
-
 {#snippet entries()}
 	<stack-l space="var(--space-group)">
 		<div class="choices" role="group" aria-label="Which Practices">
@@ -85,11 +80,7 @@
 							status={practice.status}
 							badge={practice.badge}
 							isCurrent={practice.id === selectedId}
-						>
-							{#snippet lead()}
-								{@render avatar(practice.id, 'md')}
-							{/snippet}
-						</ListRow>
+						/>
 					</li>
 				{/each}
 			</ul>
@@ -104,11 +95,7 @@
 	{#if selected}
 		{#key selected.id}
 			<stack-l space="var(--space-6)">
-				<PanelHeader name={selected.name} line={selected.status} badge={selected.badge}>
-					{#snippet lead()}
-						{@render avatar(selected.id, 'xl')}
-					{/snippet}
-				</PanelHeader>
+				<PanelHeader name={selected.name} line={selected.status} badge={selected.badge} />
 				<RecordFacts facts={selected.facts} isPacked />
 				{#if selected.live}
 					{@const practice = selected.live}

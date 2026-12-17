@@ -208,12 +208,12 @@ function recordUrl(s: Session, client: string) {
 
 async function arrive(s: Session, client: string) {
 	await s.page.goto(recordUrl(s, client));
-	await s.page.waitForSelector('nav a.line', { timeout: 20_000 });
+	await s.page.waitForSelector('.record-panels li.row a', { timeout: 20_000 });
 	await settle(s.page, 500);
 }
 
 async function line(s: Session, hash: string) {
-	await s.page.locator(`nav a.line[href="#${hash}"]`).click({ timeout: 8000 });
+	await s.page.locator(`.record-panels a[href="#${hash}"]`).click({ timeout: 8000 });
 	await settle(s.page, 400);
 }
 
@@ -372,13 +372,13 @@ async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		try {
 			await arrive(s, client);
 			const header = await s.page.evaluate(() => {
-				const nav = document.querySelector('nav a.line')?.closest('nav');
+				const nav = document.querySelector('.record-panels');
 				const all = [...document.querySelectorAll('main button, main a[href]')];
 				const before = all.filter((b) => nav && b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING);
 				return before.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 60)}`);
 			});
 			put('explore', `${reader} ${client} header`, header);
-			const all = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+			const all = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
 			put('explore', `${reader} ${client} lines`, all);
 			const hrefs = panes ? panes.split(' ').map((p) => `#${p}`) : all;
 			for (const href of hrefs) {
@@ -390,7 +390,7 @@ async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 						`headerTag=${header ? header.querySelectorAll('button, a[href]').length : 'none'}`,
 						`text=${(main as HTMLElement).innerText.replaceAll(/\s+/g, ' ').slice(0, 300)}`,
 						...[...main.querySelectorAll('button, a[href], summary, select')]
-							.filter((b) => !b.matches('nav a.line') && b.getBoundingClientRect().height > 0)
+							.filter((b) => !b.matches('.record-panels li.row a') && b.getBoundingClientRect().height > 0)
 							.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 50)}`)
 					];
 				}, href.slice(1));
@@ -412,8 +412,8 @@ const inSection = (page: Page, id: string, role: 'button' | 'link', name: string
 // The header's controls are the ones drawn before the section list.
 async function tagHeader(page: Page) {
 	await page.evaluate(() => {
-		const nav = document.querySelector('nav a.line')?.closest('nav');
-		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter((b) => nav && b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING);
+		const nav = document.querySelector('.record-panels');
+		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter((b) => nav && (b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING || b.closest('.record-panels .head')));
 		for (const [index, b] of headerControls.entries()) (b as HTMLElement).dataset.evH = `${index}:${(b.textContent ?? '').replaceAll(/\s+/g, ' ').trim()}`;
 	});
 }
@@ -460,15 +460,15 @@ const camille = 'Millie Boyd';
 function probes3b(): Probe[] {
 	const b = (s: Session) => s.page;
 	return [
-		{ key: 'due date Change', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change', 0), shot: '3b-due-date' },
+		{ key: 'due date Change', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change the due date'), shot: '3b-due-date' },
 		{ key: 'End care', reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'End care'), shot: '5a-end-care' },
-		{ key: "Doulas' Change", reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change', 1), shot: '3b-doulas-change' },
+		{ key: "Doulas' Change", reader: 'renata', client: camille, opener: (s) => headerControl(b(s), 'Change'), shot: '3b-doulas-change' },
 		{
 			key: 'Take off (inside the Doulas dialog)',
 			reader: 'renata',
 			client: camille,
 			before: async (s) => {
-				await headerControl(s.page, 'Change', 1)().click();
+				await headerControl(s.page, 'Change')().click();
 				await s.page.waitForTimeout(500);
 				return 1;
 			},
@@ -476,7 +476,7 @@ function probes3b(): Probe[] {
 			shot: '5a-take-off',
 			cancelOf: (page) => page.locator('.confirm').getByRole('button', { name: /^cancel$/i })
 		},
-		{ key: 'Put a Doula on (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Put a Doula on') },
+		{ key: 'Put a Doula on (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Add a Doula') },
 		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Put another Doula on this birth') },
 		{ key: 'Add a time a Doula cannot be reached', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Add a time a Doula cannot be reached') },
 		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change when .* cannot be reached/) },
@@ -567,8 +567,7 @@ function probes3b(): Probe[] {
 		{ key: 'Offer Withdraw (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Withdraw'), shot: '5a-withdraw' },
 		{ key: 'Mark fee paid (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Mark fee paid/) },
 		{ key: 'Remove payment (Morgan Grier)', reader: 'renata', client: 'Morgan Grier', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Remove payment/), shot: '5a-remove-payment' },
-		{ key: 'Birth outcome first answer (Priya, 7f)', reader: 'priya', client: camille, pane: 'birth-outcome', opener: (s) => () => section(b(s), 'birth-outcome').getByRole('radio').filter({ visible: true }) },
-		{ key: 'Details email link (7f)', reader: 'renata', client: camille, pane: 'details', opener: (s) => () => section(b(s), 'details').locator('a[href^="mailto:"]').filter({ visible: true }) }
+		{ key: 'Birth outcome first answer (Priya, 7f)', reader: 'priya', client: camille, pane: 'birth-outcome', opener: (s) => () => section(b(s), 'birth-outcome').getByRole('radio').filter({ visible: true }) }
 	];
 }
 
@@ -590,7 +589,7 @@ async function s1(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		await withSession(browser, reaches, 'lena', 1280, 800, async (s) => {
 			try {
 				await arrive(s, client);
-				if (!(await s.page.locator('nav a.line[href="#contract"]').count())) return;
+				if (!(await s.page.locator('.record-panels a[href="#contract"]').count())) return;
 				await line(s, 'contract');
 				const button = section(s.page, 'contract').getByRole('button', { name: /request void|ask an owner or admin to void/i }).filter({ visible: true });
 				if (!(await button.count())) return;
@@ -855,7 +854,7 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				await section(s.page, 'invoices').getByRole('button', { name: 'Record payment' }).click();
 			}
 		},
-		{ key: 'the due date dialog', reader: 'renata', client: camille, open: async (s) => headerControl(s.page, 'Change', 0)().click() },
+		{ key: 'the due date dialog', reader: 'renata', client: camille, open: async (s) => headerControl(s.page, 'Change the due date')().click() },
 		{ key: 'the gap form (Add a time a Doula cannot be reached)', reader: 'renata', client: camille, pane: 'on-call', open: async (s) => section(s.page, 'on-call').getByRole('button', { name: 'Add a time a Doula cannot be reached' }).click() },
 		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', firstKey: 'staffId', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer this work' }).click() },
 		{ key: 'Mark fee paid (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', open: async (s) => section(s.page, 'doula-fees').getByRole('button', { name: /^Mark fee paid/ }).click() }
@@ -1019,10 +1018,10 @@ async function clientsListRun(s: Session) {
 	const carePicks = s.page.locator('main a[href*="/engagements/"]').filter({ hasText: /\S/ });
 	log.careCardLink = { name: await nameOf(carePicks.first()), href: await carePicks.first().getAttribute('href') };
 	await carePicks.first().click();
-	await s.page.waitForSelector('nav a.line', { timeout: 20_000 });
+	await s.page.waitForSelector('.record-panels li.row a', { timeout: 20_000 });
 	await settle(s.page, 600);
 	log.engagementRecordUrl = s.page.url();
-	const allHrefs = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+	const allHrefs = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
 	const picked: string[] = [];
 	for (const href of allHrefs.slice(1, 4)) {
 		await line(s, href.slice(1));
@@ -1096,11 +1095,11 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				}
 				log.recordLink = ((await record.textContent()) ?? '').trim().slice(0, 60);
 				await record.click();
-				await s.page.waitForSelector('nav a.line', { timeout: 20_000 });
+				await s.page.waitForSelector('.record-panels li.row a', { timeout: 20_000 });
 				await settle(s.page, 500);
 				log.recordUrl = s.page.url();
 				log.ariaCurrentOnRecord = await s.page.evaluate(() => [...document.querySelectorAll('[aria-current]')].map((element) => `${(element.textContent ?? '').trim().slice(0, 30)}=${element.getAttribute('aria-current')}`));
-				const allHrefs = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+				const allHrefs = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
 					const hrefs = allHrefs.slice(1, 4);
 				const picked: string[] = [];
 				for (const href of hrefs) {
@@ -1135,7 +1134,7 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			if (await back.count()) {
 				const name = ((await back.textContent()) ?? '').trim();
 				await back.click();
-				await orElse(s.page.waitForSelector('nav a.line', { timeout: 15_000 }), null);
+				await orElse(s.page.waitForSelector('.record-panels li.row a', { timeout: 15_000 }), null);
 				await settle(s.page, 500);
 				landed = { pressed: name, url: s.page.url(), openSection: await s.page.evaluate(() => document.querySelector('section[data-open]')?.id ?? null) };
 			}
@@ -1434,7 +1433,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		await tagHeader(s.page);
 		const tagged = await s.page.locator('[data-ev-h]').evaluateAll((controls) => controls.map((control) => (control as HTMLElement).dataset.evH ?? ''));
 		const found = tagged.map((entry) => `header: ${entry.replace(/^\d+:/, '')}`);
-		const hrefs = await s.page.locator('nav a.line').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+		const hrefs = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
 		for (const href of hrefs) {
 			await line(s, href.slice(1));
 			const inPane = await section(s.page, href.slice(1)).evaluate((root) =>
@@ -1444,7 +1443,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			);
 			for (const name of inPane) found.push(`${href.slice(1)}: ${name}`);
 			await s.page.goBack();
-			await s.page.waitForSelector('nav a.line', { timeout: 10_000 });
+			await s.page.waitForSelector('.record-panels li.row a', { timeout: 10_000 });
 		}
 		return found;
 	});
@@ -1568,9 +1567,9 @@ async function s14(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		s.isPassing = true;
 		await arrive(s, camille);
 		const readLine = () =>
-			s.page.locator('nav a.line[href="#messages"]').evaluate((link) => ({
+			s.page.locator('.record-panels a[href="#messages"]').evaluate((link) => ({
 				accessibleName: link.getAttribute('aria-label') ?? (link as HTMLElement).innerText.replaceAll(/\s+/g, ' ').trim(),
-				mark: (link.querySelector('.line-mark') as HTMLElement | null)?.dataset.tone ?? null
+				mark: (link.closest('li.row') as HTMLElement | null)?.dataset.tone ?? null
 			}));
 		const readPane = () => linesOf(section(s.page, 'messages').innerText(), 5);
 		const before = await readLine();
@@ -1677,7 +1676,7 @@ function renderMarkdown(head: string, seconds: number) {
 	const sec1 = (results['1-3b+5a+7f'] ?? {}) as Record<string, Record<string, unknown>>;
 	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's and section 12's dry probes, each with a body no field accepts (section 12 sends an Idempotency-Key on each). Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
 	const fiveA = ['End care', 'Take off (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
-	const sevenF = ['Add a time a Doula cannot be reached', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Details email link (7f)', 'Billing question Change (Imani, Dee)', 'Billing question Change (Camille, Dee)'];
+	const sevenF = ['Add a time a Doula cannot be reached', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Mark fee paid (Reese)', 'Billing question Change (Imani, Dee)', 'Billing question Change (Camille, Dee)'];
 	for (const [key, title] of Object.entries(SECTION_TITLES)) {
 		const section_ = results[key] as Record<string, unknown> | undefined;
 		md += `## ${title}\n\n`;

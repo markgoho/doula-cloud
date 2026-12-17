@@ -24,7 +24,6 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import NavLink from '#lib/components/atoms/NavLink.svelte';
 	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
@@ -92,7 +91,6 @@
 
 {#snippet brand()}
 	<div class="brand">
-		<Avatar size="md" />
 		<Link href={resolve('/(signed-out)')} label={practiceName} ariaLabel={switcherLabel} variant="brand" />
 	</div>
 {/snippet}

@@ -13,14 +13,16 @@
 		size?: number;
 		label?: string;
 		/**
-		`fill` is for the current place and for a status; everything at rest is `regular` (#3627).
+		`fill` is for the current place and for a status; everything at rest is `regular` (#3627). `dots-three` has no fill worth drawing (Phosphor's is a solid bar), so it stays `regular`.
 		*/
 		weight?: 'regular' | 'fill';
 	}
 
 	let { name, size = 24, label, weight = 'regular' }: Properties = $props();
 
-	const innerMarkup = $derived(iconModules[`./Icon/generated/${name}.ts`][weight]);
+	const NO_FILL: readonly IconName[] = ['dots-three'];
+
+	const innerMarkup = $derived(iconModules[`./Icon/generated/${name}.ts`][NO_FILL.includes(name) ? 'regular' : weight]);
 </script>
 
 <svg
