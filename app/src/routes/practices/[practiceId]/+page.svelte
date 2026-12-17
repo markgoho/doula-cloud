@@ -36,13 +36,6 @@
 	} from '#lib/engagementRequest.js';
 	import { startHref } from './clients/new/intake.js';
 	import { datedWaitingHref, datedWaitingLabel } from '#lib/waitingVisits.js';
-	import {
-		activityFeedText,
-		activityIcon,
-		loadPracticeActivityPage,
-		RECENT_ACTIVITY_ROWS,
-		type ActivityEntry
-	} from '#lib/activityLedger.js';
 	import { formatCalendarDayThisYear, hasClockTime } from '#lib/dates.js';
 	import { needsFrom, nameOnly, visitRows, NEEDS_SHOWN, type Need } from '#lib/overview.js';
 	import { practiceZoneNote } from '#lib/practiceZone.js';
@@ -52,7 +45,6 @@
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import SecondFactorRecommendation from '#lib/components/molecules/SecondFactorRecommendation.svelte';
-	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -66,8 +58,6 @@
 
 	interface OverviewRead {
 		landing: PracticeLanding;
-		activity: ActivityEntry[];
-		activityError: string;
 		waitingOnReply?: CursorPage<WaitingOnReply>;
 		waitingOnReplyError: string;
 		myRequests: MyRequest[];
@@ -78,9 +68,6 @@
 	const landing = $derived(overviewRead.value?.landing);
 
 	const outcome = takeOutcome(page.url);
-
-	const recentActivity = $derived(overviewRead.value?.activity ?? []);
-	const activityError = $derived(overviewRead.value?.activityError ?? '');
 
 	const waitingOnReply = new PaginatedList<WaitingOnReply>({
 		first: { items: [], hasMore: false },
@@ -112,15 +99,6 @@
 		}
 	}
 
-	async function readActivity(): Promise<Pick<OverviewRead, 'activity' | 'activityError'>> {
-		try {
-			const first = await loadPracticeActivityPage(apiFetchWithSession, page.params.practiceId!, '');
-			return { activity: first.items.slice(0, RECENT_ACTIVITY_ROWS), activityError: '' };
-		} catch (error_) {
-			return { activity: [], activityError: failureOf(error_, 'Failed to load activity') };
-		}
-	}
-
 	async function readWaitingOnReply(): Promise<Pick<OverviewRead, 'waitingOnReply' | 'waitingOnReplyError'>> {
 		try {
 			return {
@@ -140,19 +118,18 @@
 	function hasLostSince(fresh: OverviewRead, held: OverviewRead): boolean {
 		const blocks = Object.keys(fresh.landing) as (keyof PracticeLanding)[];
 		const isBlockLost = blocks.some((key) => fresh.landing[key] === 'unavailable' && held.landing[key] !== 'unavailable');
-		const errors = ['activityError', 'waitingOnReplyError', 'myRequestsError'] as const;
+		const errors = ['waitingOnReplyError', 'myRequestsError'] as const;
 		return isBlockLost || errors.some((key) => fresh[key] !== '' && held[key] === '');
 	}
 
 	async function readOverview(): Promise<OverviewRead> {
 		const held = untrack(() => overviewRead.value);
-		const [loaded, activity, waiting, requests] = await Promise.all([
+		const [loaded, waiting, requests] = await Promise.all([
 			loadPracticeLanding(apiFetchWithSession, page.params.practiceId!, session),
-			readActivity(),
 			readWaitingOnReply(),
 			readMyRequests()
 		]);
-		const read = { landing: loaded, ...activity, ...waiting, ...requests };
+		const read = { landing: loaded, ...waiting, ...requests };
 		if (held !== undefined && hasLostSince(read, held)) throw new Error('Failed to load your Practice');
 		return read;
 	}
@@ -297,8 +274,7 @@
 	const zoneNote = $derived(
 		practiceZoneNote(
 			(isDoula(session) && (landing?.openOffers.some((offer) => isOpen(offer)) ?? false)) ||
-				waitingOnReply.items.some((item) => hasClockTime(item.lastMessageAt)) ||
-				recentActivity.length > 0
+				waitingOnReply.items.some((item) => hasClockTime(item.lastMessageAt))
 		)
 	);
 
@@ -556,25 +532,6 @@
 			</section>
 		{/if}
 
-		{#if recentActivity.length > 0}
-			<section aria-label="Activity">
-				<stack-l space="var(--space-1)">
-					<Heading level={2} variant="card" id="activity" text="Activity" />
-					<ul>
-						<li>
-							<ListRow
-								href={resolve('/practices/[practiceId]/activity', { practiceId })}
-								name="Recent activity"
-								status={activityFeedText(recentActivity[0]!, timeZone)}
-							>
-								{#snippet lead()}<IconCircle icon="clock" />{/snippet}
-							</ListRow>
-						</li>
-					</ul>
-				</stack-l>
-			</section>
-		{/if}
-
 		{#if needs.length === 0 && !hasSection}
 			<EmptyState message="Nothing needs you." />
 		{/if}
@@ -590,29 +547,7 @@
 {/snippet}
 
 {#snippet nothingChosen()}
-	{#if active}
-		{@render panelOf(active)}
-	{:else}
-		<stack-l space="var(--space-4)">
-			<Heading level={2} variant="section" text="Recent activity" />
-			{#if activityError}
-				<Notice variant="error" message={activityError} />
-			{:else if recentActivity.length === 0}
-				<EmptyState message="Nothing has happened yet." />
-			{:else}
-				<ActivityLog
-					timeZone={session.timezone}
-					lines={recentActivity.map((row) => ({
-						at: row.createdAt,
-						icon: activityIcon(row.action),
-						text: activityFeedText(row, session.timezone),
-						who: row.actorName
-					}))}
-				/>
-				<Link href={resolve('/practices/[practiceId]/activity', { practiceId })} label="See all activity" variant="secondary" />
-			{/if}
-		</stack-l>
-	{/if}
+	{#if active}{@render panelOf(active)}{/if}
 {/snippet}
 
 {#snippet detail()}

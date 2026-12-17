@@ -45,10 +45,11 @@
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import type { SignOutOutcome } from '#lib/signOut.js';
 	import { closeOnLinkPress } from '#lib/closeOnLinkPress.js';
+	import { isNavFolded, rememberNavFolded } from '#lib/navFolded.js';
 
 	/*
-	 * The Staff shell (ADR-0077): the left nav on the page's ground, the work
-	 * in a white panel beside it, the account at the nav's foot. It replaces
+	 * The Staff shell (ADR-0077): the left nav on its own tint, which folds to
+	 * icons, the work in a white panel beside it, the account at the nav's foot. It replaces
 	 * the top bar (#3505).
 	 *
 	 * Narrow, the nav is a bar at the bottom of the screen with four places
@@ -99,6 +100,12 @@
 	const isCurrentBehindMore = $derived(behindMore.some((item) => item.current));
 
 	let isMoreOpen = $state(false);
+	let isFolded = $state(isNavFolded());
+
+	function toggleFolded() {
+		isFolded = !isFolded;
+		rememberNavFolded(isFolded);
+	}
 
 	function openFeedbackFromMore() {
 		isMoreOpen = false;
@@ -110,11 +117,11 @@
 	});
 </script>
 
-<div class="shell">
+<div class="shell" class:folded={isFolded}>
 	<div class="frame">
 		<header class="side">
 			<div class="brand">
-				<BrandLockup />
+				<BrandLockup isMarkOnly={isFolded} />
 			</div>
 			<div class="places">
 				{#if hasSections || hasPractice}
@@ -129,6 +136,7 @@
 											icon={item.icon}
 											current={item.current}
 											count={item.count}
+											folded={isFolded}
 										/>
 									</li>
 								{/each}
@@ -149,6 +157,7 @@
 											icon={item.icon}
 											current={item.current}
 											count={item.count}
+											folded={isFolded}
 										/>
 									</li>
 								{/each}
@@ -158,17 +167,27 @@
 				{/if}
 			</div>
 			<div class="foot">
-				<AvatarMenu
-					{firstName}
-					{lastName}
-					{email}
-					{accountHref}
-					{onOpenFeedback}
-					{signOut}
-					named
-					direction="up"
-					align="start"
-				/>
+				{#if hasSections}
+					<NavLink
+						label={isFolded ? 'Expand' : 'Collapse'}
+						icon="sidebar-simple"
+						folded={isFolded}
+						onClick={toggleFolded}
+					/>
+				{/if}
+				<div class="account">
+					<AvatarMenu
+						{firstName}
+						{lastName}
+						{email}
+						{accountHref}
+						{onOpenFeedback}
+						{signOut}
+						named={!isFolded}
+						direction="up"
+						align="start"
+					/>
+				</div>
 			</div>
 		</header>
 
@@ -409,6 +428,7 @@
 				align-self: start;
 				block-size: 100dvh;
 				padding: var(--space-5) var(--space-3) var(--space-2);
+				background-color: var(--color-surface-dim);
 			}
 
 			.brand {
@@ -416,7 +436,52 @@
 			}
 
 			.side .foot {
+				flex-direction: column;
+				gap: var(--space-1);
+			}
+
+			.account {
+				display: flex;
+				min-inline-size: 0;
 				padding-inline: var(--space-3);
+			}
+
+			.account > :global(*) {
+				min-inline-size: 0;
+				max-inline-size: 100%;
+			}
+
+			.folded .account {
+				justify-content: center;
+				padding-inline: 0;
+			}
+
+			/* The Practice's name stands in a block two lines tall, so the
+			   places under it sit where they sit whether the nav is open
+			   or folded; folded, the name gives way to a rule. */
+			.group-heading {
+				display: flex;
+				flex-direction: column;
+				justify-content: flex-end;
+				min-block-size: calc(
+					var(--space-6) + var(--space-1) + 2 * var(--text-body-size) * var(--text-body-leading)
+				);
+			}
+
+			.folded .group-heading > :global(*) {
+				display: none;
+			}
+
+			.folded .group-heading::after {
+				content: '';
+				block-size: var(--border-thin);
+				margin-inline: var(--space-3);
+				margin-block-end: var(--space-3);
+				background-color: var(--color-outline-variant);
+			}
+
+			.folded .frame {
+				grid-template-columns: var(--shell-nav-width-folded) minmax(0, 1fr);
 			}
 
 			/* The list scrolls when the window is short, and the account at

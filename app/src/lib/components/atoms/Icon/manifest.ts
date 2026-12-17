@@ -48,6 +48,7 @@ export const iconManifest = [
 	'house',
 	'gear',
 	'dots-three',
+	'sidebar-simple',
 	'coins',
 	'magnifying-glass',
 	'envelope-simple',

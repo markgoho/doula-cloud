@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PREVIEW_SERVER_ORIGIN } from './ports';
 import { seedAccountWithNoPractice, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
-import { seedClient } from './portalClient';
 
 // Every other spec in this suite provisions its Practice with
 // POST /api/staff/signup directly (fixture setup is not automation, #207) --
@@ -182,20 +181,15 @@ test('A signed-in account with no Practice sets one up without being asked for a
 
 // #1547 (ADR-0053): pressing Create your Practice is the Practice's agreement
 // to the Terms of Service and the Privacy Policy, and the Practice's
-// Recent activity shows it in plain words, with her name and the date.
-// The feed shows once the Practice holds a Client, so the spec adds one.
-test("The Practice's activity shows that its Owner agreed to the terms at signup", async ({ page, request }) => {
+// activity, reached from Settings, shows it in plain words, with her name
+// and the date.
+test("The Practice's activity shows that its Owner agreed to the terms at signup", async ({ page }) => {
 	await walkToCheck(page, { email: uniqueEmail('signup-terms') });
 	await page.getByRole('button', { name: 'Create your Practice' }).click();
 	await expect(page).toHaveURL(/\/practices\/[^/?]+$/);
 
-	const practiceId = new URL(page.url()).pathname.split('/').at(-1)!;
-	const cookies = await page.context().cookies();
-	const session = cookies.find((cookie) => cookie.name === '__session');
-	expect(session, 'no __session cookie after signup').toBeDefined();
-	await seedClient(request, practiceId, { Cookie: `__session=${session!.value}` }, { givenName: 'Ada' });
-	await page.reload();
-	await page.getByRole('link', { name: /Recent activity/ }).click();
+	await page.getByRole('link', { name: 'Settings' }).filter({ visible: true }).first().click();
+	await page.getByRole('link', { name: 'Activity' }).click();
 
 	const agreement = page.getByRole('listitem').filter({ hasText: 'Terms of Service and Privacy Policy agreed to' });
 	await expect(agreement).toBeVisible();

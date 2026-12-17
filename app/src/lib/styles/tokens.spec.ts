@@ -124,6 +124,7 @@ const themes = [
 // Anything a person can end up reading text on top of.
 const textGrounds = [
 	'--color-surface-bright',
+	'--color-surface-dim',
 	'--color-surface',
 	'--color-surface-container',
 	'--color-surface-container-high',

@@ -33,10 +33,15 @@ describe('settingGroups', () => {
 		expect(names).not.toContain('Practice name');
 	});
 
-	it('gives a Doula the templates to read and no group that would be empty', () => {
+	it('gives a Doula the templates to read, Activity, and no group that would be empty', () => {
 		const groups = settingGroups('p', practiceSession(['doula']).session);
 
-		expect(groups.flatMap((group) => group.rows.map((row) => row.label))).toEqual(['Care Plan', 'Birth Plan', 'Contract']);
+		expect(groups.flatMap((group) => group.rows.map((row) => row.label))).toEqual([
+			'Care Plan',
+			'Birth Plan',
+			'Contract',
+			'Activity'
+		]);
 		expect(groups.every((group) => group.rows.length > 0)).toBe(true);
 	});
 });

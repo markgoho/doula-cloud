@@ -28,9 +28,53 @@
 		*/
 		expanded?: boolean;
 		onClick?: () => void;
+		/**
+		The side form with its words folded away (#3612): the icon alone, the
+		name kept for assistive technology and shown in a tip on hover and
+		keyboard focus, the count kept at the icon's corner.
+		*/
+		folded?: boolean;
 	}
 
-	let { label, icon, href, variant = 'side', current = false, count, expanded, onClick }: Properties = $props();
+	let {
+		label,
+		icon,
+		href,
+		variant = 'side',
+		current = false,
+		count,
+		expanded,
+		onClick,
+		folded = false
+	}: Properties = $props();
+
+	let tip: HTMLElement | undefined = $state();
+
+	function dismissOnEscape(event: KeyboardEvent): void {
+		if (event.key === 'Escape') hideTip();
+	}
+
+	function hideTip(): void {
+		document.removeEventListener('keydown', dismissOnEscape);
+		if (tip?.matches(':popover-open')) tip.hidePopover();
+	}
+
+	function showTip(event: Event): void {
+		if (!folded || !tip || tip.matches(':popover-open')) return;
+		if (event instanceof PointerEvent && event.pointerType === 'touch') return;
+		const row = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		tip.showPopover();
+		tip.style.insetBlockStart = `${row.top + row.height / 2}px`;
+		tip.style.insetInlineStart = `${row.right + 8}px`;
+		document.addEventListener('keydown', dismissOnEscape);
+	}
+
+	const tipHandlers = {
+		onpointerenter: showTip,
+		onpointerleave: hideTip,
+		onfocus: showTip,
+		onblur: hideTip
+	};
 
 	const iconSize = $derived(variant === 'tab' ? 24 : 20);
 	const classes = $derived(`nav-link ${variant}`);
@@ -39,16 +83,28 @@
 
 {#snippet inner()}
 	<Icon name={icon} size={iconSize} {weight} />
-	<span class="label">{label}</span>
+	<span class="label" class:visually-hidden={folded}>{label}</span>
 	{#if count !== undefined}<span class="count">{count}</span>{/if}
+	{#if folded}<span class="tip" popover="manual" bind:this={tip} aria-hidden="true">{label}</span>{/if}
 {/snippet}
 
 {#if href !== undefined}
 	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the nav row is the Link atom's shape with a leading icon, a filled current state and a trailing count, none of which Link carries (#3505) -->
-	<a {href} class={classes} aria-current={current ? 'page' : undefined}>{@render inner()}</a>
+	<a {href} class={classes} class:folded aria-current={current ? 'page' : undefined} {...tipHandlers}>{@render inner()}</a>
 {:else}
 	<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- More is a nav row that opens a drawer; Button has no row variant (#3505) -->
-	<button type="button" class={classes} class:current aria-expanded={expanded} onclick={onClick}>
+	<button
+		type="button"
+		class={classes}
+		class:current
+		class:folded
+		aria-expanded={expanded}
+		{...tipHandlers}
+		onclick={() => {
+			hideTip();
+			onClick?.();
+		}}
+	>
 		{@render inner()}
 	</button>
 {/if}
@@ -84,6 +140,12 @@
 			color: var(--color-on-surface);
 		}
 
+		/* The side form sits on the nav's own tint, one step deeper than a
+		   hover on the ground. */
+		.side:hover:not([aria-current='page'], .current) {
+			background-color: var(--color-surface-container-highest);
+		}
+
 		a:focus-visible,
 		button:focus-visible {
 			outline: var(--focus-ring-width) solid var(--color-primary);
@@ -105,6 +167,53 @@
 		.count {
 			margin-inline-start: auto;
 			font-variant-numeric: tabular-nums;
+		}
+
+		/* Folded: a pill the width of its icon, the count at the icon's
+		   corner, the name in a tip drawn in the top layer so the nav's own
+		   clipping cannot cut it. */
+		.folded {
+			position: relative;
+		}
+
+		.folded .count {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-end: 0;
+			margin: 0;
+			padding-inline: var(--space-1);
+			border-radius: var(--radius-pill);
+			background-color: var(--color-primary);
+			color: var(--color-on-primary);
+			font-weight: var(--font-weight-semibold);
+			line-height: 1.25;
+		}
+
+		.tip {
+			position: fixed;
+			inset: auto;
+			margin: 0;
+			padding: var(--space-2) var(--space-3);
+			border: 0;
+			border-radius: var(--radius-field);
+			background-color: var(--color-on-surface);
+			color: var(--color-surface-bright);
+			font-family: var(--font-family-base);
+			font-size: var(--text-body-size);
+			font-weight: var(--font-weight-medium);
+			white-space: nowrap;
+			overflow: visible;
+			translate: 0 -50%;
+		}
+
+		/* Bridges the gap between the row and the tip, so the pointer
+		   crosses to the tip without leaving the row (WCAG 1.4.13). */
+		.tip::before {
+			content: '';
+			position: absolute;
+			inset-block: 0;
+			inset-inline-end: 100%;
+			inline-size: var(--space-2);
 		}
 
 		.sheet {

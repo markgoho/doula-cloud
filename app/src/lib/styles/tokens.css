@@ -33,6 +33,7 @@
 	   three-way resolution as the palette below, #438. */
 	color-scheme: light dark;
 	--color-surface-bright: light-dark(oklch(99.8% 0.002 332), oklch(22.6% 0.016 308));
+	--color-surface-dim: light-dark(oklch(91.6% 0.014 332), oklch(14.8% 0.01 312));
 	--color-surface: light-dark(oklch(95.4% 0.008 332), oklch(17.9% 0.011 312));
 	--color-surface-container: light-dark(oklch(97.3% 0.005 326), oklch(26.6% 0.02 308));
 	--color-surface-container-high: light-dark(oklch(92.9% 0.011 330), oklch(32.2% 0.025 309));
@@ -442,6 +443,7 @@
 	   lengths, never a `cqi` step: a step answers the room its consumer is
 	   in, and the heading must not. */
 	--shell-nav-width: 15rem;
+	--shell-nav-width-folded: calc(4 * var(--space-3) + 1.25rem);
 	--shell-tab-height: 3.5rem;
 	--shell-ground: 0.625rem;
 	--panel-inset: 1.25rem;

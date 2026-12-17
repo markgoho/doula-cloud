@@ -1,6 +1,6 @@
 import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
@@ -266,5 +266,97 @@ describe('StaffShell, with no section', () => {
 		await expect.element(page.getByRole('button', { name: 'More' })).not.toBeInTheDocument();
 		await expect.element(page.getByText('DoulaCloud').last()).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Your account, Mark Goho' })).toBeVisible();
+	});
+});
+
+function navWidth(): number {
+	return document.querySelector('header.side')!.getBoundingClientRect().width;
+}
+
+describe('the folded nav (#3612)', () => {
+	const KEY = 'doulacloud.navFolded';
+
+	beforeEach(() => {
+		localStorage.removeItem(KEY);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+		localStorage.removeItem(KEY);
+	});
+
+	it('folds to icons when Collapse is pressed, and opens again when Expand is', async () => {
+		await setup();
+		const open = navWidth();
+
+		await page.getByRole('button', { name: 'Collapse' }).click();
+		expect(navWidth()).toBeLessThan(open / 2);
+		await expect.element(page.getByRole('link', { name: 'Clients' }).first()).toBeVisible();
+
+		await page.getByRole('button', { name: 'Expand' }).click();
+		expect(navWidth()).toBe(open);
+		await expect.element(page.getByRole('button', { name: 'Collapse' })).toBeVisible();
+	});
+
+	it('keeps every icon where it was when it folds', async () => {
+		await setup();
+		const clients = () => page.getByRole('link', { name: 'Clients' }).first().element().querySelector('svg')!.getBoundingClientRect();
+		const before = clients();
+
+		await page.getByRole('button', { name: 'Collapse' }).click();
+		const after = clients();
+
+		expect(after.left).toBe(before.left);
+		expect(after.top).toBe(before.top);
+	});
+
+	it('remembers the choice on this device, drawing it folded from the first frame', async () => {
+		await setup();
+		await page.getByRole('button', { name: 'Collapse' }).click();
+		expect(localStorage.getItem(KEY)).toBe('1');
+
+		await setup();
+
+		await expect.element(page.getByRole('button', { name: 'Expand' }).first()).toBeVisible();
+	});
+
+	it('remembers an opened nav too', async () => {
+		localStorage.setItem(KEY, '1');
+		await setup();
+
+		await page.getByRole('button', { name: 'Expand' }).click();
+
+		expect(localStorage.getItem(KEY)).toBe('0');
+	});
+
+	it('stays open, and still folds for this visit, where storage is unavailable', async () => {
+		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+			throw new Error('Storage is blocked');
+		});
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('Storage is blocked');
+		});
+		await setup();
+		const open = navWidth();
+
+		await page.getByRole('button', { name: 'Collapse' }).click();
+
+		expect(navWidth()).toBeLessThan(open / 2);
+	});
+
+	it('swaps the Practice name for a divider and keeps the account as its avatar', async () => {
+		localStorage.setItem(KEY, '1');
+		await setup();
+
+		await expect.element(page.getByRole('button', { name: 'Finger Lakes Birth Support' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Your account, Mark Goho' }).first()).toBeVisible();
+	});
+
+	it('leaves the phone bar as it was', async () => {
+		localStorage.setItem(KEY, '1');
+		await setup({ viewport: NARROW });
+
+		await expect.element(page.getByRole('button', { name: 'More' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Overview' }).last()).toBeVisible();
 	});
 });

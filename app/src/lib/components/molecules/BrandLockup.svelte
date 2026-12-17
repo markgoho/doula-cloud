@@ -8,9 +8,13 @@
 	 */
 	interface Properties {
 		size?: 'sm' | 'md' | 'lg';
+		/**
+		The mark alone, the name kept for assistive technology (the folded Staff nav, #3612).
+		*/
+		isMarkOnly?: boolean;
 	}
 
-	let { size = 'sm' }: Properties = $props();
+	let { size = 'sm', isMarkOnly = false }: Properties = $props();
 
 	const WORDMARK = 'DoulaCloud';
 	// Built here rather than interpolated in the attribute, the way Heading
@@ -20,7 +24,7 @@
 	const classes = $derived(`lockup size-${size}`);
 </script>
 
-<span class={classes}>
+<span class={classes} class:mark-only={isMarkOnly}>
 	<CloudMark {size} />
 	<span class="wordmark">{WORDMARK}</span>
 </span>
@@ -61,6 +65,18 @@
 		   each on one row. */
 		.size-lg {
 			flex-wrap: wrap;
+		}
+
+		/* The mark alone: the name keeps its height and loses its width, so
+		   it stays in the accessibility tree and the lockup does not change
+		   height (#3612). */
+		.mark-only {
+			gap: 0;
+		}
+
+		.mark-only .wordmark {
+			inline-size: 0;
+			overflow: hidden;
 		}
 
 		/* The canvas drew 17px, which is between two steps of the brief's

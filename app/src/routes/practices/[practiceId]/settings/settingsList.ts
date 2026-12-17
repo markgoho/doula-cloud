@@ -5,7 +5,6 @@
  * inverse, which setting an address is.
  */
 import { resolve } from '$app/paths';
-import { isOwnerOrAdmin } from '#lib/roles.js';
 import { shownSettings, type SettingKey } from '#lib/settingsSummary.js';
 import { planTypeFromQuery } from './plan-templates/planTemplatePages.js';
 
@@ -80,8 +79,7 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 			]
 		}
 	];
-	const shown = new Set<RowKey>(shownSettings(session));
-	if (isOwnerOrAdmin(session)) shown.add('activity');
+	const shown = new Set<RowKey>([...shownSettings(session), 'activity']);
 	return all
 		.map((group) => ({ ...group, rows: group.rows.filter((row) => shown.has(row.key)) }))
 		.filter((group) => group.rows.length > 0);
