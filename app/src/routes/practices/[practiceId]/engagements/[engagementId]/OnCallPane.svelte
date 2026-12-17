@@ -477,7 +477,7 @@
 				<Button label="Add a Doula" variant="text" size="sm" onClick={onPutDoulaOn} />
 			{/if}
 			{#if canRecordGap || hasGaps}
-				<Button label="Time away" variant="text" size="sm" onClick={openAway} />
+				<Button label={canRecordGap ? 'Add time away' : 'Time away'} variant="text" size="sm" onClick={openAway} />
 			{/if}
 		</cluster-l>
 	{/if}

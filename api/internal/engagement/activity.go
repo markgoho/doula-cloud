@@ -269,7 +269,7 @@ func entryDetail(action string, diff []byte, before, after sql.NullString) strin
 	case string(activity.ActionDoulaAttached):
 		return attachmentDetail(after)
 	case string(activity.ActionDoulaTakenOff):
-		return "Doula taken off: " + staffDisplayName(after)
+		return "Doula removed: " + staffDisplayName(after)
 	case string(activity.ActionOfferSent):
 		if !after.Valid {
 			return ""

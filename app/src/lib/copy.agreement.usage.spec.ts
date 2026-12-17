@@ -38,7 +38,11 @@ const REFUSED: readonly { pattern: RegExp; say: string }[] = [
 	{ pattern: /\ba time a Doula cannot be reached\b/i, say: 'time away' },
 	{ pattern: /\bRecord a payment\b/, say: 'Record payment' },
 	{ pattern: /\bSend the Offer\b/, say: 'Send Offer' },
-	{ pattern: /\bGive (?:a|an|the|your|this) \b/, say: 'Add' }
+	{ pattern: /\bGive (?:a|an|the|your|this) \b/, say: 'Add' },
+	{ pattern: /\bTime off call\b/i, say: 'Time away' },
+	{ pattern: /\bPut on this work\b/, say: 'Doula added' },
+	{ pattern: /\bSign-in email\b/i, say: 'Sign-in address' },
+	{ pattern: /\bDoula taken off\b/, say: 'Doula removed' }
 ];
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 

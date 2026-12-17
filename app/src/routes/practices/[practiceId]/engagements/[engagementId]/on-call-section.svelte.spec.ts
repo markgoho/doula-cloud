@@ -85,7 +85,7 @@ const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).
 const daysChange = (name: string) => button(`Change days for ${name}`);
 const gapChange = () => button(/^Change when .+ cannot be reached, from /).first();
 const putOnCall = (name: string) => button(`Add, ${name}`);
-const recordGapOpener = () => button('Add time away');
+const recordGapOpener = () => button('Add time away').last();
 
 async function setupDays(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: ComponentProps<typeof Page>['data']) {
 	await setupOnCall(extra, data);
@@ -94,7 +94,7 @@ async function setupDays(extra?: (path: string, init?: RequestInit) => Response 
 
 async function setupAway(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: ComponentProps<typeof Page>['data']) {
 	await setupOnCall(extra, data);
-	await button('Time away').click();
+	await button('Add time away').first().click();
 }
 
 /**
@@ -252,7 +252,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		expect(body.reason).toBe('Away overnight');
 		expect(body.coveringStaffId).toBeUndefined();
 		await expect.element(testPage.getByText('The time Bo Ng cannot be reached is recorded.')).toBeVisible();
-		await button('Time away').click();
+		await button('Add time away').first().click();
 		await recordGapOpener().click();
 		await expect.element(gapStaffField()).toHaveValue('');
 	});
