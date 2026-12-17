@@ -507,7 +507,7 @@ describe('the calls the screens make', () => {
 
 describe('a birth’s own start', () => {
 	it('says the grant-day start', () => {
-		expect(ownStartWords({ startRule: 'attachment_granted' })).toBe('On call from the day taken');
+		expect(ownStartWords({ startRule: 'attachment_granted' })).toBe('On call from the start');
 	});
 
 	it('says its own week', () => {

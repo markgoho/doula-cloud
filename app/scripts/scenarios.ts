@@ -11,7 +11,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { signIn } from '../e2e/auth';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
-import { backdateEngagementStart, MAILBOX_URL, simulatedPracticeDateAfter } from '../e2e/stack';
+import { backdateEngagementStart, MAILBOX_URL, seedPurchasedCredits, simulatedPracticeDateAfter } from '../e2e/stack';
 import { DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
 import {
 	addClient,
@@ -469,6 +469,152 @@ async function returningPostpartumClient(request: APIRequestContext): Promise<Sc
 	};
 }
 
+// The On call screen at the load #3669 promised it: Rooted's fourteen Doulas
+// with thirty births in the thirty days (the demo's own six and twenty-four
+// more, spread across every Doula who works births), three of them with a
+// day away, one of those with a backup, and two with nobody yet.
+const BUSY_GIVEN = [
+	'Odalys', 'Wren', 'Thandi', 'Soledad', 'Mireille', 'Ximena', 'Delphine', 'Ingrid', 'Noor', 'Calla', 'Esperanza', 'Briar',
+	'Anneliese', 'Marisela', 'Tamar', 'Ottilie', 'Yasmin', 'Greta', 'Lourdes', 'Philippa', 'Rosalind', 'Saoirse', 'Tallulah', 'Ysolde'
+];
+const BUSY_FAMILY = [
+	'Abernathy', 'Baptiste', 'Cardenas', 'Dunleavy', 'Echeverria', 'Fairbanks', 'Gallagher', 'Haverford', 'Ibarra', 'Jankowski', 'Kowalczyk',
+	'Lindqvist', 'Montgomery-Ellis', 'Nakamura', 'Oyelaran', 'Prendergast', 'Quintanilla', 'Rutherford', 'Sandoval', 'Thibodeaux', 'Underhill',
+	'Vanterpool', 'Whitcombe', 'Zabrowski'
+];
+
+async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
+	const today = simulatedPracticeDateAfter(0);
+	const renata = await rooted(request);
+	seedPurchasedCredits(renata.practiceId, BUSY_GIVEN.length);
+	const { members } = await send<{ members: { staffId: string; name: string; roles: string[]; employmentType: string }[] }>(
+		request,
+		'GET',
+		`/api/practices/${renata.practiceId}/staff`,
+		renata.owner
+	);
+	const doulas = members.filter((member) => member.roles.includes('doula') && member.employmentType === 'employee');
+	for (const [index, given] of BUSY_GIVEN.entries()) {
+		const isUnstaffed = index === 5 || index === 17;
+		const client = {
+			givenName: given,
+			familyName: BUSY_FAMILY[index],
+			kind: 'birth' as const,
+			dueInDays: -12 + Math.round(index * 2.4)
+		};
+		const options = isUnstaffed ? {} : { doulaStaffId: doulas[index % doulas.length].staffId };
+		try {
+			await addClient(request, renata, today, client, options);
+		} catch (error) {
+			const text = String((error as Error).message);
+			const resumed = /answered 409: (\{.*\})/s.exec(text);
+			if (!resumed) throw error;
+			const [match] = (JSON.parse(resumed[1]) as { matches: { id: string; engagements: unknown[] }[] }).matches;
+			if (match.engagements.length > 0) continue;
+			await send(request, 'POST', `/api/practices/${renata.practiceId}/clients/${match.id}/engagement-requests`, renata.owner, {
+				kind: 'birth',
+				dueDate: dayAfter(today, client.dueInDays),
+				...options
+			});
+		}
+	}
+	const clients = await listClients(request, renata);
+	const engagementOf = (given: string) => {
+		const found = clients.find((client) => client.name.startsWith(`${given} `))?.openEngagements?.[0];
+		if (!found) throw new Error(`seed: no open work for ${given}`);
+		return found.engagementId;
+	};
+	const away = async (index: number, fromDay: number, toDay: number, covering?: number) => {
+		const doula = doulas[index % doulas.length];
+		const engagementPath = `/api/practices/${renata.practiceId}/engagements/${engagementOf(BUSY_GIVEN[index])}`;
+		if (covering !== undefined) {
+			await send(request, 'PUT', `${engagementPath}/attachments/${doulas[covering % doulas.length].staffId}`, renata.owner);
+		}
+		await send(request, 'POST', `${engagementPath}/coverage-gaps`, renata.owner, {
+			staffId: doula.staffId,
+			startsAt: instantAfter(today, fromDay, 14),
+			endsAt: instantAfter(today, toDay, 14),
+			reason: 'Away',
+			...(covering !== undefined && { coveringStaffId: doulas[covering % doulas.length].staffId })
+		});
+	};
+	await away(2, 4, 6);
+	await away(9, 10, 13, 3);
+	await away(14, 6, 8);
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: `${practiceUrl(renata.practiceId)}/on-call`,
+		practiceId: renata.practiceId,
+		accounts: [rootedAccount(RENATA), rootedAccount(PRIYA), rootedAccount(LENA)],
+		ownerCookie: cookieValue(renata.owner)
+	};
+}
+
+const SOLO_BIRTHS = [
+	{ given: 'Marguerite', family: 'Ashworth', dueInDays: -8 },
+	{ given: 'Philomena', family: 'Okafor-Reyes', dueInDays: 4 },
+	{ given: 'Tallulah', family: 'Brightwater', dueInDays: 13 },
+	{ given: 'Ines', family: 'Calderon', dueInDays: 22 },
+	{ given: 'Wilhelmina', family: 'Featherstonehaugh', dueInDays: 41 }
+];
+
+// Maya's solo Practice with five births around today, one day away with no
+// backup: the One Doula state of the On call screen. "Find a backup".
+async function onCallOneDoula(request: APIRequestContext): Promise<ScenarioResult> {
+	const today = simulatedPracticeDateAfter(0);
+	const maya = await signUpMaya(request);
+	seedPurchasedCredits(maya.practiceId, SOLO_BIRTHS.length);
+	await setBirthRate(request, maya);
+	const engagements: NamedEngagement[] = [];
+	for (const birth of SOLO_BIRTHS) {
+		engagements.push(
+			await addClient(
+				request,
+				maya,
+				today,
+				{ givenName: birth.given, familyName: birth.family, kind: 'birth', dueInDays: birth.dueInDays },
+				{ doulaStaffId: maya.staffId }
+			)
+		);
+	}
+	await send(request, 'POST', `/api/practices/${maya.practiceId}/engagements/${engagements[1].engagementId}/coverage-gaps`, maya.owner, {
+		staffId: maya.staffId,
+		startsAt: instantAfter(today, 9, 14),
+		endsAt: instantAfter(today, 11, 14),
+		reason: 'Away'
+	});
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: `${practiceUrl(maya.practiceId)}/on-call`,
+		practiceId: maya.practiceId,
+		accounts: [maya.account],
+		ownerCookie: cookieValue(maya.owner)
+	};
+}
+
+// Maya's solo Practice with no birth for months: the only birth is due in
+// two hundred days, so no day in the 92 the screen can show has one, and the
+// empty range offers the link to it.
+async function onCallQuiet(request: APIRequestContext): Promise<ScenarioResult> {
+	const today = simulatedPracticeDateAfter(0);
+	const maya = await signUpMaya(request);
+	await setBirthRate(request, maya);
+	await addClient(
+		request,
+		maya,
+		today,
+		{ givenName: 'Testa', familyName: 'Moreau-Featherstonehaugh', kind: 'birth', dueInDays: 200 },
+		{ doulaStaffId: maya.staffId }
+	);
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: `${practiceUrl(maya.practiceId)}/on-call`,
+		practiceId: maya.practiceId,
+		accounts: [maya.account],
+		ownerCookie: cookieValue(maya.owner)
+	};
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	'connect-ready': {
 		builds:
@@ -508,5 +654,18 @@ export const SCENARIOS: Record<string, Scenario> = {
 		builds:
 			"Rooted, with Camille Boyd's birth care complete and started months ago, and a second Camille Boyd (same address) with postpartum work, a started Birth Plan, a Draft Contract and a portal invitation.",
 		run: returningPostpartumClient
+	},
+	'on-call-busy': {
+		builds:
+			'Rooted with thirty births in the next thirty days across its fourteen Doulas, three with a day away (one with a backup) and two with no Doula yet: the On call screen under real load. Runs once per dev:full start.',
+		run: onCallBusy
+	},
+	'on-call-one-doula': {
+		builds: "Maya's solo Practice with five births around today and one day away with no backup: the On call screen with one Doula.",
+		run: onCallOneDoula
+	},
+	'on-call-quiet': {
+		builds: "Maya's solo Practice whose only birth is due in two hundred days: the On call screen's empty range and its link to the next birth.",
+		run: onCallQuiet
 	}
 };

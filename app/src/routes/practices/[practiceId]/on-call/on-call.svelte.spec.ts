@@ -198,7 +198,7 @@ describe('the timeline of births', () => {
 	it('says a birth’s own start under its name', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText(/from week 38|from the day taken/).first()).toBeVisible();
+		await expect.element(testPage.getByText(/from week 38|from the start/).first()).toBeVisible();
 	});
 
 	it('draws a key for the due date pin, and no rule sentence, no chips and no separate section for births with no due date', async () => {
@@ -327,6 +327,19 @@ describe('the switch between births and Doulas', () => {
 		await expect.element(rows.getByText(/^Away, Nov 14/).first()).toBeInTheDocument();
 		await expect.element(testPage.getByRole('list', { name: 'Free Doulas' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'Free' })).toBeVisible();
+	});
+
+	it('says whose a stretch is, on focus, where it is too narrow for its words', async () => {
+		setAddress('?show=doulas');
+		await setup({ data: inDoulas.props!.data as OnCallPageData });
+
+		// A bare list item with the same words twice (read aloud, and drawn on focus) is the one thing an accessible query cannot tell apart (case 1 of the rule).
+		const items = [...document.querySelectorAll<HTMLElement>('li.item[tabindex]')];
+		expect(items.length).toBeGreaterThan(0);
+		items[0]!.focus();
+		const tip = items[0]!.querySelector<HTMLElement>('.tip')!;
+		await vi.waitFor(() => expect(getComputedStyle(tip).display).toBe('block'));
+		expect(tip.textContent).toBe(items[0]!.querySelector('.visually-hidden')!.textContent);
 	});
 
 	it('shows no Doula who is free to a contractor, whose roster says nothing of a colleague’s days', async () => {
