@@ -35,7 +35,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	// Press 1, on the empty Practice: it opens the name question, with no
 	// search in front of it (#1609).
 	await page.getByRole('link', { name: 'Add your first Client' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: "What is the Client's name?" })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Add a Client' })).toBeVisible();
 	await page.getByLabel('Given name').fill('Pat');
 	await page.getByLabel('Family name (optional)').fill('Client');
 

@@ -65,16 +65,16 @@ func TestMergeHandler_AbsorbsUnattachedIntoAttachedMatch(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()))
 	survivorID := e.attachedClient("Maya Torres", "old@example.com")
 	stubID := e.newClient(testMaya)
-	e.Exec(`UPDATE clients SET phone = '555-0142' WHERE id = $1`, stubID)
+	e.Exec(`UPDATE clients SET phone = '+15855550142' WHERE id = $1`, stubID)
 
-	out := e.mergeOK(stubID, client.MergeRequest{GivenName: testMaya, Phone: "555-0142", OtherClientID: survivorID})
+	out := e.mergeOK(stubID, client.MergeRequest{GivenName: testMaya, Phone: "585-555-0142", OtherClientID: survivorID})
 	if out.ID != survivorID {
 		t.Fatalf("survivor id = %q, want %q -- the attached record must survive", out.ID, survivorID)
 	}
 	if out.GivenName != "Maya Torres" {
 		t.Fatalf("givenName = %q, want the kept record's value to stay", out.GivenName)
 	}
-	if out.Phone != "555-0142" {
+	if out.Phone != "+15855550142" {
 		t.Fatalf("phone = %q, want the absorbed record's value to fill the kept record's blank", out.Phone)
 	}
 	if out.Email != "old@example.com" {

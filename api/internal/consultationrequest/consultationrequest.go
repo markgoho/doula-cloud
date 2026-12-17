@@ -15,13 +15,13 @@
 package consultationrequest
 
 import (
-	"net/mail"
 	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"doula-cloud/api/internal/contact"
 	"doula-cloud/api/internal/website"
 )
 
@@ -99,7 +99,7 @@ const (
 	msgEmailLong      = "Your email address must be 254 characters or fewer"
 	msgEmailFormat    = "Enter an email address in the right format, like name@example.com"
 	msgPhoneLong      = "Your phone number must be 30 characters or fewer"
-	msgPhoneOdd       = "Enter your phone number using numbers and punctuation"
+	msgPhoneFormat    = "Enter a phone number in the right format, like 585 555 0101"
 	msgMessageLong    = "Your message must be 1,000 characters or fewer"
 	msgMessageOdd     = "Your message has a character that can't be sent"
 	msgClosed         = "This request link is not taking requests"
@@ -155,15 +155,15 @@ func (f fields) check() map[string]string {
 		problems[FieldEmail] = msgEmailNeeded
 	case n > MaxEmailRunes:
 		problems[FieldEmail] = msgEmailLong
-	case !emailShape(f.email):
+	case !contact.Email(f.email):
 		problems[FieldEmail] = msgEmailFormat
 	}
 
 	switch n := utf8.RuneCountInString(f.phone); {
 	case n > MaxPhoneRunes:
 		problems[FieldPhone] = msgPhoneLong
-	case !plainText(f.phone, false):
-		problems[FieldPhone] = msgPhoneOdd
+	case f.phone != "" && !contact.Phone(f.phone):
+		problems[FieldPhone] = msgPhoneFormat
 	}
 
 	switch n := utf8.RuneCountInString(f.message); {
@@ -198,20 +198,4 @@ func plainText(s string, multiline bool) bool {
 		}
 	}
 	return true
-}
-
-// emailShape reports whether s is one bare address, name@domain, with a
-// dot in the domain. It is a shape check and not a proof the mailbox
-// exists: the address is the Practice's to try, and no mail goes to it from
-// here.
-func emailShape(s string) bool {
-	if !plainText(s, false) || strings.ContainsAny(s, " <>,;\"") {
-		return false
-	}
-	addr, err := mail.ParseAddress(s)
-	if err != nil || addr.Address != s {
-		return false
-	}
-	domain := s[strings.LastIndex(s, "@")+1:]
-	return strings.Contains(domain, ".") && !strings.HasPrefix(domain, ".") && !strings.HasSuffix(domain, ".")
 }

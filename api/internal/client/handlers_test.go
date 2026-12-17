@@ -384,7 +384,7 @@ func TestEditHandler_EveryEditWritesOneClientEvent(t *testing.T) {
 	srv, session := newServer(t, db, identityUID)
 	defer srv.Close()
 	resp := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+practiceID+"/clients/"+clientID,
-		client.EditRequest{GivenName: "Event Client", Phone: "555-0199"})
+		client.EditRequest{GivenName: "Event Client", Phone: "585-555-0199"})
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 
@@ -1143,7 +1143,7 @@ func TestDetailHandler_LeavesHerHistoryToTheActivityRead(t *testing.T) {
 	_ = created.Body.Close()
 
 	edited := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+practiceID+"/clients/"+rec.ID,
-		client.EditRequest{GivenName: "History Client", Phone: "555-0177"})
+		client.EditRequest{GivenName: "History Client", Phone: "585-555-0177"})
 	_ = edited.Body.Close()
 
 	staffID := testdb.SeedStaffAtPractice(t, db, practiceID, "requesting-staff-history", []string{doulaRole}, "employee")

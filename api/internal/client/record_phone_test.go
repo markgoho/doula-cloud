@@ -4,11 +4,12 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/reqtest"
 )
 
-func TestPhone_IsStoredInOneShapeOnCreateAndEditAndKeptAsTypedWhenItCannotBeRead(t *testing.T) {
+func TestPhone_IsStoredInOneShapeOnCreateAndEdit(t *testing.T) {
 	c := newCast(t)
 	srv, session := c.serve(t, c.OwnerUID)
 	defer srv.Close()
@@ -20,10 +21,6 @@ func TestPhone_IsStoredInOneShapeOnCreateAndEditAndKeptAsTypedWhenItCannotBeRead
 		"1-585-555-0142":    "+15855550142",
 		"+1 585 555 0142":   "+15855550142",
 		"+44 20 7946 0958":  "+442079460958",
-		phoneTail0100:       phoneTail0100,
-		"585-555-0142 x12":  "585-555-0142 x12",
-		"call after 5":      "call after 5",
-		"+123":              "+123",
 		"  ":                "",
 		"":                  "",
 		"(585) 555-0142 ":   "+15855550142",
@@ -47,8 +44,8 @@ func TestPhone_IsStoredInOneShapeOnCreateAndEditAndKeptAsTypedWhenItCannotBeRead
 		}
 	}
 
-	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: "Edie"})
-	resp := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+c.PracticeID+"/clients/"+id, client.EditRequest{GivenName: "Edie", Phone: "(716) 555-0100"})
+	id := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenEdie})
+	resp := authedJSON(t, session, http.MethodPut, srv.URL+"/api/practices/"+c.PracticeID+"/clients/"+id, client.EditRequest{GivenName: givenEdie, Phone: "(716) 555-0100"})
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusOK)
 	var stored string
@@ -57,6 +54,48 @@ func TestPhone_IsStoredInOneShapeOnCreateAndEditAndKeptAsTypedWhenItCannotBeRead
 	}
 	if stored != "+17165550100" {
 		t.Fatalf("edit stored %q, want +17165550100", stored)
+	}
+}
+
+func TestContact_AnUnreadableEmailOrPhoneIsRefusedOnCreateAndEditWithTheFieldNamed(t *testing.T) {
+	c := newCast(t)
+	srv, session := c.serve(t, c.OwnerUID)
+	defer srv.Close()
+	clients := srv.URL + "/api/practices/" + c.PracticeID + "/clients"
+	edie := c.createVia(t, srv.URL, session, client.CreateRequest{GivenName: givenEdie})
+
+	cases := map[string]struct {
+		rec   client.Record
+		field string
+		want  string
+	}{
+		"phone too short":  {client.Record{GivenName: givenAda, Phone: phoneTail0100}, factPhone, client.MsgPhoneMalformed},
+		"phone with words": {client.Record{GivenName: givenAda, Phone: "585-555-0142 x12"}, factPhone, client.MsgPhoneMalformed},
+		"phone plus short": {client.Record{GivenName: givenAda, Phone: "+123"}, factPhone, client.MsgPhoneMalformed},
+		"email no domain":  {client.Record{GivenName: givenAda, Email: "sarah@"}, factEmail, client.MsgEmailMalformed},
+		"email no dot":     {client.Record{GivenName: givenAda, Email: "sarah@example"}, factEmail, client.MsgEmailMalformed},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			created := apierrtest.Expect(t, http.MethodPost, clients, http.StatusBadRequest,
+				reqtest.Session(session), reqtest.JSON(client.CreateRequest{Record: tc.rec, Override: true}))
+			if created.Details[tc.field] != tc.want {
+				t.Errorf("create details = %v, want %s: %q", created.Details, tc.field, tc.want)
+			}
+			edited := tc.rec
+			edited.GivenName = givenEdie
+			saved := apierrtest.Expect(t, http.MethodPut, clients+"/"+edie, http.StatusBadRequest,
+				reqtest.Session(session), reqtest.JSON(client.EditRequest{Record: edited}))
+			if saved.Details[tc.field] != tc.want {
+				t.Errorf("edit details = %v, want %s: %q", saved.Details, tc.field, tc.want)
+			}
+		})
+	}
+
+	both := apierrtest.Expect(t, http.MethodPost, clients, http.StatusBadRequest, reqtest.Session(session),
+		reqtest.JSON(client.CreateRequest{Email: "sarah@", Phone: "call me"}))
+	if len(both.Details) != 3 {
+		t.Errorf("details = %v, want givenName, email and phone named together", both.Details)
 	}
 }
 

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"doula-cloud/api/internal/contact"
 )
 
 // Collision is one Client FindCollisions found: the same Match the
@@ -48,7 +50,7 @@ func FindCollisions(ctx context.Context, tx *sql.Tx, practiceID, givenName, fami
 	familyName = strings.TrimSpace(familyName)
 	dateOfBirth = strings.TrimSpace(dateOfBirth)
 	email = strings.TrimSpace(email)
-	phone = normalizePhone(phone)
+	phone = contact.NormalizePhone(phone)
 
 	rows, err := tx.QueryContext(ctx,
 		`SELECT `+recordColumns+`, created_at

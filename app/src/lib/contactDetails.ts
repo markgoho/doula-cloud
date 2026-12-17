@@ -1,8 +1,9 @@
 /**
  * How an address and a phone number read on a screen (#2147).
  *
- * Both are stored exactly as they were typed; this is display only, the
- * way `dates.ts` turns a stored "1988-02-09" into words. Every screen that
+ * Both are stored as they were typed; the display here is the way
+ * `dates.ts` turns a stored "1988-02-09" into words, and the format check
+ * on save mirrors `api/internal/contact`. Every screen that
  * shows either one goes through here, so the check page, the record and
  * the intake name page cannot read one value two ways.
  */
@@ -47,6 +48,34 @@ const SEPARATORS = /[\s().\-/]/g;
  * that breaks that rule is not a US number, whatever its length.
  */
 const NANP = /^([2-9]\d{2})([2-9]\d{2})(\d{4})$/;
+
+export const EMAIL_REFUSAL = 'Enter an email address in the correct format, like name@example.com';
+export const PHONE_REFUSAL = 'Enter a phone number in the correct format, like 585 555 0101';
+
+const ATEXT = /[\w!#$%&'*+\-/=?^`{|}~\u{80}-\u{FFFF}]+/u.source;
+const EMAIL = new RegExp(String.raw`^${ATEXT}(?:\.${ATEXT})*@${ATEXT}(?:\.${ATEXT})+$`, 'u');
+
+/**
+ * Whether an email address is one bare address with a dotted domain, the
+ * rule of `api/internal/contact`. Empty is not an address; a caller that
+ * allows none checks for it first.
+ */
+export function isReadableEmail(email: string): boolean {
+	return !/[\s\p{Cc}<>,;"]/u.test(email) && EMAIL.test(email);
+}
+
+/**
+ * Whether a phone number is ten digits, eleven starting with 1, or 8 to 15
+ * after a "+", with only spaces and ( ) - . between them: the rule of
+ * `api/internal/contact`.
+ */
+export function isReadablePhone(phone: string): boolean {
+	const typed = phone.trim();
+	if (/[^\d\s()\-.+]/.test(typed)) return false;
+	const digits = typed.replaceAll(/\D/g, '');
+	if (typed.startsWith('+')) return digits.length >= 8 && digits.length <= 15;
+	return digits.length === 10 || (digits.length === 11 && digits.startsWith('1'));
+}
 
 /**
  * The address a phone opens to dial a number, country code and all

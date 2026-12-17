@@ -1,26 +1,21 @@
 <script lang="ts">
 	/*
-	 * Intake for a new Client: one question, her name (#1611, ADR-0017's
-	 * amendment of 2026-10-02). Its one button saves the Client and opens
-	 * the Start work form. The other details are added later from her
-	 * record (#1610), so there are no later steps and no "Save and come
-	 * back later".
+	 * The add form for a new Client (#1611, #3618, ADR-0017): the name, an
+	 * email address and a phone number. Its one button saves the Client and
+	 * opens the Start work form. The other details are added later from her
+	 * record (#1610).
 	 *
-	 * A `legend` question -- three inputs under one <fieldset>, whose
-	 * <legend> is the page's <h1>. `QuestionPage` owns that markup, so
-	 * each field carries its own label and hint through `LabeledField`.
+	 * A `legend` question -- inputs under one <fieldset>, whose <legend> is
+	 * the page's <h1>. `QuestionPage` owns that markup, so each field
+	 * carries its own label and hint through `LabeledField`.
 	 *
-	 * ## What the search carried
+	 * ## From a Consultation Request
 	 *
-	 * A date of birth, an email address or a phone number typed into the
-	 * search is in the draft, and the save sends it with the name, so the
-	 * collision check has those keys. The page lists each one before the
-	 * save, so nothing is saved that she cannot see.
-	 *
-	 * A name of two or more words carries into neither name field
-	 * (#1716). The page shows it above the fields instead, read-only, so
-	 * it does not have to be remembered (#1758). It is not saved, so it
-	 * is not in the list of what is saved with the name.
+	 * The email address and phone number are the request's own, and the
+	 * save uses them (#3177). The page lists them read-only before the
+	 * save, so nothing is saved that she cannot see. A name of two or more
+	 * words carries into neither name field (#1716) and is shown above the
+	 * fields (#1758).
 	 *
 	 * ## Why the <form> is outside the Template
 	 *
@@ -38,14 +33,16 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
-	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 	import {
+		EMAIL_ID,
 		GIVEN_NAME_ID,
 		INTAKE_FIELD_IDS,
 		JOURNEY,
+		PHONE_ID,
+		contactRefusals,
 		exitHref,
 		givenNameRefusal,
 		intakeSteps,
@@ -60,14 +57,10 @@
 
 	const submission = new FormSubmission();
 
-	// The search's keys that are saved with the name, in the order the
-	// search asks them. A key the search did not carry is not listed.
+	// The request's keys that are saved with the name. A key the request
+	// did not carry is not listed.
 	const carriedAnswers = $derived(
 		[
-			{
-				label: 'Date of birth',
-				value: intakeDraft.answers.dateOfBirth && formatCalendarDay(intakeDraft.answers.dateOfBirth)
-			},
 			{ label: 'Email address', value: intakeDraft.answers.email.trim() },
 			{ label: 'Phone number', value: formatPhoneNumber(intakeDraft.answers.phone) }
 		].filter((item) => item.value !== '')
@@ -76,7 +69,7 @@
 	async function handleSave(event: SubmitEvent) {
 		event.preventDefault();
 		await submission.run(async () => {
-			const refusal = givenNameRefusal();
+			const refusal = [...givenNameRefusal(), ...contactRefusals()];
 			if (refusal.length > 0) return refusal;
 			return await saveIntake(practiceId, false, INTAKE_FIELD_IDS);
 		}, orServiceProblem);
@@ -98,19 +91,15 @@
 		backHref={intakeDraft.requestId
 			? requestHref(practiceId, intakeDraft.requestId)
 			: exitHref(practiceId, intakeDraft.origin)}
-		question={{ as: 'legend', text: "What is the Client's name?" }}
-		hint="Only the given name is needed to save the record. The rest can be added at any time."
+		question={{ as: 'legend', text: 'Add a Client' }}
+		hint="Only the given name is needed to save. The rest can be added at any time."
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 		isInFrame
 	>
 		{#snippet content()}
 			<stack-l space="var(--space-5)">
-				{#if intakeDraft.searchedName}
-					<Text
-						text={intakeDraft.requestId
-							? `The request is from "${intakeDraft.searchedName}". Type the name into the fields below.`
-							: `You searched for "${intakeDraft.searchedName}". Type the name into the fields below.`}
-					/>
+				{#if intakeDraft.requestId && intakeDraft.searchedName}
+					<Text text={`The request is from "${intakeDraft.searchedName}". Type the name into the fields below.`} />
 				{/if}
 				<LabeledField id={GIVEN_NAME_ID} label="Given name" error={submission.errorFor(GIVEN_NAME_ID)}>
 					{#snippet children({ id, describedBy, invalid })}
@@ -150,15 +139,47 @@
 						/>
 					{/snippet}
 				</LabeledField>
-				{#if carriedAnswers.length > 0}
-					<stack-l space="var(--space-2)">
-						<Text
-							text={intakeDraft.requestId
-								? 'From the request, also saved with the name:'
-								: 'From your search, also saved with the name:'}
-						/>
-						<SummaryList rows={carriedAnswers} />
-					</stack-l>
+				{#if intakeDraft.requestId}
+					{#if carriedAnswers.length > 0}
+						<stack-l space="var(--space-2)">
+							<Text text="From the request, also saved with the name:" />
+							<SummaryList rows={carriedAnswers} />
+						</stack-l>
+					{/if}
+				{:else}
+					<LabeledField id={EMAIL_ID} label="Email address (optional)" error={submission.errorFor(EMAIL_ID)}>
+						{#snippet children({ id, describedBy, invalid })}
+							<TextInput
+								{id}
+								{describedBy}
+								{invalid}
+								type="email"
+								value={intakeDraft.answers.email}
+								onInput={(value) => intakeDraft.update({ email: value })}
+								autocomplete="off"
+							/>
+						{/snippet}
+					</LabeledField>
+					<!-- GOV.UK's Telephone numbers width (#1216). -->
+					<LabeledField
+						id={PHONE_ID}
+						label="Phone number (optional)"
+						width={20}
+						error={submission.errorFor(PHONE_ID)}
+					>
+						{#snippet children({ id, describedBy, invalid, width })}
+							<TextInput
+								{id}
+								{describedBy}
+								{invalid}
+								{width}
+								type="tel"
+								value={intakeDraft.answers.phone}
+								onInput={(value) => intakeDraft.update({ phone: value })}
+								autocomplete="off"
+							/>
+						{/snippet}
+					</LabeledField>
 				{/if}
 			</stack-l>
 		{/snippet}

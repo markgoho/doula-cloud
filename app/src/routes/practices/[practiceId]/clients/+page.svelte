@@ -94,7 +94,7 @@
 	});
 	const isOnMineByDefault = $derived(data?.opensOnMine ?? false);
 	const canNarrowToMine = $derived(!isContractor && (data?.isDoula ?? false) && (data?.hasOtherDoulas ?? true));
-	// Whether the Practice holds any Client record, which decides where "Add a Client" goes (#1609).
+	// Whether the Practice holds any Client record.
 	let hasAnyClient = $state<boolean | undefined>(heldGates.hasAnyClient);
 	$effect(() => {
 		const gate = data?.hasAnyClient ?? Promise.resolve(true);
@@ -613,18 +613,16 @@
 		if (!isLeaving) replaceState('', { clientsName: page.state.clientsName, clientsPages: pagesLoaded });
 	}
 
-	function searchHref(): string {
-		return resolve('/practices/[practiceId]/clients/search', {
-			practiceId: page.params.practiceId!
-		});
+	function addHref(): string {
+		return startHref(page.params.practiceId!, 'clients');
 	}
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
-		if (isContractor) return { label: 'How to add Clients of your own', href: searchHref() };
+		if (isContractor) return { label: 'How to add Clients of your own', href: addHref() };
 		const { name, showAll, needs, care, showMine } = shown;
 		const isNarrowed = shown.showMine || shown.showOwing || shown.showNoContract || shown.doula !== '' || shown.due !== '' || shown.dueFrom !== '';
 		if (name) {
-			if (!isNarrowed && showAll) return { label: 'Add a Client', href: searchHref() };
+			if (!isNarrowed && showAll) return { label: 'Add a Client', href: addHref() };
 			return { label: `Search every Client for "${name}"`, onClick: () => void go(clientsPath({ all: true }), name) };
 		}
 		if (isNarrowed || needs || care) {
@@ -652,13 +650,7 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if hasAnyClient === undefined}
-		<span class="reserve" aria-hidden="true" inert>
-			<Link href={searchHref()} label="Add a Client" variant="start" />
-		</span>
-	{:else}
-		<Link href={hasAnyClient ? searchHref() : startHref(page.params.practiceId!, 'clients')} label="Add a Client" variant="start" />
-	{/if}
+	<Link href={addHref()} label="Add a Client" variant="start" />
 {/snippet}
 
 {#snippet alsoShow()}
@@ -809,11 +801,6 @@
 
 <style>
 	@layer components {
-		.reserve {
-			display: contents;
-			visibility: hidden;
-		}
-
 		.groups {
 			display: grid;
 			gap: var(--space-group);

@@ -1,16 +1,17 @@
 /**
- * What intake's two pages share and neither owns (#466, #1611).
+ * What intake's two pages share and neither owns (#466, #1611, #3618).
  *
- * Intake for a new Client is one question, her name, and a save that
- * opens the Start work form (#1611, ADR-0017's amendment of 2026-10-02).
- * The duplicate page is the only other page, reached when the save finds
- * a match. The other details are added later from her record (#1610).
+ * Intake for a new Client is the add form (name, email address, phone
+ * number) and a save that opens the Start work form. The duplicate page
+ * is the only other page, reached when the save finds a match. The other
+ * details are added later from her record (#1610).
  */
 
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { apiFetchWithSession } from '#lib/api.js';
 import { createClient } from '#lib/client.js';
+import { EMAIL_REFUSAL, PHONE_REFUSAL, isReadableEmail, isReadablePhone } from '#lib/contactDetails.js';
 import { linkConsultationRequest } from '#lib/consultationRequest.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
 import { errorsFromCause, type FormError } from '#lib/formErrors.js';
@@ -25,16 +26,21 @@ Names the journey a question page is in.
 export const JOURNEY = 'Adding a Client';
 
 /**
-The one control in intake a refusal can point at.
+The controls in the add form a refusal can point at.
 */
 export const GIVEN_NAME_ID = 'intake-given-name';
+export const EMAIL_ID = 'intake-email';
+export const PHONE_ID = 'intake-phone';
 
 /**
  * The BFF's own field names (`client.Record`'s json tags) mapped onto
- * the name question's controls (#488). The given name is the only
- * column `CreateHandler` refuses on that has a control in intake.
+ * the add form's controls (#488, #3618).
  */
-export const INTAKE_FIELD_IDS: Record<string, string> = { givenName: GIVEN_NAME_ID };
+export const INTAKE_FIELD_IDS: Record<string, string> = {
+	givenName: GIVEN_NAME_ID,
+	email: EMAIL_ID,
+	phone: PHONE_ID
+};
 
 /**
  * ADR-0017's one requirement, asked before the save.
@@ -47,6 +53,25 @@ export const INTAKE_FIELD_IDS: Record<string, string> = { givenName: GIVEN_NAME_
 export function givenNameRefusal(): FormError[] {
 	if (intakeDraft.hasGivenName) return [];
 	return [{ message: "Enter the Client's given name", targetId: GIVEN_NAME_ID }];
+}
+
+/**
+ * The email address and phone number, when typed, asked for their format
+ * before the save (#3618), the rule the BFF's save applies. A Client added
+ * from a Consultation Request keeps the request's own, which the page does
+ * not show as fields, so nothing is asked of them.
+ */
+export function contactRefusals(): FormError[] {
+	if (intakeDraft.requestId) return [];
+	const { email, phone } = intakeDraft.answers;
+	const errors: FormError[] = [];
+	if (email.trim() !== '' && !isReadableEmail(email.trim())) {
+		errors.push({ message: EMAIL_REFUSAL, targetId: EMAIL_ID });
+	}
+	if (phone.trim() !== '' && !isReadablePhone(phone)) {
+		errors.push({ message: PHONE_REFUSAL, targetId: PHONE_ID });
+	}
+	return errors;
 }
 
 export function basePath(practiceId: string): string {
@@ -62,29 +87,22 @@ export function intakeSteps(practiceId: string): JourneyStep[] {
 }
 
 /**
- * The link that opens the name question directly, with no search in front
- * of it (#1609), naming the screen it is on so Back returns there. Only
- * a Practice that holds no Client record shows one: on the overview and
- * the Clients list, and under Save on the Contract Template and Client
- * Fields (#2194).
+ * The link that opens the add form, naming the screen it is on so Back
+ * returns there: the overview, the Clients list, and under Save on the
+ * Contract Template and Client Fields (#2194).
  */
 export function startHref(practiceId: string, origin: IntakeOrigin): string {
 	return `${basePath(practiceId)}?${originQuery(origin)}`;
 }
 
 /**
- * Where the name question's Back goes: the screen that opened it (#1609).
- * The overview, the Clients list and two settings screens open it
- * directly while the Practice holds no Client record; from the first Client on, the search does, and
- * the search is also where Back goes when the origin is not known.
+ * Where the add form's Back goes: the screen that opened it (#1609), and
+ * the Clients list when the origin is not known.
  */
 export function exitHref(practiceId: string, origin: IntakeOrigin | undefined): string {
 	switch (origin) {
 		case 'overview': {
 			return resolve('/practices/[practiceId]', { practiceId });
-		}
-		case 'clients': {
-			return resolve('/practices/[practiceId]/clients', { practiceId });
 		}
 		case 'contract-template': {
 			return resolve('/practices/[practiceId]/settings/contract-template', { practiceId });
@@ -93,14 +111,14 @@ export function exitHref(practiceId: string, origin: IntakeOrigin | undefined): 
 			return resolve('/practices/[practiceId]/settings/client-fields', { practiceId });
 		}
 		default: {
-			return resolve('/practices/[practiceId]/clients/search', { practiceId });
+			return resolve('/practices/[practiceId]/clients', { practiceId });
 		}
 	}
 }
 
 /**
  * Where the name question's Back goes when intake was opened from a
- * Consultation Request (#3177): the request, not the search.
+ * Consultation Request (#3177): the request.
  */
 export function requestHref(practiceId: string, requestId: string): string {
 	return resolve('/practices/[practiceId]/consultation-requests/[requestId]', { practiceId, requestId });
@@ -136,9 +154,9 @@ export function startWorkHref(practiceId: string, clientId: string): string {
  * Saves the new Client and opens the Start work form (#1611), which says
  * the Client is saved (#1710).
  *
- * ADR-0017 makes the save free: only a given name is required. What the
- * search carried (date of birth, email, phone) is in the draft and is
- * saved with the name, so the collision check has those keys too.
+ * ADR-0017 makes the save free: only a given name is required. The email
+ * address and phone number in the draft are saved with the name, so the
+ * collision check has those keys too.
  *
  * A refused save with matches is not a failure -- it is the duplicate
  * check, which is a page of its own -- so it navigates there rather than

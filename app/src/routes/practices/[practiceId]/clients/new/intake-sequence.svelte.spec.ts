@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Component } from 'svelte';
+import { EMAIL_REFUSAL, PHONE_REFUSAL } from '#lib/contactDetails.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { intakeDraft, type IntakeAnswers } from '#lib/intakeDraft.svelte.js';
 import { clientSavedMessage, detailsSavedMessage, type ClientNames, type IntakeOrigin } from '#lib/intakeJourney.js';
@@ -42,7 +43,7 @@ interface SetupOptions {
 	/** What has been typed, where a test needs it to differ from the
 	 * fixture's own Client. */
 	answers?: Partial<IntakeAnswers>;
-	/** The screen that opened intake directly (#1609); undefined is the
+	/** The screen that opened intake directly (#1609); undefined is
 	 * search. */
 	origin?: IntakeOrigin;
 }
@@ -76,6 +77,11 @@ beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	seedIntake();
 });
+
+async function expectContactRefusalLinks() {
+	await expect.element(testPage.getByRole('link', { name: EMAIL_REFUSAL })).toHaveAttribute('href', '#intake-email');
+	await expect.element(testPage.getByRole('link', { name: PHONE_REFUSAL })).toHaveAttribute('href', '#intake-phone');
+}
 
 describe('the name question', () => {
 	const setup = setupFor(nameFixture, NamePage);
@@ -115,49 +121,98 @@ describe('the name question', () => {
 		await expect.element(testPage.getByLabelText('Preferred name (optional)')).toBeVisible();
 	});
 
-	// What the search carried is saved with the name, so the page lists
-	// it before the save: nothing is saved that she cannot see.
-	it('lists what the search carried before the save', async () => {
-		await setup();
-
-		await expect.element(testPage.getByText('From your search, also saved with the name:')).toBeVisible();
-		await expect.element(testPage.getByText('Feb 9, 1988')).toBeVisible();
-		await expect
-			.element(testPage.getByText('anne-marie.ochieng-whitfield@finger-lakes-midwifery.example.com'))
-			.toBeVisible();
-		await expect.element(testPage.getByText('(585) 555-0142')).toBeVisible();
-	});
-
-	it('lists only what the search carried', async () => {
-		await setup({ answers: { dateOfBirth: '', phone: '' } });
-
-		await expect.element(testPage.getByText('Email address')).toBeVisible();
-		await expect.element(testPage.getByText('Date of birth')).not.toBeInTheDocument();
-		await expect.element(testPage.getByText('Phone number')).not.toBeInTheDocument();
-	});
-
-	it('lists nothing when the search carried nothing', async () => {
-		await setup({ answers: { dateOfBirth: '', email: '', phone: '' } });
-
-		await expect.element(testPage.getByRole('button', { name: 'Save and continue' })).toBeVisible();
-		await expect
-			.element(testPage.getByText('From your search, also saved with the name:'))
-			.not.toBeInTheDocument();
-	});
-
-	it('saves the carried values with the name', async () => {
+	// #3618: the email address and phone number are asked here, and saved
+	// with the name so the match check has those keys too.
+	it('asks for an email address and a phone number, both optional, and saves them', async () => {
 		const { sent } = await setup({ respond: jsonResponse({ id: 'client-9' }, 201) });
 
+		await expect.element(testPage.getByLabelText('Email address (optional)')).toHaveValue(
+			'anne-marie.ochieng-whitfield@finger-lakes-midwifery.example.com'
+		);
+		await expect.element(testPage.getByLabelText('Phone number (optional)')).toHaveValue('+1 (585) 555-0142');
+		await testPage.getByLabelText('Email address (optional)').fill('anne@example.com');
+		await testPage.getByLabelText('Phone number (optional)').fill('585 555 0101');
 		await testPage.getByRole('button', { name: 'Save and continue' }).click();
 
 		expect(sent()).toMatchObject({
 			givenName: 'Anne-Marie',
-			familyName: 'Ochieng-Whitfield',
-			dateOfBirth: '1988-02-09',
-			email: 'anne-marie.ochieng-whitfield@finger-lakes-midwifery.example.com',
-			phone: '+1 (585) 555-0142',
+			email: 'anne@example.com',
+			phone: '585 555 0101',
 			override: false
 		});
+	});
+
+	it('saves with neither an email address nor a phone number', async () => {
+		const { sent } = await setup({ answers: { email: '', phone: '' }, respond: jsonResponse({ id: 'client-9' }, 201) });
+
+		await testPage.getByRole('button', { name: 'Save and continue' }).click();
+
+		expect(sent()).toMatchObject({ givenName: 'Anne-Marie', email: '', phone: '' });
+	});
+
+	it('refuses an email address and a phone number that cannot be read, all at once, before saving', async () => {
+		await setup({ answers: { givenName: '', email: 'sarah@', phone: '555-0100' } });
+
+		await testPage.getByRole('button', { name: 'Save and continue' }).click();
+
+		await expect
+			.element(testPage.getByRole('link', { name: "Enter the Client's given name" }))
+			.toHaveAttribute('href', '#intake-given-name');
+		await expectContactRefusalLinks();
+		await expect.element(testPage.getByLabelText('Email address (optional)')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(testPage.getByLabelText('Phone number (optional)')).toHaveAttribute('aria-invalid', 'true');
+		await expect
+			.element(testPage.getByText('Enter an email address in the correct format, like name@example.com').last())
+			.toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('points the BFF\'s refusal of an email address or phone number at its field', async () => {
+		await setup({
+			respond: jsonResponse(
+				{
+					message: 'The Client record could not be saved.',
+					details: {
+						email: 'Enter an email address in the correct format, like name@example.com',
+						phone: 'Enter a phone number in the correct format, like 585 555 0101'
+					}
+				},
+				400
+			)
+		});
+
+		await testPage.getByRole('button', { name: 'Save and continue' }).click();
+
+		await expectContactRefusalLinks();
+	});
+
+	// #3177: added from a Consultation Request, the email address and phone
+	// number are the request's own, shown and not editable, and not checked.
+	it('shows a request\'s email address and phone number read-only, and checks neither', async () => {
+		intakeDraft.requestId = 'request-1';
+		const { sent } = await setup({
+			answers: { email: 'dana@example.com', phone: '585-555-0147' },
+			respond: jsonResponse({ id: 'client-9' }, 201)
+		});
+
+		await expect.element(testPage.getByText('From the request, also saved with the name:')).toBeVisible();
+		await expect.element(testPage.getByText('dana@example.com')).toBeVisible();
+		await expect.element(testPage.getByText('(585) 555-0147')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Email address (optional)')).not.toBeInTheDocument();
+		await expect.element(testPage.getByLabelText('Phone number (optional)')).not.toBeInTheDocument();
+
+		await testPage.getByRole('button', { name: 'Save and continue' }).click();
+
+		expect(sent()).toMatchObject({ email: 'dana@example.com', consultationRequestId: 'request-1' });
+	});
+
+	it('lists nothing from a request that holds no email address or phone number', async () => {
+		intakeDraft.requestId = 'request-1';
+		await setup({ answers: { email: '', phone: '' } });
+
+		await expect.element(testPage.getByRole('button', { name: 'Save and continue' })).toBeVisible();
+		await expect.element(testPage.getByText('From the request, also saved with the name:')).not.toBeInTheDocument();
 	});
 
 	it('sends a save with a match to the duplicate check rather than showing an error', async () => {
@@ -190,9 +245,9 @@ describe('the name question', () => {
 
 	// #1609: Back goes to the screen that opened the name question -- the
 	// overview or the Clients list of an empty Practice open it directly,
-	// and the search opens it everywhere else.
+	// and the Clients list is where Back goes otherwise.
 	it.each([
-		['the search', undefined, `/practices/${practiceId}/clients/search`],
+		['the Clients list, when the screen is not known', undefined, `/practices/${practiceId}/clients`],
 		['the overview', 'overview', `/practices/${practiceId}`],
 		['the Clients list', 'clients', `/practices/${practiceId}/clients`],
 		// #2194: the two settings screens a Practice with no Client yet
@@ -228,14 +283,14 @@ describe('the name question', () => {
 	it('titles the page "Error: " only while a refusal is on it', async () => {
 		await setup({ answers: { givenName: '' }, respond: jsonResponse({ id: 'client-9' }, 201) });
 
-		expect(document.title).toMatch(/^What is the Client's name\?/);
+		expect(document.title).toMatch(/^Add a Client/);
 
 		await testPage.getByRole('button', { name: 'Save and continue' }).click();
-		await expect.poll(() => document.title).toMatch(/^Error: What is the Client's name\?/);
+		await expect.poll(() => document.title).toMatch(/^Error: Add a Client/);
 
 		await testPage.getByLabelText('Given name').fill('Pat');
 		await testPage.getByRole('button', { name: 'Save and continue' }).click();
-		await expect.poll(() => document.title).toMatch(/^What is the Client's name\?/);
+		await expect.poll(() => document.title).toMatch(/^Add a Client/);
 	});
 
 	it('keeps what is typed in the draft', async () => {
@@ -272,9 +327,9 @@ describe('the duplicate check', () => {
 		await expect
 			.element(busiest!)
 			.toHaveAccessibleDescription(
-				/^Added Nov 14, 2023 · Birth, Postpartum · most recent ended Jun 12, 2026\s*Keeps this record\. You check any changes before they are saved\.$/
+				/^Matched: name\b.*Added Nov 14, 2023 · Birth, Postpartum · most recent ended Jun 12, 2026\s*Keeps this record\. You check any changes before they are saved\.$/
 			);
-		await expect.element(empty!).toHaveAccessibleDescription(/^Added Oct 20, 2026 · No work started yet\s*Keeps this record\./);
+		await expect.element(empty!).toHaveAccessibleDescription(/^Matched: name\b.*Added Oct 20, 2026 · No work started yet\s*Keeps this record\./);
 		await expect.element(testPage.getByText(/Records are never merged here/)).not.toBeInTheDocument();
 	});
 
@@ -373,6 +428,7 @@ describe('intake opened from a Consultation Request', () => {
 
 	beforeEach(() => {
 		intakeDraft.requestId = requestId;
+		intakeDraft.searched = { name: 'Anne-Marie Ochieng-Whitfield', dateOfBirth: '', email: '', phone: '' };
 	});
 
 	it('says the details come from the request, and sends Back to it', async () => {

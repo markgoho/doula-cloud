@@ -1,32 +1,24 @@
 <script lang="ts">
 	/*
-	 * Find a Client (#498, #539, ADR-0017, #2754): the search that fronts
-	 * intake, and the door to "same person as another record".
+	 * Find the same Client (#2754, ADR-0040): the search a Client's record
+	 * opens to find the other record that is the same person. Its load sends
+	 * every other reader to the Clients list, whose own search finds a Client.
 	 *
-	 * None of what is typed is ever in a URL (#1829). The search posts it
-	 * in a request body, "Add a new Client" hands it to intake in module
-	 * memory as it is followed, and the boxes and results a reader comes
-	 * back to are held in module memory for the tab's life (`searchMemory`),
-	 * never in the address and never on the device (#1934).
+	 * None of what is typed is ever in a URL (#1829). The search posts it in
+	 * a request body.
 	 *
 	 * `?for=` carries one id, never a typed value: the Client whose record
-	 * the reader is finding a twin for. Each result then links to that
-	 * Client's `details/duplicate` page instead of to its own record.
+	 * the reader is finding a twin for. Each result links to that Client's
+	 * `details/duplicate` page.
 	 */
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
-	import { afterNavigate } from '$app/navigation';
-	import type { RouteId } from '$app/types';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { ClientSearchMatch, ClientSearchFields } from '#lib/client.js';
 	import { loadClientDetail } from '#lib/clientDetail.js';
-	import { rememberOpenedFromSearch } from '#lib/clientSearchStore.js';
 	import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
 	import { fullName } from '#lib/personName.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
-	import { carriedGivenName, searchedName } from '#lib/intakeJourney.js';
-	import { handOffToIntake } from '#lib/intakeHandoff.js';
-	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import ClientCard from '#lib/components/molecules/ClientCard.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -34,7 +26,6 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -44,48 +35,34 @@
 		dateGroupRefusal,
 		dateRefusalError,
 		joinDate,
-		splitDate,
 		type DateParts
 	} from '#lib/intakeDate.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
-	import ContractorDoor from '../ContractorDoor.svelte';
 	import type { PageProps as PageProperties } from './$types';
-	import { forgetSearch, recallSearch, rememberSearch } from './searchMemory.js';
 	import { searchPage } from './searchPage.js';
 	import { addedMoreLine, matchFacts, moreLine } from './searchResult.js';
 
-	// #501 (ADR-0017): +page.ts's load already decided, before this
-	// component mounted, whether the caller is a contractor Doula with
-	// neither the owner nor the admin role. `data` is optional only so
-	// this component's own spec (which renders it directly, bypassing
-	// SvelteKit's load cycle) keeps working without a fixture -- every
-	// real navigation always supplies it.
-	let { data }: { data?: PageProperties['data'] } = $props();
-	const isContractorDoor = $derived(data?.isContractor ?? false);
+	let { data }: { data: PageProperties['data'] } = $props();
 
 	const nameId = 'client-search-name';
 	const dateOfBirthId = 'client-search-date-of-birth';
 	const emailId = 'client-search-email';
 	const phoneId = 'client-search-phone';
 
-	const ID_PATTERN = /^[\w-]+$/;
 	const NOT_SEARCHED = 'We could not search. What you typed is kept. Try again.';
 	const NOT_SHOWN_MORE = 'We could not show more Clients. The ones above are kept. Try again.';
 	const NOTHING_TYPED = 'Type a name, a date of birth, an email address or a phone number.';
 
 	const practiceId = $derived(page.params.practiceId!);
-	const pairedId = $derived.by(() => {
-		const value = page.url.searchParams.get('for') ?? '';
-		return data?.canJoin && ID_PATTERN.test(value) ? value : undefined;
-	});
+	const pairedId = $derived(data.pairedId);
 	let pairedName = $state('');
 	async function readPairedName(id: string): Promise<void> {
 		try {
 			const record = await loadClientDetail(apiFetchWithSession, practiceId, id);
 			if (pairedId === id) {
-					pairedName = fullName(record);
-					if (name === '') name = pairedName;
-				}
+				pairedName = fullName(record);
+				if (name === '') name = pairedName;
+			}
 		} catch {
 			pairedName = '';
 		}
@@ -93,7 +70,7 @@
 	$effect(() => {
 		const id = pairedId;
 		pairedName = '';
-		if (id) void readPairedName(id);
+		void readPairedName(id);
 	});
 
 	let name = $state('');
@@ -135,24 +112,11 @@
 	}
 
 	function resultHref(clientId: string): string {
-		if (!pairedId) return detailHref(clientId);
 		const base = resolve('/practices/[practiceId]/clients/[clientId]/details/duplicate', {
 			practiceId,
 			clientId: pairedId
 		});
 		return `${base}?match=${encodeURIComponent(clientId)}`;
-	}
-
-	function startIntakeHref(): string {
-		return resolve('/practices/[practiceId]/clients/new', { practiceId });
-	}
-
-	function handOffSearchFields(): void {
-		handOffToIntake(practiceId, currentFields());
-	}
-
-	function openedResult(clientId: string): void {
-		if (!pairedId) rememberOpenedFromSearch(practiceId, clientId);
 	}
 
 	function failureWords(error: unknown): string {
@@ -187,11 +151,10 @@
 			}
 			try {
 				const result = await searchPage(apiFetchWithSession, practiceId, fields);
-					found = result.matches;
-					moreCount = result.moreCount;
-					nextCursor = result.nextCursor;
-					searchedFields = fields;
-					if (!pairedId) rememberSearch({ practiceId, fields, result });
+				found = result.matches;
+				moreCount = result.moreCount;
+				nextCursor = result.nextCursor;
+				searchedFields = fields;
 			} catch (error) {
 				failure = failureWords(error);
 				return;
@@ -199,63 +162,6 @@
 			hasSearched = true;
 			searchToken += 1;
 		}, orThrownMessage);
-	}
-
-	function restore(fields: ClientSearchFields): void {
-		name = fields.name;
-		dateOfBirthParts = splitDate(fields.dateOfBirth);
-		email = fields.email;
-		phone = fields.phone;
-	}
-
-	const NAME_QUESTION_ROUTE = '/practices/[practiceId]/clients/new/name' satisfies RouteId;
-	const RECORD_ROUTE = '/practices/[practiceId]/clients/[clientId]' satisfies RouteId;
-	afterNavigate(({ from, type }) => {
-		if (from?.route.id === NAME_QUESTION_ROUTE) {
-			if (intakeDraft.scope !== practiceId) return;
-			const typed = intakeDraft.searched;
-			if (!typed) return;
-			restore(typed);
-			void search();
-			return;
-		}
-		if (pairedId) return;
-		const remembered = type === 'popstate' || from?.route.id === RECORD_ROUTE ? recallSearch(practiceId) : undefined;
-		if (!remembered) {
-			forgetSearch();
-			return;
-		}
-		restore(remembered.fields);
-		found = remembered.result.matches;
-		moreCount = remembered.result.moreCount;
-		nextCursor = remembered.result.nextCursor;
-		searchedFields = remembered.fields;
-		moreFailure = '';
-		addedLine = '';
-		focusedAfterMore = undefined;
-		hasSearched = true;
-		searchToken += 1;
-		void refreshRemembered(remembered.fields, searchToken);
-	});
-
-	async function refreshRemembered(fields: ClientSearchFields, token: number): Promise<void> {
-		try {
-			const result = await searchPage(apiFetchWithSession, practiceId, fields);
-			if (searchToken !== token || isLoadingMore) return;
-			const hasLaterPages = found.length > result.matches.length;
-			const freshIds = new Set(result.matches.map((match) => match.id));
-			found = [
-				...result.matches,
-				...found.slice(result.matches.length).filter((match) => !freshIds.has(match.id))
-			];
-			if (!hasLaterPages) {
-				moreCount = result.moreCount;
-				nextCursor = result.nextCursor;
-			}
-			rememberSearch({ practiceId, fields, result: { matches: found, moreCount, nextCursor } });
-		} catch {
-			return;
-		}
 	}
 
 	async function showMore() {
@@ -278,7 +184,6 @@
 				focusedAfterMore = firstShown.id;
 				addedLine = addedMoreLine(added.filter((match) => match.id !== pairedId).length);
 			}
-			if (!pairedId) rememberSearch({ practiceId, fields, result: { matches: found, moreCount, nextCursor } });
 		} catch (error) {
 			if (searchToken === token) moreFailure = error instanceof RefusalError ? NOT_SHOWN_MORE : CONNECTION_PROBLEM;
 		} finally {
@@ -294,13 +199,6 @@
 		return (row: Element) => {
 			if (focusedAfterMore === clientId) row.querySelector('a')?.focus();
 		};
-	}
-
-	function noMatchWords(typedName: string): string {
-		const lead = 'Nothing at this Practice matches what was typed. Add a new Client instead.';
-		if (carriedGivenName(typedName)) return `${lead} The name goes into Given name on the next page.`;
-		if (searchedName(typedName)) return `${lead} You will type the name on the next page.`;
-		return lead;
 	}
 
 	function resultsHeading(): string {
@@ -403,7 +301,6 @@
 									name={fullName(match)}
 									facts={matchFacts(match, practiceTimeZone())}
 									clientId={match.id}
-									onOpen={() => openedResult(match.id)}
 								/>
 							</li>
 						{/each}
@@ -412,40 +309,21 @@
 						<Notice variant="status" message={addedLine} />
 					{/if}
 					{#if moreCount > 0}
-							<Text tone="variant" text={moreLine(moreCount)} />
-							{#if nextCursor}
-								<cluster-l space="var(--space-3)" align="center">
-									<Button
-										label={isLoadingMore ? 'Showing more…' : 'Show more'}
-										variant="secondary"
-										loading={isLoadingMore}
-										onClick={showMore}
-									/>
-								</cluster-l>
-							{/if}
-							{#if moreFailure}
-								<Notice variant="error" message={moreFailure} />
-							{/if}
-						{/if}
-					{#if !pairedId}
-						<stack-l space="var(--space-4)">
-							<Text
-								text={matches.length === 1
-									? 'Not the right Client?'
-									: 'None of these is the right Client?'}
-							/>
+						<Text tone="variant" text={moreLine(moreCount)} />
+						{#if nextCursor}
 							<cluster-l space="var(--space-3)" align="center">
-								<Link href={startIntakeHref()} label="Add a new Client" onClick={handOffSearchFields} />
+								<Button
+									label={isLoadingMore ? 'Showing more…' : 'Show more'}
+									variant="secondary"
+									loading={isLoadingMore}
+									onClick={showMore}
+								/>
 							</cluster-l>
-						</stack-l>
+						{/if}
+						{#if moreFailure}
+							<Notice variant="error" message={moreFailure} />
+						{/if}
 					{/if}
-				{:else if !pairedId}
-					<stack-l space="var(--space-4)">
-						<Text tone="variant" text={noMatchWords(name)} />
-						<cluster-l space="var(--space-3)" align="center">
-							<Link href={startIntakeHref()} label="Add a new Client" onClick={handOffSearchFields} />
-						</cluster-l>
-					</stack-l>
 				{/if}
 			</stack-l>
 		</section>
@@ -455,24 +333,20 @@
 
 {#snippet intro()}
 	<stack-l space="var(--space-related)">
-		{#if pairedId && pairedName}
+		{#if pairedName}
 			<Text text={`Find the record that is the same person as ${pairedName}.`} />
 		{/if}
 		<Text tone="variant" text="Use whatever you have. One box is enough, and a name can be typed in any order." />
 	</stack-l>
 {/snippet}
 
-{#if isContractorDoor}
-	<ContractorDoor />
-{:else}
-	<FormPage
-		title="Find or add a Client"
-		{intro}
-		backHref={pairedId ? `${detailHref(pairedId)}#details` : undefined}
-		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-		fieldsets={[{ content }]}
-	/>
-{/if}
+<FormPage
+	title="Find the same Client"
+	{intro}
+	backHref={`${detailHref(pairedId)}#details`}
+	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+	fieldsets={[{ content }]}
+/>
 
 <style>
 	@layer components {

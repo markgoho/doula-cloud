@@ -38,7 +38,7 @@ test('An Owner adds one request as a Client and dismisses another', async ({ pag
 
 	// Add as a Client: the name arrives whole in the request's own words.
 	await page.getByRole('link', { name: 'Add as a Client' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: "What is the Client's name?" })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Add a Client' })).toBeVisible();
 	await expect(page.getByText('The request is from "Dana Whitfield".', { exact: false })).toBeVisible();
 	await expect(page.getByText('dana.whitfield@example.com')).toBeVisible();
 	await page.getByLabel('Given name').fill('Dana');

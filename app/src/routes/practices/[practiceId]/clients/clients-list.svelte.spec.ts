@@ -284,22 +284,22 @@ describe('the Clients page as cards', () => {
 });
 
 describe('the header', () => {
-	it('sends "Add a Client" to the search that fronts intake', async () => {
+	it('sends "Add a Client" to the add form, whatever the Practice holds', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).toHaveAttribute('href', `${base}/search`);
+		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 
-	it('opens the name question where the Practice holds no Client record', async () => {
+	it('opens the add form where the Practice holds no Client record', async () => {
 		await setup(jsonResponse({ items: [], hasMore: false }), { hasAnyClient: false });
 
 		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 
-	it('holds the link\'s place until the Practice\'s Clients have been counted', async () => {
+	it('draws the link before the Practice\'s Clients have been counted', async () => {
 		await setup(undefined, { hasAnyClient: new Promise<boolean>(() => {}) });
 
-		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).toHaveAttribute('href', `${base}/new?from=clients`);
 		await expect.element(testPage.getByRole('status', { name: 'Loading Clients' })).toBeVisible();
 	});
 
@@ -719,14 +719,14 @@ describe('an empty page', () => {
 		historyState.clientsName = 'Nobody';
 		await setup(none);
 
-		await expect.element(testPage.getByRole('link', { name: 'Add a Client' }).last()).toHaveAttribute('href', `${base}/search`);
+		await expect.element(testPage.getByRole('link', { name: 'Add a Client' }).last()).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 
 	it('says work reaches a contractor Doula as an Offer', async () => {
 		await setup(none, { isContractor: true });
 
 		await expect.element(testPage.getByText('Work reaches you as an Offer, so there are no Clients here yet.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).toHaveAttribute('href', `${base}/search`);
+		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 });
 
