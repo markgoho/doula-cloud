@@ -147,6 +147,11 @@ describe('OnCallBar', () => {
 		await expect.element(page.getByText('Due Dec 17')).toBeVisible();
 	});
 
+	it('makes room for the due pin inside a gap worded by its fill', async () => {
+		await setup({ due: { day: '2027-01-10', label: 'Due Jan 10' }, fillLabel: () => 'Add a Doula' });
+		await expect.element(page.getByText('Due Jan 10')).toBeVisible();
+	});
+
 	describe.each([320, 390, 1440])('at %ipx', (width) => {
 		it.each(['2026-12-15', '2026-12-16', '2026-12-21', '2026-12-22', '2026-12-29', '2027-01-05', '2027-01-12', '2027-01-17', '2027-01-18'])(
 			'keeps the due label for %s clear of every axis label and inside the lane',
