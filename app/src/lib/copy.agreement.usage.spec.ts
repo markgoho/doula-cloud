@@ -64,6 +64,7 @@ function refusedIn(file: string, line: number, text: string): Offense[] {
 	return REFUSED.filter(({ pattern }) => pattern.test(text)).map(({ say }) => ({ file, line, text, say }));
 }
 
+// jscpd:ignore-start -- the same markup-and-script-string reader every copy.*.usage.spec.ts carries, over a different list of words
 function findInSvelte(file: string, source: string): Offense[] {
 	return regionLines(source).flatMap(({ line, text, region }) => {
 		if (region === 'style' || isMarked(source, line)) return [];
@@ -78,6 +79,7 @@ function findInSvelte(file: string, source: string): Offense[] {
 	});
 }
 
+// jscpd:ignore-end
 function findInStrings(file: string, source: string): Offense[] {
 	return quotedStringsInSource(source).flatMap(({ line, text }) => (isMarked(source, line) ? [] : refusedIn(file, line, text)));
 }
