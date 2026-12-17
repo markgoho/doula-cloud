@@ -269,6 +269,10 @@ describe('reading the whole month', () => {
 	});
 });
 
+function asEmployedDoula() {
+	pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true, hasOtherDoulas: true } };
+}
+
 describe('narrowing', () => {
 	it('moves to the Doula chosen, keeping the month', async () => {
 		setAddress('?month=2027-01');
@@ -281,7 +285,7 @@ describe('narrowing', () => {
 	});
 
 	it('offers a Doula who is no Owner a Doula select of "Any Doula" and "You" and nobody else', async () => {
-		pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true, hasOtherDoulas: true } };
+		asEmployedDoula();
 
 		await setup();
 
@@ -313,7 +317,7 @@ describe('narrowing', () => {
 	});
 
 	it('narrows to the reader through "You" in the Doula select, and back through "Any Doula"', async () => {
-		pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true, hasOtherDoulas: true } };
+		asEmployedDoula();
 		await setup();
 
 		await testPage.getByText('Filters', { exact: true }).click();
@@ -326,7 +330,7 @@ describe('narrowing', () => {
 	});
 
 	it('shows "You" as chosen where the address says mine=true, which an old link still does', async () => {
-		pageState.data = { session: { ...practiceSession(['doula']).session, hasMultipleDoulas: true, hasOtherDoulas: true } };
+		asEmployedDoula();
 		setAddress('?mine=true');
 		await setup();
 
