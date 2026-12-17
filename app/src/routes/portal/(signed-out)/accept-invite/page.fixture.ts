@@ -24,6 +24,6 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: {},
 	url: 'https://example.test/portal/(signed-out)/accept-invite?token=invite-token-1',
-	readyText: 'Accept your portal invite',
+	readyText: 'Accept your invite',
 	variants: [linkNotComplete]
 };

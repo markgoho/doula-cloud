@@ -21,10 +21,10 @@ beforeEach(() => {
 });
 
 describe('VisitRequestDrawer', () => {
-	it('puts the month on the first box and on a first of the month', async () => {
+	it('says each box as the whole day, across the turn of a month', async () => {
 		await setup();
-		await expect.element(page.getByText('Dec', { exact: true })).toBeVisible();
-		await expect.element(page.getByText('Jan', { exact: true })).toBeVisible();
+		await expect.element(page.getByRole('checkbox', { name: 'Wed Dec 30' })).toBeVisible();
+		await expect.element(page.getByRole('checkbox', { name: 'Fri Jan 1' })).toBeVisible();
 		await expect.element(page.getByText('Marguerite picks the day and time.')).toBeVisible();
 	});
 

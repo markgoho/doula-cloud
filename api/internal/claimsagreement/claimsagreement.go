@@ -52,7 +52,7 @@ const (
 )
 
 const (
-	msgAgreementRequired = "Only an Owner can accept the business associate agreement. Ask an Owner to open Billing setup in Settings and accept it"
+	msgAgreementRequired = "The business associate agreement has not been accepted. An Owner accepts it in Settings, under Billing setup"
 	msgConsentWithdrawn  = "The Owner withdrew consent for the clearinghouse to sign for this Practice. Ask an Owner to open Billing setup in Settings and give consent again"
 	msgStaleVersions     = "The agreement changed while this page was open. Reload Billing setup and read it again"
 )

@@ -409,6 +409,11 @@ export interface Visit {
  * its Engagement (#2596). */
 export const NO_LONGER_ON_THIS_ENGAGEMENT = 'Removed';
 
+/**
+What the Schedule says of a booked Visit whose Doula was removed: the name its filter has.
+*/
+export const NEEDS_A_DOULA = 'Needs a Doula';
+
 /** A Visit's Doula as a Staff list names her: her name, and the flag where
  * she is no longer on the Engagement. */
 export function visitDoulaText(name: string, isOffEngagement: boolean): string {

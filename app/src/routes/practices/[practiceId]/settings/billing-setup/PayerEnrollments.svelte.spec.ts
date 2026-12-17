@@ -72,13 +72,13 @@ describe('Payer enrollments', () => {
 	it('shows the refusal where the Owner is looking', async () => {
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'Only an Owner can accept the business associate agreement. Ask an Owner to open Claims in Settings and accept it' }, 409)
+			jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'The business associate agreement has not been accepted. Ask an Owner to open Claims in Settings and accept it' }, 409)
 		);
 
 		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
 
-		await expect.element(testPage.getByText(/Only an Owner can accept the business associate agreement/)).toBeVisible();
+		await expect.element(testPage.getByText(/The business associate agreement has not been accepted/)).toBeVisible();
 	});
 
 	it('says so when the section cannot be read', async () => {

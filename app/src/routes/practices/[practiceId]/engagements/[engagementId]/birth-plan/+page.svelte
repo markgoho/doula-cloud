@@ -59,7 +59,7 @@
 	backHref={engagementHref}
 	backLabel={data.clientName}
 	read={instanceRead.frame('Loading Birth Plan')}
-	empty={instance === undefined ? 'No Birth Plan has been created for this work yet.' : undefined}
+	empty={instance === undefined ? 'No Birth Plan yet.' : undefined}
 >
 	{#snippet content()}
 		<!-- `content` renders only once the Template's own states are past,

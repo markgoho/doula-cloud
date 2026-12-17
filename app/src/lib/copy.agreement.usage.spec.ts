@@ -19,7 +19,12 @@ import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
  *   without "the";
  * - reopening completed care is "Reopen care", not "Reopen (correction)";
  * - a time a Doula cannot be reached is "time away";
- * - a payment is recorded with "Record payment", an Offer sent with "Send Offer".
+ * - a payment is recorded with "Record payment", an Offer sent with "Send Offer";
+ * - a Client with no birth plan reads "No birth plan yet" on every screen, and
+ *   with nothing billed "No invoices yet" and "No payments yet" (#3695);
+ * - the Client's invite is "Accept your invite", not a portal invite;
+ * - a Doula is added to or removed from a Client or a Visit, never "put on" or
+ *   "taken off", in a screen or a Staff email (the Go side holds the emails).
  *
  * Read the way `copy.signIn.usage.spec.ts` reads: markup lines whole, script
  * strings only, comments stripped. A line that has to keep a refused form puts
@@ -42,7 +47,12 @@ const REFUSED: readonly { pattern: RegExp; say: string }[] = [
 	{ pattern: /\bTime off call\b/i, say: 'Time away' },
 	{ pattern: /\bPut on this work\b/, say: 'Doula added' },
 	{ pattern: /\bSign-in email\b/i, say: 'Sign-in address' },
-	{ pattern: /\bDoula taken off\b/, say: 'Doula removed' }
+	{ pattern: /\bDoula taken off\b/, say: 'Doula removed' },
+	{ pattern: /\bBirth plan, not written yet\b/i, say: 'No birth plan yet' },
+	{ pattern: /\bhas been created for (?:your care|this work)\b/, say: 'No birth plan yet' },
+	{ pattern: /\bThere are no (?:invoices|Payments) for this care\b/, say: 'No invoices yet, No payments yet' },
+	{ pattern: /\bAccept your portal invite\b/, say: 'Accept your invite' },
+	{ pattern: /\bYou.ve been (?:put on|taken off)\b/, say: "You've been added to, removed from" }
 ];
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 

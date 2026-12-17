@@ -274,13 +274,13 @@ describe('The Payer section of an Engagement (#3466)', () => {
 				items: [open],
 				respond: (path) =>
 					path === checkUrl
-						? jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'Only an Owner can accept the business associate agreement. Ask an Owner to open Billing setup in Settings and accept it' }, 409)
+						? jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'The business associate agreement has not been accepted. An Owner accepts it in Settings, under Billing setup' }, 409)
 						: undefined
 			});
 
 			await page.getByRole('button', { name: 'Check eligibility' }).click();
 
-			await expect.element(page.getByRole('alert').getByText('Only an Owner can accept the business associate agreement', { exact: false })).toBeVisible();
+			await expect.element(page.getByRole('alert').getByText('The business associate agreement has not been accepted', { exact: false })).toBeVisible();
 		});
 
 		it('shows the check that ran when a Payer was recorded', async () => {

@@ -92,7 +92,7 @@ describe('The Claims section of an Engagement (#3473)', () => {
 		await setup({ visits: [open, billed] });
 		await page.getByRole('button', { name: 'Start a Claim' }).click();
 
-		await expect.element(page.getByRole('checkbox', { name: /Mar 5, 2027, Maya Chen, 45 minutes/ })).toBeVisible();
+		await expect.element(page.getByRole('checkbox', { name: /Mar 5, 2027, 45 minutes/ })).toBeVisible();
 		await expect.element(page.getByText('New York Medicaid')).toBeVisible();
 		await expect.element(page.getByText('Already on a Claim')).toBeVisible();
 		expect(page.getByRole('checkbox').elements()).toHaveLength(1);

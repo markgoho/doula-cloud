@@ -330,7 +330,7 @@
 			align-items: flex-start;
 			justify-content: space-between;
 			gap: var(--space-3);
-			padding: var(--space-6) var(--space-6) var(--space-4);
+			padding: var(--space-6) var(--space-4) var(--space-4);
 		}
 
 		.title {
@@ -362,8 +362,7 @@
 			gap: var(--space-4);
 			flex: 1 1 auto;
 			min-block-size: 0;
-			padding: 0 var(--space-6) var(--space-8);
+			padding: 0 var(--space-4) var(--space-8);
 			overflow-y: auto;
-		}
-	}
+		}	}
 </style>

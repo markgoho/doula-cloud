@@ -140,7 +140,7 @@ describe('the month (#3510, #3682)', () => {
 		await setup({ data: withVisits([dara!, millie!]) });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Next' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('Thu Dec 17, 10:30am, Removed');
+		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('Thu Dec 17, 10:30am, Needs a Doula');
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).not.toBeInTheDocument();
 	});
 
@@ -189,7 +189,7 @@ describe('the list', () => {
 		setAddress('?view=list');
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('10:30am, Removed');
+		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent('10:30am, Needs a Doula');
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent('10:00am, Bo');
 	});
 });
@@ -219,7 +219,7 @@ describe('a Visit as facts', () => {
 
 		const dialog = testPage.getByRole('dialog', { name: 'Dara Quinn' });
 		await expect.element(dialog.getByText('Tomorrow, 10:30am')).toBeVisible();
-		await expect.element(dialog.getByText('Removed')).toBeVisible();
+		await expect.element(dialog.getByText('Needs a Doula')).toBeVisible();
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect.element(dialog).not.toBeInTheDocument();
 	});
@@ -785,7 +785,7 @@ describe('one calendar with three views (#3682)', () => {
 		setAddress('?view=week');
 		await setup({ data: weekRead('2026-12-13') });
 
-		await expect.element(testPage.getByRole('button', { name: /^Dara Quinn/ })).toHaveTextContent('Removed');
+		await expect.element(testPage.getByRole('button', { name: /^Dara Quinn/ })).toHaveTextContent('Needs a Doula');
 	});
 
 	it('opens a Visit from a week, and adds one on a day of it', async () => {

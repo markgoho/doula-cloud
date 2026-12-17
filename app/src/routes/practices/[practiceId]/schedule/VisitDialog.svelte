@@ -12,7 +12,7 @@
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { whenWords } from '#lib/scheduleMonth.js';
-	import { NO_LONGER_ON_THIS_ENGAGEMENT, visitTypeLabel } from '#lib/engagementDetail.js';
+	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
 
 	interface Properties {
@@ -40,7 +40,7 @@
 		return [
 			when,
 			visit.isOffEngagement
-				? { label: 'Doula', icon: 'warning', value: NO_LONGER_ON_THIS_ENGAGEMENT, tone: 'attention' }
+				? { label: 'Doula', icon: 'warning', value: NEEDS_A_DOULA, tone: 'attention' }
 				: { label: 'Doula', lead: doula, value: visit.staffName }
 		];
 	});

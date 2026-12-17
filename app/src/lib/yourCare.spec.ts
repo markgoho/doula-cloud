@@ -117,7 +117,7 @@ describe('careFacts', () => {
 	});
 
 	it('names the three states of a birth plan', () => {
-		expect(birthPlanValue(base)).toBe('Birth plan, not written yet');
+		expect(birthPlanValue(base)).toBe('No birth plan yet');
 		expect(birthPlanValue(base, {})).toBe('Birth plan, ready to read');
 		expect(birthPlanValue(base, { acknowledgedAt: '2026-12-02T15:00:00Z' })).toBe('Birth plan, read Dec 2');
 	});

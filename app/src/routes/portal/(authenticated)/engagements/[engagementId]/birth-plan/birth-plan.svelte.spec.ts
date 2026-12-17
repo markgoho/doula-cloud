@@ -70,7 +70,7 @@ describe('Client-portal Birth Plan (#311)', () => {
 		});
 
 		await expect
-			.element(page.getByText('No birth plan has been created for your care yet.'))
+			.element(page.getByText('No birth plan yet.'))
 			.toBeVisible();
 	});
 
@@ -206,7 +206,7 @@ describe('Client-portal Birth Plan names the screen in every state (#1574)', () 
 	it('when none has been created yet', async () => {
 		await setup({ respond: () => new Response('none', { status: 404 }) });
 
-		await expect.element(page.getByText('No birth plan has been created for your care yet.')).toBeVisible();
+		await expect.element(page.getByText('No birth plan yet.')).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Birth plan' })).toBeVisible();
 		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
 	});

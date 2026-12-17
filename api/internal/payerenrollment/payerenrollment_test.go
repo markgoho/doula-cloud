@@ -117,7 +117,7 @@ func TestStart_RefusedUntilTheAgreementIsAccepted(t *testing.T) {
 	e := newEnv(t)
 	e.fillBillingDetails()
 
-	e.refused("Only an Owner can accept the business associate agreement")
+	e.refused("The business associate agreement has not been accepted")
 }
 
 func TestStart_RefusedWhileConsentIsWithdrawn(t *testing.T) {

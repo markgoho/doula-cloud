@@ -128,15 +128,15 @@ describe('Client-portal Invoices (#1564)', () => {
 	it('renders both empty sections when there are no Invoices at all', async () => {
 		await setupInvoices(() => pageOf([]));
 
-		await expect.element(page.getByText('There are no invoices for this care.').last()).toBeVisible();
-		await expect.element(page.getByText('There are no Payments for this care.').last()).toBeVisible();
+		await expect.element(page.getByText('No invoices yet.').last()).toBeVisible();
+		await expect.element(page.getByText('No payments yet.').last()).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: 'What you no longer owe' })).not.toBeInTheDocument();
 	});
 
 	it('says there are no Payments while she still owes and has paid nothing', async () => {
 		await setupInvoices(() => pageOf([openStripe], { totalToPayCents: openStripe.amountCents }));
 
-		await expect.element(page.getByText('There are no Payments for this care.').last()).toBeVisible();
+		await expect.element(page.getByText('No payments yet.').last()).toBeVisible();
 	});
 
 	it('claims no sentence when every Invoice is void, and shows no "balance" anywhere', async () => {

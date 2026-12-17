@@ -356,7 +356,7 @@ const SIGNED_OUT_ROUTES: Route[] = [
 		key: 'portal/accept-invite',
 		archetype: 'A',
 		url: `/portal/accept-invite?token=${LINK_TOKEN}`,
-		h1: 'Accept your portal invite',
+		h1: 'Accept your invite',
 		reach: (page) => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 	},
 	{
@@ -1433,7 +1433,7 @@ const PORTAL_EMPTY_ROUTES: SeededRoute<PortalSeed>[] = [
 		archetype: 'G',
 		url: (s) => `/portal/engagements/${s.engagementId}/birth-plan`,
 		h1: 'Birth plan',
-		reach: (p) => expect(p.getByText('No birth plan has been created for your care yet.')).toBeVisible()
+		reach: (p) => expect(p.getByText('No birth plan yet.')).toBeVisible()
 	},
 	{
 		key: 'portal/engagements/[engagementId]/contract (empty)',

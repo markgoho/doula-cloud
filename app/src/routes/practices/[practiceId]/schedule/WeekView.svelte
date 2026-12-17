@@ -9,7 +9,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 import Heading from '#lib/components/atoms/Heading.svelte';
 	import { scheduledVisitParts } from '#lib/dates.js';
-	import { NO_LONGER_ON_THIS_ENGAGEMENT, visitTypeLabel } from '#lib/engagementDetail.js';
+	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
 	import { dayWords, weekdayAndDate } from '#lib/scheduleMonth.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
 	import VisitChip from './VisitChip.svelte';
@@ -35,7 +35,7 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 	const firstName = (name: string) => name.trim().split(/\s+/, 1)[0]!;
 	const lastLine = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
-		return visit.isOffEngagement ? NO_LONGER_ON_THIS_ENGAGEMENT : firstName(visit.staffName);
+		return visit.isOffEngagement ? NEEDS_A_DOULA : firstName(visit.staffName);
 	};
 </script>
 
