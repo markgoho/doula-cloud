@@ -76,6 +76,12 @@ describe('membershipChangeSentence', () => {
 		);
 	});
 
+	it('says a picture was added, changed or removed, without the picture', () => {
+		expect(membershipChangeSentence(change({ action: 'picture_added' }))).toBe('Picture added');
+		expect(membershipChangeSentence(change({ action: 'picture_changed' }))).toBe('Picture changed');
+		expect(membershipChangeSentence(change({ action: 'picture_removed' }))).toBe('Picture removed');
+	});
+
 	it('says that a Program enrollment or a Certification Statement date was recorded', () => {
 		expect(membershipChangeSentence(change({ action: 'program_enrollment_recorded' }))).toBe('Program enrollment recorded');
 		expect(membershipChangeSentence(change({ action: 'certification_statement_recorded' }))).toBe(
