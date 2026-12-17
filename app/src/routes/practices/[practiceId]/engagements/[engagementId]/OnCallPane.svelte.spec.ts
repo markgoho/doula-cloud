@@ -94,7 +94,7 @@ describe('one birth as a bar', () => {
 
 		await expect.element(testPage.getByRole('button', { name: 'Change days' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Add a Doula' })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Time away' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add time away' })).toBeVisible();
 	});
 
 	it('draws no Change days for a Doula who is not an Owner or Admin', async () => {
@@ -102,7 +102,7 @@ describe('one birth as a bar', () => {
 		render(OnCallPane, properties({ session: asDoula }));
 
 		expect(testPage.getByRole('button', { name: 'Change days' }).query()).toBeNull();
-		await expect.element(testPage.getByRole('button', { name: 'Time away' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add time away' })).toBeVisible();
 	});
 
 	it('holds a hole back from the press of a reader who cannot fill it', async () => {
@@ -152,7 +152,7 @@ describe('Time away', () => {
 	it('opens the form at once while no time is recorded, and Cancel closes it', async () => {
 		render(OnCallPane, properties());
 
-		await testPage.getByRole('button', { name: 'Time away' }).click();
+		await testPage.getByRole('button', { name: 'Add time away' }).click();
 		await expect.element(testPage.getByRole('heading', { name: 'Add time away' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
 
@@ -162,7 +162,7 @@ describe('Time away', () => {
 	it('lists a recorded time with Change and Clear, and asks before clearing', async () => {
 		render(OnCallPane, properties({ onCall: { ...comingUp, gaps: [gap] } }));
 
-		await testPage.getByRole('button', { name: 'Time away' }).click();
+		await testPage.getByRole('button', { name: 'Add time away' }).click();
 		await expect.element(testPage.getByRole('button', { name: /^Change when Bo Ng cannot be reached, from Fri Feb 12/ })).toBeVisible();
 		await testPage.getByRole('button', { name: /^Clear when Bo Ng cannot be reached, from Fri Feb 12/ }).click();
 
@@ -174,7 +174,7 @@ describe('Time away', () => {
 	it('opens a recorded time as a form, and Cancel returns to the list', async () => {
 		render(OnCallPane, properties({ onCall: { ...comingUp, gaps: [gap] } }));
 
-		await testPage.getByRole('button', { name: 'Time away' }).click();
+		await testPage.getByRole('button', { name: 'Add time away' }).click();
 		await testPage.getByRole('button', { name: /^Change when Bo Ng/ }).click();
 		await expect.element(testPage.getByRole('heading', { name: 'Change time away' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();

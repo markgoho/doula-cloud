@@ -806,8 +806,8 @@
 		}
 
 		.cards {
-			display: flex;
-			flex-wrap: wrap;
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(24 * var(--digit-width))), 1fr));
 			gap: var(--space-related);
 			margin: 0;
 			padding: 0;

@@ -122,9 +122,9 @@ const TITLES: Record<string, string> = {
 	push_notifications_enabled: 'Notifications on',
 	push_notifications_disabled: 'Notifications off',
 
-	coverage_gap_created: 'Time off call added',
-	coverage_gap_updated: 'Time off call changed',
-	coverage_gap_cleared: 'Time off call removed',
+	coverage_gap_created: 'Time away added',
+	coverage_gap_updated: 'Time away changed',
+	coverage_gap_cleared: 'Time away removed',
 	on_call_narrowing_changed: 'Doulas on call changed',
 	on_call_rule_changed: 'On-call rule changed',
 
@@ -137,7 +137,7 @@ const TITLES: Record<string, string> = {
 	note_added: 'Note added',
 	note_changed: 'Note changed',
 	note_removed: 'Note removed',
-	portal_sign_in_address_changed: 'Sign-in email changed',
+	portal_sign_in_address_changed: 'Sign-in address changed',
 	portal_sessions_ended: 'Signed out of every device',
 
 	consultation_request_received: 'Consultation request',
