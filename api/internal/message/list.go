@@ -9,8 +9,10 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
+	"doula-cloud/api/internal/portalpicture"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -38,6 +40,9 @@ type Message struct {
 	AttachmentContentType string    `json:"attachmentContentType,omitempty"`
 	AttachmentFilename    string    `json:"attachmentFilename,omitempty"`
 	CreatedAt             time.Time `json:"createdAt"`
+	// SenderPicture is the version of a Staff sender's picture, set only on a
+	// Client's read and only where portalpicture lets her read it (#3700).
+	SenderPicture string `json:"senderPicture,omitempty"`
 }
 
 // ListResponse is the standard cursor-pagination envelope from
@@ -62,20 +67,20 @@ func ListHandler() http.Handler {
 		// ledger) now sees the same word here, instead of an empty
 		// senderName, for a sender whose Membership has ended (see
 		// listMessages' own doc comment).
-		writeThreadPage(w, r, c.Tx, c.EngagementID, activity.DepartedStaffName)
+		writeThreadPage(w, r, c.Tx, c.EngagementID, activity.DepartedStaffName, false)
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
 // writeThreadPage answers one page of an Engagement's thread, newest
 // first, for the cursor in the request. departedStaffName is what a
 // sender whose Membership has ended reads as to this reader.
-func writeThreadPage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID, departedStaffName string) {
+func writeThreadPage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID, departedStaffName string, forClient bool) {
 	after, ok := pagecursor.FromQuery(w, r, decodeCursor, "invalid cursor")
 	if !ok {
 		return
 	}
 
-	items, hasMore, err := listMessages(r.Context(), tx, engagementID, after, departedStaffName)
+	items, hasMore, err := listMessages(r.Context(), tx, engagementID, after, departedStaffName, forClient)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -91,30 +96,37 @@ func writeThreadPage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagem
 	apierr.WriteJSON(w, http.StatusOK, resp)
 }
 
-// listMessagesQuery and listMessagesAfterQuery share the same column list
-// and JOINs; the only difference is the cursor's WHERE clause and LIMIT
-// placeholder position, so two static queries are simpler and safer here
-// than building one dynamically. sender_type is bound as $1/$2 rather than
-// a literal 'staff'/'client' in the JOIN condition, so senderTypeStaff and
-// senderTypeClient (context.go) are the single source of truth for those
-// values across this package.
-const listMessagesQuery = `SELECT m.id, m.sender_type, m.sender_id,
+// listMessagesQuery builds the read of a page, the first or the one after a
+// cursor: the column list and JOINs are the same, only the cursor's WHERE
+// clause and the LIMIT and now placeholders move. sender_type is bound as
+// $1/$2 rather than a literal 'staff'/'client' in the JOIN condition, so
+// senderTypeStaff and senderTypeClient (context.go) are the single source of
+// truth for those values across this package. A Client's read adds the
+// sender's picture version where portalpicture's rule, the one the
+// picture's own route holds, lets her read it, with the instant as the last
+// placeholder; a Staff read carries none.
+func listMessagesQuery(isAfter, forClient bool) string {
+	limit, now := 4, 5
+	where := "m.engagement_id = $3"
+	if isAfter {
+		limit, now = 6, 7
+		where += " AND (m.created_at, m.id) < ($4, $5)"
+	}
+	picture := "''"
+	if forClient {
+		picture = fmt.Sprintf("CASE WHEN %s THEN COALESCE(s.picture_version::text, '') ELSE '' END",
+			portalpicture.ReadableBy("s.id", "m.engagement_id", fmt.Sprintf("$%d", now)))
+	}
+	return fmt.Sprintf(`SELECT m.id, m.sender_type, m.sender_id,
 		s.name, c.given_name, c.preferred_name, COALESCE(m.body, ''),
-		COALESCE(m.attachment_content_type, ''), COALESCE(m.attachment_filename, ''), m.created_at
+		COALESCE(m.attachment_content_type, ''), COALESCE(m.attachment_filename, ''), m.created_at,
+		%s
 	FROM messages m
 	LEFT JOIN staff s ON s.id = m.sender_id AND m.sender_type = $1
 	LEFT JOIN clients c ON c.id = m.sender_id AND m.sender_type = $2
-	WHERE m.engagement_id = $3
-	ORDER BY m.created_at DESC, m.id DESC LIMIT $4`
-
-const listMessagesAfterQuery = `SELECT m.id, m.sender_type, m.sender_id,
-		s.name, c.given_name, c.preferred_name, COALESCE(m.body, ''),
-		COALESCE(m.attachment_content_type, ''), COALESCE(m.attachment_filename, ''), m.created_at
-	FROM messages m
-	LEFT JOIN staff s ON s.id = m.sender_id AND m.sender_type = $1
-	LEFT JOIN clients c ON c.id = m.sender_id AND m.sender_type = $2
-	WHERE m.engagement_id = $3 AND (m.created_at, m.id) < ($4, $5)
-	ORDER BY m.created_at DESC, m.id DESC LIMIT $6`
+	WHERE %s
+	ORDER BY m.created_at DESC, m.id DESC LIMIT $%d`, picture, where, limit)
+}
 
 // listMessages fetches one page of Messages under engagementID, filtered
 // explicitly on top of the RLS scoping staffauth.Middleware already set
@@ -144,8 +156,8 @@ const listMessagesAfterQuery = `SELECT m.id, m.sender_type, m.sender_id,
 // ClientListHandler (#1198) passes activity.StaffActorDisplayName, the
 // same word listPortalVisits already stands in with for the identical
 // gap on the Client-portal side.
-func listMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *messageCursor, unresolvedStaffSenderName string) ([]Message, bool, error) {
-	items, err := queryMessages(ctx, tx, engagementID, after, unresolvedStaffSenderName, pageSize+1)
+func listMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *messageCursor, unresolvedStaffSenderName string, forClient bool) ([]Message, bool, error) {
+	items, err := queryMessages(ctx, tx, engagementID, after, unresolvedStaffSenderName, pageSize+1, forClient)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, false, err
@@ -160,7 +172,7 @@ func listMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *m
 // ClientListHandler's first row, so the hub and the thread cannot name a
 // sender two ways. tx must be a Client-portal transaction.
 func ClientLatest(ctx context.Context, tx *sql.Tx, engagementID string) (latest Message, found bool, err error) {
-	items, err := queryMessages(ctx, tx, engagementID, nil, activity.StaffActorDisplayName, 1)
+	items, err := queryMessages(ctx, tx, engagementID, nil, activity.StaffActorDisplayName, 1, true)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Message{}, false, err
@@ -173,15 +185,16 @@ func ClientLatest(ctx context.Context, tx *sql.Tx, engagementID string) (latest 
 
 // queryMessages is listMessages' read with the row count the caller
 // asks for: a page and its one-row lookahead, or ClientLatest's one.
-func queryMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *messageCursor, unresolvedStaffSenderName string, limit int) ([]Message, error) {
-	var rows *sql.Rows
-	var err error
+func queryMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *messageCursor, unresolvedStaffSenderName string, limit int, forClient bool) ([]Message, error) {
+	args := []any{senderTypeStaff, senderTypeClient, engagementID}
 	if after != nil {
-		rows, err = tx.QueryContext(ctx, listMessagesAfterQuery,
-			senderTypeStaff, senderTypeClient, engagementID, after.createdAt, after.messageID, limit)
-	} else {
-		rows, err = tx.QueryContext(ctx, listMessagesQuery, senderTypeStaff, senderTypeClient, engagementID, limit)
+		args = append(args, after.createdAt, after.messageID)
 	}
+	args = append(args, limit)
+	if forClient {
+		args = append(args, clock.Now(ctx))
+	}
+	rows, err := tx.QueryContext(ctx, listMessagesQuery(after != nil, forClient), args...)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
 		return nil, fmt.Errorf("message: list messages: %w", err)
@@ -194,7 +207,7 @@ func queryMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *
 		var staffName, clientGivenName, clientPreferredName sql.NullString
 		if err := rows.Scan(&it.MessageID, &it.SenderType, &it.SenderID,
 			&staffName, &clientGivenName, &clientPreferredName, &it.Body,
-			&it.AttachmentContentType, &it.AttachmentFilename, &it.CreatedAt); err != nil {
+			&it.AttachmentContentType, &it.AttachmentFilename, &it.CreatedAt, &it.SenderPicture); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("message: scan message row: %w", err)
 		}

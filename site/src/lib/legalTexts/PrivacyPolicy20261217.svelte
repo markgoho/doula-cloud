@@ -114,7 +114,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 	<p>
 		You can add a picture of yourself. We cut it to a square, make it smaller and remove any
 		location data, and keep that copy, not the file you sent. People at a practice you work at see it
-		beside your name, and so does a client of that practice who has a visit booked with you. You can
+		beside your name, and so does a client of that practice who has or had a visit with you. You can
 		change or remove it at any time.
 	</p>
 	<p>

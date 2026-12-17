@@ -13,6 +13,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { portalZoneNote } from '#lib/portalVisits.js';
+	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import { CONNECTION_PROBLEM, refusalError } from '#lib/formErrors.js';
@@ -80,12 +81,20 @@
 		);
 	}
 
+	function rememberThreadPictures(items: Message[]) {
+		rememberPortalPictures(
+			page.params.engagementId!,
+			items.map((message) => message.senderPicture)
+		);
+	}
+
 	async function fetchThread(): Promise<Thread> {
 		const response = await apiFetchWithSession(messagesURL());
 		if (!response.ok) {
 			throw await refusalError(response);
 		}
 		const data = await response.json();
+		rememberThreadPictures(data.items);
 		return { items: data.items.toReversed(), cursor: data.nextCursor ?? '', hasMore: data.hasMore };
 	}
 
@@ -119,6 +128,7 @@
 			}
 
 			const data = await response.json();
+			rememberThreadPictures(data.items);
 			thread.set({
 				items: [...data.items.toReversed(), ...messages],
 				cursor: data.nextCursor ?? '',
@@ -206,6 +216,7 @@
 		{attachmentPreviewURLs}
 		ownSide="client"
 		readerSenderType="client"
+		showsFaces
 		{sentConfirmation}
 	/>
 {/snippet}

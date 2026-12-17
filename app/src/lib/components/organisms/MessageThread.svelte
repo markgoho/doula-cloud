@@ -8,6 +8,10 @@
 		attachmentFilename?: string;
 		attachmentContentType?: string;
 		createdAt: string;
+		/**
+		 * The version of a Doula's picture, which only a Client's read carries.
+		 */
+		senderPicture?: string;
 	}
 </script>
 
@@ -23,6 +27,7 @@
 		MESSAGE_OR_FILE
 	} from '../../messageAttachment.js';
 	import { dayIn } from '../../zonedTime.js';
+	import Avatar from '../atoms/Avatar.svelte';
 	import Button from '../atoms/Button.svelte';
 	import Icon from '../atoms/Icon.svelte';
 	import Notice from '../atoms/Notice.svelte';
@@ -121,6 +126,12 @@
 		 * sections follow the thread on the page, so it sits under the last Message.
 		 */
 		isDocked?: boolean;
+		/**
+		 * A circle for the other side's sender beside the name under their
+		 * Messages: the portal's, where a Client sees the Doula's face as it
+		 * is on every other screen.
+		 */
+		showsFaces?: boolean;
 	}
 
 	let {
@@ -142,7 +153,8 @@
 		emptyMessage = 'No messages yet.',
 		composeRequest = 0,
 		landsOnNewest = true,
-		isDocked = true
+		isDocked = true,
+		showsFaces = false
 	}: Properties = $props();
 
 	function senderOf(message: Message): string {
@@ -370,7 +382,13 @@
 					{/if}
 				</li>
 				{#if isRunEnd}
-					<li class="run-meta" class:own={message.senderType === ownSide} aria-hidden="true">{when}</li>
+					<li class="run-meta" class:own={message.senderType === ownSide} aria-hidden="true"
+						>{#if showsFaces && message.senderType !== ownSide}<Avatar
+								size="xs"
+								personId={message.senderName}
+								pictureOf={message.senderPicture || undefined}
+							/>{/if}{when}</li
+					>
 				{/if}
 			{/each}
 		</ul>
@@ -511,6 +529,9 @@
 		}
 
 		.run-meta {
+			display: flex;
+			align-items: center;
+			gap: var(--space-2);
 			justify-self: start;
 			padding-inline: var(--space-2);
 			padding-block-end: var(--space-3);

@@ -46,6 +46,7 @@ export interface LastMessage {
 	body: string;
 	attachmentFilename?: string;
 	createdAt: string;
+	senderPicture?: string;
 }
 
 export const NEEDS_HEADING = 'Needs you';
@@ -202,7 +203,8 @@ export interface Contact {
 	name: string;
 	isPerson: boolean;
 	/*
-	 * The version of the Doula's picture, when the name is the one on her next Visit.
+	 * The version of the person's picture, from the read that names them: the
+	 * next Visit, or the Message they sent.
 	 */
 	picture?: string;
 	preview?: string;
@@ -226,7 +228,7 @@ export function contactOf(
 	return {
 		name: person || practiceName,
 		isPerson: Boolean(person),
-		picture: next?.doulaName ? next.doulaPicture : undefined,
+		picture: next?.doulaName ? next.doulaPicture : (fromStaff ? last?.senderPicture : undefined),
 		preview: said ? (last!.senderType === 'client' ? `You: ${said}` : said) : undefined,
 		when: last ? formatInstantThisYear(last.createdAt, timeZone, now) : undefined
 	};

@@ -155,12 +155,16 @@ describe('contactOf', () => {
 		expect(contact).toMatchObject({ name: 'Bethany Kroll', isPerson: true, preview: 'See you Saturday.', when: 'Dec 15' });
 	});
 
-	it('carries the picture of the doula of the next visit, and none for someone who only wrote last', () => {
-		const pictured = contactOf(visit({ doulaName: 'Bethany Kroll', doulaPicture: 'v1' }), message({}), 'Rooted', ZONE, NOW);
-		const writer = contactOf(visit({ doulaName: '', doulaPicture: 'v1' }), message({}), 'Rooted', ZONE, NOW);
+	it('carries the picture of the person it names, from the visit or from the message', () => {
+		const next = contactOf(visit({ doulaName: 'Bethany Kroll', doulaPicture: 'v1' }), message({ senderPicture: 'v2' }), 'Rooted', ZONE, NOW);
+		const writer = contactOf(visit({ doulaName: '', doulaPicture: 'v1' }), message({ senderPicture: 'v2' }), 'Rooted', ZONE, NOW);
+		const writerAlone = contactOf(undefined, message({ senderPicture: 'v2' }), 'Rooted', ZONE, NOW);
+		const practice = contactOf(undefined, message({ senderType: 'client', senderPicture: 'v2' }), 'Rooted', ZONE, NOW);
 
-		expect(pictured.picture).toBe('v1');
-		expect(writer.picture).toBeUndefined();
+		expect(next.picture).toBe('v1');
+		expect(writer.picture).toBe('v2');
+		expect(writerAlone.picture).toBe('v2');
+		expect(practice.picture).toBeUndefined();
 	});
 
 	it('falls back to whoever wrote last', () => {
