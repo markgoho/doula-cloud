@@ -51,12 +51,7 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 
 	for _, reader := range []struct{ Name, UID string }{{ownerRole, c.OwnerUID}, {adminRole, c.AdminUID}, {castEmployee, c.EmployeeUID}} {
 		t.Run(reader.Name, func(t *testing.T) {
-			srv, session := c.serve(t, reader.UID)
-			defer srv.Close()
-			resp := authedGet(t, session, c.url(srv, "/clients/"+f.ClientID))
-			defer resp.Body.Close()
-			reqtest.RequireStatus(t, resp, http.StatusOK)
-			out := reqtest.Decode[client.DetailResponse](t, resp)
+			out := c.detailOf(t, reader.UID, f.ClientID)
 
 			if out.CreatedAt == nil || out.CreatedAt.IsZero() {
 				t.Fatalf("createdAt = %v, want the record's own", out.CreatedAt)
@@ -115,12 +110,7 @@ func TestDetailHandler_ServesEachOpenEngagementsNextVisitAndItsNewMessages(t *te
 		t.Fatalf("seed messages: %v", err)
 	}
 
-	srv, session := c.serve(t, c.OwnerUID)
-	defer srv.Close()
-	resp := authedGet(t, session, c.url(srv, "/clients/"+f.ClientID))
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusOK)
-	out := reqtest.Decode[client.DetailResponse](t, resp)
+	out := c.detailOf(t, c.OwnerUID, f.ClientID)
 
 	open, finished := out.Engagements[0], out.Engagements[1]
 	if open.NextVisitAt == nil || !open.NextVisitAt.Equal(soon) {

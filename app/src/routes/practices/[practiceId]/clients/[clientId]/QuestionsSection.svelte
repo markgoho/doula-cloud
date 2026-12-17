@@ -108,6 +108,7 @@
 
 <style>
 	@layer components {
+		/* jscpd:ignore-start -- About's two columns each own their heading row; NotesSection holds the unmarked copy, and a component for eight lines is the heavier choice (ADR-0018) */
 		.questions {
 			display: grid;
 			gap: var(--space-4);
@@ -123,6 +124,7 @@
 			min-block-size: var(--hit-target-min);
 			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
 		}
+		/* jscpd:ignore-end */
 
 		dl {
 			display: grid;
