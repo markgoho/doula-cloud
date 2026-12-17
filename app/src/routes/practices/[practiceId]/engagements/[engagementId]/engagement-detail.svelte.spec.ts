@@ -4194,7 +4194,7 @@ describe('the Kind section (#874)', () => {
 		await openSection('Kind of care');
 		apiFetchWithSession.mockClear();
 
-		await expect.element(careHalf('Birth')).toBeDisabled();
+		await expect.element(careHalf('Birth')).toHaveAttribute('aria-disabled', 'true');
 		await expect.element(summaryCard().getByText('Birth is not offered once a birth outcome is recorded.')).toBeVisible();
 		await careHalf('Birth').click({ force: true });
 
@@ -4210,7 +4210,7 @@ describe('the Kind section (#874)', () => {
 		});
 		await openSection('Kind of care');
 
-		await expect.element(careHalf('Birth')).toBeEnabled();
+		await expect.element(careHalf('Birth')).not.toHaveAttribute('aria-disabled');
 	});
 
 	it('puts the other kind to the kind endpoint on one press, reads it back and says so', async () => {
@@ -4237,7 +4237,7 @@ describe('the Kind section (#874)', () => {
 		await expect.element(careHalf('Postpartum')).toBeChecked();
 		// The fixture's own birth outcome rides along unchanged, so this
 		// Engagement is now the state ADR-0015's upgrade caveat describes.
-		await expect.element(careHalf('Birth')).toBeDisabled();
+		await expect.element(careHalf('Birth')).toHaveAttribute('aria-disabled', 'true');
 		await expect.element(testPage.getByText('Now set to Postpartum.')).toBeVisible();
 	});
 

@@ -351,6 +351,26 @@ describe('RadioGroup.svelte, one joined box (#3670)', () => {
 		await expect.element(page.getByRole('radio', { name: 'Cash' })).not.toBeChecked();
 	});
 
+	it('keeps an answer that is not on offer focusable and announced as disabled, and pressing it changes nothing', async () => {
+		await page.viewport(1280, 800);
+		const onChange = vi.fn();
+		const answers = [
+			{ value: 'birth', label: 'Birth', isDisabled: true, description: 'Not offered once an outcome is recorded.' },
+			{ value: 'postpartum', label: 'Postpartum' }
+		] as const;
+		await render(RadioGroup<'birth' | 'postpartum'>, { legend: 'Kind', options: answers, value: 'postpartum', onChange });
+
+		const birth = page.getByRole('radio', { name: 'Birth' });
+		await expect.element(birth).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(birth).toHaveAccessibleDescription('Not offered once an outcome is recorded.');
+		birth.element().focus();
+		await expect.element(birth).toHaveFocus();
+		await birth.click({ force: true });
+
+		expect(onChange).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('radio', { name: 'Postpartum' })).toBeChecked();
+	});
+
 	it('draws the chosen part with a ring that is not only a color', async () => {
 		await page.viewport(1280, 800);
 		await render(RadioGroup<(typeof shortAnswers)[number]['value']>, { legend: 'Method', options: shortAnswers, value: 'cash', onChange: vi.fn() });

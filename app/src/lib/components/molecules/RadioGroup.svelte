@@ -37,7 +37,8 @@
 		 */
 		conditional?: Snippet;
 		/*
-		 * An answer that is not on offer, with its reason in `description`.
+		 * An answer that is not on offer, with its reason in `description`. It
+		 * stays focusable and announced as disabled, and pressing it changes nothing.
 		 */
 		isDisabled?: boolean;
 	}
@@ -90,8 +91,8 @@
 	 * The group is controlled: where the caller keeps the old answer (a change
 	 * the server refused), the radio that was just pressed goes back.
 	 */
-	async function choose(input: HTMLInputElement, answer: T) {
-		onChange(answer);
+	async function choose(input: HTMLInputElement, answer: T, isOffered: boolean) {
+		if (isOffered) onChange(answer);
 		await tick();
 		if (answer === value) return;
 		for (const radio of input.closest('.joined')!.querySelectorAll('input')) radio.checked = radio.value === value;
@@ -116,8 +117,8 @@
 					value={option.value}
 					checked={option.value === value}
 					aria-describedby={option.description ? `${name}-${option.value}-hint` : undefined}
-					disabled={option.isDisabled}
-					onchange={(event) => void choose(event.currentTarget, option.value)}
+					aria-disabled={option.isDisabled ? 'true' : undefined}
+					onchange={(event) => void choose(event.currentTarget, option.value, !option.isDisabled)}
 				/>
 				<span class="text">{option.label}</span>
 			</label>

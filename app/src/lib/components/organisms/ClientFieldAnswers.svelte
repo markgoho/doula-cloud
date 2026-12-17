@@ -111,9 +111,9 @@
 		{#if field.type === 'checkbox'}
 			<CheckboxGroup
 				error={errors[field.id]}
-				name={fieldId(field)}
-				options={[{ value: 'yes', label: field.label }]}
-				value={isChecked(field) ? ['yes'] : []}
+				name={idPrefix}
+				options={[{ value: field.id, label: field.label }]}
+				value={isChecked(field) ? [field.id] : []}
 				onChange={(chosen) => onChange(field.id, chosen.length > 0)}
 				autocomplete="off"
 			/>

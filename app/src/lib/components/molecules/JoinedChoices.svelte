@@ -76,6 +76,8 @@
 
 		.joined.row > :global(.part) {
 			flex: 1 0 auto;
+			max-inline-size: 100%;
+			min-inline-size: 0;
 			align-items: center;
 			text-align: center;
 		}
@@ -96,7 +98,7 @@
 			outline-offset: calc(-2 * var(--focus-ring-width));
 		}
 
-		.joined > :global(.part:has(:disabled)) {
+		.joined > :global(.part:is(:has(:disabled), :has([aria-disabled='true']))) {
 			background-color: var(--color-surface-container);
 			color: var(--color-on-surface-muted);
 			cursor: not-allowed;
