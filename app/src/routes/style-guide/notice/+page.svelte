@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 </script>
 
@@ -22,7 +23,23 @@
 				variant="info"
 				message="Stripe will not process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
 			/>
+			<Notice variant="warning" message="Billing details needed" />
 		</stack-l>
+	</section>
+
+	<section>
+		<h2>With what it needs under it</h2>
+		<!-- The Claims panel's notice when billing details are missing: every name the BFF can list. -->
+		<Notice variant="warning" message="Billing details needed">
+			<ul>
+				<li>Billing name</li>
+				<li>NPI</li>
+				<li>EIN</li>
+				<li>Billing address</li>
+				<li>Phone number</li>
+			</ul>
+			<Link href="#billing-details" label="Open Billing details" />
+		</Notice>
 	</section>
 
 	<section>

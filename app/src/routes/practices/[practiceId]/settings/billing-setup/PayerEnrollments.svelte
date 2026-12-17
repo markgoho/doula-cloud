@@ -77,7 +77,6 @@
 
 	const enrolled = $derived((overview?.payers ?? []).filter((payer) => payer.enrollments.length > 0));
 	const options = $derived((overview?.payers ?? []).map((payer) => ({ value: payer.id, label: payer.name })));
-	const missingText = $derived(overview?.missing.join(', ') ?? '');
 	const billingDetails = $derived(resolve('/practices/[practiceId]/settings/billing-details', { practiceId }));
 
 	function describe(row: PayerEnrollmentRow): string {
@@ -100,8 +99,14 @@
 	{/if}
 	{#if overview}
 		{#if overview.missing.length > 0}
-			<Notice variant="status" message={`Add your ${missingText} before you start an enrollment.`} />
-			<Link href={billingDetails} label="Open Billing details" />
+			<Notice variant="warning" message="Billing details needed">
+				<ul class="missing">
+					{#each overview.missing as name (name)}
+						<li>{name.charAt(0).toUpperCase() + name.slice(1)}</li>
+					{/each}
+				</ul>
+				<Link href={billingDetails} label="Open Billing details" />
+			</Notice>
 		{/if}
 		{#each enrolled as payer (payer.id)}
 			<stack-l space="var(--space-related)">
@@ -129,3 +134,14 @@
 		<Text text="Loading Payer enrollments" />
 	{/if}
 </stack-l>
+
+<style>
+	@layer components {
+		.missing {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			color: var(--color-on-surface);
+		}
+	}
+</style>

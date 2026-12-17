@@ -60,9 +60,11 @@ describe('Payer enrollments', () => {
 	});
 
 	it('names the missing billing details and offers no start until they are added', async () => {
-		await setup({ ...payerEnrollments, missing: ['NPI', 'EIN'] });
+		await setup({ ...payerEnrollments, missing: ['NPI', 'EIN', 'billing name'] });
 
-		await expect.element(testPage.getByText('Add your NPI, EIN before you start an enrollment.')).toBeVisible();
+		const notice = testPage.getByRole('status').filter({ hasText: 'Billing details needed' });
+		await expect.element(notice).toBeVisible();
+		expect(notice.getByRole('listitem').elements().map((item) => item.textContent)).toEqual(['NPI', 'EIN', 'Billing name']);
 		await expect.element(testPage.getByRole('link', { name: 'Open Billing details' })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Start enrollment' }).elements()).toHaveLength(0);
 	});
