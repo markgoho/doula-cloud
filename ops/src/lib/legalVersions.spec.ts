@@ -62,7 +62,7 @@ describe('groupLegalVersions', () => {
 		});
 	});
 
-	it('orders coming and earlier across documents by date, then by document', () => {
+	it('orders coming and earlier across documents by date', () => {
 		expect(
 			groupLegalVersions(
 				[privacy('2026-12-11'), terms('2026-09-29'), privacy('2027-03-01'), terms('2027-01-01'), privacy('2026-12-17'), terms('2026-10-03')],
@@ -72,6 +72,27 @@ describe('groupLegalVersions', () => {
 			inEffect: [privacy('2026-12-17'), terms('2026-10-03')],
 			coming: [terms('2027-01-01'), privacy('2027-03-01')],
 			earlier: [privacy('2026-12-11'), terms('2026-09-29')]
+		});
+	});
+
+	it('keeps the order the documents arrived in when two share a date', () => {
+		expect(
+			groupLegalVersions(
+				[
+					terms('2027-01-01'),
+					terms('2026-10-03'),
+					terms('2026-09-29'),
+					privacy('2027-01-01'),
+					privacy('2026-09-29'),
+					terms('2026-09-20'),
+					privacy('2026-09-20')
+				],
+				'2026-12-17'
+			)
+		).toEqual({
+			inEffect: [terms('2026-10-03'), privacy('2026-09-29')],
+			coming: [terms('2027-01-01'), privacy('2027-01-01')],
+			earlier: [terms('2026-09-29'), terms('2026-09-20'), privacy('2026-09-20')]
 		});
 	});
 

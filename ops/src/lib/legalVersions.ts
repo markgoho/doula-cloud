@@ -51,8 +51,8 @@ export function groupLegalVersions(versions: LegalVersion[], today: string): Leg
 		coming.push(...newestFirst.filter((version) => version.version > today));
 		earlier.push(...newestFirst.filter((version) => current !== undefined && version.version < current.version));
 	}
-	coming.sort((a, b) => compareText(a.version, b.version) || compareText(a.document, b.document));
-	earlier.sort((a, b) => compareText(b.version, a.version) || compareText(a.document, b.document));
+	coming.sort((a, b) => compareText(a.version, b.version));
+	earlier.sort((a, b) => compareText(b.version, a.version));
 	return { inEffect, coming, earlier };
 }
 
