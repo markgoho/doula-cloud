@@ -361,6 +361,55 @@ func setRequireMFA(t *testing.T, db *testdb.DB, practiceID string) {
 	}
 }
 
+// seedSentEligibilityCheck records one Eligibility check on a new
+// Engagement of practiceID, with the outcome and reason a test names.
+// reason "" stores NULL.
+func seedSentEligibilityCheck(t *testing.T, db *testdb.DB, practiceID, outcome, reason string) {
+	t.Helper()
+	_, engagementID := testdb.SeedEngagement(t, db, practiceID)
+	periodID := testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO payer_periods (practice_id, engagement_id, kind, effective_from)
+		 VALUES ($1, $2, 'private_pay', '2027-01-01') RETURNING id`, practiceID, engagementID)
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome, reason)
+		 VALUES ($1, $2, $3, now(), '2027-01-01', 'MCD', $4, NULLIF($5, ''))`,
+		practiceID, engagementID, periodID, outcome, reason,
+	); err != nil {
+		t.Fatalf("seed eligibility check: %v", err)
+	}
+}
+
+// seedClaimSubmission records one Claim submission of status on a draft
+// Claim of practiceID, filling the fields the status constraint asks for.
+func seedClaimSubmission(t *testing.T, db *testdb.DB, practiceID, status string) {
+	t.Helper()
+	_, engagementID := testdb.SeedEngagement(t, db, practiceID)
+	claimID := testdb.SeedClaim(t, db, practiceID, engagementID)
+	versionID := testdb.Scalar[string](t, db.Admin, `SELECT id FROM claim_versions WHERE claim_id = $1`, claimID)
+	var err error
+	switch status {
+	case "sent":
+		_, err = db.Admin.ExecContext(t.Context(),
+			`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at)
+			 VALUES ($1, $2, $3, 'sent', now(), now())`, practiceID, claimID, versionID)
+	case "skipped":
+		_, err = db.Admin.ExecContext(t.Context(),
+			`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, skip_reason, skipped_at)
+			 VALUES ($1, $2, $3, 'skipped', now(), 'already_resolved', now())`, practiceID, claimID, versionID)
+	case "dead_lettered":
+		_, err = db.Admin.ExecContext(t.Context(),
+			`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, dead_letter_reason)
+			 VALUES ($1, $2, $3, 'dead_lettered', now(), 'retries_exhausted')`, practiceID, claimID, versionID)
+	default:
+		_, err = db.Admin.ExecContext(t.Context(),
+			`INSERT INTO claim_submissions (practice_id, claim_id, version_id, created_at)
+			 VALUES ($1, $2, $3, now())`, practiceID, claimID, versionID)
+	}
+	if err != nil {
+		t.Fatalf("seed claim submission: %v", err)
+	}
+}
+
 // TestMiddleware_MFAGate is the boundary's rule since #1531 (ADR-0026's
 // amendment for #1492): refuse a Practice-scoped request only when the
 // Practice's switch is on and the caller's session shows no second
@@ -421,6 +470,90 @@ func TestMiddleware_MFAGate(t *testing.T) {
 		reqtest.ExpectStatus(t, http.MethodGet, e.pingURL(), http.StatusOK, enrolled)
 		reqtest.ExpectStatus(t, http.MethodGet, e.at(doulaPractice.ID, "/ping"), http.StatusOK, enrolled)
 	})
+}
+
+// TestMiddleware_MFAGate_BillingPractice proves R-6: a Practice that has
+// sent an eligibility check or a Claim refuses every Staff member without
+// a second factor, with no Owner switch, while a check refused before it
+// left the server, an unsent or skipped Claim submission, and a draft
+// Claim do not.
+func TestMiddleware_MFAGate_BillingPractice(t *testing.T) {
+	cases := []struct {
+		name   string
+		seed   func(t *testing.T, db *testdb.DB, practiceID string)
+		forced bool
+	}{
+		{name: "no transaction", seed: func(*testing.T, *testdb.DB, string) {}, forced: false},
+		{
+			name:   "eligibility check answered",
+			seed:   func(t *testing.T, db *testdb.DB, p string) { seedSentEligibilityCheck(t, db, p, "covered", "") },
+			forced: true,
+		},
+		{
+			name:   "eligibility check timed out after sending",
+			seed:   func(t *testing.T, db *testdb.DB, p string) { seedSentEligibilityCheck(t, db, p, "failed", "timeout") },
+			forced: true,
+		},
+		{
+			name: "eligibility check refused before sending",
+			seed: func(t *testing.T, db *testdb.DB, p string) {
+				seedSentEligibilityCheck(t, db, p, "failed", "details_missing")
+			},
+			forced: false,
+		},
+		{
+			name: "eligibility check not configured",
+			seed: func(t *testing.T, db *testdb.DB, p string) {
+				seedSentEligibilityCheck(t, db, p, "failed", "not_configured")
+			},
+			forced: false,
+		},
+		{
+			name:   "claim sent",
+			seed:   func(t *testing.T, db *testdb.DB, p string) { seedClaimSubmission(t, db, p, "sent") },
+			forced: true,
+		},
+		{
+			name:   "claim dead lettered",
+			seed:   func(t *testing.T, db *testdb.DB, p string) { seedClaimSubmission(t, db, p, "dead_lettered") },
+			forced: true,
+		},
+		{
+			name:   "claim pending",
+			seed:   func(t *testing.T, db *testdb.DB, p string) { seedClaimSubmission(t, db, p, "pending") },
+			forced: false,
+		},
+		{
+			name:   "claim skipped",
+			seed:   func(t *testing.T, db *testdb.DB, p string) { seedClaimSubmission(t, db, p, "skipped") },
+			forced: false,
+		},
+		{
+			name: "draft claim with no submission",
+			seed: func(t *testing.T, db *testdb.DB, p string) {
+				_, engagementID := testdb.SeedEngagement(t, db, p)
+				testdb.SeedClaim(t, db, p, engagementID)
+			},
+			forced: false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newPingEnv(t, fixture.SignedInAs(fixture.Owner()))
+			tc.seed(t, e.DB, e.Practice.ID)
+			unenrolled := authntest.SeedSessionWithSecondFactor(t, e.DB.App, e.Staff.UID, false)
+			enrolled := authntest.SeedSessionWithSecondFactor(t, e.DB.App, e.Staff.UID, true)
+
+			if !tc.forced {
+				reqtest.ExpectStatus(t, http.MethodGet, e.pingURL(), http.StatusOK, reqtest.Session(unenrolled))
+				return
+			}
+			if got := refusalCode(t, http.MethodGet, e.pingURL(), reqtest.Session(unenrolled)); got != apierr.CodeMFARequired {
+				t.Fatalf("code = %q, want MFA_REQUIRED", got)
+			}
+			reqtest.ExpectStatus(t, http.MethodGet, e.pingURL(), http.StatusOK, reqtest.Session(enrolled))
+		})
+	}
 }
 
 func TestParseUUID(t *testing.T) {

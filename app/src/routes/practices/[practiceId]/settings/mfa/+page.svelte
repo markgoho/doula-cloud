@@ -169,6 +169,14 @@
 		<SummaryList
 			rows={[
 				{ label: 'Status', value: impact!.required ? 'Mandatory for every Staff member' : 'Optional for every Staff member' },
+				...(impact!.billing
+					? [
+							{
+								label: 'Set automatically',
+								value: 'This Practice has sent an eligibility check or claim'
+							}
+						]
+					: []),
 				{ label: 'Staff without two-factor authentication', value: String(impact!.withoutSecondFactor) }
 			]}
 		>
@@ -202,7 +210,7 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if isOwner}
+	{#if isOwner && !impact!.billing}
 		{#if impact!.required}
 			<Button
 				label="Stop requiring two-factor authentication"

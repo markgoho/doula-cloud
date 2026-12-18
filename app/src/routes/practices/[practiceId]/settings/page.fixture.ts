@@ -91,7 +91,7 @@ export function respond(path: string): Response {
 			ledger: { items: [], hasMore: false },
 			price: { unitAmountCents: 2500, currency: 'usd' }
 		},
-		'mfa-required/impact': { required: true, withoutSecondFactor: 3 },
+		'mfa-required/impact': { required: true, billing: false, withoutSecondFactor: 3 },
 		'email-suppressions': {
 			suppressions: [
 				{ address: 'a@example.test', cause: 'bounce', createdAt: '2026-08-01T00:00:00Z', clearable: true },

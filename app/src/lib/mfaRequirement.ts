@@ -20,9 +20,13 @@ import { refusalMessage } from './formErrors.js';
 
 export interface MfaRequirementImpact {
 	/**
-	 * The switch's current value.
+	 * The effective value: the switch is on, or this Practice has sent an
+	 * eligibility check or claim.
 	 */
 	required: boolean;
+	/** True when this Practice has sent an eligibility check or claim, which
+	 * makes two-factor authentication mandatory with no switch to turn off. */
+	billing: boolean;
 	/** How many Staff at this Practice -- all of them, not only those the
 	 * switch would newly bar -- currently hold no enrolled second
 	 * factor. */

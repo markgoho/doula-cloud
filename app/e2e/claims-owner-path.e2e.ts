@@ -10,6 +10,7 @@ import {
 	type SubmittedClaim
 } from './clearinghouse';
 import { choose, pick, press, scan, typeInto } from './keyboardWalk';
+import { signInEnrolled } from './mfa';
 import { seedPortalClient } from './portalClient';
 import { openSection } from './recordSection';
 import {
@@ -45,13 +46,16 @@ const PAYER = 'New York Medicaid';
 test('an Owner is paid by New York Medicaid, from the agreement to the 835', async ({ page, context, request }) => {
 	test.setTimeout(300_000);
 	const seeded = await seedPortalClient(request, 'Riverside Doulas');
-	const { practiceId, staffId, clientId, engagementId, staffHeaders } = seeded;
+	const { practiceId, staffId, clientId, engagementId } = seeded;
+	// #3717: the Practice's first eligibility check or Claim requires TOTP
+	// for every Staff member, so the Owner who sends them has one.
+	const owner = await signInEnrolled(request, seeded.staffIdToken, seeded.staffLocalId);
 	seedClaimsBillingFacts(practiceId, staffId, clientId);
 	const visitDay = seedKeptVisit(engagementId, staffId, 3, 45);
 	const [year, month, day] = visitDay.split('-').map(Number);
 	const coversFrom = new Date(Date.UTC(year, month - 1, day - 20));
 
-	await enterPractice(context, page, staffHeaders, practiceId);
+	await enterPractice(context, page, owner, practiceId);
 
 	// The agreement and the signing consent, in one act.
 	await page.goto(`/practices/${practiceId}/settings/billing-setup`);
