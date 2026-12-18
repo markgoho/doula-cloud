@@ -23,13 +23,14 @@ describe('the Terms of 2026-10-03 (#1556)', () => {
 });
 
 describe('the Terms of 2027-01-01 (#3409)', () => {
-	it('make a practice covered from its first electronic eligibility check or claim, through DoulaCloud or not', async () => {
+	it('make a practice covered from its first electronic eligibility check or claim, through DoulaCloud or not, in any electronic format', async () => {
 		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });
 		const text = normalized(container.textContent);
 		expect(text).toContain(
-			'A practice becomes a covered entity under HIPAA the first time it sends a standard transaction electronically, such as an eligibility check'
+			'A practice becomes a covered entity under HIPAA the first time it sends a transaction electronically, such as an eligibility check'
 		);
-		expect(text).toContain('whether it sends it through DoulaCloud or any other way');
+		expect(text).toContain('whether it sends it through DoulaCloud or any other way, and in whatever electronic format');
+		expect(text).not.toContain('standard transaction electronically');
 		expect(text).toContain('whether or not an Owner has agreed to this version yet');
 		expect(text).toContain('before your first electronic eligibility check or claim through DoulaCloud');
 		expect(text).not.toContain('signs no business associate agreement');

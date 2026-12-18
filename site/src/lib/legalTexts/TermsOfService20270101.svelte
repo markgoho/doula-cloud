@@ -4,10 +4,11 @@ The text of the version of the Terms of Service that takes effect on 2027-01-01
 (#3409): the 2026-10-03 text, with HIPAA and insurance billing rewritten, the
 business associate agreement, and the Stripe services a covered practice
 does not use. Copy, and the record behind each sentence:
-docs/copy/terms-of-service-page.md. This text never changes: a change to a
-sentence is a new version, with its own component beside this one, its
-entry in site/src/lib/legal.ts and api/internal/legal, and its line in
-site/src/lib/legalTexts.ts, all in one commit.
+docs/copy/terms-of-service-page.md. Once the version is in force this text never
+changes: a change to a sentence is a new version, with its own component
+beside this one and its entry in site/src/lib/legal.ts and api/internal/legal,
+all in one commit. The trigger sentence was corrected on 2026-12-17, before
+the version started (ADR-0053, 2026-12-17 amendment).
 -->
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
@@ -175,10 +176,11 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="HIPAA and insurance billing">
 	<p>
-		A practice becomes a covered entity under HIPAA the first time it sends a standard transaction
+		A practice becomes a covered entity under HIPAA the first time it sends a transaction
 		electronically, such as an eligibility check that asks Medicaid or an insurer whether a client is
-		covered, or a claim. That is true whether it sends it through {PRODUCT_NAME} or any other way. A
-		practice that bills only its clients, and sends no such transaction, is not a covered entity.
+		covered, or a claim. That is true whether it sends it through {PRODUCT_NAME} or any other way, and
+		in whatever electronic format. A practice that bills only its clients, and sends no such
+		transaction, is not a covered entity.
 	</p>
 	<p>
 		If your practice is a covered entity, we are its business associate (a company that handles
