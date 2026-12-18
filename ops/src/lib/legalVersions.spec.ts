@@ -1,12 +1,105 @@
 /* eslint-disable unicorn/no-null -- doula-ops answers null for a version not yet published */
 import { describe, expect, it, vi } from 'vitest';
-import { owners, readLegalVersionCheck, readLegalVersions, sendLegalPublication } from './legalVersions.ts';
+import {
+	groupLegalVersions,
+	owners,
+	readLegalVersionCheck,
+	readLegalVersions,
+	sendLegalPublication,
+	type LegalVersion
+} from './legalVersions.ts';
+
+function version(document: string, date: string, publishedAt: string | null = null): LegalVersion {
+	return {
+		document,
+		documentName: document === 'terms' ? 'Terms of Service' : 'Privacy Policy',
+		version: date,
+		change: `Change of ${date}.`,
+		material: false,
+		publishedAt
+	};
+}
+
+const terms = (date: string, publishedAt: string | null = null) => version('terms', date, publishedAt);
+const privacy = (date: string, publishedAt: string | null = null) => version('privacy', date, publishedAt);
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(
 		async () => new Response(body === undefined ? undefined : JSON.stringify(body), { status })
 	);
 }
+
+describe('groupLegalVersions', () => {
+	it('puts the newest version whose date has come in effect for each document, published or not', () => {
+		expect(
+			groupLegalVersions(
+				[
+					terms('2026-10-03', '2026-10-03T12:00:00Z'),
+					terms('2026-09-29'),
+					terms('2027-01-01'),
+					privacy('2026-12-17'),
+					privacy('2026-12-11')
+				],
+				'2026-12-17'
+			)
+		).toEqual({
+			inEffect: [terms('2026-10-03', '2026-10-03T12:00:00Z'), privacy('2026-12-17')],
+			coming: [terms('2027-01-01')],
+			earlier: [privacy('2026-12-11'), terms('2026-09-29')]
+		});
+	});
+
+	it('counts a version that takes effect today as in effect', () => {
+		expect(groupLegalVersions([privacy('2026-12-17')], '2026-12-17').inEffect).toEqual([privacy('2026-12-17')]);
+		expect(groupLegalVersions([privacy('2026-12-18')], '2026-12-17').inEffect).toEqual([]);
+	});
+
+	it('puts every version of a document that has not started under coming, nearest first', () => {
+		expect(groupLegalVersions([terms('2027-03-01'), terms('2027-01-01')], '2026-12-17')).toEqual({
+			inEffect: [],
+			coming: [terms('2027-01-01'), terms('2027-03-01')],
+			earlier: []
+		});
+	});
+
+	it('orders coming and earlier across documents by date', () => {
+		expect(
+			groupLegalVersions(
+				[privacy('2026-12-11'), terms('2026-09-29'), privacy('2027-03-01'), terms('2027-01-01'), privacy('2026-12-17'), terms('2026-10-03')],
+				'2026-12-17'
+			)
+		).toEqual({
+			inEffect: [privacy('2026-12-17'), terms('2026-10-03')],
+			coming: [terms('2027-01-01'), privacy('2027-03-01')],
+			earlier: [privacy('2026-12-11'), terms('2026-09-29')]
+		});
+	});
+
+	it('keeps the order the documents arrived in when two share a date', () => {
+		expect(
+			groupLegalVersions(
+				[
+					terms('2027-01-01'),
+					terms('2026-10-03'),
+					terms('2026-09-29'),
+					privacy('2027-01-01'),
+					privacy('2026-09-29'),
+					terms('2026-09-20'),
+					privacy('2026-09-20')
+				],
+				'2026-12-17'
+			)
+		).toEqual({
+			inEffect: [terms('2026-10-03'), privacy('2026-09-29')],
+			coming: [terms('2027-01-01'), privacy('2027-01-01')],
+			earlier: [terms('2026-09-29'), terms('2026-09-20'), privacy('2026-09-20')]
+		});
+	});
+
+	it('has nothing in any group for an empty history', () => {
+		expect(groupLegalVersions([], '2026-12-17')).toEqual({ inEffect: [], coming: [], earlier: [] });
+	});
+});
 
 describe('owners', () => {
 	it('counts the Owners a material version emails', () => {

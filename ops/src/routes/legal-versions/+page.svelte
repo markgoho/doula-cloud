@@ -1,17 +1,19 @@
 <script lang="ts">
 	import Link from '$ui/atoms/Link.svelte';
 	import Heading from '$ui/atoms/Heading.svelte';
+	import Details from '$ui/atoms/Details.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { CheckRead } from '#lib/checkRead.svelte.js';
-	import { readLegalVersions, type LegalVersion } from '#lib/legalVersions.js';
+	import { groupLegalVersions, readLegalVersions, type LegalVersion } from '#lib/legalVersions.js';
 	import { newYorkDay } from '#lib/dates.js';
 	import { longDate } from '#lib/dates.js';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 
 	const read = new CheckRead<LegalVersion[]>(() => goto(resolve('/sign-in')));
 	const versions = $derived(read.value);
+	const groups = $derived(versions && groupLegalVersions(versions, new Date().toISOString().slice(0, 10)));
 
 	onMount(() => read.load(() => readLegalVersions()));
 </script>
@@ -22,30 +24,53 @@
 
 <Heading level={1} text="Legal versions" />
 <p class="sub">
-	Each version of the Terms of Service and the Privacy Policy in the history, newest first. A version is written into
-	the history and onto the site first, then published here.
+	The version of each document in effect, then any version that takes effect later. A version takes effect on its
+	date; publishing it here is what emails Owners about a material change.
 </p>
 
-{#if versions}
+{#snippet row(version: LegalVersion)}
+	<li>
+		<stack-l>
+			<Heading level={3} variant="card" text="{version.documentName}, takes effect {longDate(version.version)}" />
+			<p>{version.change}</p>
+			{#if version.publishedAt}
+				<p>Published on {newYorkDay(version.publishedAt)}.</p>
+			{:else}
+				<p>
+					Not published.
+					<Link
+						href={resolve('/legal-versions/[document]/[version]', { document: version.document, version: version.version })}
+						label="Check and publish"
+						ariaLabel="Check and publish the {version.documentName} that takes effect {longDate(version.version)}"
+					/>
+				</p>
+			{/if}
+		</stack-l>
+	</li>
+{/snippet}
+
+{#snippet rows(list: LegalVersion[])}
 	<ul class="rows" role="list">
-		{#each versions as version (`${version.document} ${version.version}`)}
-			<li>
-				<stack-l>
-					<Heading level={2} variant="card" text="{version.documentName}, takes effect {longDate(version.version)}" />
-					<p>{version.change}</p>
-					{#if version.publishedAt}
-						<p>Published on {newYorkDay(version.publishedAt)}.</p>
-					{:else}
-						<p>
-							<Link
-								href={resolve('/legal-versions/[document]/[version]', { document: version.document, version: version.version })}
-								label="Check and publish"
-								ariaLabel="Check and publish the {version.documentName} that takes effect {longDate(version.version)}"
-							/>
-						</p>
-					{/if}
-				</stack-l>
-			</li>
+		{#each list as version (`${version.document} ${version.version}`)}
+			{@render row(version)}
 		{/each}
 	</ul>
+{/snippet}
+
+{#if groups}
+	<stack-l>
+		{#if groups.inEffect.length > 0}
+			<Heading level={2} text="In effect" />
+			{@render rows(groups.inEffect)}
+		{/if}
+		{#if groups.coming.length > 0}
+			<Heading level={2} text="Takes effect later" />
+			{@render rows(groups.coming)}
+		{/if}
+		{#if groups.earlier.length > 0}
+			<Details summary="Earlier versions ({groups.earlier.length})">
+				{@render rows(groups.earlier)}
+			</Details>
+		{/if}
+	</stack-l>
 {/if}
