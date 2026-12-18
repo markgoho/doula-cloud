@@ -25,17 +25,17 @@
 <Heading level={1} text="Legal versions" />
 <p class="sub">
 	The version of each document in effect, then any version that takes effect later. A version takes effect on its
-	date; publishing it here is what emails Owners about a material change.
+	date; publishing one that has not started yet is what emails Owners about a material change.
 </p>
 
-{#snippet row(version: LegalVersion)}
+{#snippet row(version: LegalVersion, canPublish: boolean)}
 	<li>
 		<stack-l>
 			<Heading level={3} variant="card" text="{version.documentName}, takes effect {longDate(version.version)}" />
 			<p>{version.change}</p>
 			{#if version.publishedAt}
 				<p>Published on {newYorkDay(version.publishedAt)}.</p>
-			{:else}
+			{:else if canPublish}
 				<p>
 					Not published.
 					<Link
@@ -49,10 +49,10 @@
 	</li>
 {/snippet}
 
-{#snippet rows(list: LegalVersion[])}
+{#snippet rows(list: LegalVersion[], canPublish: boolean)}
 	<ul class="rows" role="list">
 		{#each list as version (`${version.document} ${version.version}`)}
-			{@render row(version)}
+			{@render row(version, canPublish)}
 		{/each}
 	</ul>
 {/snippet}
@@ -61,15 +61,15 @@
 	<stack-l>
 		{#if groups.inEffect.length > 0}
 			<Heading level={2} text="In effect" />
-			{@render rows(groups.inEffect)}
+			{@render rows(groups.inEffect, false)}
 		{/if}
 		{#if groups.coming.length > 0}
 			<Heading level={2} text="Takes effect later" />
-			{@render rows(groups.coming)}
+			{@render rows(groups.coming, true)}
 		{/if}
 		{#if groups.earlier.length > 0}
 			<Details summary="Earlier versions ({groups.earlier.length})">
-				{@render rows(groups.earlier)}
+				{@render rows(groups.earlier, false)}
 			</Details>
 		{/if}
 	</stack-l>
