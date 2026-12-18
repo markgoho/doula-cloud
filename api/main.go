@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clientauth"
+	"doula-cloud/api/internal/clientip"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/dbpool"
@@ -141,6 +142,9 @@ func internalCallerAuth(getenv func(string) string) tasknudge.CallerAuth {
 
 func main() {
 	port := resolvePort()
+
+	// coverage:ignore reason: main's wiring; clientip's own tests cover the address parsing
+	clientip.SetLoadBalancerAddress(os.Getenv("LOAD_BALANCER_IP"))
 
 	// coverage:ignore reason: main's wiring; stripemode's own tests cover every refusal
 	stripeMode, err := stripemode.Load(os.Getenv)

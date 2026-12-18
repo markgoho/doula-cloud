@@ -349,6 +349,48 @@ resource "google_service_account_iam_member" "github_action_doula_ops_runtime_se
   service_account_id = google_service_account.doula_ops_runtime.name
 }
 
+# `doula-app-web-runtime@` and `doula-ops-web-runtime@`: the identities the
+# two static-serving Cloud Run services run as (#3716). They hold no project
+# grants: the static server reads only the image's own files and opens no
+# GCP API. Each exists so neither service falls back to the default compute
+# account (#1051), and the deploy identity's serviceAccountUser grant is what
+# lets deploy-app and deploy-ops-site name it.
+resource "google_service_account" "doula_app_web_runtime" {
+  account_id   = "doula-app-web-runtime"
+  description  = "Runtime identity for the doula-app-web Cloud Run service (#3716). Holds no project grants."
+  disabled     = false
+  display_name = "doula-app-web runtime"
+  project      = "doula-cloud"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_service_account_iam_member" "github_action_doula_app_web_runtime_service_account_user" {
+  member             = google_service_account.github_action.member
+  role               = "roles/iam.serviceAccountUser"
+  service_account_id = google_service_account.doula_app_web_runtime.name
+}
+
+resource "google_service_account" "doula_ops_web_runtime" {
+  account_id   = "doula-ops-web-runtime"
+  description  = "Runtime identity for the doula-ops-web Cloud Run service (#3716). Holds no project grants."
+  disabled     = false
+  display_name = "doula-ops-web runtime"
+  project      = "doula-cloud"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_service_account_iam_member" "github_action_doula_ops_web_runtime_service_account_user" {
+  member             = google_service_account.github_action.member
+  role               = "roles/iam.serviceAccountUser"
+  service_account_id = google_service_account.doula_ops_web_runtime.name
+}
+
 # `internal-caller@`: the identity the two Cloud Scheduler jobs present at
 # `/api/internal/**` (#1183, ADR-0037). It holds **no project role**, and that
 # is not an omission — the boundary is the `email` claim on the token it

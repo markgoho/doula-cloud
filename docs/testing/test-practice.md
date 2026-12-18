@@ -1,6 +1,6 @@
 # The standing test Practice on the deployed stack
 
-Checking a feature on `https://doula-cloud-app.web.app` as Staff needs a sign-in. This page is the one place a walk finds it ([#3208](https://github.com/markgoho/doula-cloud/issues/3208)). It holds no password and no authenticator secret: both live in Secret Manager in the `doula-cloud` project, and this page names only the secret.
+Checking a feature on `https://app.doula.cloud` as Staff needs a sign-in. This page is the one place a walk finds it ([#3208](https://github.com/markgoho/doula-cloud/issues/3208)). It holds no password and no authenticator secret: both live in Secret Manager in the `doula-cloud` project, and this page names only the secret.
 
 Everything here is made up. Nobody on it is a real person, and nothing on it is data a Practice owns.
 
