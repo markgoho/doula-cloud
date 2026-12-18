@@ -107,7 +107,7 @@ resource "google_cloud_run_v2_service" "doula_api" {
       working_dir      = null
       env {
         name  = "APP_BASE_URL"
-        value = "https://doula-cloud-app.web.app"
+        value = "https://app.doula.cloud"
       }
       env {
         name  = "DATABASE_URL"
@@ -121,7 +121,14 @@ resource "google_cloud_run_v2_service" "doula_api" {
       }
       env {
         name  = "EXPECTED_ORIGINS"
-        value = "https://doula-cloud-app.web.app"
+        value = "https://app.doula.cloud"
+      }
+      # The external Application Load Balancer's forwarding-rule address
+      # (#3716). clientip.From skips it on the right of X-Forwarded-For,
+      # as it skips a Hosting edge on the marketing site's public rewrite.
+      env {
+        name  = "LOAD_BALANCER_IP"
+        value = google_compute_global_address.doula_web.address
       }
       env {
         name  = "GCS_ATTACHMENTS_BUCKET"
@@ -423,8 +430,9 @@ resource "google_cloud_run_v2_service" "doula_api" {
 }
 
 # `allUsers` → `roles/run.invoker`: the one binding that makes this service
-# reachable from the internet at all. Firebase Hosting's `/api/**` rewrite
-# forwards an anonymous request, so anything less than `allUsers` turns
+# reachable from the internet at all. The external Application Load Balancer's
+# `/api/*` route and the marketing site's Hosting rewrite of `/api/public/**`
+# forward an anonymous request, so anything less than `allUsers` turns
 # every API call into a `403` — that includes `/api/internal/**`, since
 # Cloud Run's IAM is per-service rather than per-path and no invoker binding
 # can admit one path and refuse another. ADR-0037 is the boundary that
@@ -603,14 +611,157 @@ resource "google_cloud_run_v2_service" "doula_ops" {
   }
 }
 
-# Both ADR-0062 needs: ingress `all` and an `allUsers` invoker, since
-# Firebase Hosting's `/api/**` rewrite forwards an anonymous request (the
-# same argument as `doula_api_allusers_invoker`). The operator session,
-# checked in the process, is the boundary.
+# Both ADR-0062 needs: ingress `all` and an `allUsers` invoker, since the
+# external Application Load Balancer's `/api/*` route forwards an anonymous
+# request (#3716, ADR-0056 as amended; the same argument as
+# `doula_api_allusers_invoker`). The operator session, checked in the
+# process, is the boundary.
 resource "google_cloud_run_v2_service_iam_member" "doula_ops_allusers_invoker" {
   location = google_cloud_run_v2_service.doula_ops.location
   member   = "allUsers"
   name     = google_cloud_run_v2_service.doula_ops.id
   project  = google_cloud_run_v2_service.doula_ops.project
+  role     = "roles/run.invoker"
+}
+
+# `doula-app-web` (#3716): the app's static SvelteKit build at app.doula.cloud,
+# behind the external Application Load Balancer. Created by this configuration
+# like `doula_ops`; `deploy-app` in ci.yml owns its image, from the `:trunk`
+# tag it pushes beside each `:<sha>`. It serves only files and the 200.html
+# SPA fallback (api/cmd/staticweb); /api/* goes to `doula-api` through the
+# same load balancer. Ingress stays `all` so the deploy smoke test can reach
+# the run.app URL; the load balancer is the path browsers use.
+resource "google_cloud_run_v2_service" "doula_app_web" {
+  deletion_protection = true
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  launch_stage        = "GA"
+  location            = "us-central1"
+  name                = "doula-app-web"
+  project             = "doula-cloud"
+
+  scaling {
+    max_instance_count = 4
+    min_instance_count = 1
+  }
+
+  template {
+    labels = {
+      managed-by = "github-actions"
+    }
+    service_account = google_service_account.doula_app_web_runtime.email
+    timeout         = "60s"
+
+    containers {
+      image = "us-central1-docker.pkg.dev/doula-cloud/api/doula-app-web:trunk"
+
+      ports {
+        container_port = 8080
+        name           = "http1"
+      }
+      resources {
+        cpu_idle = true
+        limits = {
+          cpu    = "1000m"
+          memory = "256Mi"
+        }
+        startup_cpu_boost = true
+      }
+    }
+  }
+
+  traffic {
+    percent  = 100
+    revision = null
+    tag      = null
+    type     = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST"
+  }
+
+  lifecycle {
+    prevent_destroy = true
+
+    ignore_changes = [
+      client,
+      client_version,
+      template[0].containers[0].image,
+      template[0].labels["commit-sha"],
+      template[0].labels["goog-terraform-provisioned"],
+    ]
+  }
+}
+
+resource "google_cloud_run_v2_service_iam_member" "doula_app_web_allusers_invoker" {
+  location = google_cloud_run_v2_service.doula_app_web.location
+  member   = "allUsers"
+  name     = google_cloud_run_v2_service.doula_app_web.id
+  project  = google_cloud_run_v2_service.doula_app_web.project
+  role     = "roles/run.invoker"
+}
+
+# `doula-ops-web` (#3716): the Platform operator's static build at
+# ops.doula.cloud, built and deployed by `deploy-ops-site`. At most one
+# instance; the founder is the only reader.
+resource "google_cloud_run_v2_service" "doula_ops_web" {
+  deletion_protection = true
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  launch_stage        = "GA"
+  location            = "us-central1"
+  name                = "doula-ops-web"
+  project             = "doula-cloud"
+
+  scaling {
+    max_instance_count = 1
+    min_instance_count = 0
+  }
+
+  template {
+    labels = {
+      managed-by = "github-actions"
+    }
+    service_account = google_service_account.doula_ops_web_runtime.email
+    timeout         = "60s"
+
+    containers {
+      image = "us-central1-docker.pkg.dev/doula-cloud/api/doula-ops-web:trunk"
+
+      ports {
+        container_port = 8080
+        name           = "http1"
+      }
+      resources {
+        cpu_idle = true
+        limits = {
+          cpu    = "1000m"
+          memory = "256Mi"
+        }
+        startup_cpu_boost = true
+      }
+    }
+  }
+
+  traffic {
+    percent  = 100
+    revision = null
+    tag      = null
+    type     = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST"
+  }
+
+  lifecycle {
+    prevent_destroy = true
+
+    ignore_changes = [
+      client,
+      client_version,
+      template[0].containers[0].image,
+      template[0].labels["commit-sha"],
+      template[0].labels["goog-terraform-provisioned"],
+    ]
+  }
+}
+
+resource "google_cloud_run_v2_service_iam_member" "doula_ops_web_allusers_invoker" {
+  location = google_cloud_run_v2_service.doula_ops_web.location
+  member   = "allUsers"
+  name     = google_cloud_run_v2_service.doula_ops_web.id
+  project  = google_cloud_run_v2_service.doula_ops_web.project
   role     = "roles/run.invoker"
 }

@@ -1,0 +1,10 @@
+# Build context for api/Dockerfile.static, which copies api/ and one built
+# bundle (app/build or ops/build) into the image. Everything else stays out
+# of the upload: node_modules and .git alone would dwarf the build.
+**
+!api
+!api/**
+!app/build
+!app/build/**
+!ops/build
+!ops/build/**

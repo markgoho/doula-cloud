@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	testAppOrigin    = "https://doula-cloud-app.web.app"
+	testAppOrigin    = "https://app.doula.cloud"
 	testPublicOrigin = "https://doula.cloud"
 	testOtherOrigin  = "https://evil.example"
 )

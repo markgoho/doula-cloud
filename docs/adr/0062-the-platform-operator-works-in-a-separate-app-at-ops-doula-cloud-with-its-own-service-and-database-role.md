@@ -2,6 +2,8 @@
 
 Status: accepted, 2026-10-31. Charted on [Wayfinder: the Platform operator app at ops.doula.cloud (#2409)](https://github.com/markgoho/doula-cloud/issues/2409) and decided on its six grilling tickets, each cited below. Written on [#2419](https://github.com/markgoho/doula-cloud/issues/2419).
 
+> **Amended 2026-12-17 ([#3716](https://github.com/markgoho/doula-cloud/issues/3716)):** `ops.doula.cloud` is served by `doula-ops-web` (the static bundle) and `doula-ops` (`/api/*`) behind an external Application Load Balancer, not by the `dc-ops` Hosting site. `doula-ops`'s ingress stays `all` with an `allUsers` invoker, for the load balancer's anonymous `/api/*` route (ADR-0056 as amended).
+
 The founder decided on 2026-10-25 ([#1996](https://github.com/markgoho/doula-cloud/issues/1996)) that DoulaCloud gets an operations-only view across every Practice that never shows a Client record. Today the Platform operator (`GLOSSARY.md`) has two ways in: eight by-hand endpoints on `doula-api`'s `/api/internal`, called with a minted OIDC token, and `app/`'s `/feedback` pages, gated by `FOUNDER_STAFF_ID`. The second needs the founder signed up into a Practice, which the GLOSSARY rules out: a Platform operator is Staff, Owner, Admin or Doula at no Practice. Once the view also takes acts and raises alerts, the boundary worth having is one the Practice BFF cannot cross at all. This records that boundary and everything the operator's app reads, does, alerts on and records.
 
 ## The app and the service

@@ -1,0 +1,20 @@
+# The static SvelteKit bundles for doula-app-web and doula-ops-web (#3716),
+# served behind the external Application Load Balancer by cmd/staticweb.
+# Built from the repository root so the app or ops build can be copied in
+# beside the binary; .dockerignore at the root whitelists what that needs.
+FROM golang:1.27.3 AS build
+WORKDIR /src
+COPY api/go.mod api/go.sum ./
+RUN go mod download
+COPY api/ .
+ARG MAIN_PACKAGE=./cmd/staticweb
+RUN CGO_ENABLED=0 go build -o /app ${MAIN_PACKAGE}
+
+FROM gcr.io/distroless/static-debian12
+COPY --from=build /app /app
+ARG STATIC_DIR
+COPY ${STATIC_DIR} /web
+ENV WEB_ROOT=/web
+ENV PORT=8080
+EXPOSE 8080
+ENTRYPOINT ["/app"]

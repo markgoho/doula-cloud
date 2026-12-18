@@ -1198,16 +1198,12 @@ jobs:
       # connects straight through the /cloudsql/INSTANCE unix socket that
       # --add-cloudsql-instances mounts into the container.
       #
-      # Reads the site ID from .firebaserc rather than hardcoding it, matching
-      # deploy-app's own smoke-test step below, so a future retarget can't
-      # leave this rejecting the app's real origin (see #142: api/internal/csrf
-      # rejects a state-changing request whose Origin header doesn't match).
-      - name: Resolve app origin for the CSRF origin check
-        id: app-origin
-        run: |
-          site=$(jq -r '.targets["doula-cloud"].hosting.app[0]' .firebaserc)
-          echo "origin=https://${site}.web.app" >> "$GITHUB_OUTPUT"
-
+      # The app's origin after #3716, served by the external Application
+      # Load Balancer on app.doula.cloud (terraform/load_balancer.tf). It
+      # replaces the Hosting site's web.app origin that deploy-app used to
+      # read from .firebaserc; api/internal/csrf rejects a state-changing
+      # request whose Origin header does not match.
+      #
       # One transient failure (a token refresh dropped mid-call, #2681) is
       # retried by the identical step below; redeploying the same image is
       # idempotent, and the job still fails when the retry fails.
@@ -1236,7 +1232,7 @@ jobs:
           # #245 set VAPID_* and GCS_ATTACHMENTS_BUCKET the same way, out
           # of band -- they are on the live service too, just not named
           # here (docs/environment.md).
-          env_vars: EXPECTED_ORIGINS=${{ steps.app-origin.outputs.origin }}
+          env_vars: EXPECTED_ORIGINS=https://app.doula.cloud
           env_vars_update_strategy: merge
           # --service-account is named here rather than left to whatever the
           # service already carries (#1051). The action has no input for it,
@@ -1262,7 +1258,7 @@ jobs:
           project_id: doula-cloud
           image: us-central1-docker.pkg.dev/doula-cloud/api/doula-api:${{ github.sha }}
           secrets: DATABASE_URL=doula-cloud-pg-app-runtime-dsn:latest
-          env_vars: EXPECTED_ORIGINS=${{ steps.app-origin.outputs.origin }}
+          env_vars: EXPECTED_ORIGINS=https://app.doula.cloud
           env_vars_update_strategy: merge
           flags: --min-instances=1 --add-cloudsql-instances=doula-cloud:us-central1:doula-cloud-pg --service-account=doula-api-runtime@doula-cloud.iam.gserviceaccount.com
 
@@ -1275,19 +1271,12 @@ jobs:
           fi
           echo "Deployed revision answered on /api/hello."
 
-  # Was a standalone workflow (firebase-hosting-app-merge.yml) triggered by
-  # its own push+paths filter, so it ran as a separate Actions run with no
-  # dependency on api/app passing -- a red test suite couldn't block a live
-  # app/ deploy. Folded in here, gated the same way deploy-api is, so both
-  # share one needs graph off the same trunk push and a failing test blocks
-  # both deploys equally. Runs on a trunk push whose range turned `app` on
-  # (#3342); a push that changes only `api/` turns `app` on too, so the app
-  # is rebuilt against every BFF change.
-  # migrate is also a needs dep, matching deploy-api: app/ talks to doula-api,
-  # not the database directly, but a failed migration must still block the
-  # frontend from going live against a schema it wasn't tested against.
-  # api-image is deliberately not a dep here -- it boot-tests the api/
-  # Docker image, which has no bearing on the static app/ SPA build.
+  # The app's static build, served from the `doula-app-web` Cloud Run
+  # service behind the external Application Load Balancer (#3716). The
+  # image is CI's and everything else about the service is
+  # terraform/cloud_run.tf's, the same split as deploy-api and deploy-ops.
+  # Until Terraform creates the service, the job pushes the image and
+  # skips the deploy with a warning.
   deploy-app:
     needs: [changes, api, app, ops, migrate]
     if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.app.result == 'success' && (needs.api.result == 'success' || (needs.api.result == 'skipped' && needs.changes.outputs.api == 'false')) && (needs.ops.result == 'success' || (needs.ops.result == 'skipped' && needs.changes.outputs.ops == 'false')) && (needs.migrate.result == 'success' || (needs.migrate.result == 'skipped' && needs.changes.outputs.api == 'false')) }}
@@ -1326,72 +1315,95 @@ jobs:
           VITE_VAPID_PUBLIC_KEY: BCy44BWTeiwIi5f7-7O5PC7W8NwCssG6pl0_MlLGZYOxcP88qN5qcl4H1bMhRgsOZdssZ8PXc5R1wGhj8sPbaZs
 
       - name: Authenticate to Google Cloud
+        id: auth
         uses: ./.github/actions/gcp-auth
         with:
           project_id: doula-cloud
           workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
+          token_format: access_token
 
-      # The deploy runs the `firebase-tools` that the ROOT manifest and the
-      # root bun.lock hold (#1624). The install above is app/'s own, whose
-      # `firebase-tools` is the Auth emulator the e2e stack starts, a
-      # different consumer at a different version. Before this step the
-      # job ran no root install, so `bunx firebase-tools` downloaded the
-      # newest release on every run.
-      - name: Install firebase-tools from the root lockfile
-        run: bun install --frozen-lockfile
+      - uses: google-github-actions/setup-gcloud@v3
 
-      # Up to three attempts, with the version printed before the first:
-      # the CLI exchanges the Workload Identity credential for an access
-      # token itself, and one failed exchange used to turn trunk red
-      # (#1624). scripts/firebase-tools.sh holds the retry for every
-      # deploy call site.
-      - name: Deploy to Firebase
-        run: scripts/firebase-tools.sh retry deploy --only hosting:app --non-interactive
+      - name: Log in to Artifact Registry
+        uses: docker/login-action@v4
+        with:
+          registry: us-central1-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
 
-      # Reads the site ID from .firebaserc rather than hardcoding it, so a
-      # future retarget (see ded8f60) can't leave this checking the old site
-      # while Deploy to Firebase above ships to the new one.
-      - name: Smoke test deployed site
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: api/Dockerfile.static
+          build-args: STATIC_DIR=app/build
+          push: true
+          tags: |
+            us-central1-docker.pkg.dev/doula-cloud/api/doula-app-web:${{ github.sha }}
+            us-central1-docker.pkg.dev/doula-cloud/api/doula-app-web:trunk
+          cache-from: type=gha,scope=doula-app-web
+          cache-to: type=gha,mode=max,scope=doula-app-web
+
+      - name: Check Terraform has created the service
+        id: service
         run: |
-          site=$(bun -e "const c = JSON.parse(require('fs').readFileSync('./.firebaserc', 'utf8')); console.log(c.targets['doula-cloud'].hosting.app[0])")
-          origin="https://${site}.web.app"
+          if out=$(gcloud run services describe doula-app-web --region us-central1 --project doula-cloud --format='value(name)' 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif printf '%s' "$out" | grep -qF 'Cannot find service [doula-app-web]'; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::doula-app-web does not exist yet: the image is pushed, and the deploy waits for the founder's terraform apply (#3716)."
+          else
+            echo "::error::Could not read doula-app-web. Output follows."
+            printf '%s\n' "$out"
+            exit 1
+          fi
 
-          # `firebase deploy` returns before the new release has reached every
-          # edge, so a check that curls immediately can still be answered by the
-          # previous release -- which passes for behavior both releases share
-          # and fails only for whatever this deploy changed. Retry the whole set
-          # until the edge catches up. reason=... is set by the failing check so
-          # the timeout message names what never converged.
-          check() {
-            reason="/ did not serve the expected build output"
-            curl -fsS "$origin/" | grep -q 'manifest.webmanifest' || return 1
+      - name: Deploy to Cloud Run
+        id: deploy
+        if: steps.service.outputs.exists == 'true'
+        continue-on-error: true
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: doula-app-web
+          region: us-central1
+          project_id: doula-cloud
+          image: us-central1-docker.pkg.dev/doula-cloud/api/doula-app-web:${{ github.sha }}
+          flags: --service-account=doula-app-web-runtime@doula-cloud.iam.gserviceaccount.com
 
-            # The SPA fallback must still catch app routes that have no file of
-            # their own, now that a rule sits ahead of it in firebase.json.
-            reason="/practices did not get the SPA shell"
-            curl -fsS "$origin/practices" | grep -q 'manifest.webmanifest' || return 1
+      - name: Deploy to Cloud Run (retry)
+        id: deploy-retry
+        if: steps.service.outputs.exists == 'true' && steps.deploy.outcome == 'failure'
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: doula-app-web
+          region: us-central1
+          project_id: doula-cloud
+          image: us-central1-docker.pkg.dev/doula-cloud/api/doula-app-web:${{ github.sha }}
+          flags: --service-account=doula-app-web-runtime@doula-cloud.iam.gserviceaccount.com
 
-            # /api/** must reach the doula-api Cloud Run service, not the SPA
-            # fallback -- the rewrite is missing, ordered after the ** fallback,
-            # or the service is unreachable. deploy-api runs in parallel with
-            # this job, so this proves the *rewrite*, not the freshness of the
-            # revision behind it; /api/hello is a permanent BFF route, so a
-            # non-200 is a real failure however the two jobs interleave.
-            reason="/api/hello did not reach the BFF through the /api/** rewrite"
-            curl -fsS "$origin/api/hello" | grep -q 'hello world' || return 1
-          }
+      - name: Smoke test deployed revision
+        if: steps.service.outputs.exists == 'true'
+        run: |
+          origin="${{ steps.deploy-retry.outputs.url || steps.deploy.outputs.url }}"
 
-          for attempt in $(seq 1 30); do
-            if check; then
-              echo "Deployed app/ site ($origin) passed all smoke checks on attempt $attempt."
-              exit 0
-            fi
-            sleep 2
-          done
+          reason="/ did not serve the expected build output"
+          curl -fsS "$origin/" | grep -q 'manifest.webmanifest' || { echo "$reason"; exit 1; }
 
-          echo "Deployed app/ site ($origin) never converged: $reason"
-          exit 1
+          reason="/practices did not get the SPA shell"
+          curl -fsS "$origin/practices" | grep -q 'manifest.webmanifest' || { echo "$reason"; exit 1; }
+
+          reason="/_app/immutable/missing.js did not 404"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$origin/_app/immutable/missing.js")
+          [ "$status" = "404" ] || { echo "$reason (got $status)"; exit 1; }
+
+          reason="/api/hello was served by the static server instead of the load balancer"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$origin/api/hello")
+          [ "$status" = "404" ] || { echo "$reason (got $status)"; exit 1; }
+
+          echo "Deployed doula-app-web ($origin) passed all smoke checks."
 
   # doula-ops (api/cmd/ops, ADR-0062), deployed the way deploy-api is: the
   # image is CI's, everything else about the service is
@@ -1503,13 +1515,14 @@ jobs:
           fi
           echo "Deployed revision answered on /api/health."
 
-  # ops/ to the `dc-ops` Hosting site (ADR-0062), after deploy-ops: the
-  # deploy refuses a `/api/**` rewrite to a Cloud Run service that does not
-  # exist. No preview channel for ops/ anywhere, since a preview would sign
-  # in against the live operator tenant.
+  # ops/'s static build, served from the `doula-ops-web` Cloud Run service
+  # behind the external Application Load Balancer (#3716). No preview for
+  # ops/ anywhere, since a preview would sign in against the live operator
+  # tenant. Until Terraform creates the service, the job pushes the image
+  # and skips the deploy with a warning, as deploy-app does.
   deploy-ops-site:
-    needs: [changes, ops, migrate, deploy-ops]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.ops.result == 'success' && (needs.migrate.result == 'success' || (needs.migrate.result == 'skipped' && needs.changes.outputs.api == 'false')) && needs.deploy-ops.result == 'success' && needs.deploy-ops.outputs.deployed == 'true' }}
+    needs: [changes, ops]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.ops.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     concurrency:
@@ -1539,44 +1552,89 @@ jobs:
           VITE_OPS_TENANT_ID: operators-fj5ur
 
       - name: Authenticate to Google Cloud
+        id: auth
         uses: ./.github/actions/gcp-auth
         with:
           project_id: doula-cloud
           workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
+          token_format: access_token
 
-      - name: Install firebase-tools from the root lockfile
-        run: bun install --frozen-lockfile
+      - uses: google-github-actions/setup-gcloud@v3
 
-      - name: Deploy to Firebase
-        run: scripts/firebase-tools.sh retry deploy --only hosting:ops --non-interactive
+      - name: Log in to Artifact Registry
+        uses: docker/login-action@v4
+        with:
+          registry: us-central1-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
 
-      # Retried until the edge serves this build's version.json, as
-      # deploy-app's check waits for its own release.
-      - name: Smoke test deployed site
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: api/Dockerfile.static
+          build-args: STATIC_DIR=ops/build
+          push: true
+          tags: |
+            us-central1-docker.pkg.dev/doula-cloud/api/doula-ops-web:${{ github.sha }}
+            us-central1-docker.pkg.dev/doula-cloud/api/doula-ops-web:trunk
+          cache-from: type=gha,scope=doula-ops-web
+          cache-to: type=gha,mode=max,scope=doula-ops-web
+
+      - name: Check Terraform has created the service
+        id: service
         run: |
-          site=$(jq -r '.targets["doula-cloud"].hosting.ops[0]' .firebaserc)
-          origin="https://${site}.web.app"
+          if out=$(gcloud run services describe doula-ops-web --region us-central1 --project doula-cloud --format='value(name)' 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif printf '%s' "$out" | grep -qF 'Cannot find service [doula-ops-web]'; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::doula-ops-web does not exist yet: the image is pushed, and the deploy waits for the founder's terraform apply (#3716)."
+          else
+            echo "::error::Could not read doula-ops-web. Output follows."
+            printf '%s\n' "$out"
+            exit 1
+          fi
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        if: steps.service.outputs.exists == 'true'
+        continue-on-error: true
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: doula-ops-web
+          region: us-central1
+          project_id: doula-cloud
+          image: us-central1-docker.pkg.dev/doula-cloud/api/doula-ops-web:${{ github.sha }}
+          flags: --service-account=doula-ops-web-runtime@doula-cloud.iam.gserviceaccount.com
+
+      - name: Deploy to Cloud Run (retry)
+        id: deploy-retry
+        if: steps.service.outputs.exists == 'true' && steps.deploy.outcome == 'failure'
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: doula-ops-web
+          region: us-central1
+          project_id: doula-cloud
+          image: us-central1-docker.pkg.dev/doula-cloud/api/doula-ops-web:${{ github.sha }}
+          flags: --service-account=doula-ops-web-runtime@doula-cloud.iam.gserviceaccount.com
+
+      - name: Smoke test deployed revision
+        if: steps.service.outputs.exists == 'true'
+        run: |
+          origin="${{ steps.deploy-retry.outputs.url || steps.deploy.outputs.url }}"
           want=$(cat ops/build/_app/version.json)
 
-          check() {
-            reason="/_app/version.json is not this build's"
-            [ "$(curl -fsS "$origin/_app/version.json")" = "$want" ] || return 1
+          reason="/_app/version.json is not this build's"
+          [ "$(curl -fsS "$origin/_app/version.json")" = "$want" ] || { echo "$reason"; exit 1; }
 
-            reason="/pilot-gate did not get the SPA shell"
-            curl -fsS "$origin/pilot-gate" | grep -q '_app/immutable' || return 1
+          reason="/pilot-gate did not get the SPA shell"
+          curl -fsS "$origin/pilot-gate" | grep -q '_app/immutable' || { echo "$reason"; exit 1; }
 
-            reason="/api/health did not reach doula-ops through the /api/** rewrite"
-            curl -fsS "$origin/api/health" | grep -q '"status":"ok"' || return 1
-          }
+          reason="/api/health was served by the static server instead of the load balancer"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$origin/api/health")
+          [ "$status" = "404" ] || { echo "$reason (got $status)"; exit 1; }
 
-          for attempt in $(seq 1 30); do
-            if check; then
-              echo "Deployed ops/ site ($origin) passed all smoke checks on attempt $attempt."
-              exit 0
-            fi
-            sleep 2
-          done
-
-          echo "Deployed ops/ site ($origin) never converged: $reason"
-          exit 1
+          echo "Deployed doula-ops-web ($origin) passed all smoke checks."
