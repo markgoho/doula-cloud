@@ -2,6 +2,8 @@
 
 Status: accepted, 2026-12-12. Decided on [Decide the app's launch domain, keeping a Practice's public links under doula.cloud (#3069)](https://github.com/markgoho/doula-cloud/issues/3069).
 
+> **Amended 2026-12-18 ([#3716](https://github.com/markgoho/doula-cloud/issues/3716)):** `app.doula.cloud` is served directly by `doula-api` on Cloud Run via a Cloud Run custom domain mapping (bundling `app/build` into the container image and serving it through `api/internal/staticweb` alongside `/api/*`), not by the `doula-cloud-app` Hosting site. `EXPECTED_ORIGINS`, `APP_BASE_URL` and the `App` uptime check hold `https://app.doula.cloud`; the `web.app` address is retired with the Hosting target (ADR-0056 as amended).
+
 The app (the Staff screens and the Client portal) is its own Firebase Hosting site, `doula-cloud-app`, and it answers today at `https://doula-cloud-app.web.app`. That address is what `EXPECTED_ORIGINS`, `APP_BASE_URL` and the `App` uptime check hold. No public domain for the app was recorded. The marketing site has `doula.cloud` ([#364](https://github.com/markgoho/doula-cloud/issues/364)) and the Platform operator's app has `ops.doula.cloud` ([ADR-0062](0062-the-platform-operator-works-in-a-separate-app-at-ops-doula-cloud-with-its-own-service-and-database-role.md)).
 
 The founder leaned toward `app.doula.cloud` on 2026-12-09 and was open to a better idea. None surfaced. The choice is cheap to make before January 2027 and expensive after: Clients will have bookmarked it, Invitation emails will carry it, and Stripe's return URLs and the cookie's host all follow it.

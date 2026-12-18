@@ -7,12 +7,6 @@
       "hosting": {
         "site": [
           "doula-cloud"
-        ],
-        "app": [
-          "doula-cloud-app"
-        ],
-        "ops": [
-          "dc-ops"
         ]
       }
     }

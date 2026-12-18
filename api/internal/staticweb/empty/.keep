@@ -1,0 +1,2 @@
+# Placeholder directory so api/Dockerfile can build without a frontend bundle
+# (e.g. CI's api-image boot smoke test, where WEB_ROOT is unset).

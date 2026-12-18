@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/dbpool"
 	"doula-cloud/api/internal/stackswitch"
+	"doula-cloud/api/internal/staticweb"
 	"doula-cloud/api/internal/stripemode"
 )
 
@@ -126,6 +127,7 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 		GCPSpend:             spend,
 		StripeFees:           stripeFeeReader(getenv),
 	})
+	handler = staticweb.MountDir(handler, getenv("WEB_ROOT"))
 	return &http.Server{
 		Addr:              ":" + port,
 		Handler:           handler,
