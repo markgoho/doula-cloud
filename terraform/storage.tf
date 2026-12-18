@@ -3,6 +3,10 @@
 # bucket-level access, enforced public access prevention, no lifecycle rule
 # and no versioning.
 #
+# Recovery is the 7-day soft-delete policy below (`soft_delete_policy`,
+# 604,800 seconds), the same window as the Cloud SQL backups; restore with
+# `gcloud storage restore` (docs/infrastructure.md, "Recovery point").
+#
 # No `versioning` block is declared. `lifecycle_rule` is an ordinary Optional
 # set, so its absence here already makes a hand-added rule show up as a plan
 # diff. `versioning` is different: on a bucket that has never had versioning

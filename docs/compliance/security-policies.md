@@ -67,8 +67,8 @@ A ticket, PR or transcript that does contain a real person's data is an incident
 
 ## P10. Contingency plan (164.308(a)(7))
 
-- **Data backup:** daily automated Cloud SQL backups, 7 retained, plus point-in-time recovery for 7 days; `retain_backups_on_delete` keeps backups after an instance is gone (`docs/infrastructure.md`, "Recovery point"). Attachments live in one regional bucket; **decided 2026-12-17:** object versioning on `doula-cloud-attachments` with a 7-day lifecycle on noncurrent versions, matching the backup window, so an overwritten or deleted object is restorable for 7 days. A deleted object therefore leaves a copy for up to 7 days, the same limitation as backups (R-11), and the Terms' return-or-destroy clause covers it. `doula-cloud-site-data` keeps no versioning (#3718).
-- **Disaster recovery:** restore Cloud SQL to a new instance from a backup or a moment inside 7 days, point the DSN secrets at it, redeploy. A point-in-time clone drill ran on 2026-11-01 and took 26 min 10 s (#2363). Restoring a deleted object is from the bucket's noncurrent versions within 7 days.
+- **Data backup:** daily automated Cloud SQL backups, 7 retained, plus point-in-time recovery for 7 days; `retain_backups_on_delete` keeps backups after an instance is gone (`docs/infrastructure.md`, "Recovery point"). Attachments live in `doula-cloud-attachments`, which keeps a deleted or overwritten object in soft delete for 7 days (`soft_delete_policy`, 604,800 seconds, `terraform/storage.tf`), matching the backup window; a deleted object is restorable within that window (`gcloud storage restore`). A deleted object therefore leaves a copy for up to 7 days, the same limitation as backups (R-11), and the Terms' return-or-destroy clause covers it. `doula-cloud-site-data` has no soft delete or versioning. A test restore is owed (#3718).
+- **Disaster recovery:** restore Cloud SQL to a new instance from a backup or a moment inside 7 days, point the DSN secrets at it, redeploy. A point-in-time clone drill ran on 2026-11-01 and took 26 min 10 s (#2363). Restoring a deleted object is from the bucket's 7-day soft-delete window.
 - **Emergency mode:** the service is one region and one founder. In an outage the Practice's own records are the Practice's export (ADR-0048); Claims have a filing window shown in the product. Nothing here promises round-the-clock recovery (ADR-0049).
 - **Testing:** a restore drill once a year, dated in the review record.
 - **Criticality:** Cloud SQL, Cloud Run, Identity Platform and Cloud Storage are required for any use; Mailgun, Web Push and Stedi degrade a feature, not the record.
@@ -102,4 +102,4 @@ No ePHI goes to a vendor without a written agreement that meets 164.504(e), or a
 ## What is not here yet
 
 - Log hygiene review (risk R-9, #3719).
-- The build work the risk management plan names: moving app and ops off Hosting (R-1, #3716), requiring TOTP for every Staff member of a billing Practice (R-6, #3717), and attachment versioning with a 7-day lifecycle (P10, #3718).
+- The build work the risk management plan names: moving app and ops off Hosting (R-1, #3716) and requiring TOTP for every Staff member of a billing Practice (R-6, #3717). A test restore from the attachments bucket's soft delete is owed (#3718).
