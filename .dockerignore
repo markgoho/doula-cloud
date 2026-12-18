@@ -1,0 +1,11 @@
+# Build context for api/Dockerfile, which copies api/ and optionally one
+# built frontend bundle (app/build or ops/build) into the image. Everything
+# else stays out of the upload: node_modules and .git alone would dwarf the
+# build.
+**
+!api
+!api/**
+!app/build
+!app/build/**
+!ops/build
+!ops/build/**

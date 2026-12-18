@@ -101,7 +101,7 @@ const lines = (text: string): string[] =>
 
 describe('retry', () => {
   test('prints the version before the first attempt and passes on attempt 1', () => {
-    const result = run(['retry', 'deploy', '--only', 'hosting:app'], {
+    const result = run(['retry', 'deploy', '--only', 'hosting:site'], {
       FIREBASE_TOOLS_BIN: standIn(0),
     });
 
@@ -109,7 +109,7 @@ describe('retry', () => {
     expect(lines(result.stdout)).toEqual([
       'firebase-tools version: 15.30.2 (the root bun.lock pin)',
       'firebase-tools deploy: attempt 1 of 3',
-      '{"status":"success","call":1,"args":"deploy --only hosting:app"}',
+      '{"status":"success","call":1,"args":"deploy --only hosting:site"}',
       'firebase-tools debug log kept for this attempt, line count: 1 (printed only when an attempt fails)',
       'firebase-tools deploy passed on attempt 1 of 3',
     ]);

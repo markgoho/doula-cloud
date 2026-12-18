@@ -47,6 +47,7 @@ import (
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffinvite"
 	"doula-cloud/api/internal/staffnotice"
+	"doula-cloud/api/internal/staticweb"
 	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/superbillnotice"
 	"doula-cloud/api/internal/tasknudge"
@@ -491,6 +492,8 @@ func main() {
 		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
 		log.Fatalf("clearinghouse seam: %v", err)
 	}
+	// coverage:ignore reason: main's wiring; staticweb's own tests cover MountDir
+	handler = staticweb.MountDir(handler, os.Getenv("WEB_ROOT"))
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           handler,

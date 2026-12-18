@@ -540,13 +540,7 @@ describe('this repository', () => {
 describe('the trunk deploy gates in ci.yml', () => {
   const ci = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
   const blocks = ciJobBlocks(ci);
-  const ORDER = [
-    'migrate',
-    'deploy-api',
-    'deploy-app',
-    'deploy-ops',
-    'deploy-ops-site',
-  ] as const;
+  const ORDER = ['migrate', 'deploy-api', 'deploy-ops'] as const;
   const gate = (job: string) => {
     const expression = /^ {4}if: \$\{\{ (.*) \}\}$/m.exec(
       blocks.get(job) ?? ''
@@ -556,7 +550,6 @@ describe('the trunk deploy gates in ci.yml', () => {
       .replace('!cancelled()', 'true')
       .replace("github.ref == 'refs/heads/trunk'", 'true')
       .replace("github.event_name == 'push'", 'true')
-      .replace('needs.deploy-ops.outputs.deployed', "'true'")
       .replace(/needs\.changes\.outputs\.([\w-]+)/g, "outputs['$1']")
       .replace(/needs\.([\w-]+)\.result/g, "results['$1']");
     return new Function('results', 'outputs', `return ${js};`) as (
@@ -589,16 +582,15 @@ describe('the trunk deploy gates in ci.yml', () => {
     expect(deployed({ api: false, app: false, ops: false })).toEqual([]);
   });
 
-  test('an app-only range deploys the app alone, with no migration', () => {
+  test('an app-only range deploys doula-api (with app/ bundled) alone, with no migration', () => {
     expect(deployed({ api: false, app: true, ops: false })).toEqual([
-      'deploy-app',
+      'deploy-api',
     ]);
   });
 
-  test('an ops-only range deploys ops and its site, with no migration', () => {
+  test('an ops-only range deploys doula-ops (with ops/ bundled) alone, with no migration', () => {
     expect(deployed({ api: false, app: false, ops: true })).toEqual([
       'deploy-ops',
-      'deploy-ops-site',
     ]);
   });
 
