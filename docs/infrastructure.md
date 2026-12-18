@@ -72,6 +72,8 @@ Each of these is a resource in the configuration, and a difference between the c
 
 The restore drill and the storage cost of the transaction logs are recorded on #2363 once they are measured.
 
+`doula-cloud-attachments` keeps a deleted or overwritten object in soft delete for 7 days (`soft_delete_policy`, 604,800 seconds, `terraform/storage.tf`), the same window as the database backups. A restore within that window is `gcloud storage restore`. `doula-cloud-site-data` has no soft delete or versioning. A test restore is owed (#3718).
+
 ## Hosting caching and version skew ([#2706](https://github.com/markgoho/doula-cloud/issues/2706))
 
 The `app` and `ops` sites are single-page apps served from `200.html` through a `**` rewrite, and each deploy replaces the hashed `/_app/immutable/` chunks. The rule, in `firebase.json`:
