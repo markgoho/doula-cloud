@@ -10,13 +10,17 @@ Research for wayfinder ticket [#165](https://github.com/markgoho/doula-cloud/iss
 | --- | --- | --- |
 | Which tier is provisioned | `IDENTITY_PLATFORM` (the upgraded, GCP-billed tier), not legacy Firebase Authentication | Live `GetConfig` call against `identitytoolkit.googleapis.com`, today |
 | Does that tier appear on Google's HIPAA covered-products list | Yes, by the exact name "Identity Platform" | Live fetch of `cloud.google.com/security/compliance/hipaa`, today |
-| Does "Firebase Authentication" appear on that list | No — absent entirely; the only Firebase-branded covered entry is "Cloud Storage for Firebase" | Same fetch |
+| Does "Firebase Authentication" appear on that list | No — absent entirely; no Firebase-branded product is on the list (corrected 2026-12-17; see the correction below) | Same fetch |
 | **Is a BAA actually executed for the account holding this project** | **Yes** — "Reviewed and accepted on Aug 30, 2026 by markgoho@gmail.com" | Live Cloud Console check (Legal & Compliance page), today, with screenshot |
 | Does the lack of a formed legal entity block this today | No — Mark Goho, as sole proprietor, is both the accepting party and the operating entity; HIPAA's "Person" definition names a natural person first, separately from every organizational form. Re-acceptance under the LLC's name is required once the LLC forms and becomes the operating entity — not optional, and not yet due | BAA text and 45 CFR §160.103, both fetched live |
 | Feature gap (MFA, multi-tenancy, SAML, OIDC, SLA) | All five: Firebase Authentication has none of them; Identity Platform has all five, including a 99.95% SLA | Google's own product-comparison page |
 | Reversible upgrade | No — Firebase Authentication → Identity Platform does not require app changes, but there is no supported downgrade path back | Google's own developer-support forums (flagged as community sourcing, not formal docs) |
 
 **Bottom line: the compliance blocker map #164 flagged is closed.** The tier is the covered one, the BAA is executed, and the not-yet-formed LLC does not stand in the way of any of it. See "What this means for map #164" below. No follow-up ticket is proposed — see that section for why.
+
+## Correction, 2026-12-17: "Cloud Storage for Firebase" is not on the list
+
+The claim below that "Cloud Storage for Firebase" is the one Firebase-branded entry on Google's HIPAA covered-products list is wrong. Re-reading https://docs.cloud.google.com/docs/security/compliance/hipaa on 2026-12-17 (page last updated 2026-12-10) finds no Firebase-branded product at all: Firebase Authentication, Firebase Hosting and Cloud Storage for Firebase are all absent. "Identity Platform" is listed. See `docs/compliance/vendor-check.md` V-3 and `docs/compliance/risk-analysis.md` R-1 and R-2.
 
 ## Correction, 2026-09-25: the Console records the BAA per project
 
@@ -69,7 +73,7 @@ Fetched live today: [cloud.google.com/security/compliance/hipaa](https://cloud.g
 > "The [Google Cloud BAA](https://cloud.google.com/terms/hipaa-baa) covers Google Cloud's entire infrastructure (all regions, all zones, all network paths, all points of presence), and the following products:" — followed by an alphabetical list, updated "as new products become available to the HIPAA program."
 
 - **"Identity Platform" appears in that list by its exact name.**
-- **"Firebase Authentication" does not appear anywhere on the page.** Searching every Firebase-branded entry in the covered-products list turns up exactly one: "Cloud Storage for Firebase." No authentication product branded "Firebase" is covered.
+- **"Firebase Authentication" does not appear anywhere on the page.** The claim made here on 2026-12-15 that "Cloud Storage for Firebase" was a Firebase-branded entry is wrong (correction above, 2026-12-17): the list read then and on 2026-12-17 holds no Firebase-branded product.
 
 This confirms, independently of ADR-0004 §17's prior claim, that the two products do not share standing on Google's list: the upgraded tier is covered, the free tier's authentication product is not. This matches the general pattern the industry writes about Firebase/Identity Platform HIPAA posture, but the finding here rests on the primary list itself, not a secondary summary of it.
 

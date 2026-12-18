@@ -1,8 +1,8 @@
 # Security policies and procedures
 
-**Draft, not yet adopted. Drafted 2026-12-15.**
+**Drafted 2026-12-15. Decisions recorded 2026-12-17.**
 
-**Adopted by:** ______________________ for Elephantine LLC (operating DoulaCloud) **on:** ____________ **Effective:** ____________
+**Adopted by:** Mark Goho for Elephantine LLC (operating DoulaCloud) **on:** 2026-12-17 **Effective:** 2026-12-17
 
 These are the written policies 45 CFR 164.316(a) requires of a business associate, for the electronic protected health information (ePHI) DoulaCloud holds for a Practice that is a covered entity. They apply to every Practice's data alike. They rest on the [risk analysis](risk-analysis.md); a risk it records is answered here or in its management plan.
 
@@ -12,7 +12,7 @@ These are the written policies 45 CFR 164.316(a) requires of a business associat
 
 The founder is the security official and the privacy contact. He is responsible for developing, implementing and reviewing every policy here. He is also the only workforce member, so sections that ask for separation of duties instead say which technical control stands in for a second person.
 
-**Backup (founder decision, see the README):** none is named. If the founder is unavailable for more than a day, the away notice in ADR-0049 applies. A named person who could revoke access and disable the service in an emergency is a decision for the founder before the first covered Practice.
+**Backup (decided 2026-12-17):** none is named. If the founder is unavailable for more than a day, the away notice in ADR-0049 applies. The risk analysis records this as an accepted gap.
 
 ## P2. Risk analysis and management (164.308(a)(1)(ii)(A), (B))
 
@@ -40,7 +40,7 @@ The workforce is one person. The sanction for a workforce member who breaks thes
 ## P6. Access control for the application (164.312(a), (d))
 
 - **Unique identity.** Every Staff member and operator has their own login. A Client signs in by her own link and code (ADR-0026).
-- **Second factor.** Staff use TOTP, never SMS. Operators are in a tenant where TOTP is mandatory. **Proposed for adoption:** a Practice that bills a payer requires TOTP for every Staff member, enforced on the server as a block with a stated override only by the Owner, the same way ADR-0026 handles "require MFA for all staff". (R-6)
+- **Second factor.** Staff use TOTP, never SMS. Operators are in a tenant where TOTP is mandatory. **Decided 2026-12-17 (R-6):** a Practice that has sent an eligibility check or claim requires TOTP for every Staff member, enforced on the server as a block with no Owner override, and applied automatically when the Practice becomes covered. The per-Practice "require MFA for all staff" switch (ADR-0026) stays for every other Practice. Build owed.
 - **Sessions.** Opaque random token, HttpOnly `__session`, 12 hours renewed on use, ended by a row delete (ADR-0004). A password reset ends every session.
 - **Automatic logoff** is the 12-hour idle-renewed session above. Emergency access to ePHI during a Cloud SQL or API outage is by the restore path in P10, run by the founder.
 - **Encryption at rest** is Google's default for Cloud SQL, Cloud Storage and backups (a Google-managed key). Customer-managed keys are not used; the risk analysis records this as accepted unless the founder decides otherwise.
@@ -67,8 +67,8 @@ A ticket, PR or transcript that does contain a real person's data is an incident
 
 ## P10. Contingency plan (164.308(a)(7))
 
-- **Data backup:** daily automated Cloud SQL backups, 7 retained, plus point-in-time recovery for 7 days; `retain_backups_on_delete` keeps backups after an instance is gone (`docs/infrastructure.md`, "Recovery point"). Attachments live in one regional bucket; its recovery is the founder's responsibility and is **not yet planned**. A decision is owed before launch: object versioning conflicts with ADR-0027's shred-the-key erasure and the site-data bucket's no-versioning rule, so the plan must say how a lost object is restored.
-- **Disaster recovery:** restore Cloud SQL to a new instance from a backup or a moment inside 7 days, point the DSN secrets at it, redeploy. The drill is **owed** and is recorded on #2363 when measured.
+- **Data backup:** daily automated Cloud SQL backups, 7 retained, plus point-in-time recovery for 7 days; `retain_backups_on_delete` keeps backups after an instance is gone (`docs/infrastructure.md`, "Recovery point"). Attachments live in one regional bucket; **decided 2026-12-17:** object versioning on `doula-cloud-attachments` with a 7-day lifecycle on noncurrent versions, matching the backup window, so an overwritten or deleted object is restorable for 7 days. A deleted object therefore leaves a copy for up to 7 days, the same limitation as backups (R-11), and the Terms' return-or-destroy clause covers it. `doula-cloud-site-data` keeps no versioning (#3718).
+- **Disaster recovery:** restore Cloud SQL to a new instance from a backup or a moment inside 7 days, point the DSN secrets at it, redeploy. A point-in-time clone drill ran on 2026-11-01 and took 26 min 10 s (#2363). Restoring a deleted object is from the bucket's noncurrent versions within 7 days.
 - **Emergency mode:** the service is one region and one founder. In an outage the Practice's own records are the Practice's export (ADR-0048); Claims have a filing window shown in the product. Nothing here promises round-the-clock recovery (ADR-0049).
 - **Testing:** a restore drill once a year, dated in the review record.
 - **Criticality:** Cloud SQL, Cloud Run, Identity Platform and Cloud Storage are required for any use; Mailgun, Web Push and Stedi degrade a feature, not the record.
@@ -101,8 +101,5 @@ No ePHI goes to a vendor without a written agreement that meets 164.504(e), or a
 
 ## What is not here yet
 
-- The Practice BAA's text, drafted on #3409.
-- A named backup for the security official (P1).
-- The attachments recovery plan and the restore drill (P10).
-- A decision on requiring TOTP for every Staff member of a billing Practice (P6).
-- Log hygiene review (risk R-9).
+- Log hygiene review (risk R-9, #3719).
+- The build work the risk management plan names: moving app and ops off Hosting (R-1, #3716), requiring TOTP for every Staff member of a billing Practice (R-6, #3717), and attachment versioning with a 7-day lifecycle (P10, #3718).

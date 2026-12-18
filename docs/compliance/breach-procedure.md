@@ -1,8 +1,8 @@
 # Breach and security incident procedure
 
-**Draft, not yet adopted. Drafted 2026-12-15.**
+**Drafted 2026-12-15. Decisions recorded 2026-12-17.**
 
-**Adopted by:** ______________________ for Elephantine LLC (operating DoulaCloud) **on:** ____________ **Effective:** ____________
+**Adopted by:** Mark Goho for Elephantine LLC (operating DoulaCloud) **on:** 2026-12-17 **Effective:** 2026-12-17
 
 Implements 45 CFR 164.308(a)(6)(i) and (ii) (security incident procedures: identify, respond, mitigate, document) and the business associate's duty in 164.410 to notify the covered entity of a breach of unsecured protected health information. The Practice's business associate agreement (drafted on [#3409](https://github.com/markgoho/doula-cloud/issues/3409)) promises to follow it. DoulaCloud is the business associate; each Practice that is a covered entity is the party that notifies its Clients, HHS and the media (164.404, 164.406, 164.408). DoulaCloud's duty ends at telling the Practice, promptly and with what the Practice needs to do those things.
 
@@ -10,23 +10,23 @@ Implements 45 CFR 164.308(a)(6)(i) and (ii) (security incident procedures: ident
 
 | Clock | Source | Length | Starts | DoulaCloud's own limit |
 | --- | --- | --- | --- | --- |
-| DoulaCloud to Practice | 45 CFR 164.410(b): "without unreasonable delay and in no case later than 60 calendar days after discovery of a breach" | 60 calendar days | Discovery (below) | **10 calendar days** to notify, written into the Practice BAA. Never plan to the 60 |
+| DoulaCloud to Practice | 45 CFR 164.410(b): "without unreasonable delay and in no case later than 60 calendar days after discovery of a breach" | 60 calendar days | Discovery (below) | **30 calendar days** to notify, as the Terms of 2027-01-01 promise (the Practice BAA). Internal target: **10 calendar days**. Never plan to the 60 |
 | Stedi to DoulaCloud | Stedi BAA v2.1: security incidents "without unreasonable delay, no later than 5 business days"; breaches "no later than 5 business days after a determination of a Breach is made" (`docs/research/hipaa-role-on-the-claims-route.md`) | 5 business days | Stedi's determination | Not ours to shorten. We plan for it |
 | Google Cloud to DoulaCloud | Google's BAA terms (not read in detail for this draft; the founder reads the Console copy when adopting) | | | Same planning as Stedi |
 
 **Discovery** is "the first day on which such breach is known to the business associate or, by exercising reasonable diligence, would have been known", and a business associate "shall be deemed to have knowledge" if any "employee, officer, or other agent" knows (164.410(a)(2), read 2026-12-15). Whether Stedi is DoulaCloud's agent under federal common law is not settled. The safe reading is that it might be, so this procedure budgets as if Stedi's discovery is DoulaCloud's.
 
-### Why 10 days fits inside both
+### Why the clocks fit inside the 60-day limit
 
 The worst case, if Stedi's knowledge counts as ours:
 
 | Step | Calendar days from Stedi's discovery |
 | --- | --- |
 | Stedi determines a breach and takes its full 5 business days to tell DoulaCloud | up to 7, or 11 across a long weekend or holiday |
-| DoulaCloud notifies the Practice within 10 calendar days of the message from Stedi | up to 21 |
+| DoulaCloud notifies the Practice within 30 calendar days of discovery (the Terms promise); the internal target is 10 | up to 41 |
 | Legal outer limit, 164.410(b) | 60 |
 
-That leaves at least 39 days. If Stedi tells DoulaCloud sooner, the margin only grows. The Practice's own 60 days to notify Clients (164.404(b)) runs from when the Practice discovers the breach, which is when DoulaCloud tells it, unless DoulaCloud is its agent; DoulaCloud's 10 days are short so that the Practice does not lose a meaningful part of its own window. The Practice BAA must therefore say the 10-day commitment plainly, and that it is measured from DoulaCloud's discovery and does not wait for the investigation to finish.
+That leaves at least 19 days. If Stedi tells DoulaCloud sooner, the margin only grows. The Practice's own 60 days to notify Clients (164.404(b)) runs from when the Practice discovers the breach, which is when DoulaCloud tells it, unless DoulaCloud is its agent; the 10-day internal target keeps the Practice's window largely intact, and the 30-day promise is measured from DoulaCloud's discovery and does not wait for the investigation to finish.
 
 ## Definitions the procedure uses
 
@@ -74,8 +74,8 @@ Whatever stops it first, and no sooner than preserves the evidence:
 
 ### 5. Report onward
 
-- Stedi: if DoulaCloud caused the incident, or the incident touches Stedi-held data, the founder notifies Stedi under the Stedi BAA's own terms. **Stedi's customer-side reporting duty was not read for this draft**; the founder checks BAA v2.1 and adds the clause here when adopting.
-- State law: New York General Business Law 899-aa treats a business that maintains private information it does not own as obliged to notify the owner immediately after discovery. The Practice then carries its own state notices (Attorney General, Department of State, State Police, and for a covered entity the 899-aa HIPAA path). **From memory, not read for this draft**; the founder confirms with the statute text. A Practice in another state carries its own state's law. DoulaCloud does not give legal advice to a Practice; it hands over facts.
+- Stedi: if DoulaCloud caused the incident, or the incident touches Stedi-held data, the founder notifies Stedi as a courtesy through security@stedi.com. Stedi BAA v2.1 (read 2026-12-17) sets no customer deadline for reporting an incident or breach to Stedi; it requires prompt notice of third-party claims and governmental proceedings (defense of claims), and treats unsuccessful security incidents as already noticed.
+- State law: New York General Business Law 899-aa(3) (read 2026-12-17) obliges a business that maintains computerized records containing private information it does not own to notify the owner or licensee immediately, and in no case more than 30 days after discovery, when unauthorized access or acquisition is known or reasonably suspected. The Practice then carries its own state notices (Attorney General, Department of State, State Police, and for a covered entity the 899-aa HIPAA path). A Practice in another state carries its own state's law. DoulaCloud does not give legal advice to a Practice; it hands over facts.
 - Insurer: the founder tells the cyber or professional-liability carrier if one exists (not read; `docs/research/small-saas-insurance-facts.md` holds the founder's research).
 
 ### 6. Recover and fix
@@ -92,8 +92,8 @@ Restore from backup if data was altered or destroyed (security policies, P10). F
 
 | Who | How | Where it is kept |
 | --- | --- | --- |
-| Incident lead | founder | |
-| Stedi security | | Stedi dashboard (after the production upgrade) |
+| Incident lead | Mark Goho, founder | |
+| Stedi security | security@stedi.com | Stedi BAA v2.1 notice address |
 | Google Cloud | Cloud Console support | |
 | Mailgun | | |
 | Counsel, if engaged for one hour (#383) | | |

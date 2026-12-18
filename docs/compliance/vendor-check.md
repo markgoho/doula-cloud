@@ -1,8 +1,8 @@
 # Vendor check
 
-**Draft, not yet adopted. Drafted 2026-12-15.**
+**Drafted 2026-12-15. Decisions recorded 2026-12-17.**
 
-**Adopted by:** ______________________ for Elephantine LLC **on:** ____________
+**Adopted by:** Mark Goho for Elephantine LLC **on:** 2026-12-17
 
 A check of every vendor that touches Client data other than Google Cloud, with its BAA status or why none is needed, as [#3481](https://github.com/markgoho/doula-cloud/issues/3481) asks. The rule is 45 CFR 164.308(b)(2) and 164.502(e)(1)(ii): a business associate may let a subcontractor handle ePHI only after "satisfactory assurances", in a written contract that meets 164.504(e). If a vendor is not handed ePHI, none is needed. This register is the record that says which is which.
 
@@ -14,7 +14,7 @@ A check of every vendor that touches Client data other than Google Cloud, with i
 | --- | --- | --- | --- | --- |
 | V-1 | Stedi (clearinghouse) | Yes, in full | Required. Stedi BAA v2.1, accepted online by Elephantine LLC | **Not yet accepted.** Accepted at the production upgrade, before any real person's data |
 | V-2 | Stripe (card payment, Connect) | No, by design | None offered; none needed if the rule holds | Rule enforced in design (ADR-0076); a Practice BAA clause is owed |
-| V-3 | Google products outside the covered list: Firebase Hosting, Cloud Storage for Firebase | Hosting carries every API request | Google's BAA covers listed products only | **Open: R-1 and R-2 in the risk analysis** |
+| V-3 | Google products outside the covered list: Firebase Hosting, Cloud Storage for Firebase | Hosting carries every API request | Google's BAA covers listed products only | **Decided 2026-12-17:** move app and ops off Hosting; delete the default Storage bucket. See R-1 and R-2 |
 | V-4 | Mailgun (email) | A recipient address only, no content | None needed, by ADR-0012's content rule | In force while the rule holds |
 | V-5 | Browser push services (Web Push) | A content-free alert | None needed | In force while ADR-0002's rule holds |
 | V-6 | GitHub (Feedback issues, source, CI) | No ePHI by rule | None claimed | Content rule; verify |
@@ -44,10 +44,11 @@ The only agreement DoulaCloud must still sign for the claims route is V-1. Googl
 
 ## V-3. Google products outside Google's covered list
 
-Google Cloud is out of this check, but its BAA covers only listed services, and two products in use are not on the list read on 2026-12-15 (https://docs.cloud.google.com/docs/security/compliance/hipaa, "last updated 2026-11-11"):
+Google Cloud is out of this check, but its BAA covers only listed services, and two products in use are not on the list (https://docs.cloud.google.com/docs/security/compliance/hipaa, re-read 2026-12-17, "last updated 2026-12-10"):
 
-- **Firebase Hosting.** Listed: Cloud Run, Cloud SQL, Cloud Storage, Identity Platform, Secret Manager, Cloud Tasks, Cloud Scheduler, Cloud Logging, Cloud Monitoring, Artifact Registry, Firestore, Cloud Build, Cloud KMS. Not listed: Firebase Hosting, Cloud Storage for Firebase, Firebase Authentication. The app and ops sites reach their API through a Hosting rewrite (`firebase.json`, `/api/**`), so ePHI crosses it. The research file's claim that "Cloud Storage for Firebase" is on the list (`identity-platform-tier-and-baa.md`) does not match this read; a small model summarized the page, so the founder confirms by reading it himself.
-- **Founder decision owed** (risk R-1): get Google's statement that Hosting rewrite traffic is covered or is transmission only; or move the API path off Hosting; or accept the residual in writing. ADR-0056 records why the rewrite exists and that ingress must stay `all`.
+- **Firebase Hosting.** Listed: Cloud Run, Cloud SQL, Cloud Storage, Identity Platform, Secret Manager, Cloud Tasks, Cloud Scheduler, Cloud Logging, Cloud Monitoring, Artifact Registry, Firestore, Cloud Build, Cloud KMS. Not listed: Firebase Hosting, Cloud Storage for Firebase, Firebase Authentication. The app and ops sites reach their API through a Hosting rewrite (`firebase.json`, `/api/**`), so ePHI crosses it. Nothing is stored in Hosting; the static bundles hold no ePHI. The research file's claim that "Cloud Storage for Firebase" is on the list is wrong; it is corrected in `identity-platform-tier-and-baa.md`.
+- **Decided 2026-12-17** (risk R-1): move app and ops off Hosting onto Cloud Run or a load balancer behind `doula.cloud`, with the API same-origin; Hosting serves only the static marketing site. Ask Google in writing in parallel, and amend ADR-0056. No real Practice is a covered entity until the move lands.
+- **Cloud Storage for Firebase** (`doula-cloud.firebasestorage.app`, confirmed to exist live on 2026-12-17): nothing uses it and its rules deny all. Decided: delete the bucket after confirming it holds no objects (R-2).
 - **Identity Platform** is listed ("Identity Platform", not "Firebase Authentication"); the project runs the upgraded tier, verified live in #165.
 - **Every new Google service the build uses** is checked against the list before it touches ePHI (#3461, "PHI boundary").
 
