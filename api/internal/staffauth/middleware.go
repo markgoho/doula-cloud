@@ -177,8 +177,9 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 			reader := NewReader(staffID, roles, employmentType)
 
 			// #606, as amended by #1531 (ADR-0026's amendment for
-			// #1492): refuse a Practice-scoped request when the
-			// Practice's own switch is on and the caller's session shows
+			// #1492) and by #3717 (R-6): refuse a Practice-scoped request
+			// when the Practice's own switch is on, or it has sent an
+			// eligibility check or Claim, and the caller's session shows
 			// no second factor. That is the only reason. A Membership
 			// that is Owner is not one: a new Owner enters her Practice
 			// straight after signup, and the five acts that do need her
@@ -410,6 +411,22 @@ func stampActivity(ctx context.Context, db *sql.DB, staffID, practiceID string) 
 	return nil
 }
 
+// practiceSentTransactionSQL is the predicate for a Practice that has
+// sent an eligibility check or a Claim. Sending one makes the Practice a
+// covered entity (docs/compliance/risk-analysis.md, R-6), and TOTP is
+// then required for every Staff member, with no Owner switch. A check
+// refused before it left the server (details_missing, not_configured)
+// and a Claim submission never sent (pending, skipped) do not count.
+const practiceSentTransactionSQL = `(EXISTS (
+	SELECT 1 FROM eligibility_checks ec
+	WHERE ec.practice_id = p.id
+	  AND (ec.outcome <> 'failed' OR COALESCE(ec.reason, '') NOT IN ('details_missing', 'not_configured'))
+) OR EXISTS (
+	SELECT 1 FROM claim_submissions cs
+	WHERE cs.practice_id = p.id
+	  AND cs.status IN ('sent', 'dead_lettered')
+))`
+
 // setPracticeAndCheckMembership sets app.current_practice_id and
 // app.current_staff_id -- the session variables practice/staff-tier RLS
 // reads for the rest of the request -- then checks whether staffID holds
@@ -436,7 +453,8 @@ func setPracticeAndCheckMembership(ctx context.Context, tx *sql.Tx, staffID, pra
 	// practices.standing (00172) is the one derivation of the Practice's
 	// deletion standing; practicedeletion.Standing names its values.
 	scanErr := tx.QueryRowContext(ctx,
-		`SELECT array_to_string(pm.roles, ','), pm.employment_type::text, p.require_mfa_for_all_staff,
+		`SELECT array_to_string(pm.roles, ','), pm.employment_type::text,
+		        p.require_mfa_for_all_staff OR `+practiceSentTransactionSQL+`,
 		        p.standing = 'pending_deletion', p.standing = 'deleted'
 		 FROM practices p
 		 LEFT JOIN practice_memberships pm ON pm.practice_id = p.id AND pm.staff_id = $2

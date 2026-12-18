@@ -28,7 +28,7 @@ import {
 	tabTo,
 	typeInto,
 } from './keyboardWalk';
-import { enrollSecondFactor, verifyEmail } from './mfa';
+import { enrollSecondFactor, signInEnrolled, verifyEmail } from './mfa';
 import { seedPortalClient, type SeededPortalClient } from './portalClient';
 import { openSection } from './recordSection';
 import {
@@ -137,15 +137,18 @@ async function readyPractice(
 	isEnrolled = true
 ): Promise<Seeded> {
 	const seeded = await seedPortalClient(request, 'Riverside Doulas');
-	const { practiceId, staffId, clientId, engagementId, staffHeaders } = seeded;
+	const { practiceId, staffId, clientId, engagementId } = seeded;
+	// #3717: the Practice's first eligibility check or Claim requires TOTP
+	// for every Staff member, so the Owner who sends them has one.
+	const owner = await signInEnrolled(request, seeded.staffIdToken, seeded.staffLocalId);
 	seedClaimsBillingFacts(practiceId, staffId, clientId);
 	const visitDay = seedKeptVisit(engagementId, staffId, 3, 45);
-	await enterPractice(context, page, staffHeaders, practiceId);
+	await enterPractice(context, page, owner, practiceId);
 	if (isEnrolled) {
 		await acceptAgreement(page, practiceId);
 		await startEnrollment(page, request, practiceId, rows);
 	}
-	return { ...seeded, visitDay };
+	return { ...seeded, staffHeaders: owner, visitDay };
 }
 
 function daysBefore(day: string, days: number): Date {

@@ -40,7 +40,7 @@ The workforce is one person. The sanction for a workforce member who breaks thes
 ## P6. Access control for the application (164.312(a), (d))
 
 - **Unique identity.** Every Staff member and operator has their own login. A Client signs in by her own link and code (ADR-0026).
-- **Second factor.** Staff use TOTP, never SMS. Operators are in a tenant where TOTP is mandatory. **Decided 2026-12-17 (R-6):** a Practice that has sent an eligibility check or claim requires TOTP for every Staff member, enforced on the server as a block with no Owner override, and applied automatically when the Practice becomes covered. The per-Practice "require MFA for all staff" switch (ADR-0026) stays for every other Practice. Build owed.
+- **Second factor.** Staff use TOTP, never SMS. Operators are in a tenant where TOTP is mandatory. **Decided 2026-12-17 (R-6), built (#3717):** a Practice that has sent an eligibility check or claim requires TOTP for every Staff member, enforced on the server as a block with no Owner override, from the first transaction on. The per-Practice "require MFA for all staff" switch (ADR-0026) stays for every other Practice; the settings screen shows the billing requirement as set automatically and offers no switch to turn it off.
 - **Sessions.** Opaque random token, HttpOnly `__session`, 12 hours renewed on use, ended by a row delete (ADR-0004). A password reset ends every session.
 - **Automatic logoff** is the 12-hour idle-renewed session above. Emergency access to ePHI during a Cloud SQL or API outage is by the restore path in P10, run by the founder.
 - **Encryption at rest** is Google's default for Cloud SQL, Cloud Storage and backups (a Google-managed key). Customer-managed keys are not used; the risk analysis records this as accepted unless the founder decides otherwise.
@@ -102,4 +102,4 @@ No ePHI goes to a vendor without a written agreement that meets 164.504(e), or a
 ## What is not here yet
 
 - Log hygiene review (risk R-9, #3719).
-- The build work the risk management plan names: moving app and ops off Hosting (R-1, #3716) and requiring TOTP for every Staff member of a billing Practice (R-6, #3717). A test restore from the attachments bucket's soft delete is owed (#3718).
+- The build work the risk management plan names: moving app and ops off Hosting (R-1, #3716). A test restore from the attachments bucket's soft delete is owed (#3718).

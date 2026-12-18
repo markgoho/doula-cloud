@@ -20,7 +20,7 @@ vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 interface SetupOptions {
 	roles?: string[];
-	impact?: { required: boolean; withoutSecondFactor: number };
+	impact?: { required: boolean; billing?: boolean; withoutSecondFactor: number };
 	impactOk?: boolean;
 	putResponse?: () => Response;
 	secondFactor?: boolean;
@@ -156,6 +156,21 @@ describe('MFA settings screen', () => {
 		await expect.element(dialog).toBeVisible();
 		await expect.element(dialog.getByText('this action requires confirmation')).toBeVisible();
 		await expect.element(testPage.getByText('Optional for every Staff member')).toBeVisible();
+	});
+
+	it('shows a Practice that has sent a transaction as mandatory automatically, with no switch to turn off', async () => {
+		await setup({ impact: { required: true, billing: true, withoutSecondFactor: 2 } });
+
+		await expect.element(testPage.getByText('Mandatory for every Staff member')).toBeVisible();
+		await expect
+			.element(testPage.getByText('This Practice has sent an eligibility check or claim'))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Stop requiring two-factor authentication' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(testPage.getByRole('button', { name: 'Require two-factor authentication' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('stops requiring MFA for all Staff immediately, with no confirmation step', async () => {

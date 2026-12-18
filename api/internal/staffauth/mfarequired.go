@@ -41,12 +41,16 @@ func PutMFARequiredHandler() http.Handler {
 			return
 		}
 
-		var before bool
+		var before, billing bool
 		if err := tx.QueryRowContext(r.Context(),
-			`SELECT require_mfa_for_all_staff FROM practices WHERE id = $1`, practiceID,
-		).Scan(&before); err != nil {
+			`SELECT p.require_mfa_for_all_staff, `+practiceSentTransactionSQL+` FROM practices p WHERE p.id = $1`, practiceID,
+		).Scan(&before, &billing); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if billing && !req.Required {
+			apierr.WriteError(w, "This Practice has sent an eligibility check or claim, so two-factor authentication stays on for every Staff member.", http.StatusConflict)
 			return
 		}
 
@@ -84,12 +88,15 @@ func PutMFARequiredHandler() http.Handler {
 }
 
 // mfaImpactResponse is GetMFAImpactHandler's body. Required carries the
-// switch's own current value alongside the count, so this one read is
-// enough for the settings screen to render both the toggle's state and
-// what throwing it would do -- nothing else exposes
-// require_mfa_for_all_staff to the app.
+// effective value alongside the count, so this one read is enough for
+// the settings screen to render both the toggle's state and what
+// throwing it would do -- nothing else exposes
+// require_mfa_for_all_staff to the app. Billing is true when the
+// Practice has sent an eligibility check or a Claim; Required is then
+// always true and no Owner can turn it off.
 type mfaImpactResponse struct {
 	Required            bool `json:"required"`
+	Billing             bool `json:"billing"`
 	WithoutSecondFactor int  `json:"withoutSecondFactor"`
 }
 
@@ -102,14 +109,15 @@ func GetMFAImpactHandler(accounts authn.AccountManager) http.Handler {
 	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
-		var required bool
+		var switchOn, billing bool
 		if err := tx.QueryRowContext(r.Context(),
-			`SELECT require_mfa_for_all_staff FROM practices WHERE id = $1`, practiceID,
-		).Scan(&required); err != nil {
+			`SELECT p.require_mfa_for_all_staff, `+practiceSentTransactionSQL+` FROM practices p WHERE p.id = $1`, practiceID,
+		).Scan(&switchOn, &billing); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		required := switchOn || billing
 
 		// Every Staff member at the Practice, not only those the switch
 		// would newly bar: an Owner with no factor is already refused
@@ -151,6 +159,6 @@ func GetMFAImpactHandler(accounts authn.AccountManager) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, mfaImpactResponse{Required: required, WithoutSecondFactor: count})
+		apierr.WriteJSON(w, http.StatusOK, mfaImpactResponse{Required: required, Billing: billing, WithoutSecondFactor: count})
 	})
 }

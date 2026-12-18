@@ -15,7 +15,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
-export const impact = { required: false, withoutSecondFactor: 6 };
+export const impact = { required: false, billing: false, withoutSecondFactor: 6 };
 
 /*
  * Everyone who is not an Owner, Admin included. She is not asked for the
@@ -38,6 +38,17 @@ export const ownerWithoutSecondFactor: RouteVariant = {
 	pageData: practiceSession(['owner'], { secondFactor: false })
 };
 
+/*
+ * An Owner at a Practice that has sent an eligibility check or claim:
+ * two-factor authentication is mandatory automatically, with no switch to
+ * turn off. A row of its own and no button.
+ */
+export const billingPractice: RouteVariant = {
+	name: 'The MFA settings screen, as a Practice that has sent a transaction',
+	pageData: practiceSession(['owner']),
+	respond: () => jsonResponse({ required: true, billing: true, withoutSecondFactor: 6 })
+};
+
 export const fixture: RouteFixture = {
 	name: 'The MFA settings screen, as an Owner',
 	component: Page,
@@ -46,5 +57,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(impact),
 	readyText: 'Two-factor authentication',
-	variants: [nonOwner, ownerWithoutSecondFactor]
+	variants: [nonOwner, ownerWithoutSecondFactor, billingPractice]
 };

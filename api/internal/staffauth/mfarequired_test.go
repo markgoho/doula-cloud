@@ -16,6 +16,40 @@ func newMFARequiredServer(t *testing.T, db *testdb.DB, accounts *authntest.FakeA
 	return serveStaffauth(db, authntest.Verifier{}, accounts), func(uid string) string { return authntest.SeedSession(t, db.App, uid) }
 }
 
+type mfaRequiredEnv struct {
+	db          *testdb.DB
+	srv         *httptest.Server
+	practiceID  string
+	seedSession func(string) string
+}
+
+func newMFARequiredEnv(t *testing.T, ownerUID string) mfaRequiredEnv {
+	t.Helper()
+	db := testdb.New(t)
+	_, practiceID := seedOwnerMembership(t, db, ownerUID)
+	srv, seedSession := newMFARequiredServer(t, db, authntest.NewFakeAccountManager())
+	t.Cleanup(srv.Close)
+	return mfaRequiredEnv{db: db, srv: srv, practiceID: practiceID, seedSession: seedSession}
+}
+
+type mfaImpactBody struct {
+	Required            bool `json:"required"`
+	Billing             bool `json:"billing"`
+	WithoutSecondFactor int  `json:"withoutSecondFactor"`
+}
+
+func getMFAImpact(t *testing.T, srv *httptest.Server, session, practiceID string) mfaImpactBody {
+	t.Helper()
+	resp := reqtest.Get(t, srv.URL+"/api/practices/"+practiceID+"/mfa-required/impact", reqtest.Session(session))
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusOK)
+	var body mfaImpactBody
+	if err := json.UnmarshalRead(resp.Body, &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	return body
+}
+
 func putMFARequired(t *testing.T, srv *httptest.Server, session, practiceID string, required bool, confirmed bool) *http.Response {
 	t.Helper()
 	resp := reqtest.Put(t, srv.URL+"/api/practices/"+practiceID+"/mfa-required", reqtest.JSON(map[string]bool{"required": required}), reqtest.Session(session), reqtest.HeaderIf(confirmed, "X-Confirmed", "true"))
@@ -126,6 +160,37 @@ func TestPutMFARequiredHandler_ClearsAndRecords(t *testing.T) {
 	testdb.Scalar[string](t, db.Admin, `SELECT action FROM activity WHERE subject_kind = 'practice' AND subject_id = $1 AND action = 'mfa_required_disabled'`, practiceID)
 }
 
+// TestPutMFARequiredHandler_RefusesToClearWhenBilling proves R-6's "no
+// Owner override": a Practice that has sent an eligibility check keeps
+// two-factor authentication on, and the switch cannot be cleared.
+func TestPutMFARequiredHandler_RefusesToClearWhenBilling(t *testing.T) {
+	const ownerUID = "owner-clears-billing"
+	e := newMFARequiredEnv(t, ownerUID)
+	seedSentEligibilityCheck(t, e.db, e.practiceID, "covered", "")
+
+	resp := putMFARequired(t, e.srv, e.seedSession(ownerUID), e.practiceID, false, true)
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusConflict)
+
+	if count := testdb.Scalar[int](t, e.db.Admin,
+		`SELECT count(*) FROM activity WHERE subject_kind = 'practice' AND subject_id = $1`, e.practiceID); count != 0 {
+		t.Fatalf("activity rows = %d, want 0 for a refused clear", count)
+	}
+}
+
+// TestGetMFAImpactHandler_BillingPracticeIsMandatory proves the impact
+// read reports the effective value and that billing caused it.
+func TestGetMFAImpactHandler_BillingPracticeIsMandatory(t *testing.T) {
+	const ownerUID = "owner-reads-billing-impact"
+	e := newMFARequiredEnv(t, ownerUID)
+	seedClaimSubmission(t, e.db, e.practiceID, "sent")
+
+	body := getMFAImpact(t, e.srv, e.seedSession(ownerUID), e.practiceID)
+	if !body.Required || !body.Billing {
+		t.Fatalf("required = %v, billing = %v, want true and true", body.Required, body.Billing)
+	}
+}
+
 func TestPutMFARequiredHandler_MalformedBody(t *testing.T) {
 	db := testdb.New(t)
 	const ownerUID = "owner-sends-garbage"
@@ -175,19 +240,12 @@ func TestGetMFAImpactHandler_CountsEveryoneWithoutAFactor(t *testing.T) {
 	srv, seedSession := newMFARequiredServer(t, db, accounts)
 	defer srv.Close()
 
-	resp := reqtest.Get(t, srv.URL+"/api/practices/"+practiceID+"/mfa-required/impact", reqtest.Session(seedSession(ownerUID)))
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusOK)
-
-	var body struct {
-		Required            bool `json:"required"`
-		WithoutSecondFactor int  `json:"withoutSecondFactor"`
-	}
-	if err := json.UnmarshalRead(resp.Body, &body); err != nil {
-		t.Fatalf("decode body: %v", err)
-	}
+	body := getMFAImpact(t, srv, seedSession(ownerUID), practiceID)
 	if !body.Required {
 		t.Fatalf("required = false, want true")
+	}
+	if body.Billing {
+		t.Fatalf("billing = true, want false")
 	}
 	// The Owner has no TOTP enrollment seeded, and neither does the
 	// unenrolled Doula -- two of the three Staff members here.
