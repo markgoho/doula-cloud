@@ -33,10 +33,10 @@ None. Maya's journey starts at a cold `/signup`, so this plan builds its own fix
 | --- | --- | --- | --- |
 | 2.1 | Open `/practices/[practiceId]/settings/plan-templates` | The seeded Care Plan questions are listed, none of them blank, each with its kind of answer and a **Change** (#2193) | `automated (plan-templates.e2e.ts)` |
 | 2.2 | Switch to the Birth Plan tab | A separate seeded field set; edits to one plan type do not appear on the other | `automated (plan-templates.e2e.ts)` |
-| 2.3 | **Add a question**, choose its kind of answer, fill in its own page and **Save question** | `PUT /api/practices/{id}/plan-templates/{planType}` succeeds for an Owner; the list it lands on says "Care Plan questions saved." and holds the question after a reload (#2193) | `automated (plan-templates.e2e.ts)` |
+| 2.3 | **Add a question**, choose its kind of answer, fill in its own page and **Save question** | `PUT /api/practices/{id}/plan-templates/{planType}` succeeds for an Owner; the list it lands on says "Care Plan questions saved." and holds the question after a reload (#2193). *Changed 2026-12-19 (#3747's walk): the banner now says only "Care Plan questions saved." The sentence about what the save changes is gone, and the list's standing line, "Plans already filled in keep their questions", carries it (`planTemplatePages.ts:40-46`, `PlanTemplateList.svelte:73`). [#3646](https://github.com/markgoho/doula-cloud/issues/3646) cut it under Voice rule 10 ("An app screen shows a fact; it does not tell it", `docs/design/brief.md:209`).* | `automated (plan-templates.e2e.ts)` |
 | 2.4 | Open `/practices/[practiceId]/settings/contract-template`, edit the prose, **Save**, reload | The seeded prose renders with `{{client_name}}` visible; the edit persists | `automated (contract-template.e2e.ts)` |
-| 2.B-screens | Count the screens from the stage's entry to its end | **Screens**: 3 (Hick's Law, Flow). The Plan Templates list, a question's own page (its **Change**), whose save lands back on the list, then the Contract Template by **Next, check your Contract Template** (#2193) | `manual` |
-| 2.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 7 (Hick's Law, Miller's Law). The Plan Templates list counts its list of questions as one decision, however many rows it holds (#2193, 2026-10-30): the tabs, the list, **Add a question** and **Next, check your Contract Template**, 4. Then a question's own page and the Contract Template (the prose and **Save**) | `manual` |
+| 2.B-screens | Count the screens from the stage's entry to its end | **Screens**: 3 (Hick's Law, Flow). The Plan Templates list, a question's own page (its **Change**), whose save lands back on the list, then the Contract Template by **Next, check your Contract Template** (#2193). *Changed 2026-12-19 (#3747's walk): there is no **Next, check your Contract Template** link. [#3635](https://github.com/markgoho/doula-cloud/issues/3635), under [#3617](https://github.com/markgoho/doula-cloud/issues/3617), removed it with the decision to drop narrative; the Contract is a row in the same Settings list, "Contract Written". Not re-measured: step 2.4 was not walked.* | `manual` |
+| 2.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 7 (Hick's Law, Miller's Law). The Plan Templates list counts its list of questions as one decision, however many rows it holds (#2193, 2026-10-30): the tabs, the list, **Add a question** and **Next, check your Contract Template**, 4. Then a question's own page and the Contract Template (the prose and **Save**). *Changed 2026-12-19 (#3747's walk): the list no longer holds **Next, check your Contract Template** ([#3635](https://github.com/markgoho/doula-cloud/issues/3635), under #3617), so its count is 3 here, not 4. Not re-measured.* | `manual` |
 | 2.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
 | 2.B-cold | Walk the stage in a fresh browser profile, with nothing explained first | **Cold**: yes (Paradox of the Active User) | `manual` |
 | 2.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
@@ -151,6 +151,65 @@ MO-G1, MO-G2, MO-G3 and MO-G4 ([#250](https://github.com/markgoho/doula-cloud/is
 MO-G5 to MO-G9 are experience-layer or infrastructure findings; they are observed inside the steps above (3.4, 7.1, 7.2-a) rather than given steps of their own. MO-G9 ([#257](https://github.com/markgoho/doula-cloud/issues/257)) is closed as well — 3.4 still meets a wall, but a paid one she can walk through, not the dead end that gap named.
 
 ## Run log
+
+### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
+
+**Stack**: `SEED_DEMO=0 dev:full` at port offset 4 (the app at `http://tasha.localhost:5573`, a host name that is the harness's, not a person's), on trunk at `c6614215da4dbbb13f78b05bfec61372fac0681d`, after ADR-0077 and [#3499](https://github.com/markgoho/doula-cloud/issues/3499)'s visual overhaul. Tasha Bell's walk ran on the same stack at the same time, on `127.0.0.1`.
+
+**How it was walked**: by the blind `persona-walker` and the sighted `walk-evaluator` ([`docs/agents/persona-walk.md`](../agents/persona-walk.md)), in Claude in Chrome with the "doula walks" profile, at the tab's own width (a laptop, a 1920x889 viewport, screenshots 1568 wide), pointer input, no throttling, with a screenshot, a timing and a network read for every act. The 2026-11-01 walk was at 1280x800, so a fold position can be the width. A cold signup, then stages 1 to 8 with one Client, Tamara Ellis (birth work, due May 2, 2027).
+
+**In three parts**, as Tasha Bell's 2026-11-01 walk was, each part judged on its own capture:
+
+- **Main log**: acts 2 to 55.
+- **Patch 301** replaces act 1, which had no HTTP line and no console, because the browser cannot start network capture on its new-tab page. It is the same arrival at the sign-in page with capture started first, signed out on a seeded stack at `http://maya2.localhost:5573`.
+- **Patch 204** replaces act 29, whose browser Back fired no event, so its reading was act 1's navigation entry. It is the same Back from Rates to Tamara's Contract, timed as a client-side route change, run after the main walk on the same Practice, so the Contract was already Sent and the patch times the route change, not the screen act 29 held.
+
+Acts 1 and 29 are not entries. **55 entries, 0 `u`, 0 `x`**, so the walk is admissible.
+
+| Outcome | Entries |
+| --- | --- |
+| `completed` | 41 |
+| `completed with friction` | 6 (3.1-b, 4.1-d, 5.1-a, 5.2-e, 7.2-b, 8.1-b) |
+| `refused` | 6 (5.2-b, 6.2-d, 7.2, 7.2-c, 8.1, 8.1-c) |
+| `stuck` | 2 (6.2-g, 6.2-h) |
+
+**Timing**: acts 2, 3, 4, 6, 7, 13, 22 and 301 were read late, after the auto-mode classifier refused a call and it was repeated; they are not banded, and only act 3 is over 1 s (4,846 ms). Two undelayed readings are banded in the 1 to 10 s band: 3.1-b (1,372 ms) and 4.1-d (1,889 ms). Neither cause is established; act 12 made 18 GETs, and act 20 made no request. Filed as #3769.
+
+**Harness, not graded**: Tamara's side (accepting the invite, signing, replying) is outside the brief, so two waits follow and each is designed: an Invoice waits on a signed Contract (`api/internal/payments/invoice.go:261-263`, #275; the Engagement says so before signing, #2146), and a Message waits on the Client's sign-in (#2004). Stage 7 stopped on **Stripe and invoices**, before **Connect Stripe**, because the brief forbade typing bank or identity details. The timezone was pre-filled from the browser's zone. The empty Time field at act 39 came from a stale click; the layout shift and the "(optional)" label are graded.
+
+| Step | Mark | What moved |
+| --- | --- | --- |
+| 1.1 to 1.2-b, 1.3 | unchanged | Three question pages and a check page; "You created your Practice, Okonkwo Birth Support." focused |
+| 2.1, 2.2 (the way on to the Contract) | **regressed**, the stale side of a decision | **Next, check your Contract Template** is gone (`PlanTemplateList.svelte` holds no such link). [#3635](https://github.com/markgoho/doula-cloud/issues/3635), under [#3617](https://github.com/markgoho/doula-cloud/issues/3617), removed it with the decision to drop narrative; the Contract is a row in the same Settings list. **Stale side**: this plan's 2.B-screens and 2.B-decisions cells and MO-G12 on the map (corrected below). 2.4 was not walked, so 2.B-screens is not measured |
+| 2.1, 2.2 (the seeded plans) | unchanged | The Birth Plan has three sections (the third, "Pain Relief", came after 2026-11-01); the Care Plan has one section of three questions |
+| 2.3 (confirmation) | **regressed**, the stale side of a decision | The banner says only "Care Plan questions saved", plus the list's standing line "Plans already filled in keep their questions" (`planTemplatePages.ts:40-46`, `PlanTemplateList.svelte:73`). [#3646](https://github.com/markgoho/doula-cloud/issues/3646) removed the rest under Voice rule 10 (`docs/design/brief.md:209`, [#3496](https://github.com/markgoho/doula-cloud/issues/3496)). **Stale side**: MO-G13's wording on the map and 2026-11-01's 2.B-confirmation row; the fix is on the plan, not the product |
+| 2.3 (where a new question lands) | unchanged, not reproduced | A new question is still appended to the end (`practiceQuestions.ts:67-73`); this walk added to the one-section Care Plan, so it landed where it belongs |
+| 2.3-a | **improved** | One drawer asks the question and its kind together, one screen fewer than 2026-11-01 |
+| 3.1, 3.1-b | unchanged against the budget; 3.1-b banded | The name page now also asks Email and Phone ([#3641](https://github.com/markgoho/doula-cloud/issues/3641), for [#3618](https://github.com/markgoho/doula-cloud/issues/3618)): 5 fields and **Save and continue**, 6, within stage 3's budget of 6. 3.1-b read 1,372 ms (#3769) |
+| 3.2, 3.2-b | unchanged | "Tamara saved as a Client." and "Birth work with Tamara started." |
+| 3.2-b to 8.1-b (the start note) | improved in code, **new** friction | [#2597](https://github.com/markgoho/doula-cloud/issues/2597) put the note on the Engagement, under Kind of care (`EngagementScreen.svelte:2371-2376`). She looked on the Client record, which reads "No notes". Commented on [#3039](https://github.com/markgoho/doula-cloud/issues/3039) (the Engagement record's Details pane, open) as #3039 |
+| 4.1 to 4.1-e, 4.2 to 4.2-c | unchanged | Each answer saves on its own, and "Birth Plan saved." with "Answered Complete". 4.1-d read 1,889 ms (#3769) |
+| 5.1 | unchanged | Invite, the email line and the link |
+| 5.1-a | unchanged in code, **new** friction | A Draft Contract says to invite the Client first with no invite control beside it; the invite lives in Messages once a Draft exists, and the tabbed record no longer shows both. [#255](https://github.com/markgoho/doula-cloud/issues/255) asked only that the Contract say so. Filed as #3767 |
+| 5.2 to 5.2-c | unchanged | The no-rate notice and **Set the birth rate**; both names filled in; the fee from the rate |
+| 5.2-d, 5.2-e | unchanged | Rates still offers no way back to the Engagement (`settings/rates/+page.svelte:139-168`), as on 2026-10-27. Filed as #3768 |
+| 5.3 | unchanged | "Contract sent." and "Waiting for Tamara" |
+| 5.3-a | **new** | "Contract saved." (and "Birth work with Tamara started.") reappears when she returns to the Contract tab, because the record's own state is not cleared on leaving the tab (`EngagementScreen.svelte:1484-1552`, `:2837-2838`). Filed as #3755 |
+| 6.1 to 6.1-b | unchanged | Visits is now a tab of the record |
+| 6.2, 6.2-c, 6.2-e, 6.2-f, 6.2-i | unchanged against the budget | "Prenatal" is derived. "Who is this Visit for?" is not drawn for her solo Practice (`AddVisitDrawer.svelte:305-320`) |
+| 6.2-d | **new**, `refused` | Day and Time are both labeled "(optional)" while a day without a time is refused (`VisitWhenFields.svelte:84,89`, `visitWhen.ts:14-20`; PR #3657 for #3655). Filed as #3753. The fields also shift down once a day is typed, because of the day-in-words line (`AddVisitDrawer.svelte:246`; `ecbec51a6`, #3637; #3657). Filed as #3754 |
+| 6.2-g, 6.2-h | **new**, `stuck`, by decision | No Visit can be the birth ahead of time. A Visit's type is derived and `birth` only on the recorded pregnancy-end date (GLOSSARY.md:45, ADR-0015, `visit/type.go`); the birth is covered by the On-call window, derived from the due date (GLOSSARY.md:47), which she saw as "On call Starts Apr 11" and "Due May 2". **Stale side**: the map's Thinking, "Prenatals at 32 and 36 weeks, then the birth" (corrected below). The nearest open issue is [#428](https://github.com/markgoho/doula-cloud/issues/428); nothing is filed. 6.2-h also carries the layout shift (#3754) |
+| 7.1, 7.1-a | unchanged | The same website gate before Connect. "Getting paid" is now titled "Stripe and invoices" (#3635) |
+| 7.2, 7.2-c | unchanged | Waits on the signature, by #275 |
+| 7.2-b | unchanged by decision, **new** friction | Care moved Intake → Active on the first scheduled Visit, as ADR-0015:97 and [#895](https://github.com/markgoho/doula-cloud/issues/895) decided, with no cause recorded: the record holds only before and after (`activate.go:60-61`). Filed as #3756 |
+| 8.1, 8.1-a, 8.1-c | unchanged | The gate on Client sign-in has stood since #2004; here it waits on Tamara, which is the harness's |
+| 8.1-b | **new** friction | The start note is not on the Client record (#3039) |
+
+**Budget rows** were not re-measured, except where a step above names one. 2.B-screens is not measured (2.4 was not walked); stage 3's budget of 6 holds with the name page's 6.
+
+**Stale sides of recorded decisions, corrected 2026-12-19**: this plan's 2.3, 2.B-screens and 2.B-decisions cells, and the map's MO-G12, MO-G13 and stage 6 Thinking, and `docs/journeys/README.md`'s "The Plan Templates list is 4" line. **Named and left**: 2026-11-01's rows below, which keep the words they were written with.
+
+**Filed**: #3753, #3754, #3755, #3756, #3767, #3768 and #3769 (the two banded readings). **Commented**: #3039 on #3039.
 
 ### 2026-11-01 — the fixed steps walked again ([#2264](https://github.com/markgoho/doula-cloud/issues/2264))
 

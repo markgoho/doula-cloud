@@ -15,7 +15,8 @@ The browser is Claude in Chrome and nothing else. Never resize the window.
 
 1. Call `tabs_context_mcp`, then open your own tab with `tabs_create_mcp` and `navigate` to the brief's start URL. Use only that tab. The brief gives each persona her own origin (for example `http://127.0.0.1:<port>` or `http://<name>.localhost:<port>`), which is what keeps another walk's cookies from reaching you: never visit another walk's origin.
 2. Apply the brief's conditions. A narrow viewport is a same-origin `iframe` of the brief's width and height that you add to your tab with `javascript_tool` and walk inside; the brief says how to sign in there. This browser cannot throttle the network or CPU and cannot set reduced motion or forced colors: write each such condition the brief names as `NOT APPLIED` at the top of the log and walk on.
-3. Arm the act timer (below).
+3. Start the capture before the first act: navigate the new tab to the sandbox mailbox (or any local page the brief names), then call `read_network_requests` and `read_console_messages` once there. Each tool tracks a tab only from its first call, and neither will start on the browser's new-tab page, so an act taken before this has no HTTP or console line and the evaluator must count it as a `u`. Opening that page is setup, not an act; the brief's start URL is act 1.
+4. Arm the act timer (below).
 
 A zero-size unnamed `div` directly under `body`, after the app's root, belongs to the browser tool. It is not the app's and never goes in the log.
 
@@ -24,9 +25,9 @@ A zero-size unnamed `div` directly under `body`, after the app's root, belongs t
 An **act** is one thing she does to move toward her goal: following a link, submitting a form, opening a message. Typing into a field is part of the act that submits it.
 
 1. **Arm** the timer with `javascript_tool` and the Arm function, unless it already reported `armed` on this page since the last full load. Inside a frame, arm the frame's own window.
-2. **Do** the act through the input mode the brief names: `computer` clicks and typing on a control found with `find` for pointer (`form_input` for a select or a checkbox), only `computer` key presses and typing for keyboard-only. Type for real; a value set by script does not submit as hers would.
+2. **Do** the act through the input mode the brief names: `computer` clicks and typing on a control found with `find` for pointer (`form_input` for a select or a checkbox), only `computer` key presses and typing for keyboard-only. Type for real; a value set by script does not submit as hers would. A browser Back is done with `javascript_tool`, after arming: `(() => { window.__act.start = window.__act.last = performance.now(); history.back(); return 'back'; })()`. Neither a `computer` key press nor `navigate` back starts the timer, and the key never reaches the browser.
 3. **Wait** for what she expects to see, checking with `find` or `get_page_text`, or for 15 s at most when nothing she can name appears.
-4. **Read** the timer with `javascript_tool` and the Read function. Its `ms` goes in the log exactly as returned.
+4. **Read** the timer with `javascript_tool` and the Read function. Its `ms` goes in the log exactly as returned. The timer stops at the last change on the screen before the Read, so anything that moves the screen in between (a live region, a poll) lengthens it. When the Read did not run straight after the act, because a call was refused and repeated or a screen had to be read first, write `delayed` after the `ms`. The evaluator does not band a delayed reading.
 5. **Shoot** with `computer`'s screenshot action, once per act. Write down the screenshot's id or path exactly as the tool returns it, beside `<slug>-act-<n>`, where `<slug>` is the persona slug the brief gives, never her name, and `n` counts acts from 1.
 6. **Capture the exchange**: `read_network_requests`, and for each fetch or XHR request this act caused, write its method, path and status down. When the act was a full page load, take the document request too.
 7. **Write the entry** (format below), then go on to her next act.
