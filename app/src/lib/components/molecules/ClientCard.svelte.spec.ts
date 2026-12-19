@@ -66,6 +66,15 @@ describe('ClientCard', () => {
 		await expect.element(page.getByText('$750 owed')).toBeVisible();
 	});
 
+	it('leads a fact with its icon where it has one (#3760)', async () => {
+		await render(ClientCard, { href: '/clients/6', name: 'Millie Boyd', facts: [{ label: 'Your fee', value: '$450.00', icon: 'coins' }, { label: 'Care', value: 'Birth' }] });
+
+		const withIcon = page.getByRole('listitem').filter({ hasText: 'Your fee' });
+		await expect.element(withIcon).toBeVisible();
+		expect(withIcon.element().querySelector('svg')).not.toBeNull(); // no accessible signal: a decorative icon
+		expect(page.getByRole('listitem').filter({ hasText: 'Care' }).element().querySelector('svg')).toBeNull();
+	});
+
 	it('draws facts as a label and its value, and puts the status on a line under the name', async () => {
 		await render(ClientCard, {
 			href: '/clients/6',

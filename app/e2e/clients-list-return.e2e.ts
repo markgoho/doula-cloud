@@ -63,18 +63,18 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 		await page.goto(list);
 		await enterName(page);
 		await loadSecondPageAndLeave();
-		await expect(page.getByRole('searchbox', { name: 'Find a Client' })).toHaveValue(NAME);
+		await expect(page.getByRole('searchbox', { name: 'Find a Client by name' })).toHaveValue(NAME);
 		expect(addresses.length).toBeGreaterThan(0);
 		for (const address of addresses) expect(decodeURIComponent(address)).not.toContain(NAME);
 	});
 });
 
 async function enterName(page: Page) {
-	await page.getByRole('searchbox', { name: 'Find a Client' }).fill(NAME);
+	await page.getByRole('searchbox', { name: 'Find a Client by name' }).fill(NAME);
 	// The unfiltered list is on screen with its own "Load more" while the name's first page is read,
 	// so wait for that read, not the button.
 	const named = page.waitForResponse((response) => response.url().endsWith('/clients/list') && response.request().method() === 'POST');
-	await page.getByRole('searchbox', { name: 'Find a Client' }).press('Enter');
+	await page.getByRole('searchbox', { name: 'Find a Client by name' }).press('Enter');
 	await named;
 	await expect(page.getByRole('button', { name: 'Load more' })).toBeVisible();
 }

@@ -150,7 +150,7 @@ async function setup(
 
 const cardLink = (name: string) => testPage.getByRole('link', { name, exact: true });
 const pill = (name: string) => testPage.getByRole('link', { name, exact: true });
-const search = () => testPage.getByRole('searchbox', { name: 'Find a Client' });
+const search = () => testPage.getByRole('searchbox', { name: 'Find a Client by name' });
 const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula' });
 const loadMore = () => testPage.getByRole('button', { name: 'Load more' });
 
@@ -251,7 +251,21 @@ describe('the Clients page as cards', () => {
 		};
 		await setup(jsonResponse({ items: [withDoulas], hasMore: false }), { hasDoulaChoice: true });
 
-		await expect.element(cardLink('Two Doulas')).toHaveAccessibleDescription(/Maya Okonkwo.*Priya Raman.*Solo/);
+		await expect.element(cardLink('Two Doulas')).toHaveAccessibleDescription(/You.*Priya Raman.*Solo/);
+		await expect.element(cardLink('Two Doulas')).not.toHaveAccessibleDescription(/Maya Okonkwo/);
+	});
+
+	it('names the reader "You", first among the Doulas, wherever she is listed (#3760)', async () => {
+		const withDoulas = {
+			...clients[1],
+			clientId: 'client-5',
+			name: 'Two Doulas',
+			openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Priya Raman', 'Maya Okonkwo'], doulaIds: ['staff-2', 'staff-1'] }]
+		};
+		await setup(jsonResponse({ items: [withDoulas], hasMore: false }), { hasDoulaChoice: true });
+
+		await expect.element(cardLink('Two Doulas')).toHaveAccessibleDescription(/You.*Priya Raman/);
+		await expect.element(testPage.getByText('You', { exact: true }).last()).toBeVisible();
 	});
 
 	it('names no Doula on a card where the Practice has one', async () => {
@@ -437,6 +451,14 @@ describe('the Name field', () => {
 		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: 'Zelda Fitzgerald' } });
 		const addresses = [...goto.mock.calls.map((call) => String(call[0])), ...requestUrls()];
 		for (const address of addresses) expect(decodeURIComponent(address)).not.toContain('Zelda');
+	});
+
+	it('labels the search field on screen, as the box\'s own label, not an aria-label (#3751)', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('Find a Client by name', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByLabelText('Find a Client by name')).toBeVisible();
+		await expect.element(search()).not.toHaveAttribute('aria-label');
 	});
 
 	it('searches by the typed name when the Search button is pressed (#3751)', async () => {

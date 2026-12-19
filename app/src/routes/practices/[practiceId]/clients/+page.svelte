@@ -51,6 +51,7 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ClientCard from '#lib/components/molecules/ClientCard.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
@@ -694,19 +695,23 @@
 	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
 		<!-- stacked-form:ignore: the list's one search field, not a stack of questions -->
 		<form class="search" role="search" onsubmit={applyFilters} bind:this={nameField}>
-			<TextInput
-				pill
-				ariaLabel="Find a Client"
-				type="search"
-				enterkeyhint="search"
-				maxlength={100}
-				autocomplete="off"
-				value={draftName}
-				onInput={(value) => {
-					touched.push('name');
-					draftName = value;
-				}}
-			/>
+			<LabeledField label="Find a Client by name">
+				{#snippet children({ id })}
+					<TextInput
+						{id}
+						pill
+						type="search"
+						enterkeyhint="search"
+						maxlength={100}
+						autocomplete="off"
+						value={draftName}
+						onInput={(value) => {
+							touched.push('name');
+							draftName = value;
+						}}
+					/>
+				{/snippet}
+			</LabeledField>
 			<Button label="Search" type="submit" variant="secondary" />
 		</form>
 	{/if}
@@ -775,7 +780,7 @@
 											visit={nextVisitLine(client, timeZone)}
 											owed={owedLine(client)}
 											facts={fee ? [fee] : []}
-											doulas={hasManyDoulas ? cardDoulas(client) : []}
+											doulas={hasManyDoulas ? cardDoulas(client, ownId) : []}
 											{status}
 											clientId={hasManyDoulas ? undefined : client.clientId}
 											linkId={linkDomId(client.clientId)}
@@ -806,7 +811,7 @@
 		.search {
 			display: flex;
 			flex-wrap: wrap;
-			align-items: center;
+			align-items: end;
 			gap: var(--space-2);
 		}
 
