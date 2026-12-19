@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { bodyText } from './testResponse.js';
 import {
 	RequestMovedOn,
 	askForVisit,
@@ -90,7 +91,7 @@ describe('the requests it sends', () => {
 		const init = fetcher.mock.calls[0]![1] as RequestInit;
 		expect(init.method).toBe('POST');
 		expect(init.headers).not.toHaveProperty('Idempotency-Key');
-		expect(JSON.parse(String(init.body))).toEqual(input);
+		expect(JSON.parse(bodyText(init))).toEqual(input);
 	});
 
 	it('keys a change, and sends the same key again until the first try settles', async () => {
@@ -108,8 +109,8 @@ describe('the requests it sends', () => {
 	});
 
 	it('cancels with a DELETE and keeps the key through a server error', async () => {
-		const fetcher = vi.fn().mockResolvedValueOnce(reply(503, {})).mockResolvedValueOnce(reply(204));
-		await expect(cancelVisitRequest(fetcher, 'e1')).rejects.toThrow();
+		const fetcher = vi.fn().mockResolvedValueOnce(reply(503, { message: 'Down' })).mockResolvedValueOnce(reply(204));
+		await expect(cancelVisitRequest(fetcher, 'e1')).rejects.toThrow('Down');
 		await cancelVisitRequest(fetcher, 'e1');
 		const [first, second] = fetcher.mock.calls.map((call) => call[1] as { method: string; headers: Record<string, string> });
 		expect(first!.method).toBe('DELETE');

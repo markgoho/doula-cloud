@@ -17,13 +17,13 @@ describe('CoverageGapWhen', () => {
 		const { container, times } = await setup('2026-11-15T14:00:00Z');
 
 		await expect.element(page.getByText('Sat Nov 14, 6:00pm')).toBeVisible();
-		expect(container.textContent?.trim()).toBe('Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am');
+		expect(container.textContent.trim()).toBe('Sat Nov 14, 6:00pm to Sun Nov 15, 9:00am');
 		expect(times().map((time) => time.getAttribute('datetime'))).toEqual([STARTS, '2026-11-15T14:00:00Z']);
 	});
 
 	it('says the clock alone for an end on the same day', async () => {
 		const { container } = await setup('2026-11-15T02:00:00Z');
 
-		expect(container.textContent?.trim()).toBe('Sat Nov 14, 6:00pm to 9:00pm');
+		expect(container.textContent.trim()).toBe('Sat Nov 14, 6:00pm to 9:00pm');
 	});
 });

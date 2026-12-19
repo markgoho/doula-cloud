@@ -106,7 +106,7 @@ describe('the continuum check', () => {
 				 * chose a component and wrote no CSS still has to read this
 				 * line, because it is the reason its commit will not go in.
 				 */
-				expect(found, found && overflowReport(demo.name, found)).toBeUndefined();
+				expect(found && overflowReport(demo.name, found)).toBeUndefined();
 			} finally {
 				remove();
 			}

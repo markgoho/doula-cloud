@@ -9,7 +9,7 @@ interface SetupOptions {
 }
 
 async function setup({ page = 'Clients', isError = false, serviceName }: SetupOptions = {}) {
-	return await render(PageTitle, { page, isError, serviceName });
+	return render(PageTitle, { page, isError, serviceName });
 }
 
 describe('PageTitle', () => {

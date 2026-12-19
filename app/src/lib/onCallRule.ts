@@ -89,8 +89,8 @@ export function describeSavedOnCall(settings: OnCallSettings): string {
 	return `On-call rule saved. On call now opens ${opens} and ${runs}, for every birth without its own start.`;
 }
 
-function names(births: readonly OnCallEffectBirth[]): string {
-	const clients = births.map((birth) => birth.clientName);
+function names(affected: readonly OnCallEffectBirth[]): string {
+	const clients = affected.map((birth) => birth.clientName);
 	return clients.length < 2
 		? clients.join('')
 		: `${clients.slice(0, -1).join(', ')} and ${clients.at(-1)}`;

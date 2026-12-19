@@ -17,6 +17,15 @@ const undeclared = {
 	updatedAt: ''
 };
 
+async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
+	try {
+		await promise;
+	} catch (error) {
+		return error;
+	}
+	throw new Error('expected the promise to reject');
+}
+
 describe('loadWebsite', () => {
 	it('reads a Practice that has not answered as undeclared rather than an error', async () => {
 		const fetcher: Fetcher = vi.fn(() => Promise.resolve(response(undeclared)));
@@ -72,39 +81,30 @@ describe('saveWebsite', () => {
 			saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'coming soon' })
 		).rejects.toBeInstanceOf(WebsiteValidationError);
 
-		try {
-			await saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'coming soon' });
-			expect.unreachable('saveWebsite should have thrown');
-		} catch (error) {
-			expect(error).toBeInstanceOf(WebsiteValidationError);
-			expect((error as WebsiteValidationError).fieldErrors.ownUrl).toBe(
-				'Enter a web address in the correct format'
-			);
-		}
+		const error = await rejectionOf(saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'coming soon' }));
+
+		expect(error).toBeInstanceOf(WebsiteValidationError);
+		expect((error as WebsiteValidationError).fieldErrors.ownUrl).toBe(
+			'Enter a web address in the correct format'
+		);
 	});
 
 	it.each(['only a Practice Owner can do that', 'null', '42', '"text"'])('reports a 400 whose body %s is not a JSON object as its own text, with no field details', async (body) => {
 		const fetcher: Fetcher = vi.fn(() => Promise.resolve(response(body, 400)));
 
-		try {
-			await saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'example.com' });
-			expect.unreachable('saveWebsite should have thrown');
-		} catch (error) {
-			expect(error).toBeInstanceOf(WebsiteValidationError);
-			expect((error as WebsiteValidationError).message).toBe(body);
-			expect((error as WebsiteValidationError).fieldErrors).toEqual({});
-		}
+		const error = await rejectionOf(saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'example.com' }));
+
+		expect(error).toBeInstanceOf(WebsiteValidationError);
+		expect((error as WebsiteValidationError).message).toBe(body);
+		expect((error as WebsiteValidationError).fieldErrors).toEqual({});
 	});
 
 	it('reads a 400 whose body names no details and no message', async () => {
 		const fetcher: Fetcher = vi.fn(() => Promise.resolve(response({}, 400)));
 
-		try {
-			await saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'example.com' });
-			expect.unreachable('saveWebsite should have thrown');
-		} catch (error) {
-			expect((error as WebsiteValidationError).fieldErrors).toEqual({});
-		}
+		const error = await rejectionOf(saveWebsite(fetcher, 'practice-1', { mode: 'own', ownUrl: 'example.com' }));
+
+		expect((error as WebsiteValidationError).fieldErrors).toEqual({});
 	});
 
 	it('throws a plain Error for a refusal that is not a validation failure', async () => {

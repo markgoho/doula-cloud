@@ -25,7 +25,7 @@
  * would cost more than that.
  */
 
-import { goto } from '$app/navigation';
+import { goto, refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { apiFetch } from '#lib/api.js';
 import { unregisterPushSubscription } from '#lib/pushRegistration.js';
@@ -49,7 +49,10 @@ export async function signOutFromSignup(): Promise<SignOutOutcome> {
 		fetcher: apiFetch,
 		unregisterPush: unregisterPushSubscription
 	});
-	if (outcome.ok) await goto(resolve('/(signed-out)/signup'), { invalidateAll: true });
+	if (outcome.ok) {
+		await goto(resolve('/(signed-out)/signup'));
+		await refreshAll();
+	}
 	return outcome;
 }
 

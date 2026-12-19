@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadEvent } from '#testing/loadEvent.js';
-import { jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse, urlText } from '#lib/testResponse.js';
 import type { ComingVersion } from '#lib/legal.js';
 import { load as pageLoad } from './+page.js';
 
@@ -25,7 +25,7 @@ describe('/signup +page.ts load (#1824)', () => {
 		const { fetchMock } = setup(async () => jsonResponse({ coming }));
 
 		await expect(load()).resolves.toEqual({ coming });
-		expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/api\/legal\/coming$/);
+		expect(urlText(fetchMock.mock.calls[0]?.[0])).toMatch(/\/api\/legal\/coming$/);
 	});
 
 	// #2590: through the fetch that load is passed, not the window's.

@@ -156,7 +156,7 @@ function probe(page: Page) {
 			for (const element of document.querySelectorAll('body *')) {
 				const box = element.getBoundingClientRect();
 				if (box.width > 0 && box.right > root.clientWidth + 1) {
-					const text = (element.textContent ?? '').trim().replaceAll(/\s+/g, ' ').slice(0, 40);
+					const text = element.textContent.trim().replaceAll(/\s+/g, ' ').slice(0, 40);
 					const firstClass = typeof element.className === 'string' ? element.className.split(' ', 1)[0] : '';
 					offenders.push(`${element.tagName.toLowerCase()}${firstClass ? `.${firstClass}` : ''} right=${Math.round(box.right)} "${text}"`);
 					if (offenders.length >= 3) break;

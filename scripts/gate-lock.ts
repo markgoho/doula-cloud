@@ -156,7 +156,7 @@ function readOwner(lockDirectory: string): LockOwner | null {
     const parsed = JSON.parse(
       fs.readFileSync(path.join(lockDirectory, OWNER_FILE_NAME), 'utf8')
     ) as LockOwner;
-    return typeof parsed?.pid === 'number' ? parsed : null;
+    return typeof parsed.pid === 'number' ? parsed : null;
   } catch {
     return null; // not written yet, or unreadable -- the age gate decides
   }
@@ -215,7 +215,7 @@ function startHeartbeat(lockDirectory: string): () => void {
       // see above
     }
   }, HEARTBEAT_MS);
-  timer.unref?.();
+  timer.unref();
   return () => clearInterval(timer);
 }
 
@@ -254,7 +254,9 @@ function release(lockDirectory: string): void {
 }
 
 const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 // Blocks until the lock is ours. Throws only on something genuinely
 // unexpected, which main() turns into an unlocked run.
@@ -342,7 +344,7 @@ async function runCommand(
   process.on('SIGTERM', onTerm);
   try {
     const code = await child.exited;
-    return child.signalCode ? 1 : (code ?? 1);
+    return child.signalCode ? 1 : code;
   } finally {
     process.off('SIGINT', onInt);
     process.off('SIGTERM', onTerm);

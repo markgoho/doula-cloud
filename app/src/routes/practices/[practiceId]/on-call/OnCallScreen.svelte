@@ -268,12 +268,12 @@
 
 	// Moves a change of control began and has not finished: the list lands without taking focus from the control.
 	let changeApplies = 0;
-	async function show(href: string, change?: { replace: boolean }) {
-		if (change) changeApplies += 1;
+	async function show(href: string, mode?: { replace: boolean }) {
+		if (mode) changeApplies += 1;
 		try {
-			await goto(href, change && { replaceState: change.replace, reset: false });
+			await goto(href, mode && { replaceState: mode.replace, reset: false });
 		} finally {
-			if (change) changeApplies -= 1;
+			if (mode) changeApplies -= 1;
 		}
 	}
 

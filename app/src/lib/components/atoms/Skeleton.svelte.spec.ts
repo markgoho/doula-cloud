@@ -17,7 +17,7 @@ async function setup({ lines, variant, label = 'Loading Clients' }: SetupOptions
 	const placeholder = page.getByRole('status', { name: label });
 
 	async function bars(): Promise<HTMLElement[]> {
-		const element = await placeholder.element();
+		const element = placeholder.element();
 		return [...element.querySelectorAll('span')];
 	}
 

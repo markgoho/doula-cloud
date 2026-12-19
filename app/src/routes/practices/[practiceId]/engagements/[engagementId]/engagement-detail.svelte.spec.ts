@@ -2,7 +2,7 @@ import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
 import Page from './EngagementScreen.svelte';
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, the only
@@ -273,7 +273,7 @@ const HEADER_ACTS: Record<string, { panel: string; act: RegExp }> = {
 	Doula: { panel: 'Doulas', act: /^(Change|Add a Doula)$/ }
 };
 
-const nameOf = (button: HTMLButtonElement) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
+const nameOf = (button: HTMLButtonElement) => button.getAttribute('aria-label') ?? button.textContent.trim();
 
 function changeButton(changes: string): HTMLButtonElement | undefined {
 	// The care kind is a toggle in Kind of care: the half that is not pressed is the change.
@@ -285,7 +285,7 @@ function changeButton(changes: string): HTMLButtonElement | undefined {
 		changes === 'due date'
 			? [...document.querySelectorAll(panel)]
 			: [...document.querySelectorAll('.record-panels details')].filter(
-					(node) => node.querySelector('h2')?.textContent?.trim() === panel
+					(node) => node.querySelector('h2')?.textContent.trim() === panel
 				);
 	return roots
 		.flatMap((node) => [...node.querySelectorAll('button')])
@@ -616,7 +616,7 @@ describe("the due date's Change (#2013)", () => {
 		await openChange('due date');
 		await dueDateGroup().getByLabelText('Day').fill('15');
 		const onCallReads = callsTo('/on-call').length;
-		const activityReads = apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity')).length;
+		const activityReadCount = apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity')).length;
 
 		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
@@ -632,7 +632,7 @@ describe("the due date's Change (#2013)", () => {
 		await vi.waitFor(() => expect(callsTo('/on-call').length).toBeGreaterThan(onCallReads));
 		await vi.waitFor(() =>
 			expect(apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity')).length).toBeGreaterThan(
-				activityReads
+				activityReadCount
 			)
 		);
 	});
@@ -1493,7 +1493,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		const names = ['Coming up', 'Earlier', 'Nov Fifth', 'Aug Eighteen', 'Logged Last'];
 		const order = [...visitsLog().getByRole('heading', { level: 3 }).elements(), ...visitsLog().getByRole('listitem').elements()]
 			.toSorted((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-			.map((element) => names.find((name) => element.textContent?.includes(name)));
+			.map((element) => names.find((name) => element.textContent.includes(name)));
 		expect(order).toEqual(['Coming up', 'Nov Fifth', 'Logged Last', 'Earlier', 'Aug Eighteen']);
 	});
 });
@@ -1623,10 +1623,12 @@ describe('the sections read at once and say they are loading (#2258)', () => {
 	it('says Visits, Messages and Activity are loading, never that they are empty', async () => {
 		await renderWithHeldReads(['owner']);
 
-		for (const name of ['Loading the Visits', 'Loading the Messages', 'Loading the Activity']) {
+		await openSection('Visits');
+		await expect.element(testPage.getByRole('status', { name: 'Loading the Visits' })).toBeInTheDocument();
+		await expect.element(testPage.getByText('No Visits yet.')).not.toBeInTheDocument();
+		for (const name of ['Loading the Messages', 'Loading the Activity']) {
 			await openSection(name.replace('Loading the ', ''));
 			await expect.element(testPage.getByRole('status', { name })).toBeInTheDocument();
-			if (name === 'Loading the Visits') await expect.element(testPage.getByText('No Visits yet.')).not.toBeInTheDocument();
 		}
 		await expect.element(testPage.getByText('No Visits yet.')).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Nothing has happened yet.')).not.toBeInTheDocument();
@@ -2619,8 +2621,8 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		);
 		// The void and the new Draft are each on the ledger: it is read once
 		// with the page, then again after each act.
-		const activityReads = apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity'));
-		expect(activityReads).toHaveLength(3);
+		const activityCalls = apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity'));
+		expect(activityCalls).toHaveLength(3);
 	});
 
 	it('keeps the voided Contract and says why when the next one is refused', async () => {
@@ -4446,7 +4448,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 
 		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'POST');
-		expect(JSON.parse(String((post![1] as RequestInit).body))).toMatchObject({ amountCents: 123_456 });
+		expect(JSON.parse(bodyText(post![1] as RequestInit))).toMatchObject({ amountCents: 123_456 });
 		await expect.element(testPage.getByText('$2,984.56', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('$1,515.44', { exact: true })).toBeVisible();
 	});
@@ -4701,7 +4703,7 @@ describe('the Messages section (#2004)', () => {
 
 			release();
 			await expect.element(messagesSection().getByRole('textbox')).toBeVisible();
-			await new Promise((resolve) => setTimeout(resolve, 50));
+			await new Promise((resolve) => { setTimeout(resolve, 50); });
 
 			expect(scrolled.filter((element) => element.closest('.thread'))).toHaveLength(0);
 		} finally {
@@ -5100,8 +5102,12 @@ async function setupTakeOff(
 	await render(Page, { data: { ...fixtureDetail, doulas, session: sessionFor(roles, 'staff-1') } });
 	// The Doula acts are drawn once the roster has answered; wait for it so a spec never reads the screen before.
 	if (roles.includes('owner')) {
-		await expect.poll(() => apiFetchWithSession.mock.calls.some(([path]) => String(path).includes('/visit-assignees'))).toBe(true);
-		await new Promise((done) => setTimeout(done, 50));
+		await vi.waitFor(() => {
+			if (apiFetchWithSession.mock.calls.every(([path]) => !String(path).includes('/visit-assignees'))) {
+				throw new Error('the roster has not been read yet');
+			}
+		});
+		await new Promise((done) => { setTimeout(done, 50); });
 	}
 }
 
@@ -5123,7 +5129,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	// #3665: one Doula on is still the one act, Change, and the Remove is in what it opens.
 	it('keeps the one act, Change, where one Doula is on, and opens the confirm from what it opens', async () => {
 		await setupTakeOff([lena], ['owner']);
-		await expect.poll(() => changeButton('Doula')?.textContent?.trim()).toBe('Change');
+		await expect.poll(() => changeButton('Doula')?.textContent.trim()).toBe('Change');
 		await openDoulas();
 		await takeOffLink().click();
 
@@ -5134,7 +5140,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 	it('keeps "Change" and the list where two Doulas are on', async () => {
 		await setupTakeOff([lena, priya], ['owner']);
 
-		expect(changeButton('Doula')?.textContent?.trim()).toBe('Change');
+		expect(changeButton('Doula')?.textContent.trim()).toBe('Change');
 		await openDoulas();
 		await expect.element(testPage.getByRole('dialog', { name: 'Doulas' })).toBeVisible();
 	});
@@ -5188,7 +5194,7 @@ describe('taking a Doula off the Engagement (#2596)', () => {
 		await expect.element(testPage.getByText('Only an Owner or an Admin can do that.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(takeOffLink()).toBeVisible();
-		expect(changeButton('Doula')?.textContent?.trim()).toBe('Change');
+		expect(changeButton('Doula')?.textContent.trim()).toBe('Change');
 		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1);
 	});
 
@@ -5242,7 +5248,7 @@ const statusLineText = () => {
 	const line = document.querySelector('.under-title')?.cloneNode(true) as HTMLElement | undefined;
 	if (!line) return;
 	for (const button of line.querySelectorAll('button')) button.remove();
-	return line.textContent?.replaceAll(/\s+/g, ' ').trim() ?? '';
+	return line.textContent.replaceAll(/\s+/g, ' ').trim();
 };
 
 describe('the header status line, and the facts at a glance (#2755)', () => {

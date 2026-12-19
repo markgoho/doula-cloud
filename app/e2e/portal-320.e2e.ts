@@ -52,7 +52,7 @@ test('no signed-in portal screen scrolls sideways at 320px', async ({ page, requ
 		await page.keyboard.press('Tab');
 		const name = await page.evaluate(() => {
 			const focused = document.activeElement;
-			return focused?.closest('nav') ? (focused.textContent?.trim() ?? '') : '';
+			return focused?.closest('nav') ? focused.textContent.trim() : '';
 		});
 		if (BAR_LABELS.includes(name)) reached.add(name);
 	}

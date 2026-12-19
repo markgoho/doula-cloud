@@ -468,11 +468,11 @@ describe('the calls the screens make', () => {
 			{ method: 'DELETE' }
 		);
 
-		const refused = vi
+		const refusing = vi
 			.fn()
 			.mockResolvedValue(jsonResponse('This coverage gap was not found.', 404));
 		await expect(
-			clearGap(refused, 'practice-1', 'eng-1', 'gap-1')
+			clearGap(refusing, 'practice-1', 'eng-1', 'gap-1')
 		).rejects.toThrow('not found');
 	});
 
@@ -493,11 +493,11 @@ describe('the calls the screens make', () => {
 			}
 		);
 
-		const refused = vi
+		const refusing = vi
 			.fn()
 			.mockResolvedValue(jsonResponse('This doula is not on this birth.', 404));
 		await expect(
-			saveNarrowing(refused, 'practice-1', 'eng-1', 'staff-9', {
+			saveNarrowing(refusing, 'practice-1', 'eng-1', 'staff-9', {
 				from: undefined,
 				to: undefined,
 			})

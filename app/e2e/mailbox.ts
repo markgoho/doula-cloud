@@ -127,8 +127,12 @@ async function fireDeliveryEvent(recipient: string, event: string, reason: strin
 // holds mail for every domain a run cares to use, and a mismatch would
 // only produce a failure Mailgun itself would not produce.
 async function capture(request: Request): Promise<Response> {
+	// eslint-disable-next-line @typescript-eslint/no-deprecated -- a test double reading Mailgun's own multipart body, not a production server
 	const form = await request.formData();
-	const field = (name: string) => String(form.get(name) ?? '');
+	const field = (name: string) => {
+		const value = form.get(name);
+		return typeof value === 'string' ? value : '';
+	};
 	const captured: Captured = {
 		id: randomUUID(),
 		seq: messages.length + 1,

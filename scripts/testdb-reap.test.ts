@@ -116,11 +116,11 @@ function exitedPid(): number {
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'testdb-reap-2096-'));
 afterAll(() => fs.rmSync(scratch, { recursive: true, force: true }));
 
-function fakeEngine(psJson: string): { binary: string; log: string } {
+function fakeEngine(json: string): { binary: string; log: string } {
   const directory = fs.mkdtempSync(path.join(scratch, 'engine-'));
   const psFile = path.join(directory, 'ps.json');
   const log = path.join(directory, 'calls.log');
-  fs.writeFileSync(psFile, psJson);
+  fs.writeFileSync(psFile, json);
   const binary = path.join(directory, 'engine');
   fs.writeFileSync(
     binary,

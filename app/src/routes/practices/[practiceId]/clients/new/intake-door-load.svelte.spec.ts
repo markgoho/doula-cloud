@@ -9,10 +9,10 @@ import { practiceId } from './intakeFixture.js';
 /**
 Runs the door, and returns where it sent the reader.
 */
-function enter(search = ''): string {
+async function enter(search = ''): Promise<string> {
 	const url = new URL(`https://example.test/practices/${practiceId}/clients/new${search}`);
 	try {
-		load(loadEvent(load, { params: { practiceId }, url }));
+		await load(loadEvent(load, { params: { practiceId }, url }));
 	} catch (error) {
 		if (isRedirect(error)) return error.location;
 		throw error;
@@ -32,27 +32,27 @@ describe('the intake door, clients/new/+page.ts', () => {
 	 * leaves the hand-off for the layout to take: SvelteKit runs this
 	 * load to preload a link, before the click that hands anything over.
 	 */
-	it('puts no Client field in the URL, and leaves the hand-off for the layout', () => {
+	it('puts no Client field in the URL, and leaves the hand-off for the layout', async () => {
 		const fields = { name: 'Ana', dateOfBirth: '1990-01-02', email: 'ana@example.com', phone: '555-0100' };
 		handOffToIntake(practiceId, fields);
 
-		expect(enter()).toBe(`/practices/${practiceId}/clients/new/name`);
+		expect(await enter()).toBe(`/practices/${practiceId}/clients/new/name`);
 		expect(intakeDraft.answers).toEqual(blankAnswers());
 		expect(takeIntakeHandoff(practiceId)).toEqual(fields);
 	});
 
 	// The second Client of the day is not the first one again.
-	it('opens a blank draft when nothing was handed over', () => {
+	it('opens a blank draft when nothing was handed over', async () => {
 		intakeDraft.scope = practiceId;
 		intakeDraft.update({ givenName: 'Sarah' });
 
-		enter();
+		await enter();
 
 		expect(intakeDraft.answers).toEqual(blankAnswers());
 	});
 
 	// `from` names a screen, not a Client, so it still rides the URL.
-	it('keeps the screen that opened intake in the URL', () => {
-		expect(enter('?from=overview')).toBe(`/practices/${practiceId}/clients/new/name?from=overview`);
+	it('keeps the screen that opened intake in the URL', async () => {
+		expect(await enter('?from=overview')).toBe(`/practices/${practiceId}/clients/new/name?from=overview`);
 	});
 });

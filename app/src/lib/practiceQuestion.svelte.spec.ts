@@ -189,6 +189,7 @@ describe('PracticeQuestion', () => {
 	});
 
 	it('falls back to the caller words for a rejection that carries none', async () => {
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		const { question } = await setup({ load: () => Promise.reject('down') });
 
 		expect(question.read.frame('Loading the question')).toEqual({ status: 'failed', message: 'Failed to load' });

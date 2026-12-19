@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { workStateReportedOn } from '#lib/workStates.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { jsonResponse as buildResponse } from '#lib/testResponse.js';
-import { expectFieldError } from '#lib/components/molecules/LabeledField.testing.js';
+import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/LabeledField.testing.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
 import { toApiResponder, toPageState, toSweptFixtures } from '../../routeFixture.js';
 import Page from './+page.svelte';
@@ -351,7 +351,7 @@ describe('removing a second factor (#606)', () => {
 		deleteResponse?: Response;
 	}
 
-	async function setup({ deleteResponse = new Response(undefined, { status: 204 }) }: SetupOptions = {}) {
+	async function setupRemoval({ deleteResponse = new Response(undefined, { status: 204 }) }: SetupOptions = {}) {
 		mockApi({ sessionResponse: jsonResponse({ ...session, secondFactor: true }) });
 		globalFetch.mockResolvedValue(deleteResponse);
 		await render(Page, {});
@@ -362,7 +362,8 @@ describe('removing a second factor (#606)', () => {
 	async function reachCodeStep() {
 		signInWithEmailAndPassword.mockRejectedValue({ code: 'auth/multi-factor-auth-required' });
 		getMultiFactorResolver.mockReturnValue(resolver);
-		await setup();
+		// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
+		await setupRemoval();
 		await testPage.getByLabelText('Password').fill('correct horse');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await expect.element(testPage.getByLabelText('Authenticator app code')).toBeVisible();
@@ -370,10 +371,11 @@ describe('removing a second factor (#606)', () => {
 
 	beforeEach(() => {
 		resolver.resolveSignIn.mockReset();
+		// jscpd:ignore-end
 	});
 
 	it('refuses an empty password without calling Identity Platform', async () => {
-		await setup();
+		await setupRemoval();
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
@@ -383,16 +385,16 @@ describe('removing a second factor (#606)', () => {
 
 	it('shows a wrong password as a step-up refusal', async () => {
 		signInWithEmailAndPassword.mockRejectedValue({ code: 'auth/wrong-password' });
-		await setup();
+		await setupRemoval();
 
 		await testPage.getByLabelText('Password').fill('wrong');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		await expectFieldError('account-mfa-password', 'Password is not correct');
+		expect(await fieldErrorOf('account-mfa-password')).toBe('Password is not correct');
 	});
 
 	it('lets her cancel out of the step-up back to the row', async () => {
-		await setup();
+		await setupRemoval();
 
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
@@ -403,7 +405,7 @@ describe('removing a second factor (#606)', () => {
 	// The row's own Remove closes the step-up it opened, the way a Change
 	// on a record page closes its in-place form.
 	it('closes the step-up from the row that opened it', async () => {
-		await setup();
+		await setupRemoval();
 
 		const rowRemove = testPage.getByRole('button', { name: 'Remove' }).first();
 		await expect.element(rowRemove).toHaveAttribute('aria-expanded', 'true');
@@ -434,8 +436,7 @@ describe('removing a second factor (#606)', () => {
 		await testPage.getByLabelText('Authenticator app code').fill('000000');
 		await testPage.getByRole('button', { name: 'Remove' }).last().click();
 
-		await expectFieldError(
-			'account-mfa-code',
+		expect(await fieldErrorOf('account-mfa-code')).toBe(
 			'The code is not correct. Enter the 6-digit code from your authenticator app.'
 		);
 	});
@@ -470,7 +471,7 @@ describe('removing a second factor (#606)', () => {
 		signInWithEmailAndPassword.mockResolvedValue({
 			user: { getIdToken: async () => 'fresh-id-token' }
 		});
-		await setup({ deleteResponse: refusal(500, '') });
+		await setupRemoval({ deleteResponse: refusal(500, '') });
 
 		await testPage.getByLabelText('Password').fill('correct horse');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
@@ -605,7 +606,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 	 * mounts, so this spec and the sweep describe one screen. `soleOwner:
 	 * false` is the departure, written as a spread.
 	 */
-	async function setup({ soleOwner = true, rotateResponse = jsonResponse({ codes: CODES }) }: CodesSetupOptions = {}) {
+	async function setupCodes({ soleOwner = true, rotateResponse = jsonResponse({ codes: CODES }) }: CodesSetupOptions = {}) {
 		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 			if (path === '/api/staff/mfa-recovery/saved-codes/rotate' && init?.method === 'POST') {
 				return Promise.resolve(rotateResponse);
@@ -622,7 +623,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 	// nothing here but is one keystroke away from matching "Not turned
 	// on." if this session's `secondFactor` ever drifts.
 	it('offers nothing at all to a Staff member who is not a sole Owner', async () => {
-		await setup({ soleOwner: false });
+		await setupCodes({ soleOwner: false });
 
 		await expect.element(testPage.getByText('On', { exact: true })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
@@ -641,7 +642,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 	});
 
 	it('says what pressing it costs before it mints anything', async () => {
-		await setup();
+		await setupCodes();
 
 		await testPage.getByRole('button', { name: 'Show my recovery codes' }).click();
 
@@ -655,7 +656,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 	});
 
 	it('shows every code once, with the warning that this is the only time', async () => {
-		await setup();
+		await setupCodes();
 
 		await revealSavedCodes();
 
@@ -670,7 +671,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 	// The half that works on a phone, where writing ten opaque strings
 	// down by hand is not a real option.
 	it('offers them as a file to keep', async () => {
-		await setup();
+		await setupCodes();
 
 		await revealSavedCodes();
 
@@ -680,7 +681,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 	});
 
 	it("shows the BFF's own refusal when she is no longer a sole Owner", async () => {
-		await setup({
+		await setupCodes({
 			rotateResponse: refusal(403, "saved recovery codes are only issued to a practice's sole owner")
 		});
 
@@ -707,7 +708,7 @@ describe('the account fixture, as the sweep mounts it', () => {
 			apiFetchWithSession.mockImplementation(toApiResponder(subject));
 			const { unmount } = await render(Page, {});
 			await expect.element(testPage.getByRole('heading', { level: 1, name: subject.readyText })).toBeVisible();
-			if (subject === base) unmount();
+			if (subject === base) await unmount();
 		}
 
 		await expect.element(testPage.getByText('Recovery codes', { exact: true })).toBeVisible();

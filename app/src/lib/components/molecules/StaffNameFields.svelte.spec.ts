@@ -6,8 +6,8 @@ import StaffNameFields from './StaffNameFields.svelte';
 describe('StaffNameFields', () => {
 	it('asks for a first name and a last name, with GOV.UK autocomplete tokens', async () => {
 		await render(StaffNameFields, { firstName: '', lastName: '' });
-		const first = (await page.getByLabelText('First name').element()) as HTMLInputElement;
-		const last = (await page.getByLabelText('Last name').element()) as HTMLInputElement;
+		const first = (page.getByLabelText('First name').element()) as HTMLInputElement;
+		const last = (page.getByLabelText('Last name').element()) as HTMLInputElement;
 		expect(first.autocomplete).toBe('given-name');
 		expect(last.autocomplete).toBe('family-name');
 		expect(first.required).toBe(true);

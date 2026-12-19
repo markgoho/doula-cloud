@@ -81,7 +81,7 @@ describe('AvatarMenu', () => {
 		const { trigger } = await setup({ onOpenFeedback });
 
 		await trigger.click();
-		const rows = [...document.querySelectorAll('[popover] a, [popover] button')].map((row) => row.textContent?.trim());
+		const rows = [...document.querySelectorAll('[popover] a, [popover] button')].map((row) => row.textContent.trim());
 		expect(rows).toEqual(['Account', 'Tell us what you think', 'Sign out']);
 		await page.getByRole('button', { name: 'Tell us what you think' }).click();
 

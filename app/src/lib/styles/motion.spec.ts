@@ -59,7 +59,7 @@ function blankRanges(raw: string, pattern: RegExp): string {
 	let result = '';
 	let cursor = 0;
 	for (const match of raw.matchAll(pattern)) {
-		const start = match.index ?? 0;
+		const start = match.index;
 		result += raw.slice(cursor, start) + ' '.repeat(match[0].length);
 		cursor = start + match[0].length;
 	}
@@ -106,7 +106,7 @@ function styleRanges(filePath: string, raw: string): [number, number][] {
 	return raw
 		.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)
 		.map((match) => {
-			const start = (match.index ?? 0) + match[0].indexOf('>') + 1;
+			const start = (match.index) + match[0].indexOf('>') + 1;
 			return [start, start + match[1].length] as [number, number];
 		})
 		.toArray();
@@ -147,7 +147,7 @@ function noPreferenceRanges(blanked: string): [number, number][] {
 	return blanked
 		.matchAll(/@media[^{]*prefers-reduced-motion:\s*no-preference[^{]*\{/g)
 		.map((match) => {
-			const open = (match.index ?? 0) + match[0].length - 1;
+			const open = (match.index) + match[0].length - 1;
 			return [open, closingBrace(blanked, open)] as [number, number];
 		})
 		.toArray();
@@ -160,7 +160,7 @@ function isWithin(ranges: [number, number][], index: number): boolean {
 function commentRanges(raw: string): [number, number][] {
 	return raw
 		.matchAll(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g)
-		.map((match) => [match.index ?? 0, (match.index ?? 0) + match[0].length] as [number, number])
+		.map((match) => [match.index, (match.index) + match[0].length] as [number, number])
 		.toArray();
 }
 
@@ -177,12 +177,16 @@ function isExcused(raw: string, index: number): boolean {
 	const comments = commentRanges(raw);
 	const isInComment = (at: number) => comments.some(([start, end]) => at >= start && at < end);
 
+	const endingAt = (at: number) => comments.find(([, end]) => end === at);
+	const isAtBoundary = (at: number) =>
+		('{};'.includes(raw[at - 1]) && !isInComment(at - 1)) || endingAt(at) !== undefined;
+
 	let cursor = index;
 	let hasLeftEnclosingRule = false;
 	for (;;) {
 		while (cursor > 0 && /\s/.test(raw[cursor - 1])) cursor--;
 
-		const comment = comments.find(([, end]) => end === cursor);
+		const comment = endingAt(cursor);
 		if (comment) {
 			if (raw.slice(comment[0], comment[1]).includes('motion:ignore')) return true;
 			cursor = comment[0];
@@ -197,10 +201,7 @@ function isExcused(raw: string, index: number): boolean {
 		if (!hasLeftEnclosingRule && cursor > 0 && raw[cursor - 1] === '{') {
 			hasLeftEnclosingRule = true;
 			cursor--;
-			const isAtBoundary = () =>
-				('{};'.includes(raw[cursor - 1]) && !isInComment(cursor - 1)) ||
-				comments.some(([, end]) => end === cursor);
-			while (cursor > 0 && !isAtBoundary()) cursor--;
+			while (cursor > 0 && !isAtBoundary(cursor)) cursor--;
 			continue;
 		}
 
@@ -226,14 +227,14 @@ function declarations(): Declaration[] {
 
 		return blanked
 			.matchAll(/(transition|animation)(?:-duration|-timing-function)?\s*:\s*([^;{}]+);/g)
-			.filter((match) => isWithin(styles, match.index ?? 0))
+			.filter((match) => isWithin(styles, match.index))
 			.map((match) => ({
 				file: path.relative(SOURCE_ROOT, filePath),
 				property: match[1],
 				value: match[2].replaceAll(/\s+/g, ' ').trim(),
 				movesSomething: match[1] === 'animation' || MOVEMENT.test(match[2]),
-				isInNoPreference: isWithin(allowed, match.index ?? 0),
-				isExcused: isExcused(raw, match.index ?? 0)
+				isInNoPreference: isWithin(allowed, match.index),
+				isExcused: isExcused(raw, match.index)
 			}))
 			.toArray();
 	});
@@ -319,8 +320,8 @@ describe('movement can always be switched off', () => {
 			const styles = styleRanges(filePath, raw);
 			return withoutComments(raw)
 				.matchAll(/@keyframes\s+([\w-]+)/g)
-				.filter((match) => isWithin(styles, match.index ?? 0))
-				.filter((match) => !isExcused(raw, match.index ?? 0))
+				.filter((match) => isWithin(styles, match.index))
+				.filter((match) => !isExcused(raw, match.index))
 				.map((match) => `${path.relative(SOURCE_ROOT, filePath)}: @keyframes ${match[1]}`)
 				.toArray();
 		});
@@ -357,7 +358,7 @@ describe('nothing shifts when an image arrives', () => {
 			return markupOnly(raw)
 				.matchAll(/<img\b[\s\S]{0,600}?\/?>/g)
 				.filter((match) => !(/\bwidth[=\s]/.test(match[0]) && /\bheight[=\s]/.test(match[0])))
-				.filter((match) => !isExcused(raw, match.index ?? 0))
+				.filter((match) => !isExcused(raw, match.index))
 				.map(() => `${path.relative(SOURCE_ROOT, filePath)}: <img> without width/height`)
 				.toArray();
 		});

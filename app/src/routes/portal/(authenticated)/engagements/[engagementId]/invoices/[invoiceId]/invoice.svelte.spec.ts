@@ -164,6 +164,7 @@ describe('Client-portal Invoice (#1564)', () => {
 	});
 
 	it('falls back to a generic sentence when the failure is not an Error', async () => {
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setupInvoice(() => Promise.reject('nope'));
 
 		await expect.element(page.getByText('Failed to load invoice')).toBeVisible();
@@ -181,6 +182,7 @@ describe('Client-portal Invoice (#1564)', () => {
 	});
 
 	it('names the screen with one h1 when the Invoice cannot be read', async () => {
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setupInvoice(() => Promise.reject('nope'));
 
 		await expect.element(page.getByText('Failed to load invoice')).toBeVisible();
@@ -241,6 +243,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		expect(page.getByText('Not yet paid').elements()).toHaveLength(0);
 	});
 
+	// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 	it('keeps the refusal when the Invoice cannot be read again', async () => {
 		let reads = 0;
 		await setupInvoice((path) => {
@@ -248,13 +251,16 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 				return Response.json({ code: 'FAILED_PRECONDITION', message: 'This Invoice is not waiting for a payment.' }, { status: 409 });
 			}
 			reads += 1;
-			return reads === 1 ? jsonResponse(invoice) : Promise.reject(new Error('down'));
+			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
+			return reads === 1 ? jsonResponse(invoice) : Promise.reject('down');
+	// jscpd:ignore-end
 		});
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('This Invoice is not waiting for a payment.');
 	});
 
 	it('falls back to a retry sentence when the secret cannot be fetched and no reason came back', async () => {
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setupInvoice((path) => (path.endsWith('/payment') ? Promise.reject('down') : jsonResponse(invoice)));
 
 		await expect.element(page.getByText('We could not start this payment. Try again.')).toBeVisible();

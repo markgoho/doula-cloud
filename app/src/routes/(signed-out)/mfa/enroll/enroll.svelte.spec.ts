@@ -2,7 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import { expectFieldError } from '#lib/components/molecules/LabeledField.testing.js';
+import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/LabeledField.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
@@ -205,14 +205,14 @@ describe('TOTP enrollment -- step one, re-authenticating', () => {
 	});
 
 	it('waits for a slow session probe and re-authenticates with its email (#2506)', async () => {
-		let answerProbe!: (response: Response) => void;
-		apiFetch.mockReturnValue(new Promise<Response>((resolve) => (answerProbe = resolve)));
+		const answerProbe = Promise.withResolvers<Response>();
+		apiFetch.mockReturnValue(answerProbe.promise);
 		await setup();
 		await testPage.getByLabelText('Password').fill('correct horse');
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		expect(signInWithEmailAndPassword).not.toHaveBeenCalled();
-		answerProbe(jsonResponse(session));
+		answerProbe.resolve(jsonResponse(session));
 
 		await vi.waitFor(() =>
 			expect(signInWithEmailAndPassword).toHaveBeenCalledWith({}, session.email, 'correct horse')
@@ -239,7 +239,7 @@ describe('TOTP enrollment -- step one, re-authenticating', () => {
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		await expectFieldError(passwordId, 'Password is not correct');
+		expect(await fieldErrorOf(passwordId)).toBe('Password is not correct');
 	});
 });
 
@@ -371,8 +371,7 @@ describe('TOTP enrollment -- step two, the QR code and secret', () => {
 
 		await testPage.getByRole('button', { name: 'Confirm and turn on' }).click();
 
-		await expectFieldError(
-			codeId,
+		expect(await fieldErrorOf(codeId)).toBe(
 			'The code is not correct. Enter the 6-digit code from your authenticator app.'
 		);
 	});

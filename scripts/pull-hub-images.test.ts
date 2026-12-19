@@ -137,9 +137,9 @@ describe('ci.yml', () => {
   test('api pulls the testdb images through the script before Test', () => {
     const api = steps('api');
     const pull = api.findIndex((s) => s.text.includes('pull-hub-images.sh'));
-    const run = api.findIndex((s) => s.name === 'Test');
+    const pullRun = api.findIndex((s) => s.name === 'Test');
     expect(pull).toBeGreaterThanOrEqual(0);
-    expect(pull).toBeLessThan(run);
+    expect(pull).toBeLessThan(pullRun);
     expect(api[pull]?.text).toContain('internal/testdb/setup.go');
     expect(api[pull]?.text).toContain('ReaperDefaultImage');
   });

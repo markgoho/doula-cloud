@@ -463,23 +463,24 @@ function isWrapAcceptable(measurement: WrapMeasurement): boolean {
  * mount, so this is what keeps the three criteria' measuring logic
  * written once rather than twice.
  */
-function assertCriterionAt(
+function judgeCriterionAt(
 	frame: HTMLElement,
 	condition: Condition,
 	criterion: Criterion,
 	px: number,
 	isExpected: boolean
-): void {
+): true | string {
 	const { key } = condition;
+	let isAcceptable: boolean;
+	let report: string;
 	switch (criterion.kind) {
 		case 'overflow': {
 			const wrap = neutralizeWrap();
 			try {
 				const given = atConditionWidth(frame, condition, px, TOLERANCE);
 				const measurement = measureOverflow(frame, given);
-				expect(isOverflowAcceptable(measurement), overflowFloorReport(key, measurement)).toBe(
-					isExpected
-				);
+				isAcceptable = isOverflowAcceptable(measurement);
+				report = overflowFloorReport(key, measurement);
 			} finally {
 				wrap.remove();
 			}
@@ -488,38 +489,38 @@ function assertCriterionAt(
 		case 'no-wrap': {
 			atConditionWidth(frame, condition, px, TOLERANCE);
 			const measurement = measureWrap(frame, px, criterion.selectors, lineCount);
-			expect(isWrapAcceptable(measurement), wrapFloorReport(key, measurement)).toBe(isExpected);
+			isAcceptable = isWrapAcceptable(measurement);
+			report = wrapFloorReport(key, measurement);
 			break;
 		}
 		case 'single-row': {
 			atConditionWidth(frame, condition, px, TOLERANCE);
 			const row = frame.querySelector(criterion.selector);
-			expect(row, `${criterion.selector} not found for ${key}`).not.toBeNull();
-			const items = [...row!.children] as HTMLElement[];
-			expect(items.length, `${criterion.selector} has no items for ${key}`).toBeGreaterThan(0);
+			if (!row) throw new Error(`${criterion.selector} not found for ${key}`);
+			const items = [...row.children] as HTMLElement[];
+			if (items.length === 0) throw new Error(`${criterion.selector} has no items for ${key}`);
 			// One row when every item overlaps the same band: the highest top is
 			// above the lowest bottom. Not "equal tops", which a row that aligns
 			// its items to the bottom (a field beside its Apply) never has.
 			const boxes = items.map((item) => item.getBoundingClientRect());
-			const areOnOneRow =
+			isAcceptable =
 				Math.max(...boxes.map((box) => box.top)) - Math.min(...boxes.map((box) => box.bottom)) < -TOLERANCE;
 			const rows = new Set(boxes.map((box) => Math.round(box.bottom))).size;
-			expect(
-				areOnOneRow,
-				`${key}: given ${px}px, ${items.length} items across ${rows} row(s) (single-row criterion).`
-			).toBe(isExpected);
+			report = `${key}: given ${px}px, ${items.length} items across ${rows} row(s) (single-row criterion).`;
 			break;
 		}
 		default: {
 			const probe = capProbe(frame, criterion.cap);
 			const target = frame.querySelector(criterion.target);
-			expect(target, `${criterion.target} not found for ${key}`).not.toBeNull();
+			if (!target) throw new Error(`${criterion.target} not found for ${key}`);
 			const capLabel = capCustomProperty(criterion.cap);
 			atConditionWidth(frame, condition, px, TOLERANCE);
-			const measurement = measureCap(px, capLabel, target!, probe);
-			expect(isCapAcceptable(measurement), capFloorReport(key, measurement)).toBe(isExpected);
+			const measurement = measureCap(px, capLabel, target, probe);
+			isAcceptable = isCapAcceptable(measurement);
+			report = capFloorReport(key, measurement);
 		}
 	}
+	return isAcceptable === isExpected || report;
 }
 
 describe('the floor check (#564)', () => {
@@ -553,7 +554,7 @@ describe('the floor check (#564)', () => {
 			.map((condition) => toRegistryKey(condition))
 			.filter((key) => !Object.hasOwn(CRITERIA, key))
 			.filter((key) => !Object.hasOwn(UNDERIVABLE, key));
-		expect(unregistered, unregistered.join(', ')).toEqual([]);
+		expect(unregistered).toEqual([]);
 	});
 
 	/*
@@ -566,13 +567,13 @@ describe('the floor check (#564)', () => {
 		const stale = Object.keys(UNDERIVABLE).filter(
 			(key) => !discoveredKeys.has(key) || Object.hasOwn(CRITERIA, key)
 		);
-		expect(stale, stale.join(', ')).toEqual([]);
+		expect(stale).toEqual([]);
 	});
 
 	it('names no criterion the source no longer has', () => {
 		const discoveredKeys = new Set(conditions.map((condition) => toRegistryKey(condition)));
 		const stale = Object.keys(CRITERIA).filter((key) => !discoveredKeys.has(key));
-		expect(stale, stale.join(', ')).toEqual([]);
+		expect(stale).toEqual([]);
 	});
 
 	/*
@@ -589,12 +590,13 @@ describe('the floor check (#564)', () => {
 		const unjustified = Object.entries(CRITERIA)
 			.filter(([, criterion]) => criterion.justification.trim().length < MINIMUM_JUSTIFICATION_LENGTH)
 			.map(([key]) => key);
-		expect(unjustified, unjustified.join(', ')).toEqual([]);
+		expect(unjustified).toEqual([]);
 	});
 
+	const criteria: Readonly<Partial<Record<string, Criterion>>> = CRITERIA;
 	for (const condition of conditions) {
 		const key = toRegistryKey(condition);
-		const criterion = CRITERIA[key];
+		const criterion = criteria[key];
 		if (!criterion) continue; // reported by the registry test above
 
 		const floorPx = remToPx(condition.floorRem);
@@ -632,35 +634,32 @@ describe('the floor check (#564)', () => {
 			const { run, frame } = await mountInFrame(demoForCondition(condition).component);
 			try {
 				forceLive(condition, scopeClasses(frame));
-				assertCriterionAt(frame, condition, criterion, floorPx, true);
+				expect(judgeCriterionAt(frame, condition, criterion, floorPx, true)).toBe(true);
 			} finally {
 				run.remove();
 			}
 		});
 
-		const minimalityName = `${key} is minimal: not acceptable ${probeDepthPx}px below its floor`;
 		/*
 		 * Minimality only in the canonical environment (`continuum.ts`'s
 		 * `isCanonicalEnvironment`) -- see the file-level comment for why.
-		 * `it.skip` rather than omitting the test entirely, so `bun run
+		 * `it.skipIf` rather than omitting the test entirely, so `bun run
 		 * test:unit` on a contributor's own machine shows this as skipped
 		 * in the output rather than reading as a property nobody thought
-		 * to check; the "(skipped outside...)" suffix says why without
-		 * needing the source open.
+		 * to check.
 		 */
-		if (isCanonicalEnvironment()) {
-			it(minimalityName, async () => {
+		it.skipIf(!isCanonicalEnvironment())(
+			`${key} is minimal: not acceptable ${probeDepthPx}px below its floor`,
+			async () => {
 				const { run, frame } = await mountInFrame(demoForCondition(condition).component);
 				try {
 					forceLive(condition, scopeClasses(frame));
-					assertCriterionAt(frame, condition, criterion, belowFloorPx, false);
+					expect(judgeCriterionAt(frame, condition, criterion, belowFloorPx, false)).toBe(true);
 				} finally {
 					run.remove();
 				}
-			});
-		} else {
-			it.skip(`${minimalityName} (skipped outside the canonical environment)`, () => {});
-		}
+			}
+		);
 	}
 });
 

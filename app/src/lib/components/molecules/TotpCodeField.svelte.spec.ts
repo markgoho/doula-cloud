@@ -21,7 +21,7 @@ describe('TotpCodeField', () => {
 
 		const field = page.getByLabelText('Authenticator app code');
 		await expect.element(field).toBeVisible();
-		const control = (await field.element()) as HTMLInputElement;
+		const control = (field.element()) as HTMLInputElement;
 		expect(control.inputMode).toBe('numeric');
 		expect(control.autocomplete).toBe('one-time-code');
 		expect(control.maxLength).toBe(6);
@@ -38,7 +38,7 @@ describe('TotpCodeField', () => {
 	it('shows the value it is given', async () => {
 		await setup({ value: '654321' });
 
-		const control = (await page
+		const control = (page
 			.getByLabelText('Authenticator app code')
 			.element()) as HTMLInputElement;
 		expect(control.value).toBe('654321');
@@ -52,7 +52,7 @@ describe('TotpCodeField', () => {
 		await expect
 			.element(page.getByText('The code is not correct. Enter the 6-digit code from your authenticator app.'))
 			.toBeVisible();
-		const control = (await page
+		const control = (page
 			.getByLabelText('Authenticator app code')
 			.element()) as HTMLInputElement;
 		expect(control.getAttribute('aria-invalid')).toBe('true');

@@ -64,18 +64,18 @@ export function tallyListReturns(
 		pagesLoaded: 1,
 		navigations: 0,
 		held: undefined as ListReturn | undefined,
-		leave() {
+		leave: () => {
 			returns.held = undefined;
 			returns.navigations += 1;
 		},
-		async didLoadMore(): Promise<boolean> {
+		didLoadMore: async (): Promise<boolean> => {
 			const before = list.items.length;
 			await list.loadMore();
 			if (list.items.length === before) return false;
 			returns.pagesLoaded += 1;
 			return true;
 		},
-		async restore(back: ListReturn): Promise<void> {
+		restore: async (back: ListReturn): Promise<void> => {
 			returns.held = undefined;
 			await restoreList(back, {
 				pagesLoaded: () => returns.pagesLoaded,

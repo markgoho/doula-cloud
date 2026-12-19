@@ -161,7 +161,7 @@ export function isWritable(birth: PreviewBirth): boolean {
 /**
 The cover each writable birth will be recorded with: the chosen Doula, or the empty string for nobody. Undefined where a birth that takes an answer has none.
 */
-export function coverFor(birth: PreviewBirth, answers: Record<string, string>): string | undefined {
+export function coverFor(birth: PreviewBirth, answers: Partial<Record<string, string>>): string | undefined {
 	if (!isAsked(birth)) return '';
 	const answer = answers[birth.engagementId];
 	if (answer === undefined || answer === '') return undefined;

@@ -72,7 +72,7 @@ function isTableRow(line: string): boolean {
 }
 
 function isTableStart(lines: readonly string[], index: number): boolean {
-	const next = lines[index + 1];
+	const next = lines.at(index + 1);
 	return next !== undefined && isTableRow(lines[index]) && TABLE_DELIMITER_RE.test(next.trim());
 }
 

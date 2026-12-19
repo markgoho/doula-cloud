@@ -24,7 +24,7 @@ describe('loadWaitingVisits', () => {
 	it('throws the refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'No.' }, 403));
 
-		await expect(loadWaitingVisits(fetcher, 'p1')).rejects.toThrow();
+		await expect(loadWaitingVisits(fetcher, 'p1')).rejects.toThrow('No.');
 	});
 });
 

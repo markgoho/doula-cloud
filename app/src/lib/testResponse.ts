@@ -13,3 +13,16 @@ export function jsonResponse(body: unknown, status = 200): Response {
 		clone: () => jsonResponse(body, status)
 	} as Response;
 }
+
+// The JSON text a spec's mocked fetcher was sent; '' when the body is not a string.
+export function bodyText(init: RequestInit | null | undefined): string {
+	return typeof init?.body === 'string' ? init.body : '';
+}
+
+// The URL a spec's mocked fetcher was called with, whichever form the caller passed.
+export function urlText(input: unknown): string {
+	if (typeof input === 'string') return input;
+	if (input instanceof URL) return input.href;
+	if (input instanceof Request) return input.url;
+	return '';
+}

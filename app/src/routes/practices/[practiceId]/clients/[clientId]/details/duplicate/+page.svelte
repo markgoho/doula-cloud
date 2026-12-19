@@ -202,14 +202,14 @@
 
 	async function saveAsDifferentPerson() {
 		await submission.run(async () => {
-			const result = await editClient(
+			const saved = await editClient(
 				apiFetchWithSession,
 				practiceId,
 				editMergeDraft.clientId,
 				editMergeDraft.fields,
 				true
 			);
-			if (result.conflict) {
+			if (saved.conflict) {
 				return [{ message: 'The Client record could not be saved.' }];
 			}
 			const id = editMergeDraft.clientId;

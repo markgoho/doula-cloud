@@ -34,7 +34,7 @@ async function setup(detail: ConsultationRequestDetail = base, status = 200) {
 		Promise.resolve(url === path ? jsonResponse(detail, status) : jsonResponse({}, 200))
 	);
 	await render(Page, {});
-	if (status === 200) await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();
+	if (status === 200) await vi.waitFor(() => testPage.getByRole('heading', { level: 1 }).element());
 }
 
 async function openDismiss() {

@@ -2,7 +2,7 @@ import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { expectRefusalKeepsDrawerOpen, sendNotWorkingFeedback } from '#testing/feedbackDrawer.js';
+import { KEPT_TEXT, REFUSED_TEXT, sendNotWorkingFeedback, sendRefusedFeedback } from '#testing/feedbackDrawer.js';
 import PortalFeedback from './PortalFeedback.svelte';
 
 const mounted: { feedback?: { open: () => void } } = {};
@@ -129,6 +129,10 @@ describe('PortalFeedback', () => {
 	});
 
 	it('keeps the drawer open and shows the refusal when the send fails', async () => {
-		await expectRefusalKeepsDrawerOpen(setup, openDrawer, 'Send feedback about this portal');
+		await sendRefusedFeedback(setup, openDrawer);
+
+		await expect.element(page.getByText(REFUSED_TEXT)).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Send feedback about this portal' })).toBeVisible();
+		await expect.element(page.getByLabelText('Tell us more')).toHaveValue(KEPT_TEXT);
 	});
 });

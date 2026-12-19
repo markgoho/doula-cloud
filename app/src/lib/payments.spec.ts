@@ -218,8 +218,8 @@ describe('pollConnectStatus', () => {
 
 	it('says when each re-read goes out, before its answer lands', async () => {
 		vi.useFakeTimers();
-		let resolveFetch!: (response: Response) => void;
-		const fetcher = vi.fn(() => new Promise<Response>((resolve) => (resolveFetch = resolve)));
+		const resolveFetch = Promise.withResolvers<Response>();
+		const fetcher = vi.fn(() => resolveFetch.promise);
 		const onRead = vi.fn();
 		const onResult = vi.fn();
 
@@ -235,7 +235,7 @@ describe('pollConnectStatus', () => {
 		expect(onRead).toHaveBeenCalledTimes(1);
 		expect(onResult).not.toHaveBeenCalled();
 
-		resolveFetch(jsonResponse(statusResult({ status: 'pending' })));
+		resolveFetch.resolve(jsonResponse(statusResult({ status: 'pending' })));
 		await vi.advanceTimersByTimeAsync(0);
 		expect(onResult).toHaveBeenCalledTimes(1);
 		handle.stop();
@@ -294,8 +294,8 @@ describe('pollConnectStatus', () => {
 
 	it('discards an in-flight read that resolves after stop() -- no callback, no further schedule', async () => {
 		vi.useFakeTimers();
-		let resolveFetch!: (response: Response) => void;
-		const fetcher = vi.fn(() => new Promise<Response>((resolve) => (resolveFetch = resolve)));
+		const resolveFetch = Promise.withResolvers<Response>();
+		const fetcher = vi.fn(() => resolveFetch.promise);
 		const onResult = vi.fn();
 		const onError = vi.fn();
 		const onStopped = vi.fn();
@@ -311,7 +311,7 @@ describe('pollConnectStatus', () => {
 		expect(fetcher).toHaveBeenCalledTimes(1);
 
 		handle.stop();
-		resolveFetch(jsonResponse(statusResult({ status: 'active' })));
+		resolveFetch.resolve(jsonResponse(statusResult({ status: 'active' })));
 		await vi.advanceTimersByTimeAsync(0);
 
 		expect(onResult).not.toHaveBeenCalled();
@@ -372,8 +372,8 @@ describe('pollConnectStatus', () => {
 
 	it('ignores a visibility change while a read is in flight, and one that changes nothing', async () => {
 		vi.useFakeTimers();
-		let resolveFetch!: (response: Response) => void;
-		const fetcher = vi.fn(() => new Promise<Response>((resolve) => (resolveFetch = resolve)));
+		const resolveFetch = Promise.withResolvers<Response>();
+		const fetcher = vi.fn(() => resolveFetch.promise);
 		const hidden = stubDocument();
 
 		const handle = pollConnectStatus(
@@ -391,7 +391,7 @@ describe('pollConnectStatus', () => {
 		hidden.change();
 		hidden.set(false);
 		hidden.change();
-		resolveFetch(jsonResponse(statusResult({ status: 'pending' })));
+		resolveFetch.resolve(jsonResponse(statusResult({ status: 'pending' })));
 		await vi.advanceTimersByTimeAsync(20);
 		expect(fetcher).toHaveBeenCalledTimes(2);
 

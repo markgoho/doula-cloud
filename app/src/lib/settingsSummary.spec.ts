@@ -136,7 +136,7 @@ describe('loadSettingsSummary', () => {
 		const fetcher = async () => {
 			inFlight += 1;
 			most = Math.max(most, inFlight);
-			await new Promise((resolve) => setTimeout(resolve, 5));
+			await new Promise((resolve) => { setTimeout(resolve, 5); });
 			inFlight -= 1;
 			return jsonResponse({ message: 'no' }, 500);
 		};

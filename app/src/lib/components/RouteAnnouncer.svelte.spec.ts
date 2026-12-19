@@ -43,7 +43,7 @@ function liveRegion(): HTMLElement {
 	return document.querySelector<HTMLElement>('[aria-live="assertive"]')!;
 }
 
-const announced = () => liveRegion().textContent?.trim();
+const announced = () => liveRegion().textContent.trim();
 
 describe('RouteAnnouncer (#2246)', () => {
 	it('says nothing for the first load', async () => {

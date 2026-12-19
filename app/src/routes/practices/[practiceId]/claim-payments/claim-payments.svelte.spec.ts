@@ -26,7 +26,7 @@ beforeEach(() => {
 
 describe('the payer payments screen', () => {
 	it('shows each deposit under its payer, day and trace number with the Claims it paid', async () => {
-		render(Page, { data });
+		await render(Page, { data });
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Payer payments' })).toBeVisible();
 		await expect.element(testPage.getByText('2 deposits from 2 payers')).toBeVisible();
@@ -39,20 +39,20 @@ describe('the payer payments screen', () => {
 	});
 
 	it('says so when no payer has paid yet', async () => {
-		render(Page, { data: { ...data, items: [], depositCount: 0, payers: [], totalCents: 0 } });
+		await render(Page, { data: { ...data, items: [], depositCount: 0, payers: [], totalCents: 0 } });
 
 		await expect.element(testPage.getByText(/No payer has paid a Claim yet/)).toBeVisible();
 	});
 
 	it('waits with a labeled placeholder while the read runs', async () => {
-		render(Page, { isReading: true });
+		await render(Page, { isReading: true });
 
 		await expect.element(testPage.getByLabelText('Loading your payer payments')).toBeVisible();
 	});
 
 	it('offers to try a failed read again', async () => {
 		const onRetry = vi.fn(async () => {});
-		render(Page, { hasReadFailed: true, onRetry });
+		await render(Page, { hasReadFailed: true, onRetry });
 
 		await expect.element(testPage.getByText('Your payer payments did not load.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
@@ -61,7 +61,7 @@ describe('the payer payments screen', () => {
 
 	it('narrows to the days the address names, and keeps them when it shows more', async () => {
 		pageState.url = new URL('https://example.test/practices/practice-1/claim-payments?from=2027-03-01&to=2027-03-31');
-		render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
+		await render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
 
 		await expect.element(testPage.getByText('Payments made in March 2027.')).toBeVisible();
 		await expect.element(testPage.getByLabelText('From', { exact: true })).toHaveValue('2027-03-01');
@@ -75,13 +75,13 @@ describe('the payer payments screen', () => {
 
 	it('says no payer paid in the days chosen', async () => {
 		pageState.url = new URL('https://example.test/practices/practice-1/claim-payments?from=2027-03-01&to=2027-03-31');
-		render(Page, { data: { ...data, items: [], depositCount: 0, payers: [], totalCents: 0 } });
+		await render(Page, { data: { ...data, items: [], depositCount: 0, payers: [], totalCents: 0 } });
 
 		await expect.element(testPage.getByText('No payer paid a Claim in March 2027.')).toBeVisible();
 	});
 
 	it('shows more deposits on request, and says when they did not load', async () => {
-		render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
+		await render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
 		apiFetchWithSession.mockResolvedValueOnce(
 			jsonResponse({ ...data, items: [{ ...data.items[1]!, traceNumber: 'TRN-9' }], hasMore: false })
 		);
@@ -89,7 +89,7 @@ describe('the payer payments screen', () => {
 		await expect.element(testPage.getByText('Trace number TRN-9')).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/claim-payments?cursor=c1');
 
-		render(Page, { data: { ...data, hasMore: true, nextCursor: 'c2' } });
+		await render(Page, { data: { ...data, hasMore: true, nextCursor: 'c2' } });
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('bad', 500));
 		await testPage.getByRole('button', { name: 'Show more deposits' }).click();
 		await expect.element(testPage.getByText('More deposits did not load. Try again.')).toBeVisible();

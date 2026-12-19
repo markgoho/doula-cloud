@@ -358,9 +358,14 @@ export function resolvedFieldValueText(field: ResolvedField): string {
 		return field.value === true ? 'Yes' : 'No';
 	}
 	if (field.type === 'multi_select') {
-		return Array.isArray(field.value) ? field.value.join(', ') : String(field.value);
+		return Array.isArray(field.value) ? field.value.join(', ') : storedValueText(field.value);
 	}
-	return String(field.value);
+	return storedValueText(field.value);
+}
+
+function storedValueText(value: unknown): string {
+	if (typeof value === 'string') return value;
+	return String(value as number | boolean);
 }
 
 /** One run of a Practice's own fields on the Client hub: the fields

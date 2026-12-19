@@ -457,11 +457,11 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 		archetype: 'A',
 		url: '/mfa/enroll',
 		h1: 'Set up two-factor authentication',
-		reach: async (page) => {
-			await page.getByLabel('Password').fill(password);
-			await page.getByRole('button', { name: 'Continue' }).click();
+		reach: async (reaching) => {
+			await reaching.getByLabel('Password').fill(password);
+			await reaching.getByRole('button', { name: 'Continue' }).click();
 			await expect(
-				page.getByRole('img', {
+				reaching.getByRole('img', {
 					name: 'QR code for setting up two-factor authentication in an authenticator app'
 				})
 			).toBeVisible();
@@ -514,11 +514,11 @@ test('Archetype A -- the verify-first step and its link, for an Owner whose emai
 		archetype: 'A',
 		url: '/mfa/enroll',
 		h1: 'Set up two-factor authentication',
-		reach: async (page) => {
-			await page.getByLabel('Password').fill(password);
-			await page.getByRole('button', { name: 'Continue' }).click();
+		reach: async (reaching) => {
+			await reaching.getByLabel('Password').fill(password);
+			await reaching.getByRole('button', { name: 'Continue' }).click();
 			await expect(
-				page.getByRole('heading', {
+				reaching.getByRole('heading', {
 					level: 2,
 					name: 'Verify your email address first'
 				})
@@ -546,9 +546,9 @@ test('Archetype A -- the verify-first step and its link, for an Owner whose emai
 		archetype: 'A',
 		url: `/verify-email?token=${linkToken}`,
 		h1: 'Verify your email',
-		reach: async (page) => {
-			await expect(page.getByText('Your email address is verified.')).toBeVisible();
-			await expect(page.getByRole('link', { name: 'Go to your Practice' })).toBeVisible();
+		reach: async (reaching) => {
+			await expect(reaching.getByText('Your email address is verified.')).toBeVisible();
+			await expect(reaching.getByRole('link', { name: 'Go to your Practice' })).toBeVisible();
 		}
 	});
 });

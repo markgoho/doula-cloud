@@ -7,7 +7,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import type { Rate } from '#lib/rates.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
@@ -43,7 +43,7 @@ async function setup({ isLoadRefused = false, isPutRefused = false }: SetupOptio
 		if (init?.method === 'PUT') {
 			if (isPutRefused) return Promise.resolve(jsonResponse({ message: 'amountCents must be a positive integer' }, 400));
 			const kind = path.split('/').at(-1)!;
-			const { amountCents } = JSON.parse(String(init.body)) as { amountCents: number };
+			const { amountCents } = JSON.parse(bodyText(init)) as { amountCents: number };
 			puts.push({ kind, amountCents });
 			stored.find((rate) => rate.kind === kind)!.amountCents = amountCents;
 			return Promise.resolve(jsonResponse({ kind, amountCents }));
@@ -72,7 +72,7 @@ describe('Rates settings screen (#2030)', () => {
 		const { puts } = await setup();
 
 		await testPage.getByLabelText('Birth rate').fill('1800');
-		await testPage.getByLabelText('Birth rate').element().closest('form')!.requestSubmit();
+		testPage.getByLabelText('Birth rate').element().closest('form')!.requestSubmit();
 
 		await expect
 			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,800.00, postpartum none.' }))

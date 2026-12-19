@@ -36,8 +36,8 @@ describe('reading Consultation Requests', () => {
 	});
 
 	it('throws the refusal rather than returning it', async () => {
-		await expect(loadConsultationRequests(refusal(403), 'practice-1')).rejects.toThrow();
-		await expect(loadConsultationRequest(refusal(404), 'practice-1', 'r1')).rejects.toThrow();
+		await expect(loadConsultationRequests(refusal(403), 'practice-1')).rejects.toThrow('Nope');
+		await expect(loadConsultationRequest(refusal(404), 'practice-1', 'r1')).rejects.toThrow('Nope');
 	});
 
 	it('asks for the unreplied requests only when told to', async () => {
@@ -88,11 +88,11 @@ describe('acting on a Consultation Request', () => {
 
 		expect(fetcher).toHaveBeenCalledWith(`${base}/r1/reply`, expect.objectContaining({ method: 'POST' }));
 		expect(fetcher).toHaveBeenCalledWith(`${base}/r1/unreply`, expect.objectContaining({ method: 'POST' }));
-		await expect(replyToConsultationRequest(refusal(409), 'practice-1', 'r1')).rejects.toThrow();
+		await expect(replyToConsultationRequest(refusal(409), 'practice-1', 'r1')).rejects.toThrow('Nope');
 	});
 
 	it('throws a refusal', async () => {
-		await expect(dismissConsultationRequest(refusal(409), 'practice-1', 'r1', 'duplicate')).rejects.toThrow();
+		await expect(dismissConsultationRequest(refusal(409), 'practice-1', 'r1', 'duplicate')).rejects.toThrow('Nope');
 	});
 });
 

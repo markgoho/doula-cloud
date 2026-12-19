@@ -12,7 +12,7 @@ const defaultFields: Field[] = [
 	{ id: 'notify', type: 'multi_select', label: 'Notify', options: ['Partner', 'Doula'], order: 4 }
 ];
 
-const masthead: Masthead = {
+const defaultMasthead: Masthead = {
 	clientName: 'Hannah Sorensen',
 	doulas: [],
 	practiceName: 'Rooted Birth Collective',
@@ -38,7 +38,7 @@ describe('PlanInstanceView.svelte', () => {
 	// #2209: the page that prints names the plan before its first question,
 	// so a stranger in scrubs handed it knows whose it is and how current.
 	it('opens with whose plan it is, her Doula, whose Practice, and the day it last changed', async () => {
-		await setup({ masthead: { ...masthead, doulas: ['Maya Okonkwo'] } });
+		await setup({ masthead: { ...defaultMasthead, doulas: ['Maya Okonkwo'] } });
 
 		await expect.element(page.getByText('Name')).toBeVisible();
 		expect(valueFor('Name')).toHaveTextContent('Hannah Sorensen');
@@ -49,14 +49,14 @@ describe('PlanInstanceView.svelte', () => {
 
 	// #2355: the label the Engagement hub uses for more than one Doula.
 	it('names every Doula on the Engagement under one Doulas row', async () => {
-		await setup({ masthead: { ...masthead, doulas: ['Maya Okonkwo', 'Lena Vasquez'] } });
+		await setup({ masthead: { ...defaultMasthead, doulas: ['Maya Okonkwo', 'Lena Vasquez'] } });
 
 		await expect.element(page.getByText('Doulas', { exact: true })).toBeVisible();
 		expect(valueFor('Doulas')).toHaveTextContent('Maya Okonkwo, Lena Vasquez');
 	});
 
 	it('names only the Practice while nobody is on the Engagement', async () => {
-		await setup({ masthead });
+		await setup({ masthead: defaultMasthead });
 
 		await expect.element(page.getByText('Practice', { exact: true })).toBeVisible();
 		expect(page.getByText('Doula', { exact: true }).query()).toBeNull();
@@ -237,7 +237,7 @@ describe('PlanInstanceView.svelte', () => {
 			await expect.poll(() => scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior });
 			scrollIntoView.mockClear();
 			await page.getByText('Birth Setting').click();
-			await new Promise((resolve) => setTimeout(resolve, 50));
+			await new Promise((resolve) => { setTimeout(resolve, 50); });
 			expect(scrollIntoView).not.toHaveBeenCalled();
 
 			scrollIntoView.mockRestore();

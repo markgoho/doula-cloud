@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 
-	const retry = () => new Promise<void>((resolve) => setTimeout(resolve, 600));
+	const retry = () => new Promise<void>((resolve) => { setTimeout(resolve, 600); });
 </script>
 
 <stack-l space="var(--space-6)">

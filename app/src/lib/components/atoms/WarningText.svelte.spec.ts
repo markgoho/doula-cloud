@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import WarningText from './WarningText.svelte';
 
 async function setup({ message = 'This cannot be undone.' }: { message?: string } = {}) {
-	return await render(WarningText, { message });
+	return render(WarningText, { message });
 }
 
 describe('WarningText', () => {

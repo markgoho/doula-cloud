@@ -108,6 +108,7 @@ describe('ClientDetailsFlow', () => {
 	it('reports a failure that is not an error object in words', async () => {
 		const flow = new ClientDetailsFlow();
 
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await flow.load(vi.fn(() => Promise.reject('offline')), 'p1', 'client-1');
 
 		expect(flow.read.state).toEqual({ status: 'failed', message: PAGE_UNREAD_WORDS });
@@ -134,13 +135,13 @@ describe('ClientDetailsFlow', () => {
 	// or the draft, of the Client open now.
 	it("drops a read for one Client that answers after another's was asked for", async () => {
 		const flow = new ClientDetailsFlow();
-		let answerA!: (response: Response) => void;
-		const slowA = vi.fn(() => new Promise<Response>((resolve) => (answerA = resolve)));
+		const answerA = Promise.withResolvers<Response>();
+		const slowA = vi.fn(() => answerA.promise);
 		const pendingA = flow.load(slowA, 'p1', 'client-a');
 
 		flow.open('client-b', undefined);
 		await flow.load(fetcherFor({ ...onFile, id: 'client-b', email: 'bea@example.com' }), 'p1', 'client-b');
-		answerA(jsonResponse({ ...onFile, id: 'client-a', email: 'anne@example.com' }));
+		answerA.resolve(jsonResponse({ ...onFile, id: 'client-a', email: 'anne@example.com' }));
 		await pendingA;
 
 		expect(flow.clientId).toBe('client-b');

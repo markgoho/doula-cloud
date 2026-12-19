@@ -760,7 +760,7 @@ describe('the Practice landing page', () => {
 
 		const reply = { messageId: 'm3', senderType: 'staff', senderId: 'staff-1', senderName: 'Renata Alvarez', body: 'Thanks, see you soon', createdAt: hoursAgo(0) };
 
-		async function chooseMessages(extra: Record<string, Response | ((init?: RequestInit) => Response)> = {}) {
+		async function chooseMessages(extra: Partial<Record<string, Response | ((init?: RequestInit) => Response)>> = {}) {
 			await testPage.viewport(1440, 900);
 			await setup({ overrides: { 'awaiting-reply': awaitingOne } });
 			const reads = apiFetchWithSession.getMockImplementation()!;

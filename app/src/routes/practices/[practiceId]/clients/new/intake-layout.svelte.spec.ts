@@ -63,7 +63,7 @@ async function enterFromRequest(fields: Partial<ClientSearchFields>) {
 				url: new URL(`https://example.test/practices/${practiceId}/clients/new`)
 			})
 		)
-	).toThrow();
+	).toThrow(expect.objectContaining({ status: 307 }));
 	handOffToIntake(practiceId, { name: '', dateOfBirth: '', email: '', phone: '', ...fields });
 	handOffRequestToIntake(practiceId, 'request-1');
 	await setup();

@@ -303,9 +303,7 @@ describe('the nav', () => {
 		});
 
 		await expect.element(page.getByRole('link', { name: 'Offers', exact: true })).toBeVisible();
-		const invoices = page.getByRole('link', { name: 'Invoices', exact: true });
-		if (offered) await expect.element(invoices).toBeVisible();
-		else await expect.element(invoices).not.toBeInTheDocument();
+		expect(page.getByRole('link', { name: 'Invoices', exact: true }).elements()).toHaveLength(offered ? 1 : 0);
 	});
 
 	it.each(['Overview', 'Clients', 'Schedule', 'On call', 'Offers', 'Settings'])(

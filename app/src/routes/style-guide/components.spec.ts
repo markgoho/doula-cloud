@@ -68,7 +68,7 @@ describe('a component has a spec beside it', () => {
 				(component) =>
 					`app/src/lib/components/${component}.svelte has no spec: add ${component.split('/').pop()}.svelte.spec.ts beside it (docs/design/workflow.md, "What a new component needs")`
 			);
-		expect(missing, missing.join('\n')).toEqual([]);
+		expect(missing).toEqual([]);
 	});
 });
 

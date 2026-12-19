@@ -71,14 +71,14 @@ describe('RecordPanels', () => {
 	it('draws a folded panel as one line that names it and says what matters most', async () => {
 		const { container } = await setupWide({ panels });
 
-		const summaries = [...container.querySelectorAll('summary')].map((summary) => summary.textContent?.replaceAll(/\s+/g, ' ').trim());
+		const summaries = [...container.querySelectorAll('summary')].map((summary) => summary.textContent.replaceAll(/\s+/g, ' ').trim());
 		expect(summaries).toEqual(['Care Nobody on call tonight', 'Billing $750.00 overdue', 'Doulas Priya Raman']);
 	});
 
 	it('draws a panel with no line of its own as its name alone', async () => {
 		const { container } = await render(RecordPanels, { panels: [{ id: 'care', heading: 'Care', rows: [] }] });
 
-		expect(container.querySelector('summary')?.textContent?.trim()).toBe('Care');
+		expect(container.querySelector('summary')?.textContent.trim()).toBe('Care');
 	});
 
 	it('gives way to the names of the open row\'s panel, the open one marked', async () => {

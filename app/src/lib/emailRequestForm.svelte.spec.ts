@@ -4,8 +4,8 @@ import { EmailRequestForm } from './emailRequestForm.svelte.js';
 function setup(send = vi.fn().mockResolvedValue(undefined)) {
 	const form = new EmailRequestForm('email-id', send);
 	const event = new SubmitEvent('submit', { cancelable: true });
-	vi.spyOn(event, 'preventDefault');
-	return { form, event, send };
+	const preventDefault = vi.spyOn(event, 'preventDefault');
+	return { form, event, send, preventDefault };
 }
 
 describe('EmailRequestForm', () => {
@@ -21,12 +21,12 @@ describe('EmailRequestForm', () => {
 	});
 
 	it('hands the address to the screen and marks it sent', async () => {
-		const { form, event, send } = setup();
+		const { form, event, send, preventDefault } = setup();
 		form.email = 'maya@example.test';
 
 		await form.submit(event);
 
-		expect(event.preventDefault).toHaveBeenCalledOnce();
+		expect(preventDefault).toHaveBeenCalledOnce();
 		expect(send).toHaveBeenCalledWith('maya@example.test');
 		expect(form.isSent).toBe(true);
 	});

@@ -59,7 +59,7 @@ export function placeQuestion<F extends Listed>(fields: readonly F[], id: string
 	const askedRest = rest.filter((field) => isAsked(field));
 	// Before the question now at that place, or after the last one asked
 	// (there is one: a list of one asked question has only its own place).
-	const before = askedRest[position - 1];
+	const before = askedRest.at(position - 1);
 	const index = before ? rest.indexOf(before) : rest.indexOf(askedRest.at(-1)!) + 1;
 	return renumbered([...rest.slice(0, index), moved, ...rest.slice(index)]);
 }

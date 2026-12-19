@@ -378,7 +378,7 @@
 
 	// A frame later: the browser's own fragment navigation runs after the click and would blur the heading.
 	function afterNavigation() {
-		return new Promise((resolve) => requestAnimationFrame(resolve));
+		return new Promise((resolve) => { requestAnimationFrame(resolve); });
 	}
 
 	function recordAddress() {

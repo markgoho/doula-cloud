@@ -56,6 +56,7 @@ describe('SectionState', () => {
 			const section = new SectionState('kept');
 
 			await section.load(async () => {
+				// eslint-disable-next-line @typescript-eslint/only-throw-error -- the test is of a non-Error rejection
 				throw 'offline';
 			}, 'Failed to load the section');
 
@@ -130,6 +131,7 @@ describe('SectionState', () => {
 			const section = new SectionState('before');
 
 			await section.mutate(async () => {
+				// eslint-disable-next-line @typescript-eslint/only-throw-error -- the test is of a non-Error rejection
 				throw 'offline';
 			}, 'Failed to save the section');
 

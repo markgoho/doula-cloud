@@ -278,8 +278,8 @@ describe('the on-call rule screen', () => {
 	});
 });
 
-const effectPath = (week: number, grace = 14) =>
-	`${settingsPath}/effect?startRule=gestational_week&startWeek=${week}&graceDays=${grace}`;
+const effectPath = (startWeek: number, graceDays = 14) =>
+	`${settingsPath}/effect?startRule=gestational_week&startWeek=${startWeek}&graceDays=${graceDays}`;
 
 describe('the preview before saving', () => {
 	it('names the births a typed week would take off call today, and the one that keeps its own start', async () => {
@@ -364,7 +364,7 @@ describe('the preview before saving', () => {
 		await setup();
 
 		await week().fill('50');
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		await new Promise((resolve) => { setTimeout(resolve, 500); });
 
 		expect(pathsFetched()).toEqual([settingsPath]);
 		expect(testPage.getByText(/Saving this (takes|changes|puts)/).query()).toBeNull();
@@ -375,7 +375,7 @@ describe('the preview before saving', () => {
 
 		await week().fill('38');
 		await week().fill('37');
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		await new Promise((resolve) => { setTimeout(resolve, 500); });
 
 		expect(pathsFetched().filter((path) => path.includes('/effect'))).toEqual([]);
 	});
@@ -385,7 +385,7 @@ describe('the preview before saving', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('internal error', 500));
 
 		await week().fill('38');
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		await new Promise((resolve) => { setTimeout(resolve, 500); });
 
 		expect(testPage.getByText(/Saving this (takes|changes|puts)/).query()).toBeNull();
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toBeVisible();

@@ -51,12 +51,12 @@ async function setup({ rows = 6 }: { rows?: number } = {}) {
 	// 46rem, and this measures the <table> layout specifically.
 	await page.viewport(1440, 900);
 	await render(Skeleton, { variant: 'row', lines: rows, label: 'Loading Clients' });
-	const skeleton = await page.getByRole('status').element();
+	const skeleton = page.getByRole('status').element();
 	const placeholder = skeleton.getBoundingClientRect().height;
 	cleanup();
 
 	await render(DataTable<Row>, { columns, rows: caseload(rows), emptyMessage: 'No Clients yet.' });
-	const table = await page.getByRole('table').element();
+	const table = page.getByRole('table').element();
 	const loaded = table.getBoundingClientRect().height;
 	cleanup();
 
@@ -67,7 +67,7 @@ async function setup({ rows = 6 }: { rows?: number } = {}) {
  * The height of the one summary list row on the page, label and value.
  */
 async function rowHeight(): Promise<number> {
-	const term = await page.getByRole('term').element();
+	const term = page.getByRole('term').element();
 	return term.parentElement!.getBoundingClientRect().height;
 }
 

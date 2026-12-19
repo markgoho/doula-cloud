@@ -111,12 +111,10 @@ describe('sectionOrder', () => {
 		}
 	];
 
-	for (const { name, input, phase, order } of cases) {
-		it(name, () => {
-			expect(carePhaseOf(input)).toBe(phase);
-			expect(sectionOrder(input)).toEqual(order);
-		});
-	}
+	it.each(cases)('$name', ({ input, phase, order }) => {
+		expect(carePhaseOf(input)).toBe(phase);
+		expect(sectionOrder(input)).toEqual(order);
+	});
 
 	it('leaves Offers and Doula fees to the readers who may have them', () => {
 		const order = sectionOrder(base({ isOffersVisible: false, isDoulaFeesVisible: false, dueDate: '2026-12-05', onCallWindow: { from: '2026-11-14', to: '2026-12-19' } }));

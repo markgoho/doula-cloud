@@ -44,7 +44,7 @@ const WRITES_THAT_CHANGE_NO_READ = [
  * leaves it out.
  */
 export function holdKey(name: string, search?: readonly string[]): string {
-	const url = untrack(() => page.url) ?? location;
+	const url = untrack((): typeof page.url | undefined => page.url) ?? location;
 	if (search === undefined) return `${name} ${url.pathname}${url.search}`;
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once to build a key, never drawn
 	const all = new URLSearchParams(url.search);

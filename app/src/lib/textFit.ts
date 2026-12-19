@@ -33,11 +33,11 @@ export function fitLabel(candidates: readonly string[], room: number, font: stri
 
 const firstOf = (name: string): string => name.trim().split(/\s+/, 1)[0]!;
 
-export function nameCandidates(name: string, repeatedFirstNames: ReadonlySet<string>): string[] {
+export function nameCandidates(name: string, repeated: ReadonlySet<string>): string[] {
 	const first = firstOf(name);
 	const last = name.trim().split(/\s+/).at(-1)!;
 	if (last === first) return [name];
-	return [name, repeatedFirstNames.has(first) ? `${first} ${last[0]}.` : first];
+	return [name, repeated.has(first) ? `${first} ${last[0]}.` : first];
 }
 
 export function repeatedFirstNames(names: readonly string[]): Set<string> {

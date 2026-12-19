@@ -90,7 +90,7 @@ const offenses = repoFiles.flatMap((file) =>
 describe('the product is named DoulaCloud, one word (ADR-0050)', () => {
 	it('reads every tree #1463 names', () => {
 		for (const prefix of ['app/src/', 'app/static/', 'app/e2e/', 'site/src/', 'api/', 'docs/']) {
-			expect(repoFiles.some((file) => file.startsWith(prefix)), prefix).toBe(true);
+			expect({ prefix, read: repoFiles.some((file) => file.startsWith(prefix)) }).toEqual({ prefix, read: true });
 		}
 		expect(repoFiles.some((file) => file.startsWith('docs/research/'))).toBe(false);
 	});

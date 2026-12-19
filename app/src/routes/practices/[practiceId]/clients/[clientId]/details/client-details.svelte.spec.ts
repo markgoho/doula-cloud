@@ -99,14 +99,14 @@ function setupFor(fixture: RouteFixture, Page: Component) {
 		// The layout draws the save's one dialog (#2048). Its record and the
 		// Practice's template are already seeded, so it reads nothing.
 		await render(Layout, { children: createRawSnippet(() => ({ render: () => '<span></span>' })) });
-		return { sent };
+		return { sent: sentBody };
 	};
 }
 
 /**
 The body of the nth request the page made, decoded.
 */
-function sent(call = 0): Record<string, unknown> {
+function sentBody(call = 0): Record<string, unknown> {
 	return JSON.parse(apiFetchWithSession.mock.calls[call][1].body as string) as Record<string, unknown>;
 }
 
@@ -119,6 +119,7 @@ async function saveAsDifferentPerson() {
 	const landing = captureLanding(goto);
 	await testPage.getByRole('button', { name: 'Yes, a different person' }).click();
 	await vi.waitFor(() => expect(landing).toEqual({ href: paneHref, message: savedLine }));
+	return landing;
 }
 
 /**
@@ -397,7 +398,7 @@ describe('a question a Change on her record opened', () => {
 			responses: [jsonResponse({ matches: [match], substitution: true }, 409), jsonResponse(record)]
 		});
 
-		await saveAsDifferentPerson();
+		expect(await saveAsDifferentPerson()).toEqual({ href: paneHref, message: savedLine });
 	});
 
 	it('shows a refused save on the question', async () => {

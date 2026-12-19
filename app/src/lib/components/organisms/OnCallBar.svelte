@@ -75,7 +75,7 @@
 		const own = isOnHole || isSolo ? [] : [segment.names[0]!];
 		return fitLabel([...own, verb ?? said], room, font);
 	}
-	const words = $derived({ isSolo, to });
+	const wordsOptions = $derived({ isSolo, to });
 	const labels = $derived(axisLabels(from, to, today));
 	const days = $derived(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
 	const pin = $derived(
@@ -106,7 +106,7 @@
 	<ol class="bed">
 		{#each segments as segment (segment.start)}
 			{@const span = spanOf(segment)}
-			{@const said = segmentWords(segment, words)}
+			{@const said = segmentWords(segment, wordsOptions)}
 			{@const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined}
 			{@const shown = shownOf(segment, span, verb, said.label)}
 			{@const hue = segment.hueId === undefined ? '' : hueOfPerson(segment.hueId)}

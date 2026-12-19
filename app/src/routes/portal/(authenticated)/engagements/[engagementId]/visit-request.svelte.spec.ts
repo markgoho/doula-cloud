@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
+import { bodyText } from '#lib/testResponse.js';
 import Hub from './+page.svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../routeFixture.js';
@@ -39,7 +40,7 @@ function setup(state: unknown, handler?: Handler, record: unknown = detail, visi
 		const method = init?.method ?? 'GET';
 		if (path.includes('/visit-request')) {
 			if (method === 'GET') return Promise.resolve(answer(200, state));
-			const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+			const body = init?.body ? (JSON.parse(bodyText(init)) as Record<string, unknown>) : undefined;
 			return Promise.resolve(handler?.(method, body) ?? answer(500));
 		}
 		if (path.includes('/activity')) return Promise.resolve(answer(200, { items: [], hasMore: false }));

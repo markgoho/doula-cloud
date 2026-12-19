@@ -121,7 +121,7 @@ interface Offense {
 function quotedIn(text: string): string[] {
 	return text
 		.matchAll(QUOTED)
-		.map((match) => (match[1] ?? match[2] ?? match[3])!)
+		.map((match) => (match.at(1) ?? match.at(2) ?? match.at(3))!)
 		.toArray();
 }
 
@@ -175,7 +175,7 @@ describe('product copy speaks to its reader as "you"', () => {
 		// A glob that silently matched nothing would make the assertion
 		// below pass while checking no copy at all.
 		for (const { rule, files } of scanned) {
-			expect(files.length, rule.id).toBeGreaterThan(0);
+			expect({ rule: rule.id, read: files.length > 0 }).toEqual({ rule: rule.id, read: true });
 		}
 	});
 

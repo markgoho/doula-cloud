@@ -17,17 +17,17 @@ function trackPress(row: HTMLElement) {
 	};
 
 	return {
-		onpointerdown(event: PointerEvent) {
+		onpointerdown: (event: PointerEvent) => {
 			press = { x: event.clientX, y: event.clientY, wasSelecting: isSelectingInRow() };
 		},
-		isOnControl(event: Event) {
+		isOnControl: (event: Event) => {
 			const control = (event.target as Element).closest(CONTROLS);
 			return Boolean(control && row.contains(control));
 		},
 		/*
 		 * Ends the press this click closes, and says whether it was a drag or a selection.
 		 */
-		wasDragged(event: MouseEvent) {
+		wasDragged: (event: MouseEvent) => {
 			const started = press;
 			press = undefined;
 			return Boolean(

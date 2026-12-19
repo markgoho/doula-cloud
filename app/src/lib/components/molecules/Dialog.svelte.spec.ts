@@ -60,7 +60,7 @@ describe('Dialog', () => {
 		const withHeading = createRawSnippet(() => ({
 			render: () => '<form><h3 tabindex="-1">Heading</h3><label>First <input name="first" /></label></form>'
 		}));
-		render(Dialog, { open: true, label: 'A form', children: withHeading });
+		await render(Dialog, { open: true, label: 'A form', children: withHeading });
 
 		await expect.element(page.getByLabelText('First')).toHaveFocus();
 	});
@@ -69,7 +69,7 @@ describe('Dialog', () => {
 		const noField = createRawSnippet(() => ({
 			render: () => '<div><h2>Heading</h2><a href="#x">A link</a></div>'
 		}));
-		render(Dialog, { open: true, label: 'No field', children: noField });
+		await render(Dialog, { open: true, label: 'No field', children: noField });
 
 		await expect.element(page.getByRole('heading', { name: 'Heading' })).toHaveFocus();
 	});
@@ -78,14 +78,14 @@ describe('Dialog', () => {
 		const rowsThenField = createRawSnippet(() => ({
 			render: () => '<div><h2>Heading</h2><button type="button">Take off</button><label>First <input name="first" /></label></div>'
 		}));
-		render(Dialog, { open: true, label: 'Rows first', initialFocus: 'heading', children: rowsThenField });
+		await render(Dialog, { open: true, label: 'Rows first', initialFocus: 'heading', children: rowsThenField });
 
 		await expect.element(page.getByRole('heading', { name: 'Heading' })).toHaveFocus();
 	});
 
 	it('leaves focus to the browser when it holds neither a field nor a heading', async () => {
 		const bare = createRawSnippet(() => ({ render: () => '<div><button type="button">Only</button></div>' }));
-		render(Dialog, { open: true, label: 'Bare', children: bare });
+		await render(Dialog, { open: true, label: 'Bare', children: bare });
 
 		await expect.element(page.getByRole('button', { name: 'Only' })).toHaveFocus();
 	});

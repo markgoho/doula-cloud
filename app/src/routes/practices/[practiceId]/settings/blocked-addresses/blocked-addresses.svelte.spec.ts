@@ -1,7 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 // Same reason the Staff roster's own spec gives: DataTable's frame needs
 // stack-l's display:block default to be a container-query context, and
@@ -49,7 +49,7 @@ function mockApi({ rows = suppressions, listResponse, clearResponse }: MockOptio
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (path.endsWith('/clear')) {
 			if (clearResponse) return Promise.resolve(clearResponse);
-			const { address } = JSON.parse(String(init?.body));
+			const { address } = JSON.parse(bodyText(init));
 			const index = state.findIndex((row) => row.address === address);
 			state.splice(index, 1);
 			return Promise.resolve(jsonResponse(undefined, 204));
@@ -80,7 +80,7 @@ function describedByText(button: ReturnType<typeof testPage.getByRole>): string 
 	// An address holds '@' and '.', so the id is escaped rather than
 	// interpolated raw -- an attribute selector alone would still leave
 	// the quote character unhandled.
-	return document.querySelector(`#${CSS.escape(describedBy)}`)?.textContent?.trim() ?? '';
+	return document.querySelector(`#${CSS.escape(describedBy)}`)?.textContent.trim() ?? '';
 }
 
 async function unblockFirst() {

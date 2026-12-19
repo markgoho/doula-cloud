@@ -10,7 +10,7 @@ import WherePage from './where/+page.svelte';
 import { fixture as youFixture } from './page.fixture.js';
 import { fixture as practiceFixture } from './practice/page.fixture.js';
 import { fixture as whereFixture } from './where/page.fixture.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState, refreshAll } from '#testing/routePage.js';
 
 /*
  * Setting up a Practice as three question pages (#2049). These are the
@@ -27,6 +27,7 @@ const globalFetch = vi.hoisted(() => vi.fn());
 beforeEach(() => {
 	vi.stubGlobal('fetch', globalFetch);
 	goto.mockReset();
+	refreshAll.mockReset();
 	globalFetch.mockReset();
 	signupDraft.clear();
 });
@@ -65,7 +66,7 @@ function summaryLinks() {
 		.getByRole('alert')
 		.getByRole('link')
 		.elements()
-		.map((link) => link.textContent?.trim());
+		.map((link) => link.textContent.trim());
 }
 
 describe('the first page: about you', () => {
@@ -318,7 +319,8 @@ describe('the first page when already signed in (#3377)', () => {
 		await setupYou();
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup', { invalidateAll: true }));
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup'));
+		await vi.waitFor(() => expect(refreshAll).toHaveBeenCalledOnce());
 	});
 
 	it('stays put and says so when sign-out fails', async () => {

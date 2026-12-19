@@ -252,7 +252,7 @@ describe('Streamed', () => {
 		next(Promise.resolve({ isLoaded: true, value: 4 }));
 		await vi.waitFor(() => expect(streamed.value).toBe(4));
 		refusal.resolve(false);
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await new Promise((resolve) => { setTimeout(resolve, 0); });
 
 		expect(streamed.failure).toBeUndefined();
 		expect(streamed.value).toBe(4);
@@ -304,7 +304,7 @@ describe('a held Streamed (#3603)', () => {
 
 		stop();
 		field.blur();
-		await new Promise((settled) => setTimeout(settled, 20));
+		await new Promise((settled) => { setTimeout(settled, 20); });
 
 		expect(streamed.value).toBe(1);
 		field.remove();

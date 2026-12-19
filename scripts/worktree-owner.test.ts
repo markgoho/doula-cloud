@@ -94,7 +94,9 @@ describe('claimWorktree', () => {
     });
     try {
       // Let `sleep` exec, so `ps` reads the start time the recheck will compare.
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 100);
+      });
       claimWorktree(worktree, { CLAUDE_PID: String(other.pid) });
 
       const message = claimWorktree(worktree, {
@@ -120,7 +122,9 @@ describe('claimWorktree', () => {
       stderr: 'ignore',
     });
     try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 100);
+      });
       claimWorktree(worktree, { CLAUDE_PID: String(other.pid) });
       other.kill();
       await other.exited;

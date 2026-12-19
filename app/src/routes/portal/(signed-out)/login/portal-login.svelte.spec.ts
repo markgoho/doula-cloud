@@ -279,7 +279,7 @@ async function setupSignedInWithPriorLink(priorLink: () => Promise<Response>) {
 		toPageState({ ...fixture, url: 'https://example.test/portal/login?priorLink=dead-token-1' })
 	);
 	apiFetch.mockImplementation(async (path: string) =>
-		path === '/api/portal/session' ? jsonResponse(session) : await priorLink()
+		path === '/api/portal/session' ? jsonResponse(session) : priorLink()
 	);
 	await render(Page, {});
 }

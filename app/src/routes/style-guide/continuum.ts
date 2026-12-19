@@ -315,7 +315,7 @@ export const SETTLE_TURNS = 50;
 export async function awaitSettled(isSettled: () => boolean, stillArriving: string): Promise<void> {
 	for (let turn = 0; turn < SETTLE_TURNS; turn += 1) {
 		if (isSettled()) return;
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await new Promise((resolve) => { setTimeout(resolve, 0); });
 	}
 	throw new Error(
 		`${stillArriving} after ${SETTLE_TURNS} turns. Measuring it anyway would report whatever happened to be in the frame at that moment as the screen, so this stops instead.`
@@ -368,7 +368,7 @@ export function quiescence(sample: () => number): () => boolean {
  */
 export async function afterQueuedToggles(): Promise<void> {
 	for (let turn = 0; turn < QUIET_TURNS; turn += 1) {
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await new Promise((resolve) => { setTimeout(resolve, 0); });
 	}
 }
 
@@ -430,15 +430,12 @@ export async function revealDisclosures(frame: HTMLElement, subject: string): Pr
 	const observer = new MutationObserver((records) => {
 		mutations += records.length;
 	});
+	const onToggle = () => {
+		toggled += 1;
+	};
 	try {
 		for (const disclosure of closed) {
-			disclosure.addEventListener(
-				'toggle',
-				() => {
-					toggled += 1;
-				},
-				{ once: true, signal: listening.signal }
-			);
+			disclosure.addEventListener('toggle', onToggle, { once: true, signal: listening.signal });
 		}
 		observer.observe(frame, {
 			subtree: true,
@@ -487,7 +484,7 @@ export const OVERFLOWING = 900;
 export interface HeldFrame {
 	run: HTMLElement;
 	frame: HTMLElement;
-	remove(): void;
+	remove: () => void;
 }
 
 export function frameHolding(markup: string): HeldFrame {
@@ -571,7 +568,7 @@ export function rowMarkup(minimum: string): string {
  * at zero.
  */
 export interface LoadingLedger extends HeldFrame {
-	loads(): number;
+	loads: () => number;
 }
 
 export function frameHoldingLoadingLedger(): LoadingLedger {
@@ -695,7 +692,7 @@ export async function ensureFontLoaded(): Promise<void> {
 export interface Mounted {
 	run: HTMLElement;
 	frame: HTMLElement;
-	remove(): void;
+	remove: () => void;
 }
 
 export async function mountInFrame<Properties extends object>(

@@ -93,6 +93,7 @@ describe('IntakeFlow', () => {
 	it('reports a thrown non-Error as a failure to load', async () => {
 		const flow = new IntakeFlow();
 		const fetcher = vi.fn(() => {
+			// eslint-disable-next-line @typescript-eslint/only-throw-error -- the test is of a non-Error rejection
 			throw 'dropped';
 		});
 
@@ -115,16 +116,16 @@ describe('IntakeFlow', () => {
 	// later is dropped.
 	it('drops a read for a Practice that answers after another was asked for', async () => {
 		const flow = new IntakeFlow();
-		let answerSession!: (response: Response) => void;
+		const answerSession = Promise.withResolvers<Response>();
 		const slow = vi.fn((path: string) =>
 			path.endsWith('/session')
-				? new Promise<Response>((resolve) => (answerSession = resolve))
+				? answerSession.promise
 				: Promise.resolve(jsonResponse({ fields: [] }))
 		);
 		const pending = flow.load(slow, 'p1');
 
 		await flow.load(fetcherFor([], 'Second Practice'), 'p2');
-		answerSession(jsonResponse({ practiceName: 'First Practice' }));
+		answerSession.resolve(jsonResponse({ practiceName: 'First Practice' }));
 		await pending;
 
 		expect(flow.practiceName).toBe('Second Practice');

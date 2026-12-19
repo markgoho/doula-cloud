@@ -160,13 +160,13 @@ describe('MessageThread.svelte thread', () => {
 		const { container } = await setup({ messages: run });
 
 		const under = [...container.querySelectorAll(':scope li.run-meta')];
-		expect(under.map((line) => line.textContent?.trim())).toEqual([
+		expect(under.map((line) => line.textContent.trim())).toEqual([
 			'Ada Lovelace, 7:00 to 7:05am',
 			'Katherine Johnson, 7:06am',
 			'Katherine Johnson, 7:00am'
 		]);
 		const named = [...container.querySelectorAll(':scope li.message > .visually-hidden')];
-		expect(named.map((name) => name.textContent?.replaceAll(/\s+/g, ' ').trim())).toEqual([
+		expect(named.map((name) => name.textContent.replaceAll(/\s+/g, ' ').trim())).toEqual([
 			'Ada Lovelace, 7:00am',
 			'Ada Lovelace, 7:05am',
 			'Katherine Johnson, 7:06am',
@@ -255,7 +255,7 @@ describe('MessageThread.svelte thread', () => {
 		const { rerender } = await setup({ messages: [] });
 
 		await rerender({ messages });
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await new Promise((resolve) => { setTimeout(resolve, 50); });
 
 		expect(scrolled).toHaveLength(0);
 		vi.restoreAllMocks();

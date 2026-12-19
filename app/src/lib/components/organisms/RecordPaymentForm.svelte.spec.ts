@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RefusalError } from '#lib/formErrors.js';
 import type { RecordPaymentInput } from '#lib/invoice.js';
 import RecordPaymentForm from './RecordPaymentForm.svelte';
-import { expectCancelHandedOver } from './PaymentForm.testing.js';
+import { pressCancel } from './PaymentForm.testing.js';
 
 const PRACTICE_TIMEZONE = 'America/New_York';
 
@@ -164,7 +164,9 @@ describe('RecordPaymentForm', () => {
 	it('hands canceling to onCancel', async () => {
 		const { onCancel } = await setup();
 
-		await expectCancelHandedOver(onCancel);
+		await pressCancel();
+
+		expect(onCancel).toHaveBeenCalledOnce();
 	});
 
 	it('reads a refusal naming fields back onto the entry step, with the summary focused and what was typed kept', async () => {

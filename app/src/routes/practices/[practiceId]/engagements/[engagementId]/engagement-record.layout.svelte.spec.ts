@@ -117,7 +117,7 @@ const hasSidewaysScroll = () => document.documentElement.scrollWidth > document.
 
 function answer(respond: Respond) {
 	apiFetchWithSession.mockImplementation((path: string) =>
-		Promise.resolve(respond(path) ?? typical.respond!(path) ?? jsonResponse({ message: 'Not available.' }, 403))
+		Promise.resolve(respond(path) ?? typical.respond!(path))
 	);
 }
 
@@ -170,7 +170,7 @@ describe.each(WIDTHS.filter((width) => width > 320))('the record while it loads,
 		await testPage.viewport(width, 900);
 		apiFetchWithSession.mockImplementation(async (path: string) => {
 			if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(header);
-			const response = typical.respond!(path) ?? jsonResponse({ message: 'Not available.' }, 403);
+			const response = typical.respond!(path);
 			if (!/\/clients\/[^/]+$/.test(path)) return response;
 			return jsonResponse({ ...((await response.json()) as object), phone: '5855550142' });
 		});

@@ -211,13 +211,13 @@ export function groupStackProjects(
 // filter string built elsewhere staying correct.
 export function pickReapProjects(
   projects: StackProject[],
-  liveOffsets: ReadonlySet<number>,
+  live: ReadonlySet<number>,
   nowMs: number,
   thresholdMs: number = REAP_THRESHOLD_MS
 ): StackProject[] {
   return projects.filter(
     (project) =>
-      !liveOffsets.has(project.offset) &&
+      !live.has(project.offset) &&
       nowMs - project.newestCreatedAtMs > thresholdMs
   );
 }
@@ -471,13 +471,12 @@ export function discoverPidfiles(temporaryDirectory: string): PidfileEntry[] {
 // time, the direct pidfile equivalent of a container's `Created`.
 export function pickReapPidfiles(
   entries: PidfileEntry[],
-  liveOffsets: ReadonlySet<number>,
+  live: ReadonlySet<number>,
   nowMs: number,
   thresholdMs: number = REAP_THRESHOLD_MS
 ): PidfileEntry[] {
   return entries.filter(
-    (entry) =>
-      !liveOffsets.has(entry.offset) && nowMs - entry.mtimeMs > thresholdMs
+    (entry) => !live.has(entry.offset) && nowMs - entry.mtimeMs > thresholdMs
   );
 }
 

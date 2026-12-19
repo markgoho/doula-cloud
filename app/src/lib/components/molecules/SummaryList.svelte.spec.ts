@@ -94,7 +94,7 @@ describe('SummaryList.svelte', () => {
 
 		await expect.element(page.getByText('No longer collected')).toBeVisible();
 		const notes = [...container.querySelectorAll(':scope .row')].map(
-			(row) => row.querySelector(':scope .note')?.textContent?.trim() ?? ''
+			(row) => row.querySelector(':scope .note')?.textContent.trim() ?? ''
 		);
 		expect(notes).toEqual(['', '', '', 'No longer collected']);
 	});
@@ -156,7 +156,7 @@ describe('SummaryList.svelte', () => {
 			}
 		});
 
-		expect([...container.querySelectorAll(':scope dd')].map((node) => node.textContent?.trim())).toEqual([
+		expect([...container.querySelectorAll(':scope dd')].map((node) => node.textContent.trim())).toEqual([
 			'(585) 555 0142',
 			'(585) 555 0199'
 		]);
@@ -278,7 +278,7 @@ describe('SummaryList.svelte', () => {
 		});
 		try {
 			const found = sweep(frame, run.clientWidth);
-			expect(found, found && overflowReport('SummaryList', found)).toBeUndefined();
+			expect(found && overflowReport('SummaryList', found)).toBeUndefined();
 		} finally {
 			remove();
 		}

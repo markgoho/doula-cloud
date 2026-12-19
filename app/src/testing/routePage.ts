@@ -18,6 +18,8 @@ export const goto = vi.fn();
 
 export const invalidate = vi.fn();
 
+export const refreshAll = vi.fn();
+
 export const beforeNavigate = vi.fn();
 
 /**

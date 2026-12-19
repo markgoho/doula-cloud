@@ -399,7 +399,7 @@ describe('the controls', () => {
 		await setup();
 		expect(testPage.getByRole('link', { name: 'Today' }).elements()).toHaveLength(0);
 		const { unmount } = await setup();
-		unmount();
+		await unmount();
 
 		setAddress('?from=2026-11-21&to=2026-12-20');
 		await setup({ data: { ...data, view: { ...data.view, chosen: { from: '2026-11-21', to: '2026-12-20' } } } });
@@ -665,7 +665,7 @@ describe('the heading row', () => {
 		asVariant(asDoula);
 		const { unmount } = await setup();
 		await expect.element(testPage.getByRole('link', { name: 'Add time away' })).toBeVisible();
-		unmount();
+		await unmount();
 
 		asVariant(asContractor);
 		await setup({ data: asContractor.props!.data as OnCallPageData });

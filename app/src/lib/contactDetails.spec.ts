@@ -76,7 +76,7 @@ describe('formatPhoneNumber (#2147)', () => {
 			'+15855550142',
 			'  585 555 0142  '
 		]) {
-			expect(formatPhoneNumber(typed), typed).toBe('(585) 555-0142');
+			expect({ typed, formatted: formatPhoneNumber(typed) }).toEqual({ typed, formatted: '(585) 555-0142' });
 		}
 	});
 
@@ -97,7 +97,7 @@ describe('formatPhoneNumber (#2147)', () => {
 			'585 + 555 0142',
 			'call the office'
 		]) {
-			expect(formatPhoneNumber(typed), typed).toBe(typed);
+			expect({ typed, formatted: formatPhoneNumber(typed) }).toEqual({ typed, formatted: typed });
 		}
 		expect(formatPhoneNumber('  +44 7911 123456 ')).toBe('+44 7911 123456');
 	});

@@ -103,7 +103,9 @@ async function drainOutboxes() {
 		isDraining = false;
 	}
 }
-const drainTimer = setInterval(drainOutboxes, DRAIN_INTERVAL_MS);
+const drainTimer = setInterval(() => {
+	void drainOutboxes();
+}, DRAIN_INTERVAL_MS);
 console.log(`Local mail is drained every ${DRAIN_INTERVAL_MS / 1000}s. Read it at ${MAILBOX_URL}/\n`);
 
 // Vite's own binary rather than `bun run dev`, so the pid is the dev

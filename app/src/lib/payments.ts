@@ -149,6 +149,8 @@ export function pollConnectStatus(
 	delaysMs: readonly number[] = CONNECT_STATUS_POLL_DELAYS_MS
 ): ConnectStatusPollHandle {
 	let isStopped = false;
+	const pageDocument = 'document' in globalThis ? document : undefined;
+	const hasStopped = () => isStopped;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	// The read the poll is waiting to make, kept so a hidden page can
 	// drop its timer and the page being shown again can start it afresh.
@@ -156,12 +158,12 @@ export function pollConnectStatus(
 
 	function finish() {
 		isStopped = true;
-		globalThis.document?.removeEventListener('visibilitychange', onVisibilityChange);
+		pageDocument?.removeEventListener('visibilitychange', onVisibilityChange);
 	}
 
 	function onVisibilityChange() {
 		if (isStopped || !waiting) return;
-		if (globalThis.document?.hidden) {
+		if (pageDocument?.hidden) {
 			clearTimeout(timer);
 			timer = undefined;
 			return;
@@ -176,38 +178,42 @@ export function pollConnectStatus(
 			return;
 		}
 		waiting = { attempt, previous };
-		if (globalThis.document?.hidden) return;
-		timer = setTimeout(async () => {
-			timer = undefined;
-			waiting = undefined;
-			let next: ConnectStatusResult | undefined;
-			let hasErrored = false;
-			callbacks.onRead?.();
-			try {
-				next = await loadConnectStatus(fetcher, practiceId);
-			} catch {
-				hasErrored = true;
-			}
-			// An explicit stop() can land while this fetch is in flight --
-			// the screen was left between the request going out and it
-			// coming back. Whatever it returned is stale by definition, so
-			// neither callback below runs and nothing schedules again.
-			if (isStopped) return;
-			if (hasErrored) {
-				finish();
-				callbacks.onError();
-				callbacks.onStopped();
-				return;
-			}
-			callbacks.onResult(next!);
-			// The caller stopped it from `onResult`, so nothing is
-			// scheduled and `onStopped` is not called.
-			if (isStopped) return;
-			scheduleNext(attempt + 1, next!);
+		if (pageDocument?.hidden) return;
+		timer = setTimeout(() => {
+			void readAgain(attempt);
 		}, delaysMs[attempt]);
 	}
 
-	globalThis.document?.addEventListener('visibilitychange', onVisibilityChange);
+	async function readAgain(attempt: number) {
+		timer = undefined;
+		waiting = undefined;
+		let next: ConnectStatusResult | undefined;
+		let hasErrored = false;
+		callbacks.onRead?.();
+		try {
+			next = await loadConnectStatus(fetcher, practiceId);
+		} catch {
+			hasErrored = true;
+		}
+		// An explicit stop() can land while this fetch is in flight --
+		// the screen was left between the request going out and it
+		// coming back. Whatever it returned is stale by definition, so
+		// neither callback below runs and nothing schedules again.
+		if (isStopped) return;
+		if (hasErrored) {
+			finish();
+			callbacks.onError();
+			callbacks.onStopped();
+			return;
+		}
+		callbacks.onResult(next!);
+		// The caller stopped it from `onResult`, so nothing is
+		// scheduled and `onStopped` is not called.
+		if (hasStopped()) return;
+		scheduleNext(attempt + 1, next!);
+	}
+
+	pageDocument?.addEventListener('visibilitychange', onVisibilityChange);
 	scheduleNext(0, initial);
 
 	return {

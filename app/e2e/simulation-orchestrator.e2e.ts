@@ -294,7 +294,7 @@ function trackedAct(probe: ConcurrencyProbe, label: string, delayMs: number): ()
 	return async () => {
 		probe.inFlight++;
 		probe.maxInFlight = Math.max(probe.maxInFlight, probe.inFlight);
-		await new Promise((resolve) => setTimeout(resolve, delayMs));
+		await new Promise((resolve) => { setTimeout(resolve, delayMs); });
 		probe.order.push(label);
 		probe.inFlight--;
 	};

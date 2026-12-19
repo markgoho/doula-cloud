@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import unicorn from 'eslint-plugin-unicorn';
-import { oxlintBase, unicornName } from '../scripts/lint/oxlint-base.ts';
+import { oxlintBase, testRules, unicornName } from '../scripts/lint/oxlint-base.ts';
 
 /*
  * The first of app/'s three lint passes (#3732, docs/testing/gates.md):
@@ -26,6 +26,7 @@ export default {
 	},
 	overrides: [
 		{ files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'], rules: tsFileRules },
+		{ files: ['**/*.spec.ts', '**/*.test.ts'], rules: testRules },
 		{
 			files: ['**/*.svelte'],
 			rules: {
@@ -72,6 +73,11 @@ export default {
 					}
 				]
 			}
+		},
+		{
+			// Playwright registers a test per row in a loop, and each one reads the `seed` its beforeAll assigns.
+			files: ['e2e/**'],
+			rules: { 'no-loop-func': 'off' }
 		},
 		{
 			// scripts/sync-icons.ts writes these from raw SVG markup, double quotes and all.

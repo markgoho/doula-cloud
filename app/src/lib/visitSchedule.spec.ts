@@ -159,9 +159,9 @@ describe('the BFF read', () => {
 		expect(parameters.get('offEngagement')).toBe('true');
 		expect(parameters.get('type')).toBe('birth');
 		expect(parameters.get('cursor')).toBe('abc');
-		const bare = new URL(`https://x.test${practiceSchedulePath('p1', read())}`);
+		const bareUrl = new URL(`https://x.test${practiceSchedulePath('p1', read())}`);
 
-		expect(bare.searchParams.has('staffId')).toBe(false);
+		expect(bareUrl.searchParams.has('staffId')).toBe(false);
 	});
 
 	it('loads a page', async () => {

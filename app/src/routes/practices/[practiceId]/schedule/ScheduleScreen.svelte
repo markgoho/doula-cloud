@@ -227,7 +227,8 @@
 	let filling = 0;
 	async function fill() {
 		const mine = ++filling;
-		while (mine === filling && schedule.hasMore) {
+		while (schedule.hasMore) {
+			if (mine !== filling) return;
 			await schedule.loadMore();
 			if (schedule.loadMoreError) return;
 		}

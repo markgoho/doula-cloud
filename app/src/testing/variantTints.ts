@@ -1,4 +1,3 @@
-import { expect } from 'vitest';
 
 export type Rgb = [number, number, number];
 export type Theme = 'light' | 'dark';
@@ -75,7 +74,7 @@ export async function withTheme<T>(theme: Theme, run: () => Promise<T>): Promise
 }
 
 // #434: every variant's background tint has a real hue, and every pair sits at least 15 degrees apart.
-export async function expectDistinctTintHues<V extends string>(
+export async function measureTintHues<V extends string>(
 	theme: Theme,
 	variants: readonly V[],
 	backgroundOf: (variant: V) => Promise<string>
@@ -89,9 +88,10 @@ export async function expectDistinctTintHues<V extends string>(
 		return result;
 	});
 
-	for (const [name, hue] of hues) expect(hue, `${name} has a real hue, not gray`).not.toBeNaN();
-
-	for (const { a, b, gap } of pairwiseHueGaps(hues)) {
-		expect(gap, `${a} vs ${b}`).toBeGreaterThanOrEqual(15);
-	}
+	return {
+		grayVariants: [...hues].filter(([, hue]) => Number.isNaN(hue)).map(([name]) => name),
+		tooClose: pairwiseHueGaps(hues)
+			.filter(({ gap }) => !(gap >= 15))
+			.map(({ a, b, gap }) => `${a} vs ${b}: ${gap}`)
+	};
 }

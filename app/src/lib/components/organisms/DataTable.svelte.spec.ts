@@ -433,15 +433,15 @@ describe('DataTable.svelte', () => {
 		expect(tops.size, 'the fields wrap to more than one line').toBeGreaterThan(1);
 		expect(tops.size, 'and two of them share a line').toBeLessThan(fields.length);
 		const edge = meta.getBoundingClientRect().left;
-		for (const [index, field] of fields.entries()) {
-			const dot = field.querySelector('[aria-hidden="true"]');
-			if (index === 0) {
-				expect(dot).toBeNull();
-				continue;
-			}
+		const dots = fields.map((field) => field.querySelector('[aria-hidden="true"]'));
+		expect(dots[0]).toBeNull();
+		const misplaced = fields.flatMap((field, index) => {
+			if (index === 0) return [];
 			const isLineStart = Math.round(field.getBoundingClientRect().top) !== Math.round(fields[index - 1]!.getBoundingClientRect().top);
-			expect(dot!.getBoundingClientRect().right <= edge, `field ${index}'s dot is past the line's start only when the field starts a line`).toBe(isLineStart);
-		}
+			const isPastEdge = dots[index]!.getBoundingClientRect().right <= edge;
+			return isPastEdge === isLineStart ? [] : [`field ${index}'s dot is past the line's start only when the field starts a line`];
+		});
+		expect(misplaced).toEqual([]);
 	});
 
 	it('draws a besideTitle field on the title’s line, with the other fields sharing one line and the row’s control at the line’s end', async () => {
@@ -1166,7 +1166,7 @@ describe('a cell that renders a column snippet (#740)', () => {
 // A role query skips the record view's copy of the link, which CSS hides
 // at this width, so the element it returns is the row's own.
 async function rowLinkHeight(): Promise<number> {
-	const link = await page.getByRole('link', { name: 'Ada Lovelace' }).element();
+	const link = page.getByRole('link', { name: 'Ada Lovelace' }).element();
 	return link.getBoundingClientRect().height;
 }
 
@@ -1662,7 +1662,7 @@ function cellOf(text: string) {
 }
 
 describe('DataTable.svelte whole-row click target (#2888)', () => {
-	let held: ReturnType<typeof followLinksNowhere>;
+	let held: ReturnType<typeof followLinksNowhere> | undefined;
 
 	afterEach(() => {
 		held?.stop();

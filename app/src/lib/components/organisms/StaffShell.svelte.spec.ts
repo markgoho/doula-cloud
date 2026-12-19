@@ -101,7 +101,7 @@ describe('StaffShell, wide', () => {
 	it('puts the daily places before the Practice, and the rest under its name', async () => {
 		await setup();
 		const nav = page.getByRole('navigation', { name: 'Practice' });
-		const text = nav.element().textContent ?? '';
+		const text = nav.element().textContent;
 
 		expect(text.indexOf('Invoices')).toBeLessThan(text.indexOf('Riverside Doula Collective'));
 		expect(text.indexOf('Riverside Doula Collective')).toBeLessThan(text.indexOf('Contracts'));

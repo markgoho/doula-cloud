@@ -63,8 +63,8 @@ interface MockOptions {
 // The API double is stateful: a successful revoke changes what the next
 // roster read returns, so a test can assert on the screen the Owner ends
 // up looking at rather than on the request that got her there.
-function mockApi({ roster = { members, invitations }, listOk = true, listResponse, revokeResponse }: MockOptions = {}) {
-	const state = structuredClone(roster);
+function mockApi({ roster: heldRoster = { members, invitations }, listOk = true, listResponse, revokeResponse }: MockOptions = {}) {
+	const state = structuredClone(heldRoster);
 	apiFetchWithSession.mockImplementation((path: string) => {
 		if (path.endsWith('/revoke')) {
 			if (revokeResponse) return Promise.resolve(revokeResponse);
@@ -95,7 +95,7 @@ async function setup(options: MockOptions = {}) {
 	// synchronously, so the wait belongs here. Skipped when the load is
 	// meant to fail, since then this heading never renders.
 	if (options.listOk !== false && !options.isInvitationless) {
-		await expect.element(testPage.getByRole('heading', { name: 'Pending invitations' })).toBeVisible();
+		await vi.waitFor(() => testPage.getByRole('heading', { name: 'Pending invitations' }).element());
 	}
 }
 
@@ -287,7 +287,7 @@ describe('Staff opened again', () => {
 
 		noteWrite('/api/practices/practice-1/staff/invitations');
 		behind.resolve(jsonResponse({ members, invitations: { items: [lapsedInvitation], hasMore: false } }));
-		await new Promise((settled) => setTimeout(settled, 20));
+		await new Promise((settled) => { setTimeout(settled, 20); });
 
 		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).toBeVisible();
 	});

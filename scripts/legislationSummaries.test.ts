@@ -260,7 +260,7 @@ describe('openRouterSummarizer', () => {
       summary: 'Pays doulas.',
       impact: 'Doulas in Ohio could bill for doula care.',
     });
-    const { messages } = JSON.parse(String(requests[1]?.init.body)) as {
+    const { messages } = JSON.parse(requests[1]!.init.body as string) as {
       messages: { role: string; content: string }[];
     };
     expect(messages.map((message) => message.role)).toEqual([
@@ -314,7 +314,7 @@ describe('openRouterSummarizer', () => {
     const headers = requests[0]?.init.headers as
       Record<string, string> | undefined;
     expect(headers?.['authorization']).toBe('Bearer KEY');
-    expect(JSON.parse(String(requests[0]?.init.body))).toMatchObject({
+    expect(JSON.parse(requests[0]!.init.body as string)).toMatchObject({
       model: 'deepseek/deepseek-v4.1-flash-1017',
       provider: { require_parameters: true },
       response_format: { type: 'json_schema' },

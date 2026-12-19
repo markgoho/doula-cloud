@@ -409,10 +409,10 @@ describe('the continuum check, over routes', () => {
 			(routePath) => !fixtures.has(routePath) && !UNSWEPT.includes(routePath)
 		);
 		expect(
-			unaccounted,
-			`No page.fixture.ts and no entry in UNSWEPT (${UNSWEPT_ON}) for: ${unaccounted.join(', ')}. ` +
-				'A route joins this sweep by discovery, never by opting in -- see this file for why.'
-		).toEqual([]);
+			unaccounted.length > 0 &&
+				`No page.fixture.ts and no entry in UNSWEPT (${UNSWEPT_ON}) for: ${unaccounted.join(', ')}. ` +
+					'A route joins this sweep by discovery, never by opting in -- see this file for why.'
+		).toBe(false);
 	});
 
 	/*
@@ -425,7 +425,7 @@ describe('the continuum check, over routes', () => {
 		const stale = UNSWEPT.filter(
 			(routePath) => !routePaths.includes(routePath) || fixtures.has(routePath)
 		);
-		expect(stale, stale.join(', ')).toEqual([]);
+		expect(stale).toEqual([]);
 	});
 
 	/*
@@ -459,10 +459,7 @@ describe('the continuum check, over routes', () => {
 			const { run, frame, remove } = await mountRoute(fixture);
 			try {
 				const found = sweep(frame, run.clientWidth);
-				expect(
-					found,
-					found && overflowReport(fixture.name, found)
-				).toBeUndefined();
+				expect(found && overflowReport(fixture.name, found)).toBeUndefined();
 			} finally {
 				remove();
 			}
@@ -556,7 +553,7 @@ describe('the floor check, over routes (#1945)', () => {
 		const unregistered = routeConditions
 			.map((condition) => toRouteFloorKey(condition))
 			.filter((key) => !Object.hasOwn(ROUTE_FLOORS, key));
-		expect(unregistered, unregistered.join(', ')).toEqual([]);
+		expect(unregistered).toEqual([]);
 	});
 
 	it('names no route floor the source no longer has', () => {
@@ -566,14 +563,14 @@ describe('the floor check, over routes (#1945)', () => {
 		const stale = Object.keys(ROUTE_FLOORS).filter(
 			(key) => !discovered.has(key)
 		);
-		expect(stale, stale.join(', ')).toEqual([]);
+		expect(stale).toEqual([]);
 	});
 
 	it('finds every route floor in a route that has a fixture', () => {
 		const unfixtured = routeConditions
 			.filter((condition) => !fixtures.has(toRoutePath(condition.file)))
 			.map((condition) => toRouteFloorKey(condition));
-		expect(unfixtured, unfixtured.join(', ')).toEqual([]);
+		expect(unfixtured).toEqual([]);
 	});
 
 	for (const condition of routeConditions) {
@@ -654,31 +651,29 @@ describe('the floor check, over routes (#1945)', () => {
 		it(`${key} is sufficient at its floor (${condition.floorRem}rem) on every typical screen`, async () => {
 			const measurements = await measureAt([floorPx]);
 			expect(
-				measurements.length > 0 &&
+				(measurements.length > 0 &&
 					measurements.every((measurement) =>
 						isTableFitAcceptable(measurement, TOLERANCE)
-					),
-				report(measurements)
+					)) ||
+					report(measurements)
 			).toBe(true);
 		});
 
-		const minimalityName = `${key} is minimal: some typical screen's table does not fit somewhere in the ${floorPx - belowFloorPx}px below its floor`;
-		if (isCanonicalEnvironment()) {
-			it(minimalityName, async () => {
+		it.skipIf(!isCanonicalEnvironment())(
+			`${key} is minimal: some typical screen's table does not fit somewhere in the ${floorPx - belowFloorPx}px below its floor`,
+			async () => {
 				const measurements = await measureAt(belowFloorWidths);
 				expect(
 					measurements.some(
 						(measurement) => !isTableFitAcceptable(measurement, TOLERANCE)
-					),
-					report(
-						measurements.filter(
-							(_, index) => index % belowFloorWidths.length === 0
+					) ||
+						report(
+							measurements.filter(
+								(_, index) => index % belowFloorWidths.length === 0
+							)
 						)
-					)
 				).toBe(true);
-			});
-		} else {
-			it.skip(`${minimalityName} (skipped outside the canonical environment)`, () => {});
-		}
+			}
+		);
 	}
 });

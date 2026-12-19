@@ -299,7 +299,7 @@ const busiestLine = new Map<number, object>([
 const busiestOwed = { owedCents: 1_245_000, owedInvoiceCount: 2, oldestOverdueDays: 62 };
 
 export const seedLikeClients: ClientListItem[] = typicalClients.map((client, index) => {
-	const [line] = client.openEngagements ?? [];
+	const line = client.openEngagements?.at(0);
 	const busiest = busiestLine.get(index);
 	const owed = new Map<number, Partial<ClientListItem>>([
 		[4, busiestOwed],

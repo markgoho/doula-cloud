@@ -3,8 +3,9 @@
 	"compilerOptions": {
 		"rewriteRelativeImportExtensions": true,
 		"sourceMap": true,
-		"strict": true
+		"strict": true,
+		"checkJs": false
 	},
-	"include": ["src", "scripts/seed-demo-practice.ts"],
+	"include": ["src", "scripts/seed-demo-practice.ts", "*.ts", "*.js"],
 	"exclude": ["src/service-worker"]
 }

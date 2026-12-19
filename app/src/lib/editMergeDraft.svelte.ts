@@ -22,10 +22,10 @@ interface Stored {
 
 const storageKey = (clientId: string) => `doula-cloud:edit-merge:${clientId}`;
 
-function readMirror(clientId: string): Stored | undefined {
+function readMirror(clientId: string): Partial<Stored> | undefined {
 	try {
 		const raw = sessionStorage.getItem(storageKey(clientId));
-		return raw === null ? undefined : (JSON.parse(raw) as Stored);
+		return raw === null ? undefined : (JSON.parse(raw) as Partial<Stored>);
 	} catch {
 		return undefined;
 	}

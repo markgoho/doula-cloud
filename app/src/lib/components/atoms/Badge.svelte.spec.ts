@@ -3,7 +3,7 @@ import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { contrast, expectDistinctTintHues, pixelOf, themes, withTheme } from '#testing/variantTints.js';
+import { contrast, measureTintHues, pixelOf, themes, withTheme } from '#testing/variantTints.js';
 import Badge from './Badge.svelte';
 import Icon from './Icon.svelte';
 
@@ -47,10 +47,13 @@ describe('Badge.svelte', () => {
  */
 describe('the five variants read as visibly different background tints (#434)', () => {
 	it.each(themes)('every pair of variants clears a 15-degree hue gap in the %s theme', async (theme) => {
-		await expectDistinctTintHues(theme, variants, async (variant) => {
+		const { grayVariants, tooClose } = await measureTintHues(theme, variants, async (variant) => {
 			const { container } = await setup({ variant });
 			return getComputedStyle(container.querySelector(`span.${variant}`)!).backgroundColor;
 		});
+
+		expect(grayVariants).toEqual([]);
+		expect(tooClose).toEqual([]);
 	});
 });
 

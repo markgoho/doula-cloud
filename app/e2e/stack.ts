@@ -158,7 +158,7 @@ function startHeartbeat(): void {
 	touchHeartbeat();
 	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- module-level handle so stopHeartbeat can clear the same timer startHeartbeat armed
 	heartbeatTimer = setInterval(touchHeartbeat, E2E_HEARTBEAT_INTERVAL_MS);
-	heartbeatTimer.unref?.();
+	heartbeatTimer.unref();
 }
 
 // Stops the timer and removes the file, rather than just letting it go
@@ -2050,7 +2050,7 @@ async function stopAPIProcess() {
 		if (Date.now() > deadline) {
 			throw new Error(`stack: the BFF (pid ${pid}) did not stop within ${READY_TIMEOUT_MS}ms`);
 		}
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		await new Promise((resolve) => { setTimeout(resolve, 100); });
 	}
 }
 

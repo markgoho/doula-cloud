@@ -226,6 +226,7 @@ describe('Client-portal Contract names the screen in every state (#1574)', () =>
 	});
 
 	it('falls back to a generic sentence when the failure is not an Error', async () => {
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 		await setup(() => Promise.reject('nope'));
 
 		await expect.element(page.getByText('Failed to load contract')).toBeVisible();

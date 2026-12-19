@@ -260,7 +260,7 @@ describe('loaders', () => {
 
 	it('throws what the API said when a read is refused', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ error: 'No' }, 500));
-		await expect(loadNextVisits(fetcher, 'p1', ZONE, NOW, undefined)).rejects.toThrow();
+		await expect(loadNextVisits(fetcher, 'p1', ZONE, NOW, undefined)).rejects.toThrow('No');
 	});
 });
 

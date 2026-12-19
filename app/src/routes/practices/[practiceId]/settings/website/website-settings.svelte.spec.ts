@@ -2,7 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { formatInstant } from '#lib/dates.js';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { expectOneFramedHeading } from '#lib/components/templates/pageFrame.testing.js';
 import type { PracticeWebsite } from '#lib/website.js';
@@ -62,7 +62,7 @@ async function setup({ website = undeclared, roles = ['owner'], websiteOk = true
 	const puts: Record<string, unknown>[] = [];
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (init?.method === 'PUT') {
-			const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+			const body = JSON.parse(bodyText(init)) as Record<string, unknown>;
 			puts.push(body);
 			return Promise.resolve(
 				put

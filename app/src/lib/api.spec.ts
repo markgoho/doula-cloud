@@ -62,15 +62,15 @@ describe('apiFetchWithSession', () => {
 	});
 
 	it('clears the signed-in Identity Platform user before redirecting on a 401', async () => {
-		let resolveSignOut!: () => void;
+		const resolveSignOut = Promise.withResolvers<void>();
 		setup({ status: 401 });
-		signOut.mockImplementation(() => new Promise<void>((resolve) => (resolveSignOut = resolve)));
+		signOut.mockImplementation(() => resolveSignOut.promise);
 
 		const pending = apiFetchWithSession('/api/practices/prac-1/session');
 		await vi.waitFor(() => expect(signOut).toHaveBeenCalledWith('the-auth-instance'));
 		expect(goto).not.toHaveBeenCalled();
 
-		resolveSignOut();
+		resolveSignOut.resolve();
 		await pending;
 
 		expect(goto).toHaveBeenCalled();
@@ -180,8 +180,8 @@ describe('apiFetchWithSession', () => {
 	 */
 	it('lets a second concurrent MFA_REQUIRED refusal fall through instead of re-redirecting', async () => {
 		setup({ pathname: '/practices/prac-1' });
-		let resolveGoto!: () => void;
-		goto.mockImplementation(() => new Promise<void>((resolve) => (resolveGoto = resolve)));
+		const resolveGoto = Promise.withResolvers<void>();
+		goto.mockImplementation(() => resolveGoto.promise);
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => Response.json({ code: 'MFA_REQUIRED' }, { status: 403 }))
@@ -198,7 +198,7 @@ describe('apiFetchWithSession', () => {
 		expect(goto).toHaveBeenCalledWith('/mfa/enroll?returnTo=%2Fpractices%2Fprac-1');
 		expect(second.status).toBe(403);
 
-		resolveGoto();
+		resolveGoto.resolve();
 		await first;
 	});
 
@@ -273,8 +273,8 @@ describe('apiFetchWithSession', () => {
 
 	it('lets a second concurrent TERMS_AGREEMENT_REQUIRED refusal fall through instead of re-redirecting', async () => {
 		setup({ pathname: '/practices/prac-1' });
-		let resolveGoto!: () => void;
-		goto.mockImplementation(() => new Promise<void>((resolve) => (resolveGoto = resolve)));
+		const resolveGoto = Promise.withResolvers<void>();
+		goto.mockImplementation(() => resolveGoto.promise);
 		vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 'TERMS_AGREEMENT_REQUIRED' }, { status: 403 })));
 
 		const first = apiFetchWithSession('/api/practices/prac-1/clients');
@@ -282,7 +282,7 @@ describe('apiFetchWithSession', () => {
 		await apiFetchWithSession('/api/practices/prac-1/schedule');
 
 		expect(goto).toHaveBeenCalledTimes(1);
-		resolveGoto();
+		resolveGoto.resolve();
 		await first;
 	});
 
@@ -313,14 +313,14 @@ describe('apiFetchWithSession', () => {
 
 		it('reports a redirect already underway, whatever the response', async () => {
 			setup({ status: 401, pathname: '/practices/prac-1/invoices' });
-			let resolveGoto!: () => void;
-			goto.mockImplementation(() => new Promise<void>((resolve) => (resolveGoto = resolve)));
+			const resolveGoto = Promise.withResolvers<void>();
+			goto.mockImplementation(() => resolveGoto.promise);
 
 			const first = apiFetchWithSession('/api/practices/prac-1/invoices');
 			await vi.waitFor(() => expect(goto).toHaveBeenCalledTimes(1));
 
 			await expect(didFollowSessionRefusal(Response.json({ code: 'FORBIDDEN' }, { status: 403 }))).resolves.toBe(true);
-			resolveGoto();
+			resolveGoto.resolve();
 			await first;
 		});
 	});

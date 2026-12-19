@@ -18,7 +18,7 @@ function setup(options: { isOwnChange?: boolean } = {}) {
 			focus
 		});
 	});
-	return { state, seed, focus, navigate, cleanup };
+	return { state, seed, focus, cleanup };
 }
 
 const navigate = () => navigation.afterNavigate.mock.calls[0]![0]();
@@ -27,7 +27,7 @@ describe('focusing the result line after a change of narrowing', () => {
 	beforeEach(() => navigation.afterNavigate.mockReset());
 
 	it('seeds the controls after every navigation and never focuses on first arrival', () => {
-		const { seed, focus, navigate, cleanup } = setup();
+		const { seed, focus, cleanup } = setup();
 
 		navigate();
 		flushSync();
@@ -38,7 +38,7 @@ describe('focusing the result line after a change of narrowing', () => {
 	});
 
 	it('focuses once the list for the new narrowing has landed', () => {
-		const { state, focus, navigate, cleanup } = setup();
+		const { state, focus, cleanup } = setup();
 		navigate();
 
 		state.key = 'b';
@@ -54,7 +54,7 @@ describe('focusing the result line after a change of narrowing', () => {
 	});
 
 	it('leaves focus on the control when the reader\'s own change caused the move', () => {
-		const { state, focus, navigate, cleanup } = setup({ isOwnChange: true });
+		const { state, focus, cleanup } = setup({ isOwnChange: true });
 		navigate();
 
 		state.key = 'b';
@@ -66,7 +66,7 @@ describe('focusing the result line after a change of narrowing', () => {
 	});
 
 	it('does not focus when the narrowing is the same', () => {
-		const { focus, navigate, cleanup } = setup();
+		const { focus, cleanup } = setup();
 		navigate();
 
 		navigate();

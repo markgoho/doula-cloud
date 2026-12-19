@@ -71,7 +71,7 @@ async function setup({ rows = 350 }: SetupOptions = {}) {
 	// #508: the record view now carries the same text in a <dd>, so two
 	// elements match the last row's name -- `.first()` is the <td>, which
 	// is what "on screen" means for this measurement's own table below.
-	await page.getByText(`Client Number ${rows - 1}`).first().element();
+	page.getByText(`Client Number ${rows - 1}`).first().element();
 
 	const table = document.querySelector('table');
 	if (!table) throw new Error('DataTable rendered no table');
@@ -126,7 +126,7 @@ function columnsReadingTheWholeList(rows: Row[]) {
 async function readsToRender(rows: number, makeColumns: (rows: Row[]) => typeof columns = () => columns) {
 	const { rows: proxied, reads } = countedRows(rows);
 	await render(DataTable<Row>, { columns: makeColumns(proxied), rows: proxied, emptyMessage: 'No Clients yet.' });
-	await page.getByText(`Client Number ${rows - 1}`).first().element();
+	page.getByText(`Client Number ${rows - 1}`).first().element();
 	const count = reads();
 	cleanup();
 	return count;

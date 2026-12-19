@@ -30,5 +30,12 @@ export default {
     // A spec declares its fixture in a `let` that beforeEach assigns, the bun:test shape.
     [unicornName('no-top-level-assignment-in-function')]: 'off',
   },
-  overrides: [{ files: ['**/*.ts'], rules: tsFileRules }],
+  overrides: [
+    { files: ['**/*.ts'], rules: tsFileRules },
+    {
+      // bun-types types `await expect(promise).rejects.toThrow()` as void.
+      files: ['**/*.test.ts'],
+      rules: { 'typescript/await-thenable': 'off' },
+    },
+  ],
 };

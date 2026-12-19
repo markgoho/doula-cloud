@@ -306,7 +306,7 @@ describe('whenAtRest', () => {
 
 		whenAtRest(apply);
 		first.close();
-		await new Promise((settled) => setTimeout(settled, 20));
+		await new Promise((settled) => { setTimeout(settled, 20); });
 		expect(apply).not.toHaveBeenCalled();
 
 		second.close();

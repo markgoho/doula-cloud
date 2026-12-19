@@ -501,14 +501,14 @@
 		// The frame, which is always laid out: a table that starts hidden gives
 		// its own observer no first callback. The read waits a frame, because
 		// drawing the detail resizes the frame being observed.
-		let frame = 0;
+		let pendingFrame = 0;
 		const observer = new ResizeObserver(() => {
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(read);
+			cancelAnimationFrame(pendingFrame);
+			pendingFrame = requestAnimationFrame(read);
 		});
 		observer.observe(table.parentElement as HTMLElement);
 		return () => {
-			cancelAnimationFrame(frame);
+			cancelAnimationFrame(pendingFrame);
 			observer.disconnect();
 		};
 	}

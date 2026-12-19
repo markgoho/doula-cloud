@@ -335,7 +335,7 @@ export function journeySteps(
  * `checkOr`. */
 export function nextStepHref(steps: IntakeStep[], basePath: string, currentId: StepId): string {
 	const index = steps.findIndex((step) => step.id === currentId);
-	const next = steps[index + 1];
+	const next = steps.at(index + 1);
 	return next ? `${basePath}/${next.slug}` : `${basePath}/check`;
 }
 

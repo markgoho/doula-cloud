@@ -8,29 +8,19 @@ import { BlobDownload, triggerBlobDownload } from './blobDownload.js';
 describe('triggerBlobDownload', () => {
 	it('creates an object URL for the Blob and revokes it after the click', async () => {
 		const blob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
-		const createdURLs: string[] = [];
-		const revokedURLs: string[] = [];
-		const originalCreate = URL.createObjectURL;
-		const originalRevoke = URL.revokeObjectURL;
-		URL.createObjectURL = (b: Blob) => {
-			const url = originalCreate.call(URL, b);
-			createdURLs.push(url);
-			return url;
-		};
-		URL.revokeObjectURL = (url: string) => {
-			revokedURLs.push(url);
-			originalRevoke.call(URL, url);
-		};
+		const create = vi.spyOn(URL, 'createObjectURL');
+		const revoke = vi.spyOn(URL, 'revokeObjectURL');
 
 		try {
 			triggerBlobDownload(blob, 'signed-contract.pdf');
-		} finally {
-			URL.createObjectURL = originalCreate;
-			URL.revokeObjectURL = originalRevoke;
-		}
 
-		expect(createdURLs).toHaveLength(1);
-		expect(revokedURLs).toEqual(createdURLs);
+			const createdURLs = create.mock.results.map((result) => result.value as string);
+			expect(createdURLs).toHaveLength(1);
+			expect(revoke.mock.calls.map(([url]) => url)).toEqual(createdURLs);
+		} finally {
+			create.mockRestore();
+			revoke.mockRestore();
+		}
 	});
 });
 
@@ -38,11 +28,11 @@ describe('BlobDownload', () => {
 	it('hands the fetched file to the browser, and is busy only while it fetches', async () => {
 		const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 		const download = new BlobDownload();
-		let finish!: (blob: Blob) => void;
+		const finish = Promise.withResolvers<Blob>();
 
-		const pending = download.start(() => new Promise<Blob>((resolve) => (finish = resolve)), 'birth-plan.pdf', 'Failed');
+		const pending = download.start(() => finish.promise, 'birth-plan.pdf', 'Failed');
 		expect(download.isBusy).toBe(true);
-		finish(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+		finish.resolve(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
 
 		expect(await pending).toBe(true);
 		expect(download.isBusy).toBe(false);
@@ -60,6 +50,7 @@ describe('BlobDownload', () => {
 		expect(download.error).toBe('The PDF is not ready yet');
 
 		await download.start(async () => {
+			// eslint-disable-next-line @typescript-eslint/only-throw-error -- the test is of a non-Error rejection
 			throw 'offline';
 		}, 'contract.pdf', 'Failed to download');
 		expect(download.error).toBe('Failed to download');

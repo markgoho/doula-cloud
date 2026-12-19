@@ -2,18 +2,21 @@ import { page } from 'vitest/browser';
 import { expect } from 'vitest';
 import { privacyPolicyUrl } from '#lib/legal.js';
 
+export const PRIVACY_LINK_AFTER_MAIN = { href: privacyPolicyUrl, followsMain: true };
+
 /**
-The assertion every Portal shell spec makes (#1558): the Privacy Policy
-link is in the page footer landmark, goes to the live policy, and comes
-after `<main>` in the document, so it is in the same place on every
-Portal screen.
+What every Portal shell spec reads (#1558): the Privacy Policy link in the
+page footer landmark, where it goes, and whether it comes after `<main>` in
+the document, so it is in the same place on every Portal screen.
 */
-export async function expectPrivacyLinkAfterMain(): Promise<void> {
+export async function readPrivacyLink(): Promise<{ href: string | null; followsMain: boolean }> {
 	const link = page
 		.getByRole('contentinfo')
 		.getByRole('link', { name: 'Privacy Policy (opens in new tab)' });
 	await expect.element(link).toBeVisible();
-	await expect.element(link).toHaveAttribute('href', privacyPolicyUrl);
 	const main = page.getByRole('main').element();
-	expect(main.compareDocumentPosition(link.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	return {
+		href: link.element().getAttribute('href'),
+		followsMain: Boolean(main.compareDocumentPosition(link.element()) & Node.DOCUMENT_POSITION_FOLLOWING)
+	};
 }

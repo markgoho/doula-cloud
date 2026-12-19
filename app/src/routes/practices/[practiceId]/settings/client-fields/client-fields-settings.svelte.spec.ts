@@ -10,7 +10,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import type { Field } from '#lib/clientFieldTemplate.js';
 import Page from './ClientFieldsList.svelte';
 import { practiceSession, toPageState } from '../../../../routeFixture.js';
@@ -45,7 +45,7 @@ interface SetupOptions {
 
 // A PUT's own body, sent back as the saved template.
 function echo(init: RequestInit): Promise<Response> {
-	const sent: unknown = JSON.parse(String(init.body));
+	const sent: unknown = JSON.parse(bodyText(init));
 	return Promise.resolve(jsonResponse(sent));
 }
 
@@ -157,7 +157,7 @@ describe('client fields settings screen: the archived questions (#461, #2193)', 
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Practice questions saved' })).toBeVisible();
 		const put = apiFetchWithSession.mock.calls.find((call: unknown[]) => (call[1] as RequestInit | undefined)?.method === 'PUT');
-		const sent = (JSON.parse(String((put![1] as RequestInit).body)) as { fields: Field[] }).fields;
+		const sent = (JSON.parse(bodyText(put![1] as RequestInit)) as { fields: Field[] }).fields;
 		expect(sent.find((field) => field.id === archivedField.id)?.archived).toBe(false);
 		expect(testPage.getByRole('heading', { name: 'Archived questions' }).query()).toBeNull();
 		expect(changeLinks().elements()).toHaveLength(template.fields.length);

@@ -13,6 +13,13 @@ const [baseUrl, outputDirectory, only] = process.argv.slice(2);
 if (!baseUrl || !outputDirectory) throw new Error('usage: bun acts.ts <base URL> <output dir> [only]');
 await Bun.$`mkdir -p ${outputDirectory}/shots`;
 
+function textOf(value: unknown): string {
+	if (value === undefined || value === null) return '';
+	if (typeof value === 'string') return value;
+	if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+	return JSON.stringify(value);
+}
+
 async function orElse<T>(work: Promise<T>, fallback: T): Promise<T> {
 	try {
 		return await work;
@@ -170,7 +177,7 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 				const refusal = session.getRefusal;
 				session.getRefusal = undefined;
 				const sentAt = session.pressedAt === undefined ? 'before the press' : `${Date.now() - session.pressedAt}ms after the press`;
-				if (session.getHoldMs) await new Promise((resolve) => setTimeout(resolve, session.getHoldMs));
+				if (session.getHoldMs) await new Promise((resolve) => { setTimeout(resolve, session.getHoldMs); });
 				session.caught.push({ method: 'GET', path: `${path}${new URL(request_.url()).search}`, body: sentAt, answered: refusal.kind === 'abort' ? 'abort' : String(refusal.status) });
 				if (refusal.kind === 'abort') return route.abort('failed');
 				return route.fulfill({ status: refusal.status, contentType: 'application/json', body: JSON.stringify(refusalBody(refusal.status, '', '')) });
@@ -278,7 +285,7 @@ async function describeOpen(page: Page) {
 }
 
 async function nameOf(locator: Locator) {
-	return locator.evaluate((element) => (element.getAttribute('aria-label') ?? element.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 80));
+	return locator.evaluate((element) => (element.getAttribute('aria-label') ?? element.textContent).replaceAll(/\s+/g, ' ').trim().slice(0, 80));
 }
 
 async function anyVisible(page: Page, selector: string) {
@@ -375,7 +382,7 @@ async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				const nav = document.querySelector('.record-panels');
 				const all = [...document.querySelectorAll('main button, main a[href]')];
 				const before = all.filter((b) => nav && b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING);
-				return before.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 60)}`);
+				return before.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent).replaceAll(/\s+/g, ' ').trim().slice(0, 60)}`);
 			});
 			put('explore', `${reader} ${client} header`, header);
 			const all = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
@@ -385,13 +392,13 @@ async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				await line(s, href.slice(1));
 				const controls = await s.page.evaluate((id) => {
 					const main = document.querySelector(`section#${id}`) ?? document.body;
-					const header = document.querySelector('main header');
+					const bar = document.querySelector('main header');
 					return [
-						`headerTag=${header ? header.querySelectorAll('button, a[href]').length : 'none'}`,
+						`headerTag=${bar ? bar.querySelectorAll('button, a[href]').length : 'none'}`,
 						`text=${(main as HTMLElement).innerText.replaceAll(/\s+/g, ' ').slice(0, 300)}`,
 						...[...main.querySelectorAll('button, a[href], summary, select')]
 							.filter((b) => !b.matches('.record-panels li.row a') && b.getBoundingClientRect().height > 0)
-							.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 50)}`)
+							.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent).replaceAll(/\s+/g, ' ').trim().slice(0, 50)}`)
 					];
 				}, href.slice(1));
 				put('explore', `${reader} ${client} ${href}`, controls);
@@ -414,7 +421,7 @@ async function tagHeader(page: Page) {
 	await page.evaluate(() => {
 		const nav = document.querySelector('.record-panels');
 		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter((b) => nav && (b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING || b.closest('.record-panels .head')));
-		for (const [index, b] of headerControls.entries()) (b as HTMLElement).dataset.evH = `${index}:${(b.textContent ?? '').replaceAll(/\s+/g, ' ').trim()}`;
+		for (const [index, b] of headerControls.entries()) (b as HTMLElement).dataset.evH = `${index}:${b.textContent.replaceAll(/\s+/g, ' ').trim()}`;
 	});
 }
 const headerControl = (page: Page, text: string, nth = 0) => () => page.locator(`[data-ev-h$=":${text}"]`).nth(nth);
@@ -583,9 +590,10 @@ async function s1(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		notGathered.push('3b Request void: Lena did not sign in');
 		return;
 	}
-	let isFound = false;
+	const found = { isFound: false };
 	for (const client of ['Morgan Grier', ...lena.engagements.keys()]) {
-		if (isFound) break;
+		if (found.isFound) break;
+		// eslint-disable-next-line no-loop-func -- the session is closed before the next iteration
 		await withSession(browser, reaches, 'lena', 1280, 800, async (s) => {
 			try {
 				await arrive(s, client);
@@ -593,7 +601,7 @@ async function s1(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				await line(s, 'contract');
 				const button = section(s.page, 'contract').getByRole('button', { name: /request void|ask an owner or admin to void/i }).filter({ visible: true });
 				if (!(await button.count())) return;
-				isFound = true;
+				found.isFound = true;
 				put('1-3b+5a+7f', `Ask an Owner or Admin to void this Contract (Lena on ${client})`, { client, ...(await probeForm(s, 'Request void', () => button, 1, 'lena-ask-to-void')) });
 			} catch {
 				/*
@@ -602,7 +610,7 @@ async function s1(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			}
 		});
 	}
-	if (!isFound) notGathered.push(`3b Request void: none of Lena's ${lena.engagements.size} Engagements showed "Request void" on its Contract pane`);
+	if (!found.isFound) notGathered.push(`3b Request void: none of Lena's ${lena.engagements.size} Engagements showed "Request void" on its Contract pane`);
 }
 
 async function s3(browser: Browser, reaches: Map<ReaderName, Reach>) {
@@ -616,7 +624,7 @@ async function s3(browser: Browser, reaches: Map<ReaderName, Reach>) {
 					.map((b) => {
 						const cs = getComputedStyle(b);
 						const r = b.getBoundingClientRect();
-						return { name: (b.textContent ?? '').replaceAll(/\s+/g, ' ').trim(), tag: b.tagName.toLowerCase(), bg: cs.backgroundColor, color: cs.color, top: Math.round(r.top), left: Math.round(r.left) };
+						return { name: b.textContent.replaceAll(/\s+/g, ' ').trim(), tag: b.tagName.toLowerCase(), bg: cs.backgroundColor, color: cs.color, top: Math.round(r.top), left: Math.round(r.left) };
 					})
 			);
 			const text = await section(s.page, 'contract').innerText();
@@ -658,10 +666,10 @@ async function s5(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		const last = await s.page.evaluate(() => {
 			const m = document.querySelector('section#messages');
 			if (!m) return null;
-			const items = [...m.querySelectorAll('li, article, [class*="message"]')].filter((element) => element.getBoundingClientRect().height > 0 && (element.textContent ?? '').trim().length > 10);
+			const items = [...m.querySelectorAll('li, article, [class*="message"]')].filter((element) => element.getBoundingClientRect().height > 0 && element.textContent.trim().length > 10);
 			const lastItem = items.at(-1);
 			const r = lastItem?.getBoundingClientRect();
-			return lastItem ? { text: (lastItem.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 200), top: Math.round(r!.top), bottom: Math.round(r!.bottom) } : null;
+			return lastItem ? { text: lastItem.textContent.replaceAll(/\s+/g, ' ').trim().slice(0, 200), top: Math.round(r!.top), bottom: Math.round(r!.bottom) } : null;
 		});
 		put('5-T3T4T5', 'T4 Message the Client (press 1, priya 375x740)', {
 			presses: 1,
@@ -699,7 +707,7 @@ async function readRefusal(s: Session) {
 		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
 		const fields = [...document.querySelectorAll('input:not([type=hidden]), textarea')].filter((element) => isVisible(element)) as HTMLInputElement[];
 		const typed = fields.filter((f) => f.value.includes(marker)).map((f) => (f.labels?.[0] ? text(f.labels[0]) : f.name || f.id));
-		const nameOf = (f: Element) => {
+		const fieldNameOf = (f: Element) => {
 			const labelled = (f as HTMLInputElement).labels?.[0];
 			if (labelled) return text(labelled);
 			const legend = f.closest('fieldset')?.querySelector('legend');
@@ -711,7 +719,7 @@ async function readRefusal(s: Session) {
 				.some((id) => id && /error/i.test(document.querySelector(`#${CSS.escape(id)}`)?.className.toString() ?? '') && text(document.querySelector(`#${CSS.escape(id)}`)));
 		const invalid = [...document.querySelectorAll('[aria-invalid="true"], [aria-describedby]')]
 			.filter((f) => isVisible(f) && (f.getAttribute('aria-invalid') === 'true' || pointsAtAnError(f)))
-			.map((f) => ({ field: nameOf(f), describedBy: (f.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).filter(Boolean) }));
+			.map((f) => ({ field: fieldNameOf(f), describedBy: (f.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).filter(Boolean) }));
 		const alerts = [...document.querySelectorAll('[role="alert"], [role="status"], .error-summary, [class*="ErrorSummary"], [class*="notice"], [class*="error-message"]')]
 			.filter((element) => isVisible(element))
 			.map((a) => ({ role: a.getAttribute('role') ?? '', cls: (a.getAttribute('class') ?? '').slice(0, 60), text: text(a).slice(0, 300) }))
@@ -829,7 +837,7 @@ async function summaryNow(page: Page) {
 		return {
 			role: box.getAttribute('role'),
 			heading: text(box.querySelector('h2, h3, h4, strong')),
-			lines: [...box.querySelectorAll('li, a, p')].map((line) => `${text(line)}${line.getAttribute('href') ? ` -> ${line.getAttribute('href')}` : ''}`).slice(0, 8),
+			lines: [...box.querySelectorAll('li, a, p')].map((item) => `${text(item)}${item.getAttribute('href') ? ` -> ${item.getAttribute('href')}` : ''}`).slice(0, 8),
 			text: text(box).slice(0, 300),
 			hasFocus: active === box || box.contains(active) || (active?.contains(box) ?? false),
 			focusIsTheBox: active === box || (active?.contains(box) ?? false)
@@ -934,7 +942,7 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 						s.pressedAt = Date.now();
 						await button.first().click();
 						await s.page.waitForTimeout(350);
-						const held = { words: await flatInnerText(sec, 400), buttons: await sec.getByRole('button').evaluateAll((bs) => bs.filter((b) => b.getBoundingClientRect().height > 0).map((b) => `${(b.textContent ?? '').trim()}${b.hasAttribute('disabled') || b.getAttribute('aria-busy') === 'true' ? ' [busy]' : ''}`).slice(-4)) };
+						const held = { words: await flatInnerText(sec, 400), buttons: await sec.getByRole('button').evaluateAll((bs) => bs.filter((b) => b.getBoundingClientRect().height > 0).map((b) => `${b.textContent.trim()}${b.hasAttribute('disabled') || b.getAttribute('aria-busy') === 'true' ? ' [busy]' : ''}`).slice(-4)) };
 						await s.page.waitForTimeout(1500);
 						const isSent = s.caught.filter((c) => c.method === 'GET').length > sentBefore;
 						presses.push({ press, rowsBefore: rowsBeforePress, rowsAfter: await sec.locator(list.count).filter({ visible: true }).count(), nextPageGetSent: isSent });
@@ -952,7 +960,7 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 							.filter((element) => element.getBoundingClientRect().height > 0)
 							.map((element) => {
 								const r = element.getBoundingClientRect();
-								return { text: (element.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 200), role: element.getAttribute('role'), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+								return { text: element.textContent.replaceAll(/\s+/g, ' ').trim().slice(0, 200), role: element.getAttribute('role'), top: Math.round(r.top), bottom: Math.round(r.bottom) };
 							});
 					}, list.pane);
 					const buttonStill = await rectOf(sec.getByRole('button', { name: list.button }));
@@ -1004,7 +1012,7 @@ async function clientsListRun(s: Session) {
 	log.typed = { field: await nameField.inputValue(), urlBeforeApply: s.page.url() };
 	await s.page.getByRole('button', { name: 'Apply' }).click();
 	await settle(s.page, 1200);
-	log.afterApply = { url: s.page.url(), appliedTags: await appliedTags(), rows: await s.page.locator('main a[href*="/clients/"]').evaluateAll((links) => links.map((link) => (link.textContent ?? '').trim()).filter(Boolean).slice(0, 8)) };
+	log.afterApply = { url: s.page.url(), appliedTags: await appliedTags(), rows: await s.page.locator('main a[href*="/clients/"]').evaluateAll((links) => links.map((link) => link.textContent.trim()).filter(Boolean).slice(0, 8)) };
 	const listUrl = s.page.url();
 	await s.page.waitForTimeout(1500);
 	log.answeredByTheScript = s.caught;
@@ -1043,7 +1051,7 @@ async function clientsListRun(s: Session) {
 		appliedTags: await appliedTags(),
 		nameFieldValue: await orElse(nameField.inputValue(), '(no name field)'),
 		focus: await focused(s.page),
-		rows: await s.page.locator('main a[href*="/clients/"]').evaluateAll((links) => links.map((link) => (link.textContent ?? '').trim()).filter(Boolean).slice(0, 8))
+		rows: await s.page.locator('main a[href*="/clients/"]').evaluateAll((links) => links.map((link) => link.textContent.trim()).filter(Boolean).slice(0, 8))
 	};
 	put('8-3a', 'Clients list: Boyd applied, then Millie Boyd, the Care card, 3 sections, 5 Backs (renata 1280)', log);
 }
@@ -1098,7 +1106,7 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				await s.page.waitForSelector('.record-panels li.row a', { timeout: 20_000 });
 				await settle(s.page, 500);
 				log.recordUrl = s.page.url();
-				log.ariaCurrentOnRecord = await s.page.evaluate(() => [...document.querySelectorAll('[aria-current]')].map((element) => `${(element.textContent ?? '').trim().slice(0, 30)}=${element.getAttribute('aria-current')}`));
+				log.ariaCurrentOnRecord = await s.page.evaluate(() => [...document.querySelectorAll('[aria-current]')].map((element) => `${element.textContent.trim().slice(0, 30)}=${element.getAttribute('aria-current')}`));
 				const allHrefs = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
 					const hrefs = allHrefs.slice(1, 4);
 				const picked: string[] = [];
@@ -1128,7 +1136,7 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			await section(s.page, 'birth-plan').getByRole('link', { name: 'Print or save as a PDF' }).click();
 			await settle(s.page, 800);
 			const planUrl = s.page.url();
-			const links = await s.page.evaluate(() => [...document.querySelectorAll('main a[href]')].map((a) => `${(a.textContent ?? '').replaceAll(/\s+/g, ' ').trim()} -> ${a.getAttribute('href')}`).slice(0, 10));
+			const links = await s.page.evaluate(() => [...document.querySelectorAll('main a[href]')].map((a) => `${a.textContent.replaceAll(/\s+/g, ' ').trim()} -> ${a.getAttribute('href')}`).slice(0, 10));
 			const back = s.page.locator('main a[href*="birth-plan"], main a[href*="/engagements/"]').first();
 			let landed: unknown = 'no link back found';
 			if (await back.count()) {
@@ -1155,11 +1163,11 @@ async function s9(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				const root = document.querySelector('section#activity')!;
 				return (root as HTMLElement).innerText.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 30);
 			});
-		const options = await sec.getByRole('link').evaluateAll((ls) => ls.map((l) => ({ name: (l.textContent ?? '').trim(), href: l.getAttribute('href'), current: l.getAttribute('aria-current') })));
+		const options = await sec.getByRole('link').evaluateAll((ls) => ls.map((l) => ({ name: l.textContent.trim(), href: l.getAttribute('href'), current: l.getAttribute('aria-current') })));
 		const times = await sec.evaluate((root) => ({
 			timeWithDatetime: root.querySelectorAll('time[datetime]').length,
 			timeWithout: root.querySelectorAll('time:not([datetime])').length,
-			samples: [...root.querySelectorAll('time')].slice(0, 4).map((t) => `${t.textContent?.trim()} [${t.getAttribute('datetime')}]`)
+			samples: [...root.querySelectorAll('time')].slice(0, 4).map((t) => `${t.textContent.trim()} [${t.getAttribute('datetime')}]`)
 		}));
 		put('9-T6', 'filter options and All (renata 1280, presses: line=1)', { options, first: await entries(), times });
 		for (const name of ['Contract and money', 'Doulas and on call']) {
@@ -1247,7 +1255,7 @@ async function s10(browser: Browser, reaches: Map<ReaderName, Reach>) {
 					await headerControl(s.page, name, acts.slice(0, index).filter((other) => other === name).length)().click();
 					await s.page.waitForTimeout(500);
 					out.opened = await describeOpen(s.page);
-					const dialogButtons = await s.page.locator('dialog[open] button:visible').evaluateAll((buttons) => buttons.map((button) => (button.textContent ?? '').trim()));
+					const dialogButtons = await s.page.locator('dialog[open] button:visible').evaluateAll((buttons) => buttons.map((button) => button.textContent.trim()));
 					out.dialogButtons = dialogButtons;
 					const inner = dialogButtons.find((label) => /take .* off|put .* on|put me on/i.test(label));
 					if (inner) {
@@ -1285,7 +1293,7 @@ async function s10(browser: Browser, reaches: Map<ReaderName, Reach>) {
 
 async function storesOnTheDevice(page: Page) {
 	return page.evaluate(async () => {
-		const databases = (await indexedDB.databases?.()) ?? [];
+		const databases = await indexedDB.databases();
 		const counts: Record<string, unknown> = {};
 		for (const database of databases) {
 			if (!database.name) continue;
@@ -1313,13 +1321,13 @@ async function storesOnTheDevice(page: Page) {
 				counts[database.name] = 'unreadable';
 			}
 		}
-		const registrations = await navigator.serviceWorker?.getRegistrations();
+		const registrations = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : [];
 		return {
 			indexedDb: counts,
 			localStorageKeys: Object.keys(localStorage),
 			sessionStorageKeys: Object.keys(sessionStorage),
 			cacheNames: 'caches' in globalThis ? await caches.keys() : [],
-			serviceWorkerRegistrations: registrations?.length ?? 0,
+			serviceWorkerRegistrations: registrations.length,
 			onLine: navigator.onLine
 		};
 	});
@@ -1367,9 +1375,9 @@ async function s11(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			await s.context.setOffline(true);
 			const caughtBefore = s.caught.length;
 			const before = await flatInnerText(messages, 600);
-			const send = messages.getByRole('button', { name: /send/i }).filter({ visible: true }).first();
-			reading.pressed = await nameOf(send);
-			await send.click();
+			const sendButton = messages.getByRole('button', { name: /send/i }).filter({ visible: true }).first();
+			reading.pressed = await nameOf(sendButton);
+			await sendButton.click();
 			await s.page.waitForTimeout(1500);
 			await s.page.screenshot({ path: `${outputDirectory}/shots/offline-message.png` });
 			Object.assign(reading, {
@@ -1439,7 +1447,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			const inPane = await section(s.page, href.slice(1)).evaluate((root) =>
 				[...root.querySelectorAll('button, a[href]')]
 					.filter((control) => control.getBoundingClientRect().height > 0)
-					.map((control) => (control.getAttribute('aria-label') ?? control.textContent ?? '').replaceAll(/\s+/g, ' ').trim())
+					.map((control) => (control.getAttribute('aria-label') ?? control.textContent).replaceAll(/\s+/g, ' ').trim())
 			);
 			for (const name of inPane) found.push(`${href.slice(1)}: ${name}`);
 			await s.page.goBack();
@@ -1451,7 +1459,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	const base = `/api/practices/${lena.practiceId}`;
 	const engagementPath = `${base}/engagements/${engagementId}`;
 	const session = await asReader(lena, 'GET', '/api/staff/session');
-	const lenaId = String(session.json.staffId ?? '');
+	const lenaId = textOf(session.json.staffId);
 	type VisitRow = { visitId: string; staffId: string; staffName: string };
 	const visits = await asReader(lena, 'GET', `${engagementPath}/visits`);
 	const allVisits = [...((visits.json.upcoming as VisitRow[] | undefined) ?? []), ...((visits.json.items as VisitRow[] | undefined) ?? [])];
@@ -1657,7 +1665,7 @@ function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<
 		for (const value of Object.values(section_)) {
 			const row = value as Record<string, unknown>;
 			if (Array.isArray(row) || typeof row.act !== 'string') continue;
-			md += `| ${String(row.act)} | ${row.isDrawn === undefined ? '?' : (row.isDrawn ? 'yes' : 'no')} | ${String(row.probe)} | \`${String(row.body ?? '')}\` | ${String(row.status ?? '')} | ${String(row.message ?? '')} | \`${String(row.details ?? '')}\` | ${String(row.isPass ?? '')} |\n`;
+			md += `| ${String(row.act)} | ${row.isDrawn === undefined ? '?' : (row.isDrawn ? 'yes' : 'no')} | ${String(row.probe)} | \`${textOf(row.body)}\` | ${textOf(row.status)} | ${textOf(row.message)} | \`${textOf(row.details)}\` | ${textOf(row.isPass)} |\n`;
 		}
 		md += '\n';
 		break;

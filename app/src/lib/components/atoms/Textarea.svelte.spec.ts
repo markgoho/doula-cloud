@@ -249,7 +249,7 @@ describe('Textarea.svelte inside LabeledField', () => {
 		const describedBy = textbox.element().getAttribute('aria-describedby') ?? '';
 		const described = describedBy
 			.split(' ')
-			.map((id) => document.querySelector(`#${id}`)?.textContent?.trim());
+			.map((id) => document.querySelector(`#${id}`)?.textContent.trim());
 
 		expect(described).toEqual([
 			'Say what kind of support you provide.',

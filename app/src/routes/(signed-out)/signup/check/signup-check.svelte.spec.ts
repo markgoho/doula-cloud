@@ -1,7 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { privacyPolicyUrl, termsOfServiceUrl } from '#lib/legal.js';
 import { takeOutcome } from '#lib/outcome.js';
 import { toPageState } from '../../../routeFixture.js';
@@ -70,7 +70,7 @@ function answerCreated() {
 
 function sentBody(call = 0): Record<string, unknown> {
 	const [, init] = globalFetch.mock.calls[call] as [string, RequestInit];
-	return JSON.parse(String(init.body)) as Record<string, unknown>;
+	return JSON.parse(bodyText(init)) as Record<string, unknown>;
 }
 
 describe('the answers', () => {

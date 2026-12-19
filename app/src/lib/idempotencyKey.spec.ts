@@ -103,11 +103,11 @@ describe('keyRequest', () => {
 	it('reads a POST with no body, and a URLSearchParams body, as a submit it can match', () => {
 		const empty = m.keyRequest('/api/practices/p-1/engagements/e-1/portal-invite', { method: 'post' });
 		const emptyAgain = m.keyRequest('/api/practices/p-1/engagements/e-1/portal-invite', { method: 'post' });
-		const form = m.keyRequest('/api/x', { method: 'POST', body: new URLSearchParams({ a: '1' }) });
+		const formKey = m.keyRequest('/api/x', { method: 'POST', body: new URLSearchParams({ a: '1' }) });
 		const formAgain = m.keyRequest('/api/x', { method: 'POST', body: new URLSearchParams({ a: '1' }) });
 
 		expect(keyOf(emptyAgain.init)).toBe(keyOf(empty.init));
-		expect(keyOf(formAgain.init)).toBe(keyOf(form.init));
+		expect(keyOf(formAgain.init)).toBe(keyOf(formKey.init));
 	});
 
 	it('gives a body it cannot read a fresh key every time, never a guess', () => {

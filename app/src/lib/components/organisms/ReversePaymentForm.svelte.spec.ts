@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { RefusalError } from '#lib/formErrors.js';
 import ReversePaymentForm from './ReversePaymentForm.svelte';
-import { expectCancelHandedOver } from './PaymentForm.testing.js';
+import { pressCancel } from './PaymentForm.testing.js';
 
 interface SetupOptions {
 	onConfirm?: (reason: string) => Promise<void>;
@@ -91,7 +91,9 @@ describe('ReversePaymentForm', () => {
 	it('hands canceling to onCancel', async () => {
 		const { onCancel } = await setup();
 
-		await expectCancelHandedOver(onCancel);
+		await pressCancel();
+
+		expect(onCancel).toHaveBeenCalledOnce();
 	});
 
 	it('reads a refusal naming the reason back onto the Reason field', async () => {

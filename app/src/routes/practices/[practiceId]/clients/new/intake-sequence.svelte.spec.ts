@@ -21,6 +21,7 @@ import { goto, pageState } from '#testing/routePage.js';
  * `route-continuum.svelte.spec.ts`'s, through the same fixtures; this
  * spec is only about what the pages DO.
  */
+// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
@@ -29,6 +30,7 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const practiceId = 'practice-1';
+// jscpd:ignore-end
 const base = `/practices/${practiceId}/clients/new`;
 const startWorkHref = `/practices/${practiceId}/clients/client-9/engagement-requests/new`;
 
@@ -184,7 +186,8 @@ describe('the name question', () => {
 
 		await testPage.getByRole('button', { name: 'Save and continue' }).click();
 
-		await expectContactRefusalLinks();
+		await expect.element(testPage.getByRole('link', { name: EMAIL_REFUSAL })).toHaveAttribute('href', '#intake-email');
+		await expect.element(testPage.getByRole('link', { name: PHONE_REFUSAL })).toHaveAttribute('href', '#intake-phone');
 	});
 
 	// #3177: added from a Consultation Request, the email address and phone

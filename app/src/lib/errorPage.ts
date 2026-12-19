@@ -101,8 +101,5 @@ export function errorKindForStatus(status: number, code?: string): ErrorKind {
  */
 export async function refuseRead(response: Response): Promise<never> {
 	const parsed = await parseRefusal(response, { opaque5xx: false });
-	error(response.status, {
-		message: parsed.message ?? 'not permitted to read this',
-		code: parsed.code
-	});
+	error(response.status, parsed.message ?? 'not permitted to read this', { code: parsed.code });
 }

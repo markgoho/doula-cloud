@@ -55,7 +55,7 @@ describe('QuestionPage.svelte', () => {
 		const { container } = await setup();
 
 		const heading = container.querySelector('h1');
-		expect(heading?.textContent?.trim()).toBe("What is Sarah's email address?");
+		expect(heading?.textContent.trim()).toBe("What is Sarah's email address?");
 		expect(heading?.querySelector('label')?.getAttribute('for')).toBe('client-email');
 		await expect
 			.element(page.getByLabelText("What is Sarah's email address?"))
@@ -115,7 +115,7 @@ describe('QuestionPage.svelte', () => {
 
 		const column = container.querySelector('.column');
 		const nodes = [...(column?.querySelectorAll('a, p, h1') ?? [])];
-		const backIndex = nodes.findIndex((node) => node.textContent?.trim() === 'Back');
+		const backIndex = nodes.findIndex((node) => node.textContent.trim() === 'Back');
 		const summaryIndex = nodes.findIndex((node) => node.textContent === 'There is a problem');
 		const headingIndex = nodes.findIndex((node) => node.tagName === 'H1');
 		expect(backIndex).toBeLessThan(summaryIndex);
@@ -195,7 +195,7 @@ describe('QuestionPage.svelte', () => {
 		const { container } = await setup({ caption: 'How to reach Sarah' });
 
 		const heading = container.querySelector('h1');
-		expect(heading?.textContent?.trim()).toBe("What is Sarah's email address?");
+		expect(heading?.textContent.trim()).toBe("What is Sarah's email address?");
 		expect(heading?.querySelector('label')?.textContent).toBe("What is Sarah's email address?");
 		const caption = container.querySelector('.caption');
 		expect(caption?.textContent).toBe('How to reach Sarah');
