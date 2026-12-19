@@ -309,7 +309,15 @@
 		];
 	});
 
-	const freeNames = $derived(tonight?.free.join(', ') ?? '');
+	const freeNames = $derived(
+		(tonight?.free ?? [])
+			.toSorted((a, b) => Number(b.staffId === session.staffId) - Number(a.staffId === session.staffId))
+			.map((doula) => (doula.staffId === session.staffId ? 'You' : doula.name))
+			.join(', ')
+	);
+
+	const coverNeeds = $derived(doulaRows.length > 0 ? needs.filter((need) => need.id.startsWith('cover-')) : []);
+	const listedNeeds = $derived(coverNeeds.length > 0 ? shownNeeds.filter((need) => !need.id.startsWith('cover-')) : shownNeeds);
 
 	const isTonightFirst = $derived(
 		isOwnerOrAdmin(session) &&
@@ -413,12 +421,12 @@
 {/snippet}
 
 {#snippet needsBlock()}
-{#if needs.length > 0}
+{#if listedNeeds.length > 0}
 	<section aria-label="Needs you">
 		<stack-l space="var(--space-1)">
 			<Heading level={2} variant="card" id="needs-you" text="Needs you" />
 			<ul>
-				{#each shownNeeds as need (need.id)}
+				{#each listedNeeds as need (need.id)}
 					<li>{@render needRow(need)}</li>
 				{/each}
 			</ul>
@@ -444,7 +452,10 @@
 		<stack-l space="var(--space-1)">
 			<Heading level={2} variant="card" id="tonight" text="Tonight" />
 			<ul>
-				{#each doulaRows as row (row.name)}
+				{#each coverNeeds as need (need.id)}
+						<li>{@render needRow(need)}</li>
+					{/each}
+					{#each doulaRows as row (row.name)}
 					<li>
 						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name={row.name} status={row.status}>
 							{#snippet lead()}{@render avatarOf()}{/snippet}

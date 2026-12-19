@@ -90,6 +90,7 @@ interface SetupOptions {
 	hasMultipleDoulas?: boolean;
 	hasOtherStaff?: boolean;
 	timezone?: string;
+	staffId?: string;
 }
 
 // An Owner who is also a Doula, the founder of a small agency and the
@@ -102,11 +103,12 @@ async function setup({
 	isContractor = false,
 	hasMultipleDoulas,
 	hasOtherStaff,
-	timezone = 'America/New_York'
+	timezone = 'America/New_York',
+	staffId = 'staff-1'
 }: SetupOptions = {}) {
 	// The Membership (roles, practiceName) comes off page.data.session
 	// (#835), not a fetch this mock has to answer.
-	pageState.data = { session: { practiceId, practiceName, roles, isContractor, hasMultipleDoulas, secondFactor, timezone, hasOtherStaff, staffId: 'staff-1' } };
+	pageState.data = { session: { practiceId, practiceName, roles, isContractor, hasMultipleDoulas, secondFactor, timezone, hasOtherStaff, staffId } };
 	const answers: Record<string, Response | Promise<Response>> = {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [], hasMore: false }),
@@ -168,7 +170,7 @@ function needsYou() {
 }
 
 function row(name: string, status: string) {
-	return needsYou().getByRole('link', { name: `${name} ${status}`, exact: false });
+	return testPage.getByRole('link', { name: `${name} ${status}`, exact: false });
 }
 
 const firstRun = {
@@ -369,6 +371,26 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByRole('link', { name: /Rowan Petrosyan-Abernathy/ }).first()).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: /Free/ })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: /Free.*Charlene Boateng-Okonkwo/ })).toBeVisible();
+		});
+
+		it('shows the reader as You, first, in Free (#3765)', async () => {
+			await setup({ staffId: 'staff-2' });
+
+			await expect.element(testPage.getByRole('link', { name: /Free.*You/ })).toBeVisible();
+			expect(testPage.getByText('Charlene Boateng-Okonkwo').elements()).toHaveLength(0);
+		});
+
+		it('names the birth nobody covers inside Tonight, first, and not in Needs you (#3765)', async () => {
+			await setup();
+
+			const gap = testPage.getByRole('link', { name: /Morgan Grier.*Nobody on call/ });
+			await expect.element(gap).toBeVisible();
+			expect(gap.elements()).toHaveLength(1);
+			const tonight = testPage.getByRole('region', { name: 'Tonight' });
+			await expect.element(tonight.getByRole('link', { name: /Morgan Grier/ })).toBeVisible();
+			const rows = tonight.getByRole('listitem').elements();
+			expect(rows[0]?.textContent).toContain('Morgan Grier');
+			expect(testPage.getByRole('region', { name: 'Needs you' }).getByText('Morgan Grier').elements()).toHaveLength(0);
 		});
 
 		it('puts Tonight before Needs you for an Owner when someone is on call (#3765)', async () => {
@@ -636,7 +658,7 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByText('Doula put on call.')).toBeVisible();
 			await expect.element(testPage.getByRole('heading', { name: 'Morgan Grier' })).toBeVisible();
-			await expect.element(needsYou().getByRole('link', { name: /Morgan Grier/ })).toBeVisible();
+			await expect.element(testPage.getByRole('region', { name: 'Tonight' }).getByRole('link', { name: /Morgan Grier/ })).toBeVisible();
 		});
 
 		it('takes a birth off the list once nothing of it is uncovered', async () => {

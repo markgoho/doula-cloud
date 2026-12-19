@@ -178,14 +178,14 @@ describe('isRosterBlockShown', () => {
 });
 
 describe('isTonightBlockShown', () => {
-	const tonight = { onCall: [], free: ['Joss Adeyemi', 'Rowan Petrosyan'], away: [], uncovered: [], doulas: 2 };
+	const tonight = { onCall: [], free: [{ staffId: 's1', name: 'Joss Adeyemi' }, { staffId: 's2', name: 'Rowan Petrosyan' }], away: [], uncovered: [], doulas: 2 };
 
 	it('is drawn for a Practice with more than one Doula', () => {
 		expect(isTonightBlockShown(tonight)).toBe(true);
 	});
 
 	it('is not drawn for a Practice of one Doula, whose answer is always herself', () => {
-		expect(isTonightBlockShown({ ...tonight, free: ['Maya Okonkwo'], doulas: 1 })).toBe(false);
+		expect(isTonightBlockShown({ ...tonight, free: [{ staffId: 's3', name: 'Maya Okonkwo' }], doulas: 1 })).toBe(false);
 	});
 
 	it('is drawn when the read failed, and not for a caller who may not read it', () => {
@@ -294,7 +294,7 @@ describe('loadPracticeLanding', () => {
 		expect(fetcher.mock.calls.map(([path]) => path)).toContain('/api/practices/practice-1/on-call');
 		expect(landing.tonight).toEqual({
 			onCall: [{ name: 'Rowan Petrosyan', clients: ['Casey Estrada'] }],
-			free: ['Joss Adeyemi'],
+			free: [{ staffId: 'staff-2', name: 'Joss Adeyemi' }],
 			away: ['Marisol Terrazas'],
 			uncovered: ['Quinn Estrada'],
 			doulas: 3

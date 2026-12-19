@@ -152,7 +152,7 @@ async function loadNoDoula(fetcher: Fetcher, practiceId: string): Promise<NoDoul
  */
 export interface TonightHealth {
 	onCall: { name: string; clients: string[] }[];
-	free: string[];
+	free: { staffId: string; name: string }[];
 	away: string[];
 	uncovered: string[];
 	doulas: number;
@@ -174,7 +174,7 @@ export function tonightFrom(roster: Roster): TonightHealth {
 		onCall: onCall.values().toArray(),
 		free: roster.doulas
 			.filter((doula) => !doula.isOnCallTonight && !isAway(doula) && !onCall.has(doula.staffId))
-			.map((doula) => doula.name),
+			.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
 		away: away.map((doula) => doula.name),
 		uncovered: roster.windows.filter((window) => window.tonight?.isNobody).map((window) => window.clientName),
 		doulas: roster.doulas.length
