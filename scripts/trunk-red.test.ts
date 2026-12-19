@@ -502,6 +502,26 @@ describe('a red run', () => {
     }
   );
 
+  test('lists the failed jobs in code-unit order, an uppercase name before a lowercase one', () => {
+    const result = alarm(workflowRun(CI, { conclusion: 'failure' }), {
+      jobs: ['api', 'Zed', 'app', 'Api'].map((name) => ({
+        name,
+        conclusion: 'failure',
+        steps: [{ name: 'Run', conclusion: 'failure' }],
+      })),
+    });
+
+    const body = firstInput<IssueInput>(result).body;
+    const lines = body
+      .split('\n')
+      .filter((line) => line.startsWith('- **') && line.includes('failed at'));
+    expect(lines).toEqual(
+      ['Api', 'Zed', 'api', 'app'].map(
+        (name) => `- **${name}** - failed at step _Run_`
+      )
+    );
+  });
+
   test('records the failing commit, and says that only a pass on that commit closes the issue', () => {
     const result = alarm(workflowRun(CI, { conclusion: 'failure' }));
 

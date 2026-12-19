@@ -43,7 +43,7 @@ const SIGNATURES: RegExp[] = [
   /TLS handshake timeout|i\/o timeout|connection reset by peer|Client\.Timeout exceeded/,
 ];
 
-const ANSI = new RegExp(`${String.fromCodePoint(27)}\\[[0-9;]*m`, 'g');
+const ANSI = new RegExp(String.raw`${String.fromCodePoint(27)}\[[0-9;]*m`, 'g');
 /**
 How many lines before an `##[error]` line can hold its cause.
 */
@@ -55,7 +55,7 @@ const WINDOW = 30;
  * output of a step that passed is not evidence.
  */
 export function signatureBeforeError(log: string): string | null {
-  const lines = log.replace(ANSI, '').split('\n');
+  const lines = log.replaceAll(ANSI, '').split('\n');
   for (let index = 0; index < lines.length; index++) {
     if (!lines[index]?.includes('##[error]')) continue;
     const leadUp = lines.slice(Math.max(0, index - WINDOW), index + 1);

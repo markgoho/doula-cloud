@@ -457,7 +457,7 @@ describe('gate-bash-write', () => {
     test('a path argument to a read-only command is not a write target', async () => {
       const commands = [
         // The reported case: the quoted `|` split off a fake `sed -i` stage.
-        `grep -n -i "sleep\\|heredoc\\|sed -i" ${TARGET} | head -20`,
+        String.raw`grep -n -i "sleep\|heredoc\|sed -i" ${TARGET} | head -20`,
         `cat ${TARGET}`,
         `wc -c ${TARGET}`,
         `head -5 ${TARGET}`,

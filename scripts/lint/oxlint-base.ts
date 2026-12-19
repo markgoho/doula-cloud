@@ -113,8 +113,6 @@ const nativeUnicorn = new Set([
   'prefer-set-size',
   'prefer-single-call',
   'prefer-spread',
-  'prefer-string-raw',
-  'prefer-string-replace-all',
   'prefer-string-slice',
   'prefer-string-trim-start-end',
   'prefer-structured-clone',

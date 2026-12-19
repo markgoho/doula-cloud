@@ -125,7 +125,7 @@ describe('ci.yml', () => {
   */
   function steps(job: string): { name: string; text: string }[] {
     const body = ci
-      .split(new RegExp(`^  ${job}:\\n`, 'm'))[1]
+      .split(new RegExp(String.raw`^  ${job}:\n`, 'm'))[1]
       ?.split(/^ {2}\S/m, 1)[0];
     if (!body) throw new Error(`no ${job} job in ci.yml`);
     return body
