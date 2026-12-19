@@ -23,7 +23,7 @@
 	import { typedIn } from '#lib/typedIn.js';
 	import { clientsDownloadedWords, requestClientsExport } from '#lib/clientExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
-	import { ANY_DOULA, isOwnerOrAdmin, YOU } from '#lib/roles.js';
+	import { ANY_DOULA, hasSecondFactor, isOwnerOrAdmin, YOU } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
 	import { RefusalError } from '#lib/formErrors.js';
 	import { holdClientsName } from '#lib/clientsReturn.js';
@@ -55,6 +55,7 @@
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
+	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
@@ -672,7 +673,11 @@
 </script>
 
 {#snippet downloadControl()}
-	<DownloadCsvButton isExporting={csv.isExporting} description={exportDescription} onDownload={downloadCsv} isFlush />
+	{#if session !== undefined && !hasSecondFactor(session)}
+		<SecondFactorNeeded message="You need two-factor authentication before you can download your Clients." returnTo={page.url.pathname} />
+	{:else}
+		<DownloadCsvButton isExporting={csv.isExporting} description={exportDescription} onDownload={downloadCsv} isFlush />
+	{/if}
 {/snippet}
 
 {#snippet actions()}

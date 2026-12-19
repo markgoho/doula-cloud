@@ -174,6 +174,23 @@ describe('the Download CSV button (#2891)', () => {
 		await expect.element(button()).not.toBeInTheDocument();
 	});
 
+	it('shows the two-factor notice and its link in place of the button without a second factor (#3771)', async () => {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(['owner'], { secondFactor: false }) }));
+		await setup();
+
+		await expect.element(testPage.getByText('You need two-factor authentication before you can download your Clients.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Set up two-factor authentication' })).toBeVisible();
+		await expect.element(button()).not.toBeInTheDocument();
+	});
+
+	it('keeps the button with a second factor (#3771)', async () => {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(['owner'], { secondFactor: true }) }));
+		await setup();
+
+		await expect.element(button()).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Set up two-factor authentication' })).not.toBeInTheDocument();
+	});
+
 	it('is not drawn for a contractor Doula', async () => {
 		await setup({ isContractor: true });
 		await expect.element(testPage.getByRole('heading', { name: 'Clients' })).toBeVisible();

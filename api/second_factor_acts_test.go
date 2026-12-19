@@ -32,6 +32,11 @@ var secondFactorActCases = []secondFactorActCase{
 		path: func(p, _, _ string) string { return "/api/practices/" + p + "/export" },
 	},
 	{
+		act: "clients_export", method: http.MethodPost,
+		path: func(p, _, _ string) string { return "/api/practices/" + p + "/clients/export" },
+		body: map[string]bool{"all": true},
+	},
+	{
 		act: "practice_deletion", method: http.MethodPost,
 		path: func(p, _, _ string) string { return "/api/practices/" + p + "/deletion" },
 	},
