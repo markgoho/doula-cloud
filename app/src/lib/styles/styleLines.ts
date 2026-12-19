@@ -43,7 +43,7 @@ export function styleLines(
 			isInStyle = true;
 			continue;
 		}
-		if (/<\/style>/.test(raw)) {
+		if (raw.includes('</style>')) {
 			isInStyle = false;
 			continue;
 		}

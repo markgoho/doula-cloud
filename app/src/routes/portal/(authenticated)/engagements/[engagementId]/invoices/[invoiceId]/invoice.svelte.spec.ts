@@ -59,7 +59,7 @@ const succeeded: Returned = { status: 'succeeded' };
 
 async function setupInvoice(
 	respond: (path: string) => Promise<Response> | Response = toApiResponder(fixture),
-	url: string = fixture.url!,
+	url: string = fixture.url,
 	returned: Returned = succeeded
 ) {
 	pageState.url = new URL(url);
@@ -422,14 +422,14 @@ describe('a bank payment that bounced after it was on its way (#3446)', () => {
 /**
 Where Stripe brings her back from a method that left the page.
 */
-const returnedUrl = `${fixture.url!}?payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x&redirect_status=succeeded`;
+const returnedUrl = `${fixture.url}?payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x&redirect_status=succeeded`;
 
 describe('coming back from a payment method that left the page (#2225)', () => {
 	it("takes Stripe's query off the address and pays back to the bare page", async () => {
 		await setupInvoice(payable, returnedUrl);
 
 		await vi.waitFor(() => expect(replaceState).toHaveBeenCalledTimes(1));
-		expect(String(replaceState.mock.calls[0]![0])).toBe(fixture.url);
+		expect(String(replaceState.mock.calls[0][0])).toBe(fixture.url);
 	});
 
 	it('reads the real outcome from Stripe by the secret, never from redirect_status', async () => {

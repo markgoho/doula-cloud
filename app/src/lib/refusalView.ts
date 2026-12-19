@@ -19,7 +19,7 @@ export interface RefusalView {
 export function refusalView(cause: unknown, fieldIds: Record<string, string>): RefusalView {
 	if (cause instanceof RefusalError && cause.status === 403) return { forbidden: cause.message, errors: [] };
 	const order = Object.values(fieldIds);
-	const first = order[0];
+	const first = order.at(0);
 	const errors =
 		cause instanceof TypeError
 			? [{ message: CONNECTION_PROBLEM }]

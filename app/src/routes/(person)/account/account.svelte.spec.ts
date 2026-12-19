@@ -703,7 +703,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 describe('the account fixture, as the sweep mounts it', () => {
 	it('draws the Recovery codes section on the second-factor variant mounted after the base', async () => {
 		const [base, withSecondFactor] = toSweptFixtures(fixture);
-		for (const subject of [base!, withSecondFactor!]) {
+		for (const subject of [base, withSecondFactor]) {
 			subject.beforeMount?.();
 			apiFetchWithSession.mockImplementation(toApiResponder(subject));
 			const { unmount } = await render(Page, {});

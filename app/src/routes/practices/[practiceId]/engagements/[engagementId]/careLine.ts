@@ -11,7 +11,7 @@ export interface CareLine {
 
 function utcOfDay(day: string): number {
 	const [year, month, date] = day.split('-').map(Number);
-	return Date.UTC(year!, month! - 1, date!);
+	return Date.UTC(year, month - 1, date);
 }
 
 function daysBefore(later: string, earlier: string): number {

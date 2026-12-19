@@ -3,7 +3,7 @@ import { keepListReturn } from './listReturn.js';
 
 const navigation = vi.hoisted(() => ({
 	leave: undefined as ((to: { url: URL } | undefined) => void) | undefined,
-	capture: () => ({}) as unknown
+	capture: (): unknown => ({})
 }));
 
 vi.mock('$app/navigation', () => ({

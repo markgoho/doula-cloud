@@ -29,7 +29,7 @@ const session = {
 const TOP_BAR = 60;
 
 const underWayAndEnded: Partial<ClientDetail> = {
-	engagements: [{ ...baseDetail.engagements[0]!, doulas: [{ name: 'Dana Whitfield' }] }, baseDetail.engagements[2]!],
+	engagements: [{ ...baseDetail.engagements[0], doulas: [{ name: 'Dana Whitfield' }] }, baseDetail.engagements[2]],
 	requests: { waiting: [], refused: [] }
 };
 
@@ -65,7 +65,7 @@ const alma: Partial<ClientDetail> = {
 };
 
 const oneInGoodStanding: Partial<ClientDetail> = {
-	engagements: [{ ...baseDetail.engagements[0]!, overdueCents: 0, oldestOverdueDays: undefined }],
+	engagements: [{ ...baseDetail.engagements[0], overdueCents: 0, oldestOverdueDays: undefined }],
 	owed: { cents: 75_000, oldestOverdueDays: 0 },
 	requests: { waiting: [], refused: [] }
 };
@@ -120,8 +120,8 @@ function pendingRead() {
 
 const twoUnderWay: Partial<ClientDetail> = {
 	engagements: [
-		{ ...baseDetail.engagements[0]!, doulas: [{ name: 'Dana Whitfield' }] },
-		{ ...baseDetail.engagements[1]!, doulas: [{ name: 'Bethany Kroll' }] }
+		{ ...baseDetail.engagements[0], doulas: [{ name: 'Dana Whitfield' }] },
+		{ ...baseDetail.engagements[1], doulas: [{ name: 'Bethany Kroll' }] }
 	],
 	requests: { waiting: [], refused: [] }
 };

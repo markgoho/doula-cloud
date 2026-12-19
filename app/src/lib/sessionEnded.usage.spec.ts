@@ -53,7 +53,7 @@ const OWNER = 'src/lib/sessionEnded.ts';
  * `'#lib/sessionEnded.js'` reads as what it is.
  */
 const OWNER_MODULE_ID = /sessionEnded\.js/g;
-const FLAG = /sessionEnded/;
+const FLAG = 'sessionEnded';
 
 interface Offense {
 	file: string;
@@ -63,7 +63,7 @@ interface Offense {
 
 function offensesIn(file: string, literals: { line: number; text: string }[]): Offense[] {
 	return literals
-		.filter((literal) => FLAG.test(literal.text.replaceAll(OWNER_MODULE_ID, '')))
+		.filter((literal) => literal.text.replaceAll(OWNER_MODULE_ID, '').includes(FLAG))
 		.map((literal) => ({ file, line: literal.line, found: literal.text }));
 }
 

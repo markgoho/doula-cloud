@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test';
 import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
 import { seedFoundingOwner } from './staffSignup';
 import { signIn } from './auth';
@@ -11,10 +11,7 @@ import { seedContractorDoula } from './portalClient';
 // running BFF afterwards -- a redacted row in a test database is not the
 // same claim as a live session cookie that stops working.
 
-async function useSession(
-	context: { addCookies: (cookies: unknown[]) => Promise<void> },
-	headers: { Cookie: string }
-) {
+async function useSession(context: BrowserContext, headers: { Cookie: string }) {
 	await context.addCookies([
 		{
 			name: '__session',

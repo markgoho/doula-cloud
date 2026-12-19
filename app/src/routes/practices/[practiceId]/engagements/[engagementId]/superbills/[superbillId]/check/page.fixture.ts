@@ -46,7 +46,7 @@ export const completePreview: SuperbillPreview = {
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Superbill check-your-answers screen',
 	component: Page,
-	params: prepare.params as RouteParameters,
+	params: prepare.params,
 	url: `${prepare.url}/check`,
 	props: prepare.props,
 	respond: (path) => {

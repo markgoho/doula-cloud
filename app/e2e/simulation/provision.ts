@@ -147,7 +147,7 @@ export async function provisionTail(
 	request: APIRequestContext,
 	practiceId: string,
 	ownerHeaders: { Cookie: string },
-	doulaSessions: Readonly<Record<string, DoulaSession>>,
+	doulaSessions: Readonly<Partial<Record<string, DoulaSession>>>,
 	clients: readonly SeededClient[]
 ): Promise<ProvisionedClient[]> {
 	const provisioned: ProvisionedClient[] = [];

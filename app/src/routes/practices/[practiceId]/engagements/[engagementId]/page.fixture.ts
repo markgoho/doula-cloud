@@ -773,11 +773,11 @@ export const withAPhone: RouteVariant<RouteParameters> = {
  * the long names and the corrected birth outcome stay on the hostile
  * screen.
  */
-const typicalClientName = TYPICAL_CLIENTS[0]!.name;
+const typicalClientName = TYPICAL_CLIENTS[0].name;
 const typicalDoula = nth(TYPICAL_DOULAS, 2);
 const typicalDetail = {
 	...detail,
-	clientName: TYPICAL_CLIENTS[0]!.givenName,
+	clientName: TYPICAL_CLIENTS[0].givenName,
 	clientDisplayName: typicalClientName,
 	// #2004: a Client in care has a portal account, so the Messages
 	// section reads her thread with its form behind one opener.
@@ -904,7 +904,7 @@ export const typical: RouteVariant<RouteParameters> = {
 				messageId: `message-${n}`,
 				senderType: 'client',
 				senderId: 'client-1',
-				senderName: TYPICAL_CLIENTS[0]!.givenName,
+				senderName: TYPICAL_CLIENTS[0].givenName,
 				body,
 				createdAt
 			});
@@ -983,7 +983,7 @@ export const typical: RouteVariant<RouteParameters> = {
 							method: 'other',
 							note: 'Zelle, reference DC-0814.',
 							paidOn: '2026-08-30',
-							recordedBy: TYPICAL_STAFF[0]!.name,
+							recordedBy: TYPICAL_STAFF[0].name,
 							recordedAt: '2026-08-30T15:00:00Z'
 						}
 					}
@@ -998,7 +998,7 @@ export const typical: RouteVariant<RouteParameters> = {
 						subjectId: 'engagement-1',
 						action,
 						actorKind: 'staff',
-						actorName: index % 2 === 0 ? typicalDoula.name : TYPICAL_STAFF[0]!.name,
+						actorName: index % 2 === 0 ? typicalDoula.name : TYPICAL_STAFF[0].name,
 						createdAt: `2026-10-${String(10 - index).padStart(2, '0')}T15:00:00Z`
 					})
 				),

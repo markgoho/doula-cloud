@@ -133,7 +133,7 @@ describe('staff screen', () => {
 	it('lists each member as a person, with roles and employment type under the name', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: ownerMember!.name, exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: ownerMember.name, exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Owner, Admin, Employee')).toBeVisible();
 		await expect.element(testPage.getByText('No roles yet, Contractor')).toBeVisible();
 	});
@@ -142,9 +142,9 @@ describe('staff screen', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: contractorMember!.name, exact: true }))
-			.toHaveAttribute('href', `/practices/practice-1/staff/${contractorMember!.staffId}`);
-		const memberRow = testPage.getByRole('listitem').filter({ hasText: ownerMember!.name });
+			.element(testPage.getByRole('link', { name: contractorMember.name, exact: true }))
+			.toHaveAttribute('href', `/practices/practice-1/staff/${contractorMember.staffId}`);
+		const memberRow = testPage.getByRole('listitem').filter({ hasText: ownerMember.name });
 		await expect.element(memberRow.first()).toBeVisible();
 		expect(memberRow.first().getByRole('button').elements()).toHaveLength(0);
 	});
@@ -153,7 +153,7 @@ describe('staff screen', () => {
 		await setup();
 
 		const title = wordsLeft(testPage.getByRole('heading', { level: 1 }).element());
-		const row = testPage.getByRole('listitem').filter({ hasText: ownerMember!.name }).first().element();
+		const row = testPage.getByRole('listitem').filter({ hasText: ownerMember.name }).first().element();
 		expect(Math.abs(row.getBoundingClientRect().left - title), `title ${title}`).toBeLessThanOrEqual(1);
 	});
 
@@ -163,7 +163,7 @@ describe('staff screen', () => {
 			await setup();
 		});
 
-		await gotoWithOutcome(fixture.url, `${ownerMember!.name} was removed from this Practice.`);
+		await gotoWithOutcome(fixture.url, `${ownerMember.name} was removed from this Practice.`);
 
 		const message = testPage.getByRole('status').filter({ hasText: 'was removed from this Practice.' });
 		await expect.element(message).toBeVisible();
@@ -173,7 +173,7 @@ describe('staff screen', () => {
 	it('lists pending invitations as their own group, apart from the members (#261)', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(liveInvitation.address, { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Doula, Contractor')).toBeVisible();
 		await expect.element(testPage.getByText('Invited', { exact: true })).toBeVisible();
 	});
@@ -189,7 +189,7 @@ describe('staff screen', () => {
 
 	it('flags a lapsed invitation instead of hiding it (#291)', async () => {
 		await setup({
-			roster: { members, invitations: [{ ...lapsedInvitation!, deliveryFailed: false }] }
+			roster: { members, invitations: [{ ...lapsedInvitation, deliveryFailed: false }] }
 		});
 
 		await expect.element(testPage.getByText('Expired', { exact: true })).toBeVisible();
@@ -237,8 +237,8 @@ describe('staff screen', () => {
 
 		await revokeFirstInvitation();
 
-		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).not.toBeInTheDocument();
-		await expect.element(testPage.getByText(lapsedInvitation!.address, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(liveInvitation.address, { exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(lapsedInvitation.address, { exact: true })).toBeVisible();
 	});
 
 	it('shows a per-row error notice when revoking fails', async () => {
@@ -253,8 +253,8 @@ describe('staff screen', () => {
 		await setup();
 
 		const revoke = testPage.getByRole('button', { name: 'Revoke' });
-		expect(describedByText(revoke.first())).toBe(liveInvitation!.address);
-		expect(describedByText(revoke.nth(1))).toBe(lapsedInvitation!.address);
+		expect(describedByText(revoke.first())).toBe(liveInvitation.address);
+		expect(describedByText(revoke.nth(1))).toBe(lapsedInvitation.address);
 	});
 
 	it('emits no duplicate id', async () => {
@@ -283,13 +283,13 @@ describe('Staff opened again', () => {
 		const behind = Promise.withResolvers<Response>();
 		apiFetchWithSession.mockImplementation(() => behind.promise);
 		await render(Page, {});
-		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(liveInvitation.address, { exact: true })).toBeVisible();
 
 		noteWrite('/api/practices/practice-1/staff/invitations');
 		behind.resolve(jsonResponse({ members, invitations: { items: [lapsedInvitation], hasMore: false } }));
 		await new Promise((settled) => { setTimeout(settled, 20); });
 
-		await expect.element(testPage.getByText(liveInvitation!.address, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(liveInvitation.address, { exact: true })).toBeVisible();
 	});
 
 	it('keeps the roster when the read behind it fails', async () => {

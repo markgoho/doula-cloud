@@ -50,7 +50,7 @@ describe('VisitRequestDrawer', () => {
 		await page.getByLabelText('Note (optional)').fill(' Hi ');
 		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
 		await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
-		const body = JSON.parse(String(apiFetchWithSession.mock.calls[0]![1].body));
+		const body = JSON.parse(String(apiFetchWithSession.mock.calls[0][1].body));
 		expect(body).toEqual({ days: ['2026-12-30'], timesOfDay: ['evening'], note: 'Hi' });
 	});
 

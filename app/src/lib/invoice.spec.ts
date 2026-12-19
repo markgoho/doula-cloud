@@ -125,7 +125,7 @@ describe('loadPracticeInvoices with a search (#2746, #1829)', () => {
 
 		await loadPracticeInvoices(fetcher, 'practice-1', undefined, 'all', '0012');
 
-		expect(JSON.parse((fetcher.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ view: 'all', search: '0012', cursor: '' });
+		expect(JSON.parse((fetcher.mock.calls[0][1] as RequestInit).body as string)).toEqual({ view: 'all', search: '0012', cursor: '' });
 	});
 });
 
@@ -307,7 +307,7 @@ describe('createInvoice', () => {
 
 		await createInvoice(fetcher, 'practice-1', 'eng-1', undefined, undefined, 50_000);
 
-		expect(fetcher.mock.calls[0]![1].body).toBe(JSON.stringify({ amountCents: 50_000 }));
+		expect(fetcher.mock.calls[0][1].body).toBe(JSON.stringify({ amountCents: 50_000 }));
 	});
 
 	it('sends the due day a person chose beside the rest (#2828)', async () => {
@@ -315,7 +315,7 @@ describe('createInvoice', () => {
 
 		await createInvoice(fetcher, 'practice-1', 'eng-1', undefined, { gestationalWeek: 37 });
 
-		expect(fetcher.mock.calls[0]![1].body).toBe(JSON.stringify({ gestationalWeek: 37 }));
+		expect(fetcher.mock.calls[0][1].body).toBe(JSON.stringify({ gestationalWeek: 37 }));
 	});
 });
 

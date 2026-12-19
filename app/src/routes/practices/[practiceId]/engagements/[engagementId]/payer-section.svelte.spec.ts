@@ -99,7 +99,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		await page.getByRole('button', { name: 'Record who pays' }).click();
 
 		await expect.element(page.getByText('New York Medicaid recorded from Apr 23, 2027.')).toBeVisible();
-		const [path, init] = writes()[0]!;
+		const [path, init] = writes()[0];
 		expect(path).toBe('/api/practices/practice-1/engagements/engagement-1/payer-periods');
 		expect(JSON.parse(init.body)).toEqual({ kind: 'medicaid_ffs', jurisdiction: 'NY', plan: '', memberId: 'AB12345C', sex: 'F', effectiveFrom: '2027-04-23' });
 		expect(onRecorded).toHaveBeenCalledTimes(1);
@@ -180,7 +180,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		await page.getByRole('button', { name: 'End New York Medicaid' }).click();
 
 		await expect.element(page.getByText('New York Medicaid ends on Jun 30, 2027.')).toBeVisible();
-		const [path, init] = writes()[0]!;
+		const [path, init] = writes()[0];
 		expect(path).toBe('/api/practices/practice-1/engagements/engagement-1/payer-periods/p-2/end');
 		expect(JSON.parse(init.body)).toEqual({ effectiveTo: '2027-06-30' });
 	});
@@ -250,7 +250,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 			await expect.element(page.getByText('Plan: Healthfirst')).toBeVisible();
 			await expect.element(page.getByText('Payer says Jan 1, 2027 to Dec 31, 2027')).toBeVisible();
 			await expect.element(page.getByText('Confirmed today')).toBeVisible();
-			expect(writes()[0]![0]).toBe(checkUrl);
+			expect(writes()[0][0]).toBe(checkUrl);
 		});
 
 		it('keeps a Payer the payer does not cover marked not confirmed, and offers to end it', async () => {

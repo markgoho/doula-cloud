@@ -159,11 +159,11 @@ async function setupAnsweredFirst() {
 
 describe('A Client changes or cancels her request', () => {
 	it('shows what she asked for, and changes it with the days that are still open', async () => {
-		const stale = { ...waiting, days: ['2020-01-01', askableDays[2]!] };
+		const stale = { ...waiting, days: ['2020-01-01', askableDays[2]] };
 		setup({ ...visitRequest, request: stale }, (method, body) => {
 			expect(method).toBe('PUT');
 			expect(body?.days).toEqual([askableDays[2]]);
-			return answer(200, { ...stale, days: [askableDays[2]!], changedAt: '2026-12-17T16:00:00Z' });
+			return answer(200, { ...stale, days: [askableDays[2]], changedAt: '2026-12-17T16:00:00Z' });
 		});
 		await render(Hub);
 		await expect.element(page.getByText('You asked for a visit')).toBeVisible();

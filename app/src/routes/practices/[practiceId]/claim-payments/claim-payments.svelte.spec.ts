@@ -83,7 +83,7 @@ describe('the payer payments screen', () => {
 	it('shows more deposits on request, and says when they did not load', async () => {
 		await render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ ...data, items: [{ ...data.items[1]!, traceNumber: 'TRN-9' }], hasMore: false })
+			jsonResponse({ ...data, items: [{ ...data.items[1], traceNumber: 'TRN-9' }], hasMore: false })
 		);
 		await testPage.getByRole('button', { name: 'Show more deposits' }).click();
 		await expect.element(testPage.getByText('Trace number TRN-9')).toBeVisible();

@@ -97,7 +97,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	});
 
 	it('saves a changed line and shows the line the API sends back', async () => {
-		await setup(correctionDraft, { ...correctionDraft, lines: [{ ...correctionDraft.lines[0]!, units: 2 }] });
+		await setup(correctionDraft, { ...correctionDraft, lines: [{ ...correctionDraft.lines[0], units: 2 }] });
 
 		await page.getByRole('spinbutton', { name: 'Units' }).fill('2');
 		await page.getByRole('button', { name: 'Save line 1' }).click();

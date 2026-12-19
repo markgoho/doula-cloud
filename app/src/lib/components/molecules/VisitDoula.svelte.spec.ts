@@ -19,6 +19,6 @@ describe('VisitDoula', () => {
 		// A screen reader hears the two as one phrase, joined by the comma
 		// the page does not draw.
 		const doula = page.getByText('Priya Raman').element().parentElement!;
-		expect(doula.textContent!.replaceAll(/\s+/g, ' ')).toBe('Priya Raman, Removed');
+		expect(doula.textContent.replaceAll(/\s+/g, ' ')).toBe('Priya Raman, Removed');
 	});
 });

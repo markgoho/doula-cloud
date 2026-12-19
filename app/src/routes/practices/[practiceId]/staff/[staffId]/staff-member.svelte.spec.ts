@@ -94,9 +94,9 @@ describe("a Staff member's page", () => {
 	it('names the person, links back to the roster, and shows the facts', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: owner!.name })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: owner.name })).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Staff' }).query()).toBeNull();
-		await expect.element(testPage.getByText(owner!.email)).toBeVisible();
+		await expect.element(testPage.getByText(owner.email)).toBeVisible();
 		await expect.element(testPage.getByText('Owner, Admin', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Employee', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText(/^New York, self-reported /)).toBeVisible();
@@ -108,8 +108,8 @@ describe("a Staff member's page", () => {
 		await setup();
 
 		const changes = testPage.getByRole('link', { name: 'Change' });
-		await expect.element(changes.first()).toHaveAttribute('href', `/practices/practice-1/staff/${owner!.staffId}/roles`);
-		await expect.element(changes.nth(1)).toHaveAttribute('href', `/practices/practice-1/staff/${owner!.staffId}/employment-type`);
+		await expect.element(changes.first()).toHaveAttribute('href', `/practices/practice-1/staff/${owner.staffId}/roles`);
+		await expect.element(changes.nth(1)).toHaveAttribute('href', `/practices/practice-1/staff/${owner.staffId}/employment-type`);
 		expect(changes.elements()).toHaveLength(2);
 		expect(testPage.getByRole('group').elements()).toHaveLength(0);
 	});
@@ -119,13 +119,13 @@ describe("a Staff member's page", () => {
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Send a recovery code' }))
-			.toHaveAttribute('href', `/practices/practice-1/staff/${contractor!.staffId}/mfa-recovery`);
+			.toHaveAttribute('href', `/practices/practice-1/staff/${contractor.staffId}/mfa-recovery`);
 	});
 
 	it('offers no recovery code to the Owner on her own record', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: owner!.name })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: owner.name })).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
 	});
 
@@ -163,7 +163,7 @@ describe("a Staff member's page", () => {
 			await setup();
 		});
 
-		await gotoWithOutcome(fixture.url, `${owner!.name}'s roles are now Owner, Admin.`);
+		await gotoWithOutcome(fixture.url, `${owner.name}'s roles are now Owner, Admin.`);
 
 		const message = testPage.getByRole('status').filter({ hasText: 'roles are now Owner, Admin.' });
 		await expect.element(message).toBeVisible();
@@ -283,7 +283,7 @@ describe("a Staff member's histories", () => {
 	it("draws a contractor's page with no roles yet", async () => {
 		await setup({ variant: asContractor });
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: contractor!.name })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: contractor.name })).toBeVisible();
 		await expect.element(testPage.getByText('No roles yet')).toBeVisible();
 		await expect.element(testPage.getByText('Reported California (before joining this practice)').first()).toBeVisible();
 	});
@@ -300,7 +300,7 @@ describe("a Staff member's Access section", () => {
 		await expect.element(testPage.getByRole('heading', { name: 'Access' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'End sessions everywhere' }).click();
 		await expect
-			.element(testPage.getByRole('dialog').getByText(`${contractor!.name} is signed out on every device immediately.`))
+			.element(testPage.getByRole('dialog').getByText(`${contractor.name} is signed out on every device immediately.`))
 			.toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
@@ -308,7 +308,7 @@ describe("a Staff member's Access section", () => {
 			.element(
 				testPage
 					.getByRole('dialog')
-					.getByText(`${contractor!.name} loses access to this Practice's Clients immediately. ${contractor!.name}'s account`, { exact: false })
+					.getByText(`${contractor.name} loses access to this Practice's Clients immediately. ${contractor.name}'s account`, { exact: false })
 			)
 			.toBeVisible();
 	});
@@ -341,7 +341,7 @@ describe("a Staff member's Access section", () => {
 		await testPage.getByRole('dialog').getByRole('button', { name: 'Remove from this Practice' }).click();
 
 		await vi.waitFor(() => expect(landing.href).toBe('/practices/practice-1/staff'));
-		expect(landing.message).toBe(`${contractor!.name} was removed from this Practice.`);
+		expect(landing.message).toBe(`${contractor.name} was removed from this Practice.`);
 	});
 
 	it('keeps the dialog open with the reason when removing is refused', async () => {
@@ -360,7 +360,7 @@ describe("a Staff member's Access section", () => {
 });
 
 const agency = (path: string) =>
-	isRosterRead(path) ? jsonResponse({ ...roster, members: [owner, { ...contractor!, roles: ['owner'] }] }) : undefined;
+	isRosterRead(path) ? jsonResponse({ ...roster, members: [owner, { ...contractor, roles: ['owner'] }] }) : undefined;
 
 /*
  * The reader's own record (#3130): second person, and no removing the
@@ -379,7 +379,7 @@ describe('the Access section on her own record', () => {
 			.element(testPage.getByRole('link', { name: 'Delete this Practice' }))
 			.toHaveAttribute('href', '/practices/practice-1/settings/delete');
 		expect(testPage.getByRole('button', { name: 'Remove from this Practice' }).elements()).toHaveLength(0);
-		expect(document.body.textContent).not.toContain(owner!.name + ' is signed out');
+		expect(document.body.textContent).not.toContain(owner.name + ' is signed out');
 	});
 
 	it('still ends her own sessions', async () => {
@@ -408,7 +408,7 @@ describe('the Access section on her own record', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Remove from this Practice' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
 		await expect
-			.element(testPage.getByRole('dialog').getByText(`${contractor!.name} loses access to this Practice's Clients immediately.`, { exact: false }))
+			.element(testPage.getByRole('dialog').getByText(`${contractor.name} loses access to this Practice's Clients immediately.`, { exact: false }))
 			.toBeVisible();
 	});
 });

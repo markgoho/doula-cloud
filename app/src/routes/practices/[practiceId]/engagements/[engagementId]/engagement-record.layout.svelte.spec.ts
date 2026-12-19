@@ -38,7 +38,7 @@ type Respond = (path: string) => Response | undefined;
 
 const longOffers: Offer[] = Array.from({ length: 6 }, (_, index) => ({
 	offerId: `offer-${index}`,
-	state: (['offered', 'accepted', 'declined', 'withdrawn', 'superseded', 'expired'] as const)[index]!,
+	state: (['offered', 'accepted', 'declined', 'withdrawn', 'superseded', 'expired'] as const)[index],
 	clientFirstInitial: 'M',
 	clientArea: 'Brighton',
 	dueDate: '2027-03-01',

@@ -487,7 +487,7 @@ getSearchRaw's page: the manual's example has `results` as an array, but tolerat
 export function parseSearch(body: unknown): SearchPage {
   const result = asEnvelope(body, 'getSearchRaw')['searchresult'] as
     { summary?: { page_total?: number }; results?: unknown } | undefined;
-  if (result === undefined || result.summary === undefined) {
+  if (result?.summary === undefined) {
     throw new Error('LegiScan getSearchRaw: no searchresult summary.');
   }
   const rows: unknown[] = Array.isArray(result.results)

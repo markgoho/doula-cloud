@@ -72,7 +72,7 @@ interface ActionConstant {
 function actionConstants(): ActionConstant[] {
 	return source
 		.matchAll(ACTION_CONSTANT)
-		.map((match) => ({ name: match[1]!, type: match[2], value: match[3]! }))
+		.map((match) => ({ name: match[1], type: match[2], value: match[3] }))
 		.toArray();
 }
 
@@ -93,10 +93,10 @@ function staffingActionValues(): string[] {
 	const byName = new Map(actionConstants().map((constant) => [constant.name, constant.value]));
 	const block = STAFFING_MAP.exec(source);
 	expect(block, `no staffingActions map literal in ${actionsGo}`).not.toBeNull();
-	return block![1]!
+	return block![1]
 		.matchAll(MAP_ENTRY)
 		.map((match) => {
-			const value = byName.get(match[1]!);
+			const value = byName.get(match[1]);
 			expect(value, `staffingActions names ${match[1]}, which is not an EngagementAction`).toBeDefined();
 			return value!;
 		})

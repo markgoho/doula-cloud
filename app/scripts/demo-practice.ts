@@ -710,7 +710,7 @@ async function seedInvoiceBook(
 	const signed: { engagementId: string; days: number; signedAfter: number }[] = [];
 	const onStripe: { invoiceId: string; paymentOnItsWay: boolean }[] = [];
 	for (const [index, client] of billed.entries()) {
-		const invoices = BOOK_INVOICES[index];
+		const invoices = BOOK_INVOICES.at(index);
 		if (invoices === undefined) break;
 		const { givenName, familyName, kind } = client;
 		const email = demoAddress(givenName, familyName);

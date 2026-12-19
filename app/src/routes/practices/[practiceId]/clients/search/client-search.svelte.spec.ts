@@ -98,7 +98,7 @@ function searchRequests(): { url: string; method: string; body: unknown }[] {
 }
 
 function request(callIndex = 0): { url: string; method: string; body: unknown } {
-	return searchRequests()[callIndex]!;
+	return searchRequests()[callIndex];
 }
 
 async function searchWithNoSignal(): Promise<void> {

@@ -45,8 +45,8 @@ const routes = globFiles('src/routes/**/+page.svelte', { cwd: appRoot }).map((fi
  */
 const keys = inventorySource
 	.matchAll(/\bkey: '([^']+)'/g)
-	.map((match) => match[1]!)
-	.filter((key) => key !== '*' && !/\(held /.test(key))
+	.map((match) => match[1])
+	.filter((key) => key !== '*' && !key.includes('(held '))
 	.toArray();
 
 /*

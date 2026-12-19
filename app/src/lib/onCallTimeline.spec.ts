@@ -129,7 +129,7 @@ describe('each Doula over the days', () => {
 
 		const lanes = doulaLanes(roster([windowRow({ gaps: [gap] })]), EASTERN, TODAY);
 
-		expect(lanes[0]!.items.every((item) => item.kind === 'birth')).toBe(true);
+		expect(lanes[0].items.every((item) => item.kind === 'birth')).toBe(true);
 	});
 
 	it('has no row for a Doula with nothing in the days', () => {

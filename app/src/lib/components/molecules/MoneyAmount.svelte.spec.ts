@@ -42,6 +42,6 @@ describe('MoneyAmount.svelte', () => {
 			const element = page.getByText(amount, { exact: true }).element();
 			return element.parentElement!.getBoundingClientRect().right - element.getBoundingClientRect().right;
 		});
-		expect(gaps[0]).toBeCloseTo(gaps[1]!, 0);
+		expect(gaps[0]).toBeCloseTo(gaps[1], 0);
 	});
 });

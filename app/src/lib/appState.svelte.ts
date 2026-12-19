@@ -95,20 +95,20 @@ type RealPage = typeof realPage;
 
 export const page = {
 	get params(): RealPage['params'] {
-		return (override?.params ?? realPage.params) as RealPage['params'];
+		return (override?.params ?? realPage.params);
 	},
 	get url(): RealPage['url'] {
-		return (override?.url ?? realPage.url) as RealPage['url'];
+		return (override?.url ?? realPage.url);
 	},
 	get data(): RealPage['data'] {
-		return (override?.data ?? realPage.data) as RealPage['data'];
+		return (override?.data ?? realPage.data);
 	},
 	/**
 	 * The history entry's own state (`goto(url, { state })`), where a
 	 * Client's name rides since it is never in a URL (#1829).
 	 */
 	get state(): RealPage['state'] {
-		return (override ? (override.state ?? {}) : realPage.state) as RealPage['state'];
+		return (override ? (override.state ?? {}) : realPage.state);
 	},
 	/**
 	 * The matched route pattern, e.g. `/practices/[practiceId]/clients`

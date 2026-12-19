@@ -53,7 +53,7 @@ const appRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 const SCRIPT_OR_STYLE = /<(script|style)\b[\S\s]*?<\/\1>/g;
 const HTML_COMMENT = /<!--[\S\s]*?-->/g;
-const ENTRY_TEMPLATE_IMPORT = /from '#lib\/components\/templates\/EntryPage\.svelte'/;
+const ENTRY_TEMPLATE_IMPORT = "from '#lib/components/templates/EntryPage.svelte'";
 const IGNORE_MARKER = /stacked-form:ignore:\s*\S/;
 
 const STACKED_FORM = 'src/lib/components/molecules/StackedForm.svelte';
@@ -103,7 +103,7 @@ function isEntryScreen(file: string): boolean {
 	if (!file.endsWith('/+page.svelte')) return false;
 	if (file.startsWith('src/routes/(signed-out)/')) return true;
 	if (file.startsWith('src/routes/portal/(signed-out)/')) return true;
-	return ENTRY_TEMPLATE_IMPORT.test(read(file));
+	return read(file).includes(ENTRY_TEMPLATE_IMPORT);
 }
 
 /*
@@ -118,7 +118,7 @@ function isEntryScreen(file: string): boolean {
  */
 function precedingLine(lines: string[], index: number): string {
 	for (let above = index - 1; above >= 0; above--) {
-		if (lines[above]!.trim() !== '') return lines[above]!;
+		if (lines[above].trim() !== '') return lines[above];
 	}
 	return '';
 }

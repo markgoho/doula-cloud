@@ -15,13 +15,11 @@ export type AccountSessionResult = { ok: true; session: SessionInfo } | { ok: fa
 let inFlight = $state<Promise<AccountSessionResult> | undefined>(undefined);
 
 export function loadAccountSession(): Promise<AccountSessionResult> {
-	if (!inFlight) {
-		inFlight = (async () => {
-			const response = await apiFetchWithSession('/api/staff/session');
-			if (!response.ok) return { ok: false, message: await apiErrorMessage(response) };
-			return { ok: true, session: (await response.json()) as SessionInfo };
-		})();
-	}
+	inFlight ??= (async () => {
+		const response = await apiFetchWithSession('/api/staff/session');
+		if (!response.ok) return { ok: false, message: await apiErrorMessage(response) };
+		return { ok: true, session: (await response.json()) as SessionInfo };
+	})();
 	return inFlight;
 }
 

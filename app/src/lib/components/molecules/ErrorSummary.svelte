@@ -12,18 +12,7 @@
 	 * shape allows both, and a route that omits `targetId` is saying "no
 	 * field on this page is what is wrong".
 	 */
-	export interface FormError {
-		message: string;
-		targetId?: string;
-		/**
-		 * Where the fix is, when it is on another page (#2049). A check page
-		 * holds no control, so a refusal of its one button links to the
-		 * question page that asks the thing refused. It wins over
-		 * `targetId`, which the entry keeps so that the question page can
-		 * still mark its own control.
-		 */
-		href?: string;
-	}
+	export type { FormError } from '../../formErrors.js';
 </script>
 
 <script lang="ts">
@@ -71,6 +60,7 @@
 	 */
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import type { FormError } from '../../formErrors.js';
 
 	interface Properties {
 		errors: FormError[];

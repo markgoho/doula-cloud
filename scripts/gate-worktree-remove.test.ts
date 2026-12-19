@@ -105,7 +105,7 @@ async function invoke(
   return { exitCode, stdout };
 }
 
-const otherPid = () => otherSession.pid as number;
+const otherPid = () => otherSession.pid;
 
 describe('gate-worktree-remove', () => {
   test('blocks removing a clean worktree another live session owns, --force or not', async () => {

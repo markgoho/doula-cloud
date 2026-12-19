@@ -5,6 +5,8 @@ import { signIn } from './auth';
 import { signInPortalClient } from './portalClient';
 import { seedFoundingOwner, uniqueEmail } from './staffSignup';
 
+declare const PushEvent: new (type: string, init: { data: string }) => Event;
+
 // #61's e2e AC: simulate a push event end to end (push received -> service
 // worker fetches -> thread UI updates) without a real VAPID round-trip --
 // this self-contained podman-compose stack has no route to the public

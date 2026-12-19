@@ -38,8 +38,8 @@ describe('careChoices', () => {
 			'America/New_York',
 			NOW
 		);
-		expect(rows[0]!.line).toBe('Birth, ended Dec 10');
-		expect(rows[1]!.line).toBe('Postpartum, 2 weeks');
+		expect(rows[0].line).toBe('Birth, ended Dec 10');
+		expect(rows[1].line).toBe('Postpartum, 2 weeks');
 		vi.useRealTimers();
 	});
 

@@ -159,7 +159,7 @@ export function sharedRead<Value>(key: string, read: () => Promise<Value>): Prom
  * A write that succeeded: everything held may now be out of date.
  */
 export function noteWrite(path: string): void {
-	if (WRITES_THAT_CHANGE_NO_READ.some((pattern) => pattern.test(path.split('?', 1)[0]!))) return;
+	if (WRITES_THAT_CHANGE_NO_READ.some((pattern) => pattern.test(path.split('?', 1)[0]))) return;
 	store.writes += 1;
 	heldReadState.writes += 1;
 	store.entries.clear();

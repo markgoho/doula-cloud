@@ -78,7 +78,7 @@ How many calendar days a range holds, both ends included.
 export function daysIn(days: Days): number {
 	const [fromYear, fromMonth, fromDay] = days.from.split('-').map(Number);
 	const [toYear, toMonth, toDay] = days.to.split('-').map(Number);
-	return Math.round((Date.UTC(toYear!, toMonth! - 1, toDay!) - Date.UTC(fromYear!, fromMonth! - 1, fromDay!)) / DAY_MS) + 1;
+	return Math.round((Date.UTC(toYear, toMonth - 1, toDay) - Date.UTC(fromYear, fromMonth - 1, fromDay)) / DAY_MS) + 1;
 }
 
 /**
@@ -114,7 +114,7 @@ The days a preset reads on a given today: that day and the ones after it, or for
 export function presetDays(preset: number, today: string): Days {
 	if (preset !== THIS_WEEK) return { from: today, to: addDays(today, preset - 1) };
 	const [year, month, date] = today.split('-').map(Number);
-	const from = addDays(today, -((new Date(Date.UTC(year!, month! - 1, date)).getUTCDay() + 6) % 7));
+	const from = addDays(today, -((new Date(Date.UTC(year, month - 1, date)).getUTCDay() + 6) % 7));
 	return { from, to: addDays(from, 6) };
 }
 

@@ -169,7 +169,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 	}
 	const awaySorted = [...awayGroups].toSorted(([a], [b]) => a.localeCompare(b));
 	for (const [key, gaps] of awaySorted) {
-		const first = gaps[0]!;
+		const first = gaps[0];
 		needs.push({
 			kind: 'away',
 			id: `away-${key}`,

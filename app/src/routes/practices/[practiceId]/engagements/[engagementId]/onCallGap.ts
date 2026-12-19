@@ -43,8 +43,8 @@ export function gapCover(onCall: EngagementOnCall, timeZone: string, today: stri
 		.filter((gap) => !gap.coveringStaffName && now < new Date(gap.endsAt) && dayIn(new Date(gap.startsAt), timeZone) <= today)
 		.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
 	if (out.length > 0) {
-		const first = out[0]!;
-		const last = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt))[0]!;
+		const first = out[0];
+		const last = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt))[0];
 		const isInForce = new Date(first.startsAt) <= now;
 		const ends = clockOrDay(last.endsAt, timeZone, today, now);
 		const when = isInForce

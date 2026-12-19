@@ -32,8 +32,8 @@ export function doulaWords(
 	const isReader = (index: number) => readerId !== '' && ids[index] === readerId;
 	const readerIndex = names.findIndex((_, index) => isReader(index));
 	const named = names.map((name, index) => (isReader(index) ? 'You' : name));
-	const ordered = readerIndex > 0 ? [named[readerIndex]!, ...named.filter((_, index) => index !== readerIndex)] : named;
+	const ordered = readerIndex > 0 ? [named[readerIndex], ...named.filter((_, index) => index !== readerIndex)] : named;
 	const full = ordered.join(', ');
 	if (full.length <= fits) return { full, lead: full, more: 0 };
-	return { full, lead: ordered[0]!, more: ordered.length - 1 };
+	return { full, lead: ordered[0], more: ordered.length - 1 };
 }

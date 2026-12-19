@@ -36,7 +36,7 @@ const DECLARATION = /\bconst\s+API_URL\s*=/;
 // the name-only check above would have missed both. The issue's own
 // framing ("every one of them derives the same value the same way") is
 // about the derivation, not the identifier.
-const DERIVATION = /\$\{E2E_API_HOST\}:\$\{E2E_API_PORT\}/;
+const DERIVATION = '${E2E_API_HOST}:${E2E_API_PORT}';
 
 describe('app/e2e derives API_URL in one place', () => {
 	it('reads the whole app/e2e tree', () => {
@@ -60,7 +60,7 @@ describe('app/e2e derives API_URL in one place', () => {
 
 	it('rebuilds the host:port pair nowhere else under app/e2e, under any name', () => {
 		const offenders = e2eFiles.filter((file) =>
-			DERIVATION.test(readFileSync(path.join(repoRoot, file), 'utf8'))
+			readFileSync(path.join(repoRoot, file), 'utf8').includes(DERIVATION)
 		);
 
 		expect(offenders).toEqual([]);

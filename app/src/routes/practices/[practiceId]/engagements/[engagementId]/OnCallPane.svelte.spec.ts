@@ -106,7 +106,7 @@ describe('one birth as a bar', () => {
 	});
 
 	it('holds a hole back from the press of a reader who cannot fill it', async () => {
-		const onCall = { ...comingUp, doulas: [{ ...comingUp.doulas[0]!, onCallTo: '2027-02-20' }] };
+		const onCall = { ...comingUp, doulas: [{ ...comingUp.doulas[0], onCallTo: '2027-02-20' }] };
 		const asDoula = { ...session, roles: ['doula'] } as Properties['session'];
 		await render(OnCallPane, properties({ onCall, session: asDoula }));
 
@@ -114,7 +114,7 @@ describe('one birth as a bar', () => {
 	});
 
 	it('opens the drawer of available Doulas from a hole, for an Owner', async () => {
-		const onCall = { ...comingUp, doulas: [{ ...comingUp.doulas[0]!, onCallTo: '2027-02-20' }] };
+		const onCall = { ...comingUp, doulas: [{ ...comingUp.doulas[0], onCallTo: '2027-02-20' }] };
 		await render(OnCallPane, properties({ onCall }));
 
 		await testPage.getByRole('button', { name: /Nobody on call/ }).first().click();
@@ -125,7 +125,7 @@ describe('one birth as a bar', () => {
 
 describe('Change days', () => {
 	it('goes straight to the form for one Doula, and Cancel closes the drawer', async () => {
-		const onCall = { ...comingUp, doulas: [comingUp.doulas[0]!] };
+		const onCall = { ...comingUp, doulas: [comingUp.doulas[0]] };
 		await render(OnCallPane, properties({ onCall }));
 
 		await testPage.getByRole('button', { name: 'Change days' }).click();

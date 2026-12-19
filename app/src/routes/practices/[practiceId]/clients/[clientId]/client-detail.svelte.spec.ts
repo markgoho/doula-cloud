@@ -292,7 +292,7 @@ describe('Care', () => {
 			overrides: {
 				engagements: [
 					{
-						...baseDetail.engagements[0]!,
+						...baseDetail.engagements[0],
 						birthOutcome: 'loss',
 						pregnancyEndedOn: '2026-12-09',
 						contract: { state: 'voided', voidedByErasure: true }
@@ -623,8 +623,8 @@ describe('Details', () => {
 
 		await expect.element(testPage.getByText('Preferred name', { exact: true })).toBeVisible();
 		const labels = new Set(['Given name', 'Family name', 'Preferred name', 'Date of birth', 'Email address', 'Phone number', 'Address']);
-		const drawn = [...document.querySelectorAll('dl .row')].filter((row) => labels.has(row.querySelector('dt')!.textContent!.trim()));
-		const filled = drawn.filter((row) => !/Add an? /.test(row.textContent!));
+		const drawn = [...document.querySelectorAll('dl .row')].filter((row) => labels.has(row.querySelector('dt')!.textContent.trim()));
+		const filled = drawn.filter((row) => !/Add an? /.test(row.textContent));
 		expect(drawn).toHaveLength(labels.size);
 		await expect
 			.element(testPage.getByText(`${filled.length} of ${drawn.length} details given.`))

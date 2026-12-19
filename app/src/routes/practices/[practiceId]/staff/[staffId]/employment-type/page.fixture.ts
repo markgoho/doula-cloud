@@ -26,10 +26,10 @@ export const asAdmin: RouteVariant = {
 export const fixture: RouteFixture = {
 	name: 'The employment type question',
 	component: Page,
-	params: { practiceId: 'practice-1', staffId: owner!.staffId },
-	url: `https://example.test/practices/practice-1/staff/${owner!.staffId}/employment-type`,
+	params: { practiceId: 'practice-1', staffId: owner.staffId },
+	url: `https://example.test/practices/practice-1/staff/${owner.staffId}/employment-type`,
 	pageData: rosterFixture.pageData,
 	variants: [asAdmin],
 	respond: () => jsonResponse(roster),
-	readyText: `Is ${owner!.name} an employee or a contractor?`
+	readyText: `Is ${owner.name} an employee or a contractor?`
 };

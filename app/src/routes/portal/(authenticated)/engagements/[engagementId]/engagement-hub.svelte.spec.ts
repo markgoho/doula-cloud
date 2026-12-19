@@ -130,7 +130,7 @@ describe('Client portal Engagement hub', () => {
 		await setupHub();
 
 		await expect.element(page.getByText('Thu Feb 18, 2:00pm')).toBeVisible();
-		await expect.element(page.getByText(visits[0]!.doulaName, { exact: true }).first()).toBeVisible();
+		await expect.element(page.getByText(visits[0].doulaName, { exact: true }).first()).toBeVisible();
 	});
 
 	it('draws no Next visit when nothing is booked (CB-G5)', async () => {
@@ -383,7 +383,7 @@ describe('Visits (#478)', () => {
 		await expect.element(page.getByText('Thu Feb 18, 2:00pm')).toBeVisible();
 		await expect.element(page.getByText('Aug 18, 2026')).toBeVisible();
 		expect(page.getByText(/\w{3} Aug 18|Aug 18, \d{4}, \d/).elements()).toHaveLength(0);
-		await expect.element(page.getByText(visits[1]!.doulaName, { exact: true })).toBeVisible();
+		await expect.element(page.getByText(visits[1].doulaName, { exact: true })).toBeVisible();
 	});
 
 	// CB-G5: a Visit's type is staff-only, and naming a bereavement Visit
@@ -414,7 +414,7 @@ describe('Visits (#478)', () => {
 	// scheduled one is the card and a later one is in the list under it.
 	it('puts the soonest scheduled Visit in the card and a later one in the list', async () => {
 		await page.viewport(1440, 900);
-		const later = { ...visits[0]!, visitId: 'visit-later', scheduledAt: '2027-04-20T15:00:00Z' };
+		const later = { ...visits[0], visitId: 'visit-later', scheduledAt: '2027-04-20T15:00:00Z' };
 
 		await setupVisits({ items: [later, ...visits] });
 

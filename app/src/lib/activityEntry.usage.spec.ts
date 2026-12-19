@@ -20,8 +20,8 @@ const TYPED_ACTION = /^\s*(?:const\s+)?Action[A-Za-z0-9]+\s+(EngagementAction|Me
 const CLIENT_EVENT = /^\s*event[A-Za-z]+\s+eventType\s*=\s*"([a-z0-9_]+)"/gm;
 
 function writeSideActions(): string[] {
-	const typed = actionsGo.matchAll(TYPED_ACTION).map((match) => match[2]!);
-	const clientEvents = clientEventsGo.matchAll(CLIENT_EVENT).map((match) => match[1]!);
+	const typed = actionsGo.matchAll(TYPED_ACTION).map((match) => match[2]);
+	const clientEvents = clientEventsGo.matchAll(CLIENT_EVENT).map((match) => match[1]);
 	return [...new Set([...typed, ...clientEvents])].toSorted((a, b) => a.localeCompare(b));
 }
 

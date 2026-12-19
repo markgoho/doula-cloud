@@ -280,7 +280,7 @@ function changeButton(changes: string): HTMLButtonElement | undefined {
 	if (changes === 'care') {
 		return document.querySelector<HTMLButtonElement>('#kind-of-care input[type="radio"]:not(:checked)') ?? undefined;
 	}
-	const { panel, act } = HEADER_ACTS[changes]!;
+	const { panel, act } = HEADER_ACTS[changes];
 	const roots =
 		changes === 'due date'
 			? [...document.querySelectorAll(panel)]
@@ -760,7 +760,7 @@ describe('the status-move controls (#253)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder(
 			(path, init) => {
-				if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
+				if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
 				requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
 				return Promise.resolve(jsonResponse({ status: 'active', statusMoves: ['completed'] }));
 			},
@@ -770,7 +770,7 @@ describe('the status-move controls (#253)', () => {
 		await openChange('care phase');
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0]!.body).toEqual({ status: 'active' });
+		expect(requests[0].body).toEqual({ status: 'active' });
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		// #1998: the save closes the row's form and says what changed, in
 		// the focus the pressed button had.
@@ -806,7 +806,7 @@ describe('the status-move controls (#253)', () => {
 	it('asks for a reason before completing, and refuses to submit without one', async () => {
 		const requests: unknown[] = [];
 		await renderWithFixtureResponder((path, init) => {
-			if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
+			if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
 			requests.push(init.body);
 			return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
 		});
@@ -830,7 +830,7 @@ describe('the status-move controls (#253)', () => {
 	it('submits the chosen reason and note, then reflects the new status', async () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
-			if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
+			if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
 			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
 			return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
 		});
@@ -844,7 +844,7 @@ describe('the status-move controls (#253)', () => {
 		await expect.poll(() => requests).toHaveLength(1);
 		// #2270: completion ends every Attachment, so On call is read again.
 		await vi.waitFor(() => expect(callsTo('/on-call').length).toBeGreaterThan(onCallReads));
-		expect(requests[0]!.body).toEqual({
+		expect(requests[0].body).toEqual({
 			status: 'completed',
 			endingReason: 'care_complete',
 			endingNote: 'Baby arrived safely.'
@@ -873,7 +873,7 @@ describe('the status-move controls (#253)', () => {
 
 	it('shows the refusal when the BFF rejects the move', async () => {
 		await renderWithFixtureResponder((path, init) => {
-			if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
+			if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
 			return Promise.resolve(jsonResponse('endingReason is required to complete this work', 400));
 		});
 
@@ -894,7 +894,7 @@ describe('the status-move controls (#253)', () => {
 		const requests: unknown[] = [];
 		await renderWithFixtureResponder(
 			(path, init) => {
-				if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
+				if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
 				requests.push(init.body);
 				return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
 			},
@@ -936,7 +936,7 @@ describe('the status-move controls (#253)', () => {
 	// are written for this screen (#2199).
 	it('shows the BFF refusal when the Engagement has no birth outcome recorded', async () => {
 		await renderWithFixtureResponder((path, init) => {
-			if (!init || init.method !== 'PATCH' || !path.endsWith('/status')) return;
+			if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
 			return Promise.resolve(jsonResponse({ code: 'BIRTH_OUTCOME_REQUIRED', message: OUTCOME_FIRST }, 409));
 		});
 
@@ -1299,8 +1299,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await moveVisitTo(1, '2027-04-01', '09:00');
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0]!.path).toContain('/visits/visit-2/schedule');
-		expect(requests[0]!.body).toEqual({ scheduledAt: '2027-04-01T13:00:00.000Z' });
+		expect(requests[0].path).toContain('/visits/visit-2/schedule');
+		expect(requests[0].body).toEqual({ scheduledAt: '2027-04-01T13:00:00.000Z' });
 		// #1999: a save returns to the rows, and says what it did.
 		await expect.element(testPage.getByText('Visit saved: Thu Apr 1, 2027, 9:00am.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Move the Visit', exact: true })).not.toBeInTheDocument();
@@ -1318,8 +1318,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0]!.path).toContain('/visits/visit-1/schedule');
-		expect(requests[0]!.body).toEqual({});
+		expect(requests[0].path).toContain('/visits/visit-1/schedule');
+		expect(requests[0].body).toEqual({});
 	});
 
 	it('closes a change that changed nothing without sending anything', async () => {
@@ -1417,7 +1417,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 	it('creates a Visit already scheduled from the Add a Visit drawer', async () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
-			if (!init || init.method !== 'POST' || !path.endsWith('/visits')) return;
+			if (init?.method !== 'POST' || !path.endsWith('/visits')) return;
 			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-3', staffId: 'staff-1' }, 201));
 		});
@@ -1429,8 +1429,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0]!.path).toContain('/visits');
-		expect(requests[0]!.body).toEqual({
+		expect(requests[0].path).toContain('/visits');
+		expect(requests[0].body).toEqual({
 			scheduledAt: '2027-05-20T14:15:00.000Z',
 			staffId: 'staff-2'
 		});
@@ -1441,7 +1441,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 	// #2540: the Doula a new Visit names is emailed, and the line says so.
 	it('says the Doula a new Visit names was emailed', async () => {
 		await renderWithFixtureResponder((path, init) => {
-			if (!init || init.method !== 'POST' || !path.endsWith('/visits')) return;
+			if (init?.method !== 'POST' || !path.endsWith('/visits')) return;
 			return Promise.resolve(
 				jsonResponse({ visitId: 'visit-3', staffId: 'staff-2', notifiedStaffIds: ['staff-2'] }, 201)
 			);
@@ -1530,7 +1530,7 @@ describe('the Visits section notes control (#251)', () => {
 	it('saves notes for a Visit without any from its Change', async () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
-			if (!init || init.method !== 'PATCH' || !path.endsWith('/notes')) return;
+			if (init?.method !== 'PATCH' || !path.endsWith('/notes')) return;
 			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-2', notes: 'First check-in went well.' }));
 		});
@@ -1541,8 +1541,8 @@ describe('the Visits section notes control (#251)', () => {
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0]!.path).toContain('/visits/visit-2/notes');
-		expect(requests[0]!.body).toEqual({ notes: 'First check-in went well.' });
+		expect(requests[0].path).toContain('/visits/visit-2/notes');
+		expect(requests[0].body).toEqual({ notes: 'First check-in went well.' });
 	});
 });
 
@@ -1921,7 +1921,7 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		await openSection('Contract');
 
 		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect.element(testPage.getByText(fixtureContract.values.price!)).toBeVisible();
+		await expect.element(testPage.getByText(fixtureContract.values.price)).toBeVisible();
 		expect(testPage.getByRole('textbox', { name: 'Scope of service' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByText('Read the Contract text')).toBeVisible();
 	});
@@ -1940,7 +1940,7 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 
 		await expect
 			.element(testPage.getByLabelText('Scope of service'))
-			.toHaveValue(fixtureContract.values.scope_of_service!);
+			.toHaveValue(fixtureContract.values.scope_of_service);
 	});
 
 	it('saves only the edited fields, returns to the facts and says so, focused', async () => {
@@ -3940,7 +3940,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 	});
 
 	it('keeps the one press for a reader who is the only Doula she could put on', async () => {
-		await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: [roster[0]!, roster[2]!] });
+		await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: [roster[0], roster[2]] });
 		await openChange('Doula');
 
 		await expect.element(putMeOnIt()).toBeVisible();

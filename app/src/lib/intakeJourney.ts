@@ -349,5 +349,5 @@ export function previousStepHref(
 ): string {
 	const index = steps.findIndex((step) => step.id === currentId);
 	if (index <= 0) return exitHref;
-	return `${basePath}/${steps[index - 1]!.slug}`;
+	return `${basePath}/${steps[index - 1].slug}`;
 }

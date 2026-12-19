@@ -151,18 +151,18 @@ const [owner, contractor] = roster.members;
 
 export const asContractor: RouteVariant = {
 	name: "A Staff member's page, for a contractor with no roles yet",
-	params: { practiceId: 'practice-1', staffId: contractor!.staffId },
-	url: `https://example.test/practices/practice-1/staff/${contractor!.staffId}`,
-	readyText: contractor!.name
+	params: { practiceId: 'practice-1', staffId: contractor.staffId },
+	url: `https://example.test/practices/practice-1/staff/${contractor.staffId}`,
+	readyText: contractor.name
 };
 
 export const fixture: RouteFixture = {
 	name: "A Staff member's page",
 	component: Page,
-	params: { practiceId: 'practice-1', staffId: owner!.staffId },
-	url: `https://example.test/practices/practice-1/staff/${owner!.staffId}`,
+	params: { practiceId: 'practice-1', staffId: owner.staffId },
+	url: `https://example.test/practices/practice-1/staff/${owner.staffId}`,
 	pageData: rosterFixture.pageData,
 	variants: [asContractor],
 	respond,
-	readyText: owner!.name
+	readyText: owner.name
 };

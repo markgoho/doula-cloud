@@ -509,7 +509,7 @@ const routeSources = import.meta.glob(['./**/+page.svelte', './**/*Screen.svelte
 	eager: true,
 	query: '?raw',
 	import: 'default',
-}) as Record<string, string>;
+});
 
 const routeConditions = findConditions(
 	Object.fromEntries(

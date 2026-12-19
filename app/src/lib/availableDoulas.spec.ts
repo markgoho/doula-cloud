@@ -108,7 +108,7 @@ describe('availableDoulas', () => {
 	});
 
 	it('says a single day', () => {
-		expect(availableDoulas([member('b', 'B')], roster([]), { ...target, end: target.start })[0]!.why).toBe('Free that day');
+		expect(availableDoulas([member('b', 'B')], roster([]), { ...target, end: target.start })[0].why).toBe('Free that day');
 	});
 
 	it('lists nobody when the birth is not on the roster and nobody is a Doula', () => {
@@ -140,7 +140,7 @@ describe('the reads and writes', () => {
 			'PUT /api/practices/p/engagements/casey/attachments/bethany',
 			'PUT /api/practices/p/engagements/casey/attachments/bethany/on-call'
 		]);
-		expect(JSON.parse(fetcher.mock.calls[1]![1]!.body as string)).toEqual({ from: '2026-12-24', to: '2026-12-30' });
+		expect(JSON.parse(fetcher.mock.calls[1][1]!.body as string)).toEqual({ from: '2026-12-24', to: '2026-12-30' });
 	});
 
 	it('names her as the cover on each time away the days are made of, keeping its reason', async () => {
@@ -185,8 +185,8 @@ describe('the reads and writes', () => {
 		await sendOffer(fetcher, target, { staffId: 'lena' }, { feeCents: 5000, words: coverWords('Dec 24') });
 		await sendOffer(fetcher, target, { email: 'a@b.co' }, { feeCents: 5000 });
 		expect(fetcher.mock.calls.map(([path]) => path)).toEqual(['/api/practices/p/engagements/casey/offers', '/api/practices/p/engagements/casey/offers']);
-		expect(JSON.parse(fetcher.mock.calls[0]![1]!.body as string)).toMatchObject({ staffId: 'lena', terms: 'Cover Dec 24' });
-		expect(JSON.parse(fetcher.mock.calls[1]![1]!.body as string)).toMatchObject({ email: 'a@b.co' });
+		expect(JSON.parse(fetcher.mock.calls[0][1]!.body as string)).toMatchObject({ staffId: 'lena', terms: 'Cover Dec 24' });
+		expect(JSON.parse(fetcher.mock.calls[1][1]!.body as string)).toMatchObject({ email: 'a@b.co' });
 	});
 
 	it('will not send an Offer for a birth with no due date', async () => {
