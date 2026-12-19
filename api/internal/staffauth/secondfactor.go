@@ -29,6 +29,7 @@ import (
 // turn the switch on is one that sets it off when it is already off.
 var SecondFactorActs = map[string]string{
 	"GET /api/practices/{practiceId}/export":                              "practice_export",
+	"POST /api/practices/{practiceId}/clients/export":                     "clients_export",
 	"POST /api/practices/{practiceId}/deletion":                           "practice_deletion",
 	"POST /api/practices/{practiceId}/clients/{clientId}/erasure":         "client_erasure",
 	"POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch": "staff_vouch",

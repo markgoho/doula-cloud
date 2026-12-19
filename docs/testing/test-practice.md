@@ -33,7 +33,7 @@ If the password is lost or has to change, set a new one through the Identity Pla
 
 Decided on 2026-12-12: the test Owner enrolls an authenticator app (TOTP), and the secret is kept in Secret Manager as `doula-cloud-test-practice-owner-totp`. The Admin and the Doula have no second factor, so they are the cheaper sign-ins when a walk does not need one.
 
-An Owner needs a second factor only for the five acts in `SecondFactorActs` (`api/internal/staffauth/secondfactor.go`), and for everything when the Practice's `require_mfa_for_all_staff` switch is on. Otherwise a walk of an ordinary screen signs in as the Owner with the password alone.
+An Owner needs a second factor only for the six acts in `SecondFactorActs` (`api/internal/staffauth/secondfactor.go`), and for everything when the Practice's `require_mfa_for_all_staff` switch is on. Otherwise a walk of an ordinary screen signs in as the Owner with the password alone.
 
 To produce the code for the Owner:
 
