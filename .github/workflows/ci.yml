@@ -619,9 +619,11 @@ jobs:
         working-directory: app
         run: bun run check
 
+      # Bun's linter, not the ESLint cache `bun run lint` uses locally: CI
+      # starts with no cache, and Bun runs the .ts rules natively (#3729).
       - name: Lint
         working-directory: app
-        run: bun run lint
+        run: bun lint --no-script .
 
       # Keyed on the resolved @playwright/test version, not
       # hashFiles('app/bun.lock') -- any unrelated dep bump changes that

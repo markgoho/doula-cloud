@@ -430,12 +430,12 @@ describe('sync', () => {
 
   test('refuses an empty search', async () => {
     const { api } = fakeApi({}, {});
-    expect(sync(api, null, 'd')).rejects.toThrow('no bills at all');
+    await expect(sync(api, null, 'd')).rejects.toThrow('no bills at all');
   });
 
   test('refuses a search that returns under half of last run', async () => {
     const { api } = fakeApi({ ALL: [[hit(1)]] }, { 1: bill(1) });
-    expect(sync(api, previousSnapshot([], 40), 'd')).rejects.toThrow(
+    await expect(sync(api, previousSnapshot([], 40), 'd')).rejects.toThrow(
       'under half of last run'
     );
   });
@@ -458,11 +458,11 @@ describe('sync', () => {
   test('refuses a run that would spend more than its request budget', async () => {
     const many = (n: number) => Array.from({ length: n }, (_, i) => hit(i + 1));
     const first = fakeApi({ ALL: [many(MAX_FIRST_RUN_REQUESTS + 1)] }, {});
-    expect(sync(first.api, null, 'd')).rejects.toThrow(
+    await expect(sync(first.api, null, 'd')).rejects.toThrow(
       `over the ${MAX_FIRST_RUN_REQUESTS}`
     );
     const weekly = fakeApi({ ALL: [many(MAX_BILL_REQUESTS + 1)] }, {});
-    expect(
+    await expect(
       sync(weekly.api, previousSnapshot([], MAX_BILL_REQUESTS), 'd')
     ).rejects.toThrow(`over the ${MAX_BILL_REQUESTS} `);
   });
@@ -663,7 +663,7 @@ describe('legiscanApi', () => {
       async () => new Response('', { status: 503 }),
       async () => {}
     );
-    expect(api.bill(1)).rejects.toThrow('getBill: HTTP 503');
+    await expect(api.bill(1)).rejects.toThrow('getBill: HTTP 503');
   });
 
   test('pauses between requests by default', async () => {

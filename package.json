@@ -8,9 +8,9 @@
     "dupes": "bun scripts/dupes.ts",
     "dupes:check": "bun scripts/dupes-check.ts",
     "dev": "bun run --cwd app dev:full",
-    "format": "prettier --write \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
-    "format:check": "prettier --check \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
-    "typecheck": "tsc --noEmit -p tsconfig.tooling.json",
+    "format": "bun fmt \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
+    "format:check": "bun fmt --check \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
+    "typecheck": "bun check --no-script -p tsconfig.tooling.json",
     "test": "bun test scripts/"
   },
   "devDependencies": {
