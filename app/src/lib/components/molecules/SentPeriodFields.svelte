@@ -20,7 +20,7 @@
 	let { choice = $bindable(), from = $bindable(), to = $bindable(), fromError, toError }: Properties = $props();
 </script>
 
-<div class="field sent">
+<div>
 	<LabeledField label="Sent" width={20}>
 		{#snippet children({ id, describedBy, invalid, width })}
 			<Select

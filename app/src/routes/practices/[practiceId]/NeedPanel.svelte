@@ -326,8 +326,8 @@
 				return decision;
 			}}
 			{practiceName}
-			timeZone={timeZone}
-			engagementHref={engagementHref}
+			{timeZone}
+			{engagementHref}
 			bind:outcome={offerOutcome}
 		/>
 	{:else if need.kind === 'billing'}

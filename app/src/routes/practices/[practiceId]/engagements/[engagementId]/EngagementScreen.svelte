@@ -821,7 +821,7 @@
 	// render inline in the thread (not just downloadable) -- fetched via
 	// apiFetchWithSession since the attachment endpoint requires the
 	// caller's session cookie, which a plain <img src> can't send.
-	let attachmentPreviewURLs = $state<Record<string, string>>({});
+	const attachmentPreviewURLs = $state<Record<string, string>>({});
 	let unsubscribePushMessages: () => void = () => {};
 
 	type PlanType = 'care_plan' | 'birth_plan';
@@ -843,9 +843,9 @@
 	// renders a Form or a Create button at all, and stays true once the
 	// first load has settled, success or failure -- same as isContractLoaded
 	// below.
-	let planLoaded = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
+	const planLoaded = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
 	// A plan that exists and could not be read says so, never "not started".
-	let planLoadFailed = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
+	const planLoadFailed = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
 
 	// Named contractState, not contractSection: that name is already the
 	// RecordDetail section snippet below (content: contractSection), and a
@@ -1341,9 +1341,9 @@
 	 * leaves the Plan as it was; a save returns to the facts with a status
 	 * that takes focus.
 	 */
-	let shownPlanForms = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
-	let planDraft = $state<Record<PlanType, Answers>>({ care_plan: {}, birth_plan: {} });
-	let planSavedMessage = $state<Record<PlanType, string>>({ care_plan: '', birth_plan: '' });
+	const shownPlanForms = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
+	const planDraft = $state<Record<PlanType, Answers>>({ care_plan: {}, birth_plan: {} });
+	const planSavedMessage = $state<Record<PlanType, string>>({ care_plan: '', birth_plan: '' });
 	// #2103: the Plan whose Cancel hands focus back to its "Change the …"
 	// opener, drawn again once the form has gone.
 	let refocusedPlanOpener = $state<PlanType | undefined>();
@@ -2339,7 +2339,7 @@ if (contractBilling) {
 </script>
 
 {#snippet kindOfCareSection()}
-	<stack-l class="kind-body" space="var(--space-6)">
+	<stack-l space="var(--space-6)">
 		<div class="care-block">
 			{#if canWriteFact}
 				<RadioGroup

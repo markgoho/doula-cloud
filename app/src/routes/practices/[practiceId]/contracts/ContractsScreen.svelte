@@ -380,7 +380,7 @@
 		<!-- jscpd:ignore-start -- the Client search the Invoices screen draws too: one field beside a list that filters as it is typed -->
 		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: shownSearch !== '' || typed !== '' })}
 			<!-- stacked-form:ignore: a search beside a list is one field that filters as it is typed, with no submit -->
-			<form class="search" role="search" onsubmit={(event) => event.preventDefault()}>
+			<form role="search" onsubmit={(event) => event.preventDefault()}>
 				<LabeledField label="Client">
 					{#snippet children({ id, describedBy, invalid })}
 						<TextInput

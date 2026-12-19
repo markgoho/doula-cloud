@@ -411,7 +411,7 @@
 					{:else if askState?.request}
 						{@render askedCard(askState.request)}
 					{:else if askState?.canAsk}
-						<div class="ask" bind:this={askButton}>
+						<div bind:this={askButton}>
 							<Button
 								label="Ask for a visit"
 								icon="calendar-blank"

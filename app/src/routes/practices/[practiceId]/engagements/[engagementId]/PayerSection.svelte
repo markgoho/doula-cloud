@@ -83,7 +83,7 @@
 	let saved = $state('');
 	let checkingId = $state('');
 	let checkError = $state('');
-	let heard = $state<Record<string, PayerPeriod>>({});
+	const heard = $state<Record<string, PayerPeriod>>({});
 	const submission = new FormSubmission();
 
 	const failureMessage = 'We could not load who pays.';

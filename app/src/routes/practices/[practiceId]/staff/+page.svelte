@@ -49,7 +49,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	let failure = $state<ErrorKind>();
 	let isLoaded = $state(false);
 
-	let revokeError = $state<Record<string, string>>({});
+	const revokeError = $state<Record<string, string>>({});
 	let confirmRevokeInvitationId = $state('');
 
 	/*

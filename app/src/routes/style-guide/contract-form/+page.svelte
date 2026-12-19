@@ -6,7 +6,7 @@
 	 * Practice's registered name is long, a Client's name is hyphenated and
 	 * double-barreled, and a birth package is a four-figure amount.
 	 */
-	let values = $state<Record<string, string>>({
+	const values = $state<Record<string, string>>({
 		'{{practice_name}}': 'Highland Midwifery & Birth Support Collective of Western New York'
 	});
 </script>

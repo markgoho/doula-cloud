@@ -133,7 +133,7 @@
 
 {#snippet detail()}
 	{#if chosen}
-		<stack-l class="detail" space="var(--space-group)">
+		<stack-l space="var(--space-group)">
 			<PanelHeader
 				name={chosen.client}
 				line={chosen.reference}
@@ -153,7 +153,7 @@
 {/snippet}
 
 {#snippet nothingChosen()}
-	<p class="nothing">Pick an Invoice.</p>
+	<p>Pick an Invoice.</p>
 {/snippet}
 
 {#if shown === 'loading'}

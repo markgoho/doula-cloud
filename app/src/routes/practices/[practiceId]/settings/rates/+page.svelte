@@ -47,7 +47,7 @@
 	};
 	const KIND_WORDS: Readonly<Record<EngagementKind, string>> = { birth: 'birth', postpartum: 'postpartum' };
 
-	let dollars = $state<Record<EngagementKind, string>>({ birth: '', postpartum: '' });
+	const dollars = $state<Record<EngagementKind, string>>({ birth: '', postpartum: '' });
 	// Read into the boxes, not kept: what the page holds is what is typed.
 	const rateCard = new PageRead();
 	let savedMessage = $state('');

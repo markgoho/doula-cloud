@@ -14,6 +14,7 @@
 	 * names it and the reader learns it is empty rather than missing.
 	 */
 	import { createRawSnippet, tick, untrack, type Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -355,7 +356,7 @@
 
 	function revealOnFind(id: string) {
 		return (section: HTMLElement) => {
-			section.addEventListener('beforematch', () => pick(id));
+			return on(section, 'beforematch', () => pick(id));
 		};
 	}
 
@@ -367,8 +368,7 @@
 	}
 
 	function pickFromCard(card: HTMLElement) {
-		card.addEventListener('click', followCardLink);
-		return () => card.removeEventListener('click', followCardLink);
+		return on(card, 'click', followCardLink);
 	}
 
 	function goBackToList(event: MouseEvent) {
@@ -635,7 +635,7 @@
 		     heading with bars under it (#2248); one load, so only the first
 		     announces. A route that names none yet gets one block of bars. -->
 		{#snippet loadingSections(label: string)}
-			<div class="sections">
+			<div>
 				<stack-l space="var(--space-section)">
 					{#each sections as section, index (section.heading)}
 						<section id={anchorId(section.heading)}>
@@ -655,7 +655,7 @@
 
 
 		{#snippet recordSections()}
-				<div class="sections">
+				<div>
 					<stack-l space="var(--space-section)">
 						{#each sections as section (section.heading)}
 							<section id={anchorId(section.heading)} aria-labelledby="{anchorId(section.heading)}-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
@@ -751,7 +751,7 @@
 
 		{#snippet recordPageLayout(state: PageReadState, page: RecordPage)}
 			{@const isLoading = state.status === 'loading'}
-			<div class="rp" bind:this={splitElement}>
+			<div bind:this={splitElement}>
 				<div class="rp-grid" data-pane={isPaneOpen ? '' : undefined}>
 					{#if isPaneOpen && !isLoading}
 						<div class="split-back">

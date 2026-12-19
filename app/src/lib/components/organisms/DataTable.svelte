@@ -756,7 +756,7 @@
 							<div class="record-head-lead">
 								<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
 								{#each beside as field (field.label)}
-									<span class="record-beside">{@render recordWord(field)}{@render cell(field.column, field.columnIndex, row, 'record')}</span>
+									<span>{@render recordWord(field)}{@render cell(field.column, field.columnIndex, row, 'record')}</span>
 								{/each}
 							</div>
 							{#if isActionAtHead}

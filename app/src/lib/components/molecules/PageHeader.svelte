@@ -34,7 +34,7 @@
 		<Heading level={isInsidePanel ? 2 : 1} variant={isInsidePanel ? 'section' : 'page'} text={title} />
 	</div>
 	{#if actions}
-		<div class="actions">{@render actions()}</div>
+		<div>{@render actions()}</div>
 	{/if}
 	{#if trailing}
 		<div class="trailing">{@render trailing()}</div>

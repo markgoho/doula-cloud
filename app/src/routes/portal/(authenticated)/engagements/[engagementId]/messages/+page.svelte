@@ -35,7 +35,7 @@
 	// render inline in the thread (not just downloadable) -- fetched via
 	// apiFetchWithSession since the attachment endpoint requires the
 	// caller's session cookie, which a plain <img src> can't send.
-	let attachmentPreviewURLs = $state<Record<string, string>>({});
+	const attachmentPreviewURLs = $state<Record<string, string>>({});
 	let unsubscribePushMessages: () => void = () => {};
 
 	/*

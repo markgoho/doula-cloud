@@ -116,7 +116,7 @@
 							<time datetime={day} aria-current={day === today ? 'date' : undefined}>{Number(day.slice(8))}</time>
 							{#each namesOf(held) as visit (visit.visitId)}
 								<VisitChip personId={personOf(visit)} needsDoula={visit.isOffEngagement} visitId={visit.visitId} label={visitName(visit, day)} onClick={() => onOpen(visit)}>
-									<span class="names"><span class="clock">{compactClock(clockOf(visit))}</span> <span class="who">{firstName(visit)}</span></span>
+									<span class="names"><span>{compactClock(clockOf(visit))}</span> <span class="who">{firstName(visit)}</span></span>
 								</VisitChip>
 							{/each}
 							{#if held.length > MOST_VISITS}

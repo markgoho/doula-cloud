@@ -338,7 +338,7 @@
 
 {#snippet orderField()}
 	{#if order}
-		<div class="order">
+		<div>
 			<LabeledField label="Order">
 				{#snippet children({ id, describedBy, invalid })}
 					<div class="cell">
@@ -407,7 +407,7 @@
 		     the fold is not drawn and the fields sit beside Apply on one row. -->
 		<fieldset>
 			<legend class="quiet">{legend}</legend>
-			<stack-l class="controls" space="var(--space-1)">
+			<stack-l space="var(--space-1)">
 				{#if switches && !foldsSwitches}
 					<cluster-l class="switches" space="var(--space-related)" align="center">
 						{@render switches()}

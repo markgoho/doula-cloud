@@ -163,10 +163,10 @@
 		/>
 	{/if}
 	{#if inviteSent}
-		<p class="sent" tabindex="-1" data-invite-sent>{inviteSent}</p>
+		<p tabindex="-1" data-invite-sent>{inviteSent}</p>
 	{/if}
 	{#if inviteLink}
-		<p class="sent">Link to share: <code>{inviteLink}</code></p>
+		<p>Link to share: <code>{inviteLink}</code></p>
 	{/if}
 	{#if inviteError}
 		<Notice variant="error" message={inviteError} />

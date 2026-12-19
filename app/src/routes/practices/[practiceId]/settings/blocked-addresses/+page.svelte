@@ -55,7 +55,7 @@
 	// render. A failure leaves the row up, which is why the error half
 	// below stays per row, beside the button that earned it.
 	let unblockedAddress = $state('');
-	let unblockError = $state<Record<string, string>>({});
+	const unblockError = $state<Record<string, string>>({});
 	let confirmAddress = $state('');
 
 	const practiceId = $derived(page.params.practiceId!);

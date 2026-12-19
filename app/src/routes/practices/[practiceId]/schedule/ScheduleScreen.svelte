@@ -133,7 +133,10 @@
 
 	let width = $state(0);
 	const isMeasured = $derived(width > 0);
-	const isWide = $derived(width >= WIDE_CALENDAR_REM * Number(getComputedStyle(document.documentElement).fontSize.slice(0, -2)));
+	function rootFontSize(): number {
+		return Number(getComputedStyle(document.documentElement).fontSize.slice(0, -2));
+	}
+	const isWide = $derived(width >= WIDE_CALENDAR_REM * rootFontSize());
 	let startedWide = $state<boolean>();
 	$effect.pre(() => {
 		if (startedWide === undefined && isMeasured && data) startedWide = untrack(() => isWide);
@@ -638,7 +641,7 @@
 
 {#snippet body()}
 	{#if hasReadFailed}
-		<ReadFailure message={LOAD_FAILED} onRetry={onRetry} />
+		<ReadFailure message={LOAD_FAILED} {onRetry} />
 	{:else if !data || !isRangeRead}
 		<Skeleton variant="row" lines={6} label="Loading your schedule" />
 	{:else}
@@ -684,7 +687,7 @@
 				{#if mode !== 'list' && isRangeRead}{@render glanceSection()}{/if}
 				<div class="view">
 					{#if savedMessage}
-						<div class="saved"><Notice variant="status" message={savedMessage} /></div>
+						<div><Notice variant="status" message={savedMessage} /></div>
 					{/if}
 					{@render controls()}
 					{@render body()}

@@ -196,7 +196,7 @@
 			{:else}
 				<PaymentMethodFields
 					legend="How was the money refunded?"
-					methodName={methodName}
+					{methodName}
 					{method}
 					onMethodChange={(value) => (method = value)}
 					methodError={submission.errorFor(methodFieldId)}

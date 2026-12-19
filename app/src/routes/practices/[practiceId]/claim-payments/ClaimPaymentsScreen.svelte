@@ -94,7 +94,7 @@
 
 {#snippet content()}
 	{#if hasReadFailed && data === undefined}
-		<ReadFailure message={LOAD_FAILED} onRetry={onRetry} />
+		<ReadFailure message={LOAD_FAILED} {onRetry} />
 	{:else if isBusy || data === undefined}
 		<Skeleton variant="row" lines={4} label="Loading your payer payments" />
 	{:else}

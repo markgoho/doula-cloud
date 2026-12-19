@@ -615,7 +615,7 @@
 		<EmptyState message={emptyWords} action={emptyAction} />
 	{:else}
 		{@render axisRow()}
-		<ol class="rows births" aria-label={`Births on call (${births.length})`}>
+		<ol class="rows"aria-label={`Births on call (${births.length})`}>
 			{#each births as birth (birth.row.engagementId)}
 				<li class="row" id={rowDomId(birth.row.engagementId)}>
 					<div class="client">
@@ -645,7 +645,7 @@
 		</ol>
 	{/if}
 	{#if noDueRows.length > 0}
-		<ul class="rows nodue" aria-label="Births with no due date">
+		<ul class="rows"aria-label="Births with no due date">
 			{#each noDueRows as row (row.engagementId)}
 				<li class="row">
 					<div class="client">
@@ -668,7 +668,7 @@
 {#snippet doulas()}
 	{#if hasLanes}
 		{@render axisRow()}
-		<ul class="rows doulas" aria-label="Doulas">
+		<ul class="rows"aria-label="Doulas">
 			{#each lanes as lane (lane.staffId)}
 				{@const repeated = laneNames(lane)}
 				<li class="row">

@@ -20,6 +20,7 @@
 	 * through `provideOnSaved`, and a refused save leaves it to be asked about.
 	 */
 	import { onMount, type Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -63,7 +64,7 @@
 	const firstKey = $derived(groups[0]?.rows[0]?.key);
 	const shown = $derived<RowKey | undefined>(chosen ?? (steps.length === 0 ? firstKey : undefined));
 
-	let values = $state<Partial<Record<SettingKey, SettingValue | 'unavailable'>>>({});
+	const values = $state<Partial<Record<SettingKey, SettingValue | 'unavailable'>>>({});
 
 	onMount(() => {
 		void loadSettingsSummary(apiFetchWithSession, practiceId, session, (key, value) => {
@@ -112,16 +113,15 @@
 	});
 
 	function watchPanel(node: HTMLElement) {
-		node.addEventListener('input', typed);
-		node.addEventListener('change', changed);
-		node.addEventListener('submit', refreshAfterSave);
-		node.addEventListener('click', pressed);
+		const stops = [
+			on(node, 'input', typed),
+			on(node, 'change', changed),
+			on(node, 'submit', refreshAfterSave),
+			on(node, 'click', pressed)
+		];
 		return {
 			destroy() {
-				node.removeEventListener('input', typed);
-				node.removeEventListener('change', changed);
-				node.removeEventListener('submit', refreshAfterSave);
-				node.removeEventListener('click', pressed);
+				for (const stop of stops) stop();
 			}
 		};
 	}
@@ -202,7 +202,7 @@
 			</section>
 		{/each}
 		{#if deletion}
-			<ul class="last">
+			<ul>
 				{@render row(deletion, true)}
 			</ul>
 		{/if}
