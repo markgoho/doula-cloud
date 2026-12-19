@@ -211,6 +211,12 @@ function readJobs(run: Run): Job[] | null {
 
 const isRed = (job: Job) => job.conclusion !== null && RED.has(job.conclusion);
 
+// The order `Array#sort` gives with no compare function: UTF-16 code units, not the locale's.
+function byCodeUnit(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 function failedJobs(jobs: Job[] | null): string {
   if (jobs === null) {
     return '- (the jobs of this run could not be read; see the run)';
@@ -228,11 +234,7 @@ function failedJobs(jobs: Job[] | null): string {
         : [`- **${job.name}** - \`${job.conclusion}\`, with no failed step`];
     });
   return lines.length > 0
-    ? new Set(lines)
-        .values()
-        .toArray()
-        .toSorted((a, b) => a.localeCompare(b))
-        .join('\n')
+    ? new Set(lines).values().toArray().toSorted(byCodeUnit).join('\n')
     : '- (no job reported a failure conclusion; see the run)';
 }
 

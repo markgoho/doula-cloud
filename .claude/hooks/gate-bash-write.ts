@@ -134,7 +134,7 @@ function stripHeredocBodies(command: string): string {
     }
 
     const closing = new RegExp(
-      `^\\t*${delimiter.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}\\s*$`,
+      String.raw`^\t*${delimiter.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}\s*$`,
       'm'
     );
     const rest = command.slice(bodyStart + 1);

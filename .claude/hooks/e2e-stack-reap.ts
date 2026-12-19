@@ -21,7 +21,7 @@
 // (#1194). A killed session leaves those running too, and unlike the
 // containers above they hold the offset's actual TCP ports: a killed
 // session's orphaned BFF answering on its port is what makes
-// worktree-provision.ts's `isPortFree` refuse to hand that offset to a
+// worktree-provision.ts's `checkPortFree` refuse to hand that offset to a
 // new worktree at all, even after the worktree that used to claim it is
 // gone -- with only 9 offsets on the machine, that is how "no usable
 // port offset" happens. groupStackProjects/pickReapProjects below decide
@@ -89,7 +89,7 @@ const COMPOSE_PROJECT_LABEL = 'com.docker.compose.project';
  * own database vanish. Its stack is left alone.
  */
 const WORKTREE_PROJECT_PATTERN = new RegExp(
-  `^${E2E_COMPOSE_PROJECT_PREFIX}-(\\d+)$`
+  String.raw`^${E2E_COMPOSE_PROJECT_PREFIX}-(\d+)$`
 );
 
 /*
@@ -422,7 +422,7 @@ export function liveOffsets(
  * as orphaned the moment it went quiet for REAP_THRESHOLD_MS.
  */
 const PIDFILE_PATTERN = new RegExp(
-  `^${E2E_COMPOSE_PROJECT_PREFIX}-(${E2E_PIDFILE_KINDS.join('|')})-(\\d+)\\.pid$`
+  String.raw`^${E2E_COMPOSE_PROJECT_PREFIX}-(${E2E_PIDFILE_KINDS.join('|')})-(\d+)\.pid$`
 );
 
 export interface PidfileEntry {
