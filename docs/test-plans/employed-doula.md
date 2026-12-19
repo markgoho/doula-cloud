@@ -139,6 +139,53 @@ PR-G1, PR-G2, PR-G3, PR-G4 and PR-G8 are observed inside walkable steps (4.2, 5.
 
 ## Run log
 
+### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
+
+**Stack**: seeded `dev:full` at port offset 4 (the app at `http://priya2.localhost:5573`, the mail catcher at `http://127.0.0.1:19480`), on trunk at `c6614215da4dbbb13f78b05bfec61372fac0681d`, after ADR-0077 and [#3499](https://github.com/markgoho/doula-cloud/issues/3499)'s visual overhaul. The `doula-invited` scenario (`app/scripts/seed-scenario.ts`) made the Invitation on top of the demo seed. Renata's and Lena's walks ran in the same Practice on other origins at the same time; Renata put Priya Raman on Tamsin Reyes during this one.
+
+**How it was walked**: by the blind `persona-walker` and the sighted `walk-evaluator` ([`docs/agents/persona-walk.md`](../agents/persona-walk.md)), in Claude in Chrome with the "doula walks" profile, in a same-origin 390x844 frame (drawn at about 0.8 scale), pointer (touch) input, no network or CPU throttling, with a screenshot, a timing and an HTTP line for every act. The walk was one part. **25 entries (23 on the map, `x1` and `x2` off it), 0 `u`.** Stage 1 was walked as a new invitee, `priya.rewalk.cuz8rv@sim.doula.cloud`; stages 3 to 8 as the seeded `priya.raman@sim.doula.cloud`. The brief made that split. It also called the Client "Camille Boyd", though every screen shows her preferred name, Millie, by decision (GLOSSARY.md:31, ADR-0017:80); the hunt at 4.1-a to 4.1-c came from the brief and is not graded, and a search for "Camille" finding her is graded at 4.1-e.
+
+| Outcome | Entries |
+| --- | --- |
+| `completed` | 22 |
+| `completed with friction` | 3 (1.1-b, 4.1-d, 7.1-c) |
+| `refused` | 0 |
+| `stuck` | 0 |
+
+**Timing**: acts 1, 2, 4, 7, 8, 9, 10, 11, 12, 13, 14 and 16 were read late, after the auto-mode classifier refused calls and they were repeated, so they are written as given and not banded. No undelayed reading reached 1,000 ms (the highest was 319 ms, at 5.1), so no band fired. **Harness, not graded**: the seed's Client asks to move "Thursday's visit" while the Visit coming up is Tue Dec 22, so her aside at act 25 comes from the seed; at act 4 the state was chosen with Tab and typing, and at act 14 the search was applied with Enter in place of a phone keyboard's Go key; the frame's bottom was cut off in the shots, and act 24's shot still draws the fixed bottom bar and the frame's own scroll arrow, so the frame's viewport ends inside it. No budget `*.B-*` step was re-measured, so none is re-marked.
+
+| Step | Mark | What moved |
+| --- | --- | --- |
+| 1.1 | unchanged | "Join Rooted Birth Collective" and the invited address. The state question and its sales-tax hint are on every path a person joins by (`WorkStateField.svelte:26-30`, [#415](https://github.com/markgoho/doula-cloud/issues/415), decided on #389). Her doubt is recorded here only; nothing is filed |
+| 1.1-a | new | Completed |
+| 1.1-b | unchanged, friction | The mail names no Practice and no inviter, by decision (ADR-0009, ADR-0011 on #339, PR-G7). Her guess at who sent it is the known side of that decision, not a regression |
+| 1.2 | unchanged (the joining line); **new** (the Overview's "Needs you") | "Needs you" now lists other Clients' overdue Invoices with amounts, and unsigned Contracts (`practiceLanding.ts:469-470`, e93c00be1, [#3508](https://github.com/markgoho/doula-cloud/issues/3508) / #3552); 2026-10-28's 3.3 saw money only in Recent activity, under ADR-0008. Reading them is hers (ADR-0008:13, [#3231](https://github.com/markgoho/doula-cloud/issues/3231)). Whether a Doula's "Needs you" holds Practice collections is decided nowhere: #3508's criteria say only "each item is one thing with its own action". Filed as #3761 |
+| 3.1 | unchanged (no chooser); **new** (the Overview's money) | One Membership, so no picker. The money rows are 1.2's (#3761) |
+| 4.1 | **improved** | 2026-11-01's 4.2-a and [#2603](https://github.com/markgoho/doula-cloud/issues/2603): with "See everyone" off she still saw every Doula's Clients. The list now opens on "You" with 6 Clients and her name on Millie's card (`DESIGN.md:452`, "Arriving narrowed"). **Stale side**: the journey's stage 4 Pain points (corrected below) |
+| 4.1-a | new | Completed. The tab change kept "You" (`care=past&mine=true`). "No past Clients" beside an "Ended" Client under Current is as built: "Ended" leads a pregnancy that ended in something other than a live birth (`app/src/lib/client.ts:744-749`), and a Client whose Engagement is still open sorts as in care, never past (`api/internal/client/list_card.go:51-79`; the seed leaves Mira Castellanos's Engagement open, `app/scripts/demo-practice.ts:104`, `:564-581`) |
+| 4.1-b, 4.1-c | new | Completed. The detour was the brief's name |
+| 4.1-d | **new**, friction | The Clients search is its own form with no button (`clients/+page.svelte:691`; b8920de64, #3628, which closed #3613, on the filter row 9b1f962a4, #3566), so typing does nothing until Enter. `DESIGN.md:412` records Enter ("Enter applies it", #3613; #3628: "only typed days wait for Apply") and is the newest record. **Stale side**: `DESIGN.md:452` and `:459` (#2870) and `docs/design/govuk-alignment.md:142`, which still say Apply stays drawn so a typed value applies on a phone. No record gives the reason for departing from the GOV.UK row, which CLAUDE.md's "Service patterns" says a departure needs. The 2026-10-28 walk had no search and the Name field sat beside Apply. Filed as #3751 |
+| 4.1-e | new | Completed. A search on her legal given name finds her (`textmatch.go:25-35`) |
+| 4.2 | unchanged | Every Doula's Clients, correct under ADR-0008; she reached it by choosing "Any Doula" herself |
+| 5.1 | unchanged | Her name opens the record, not the Engagement (#2242's path) |
+| 6.1 | unchanged | The Birth Plan is one press from a first screen, now from the record's care card rather than **Jump to**; "Last changed … by Priya Raman" still reads |
+| 6.2 | **improved** | 2026-11-01: "No question asks about pain relief" ([#2580](https://github.com/markgoho/doula-cloud/issues/2580), now closed). Now "No epidural unless I ask twice" reads under "Comfort and pain relief", opened in place. The moment of truth holds |
+| 7.1 | unchanged | "Your Visit is added." The type "Prenatal" is worked out, not asked (PR-G6, ADR-0015, `AddVisitDrawer.svelte:7-8`) |
+| 7.1-a | unchanged | The day and time are asked; notes are not asked at **Add a Visit**; the kind is not asked, by ADR-0015 |
+| 7.1-c | **regressed** (not by the overhaul), friction | 2026-10-28: **Change** on the row opened "Change the Visit for Priya Raman on …" with the date and Notes, so the control and heading agreed. Now **Write notes** opens "Change the Visit" with an empty "Started at" and "How long it lasted" above Notes. The label and heading came from 764d7635c (2026-12-12, #2755 / #3301) and the Started at field from 8db891867 (2026-12-15, #3461 / #3486), both before the overhaul. Recording a start time is decided ([#3472](https://github.com/markgoho/doula-cloud/issues/3472), open, its "Shown on the Visit for Staff" box checked; the NY Medicaid requirement); a "Write notes" control opening "Change the Visit" with "Started at" empty beside a Visit just given a time is not. Commented on #3472 as #3472. The nearest other is #3030 (the Visits pane design call) |
+| 7.1-d, 7.1-e | new | Completed |
+| 7.2 | unchanged | The notes are saved and confirmed. The wording is now "Visit saved: Sat Dec 19, 10:00am.", not "The Visit for Priya Raman is saved." |
+| 8.1 | unchanged | Sent, last in the thread with her name and the time. "Message sent." is not in the shot. 8.B-decisions was not re-measured |
+| 8.1-a | **regressed**, against #2602's fix, by a later choice | After **Message**, the shot has no Message box above the bottom bar. [#2602](https://github.com/markgoho/doula-cloud/issues/2602)'s criterion (closed 2026-11-02): "after **Message the Client** and **Write a message** … the Message box is in view without moving the page" at 390x844. PR #3576 (fed787c75, refs #3573) turned docking off on the record (`isDocked={false}`, `EngagementScreen.svelte:3168`) so the reply field sits under the last Message and closes #3573's empty stretch; it notes that `DESIGN.md` and the style guide were not updated for `isDocked`. Two recorded choices conflict. Her line names no cost, so it is graded `completed`. Filed as #3750; the compose **Message** opens belongs to the open #3031 (the Messages pane design call) |
+| x1 | new (a step); links **changed** | Her top bar was Overview, Clients, Schedule, On call, Offers and Settings on 2026-10-28. The More sheet now adds **Invoices** (every Staff but a plain contractor Doula, ADR-0008:13 and #2846, `practices/+layout.svelte:144-151`) and **Contracts** (`GET …/contracts` is any Staff, `:152-153`); no Staff link was shown (`:157-159`). The screens behind the links were not opened |
+| x2 | new | Completed. `DELETE /api/session → 200` |
+
+**Not regressions, by decision**: each is hers. The money she reads for Clients who are not hers, on the Overview, the Clients list and the record (ADR-0008:13, #3231). The More menu's links: Invoices (#2846), Contracts and Settings for every role, and Offers where there are other Staff. The controls she is given: **End care** (ADR-0015:8, an attached employee Doula), and **Add a Client**, **+ Start new work**, **Edit** and **Change the Birth Plan** (ADR-0008:10, the write default provisional at `:17`). Her objections at acts 4, 5, 12 and 18 to seeing money, the More links and End care are not graded.
+
+**Stale sides of recorded decisions**: the journey's stage 3 (3.3, owner-only tiles) and stage 4 Pain points are corrected 2026-12-19. Stage 8's Pain points still describe **Write a message** and its four decisions (**Message** now jumps straight to the thread), and are named and left, because no record is cited for the change. `DESIGN.md:452`, `:459` and `docs/design/govuk-alignment.md:142` are stale beside `DESIGN.md:412` and are filed as #3751; they are not edited here.
+
+**Filed**: #3751 (the Clients search), #3761 (the Doula's Needs you), #3750 (the reply box off screen, linking closed #2602). **Commented**: #3472 on #3472.
+
 ### 2026-11-01 — the fixed steps walked again ([#2264](https://github.com/markgoho/doula-cloud/issues/2264))
 
 **Stack**: `bun run --cwd app dev:full` from a worktree at port offset 1 (the app at `http://localhost:5273`, the mail catcher at `http://127.0.0.1:19180`), freshly seeded Rooted Birth Collective, on trunk at `fdceeff9`, in WSL2 with rootless Podman.
