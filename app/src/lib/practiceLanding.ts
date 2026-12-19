@@ -466,8 +466,11 @@ export async function loadPracticeLanding(
 			? isSecondFactorRecommended(fetcher, practiceId)
 			: false,
 		roster,
-		session.isContractor && !canReadRoster(roles) ? undefined : block(() => loadOverdueInvoices(fetcher, practiceId)),
-		block(() => loadUnsignedContracts(fetcher, practiceId)),
+		// A member who is only a Doula (#3761) opens on her own work: no Practice
+		// money, and only her Clients' unsigned Contracts (the list's own
+		// `mine`). What she may read elsewhere stays as ADR-0008 has it.
+		canReadRoster(roles) ? block(() => loadOverdueInvoices(fetcher, practiceId)) : undefined,
+		block(() => loadUnsignedContracts(fetcher, practiceId, !canReadRoster(roles))),
 		session.staffId && session.timezone
 			? block(() =>
 					loadNextVisits(fetcher, practiceId, session.timezone!, now, opensOnMine(roleSession) ? session.staffId : undefined)

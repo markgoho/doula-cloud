@@ -368,6 +368,37 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByRole('heading', { name: 'Tonight' })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: /Rowan Petrosyan-Abernathy/ }).first()).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: /Free/ })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: /Free.*Charlene Boateng-Okonkwo/ })).toBeVisible();
+		});
+
+		it('puts Tonight before Needs you for an Owner when someone is on call (#3765)', async () => {
+			await setup();
+
+			await expect.element(testPage.getByRole('heading', { name: 'Tonight' })).toBeVisible();
+			const tonight = testPage.getByRole('heading', { name: 'Tonight' }).element();
+			const needs = testPage.getByRole('heading', { name: 'Needs you' }).element();
+			expect(tonight.compareDocumentPosition(needs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		});
+
+		it('leads with Needs you on a quiet night (#3765)', async () => {
+			const emptyNight = {
+				...tonightRoster,
+				windows: tonightRoster.windows.map((window) => ({ ...window, onCall: [], uncovered: false, tonight: { holders: [], isNobody: false } }))
+			};
+			await setup({ overrides: { 'on-call': jsonResponse(emptyNight) } });
+
+			await expect.element(testPage.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+			await expect.element(testPage.getByRole('heading', { level: 2 }).first()).toHaveTextContent('Needs you');
+		});
+
+		it('draws no Practice money and asks for only her Contracts for a member who is only a Doula (#3761)', async () => {
+			await setup({ roles: ['doula'] });
+
+			await expect.element(testPage.getByRole('heading', { name: 'Visits' })).toBeVisible();
+			expect(testPage.getByText(/overdue/).elements()).toHaveLength(0);
+			const paths = apiFetchWithSession.mock.calls.map(([path]) => String(path));
+			expect(paths.some((path) => path.includes('/invoices'))).toBe(false);
+			expect(paths.some((path) => path.includes('/contracts?') && path.includes('mine=true'))).toBe(true);
 		});
 
 		it('names the births on call tonight when the Practice has one Doula', async () => {
@@ -695,13 +726,6 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByText('Payment of $15,000.00 recorded', { exact: false })).toBeVisible();
 			expect(needsYou().getByRole('link', { name: /Anne-Marie/ }).elements()).toHaveLength(0);
-		});
-
-		it('does not offer to record a payment to a Doula who is not an Owner or an Admin', async () => {
-			await choose('Anne-Marie Ochieng-Whitfield', '339 days overdue', {}, { roles: ['doula'] });
-
-			await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
-			expect(testPage.getByRole('button', { name: 'Record payment' }).elements()).toHaveLength(0);
 		});
 
 		it('says what Stripe still wants, and links to Getting paid', async () => {

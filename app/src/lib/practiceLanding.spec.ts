@@ -364,8 +364,7 @@ describe('loadPracticeLanding', () => {
 			'/api/practices/practice-1/on-call',
 			'/api/practices/practice-1/offers',
 			'/api/practices/practice-1/clients/count',
-			'/api/practices/practice-1/invoices?overdue=true',
-			'/api/practices/practice-1/contracts?view=sent'
+			'/api/practices/practice-1/contracts?view=sent&mine=true'
 		]);
 	});
 
@@ -380,7 +379,7 @@ describe('loadPracticeLanding', () => {
 		});
 
 		expect(landing.nextVisits).toEqual([{ visitId: 'visit-1' }]);
-		expect(landing.overdueInvoices).toEqual([{ id: 'invoice-1' }]);
+		expect(landing.overdueInvoices).toBeUndefined();
 		expect(landing.unsignedContracts).toEqual([{ contractId: 'contract-1' }]);
 		expect(fetcher.mock.calls.map(([path]) => path).some((path) => path.includes('/visits?'))).toBe(true);
 	});
