@@ -42,8 +42,8 @@ function run(command: string[]): string {
   return result.stdout.toString().trim();
 }
 
-function git(cwd: string, args: string[]): string {
-  return run(['git', '-C', cwd, ...args]);
+function git(cwd: string, arguments_: string[]): string {
+  return run(['git', '-C', cwd, ...arguments_]);
 }
 
 function startedAt(pid: number): string {
@@ -55,9 +55,10 @@ function makeFixture(): {
   worktree: string;
   cleanup: () => void;
 } {
-  const base = realpathSync(
-    mkdtempSync(path.join(tmpdir(), 'gate-worktree-remove-test-'))
+  const temporary = mkdtempSync(
+    path.join(tmpdir(), 'gate-worktree-remove-test-')
   );
+  const base = realpathSync(temporary);
   const root = path.join(base, 'repo');
   git(base, ['init', '-q', root]);
   git(root, ['config', 'user.email', 'test@example.com']);

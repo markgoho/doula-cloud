@@ -82,13 +82,13 @@ const TOKEN = /([^\s'"`()=,;|&<>]{3,300})/g;
 
 function withoutComments(file: string, text: string): string {
   if (/\.(ya?ml|sh|toml)$/.test(file))
-    return text.replace(/(^|\s)#.*$/gm, '$1');
+    return text.replaceAll(/(^|\s)#.*$/gm, '$1');
   if (file.endsWith('.json')) return text;
   return text
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/^\s*\/\*[\s\S]*?\*\//gm, '')
-    .replace(/^\s*\*.*$/gm, '')
-    .replace(/(^|\s)\/\/.*$/gm, '$1');
+    .replaceAll(/<!--[\s\S]*?-->/g, '')
+    .replaceAll(/^\s*\/\*[\s\S]*?\*\//gm, '')
+    .replaceAll(/^\s*\*.*$/gm, '')
+    .replaceAll(/(^|\s)\/\/.*$/gm, '$1');
 }
 
 const JOINED = /['"]\.\.['"]\s*,\s*['"]([A-Za-z0-9_.-]+)['"]/g;
@@ -97,23 +97,23 @@ export function literalsIn(file: string, text: string): string[] {
   const source = withoutComments(file, text);
   const pattern = /\.(ya?ml|sh|toml)$/.test(file) ? TOKEN : LITERAL;
   return [
-    ...[...source.matchAll(pattern)].map(([, literal]) => literal ?? ''),
-    ...[...source.matchAll(JOINED)].map(([, name]) => `../${name}/`),
+    ...source.matchAll(pattern).map(([, literal]) => literal ?? ''),
+    ...source.matchAll(JOINED).map(([, name]) => `../${name}/`),
   ];
 }
 
 export type Tracked = { files: Set<string>; dirs: Set<string> };
 
 export function tracked(files: readonly string[]): Tracked {
-  const dirs = new Set<string>();
+  const directories = new Set<string>();
   for (const file of files) {
-    let dir = path.posix.dirname(file);
-    while (dir !== '.' && !dirs.has(dir + '/')) {
-      dirs.add(dir + '/');
-      dir = path.posix.dirname(dir);
+    let directory = path.posix.dirname(file);
+    while (directory !== '.' && !directories.has(directory + '/')) {
+      directories.add(directory + '/');
+      directory = path.posix.dirname(directory);
     }
   }
-  return { files: new Set(files), dirs };
+  return { files: new Set(files), dirs: directories };
 }
 
 function resolveLiteral(
@@ -125,8 +125,7 @@ function resolveLiteral(
   const rooted = literal.replace(/^(\$\{?[A-Za-z_]+\}?|\}\})\//, '');
   const cut = rooted.search(/[*{$?]/);
   const raw = cut === -1 ? rooted : rooted.slice(0, cut);
-  if (!raw.includes('/') || /^[a-z]+:/.test(raw) || raw.startsWith('/'))
-    return undefined;
+  if (!raw.includes('/') || /^[a-z]+:/.test(raw) || raw.startsWith('/')) return;
   const candidates = [
     path.posix.join(path.posix.dirname(from), raw),
     path.posix.join(root, raw),
@@ -142,10 +141,10 @@ function resolveLiteral(
       `${stem}/index.ts`,
     ].find((name) => repo.files.has(name));
     if (file) return file;
-    const dir = candidate.endsWith('/') ? candidate : candidate + '/';
-    if (repo.dirs.has(dir)) return dir;
+    const directory = candidate.endsWith('/') ? candidate : candidate + '/';
+    if (repo.dirs.has(directory)) return directory;
   }
-  return undefined;
+  return;
 }
 
 // A code file reached by an import brings what it imports with it, so a
@@ -163,9 +162,11 @@ function widen(target: string, from: string): string {
   if (!/\.(ts|js|mjs|cjs|svelte|css)$/.test(target)) return target;
   const segments = target.split('/');
   if (segments.length < 3) return target;
-  return segments.length >= 4
-    ? segments.slice(0, 3).join('/') + '/'
-    : path.posix.dirname(target) + '/';
+  return (
+    (segments.length >= 4
+      ? segments.slice(0, 3).join('/')
+      : path.posix.dirname(target)) + '/'
+  );
 }
 
 const isTest = (file: string) => /\.(spec|test)\.[a-z]+$|_test\.go$/.test(file);
@@ -193,11 +194,11 @@ export function findEdges(
     seenBy.set(consumer, seen);
     if (!seen.has(target)) edges.push({ consumer, from, target });
     seen.add(target);
-    const imported =
+    const isImported =
       CODE_EXTENSIONS.test(found) &&
       (CODE_EXTENSIONS.test(from) || /\.ya?ml$/.test(from));
     const key = `follow:${target}`;
-    if (imported && !seen.has(key)) {
+    if (isImported && !seen.has(key)) {
       seen.add(key);
       queue.push({ consumer, target });
     }
@@ -218,14 +219,16 @@ export function findEdges(
   // What a reader reaches through another tree's code it reaches too: the
   // files a reached directory or script imports, until nothing new is found.
   const follow = () => {
-    while (queue.length) {
+    while (queue.length > 0) {
       const { consumer, target } = queue.pop()!;
       const reached = target.endsWith('/')
         ? repoFiles.filter((file) => file.startsWith(target))
         : [target];
-      for (const file of reached) {
-        if (!CODE_EXTENSIONS.test(file) || isTest(file) || !present.has(file))
-          continue;
+      const scannable = reached.filter(
+        (file) =>
+          CODE_EXTENSIONS.test(file) && !isTest(file) && present.has(file)
+      );
+      for (const file of scannable) {
         const root = treeOf(file) ?? path.posix.dirname(file);
         scan(
           file,
@@ -240,7 +243,8 @@ export function findEdges(
   for (const from of repoFiles) {
     if (!SCANNED_EXTENSIONS.test(from) || alwaysRun.has(from)) continue;
     if (from === CI_WORKFLOW) {
-      for (const [job, block] of ciJobBlocks(read(from))) {
+      const blocks = ciJobBlocks(read(from));
+      for (const [job, block] of blocks) {
         const consumer = CI_JOBS[job];
         if (consumer) scan(from, block, consumer, '');
       }
@@ -269,11 +273,11 @@ const CI_JOBS: Record<string, Job | undefined> = {
 };
 
 export function ciJobBlocks(ciYml: string): Map<string, string> {
-  const jobs = ciYml.split(/^jobs:$/m)[1] ?? '';
+  const jobs = ciYml.split(/^jobs:$/m, 2)[1] ?? '';
   const blocks = new Map<string, string>();
   const parts = jobs.split(/^ {2}([a-z][a-z0-9-]*):$/m);
-  for (let i = 1; i < parts.length; i += 2) {
-    blocks.set(parts[i] ?? '', parts[i + 1] ?? '');
+  for (let index = 1; index < parts.length; index += 2) {
+    blocks.set(parts[index] ?? '', parts[index + 1] ?? '');
   }
   return blocks;
 }
@@ -291,12 +295,13 @@ export function classify(
   ) as Affected;
   const reasons: string[] = [];
   const mark = (jobs: readonly Job[], why: string) => {
-    const fresh = jobs.filter((job) => !affected[job]);
+    const fresh = jobs.filter((job) => affected[job] === false);
     for (const job of fresh) affected[job] = true;
-    if (fresh.length) reasons.push(`${fresh.join(', ')}: ${why}`);
+    if (fresh.length > 0) reasons.push(`${fresh.join(', ')}: ${why}`);
   };
   for (const { file, previous } of changes) {
-    for (const changed of previous ? [file, previous] : [file]) {
+    const paths = previous ? [file, previous] : [file];
+    for (const changed of paths) {
       mark(ownJobs(changed), changed);
       for (const edge of edges) {
         const hit = edge.target.endsWith('/')
@@ -314,11 +319,11 @@ export function classify(
 }
 
 export function alwaysRunSpecs(ciYml: string): Set<string> {
-  const docsJob = ciJobBlocks(ciYml).get('docs') ?? '';
+  const specsBlock = ciJobBlocks(ciYml).get('docs') ?? '';
   return new Set(
-    [...docsJob.matchAll(/^\s+(src\/\S+\.spec\.ts)$/gm)].map(
-      ([, spec]) => `app/${spec}`
-    )
+    specsBlock
+      .matchAll(/^\s+(src\/\S+\.spec\.ts)$/gm)
+      .map(([, spec]) => `app/${spec}`)
   );
 }
 
@@ -327,7 +332,7 @@ export function parseChanges(tsv: string): Change[] {
     .split('\n')
     .filter((line) => line.trim())
     .map((line) => {
-      const [file = '', previous] = line.split('\t');
+      const [file = '', previous] = line.split('\t', 2);
       return previous ? { file, previous } : { file };
     });
 }
@@ -342,7 +347,7 @@ if (import.meta.main) {
       affected: Object.fromEntries(JOBS.map((job) => [job, true])) as Affected,
       reasons: [`${everything}; running everything`],
     };
-  } else if (!Number.isInteger(expected) || changes.length !== expected) {
+  } else if (!Number.isSafeInteger(expected) || changes.length !== expected) {
     result = {
       affected: Object.fromEntries(JOBS.map((job) => [job, true])) as Affected,
       reasons: [

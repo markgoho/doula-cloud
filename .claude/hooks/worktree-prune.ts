@@ -62,16 +62,16 @@ type WorktreeInfo = {
  * fall back to a safe default), but the one that doesn't -- and any future
  * one -- fails with the actual git error on one line (#1058).
  */
-function runGit(args: string[], cwd = SOURCE_ROOT): string {
-  return runOrThrow(['git', '-C', cwd, ...args]).trim();
+function runGit(arguments_: string[], cwd = SOURCE_ROOT): string {
+  return runOrThrow(['git', '-C', cwd, ...arguments_]).trim();
 }
 
 /*
- * `onlyManaged` false includes the main checkout and any worktree made
+ * `isOnlyManaged` false includes the main checkout and any worktree made
  * outside `.claude/worktrees`, which the orphan sweep needs: a branch
  * checked out anywhere is somebody's, wherever that anywhere is.
  */
-function listWorktrees(onlyManaged = true): WorktreeInfo[] {
+function listWorktrees(isOnlyManaged = true): WorktreeInfo[] {
   const raw = runGit(['worktree', 'list', '--porcelain']);
   const entries: WorktreeInfo[] = [];
   let current: Partial<WorktreeInfo> | null = null;
@@ -101,14 +101,14 @@ function listWorktrees(onlyManaged = true): WorktreeInfo[] {
         current.branch = line
           .slice('branch '.length)
           .replace('refs/heads/', '');
-    } else if (line === 'locked' || line.startsWith('locked ')) {
-      if (current) current.locked = true;
+    } else if (current && (line === 'locked' || line.startsWith('locked '))) {
+      current.locked = true;
     }
   }
   if (current?.path)
     entries.push(finish(current as Partial<WorktreeInfo> & { path: string }));
 
-  if (!onlyManaged) return entries;
+  if (!isOnlyManaged) return entries;
   return entries.filter((entry) =>
     path.resolve(entry.path).startsWith(`${WORKTREES_ROOT}${path.sep}`)
   );
@@ -190,11 +190,11 @@ function prState(branch: string, tip: string): string {
 }
 
 function isLanded(pr: string): boolean {
-  return pr.split(' ')[0] === 'MERGED';
+  return pr.split(' ', 1)[0] === 'MERGED';
 }
 
-function tipOf(ref: string, cwd = SOURCE_ROOT): string {
-  return runGit(['rev-parse', ref], cwd);
+function tipOf(reference: string, cwd = SOURCE_ROOT): string {
+  return runGit(['rev-parse', reference], cwd);
 }
 
 /*
@@ -232,15 +232,21 @@ function commitsAheadOfTrunk(worktreePath: string): number {
       runGit(['rev-list', '--count', 'origin/trunk..HEAD'], worktreePath)
     );
   } catch {
-    return Number.POSITIVE_INFINITY; // cannot tell -- fail closed
+    return Infinity; // cannot tell -- fail closed
   }
 }
 
-function recentlyTouched(worktreePath: string, windowMs = QUIET_MS): boolean {
+function wasRecentlyTouched(
+  worktreePath: string,
+  windowMs = QUIET_MS
+): boolean {
   const candidates = [worktreePath];
   try {
-    const gitDir = runGit(['rev-parse', '--absolute-git-dir'], worktreePath);
-    candidates.push(gitDir, path.join(gitDir, 'index'));
+    const gitDirectory = runGit(
+      ['rev-parse', '--absolute-git-dir'],
+      worktreePath
+    );
+    candidates.push(gitDirectory, path.join(gitDirectory, 'index'));
   } catch {
     return true; // cannot tell -- fail closed and leave it alone
   }
@@ -255,10 +261,10 @@ function recentlyTouched(worktreePath: string, windowMs = QUIET_MS): boolean {
   return false;
 }
 
-function dirSize(worktreePath: string): string {
+function directorySize(worktreePath: string): string {
   const result = run(['du', '-sh', worktreePath]);
   if (!result.ok) return '?';
-  return result.stdout.split('\t')[0]?.trim() ?? '?';
+  return result.stdout.split('\t', 1)[0]?.trim() ?? '?';
 }
 
 /*
@@ -284,7 +290,7 @@ function dirSize(worktreePath: string): string {
  * pushed. None has a merged PR and none is an ancestor of trunk, so no
  * rule here can reach them.
  */
-function sweepOrphanBranches(remove: boolean): void {
+function sweepOrphanBranches(shouldRemove: boolean): void {
   const held = new Set(
     listWorktrees(false)
       .map((wt) => wt.branch)
@@ -317,7 +323,7 @@ function sweepOrphanBranches(remove: boolean): void {
       why = pr;
     }
 
-    if (!remove) {
+    if (!shouldRemove) {
       console.log(`orphan branch (would remove): ${branch}  ${why}`);
       continue;
     }
@@ -354,28 +360,28 @@ function main(): void {
       continue;
     }
 
-    let touched: boolean;
-    let oldEnoughForStub: boolean;
-    let unprovisioned: boolean;
+    let isTouched: boolean;
+    let isOldEnoughForStub: boolean;
+    let isNotProvisioned: boolean;
     let ahead: number;
     let owner: OwnerStatus;
-    let dirty: boolean;
+    let isDirtyTree: boolean;
     let size: string;
     let pr: string;
-    let mergedFlag: boolean;
+    let isMerged: boolean;
     try {
       /* First, before anything else touches this worktree: `git status`
          rewrites the index it is being measured by, so asking after the
          dirty check makes every worktree look freshly touched forever. */
-      touched = recentlyTouched(wt.path);
-      oldEnoughForStub = !recentlyTouched(wt.path, STUB_MIN_AGE_MS);
-      unprovisioned = isUnprovisioned(wt.path);
+      isTouched = wasRecentlyTouched(wt.path);
+      isOldEnoughForStub = !wasRecentlyTouched(wt.path, STUB_MIN_AGE_MS);
+      isNotProvisioned = isUnprovisioned(wt.path);
       ahead = commitsAheadOfTrunk(wt.path);
       owner = ownerStatus(wt.path);
-      dirty = isDirty(wt.path);
-      size = dirSize(wt.path);
+      isDirtyTree = isDirty(wt.path);
+      size = directorySize(wt.path);
       pr = wt.branch ? prState(wt.branch, tipOf('HEAD', wt.path)) : 'no branch';
-      mergedFlag = wt.branch ? isMergedIntoTrunk(wt.branch, pr, owner) : false;
+      isMerged = wt.branch ? isMergedIntoTrunk(wt.branch, pr, owner) : false;
     } catch (error) {
       // Defense in depth: `stale` already covers the known case (the
       // directory disappearing before the check above), but nothing
@@ -386,12 +392,16 @@ function main(): void {
       continue;
     }
 
-    const stub =
-      unprovisioned && ahead === 0 && !dirty && !wt.locked && oldEnoughForStub;
+    const isStub =
+      isNotProvisioned &&
+      ahead === 0 &&
+      !isDirtyTree &&
+      !wt.locked &&
+      isOldEnoughForStub;
 
     if (!merged) {
       console.log(
-        `${wt.path}  branch=${branch}  owner=${describeOwner(owner)}  locked=${wt.locked}  dirty=${dirty}  merged=${mergedFlag}  pr=${pr}  size=${size}${stub ? '  reclaimable=unprovisioned stub (no port offset, no owner record, clean, nothing ahead of trunk)' : ''}`
+        `${wt.path}  branch=${branch}  owner=${describeOwner(owner)}  locked=${wt.locked}  dirty=${isDirtyTree}  merged=${isMerged}  pr=${pr}  size=${size}${isStub ? '  reclaimable=unprovisioned stub (no port offset, no owner record, clean, nothing ahead of trunk)' : ''}`
       );
       continue;
     }
@@ -400,11 +410,11 @@ function main(): void {
       console.log(`skip (locked): ${wt.path}`);
       continue;
     }
-    if (dirty) {
+    if (isDirtyTree) {
       console.log(`skip (dirty): ${wt.path}`);
       continue;
     }
-    if (stub) {
+    if (isStub) {
       if (path.resolve(process.cwd()).startsWith(path.resolve(wt.path))) {
         console.log(`skip (this session is standing in it): ${wt.path}`);
         continue;
@@ -436,7 +446,7 @@ function main(): void {
       console.log(`skip (owner ${describeOwner(owner)}): ${wt.path}`);
       continue;
     }
-    if (!wt.branch || !mergedFlag) {
+    if (!isMerged || !wt.branch) {
       console.log(`skip (not merged into trunk): ${wt.path}`);
       continue;
     }
@@ -444,7 +454,7 @@ function main(): void {
       console.log(`skip (this session is standing in it): ${wt.path}`);
       continue;
     }
-    if (touched) {
+    if (isTouched) {
       console.log(`skip (touched in the last 30 minutes): ${wt.path}`);
       continue;
     }

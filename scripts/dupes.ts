@@ -15,7 +15,9 @@ export type Kind = 'production' | 'test';
 export type Cell = { clones: number; lines: number };
 export type Summary = Record<Kind, Record<Column | 'total', Cell>>;
 
-/** The parts of a jscpd JSON report that this script reads. */
+/**
+The parts of a jscpd JSON report that this script reads.
+*/
 export type Clone = {
   format: string;
   lines: number;
@@ -40,10 +42,12 @@ const TEST_SEGMENTS = new Set([
   'fixture',
 ]);
 
-/** True when a file exists only to test, fake or stage something. */
+/**
+True when a file exists only to test, fake or stage something.
+*/
 export function isTestFile(file: string): boolean {
   const parts = file.split('/');
-  const base = parts[parts.length - 1] ?? '';
+  const base = parts.at(-1) ?? '';
   return (
     TEST_SUFFIX.test(base) ||
     TEST_BASENAME.test(base) ||
@@ -51,14 +55,18 @@ export function isTestFile(file: string): boolean {
   );
 }
 
-/** A clone is test when either side is a test file. */
+/**
+A clone is test when either side is a test file.
+*/
 export function kindOf(clone: Clone): Kind {
   return isTestFile(clone.firstFile.name) || isTestFile(clone.secondFile.name)
     ? 'test'
     : 'production';
 }
 
-/** jscpd labels Svelte markup "markup"; the repo calls it svelte. */
+/**
+jscpd labels Svelte markup "markup"; the repo calls it svelte.
+*/
 export function columnOf(format: string): Column {
   const name = format === 'markup' ? 'svelte' : format;
   return (FORMATS as readonly string[]).includes(name)
@@ -112,14 +120,14 @@ export function renderTable(summary: Summary): string {
     'both',
     ...columns.map((c) => `${both(c, 'clones')} / ${both(c, 'lines')}`),
   ]);
-  const widths = header.map((_, i) =>
-    Math.max(...rows.map((r) => (r[i] ?? '').length))
+  const widths = header.map((_, index) =>
+    Math.max(...rows.map((r) => (r[index] ?? '').length))
   );
   const line = (r: string[]) =>
-    `| ${r.map((cell, i) => cell.padEnd(widths[i] ?? 0)).join(' | ')} |`;
+    `| ${r.map((cell, index) => cell.padEnd(widths[index] ?? 0)).join(' | ')} |`;
   const rule = `|${widths.map((w) => '-'.repeat(w + 2)).join('|')}|`;
   const [head, ...body] = rows;
-  return [line(head ?? []), rule, ...body.map(line)].join('\n');
+  return [line(head ?? []), rule, ...body.map((r) => line(r))].join('\n');
 }
 
 export type Config = { path: string[]; output: string; ignore: string[] };
@@ -132,7 +140,9 @@ export function loadConfig(root: string): Config {
   ) as Config;
 }
 
-/** Runs jscpd with the committed config; throws when it does not exit 0. */
+/**
+Runs jscpd with the committed config; throws when it does not exit 0.
+*/
 export function scan(root: string): Clone[] {
   const config = loadConfig(root);
   const jscpd = path.join(root, 'node_modules', '.bin', 'jscpd');

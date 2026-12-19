@@ -83,18 +83,22 @@ export function processStartedAt(pid: number): string | undefined {
  * `unknown` rather than claiming it for a shell that exits in a second.
  */
 export function findClaudePid(
-  env: NodeJS.ProcessEnv = process.env
+  environment: NodeJS.ProcessEnv = process.env
 ): number | null {
-  const fromEnv = Number(env.CLAUDE_PID);
-  if (Number.isInteger(fromEnv) && fromEnv > 0 && isProcessAlive(fromEnv)) {
-    return fromEnv;
+  const fromEnvironment = Number(environment.CLAUDE_PID);
+  if (
+    Number.isSafeInteger(fromEnvironment) &&
+    fromEnvironment > 0 &&
+    isProcessAlive(fromEnvironment)
+  ) {
+    return fromEnvironment;
   }
   let pid = process.ppid;
   for (let hop = 0; hop < 10 && pid > 1; hop++) {
     const comm = ps(pid, 'comm');
     if (comm && path.basename(comm) === 'claude') return pid;
     const parent = Number(ps(pid, 'ppid'));
-    if (!Number.isInteger(parent)) break;
+    if (!Number.isSafeInteger(parent)) break;
     pid = parent;
   }
   return null;
@@ -103,7 +107,8 @@ export function findClaudePid(
 export function readOwner(worktreePath: string): WorktreeOwner | null {
   const raw = fs.readFileSync(path.join(worktreePath, OWNER_FILE), 'utf8');
   const parsed = JSON.parse(raw) as Partial<WorktreeOwner>;
-  if (!Number.isInteger(parsed.pid) || (parsed.pid as number) <= 0) return null;
+  if (!Number.isSafeInteger(parsed.pid) || (parsed.pid as number) <= 0)
+    return null;
   return {
     pid: parsed.pid as number,
     processStartedAt:
@@ -119,10 +124,10 @@ export function ownerStatus(worktreePath: string): OwnerStatus {
   try {
     owner = readOwner(worktreePath);
   } catch (error) {
-    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT';
+    const isMissing = (error as NodeJS.ErrnoException).code === 'ENOENT';
     return {
       state: 'unknown',
-      reason: missing ? 'no owner record' : 'unreadable owner record',
+      reason: isMissing ? 'no owner record' : 'unreadable owner record',
     };
   }
   if (!owner) return { state: 'unknown', reason: 'unreadable owner record' };
@@ -132,7 +137,7 @@ export function ownerStatus(worktreePath: string): OwnerStatus {
      the owner. One whose start time cannot be read is given the benefit
      of the doubt: "alive" is the answer that removes nothing. */
   const started = processStartedAt(owner.pid);
-  if (owner.processStartedAt && started && started !== owner.processStartedAt) {
+  if (started && owner.processStartedAt && started !== owner.processStartedAt) {
     return { state: 'gone', owner };
   }
   return { state: 'alive', owner };
@@ -151,9 +156,9 @@ export function describeOwner(status: OwnerStatus): string {
  */
 export function claimWorktree(
   worktreePath: string,
-  env: NodeJS.ProcessEnv = process.env
+  environment: NodeJS.ProcessEnv = process.env
 ): string {
-  const pid = findClaudePid(env);
+  const pid = findClaudePid(environment);
   if (pid === null)
     return 'no Claude Code process found -- owner left unrecorded';
 
@@ -165,7 +170,7 @@ export function claimWorktree(
   const record = {
     pid,
     processStartedAt: processStartedAt(pid) ?? null,
-    sessionId: env.CLAUDE_CODE_SESSION_ID || null,
+    sessionId: environment.CLAUDE_CODE_SESSION_ID || null,
     claimedAt: new Date().toISOString(),
   };
   excludeOwnerFile(worktreePath);
@@ -184,7 +189,7 @@ export function claimWorktree(
  * of this checkout whatever its branch holds.
  */
 function excludeOwnerFile(worktreePath: string): void {
-  const commonDir = path.resolve(
+  const commonDirectory = path.resolve(
     worktreePath,
     runOrThrow([
       'git',
@@ -194,7 +199,7 @@ function excludeOwnerFile(worktreePath: string): void {
       '--git-common-dir',
     ]).trim()
   );
-  const exclude = path.join(commonDir, 'info', 'exclude');
+  const exclude = path.join(commonDirectory, 'info', 'exclude');
   const current = fs.existsSync(exclude)
     ? fs.readFileSync(exclude, 'utf8')
     : '';

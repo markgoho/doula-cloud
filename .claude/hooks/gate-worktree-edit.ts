@@ -67,7 +67,9 @@ async function main(): Promise<void> {
 // Fail CLOSED (#569). Only exit code 2 blocks; every other non-zero code
 // is a non-blocking error and the edit proceeds. A gate that cannot run
 // has not decided the edit is safe, so it refuses rather than permits.
-main().catch((error: unknown) => {
+try {
+  await main();
+} catch (error: unknown) {
   process.stdout.write(
     JSON.stringify({
       decision: 'block',
@@ -78,4 +80,4 @@ main().catch((error: unknown) => {
     })
   );
   process.exit(2);
-});
+}

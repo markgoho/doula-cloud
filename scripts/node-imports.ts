@@ -14,16 +14,19 @@ const IMPORT_FORMS =
 
 export function nodeImports(source: string): NodeImport[] {
   const lines = source.split('\n');
-  return [...source.matchAll(IMPORT_FORMS)].map((match) => {
-    const specifier = match[2] ?? '';
-    const at = match.index + match[0].length - specifier.length - 1;
-    const line = source.slice(0, at).split('\n').length;
-    return {
-      line,
-      specifier,
-      reason: ignoreReason(lines[line - 1] ?? ''),
-    };
-  });
+  return source
+    .matchAll(IMPORT_FORMS)
+    .map((match) => {
+      const specifier = match[2] ?? '';
+      const at = match.index + match[0].length - specifier.length - 1;
+      const line = source.slice(0, at).split('\n').length;
+      return {
+        line,
+        specifier,
+        reason: ignoreReason(lines[line - 1] ?? ''),
+      };
+    })
+    .toArray();
 }
 
 function ignoreReason(text: string): string | undefined {

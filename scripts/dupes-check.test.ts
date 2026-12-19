@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Clone } from './dupes';
 import {
   HINT,
-  inScope,
+  isInScope,
   markerProblems,
   newClones,
   overlaps,
@@ -94,7 +94,7 @@ describe('newClones', () => {
   });
 });
 
-describe('inScope', () => {
+describe('isInScope', () => {
   const paths = ['app/src', 'api'];
   test.each([
     ['api/internal/x.go', true],
@@ -104,7 +104,7 @@ describe('inScope', () => {
     ['site/src/a.ts', false],
     ['apiary/x.go', false],
   ])('%s is %p', (file, expected) => {
-    expect(inScope(file, paths)).toBe(expected);
+    expect(isInScope(file, paths)).toBe(expected);
   });
 });
 

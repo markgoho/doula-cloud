@@ -6,7 +6,7 @@ import {
   EXCERPT_LIMIT,
   excerpt,
   htmlToText,
-  needsSummary,
+  requiresSummary,
   oneAtATime,
   openRouterSummarizer,
   PROMPT_VERSION,
@@ -15,7 +15,7 @@ import {
   userMessage,
   WHOLE_TEXT_LIMIT,
   WINDOW,
-  type Deps,
+  type Dependencies,
   type Outcome,
 } from './legislationSummaries';
 
@@ -65,10 +65,51 @@ const snapshotOf = (bills: TrackedBill[]): Snapshot => ({
   bills,
 });
 
+const encode = (text: string) => new TextEncoder().encode(text);
+
+const filler = (n: number) => 'x'.repeat(n);
+
 const plain = (text: string): BillText => ({
   mime: 'text/plain',
-  bytes: new TextEncoder().encode(text),
+  bytes: encode(text),
 });
+
+function fakeFetch(...replies: [number, unknown][]) {
+  const requests: { url: string; init: RequestInit }[] = [];
+  const fetcher = async (url: string, init: RequestInit) => {
+    const [status, body] = replies[requests.length] ?? replies.at(-1)!;
+    requests.push({ url, init });
+    return Response.json(body, { status });
+  };
+  return { fetcher, requests };
+}
+
+const reply = (summary: string, impact: string): [number, unknown] => [
+  200,
+  {
+    choices: [{ message: { content: JSON.stringify({ summary, impact }) } }],
+  },
+];
+
+const fakeDependencies = (
+  outcomes: Record<number, Outcome | Error>,
+  texts: Record<number, string> = {}
+) => {
+  const reads: number[] = [];
+  const dependencies: Dependencies = {
+    text: async (documentId) => {
+      reads.push(documentId);
+      return plain(texts[documentId] ?? 'about doulas');
+    },
+    toText: async (document) => new TextDecoder().decode(document.bytes),
+    summarize: async (bill) => {
+      const outcome = outcomes[bill.id];
+      if (outcome instanceof Error) throw outcome;
+      return outcome ?? { kind: 'failed', reason: 'no outcome' };
+    },
+  };
+  return { dependencies, reads };
+};
 
 describe('htmlToText', () => {
   test('drops tags, scripts and styles, and decodes entities', () => {
@@ -82,7 +123,6 @@ describe('htmlToText', () => {
 
 describe('documentText', () => {
   test('reads a PDF through its reader, HTML without tags, plain text as is, and nothing else', async () => {
-    const encode = (text: string) => new TextEncoder().encode(text);
     expect(
       await documentText(
         { mime: 'application/pdf', bytes: encode('x') },
@@ -106,7 +146,6 @@ describe('excerpt', () => {
   });
 
   test('keeps a window around each mention of a long text, merging the ones that overlap', () => {
-    const filler = (n: number) => 'x'.repeat(n);
     const text = `${filler(WHOLE_TEXT_LIMIT)}doula one ${filler(100)}doula two${filler(WINDOW * 3)}doula three${filler(WINDOW * 2)}`;
     const parts = excerpt(text)?.split('\n[…]\n') ?? [];
     expect(parts).toHaveLength(2);
@@ -207,22 +246,6 @@ describe('userMessage', () => {
 });
 
 describe('openRouterSummarizer', () => {
-  function fakeFetch(...replies: [number, unknown][]) {
-    const requests: { url: string; init: RequestInit }[] = [];
-    const fetcher = async (url: string, init: RequestInit) => {
-      const [status, body] = replies[requests.length] ?? replies.at(-1)!;
-      requests.push({ url, init });
-      return Response.json(body, { status });
-    };
-    return { fetcher, requests };
-  }
-  const reply = (summary: string, impact: string): [number, unknown] => [
-    200,
-    {
-      choices: [{ message: { content: JSON.stringify({ summary, impact }) } }],
-    },
-  ];
-
   test('asks once more, told what was wrong, when an answer breaks a rule', async () => {
     const { fetcher, requests } = fakeFetch(
       reply('Pays doulas.', 'Doulas in Ohio could bill for their care.'),
@@ -288,9 +311,9 @@ describe('openRouterSummarizer', () => {
     expect(requests[0]?.url).toBe(
       'https://openrouter.ai/api/v1/chat/completions'
     );
-    expect(
-      (requests[0]?.init.headers as Record<string, string>)['authorization']
-    ).toBe('Bearer KEY');
+    const headers = requests[0]?.init.headers as
+      Record<string, string> | undefined;
+    expect(headers?.['authorization']).toBe('Bearer KEY');
     expect(JSON.parse(String(requests[0]?.init.body))).toMatchObject({
       model: 'deepseek/deepseek-v4.1-flash-1017',
       provider: { require_parameters: true },
@@ -315,10 +338,10 @@ describe('openRouterSummarizer', () => {
   });
 });
 
-describe('needsSummary', () => {
+describe('requiresSummary', () => {
   test('a bill with a text and no summary of that text under this prompt', () => {
-    expect(needsSummary(tracked(1))).toBe(true);
-    expect(needsSummary(tracked(1, { text: null }))).toBe(false);
+    expect(requiresSummary(tracked(1))).toBe(true);
+    expect(requiresSummary(tracked(1, { text: null }))).toBe(false);
     const summary = {
       textHash: 't1',
       promptVersion: PROMPT_VERSION,
@@ -327,12 +350,12 @@ describe('needsSummary', () => {
       model: 'm',
       writtenOn: 'd',
     };
-    expect(needsSummary(tracked(1, { summary }))).toBe(false);
+    expect(requiresSummary(tracked(1, { summary }))).toBe(false);
     expect(
-      needsSummary(tracked(1, { summary: { ...summary, textHash: 'old' } }))
+      requiresSummary(tracked(1, { summary: { ...summary, textHash: 'old' } }))
     ).toBe(true);
     expect(
-      needsSummary(
+      requiresSummary(
         tracked(1, {
           summary: { ...summary, promptVersion: PROMPT_VERSION - 1 },
         })
@@ -369,26 +392,6 @@ describe('oneAtATime', () => {
 });
 
 describe('summarizeAll', () => {
-  const fakeDeps = (
-    outcomes: Record<number, Outcome | Error>,
-    texts: Record<number, string> = {}
-  ) => {
-    const reads: number[] = [];
-    const deps: Deps = {
-      text: async (docId) => {
-        reads.push(docId);
-        return plain(texts[docId] ?? 'about doulas');
-      },
-      toText: async (document) => new TextDecoder().decode(document.bytes),
-      summarize: async (bill) => {
-        const outcome = outcomes[bill.id];
-        if (outcome instanceof Error) throw outcome;
-        return outcome ?? { kind: 'failed', reason: 'no outcome' };
-      },
-    };
-    return { deps, reads };
-  };
-
   test('records a sentence, records nothing to say, and leaves a failure to the next run', async () => {
     const done = {
       textHash: 't5',
@@ -408,7 +411,7 @@ describe('summarizeAll', () => {
       tracked(7),
     ];
     const lines: string[] = [];
-    const { deps, reads } = fakeDeps(
+    const { dependencies, reads } = fakeDependencies(
       {
         1: {
           kind: 'summary',
@@ -424,11 +427,13 @@ describe('summarizeAll', () => {
     );
     const { snapshot, tally } = await summarizeAll(
       snapshotOf(bills),
-      deps,
+      dependencies,
       '2026-12-12',
       {
         model: 'test-model',
-        log: (line) => lines.push(line),
+        log: (line) => {
+          lines.push(line);
+        },
         workers: 2,
       }
     );
@@ -448,19 +453,19 @@ describe('summarizeAll', () => {
     expect(byId.get(4)?.summary).toBeUndefined();
     expect(byId.get(5)?.summary).toBe(done);
     expect(byId.get(7)?.summary?.text).toBeNull();
-    expect(lines.toSorted()).toEqual([
+    expect(lines.toSorted((a, b) => a.localeCompare(b))).toEqual([
       'VT H3: refused',
       'VT H4: Error: network down',
     ]);
   });
 
   test('stops at the limit and counts what waits', async () => {
-    const { deps, reads } = fakeDeps({
+    const { dependencies, reads } = fakeDependencies({
       1: { kind: 'summary', summary: 'One.', impact: null },
     });
     const { tally } = await summarizeAll(
       snapshotOf([tracked(1), tracked(2), tracked(3)]),
-      deps,
+      dependencies,
       'd',
       {
         limit: 1,
@@ -471,10 +476,10 @@ describe('summarizeAll', () => {
   });
 
   test('does nothing when every bill is done', async () => {
-    const { deps, reads } = fakeDeps({});
+    const { dependencies, reads } = fakeDependencies({});
     const { tally } = await summarizeAll(
       snapshotOf([tracked(1, { text: null })]),
-      deps,
+      dependencies,
       'd'
     );
     expect(reads).toEqual([]);

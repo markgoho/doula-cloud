@@ -6,9 +6,9 @@
  * section for the full story.
  *
  * The reap decisions (groupStackProjects/pickReapProjects for the
- * compose stack, discoverPidfiles/pickReapPidfiles/looksLikeOurProcess
+ * compose stack, discoverPidfiles/pickReapPidfiles/isOurProcess
  * for host-process pidfiles) and the filesystem readers behind them
- * (recentlyTouched/liveWorktreeOffsets, plus isHeartbeatFresh/
+ * (wasRecentlyTouched/liveWorktreeOffsets, plus isHeartbeatFresh/
  * heartbeatLiveOffsets/liveOffsets, #1193) are imported and tested
  * directly. main()'s fail-open behavior is exercised as a subprocess, the
  * same way scripts/testdb-reap.test.ts covers testdb-reap.ts.
@@ -39,13 +39,13 @@ import {
   isProcessAlive,
   liveOffsets,
   liveWorktreeOffsets,
-  looksLikeOurProcess,
+  isOurProcess,
   parseProcessInfo,
   pickReapPidfiles,
   pickReapProjects,
   planPidfiles,
   planStacks,
-  recentlyTouched,
+  wasRecentlyTouched,
   type ProcessInfo,
   type StackProject,
 } from '../.claude/hooks/e2e-stack-reap.ts';
@@ -55,14 +55,14 @@ const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'e2e-stack-reap.ts');
 
 async function invoke(
-  env: Record<string, string | undefined>,
-  args: string[] = []
+  environment: Record<string, string | undefined>,
+  arguments_: string[] = []
 ): Promise<{ exitCode: number; stdout: string }> {
-  const child = Bun.spawn(['bun', HOOK, ...args], {
+  const child = Bun.spawn(['bun', HOOK, ...arguments_], {
     stdin: 'ignore',
     stdout: 'pipe',
     stderr: 'inherit',
-    env,
+    env: environment,
   });
   const [stdout, exitCode] = await Promise.all([
     new Response(child.stdout).text(),
@@ -114,7 +114,7 @@ function temporaryWorktreesRoot(): string {
 // against the real os.tmpdir() from a test -- other agents' real
 // worktrees hold real pidfiles there right now. This is the fixture
 // directory their own tests point discoverPidfiles at instead.
-function temporaryPidfileDir(): string {
+function temporaryPidfileDirectory(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-pidfile-reap-test-'));
   temporaryRoots.push(root);
   return root;
@@ -124,14 +124,17 @@ function temporaryPidfileDir(): string {
 // e2ePidfilePath would, backdated by ageMs so pickReapPidfiles' age check
 // has something to compare against.
 function writePidfile(
-  dir: string,
+  directory: string,
   kind: string,
   offset: number,
   pid: number,
   ageMs: number,
   now: number
 ): string {
-  const filePath = path.join(dir, `doula-cloud-e2e-${kind}-${offset}.pid`);
+  const filePath = path.join(
+    directory,
+    `doula-cloud-e2e-${kind}-${offset}.pid`
+  );
   fs.writeFileSync(filePath, String(pid));
   const stamp = new Date(now - ageMs);
   fs.utimesSync(filePath, stamp, stamp);
@@ -158,7 +161,7 @@ function worktreeWithOffset(
 
 // Writing the heartbeat file bumps its parent directory's own mtime, on
 // every POSIX filesystem, as any new directory entry does -- which would
-// make recentlyTouched see the worktree as freshly touched no matter
+// make wasRecentlyTouched see the worktree as freshly touched no matter
 // what age worktreeWithOffset gave it. Call this after writing or
 // re-stamping a heartbeat file whenever a test needs the worktree
 // directory itself to still read as quiet.
@@ -276,19 +279,19 @@ describe('pickReapProjects', () => {
   });
 });
 
-describe('recentlyTouched', () => {
+describe('wasRecentlyTouched', () => {
   const now = Date.now();
 
   test('a worktree directory just written is touched', () => {
     const worktree = temporaryWorktreesRoot();
-    expect(recentlyTouched(worktree, now)).toBe(true);
+    expect(wasRecentlyTouched(worktree, now)).toBe(true);
   });
 
   test('a worktree gone quiet is not touched', () => {
     const worktree = temporaryWorktreesRoot();
     const old = new Date(now - QUIET_MS - 60_000);
     fs.utimesSync(worktree, old, old);
-    expect(recentlyTouched(worktree, now)).toBe(false);
+    expect(wasRecentlyTouched(worktree, now)).toBe(false);
   });
 
   /*
@@ -300,15 +303,15 @@ describe('recentlyTouched', () => {
    */
   test('a quiet directory whose git index is fresh is still touched', () => {
     const worktree = temporaryWorktreesRoot();
-    const gitDir = path.join(worktree, 'gitdir');
-    fs.mkdirSync(gitDir);
-    fs.writeFileSync(path.join(gitDir, 'index'), '');
-    fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${gitDir}\n`);
+    const gitDirectory = path.join(worktree, 'gitdir');
+    fs.mkdirSync(gitDirectory);
+    fs.writeFileSync(path.join(gitDirectory, 'index'), '');
+    fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${gitDirectory}\n`);
 
     const old = new Date(now - QUIET_MS - 60_000);
-    fs.utimesSync(gitDir, old, old);
+    fs.utimesSync(gitDirectory, old, old);
     fs.utimesSync(worktree, old, old);
-    expect(recentlyTouched(worktree, now)).toBe(true);
+    expect(wasRecentlyTouched(worktree, now)).toBe(true);
   });
 
   /*
@@ -319,9 +322,8 @@ describe('recentlyTouched', () => {
    * session's own directory having been removed.
    */
   test('a directory that is not there is not touched', () => {
-    expect(
-      recentlyTouched(path.join(temporaryWorktreesRoot(), 'gone'), now)
-    ).toBe(false);
+    const gone = path.join(temporaryWorktreesRoot(), 'gone');
+    expect(wasRecentlyTouched(gone, now)).toBe(false);
   });
 });
 
@@ -360,9 +362,8 @@ describe('liveWorktreeOffsets', () => {
   });
 
   test('returns nothing when the worktrees directory does not exist', () => {
-    expect(
-      liveWorktreeOffsets(path.join(temporaryWorktreesRoot(), 'absent'), now)
-    ).toEqual(new Set());
+    const absent = path.join(temporaryWorktreesRoot(), 'absent');
+    expect(liveWorktreeOffsets(absent, now)).toEqual(new Set());
   });
 
   test("collects every live worktree's offset at once", () => {
@@ -402,7 +403,7 @@ describe('isHeartbeatFresh', () => {
     expect(isHeartbeatFresh(heartbeat, now)).toBe(false);
   });
 
-  // The deliberate asymmetry with recentlyTouched: a missing file means
+  // The deliberate asymmetry with wasRecentlyTouched: a missing file means
   // this offset isn't using the signal, not "can't tell, so protect it".
   test('not fresh -- not an error -- when no heartbeat file exists', () => {
     const root = temporaryWorktreesRoot();
@@ -459,14 +460,15 @@ function fakeInspector(
   return (pid) => table[pid];
 }
 
+// Never this machine's real os.tmpdir(): other worktrees' real pidfiles
+// are there, and would make every expected set below nondeterministic.
+const noPidfiles = () => ({
+  pidfileDirectory: temporaryPidfileDirectory(),
+  inspect: fakeInspector({}),
+});
+
 describe('liveOffsets', () => {
   const now = Date.now();
-  // Never this machine's real os.tmpdir(): other worktrees' real pidfiles
-  // are there, and would make every expected set below nondeterministic.
-  const noPidfiles = () => ({
-    pidfileDir: temporaryPidfileDir(),
-    inspect: fakeInspector({}),
-  });
 
   test('live: worktree touched, no heartbeat at all', () => {
     const root = temporaryWorktreesRoot();
@@ -485,7 +487,7 @@ describe('liveOffsets', () => {
     );
     fs.writeFileSync(e2eHeartbeatPath(worktree), String(now));
     restampWorktreeQuiet(worktree, now);
-    expect(recentlyTouched(worktree, now)).toBe(false); // the worktree itself really is quiet
+    expect(wasRecentlyTouched(worktree, now)).toBe(false); // the worktree itself really is quiet
     expect(liveOffsets(root, now, noPidfiles())).toEqual(new Set([2]));
   });
 
@@ -503,7 +505,7 @@ describe('liveOffsets', () => {
     const stale = new Date(now - HEARTBEAT_STALE_MS - 1000);
     fs.utimesSync(heartbeat, stale, stale);
     restampWorktreeQuiet(worktree, now);
-    expect(recentlyTouched(worktree, now)).toBe(false); // the worktree itself really is quiet
+    expect(wasRecentlyTouched(worktree, now)).toBe(false); // the worktree itself really is quiet
     expect(liveOffsets(root, now, noPidfiles())).toEqual(new Set());
   });
 
@@ -529,80 +531,81 @@ describe('liveOffsets', () => {
     fs.utimesSync(heartbeat, stale, stale);
     restampWorktreeQuiet(worktree, now);
 
-    const pidfileDir = temporaryPidfileDir();
-    writePidfile(pidfileDir, 'api', 2, 34217, 13 * 60 * 60 * 1000, now);
+    const pidfileDirectory = temporaryPidfileDirectory();
+    writePidfile(pidfileDirectory, 'api', 2, 34_217, 13 * 60 * 60 * 1000, now);
     const inspect = fakeInspector({
-      34217: { ppid: 32867, command: e2eApiBinaryPath(2) },
+      34_217: { ppid: 32_867, command: e2eApiBinaryPath(2) },
     });
 
-    expect(liveOffsets(root, now, { pidfileDir, inspect })).toEqual(
+    expect(liveOffsets(root, now, { pidfileDirectory, inspect })).toEqual(
       new Set([2])
     );
     // And so neither the stack nor its host processes are picked.
     expect(
       pickReapProjects(
         [stack('doula-cloud-e2e-2', 2, now - 13 * 60 * 60 * 1000)],
-        liveOffsets(root, now, { pidfileDir, inspect }),
+        liveOffsets(root, now, { pidfileDirectory, inspect }),
         now
       )
     ).toEqual([]);
   });
 });
 
+const inspectApiTwo = () => ({ ppid: 400, command: e2eApiBinaryPath(2) });
+
 describe('attachedOffsets', () => {
   const now = Date.now();
 
   test('claims the offset of a host process whose parent is alive', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 2, 500, 0, now);
-    writePidfile(dir, 'mailbox', 3, 501, 0, now);
-    writePidfile(dir, 'firebase-emulator', 5, 502, 0, now);
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 2, 500, 0, now);
+    writePidfile(directory, 'mailbox', 3, 501, 0, now);
+    writePidfile(directory, 'firebase-emulator', 5, 502, 0, now);
     const inspect = fakeInspector({
       500: { ppid: 400, command: e2eApiBinaryPath(2) },
       501: { ppid: 401, command: 'bun /wt/app/e2e/mailbox.ts' },
       502: { ppid: 402, command: 'node firebase emulators:start --only auth' },
     });
-    expect(attachedOffsets(dir, inspect)).toEqual(new Set([2, 3, 5]));
+    expect(attachedOffsets(directory, inspect)).toEqual(new Set([2, 3, 5]));
   });
 
   test('claims nothing for a host process reparented to launchd: its run is gone', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 2, 500, 0, now);
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 2, 500, 0, now);
     const inspect = fakeInspector({
       500: { ppid: 1, command: e2eApiBinaryPath(2) },
     });
-    expect(attachedOffsets(dir, inspect)).toEqual(new Set());
+    expect(attachedOffsets(directory, inspect)).toEqual(new Set());
   });
 
   test('claims nothing for a pid that is gone', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 2, 500, 0, now);
-    expect(attachedOffsets(dir, fakeInspector({}))).toEqual(new Set());
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 2, 500, 0, now);
+    expect(attachedOffsets(directory, fakeInspector({}))).toEqual(new Set());
   });
 
   test('claims nothing for a pid recycled onto an unrelated process', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 2, 500, 0, now);
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 2, 500, 0, now);
     const inspect = fakeInspector({
       500: { ppid: 400, command: '/usr/bin/some-other-thing' },
     });
-    expect(attachedOffsets(dir, inspect)).toEqual(new Set());
+    expect(attachedOffsets(directory, inspect)).toEqual(new Set());
   });
 
   test("claims nothing for another offset's BFF binary", () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 2, 500, 0, now);
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 2, 500, 0, now);
     const inspect = fakeInspector({
       500: { ppid: 400, command: e2eApiBinaryPath(3) },
     });
-    expect(attachedOffsets(dir, inspect)).toEqual(new Set());
+    expect(attachedOffsets(directory, inspect)).toEqual(new Set());
   });
 
   test('claims nothing for a pidfile that does not hold a pid', () => {
-    const dir = temporaryPidfileDir();
-    fs.writeFileSync(path.join(dir, 'doula-cloud-e2e-api-2.pid'), 'nope');
-    const inspect = () => ({ ppid: 400, command: e2eApiBinaryPath(2) });
-    expect(attachedOffsets(dir, inspect)).toEqual(new Set());
+    const directory = temporaryPidfileDirectory();
+    fs.writeFileSync(path.join(directory, 'doula-cloud-e2e-api-2.pid'), 'nope');
+    expect(attachedOffsets(directory, inspectApiTwo)).toEqual(new Set());
   });
 });
 
@@ -610,7 +613,10 @@ describe('parseProcessInfo', () => {
   test("reads ps's ppid and command columns", () => {
     expect(
       parseProcessInfo('32867 /var/folders/T/doula-cloud-e2e-api-2\n')
-    ).toEqual({ ppid: 32867, command: '/var/folders/T/doula-cloud-e2e-api-2' });
+    ).toEqual({
+      ppid: 32_867,
+      command: '/var/folders/T/doula-cloud-e2e-api-2',
+    });
   });
 
   test('keeps the spaces inside a command line', () => {
@@ -638,45 +644,48 @@ describe('inspectProcess', () => {
   });
 });
 
+const isAlive = (pid: number) => pid === 500 || pid === 501;
+
 describe('planPidfiles', () => {
   const now = Date.now();
-  const alive = (pid: number) => pid === 500 || pid === 501;
   const inspect = fakeInspector({
     500: { ppid: 1, command: e2eApiBinaryPath(4) },
     501: { ppid: 1, command: '/usr/bin/unrelated' },
   });
 
   test('kills an orphan that is still the process its pidfile names', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 4, 500, 0, now);
-    const entry = discoverPidfiles(dir)[0]!;
-    expect(planPidfiles([entry], alive, inspect)).toEqual([
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 4, 500, 0, now);
+    const entry = discoverPidfiles(directory)[0]!;
+    expect(planPidfiles([entry], isAlive, inspect)).toEqual([
       { entry, action: 'kill', pid: 500 },
     ]);
   });
 
   test('only forgets a pidfile whose pid is gone', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 4, 777, 0, now);
-    const entry = discoverPidfiles(dir)[0]!;
-    expect(planPidfiles([entry], alive, inspect)).toEqual([
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 4, 777, 0, now);
+    const entry = discoverPidfiles(directory)[0]!;
+    expect(planPidfiles([entry], isAlive, inspect)).toEqual([
       { entry, action: 'forget' },
     ]);
   });
 
   test('only forgets a pidfile that holds no pid', () => {
-    const dir = temporaryPidfileDir();
-    fs.writeFileSync(path.join(dir, 'doula-cloud-e2e-api-4.pid'), '');
-    const entry = discoverPidfiles(dir)[0]!;
-    expect(planPidfiles([entry], alive, inspect)).toEqual([
+    const directory = temporaryPidfileDirectory();
+    fs.writeFileSync(path.join(directory, 'doula-cloud-e2e-api-4.pid'), '');
+    const entry = discoverPidfiles(directory)[0]!;
+    expect(planPidfiles([entry], isAlive, inspect)).toEqual([
       { entry, action: 'forget' },
     ]);
   });
 
   test('does nothing to a live pid that is not the process its pidfile names', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 4, 501, 0, now);
-    expect(planPidfiles(discoverPidfiles(dir), alive, inspect)).toEqual([]);
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 4, 501, 0, now);
+    expect(planPidfiles(discoverPidfiles(directory), isAlive, inspect)).toEqual(
+      []
+    );
   });
 });
 
@@ -700,8 +709,8 @@ describe('planStacks', () => {
 
   test('asks the engine for compose containers and picks only the dead offset', () => {
     const calls: string[][] = [];
-    const exec = (args: string[]) => {
-      calls.push(args);
+    const exec = (arguments_: string[]) => {
+      calls.push(arguments_);
       return ps;
     };
     expect(
@@ -722,11 +731,11 @@ describe('planStacks', () => {
 
 describe('discoverPidfiles', () => {
   test('finds all three kinds, offset parsed out of the filename', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 4, 111, 0, Date.now());
-    writePidfile(dir, 'firebase-emulator', 4, 222, 0, Date.now());
-    writePidfile(dir, 'mailbox', 4, 333, 0, Date.now());
-    const found = discoverPidfiles(dir).sort((a, b) =>
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 4, 111, 0, Date.now());
+    writePidfile(directory, 'firebase-emulator', 4, 222, 0, Date.now());
+    writePidfile(directory, 'mailbox', 4, 333, 0, Date.now());
+    const found = discoverPidfiles(directory).toSorted((a, b) =>
       a.kind.localeCompare(b.kind)
     );
     expect(
@@ -739,30 +748,29 @@ describe('discoverPidfiles', () => {
   });
 
   test("ignores the main checkout's own unsuffixed pidfile", () => {
-    const dir = temporaryPidfileDir();
-    fs.writeFileSync(path.join(dir, 'doula-cloud-e2e-api.pid'), '111');
-    expect(discoverPidfiles(dir)).toEqual([]);
+    const directory = temporaryPidfileDirectory();
+    fs.writeFileSync(path.join(directory, 'doula-cloud-e2e-api.pid'), '111');
+    expect(discoverPidfiles(directory)).toEqual([]);
   });
 
   test('ignores a file that only starts like ours', () => {
-    const dir = temporaryPidfileDir();
+    const directory = temporaryPidfileDirectory();
     fs.writeFileSync(
-      path.join(dir, 'doula-cloud-e2e-attachments-api-4.pid'),
+      path.join(directory, 'doula-cloud-e2e-attachments-api-4.pid'),
       '111'
     );
-    expect(discoverPidfiles(dir)).toEqual([]);
+    expect(discoverPidfiles(directory)).toEqual([]);
   });
 
   test('ignores an unrelated file in the same directory', () => {
-    const dir = temporaryPidfileDir();
-    fs.writeFileSync(path.join(dir, 'some-other-thing.pid'), '111');
-    expect(discoverPidfiles(dir)).toEqual([]);
+    const directory = temporaryPidfileDirectory();
+    fs.writeFileSync(path.join(directory, 'some-other-thing.pid'), '111');
+    expect(discoverPidfiles(directory)).toEqual([]);
   });
 
   test('a directory that cannot be read yields nothing rather than throwing', () => {
-    expect(
-      discoverPidfiles(path.join(temporaryPidfileDir(), 'does-not-exist'))
-    ).toEqual([]);
+    const missing = path.join(temporaryPidfileDirectory(), 'does-not-exist');
+    expect(discoverPidfiles(missing)).toEqual([]);
   });
 });
 
@@ -771,39 +779,41 @@ describe('pickReapPidfiles', () => {
   const none = new Set<number>();
 
   test('reaps a pidfile older than the threshold whose offset no live worktree claims', () => {
-    const dir = temporaryPidfileDir();
+    const directory = temporaryPidfileDirectory();
     const filePath = writePidfile(
-      dir,
+      directory,
       'api',
       4,
       111,
       REAP_THRESHOLD_MS + 1000,
       now
     );
-    expect(pickReapPidfiles(discoverPidfiles(dir), none, now)).toEqual([
+    expect(pickReapPidfiles(discoverPidfiles(directory), none, now)).toEqual([
       { kind: 'api', offset: 4, path: filePath, mtimeMs: expect.any(Number) },
     ]);
   });
 
   test('never reaps a pidfile whose offset a live worktree claims, however old', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 4, 111, REAP_THRESHOLD_MS * 100, now);
-    expect(pickReapPidfiles(discoverPidfiles(dir), new Set([4]), now)).toEqual(
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 4, 111, REAP_THRESHOLD_MS * 100, now);
+    expect(
+      pickReapPidfiles(discoverPidfiles(directory), new Set([4]), now)
+    ).toEqual([]);
+  });
+
+  test('does not reap a pidfile younger than the threshold', () => {
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 4, 111, REAP_THRESHOLD_MS - 1000, now);
+    expect(pickReapPidfiles(discoverPidfiles(directory), none, now)).toEqual(
       []
     );
   });
 
-  test('does not reap a pidfile younger than the threshold', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 4, 111, REAP_THRESHOLD_MS - 1000, now);
-    expect(pickReapPidfiles(discoverPidfiles(dir), none, now)).toEqual([]);
-  });
-
   test('accepts a custom threshold', () => {
-    const dir = temporaryPidfileDir();
-    writePidfile(dir, 'api', 4, 111, 5000, now);
+    const directory = temporaryPidfileDirectory();
+    writePidfile(directory, 'api', 4, 111, 5000, now);
     expect(
-      pickReapPidfiles(discoverPidfiles(dir), none, now, 1000)
+      pickReapPidfiles(discoverPidfiles(directory), none, now, 1000)
     ).toHaveLength(1);
   });
 });
@@ -827,54 +837,50 @@ describe('isProcessAlive', () => {
   });
 });
 
-describe('looksLikeOurProcess', () => {
+describe('isOurProcess', () => {
   test("api: matches only its own offset's exact binary path", () => {
     const commandLine = e2eApiBinaryPath(4);
-    expect(looksLikeOurProcess('api', 4, commandLine)).toBe(true);
-    expect(looksLikeOurProcess('api', 5, commandLine)).toBe(false); // a different worktree's binary
+    expect(isOurProcess('api', 4, commandLine)).toBe(true);
+    expect(isOurProcess('api', 5, commandLine)).toBe(false); // a different worktree's binary
   });
 
   test("ops: matches only its own offset's exact binary path, never the BFF's", () => {
     const commandLine = e2eOpsBinaryPath(4);
-    expect(looksLikeOurProcess('ops', 4, commandLine)).toBe(true);
-    expect(looksLikeOurProcess('ops', 5, commandLine)).toBe(false);
-    expect(looksLikeOurProcess('ops', 4, e2eApiBinaryPath(4))).toBe(false);
+    expect(isOurProcess('ops', 4, commandLine)).toBe(true);
+    expect(isOurProcess('ops', 5, commandLine)).toBe(false);
+    expect(isOurProcess('ops', 4, e2eApiBinaryPath(4))).toBe(false);
   });
 
   test("mailbox: matches a bun invocation of any worktree's mailbox.ts", () => {
     expect(
-      looksLikeOurProcess('mailbox', 4, 'bun /some/worktree/app/e2e/mailbox.ts')
+      isOurProcess('mailbox', 4, 'bun /some/worktree/app/e2e/mailbox.ts')
     ).toBe(true);
     expect(
-      looksLikeOurProcess('mailbox', 4, 'bun /some/worktree/app/e2e/stack.ts')
+      isOurProcess('mailbox', 4, 'bun /some/worktree/app/e2e/stack.ts')
     ).toBe(false);
   });
 
   test('firebase-emulator: matches the firebase-tools emulator invocation', () => {
     expect(
-      looksLikeOurProcess(
+      isOurProcess(
         'firebase-emulator',
         4,
         'node bunx firebase-tools emulators:start --only auth --project doula-cloud'
       )
     ).toBe(true);
     expect(
-      looksLikeOurProcess(
-        'firebase-emulator',
-        4,
-        'node some-unrelated-server.js'
-      )
+      isOurProcess('firebase-emulator', 4, 'node some-unrelated-server.js')
     ).toBe(false);
   });
 
   test('never matches an unreadable command line -- a pid ps could not identify', () => {
-    expect(looksLikeOurProcess('api', 4, undefined)).toBe(false);
+    expect(isOurProcess('api', 4, undefined)).toBe(false);
   });
 });
 
 describe('e2e-stack-reap hook (subprocess, fail-open behavior)', () => {
   /*
-   * TMPDIR pointed at an empty fixture dir, not neutered like
+   * TMPDIR pointed at an empty fixture directory, not neutered like
    * CONTAINER_ENGINE below: reapPidfiles needs no container engine at
    * all, so nothing else here stops it from scanning os.tmpdir() for
    * real. Without this override these tests would run the real pidfile
@@ -889,7 +895,7 @@ describe('e2e-stack-reap hook (subprocess, fail-open behavior)', () => {
       ...process.env,
       DOCKER_HOST: 'unix:///nonexistent/e2e-stack-reap-test.sock',
       CONTAINER_ENGINE: '/nonexistent-binary-e2e-stack-reap-test',
-      TMPDIR: temporaryPidfileDir(),
+      TMPDIR: temporaryPidfileDirectory(),
     });
     expect(exitCode).toBe(0);
     expect(stdout).toBe('');
@@ -906,13 +912,13 @@ describe('e2e-stack-reap hook (subprocess, fail-open behavior)', () => {
    * engine to reach.
    */
   test('fails open with no DOCKER_HOST rather than giving up on the engine', async () => {
-    const env: Record<string, string | undefined> = {
+    const environment: Record<string, string | undefined> = {
       ...process.env,
       CONTAINER_ENGINE: '/nonexistent-binary-e2e-stack-reap-test',
-      TMPDIR: temporaryPidfileDir(),
+      TMPDIR: temporaryPidfileDirectory(),
     };
-    delete env.DOCKER_HOST;
-    const { exitCode, stdout } = await invoke(env);
+    delete environment.DOCKER_HOST;
+    const { exitCode, stdout } = await invoke(environment);
     expect(exitCode).toBe(0);
     expect(stdout).toBe('');
   });
@@ -927,16 +933,25 @@ describe('e2e-stack-reap hook (subprocess, fail-open behavior)', () => {
  * main() reads this machine's real `.claude/worktrees` (it finds the
  * main checkout from the hook's own path), so the canned stack sits at
  * offset 77: no worktree can hold it, since only 9 offsets exist, and no
- * live worktree can make it look alive. TMPDIR is a fixture dir, for the
+ * live worktree can make it look alive. TMPDIR is a fixture directory, for the
  * reason the block above gives.
  */
+function environmentFor(binary: string): Record<string, string | undefined> {
+  return {
+    ...process.env,
+    DOCKER_HOST: 'unix:///Users/me/.colima/default/docker.sock',
+    CONTAINER_ENGINE: binary,
+    TMPDIR: temporaryPidfileDirectory(),
+  };
+}
+
 describe('e2e-stack-reap hook (subprocess, fake engine, #1687)', () => {
   const ORPHAN_PROJECT = 'doula-cloud-e2e-77';
 
   function fakeEngine(): { binary: string; log: string } {
-    const dir = temporaryPidfileDir();
-    const psFile = path.join(dir, 'ps.json');
-    const log = path.join(dir, 'calls.log');
+    const directory = temporaryPidfileDirectory();
+    const psFile = path.join(directory, 'ps.json');
+    const log = path.join(directory, 'calls.log');
     const created = Math.floor((Date.now() - REAP_THRESHOLD_MS * 4) / 1000);
     fs.writeFileSync(
       psFile,
@@ -949,7 +964,7 @@ describe('e2e-stack-reap hook (subprocess, fake engine, #1687)', () => {
         },
       ])
     );
-    const binary = path.join(dir, 'engine');
+    const binary = path.join(directory, 'engine');
     fs.writeFileSync(
       binary,
       `#!/bin/sh\necho "$@" >> '${log}'\ncase "$1" in --url) exit 1;; ps) cat '${psFile}';; esac\n`,
@@ -958,18 +973,9 @@ describe('e2e-stack-reap hook (subprocess, fake engine, #1687)', () => {
     return { binary, log };
   }
 
-  function envFor(binary: string): Record<string, string | undefined> {
-    return {
-      ...process.env,
-      DOCKER_HOST: 'unix:///Users/me/.colima/default/docker.sock',
-      CONTAINER_ENGINE: binary,
-      TMPDIR: temporaryPidfileDir(),
-    };
-  }
-
   test('--dry-run reaches the engine past a non-Podman DOCKER_HOST, lists the orphan and changes nothing', async () => {
     const engine = fakeEngine();
-    const { exitCode, stdout } = await invoke(envFor(engine.binary), [
+    const { exitCode, stdout } = await invoke(environmentFor(engine.binary), [
       '--dry-run',
     ]);
     expect(exitCode).toBe(0);
@@ -985,7 +991,7 @@ describe('e2e-stack-reap hook (subprocess, fake engine, #1687)', () => {
 
   test('a real run tears the orphan down through the default connection', async () => {
     const engine = fakeEngine();
-    const { exitCode, stdout } = await invoke(envFor(engine.binary));
+    const { exitCode, stdout } = await invoke(environmentFor(engine.binary));
     expect(exitCode).toBe(0);
     expect(stdout).toContain(
       `tore down 1 orphaned e2e stack(s) -- ${ORPHAN_PROJECT}`
@@ -1004,7 +1010,7 @@ describe('e2e-stack-reap hook (subprocess, fake engine, #1687)', () => {
       {
         ...process.env,
         CONTAINER_ENGINE: '/nonexistent-binary-e2e-stack-reap-test',
-        TMPDIR: temporaryPidfileDir(),
+        TMPDIR: temporaryPidfileDirectory(),
       },
       ['--dry-run']
     );

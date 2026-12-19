@@ -27,11 +27,11 @@ function log(message: string): void {
   process.stderr.write(`worktree-provision: ${message}\n`);
 }
 
-function runGit(args: string[], cwd = SOURCE_ROOT): string {
-  return runOrThrow(['git', '-C', cwd, ...args]).trim();
+function runGit(arguments_: string[], cwd = SOURCE_ROOT): string {
+  return runOrThrow(['git', '-C', cwd, ...arguments_]).trim();
 }
 
-function ensureAppEnvLocal(worktreePath: string): string | null {
+function ensureAppEnvironmentLocal(worktreePath: string): string | null {
   if (!fs.existsSync(SOURCE_APP_ENV_LOCAL)) {
     return 'app/.env.local missing from main checkout -- see docs/environment.md (scripts/stripe-setup.sh)';
   }
@@ -87,20 +87,20 @@ export function sveltekitPackages(root: string): string[] {
         entry.name !== 'node_modules'
     )
     .map((entry) => entry.name)
-    .filter((name) => declaresSveltekit(path.join(root, name, 'package.json')))
-    .sort();
+    .filter((name) => hasSveltekit(path.join(root, name, 'package.json')))
+    .toSorted((a, b) => a.localeCompare(b));
 }
 
-function declaresSveltekit(packageJsonPath: string): boolean {
+function hasSveltekit(packageJsonPath: string): boolean {
   if (!fs.existsSync(packageJsonPath)) return false;
   try {
-    const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
+    const package_ = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
     return Boolean(
-      pkg.dependencies?.['@sveltejs/kit'] ||
-      pkg.devDependencies?.['@sveltejs/kit']
+      package_.dependencies?.['@sveltejs/kit'] ||
+      package_.devDependencies?.['@sveltejs/kit']
     );
   } catch {
     return false;
@@ -124,7 +124,7 @@ export function dependencyManifestPaths(packages: string[]): string[] {
 // remove the symlink and do a real install instead. Re-checked on every
 // provision (not just create), so a branch that adds a dependency later
 // gets re-provisioned on its next `git worktree add` / EnterWorktree.
-export function dependencyManifestsChanged(
+export function haveDependencyManifestsChanged(
   worktreePath: string,
   packages: string[]
 ): boolean {
@@ -203,7 +203,7 @@ function installReal(
 export function ensureNodeModulesReal(
   worktreePath: string,
   subdir: string,
-  changed: boolean,
+  hasChanged: boolean,
   messages: string[],
   install: typeof installReal = installReal
 ): void {
@@ -214,26 +214,26 @@ export function ensureNodeModulesReal(
   } catch {
     // doesn't exist yet -- install below creates it
   }
-  if (fs.existsSync(target) && !isSymlink && !changed) {
+  if (!isSymlink && !hasChanged && fs.existsSync(target)) {
     messages.push(`left existing ${subdir}/node_modules (real install)`);
     return;
   }
   install(
     worktreePath,
     subdir,
-    changed ? 'dependency manifest changed' : 'always real, see comment',
+    hasChanged ? 'dependency manifest changed' : 'always real, see comment',
     messages
   );
 }
 
 function ensureNodeModules(worktreePath: string, messages: string[]): void {
   const packages = sveltekitPackages(worktreePath);
-  const changed = dependencyManifestsChanged(worktreePath, packages);
+  const hasChanged = haveDependencyManifestsChanged(worktreePath, packages);
 
   // Root: nothing generates per-checkout state into it, so a symlink is
   // safe and saves the disk -- unless this branch's own dependencies
   // changed, in which case it needs its own real install.
-  if (changed) {
+  if (hasChanged) {
     installReal(worktreePath, '.', 'dependency manifest changed', messages);
   } else {
     messages.push(
@@ -244,8 +244,8 @@ function ensureNodeModules(worktreePath: string, messages: string[]): void {
     );
   }
 
-  for (const pkg of packages) {
-    ensureNodeModulesReal(worktreePath, pkg, changed, messages);
+  for (const package_ of packages) {
+    ensureNodeModulesReal(worktreePath, package_, hasChanged, messages);
   }
 }
 
@@ -270,7 +270,7 @@ export function portsForOffset(offset: number): number[] {
 // True when nothing on this machine is already listening on `port`.
 // Binding it is the only honest test: lsof may not be installed, and a
 // port can be held by a process this user cannot see.
-function isPortFree(port: number): Promise<boolean> {
+function checkPortFree(port: number): Promise<boolean> {
   try {
     const listener = Bun.listen({
       hostname: '127.0.0.1',
@@ -292,29 +292,35 @@ export interface OffsetChoice {
   skipped: string[];
 }
 
-// Pure but for the injected probe, so the decision is unit-testable
+// Pure but for the injected port check, so the decision is unit-testable
 // without binding real ports. Claimed offsets belong to another live
 // worktree; blocked ones are free to claim but unusable right now.
+type PortProbe = (port: number) => Promise<boolean>;
+
+async function firstBusyPort(
+  offset: number,
+  canBind: PortProbe
+): Promise<number | null> {
+  for (const port of portsForOffset(offset)) {
+    if (!(await canBind(port))) return port;
+  }
+  return null;
+}
+
 export async function chooseOffset(
   claimed: Set<number>,
-  probe: (port: number) => Promise<boolean>
+  canBind: PortProbe
 ): Promise<OffsetChoice> {
   const skipped: string[] = [];
   for (let offset = 1; offset <= MAX_PORT_OFFSET; offset++) {
     if (claimed.has(offset)) continue;
-    let busy: number | null = null;
-    for (const port of portsForOffset(offset)) {
-      if (!(await probe(port))) {
-        busy = port;
-        break;
-      }
-    }
+    const busy = await firstBusyPort(offset, canBind);
     if (busy === null) return { offset, skipped };
     skipped.push(`offset ${offset} (port ${busy} in use)`);
   }
   throw new Error(
     `no usable port offset: ${claimed.size} of ${MAX_PORT_OFFSET} claimed by live worktrees` +
-      (skipped.length ? `, and ${skipped.join(', ')}` : '') +
+      (skipped.length > 0 ? `, and ${skipped.join(', ')}` : '') +
       `. Prune stale worktrees (worktree-prune.ts --dry-run), or free the ports above.`
   );
 }
@@ -331,16 +337,19 @@ async function ensurePortOffset(
     return;
   }
 
-  const { offset, skipped } = await chooseOffset(livePortOffsets(), isPortFree);
+  const { offset, skipped } = await chooseOffset(
+    livePortOffsets(),
+    checkPortFree
+  );
   fs.writeFileSync(offsetFile, `${offset}\n`);
-  if (skipped.length) messages.push(`skipped ${skipped.join(', ')}`);
+  if (skipped.length > 0) messages.push(`skipped ${skipped.join(', ')}`);
   messages.push(`assigned port offset ${offset}`);
 }
 
 export async function provisionWorktree(worktreePath: string): Promise<void> {
   const messages: string[] = [];
-  const envMessage = ensureAppEnvLocal(worktreePath);
-  if (envMessage) messages.push(envMessage);
+  const environmentMessage = ensureAppEnvironmentLocal(worktreePath);
+  if (environmentMessage) messages.push(environmentMessage);
   ensureNodeModules(worktreePath, messages);
   await ensurePortOffset(worktreePath, messages);
   // Who is working in here, so nothing removes it while they are (#1212).
@@ -359,20 +368,20 @@ export const SOURCE_ROOT_PATH = SOURCE_ROOT;
 // running this entry point.
 function extractWorktreeAddPath(command: string): string | null {
   const tokens = command.trim().split(/\s+/);
-  let i = 0;
-  while (i < tokens.length && tokens[i] !== 'worktree') i++;
-  i++; // skip 'worktree'
-  while (i < tokens.length && tokens[i] !== 'add') i++;
-  i++; // skip 'add'
+  let index = 0;
+  while (index < tokens.length && tokens[index] !== 'worktree') index++;
+  index++; // skip 'worktree'
+  while (index < tokens.length && tokens[index] !== 'add') index++;
+  index++; // skip 'add'
 
   const flagsWithValue = new Set(['-b', '-B', '--reason', '--lock-reason']);
-  while (i < tokens.length) {
-    const token = tokens[i];
+  while (index < tokens.length) {
+    const token = tokens[index];
     if (token === undefined) break; // i has walked off the end of tokens
     if (flagsWithValue.has(token)) {
-      i += 2;
+      index += 2;
     } else if (token.startsWith('-')) {
-      i++;
+      index++;
     } else {
       return token;
     }
@@ -418,10 +427,12 @@ async function runAsPostToolUseHook(): Promise<void> {
 }
 
 if (import.meta.main) {
-  runAsPostToolUseHook().catch((error) => {
+  try {
+    await runAsPostToolUseHook();
+  } catch (error) {
     log(
       `PostToolUse fallback failed: ${error instanceof Error ? error.message : String(error)}`
     );
     process.exit(0);
-  });
+  }
 }

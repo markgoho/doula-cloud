@@ -91,7 +91,9 @@ export const STATES = [
   'VI',
 ] as const;
 
-/** The parts of an NPPES result this script reads. */
+/**
+The parts of an NPPES result this script reads.
+*/
 export type NppesResult = {
   number: string;
   enumeration_type: string;
@@ -99,7 +101,9 @@ export type NppesResult = {
   taxonomies?: { code?: string; primary?: boolean }[];
 };
 
-/** What the script keeps of a result. */
+/**
+What the script keeps of a result.
+*/
 export type Provider = {
   npi: string;
   kind: Kind;
@@ -109,9 +113,11 @@ export type Provider = {
 
 export type Page = { results: NppesResult[] };
 
-/** One request to the API: the isolated network call. */
+/**
+One request to the API: the isolated network call.
+*/
 export type FetchPage = (
-  params: { state: string; kind: Kind; postalPrefix?: string },
+  parameters: { state: string; kind: Kind; postalPrefix?: string },
   skip: number
 ) => Promise<Page>;
 
@@ -142,15 +148,19 @@ export type Output = {
   byState: Record<string, StateCounts>;
 };
 
-/** The record's state: its LOCATION address, else its first address. */
+/**
+The record's state: its LOCATION address, else its first address.
+*/
 export function stateOf(result: NppesResult): string {
   const addresses = result.addresses ?? [];
   const location = addresses.find((a) => a.address_purpose === 'LOCATION');
   return (location ?? addresses[0])?.state ?? '';
 }
 
-/** Whether the record lists Doula (374J00000X) among its taxonomies. */
-export function listsDoula(result: NppesResult): boolean {
+/**
+Whether the record lists Doula (374J00000X) among its taxonomies.
+*/
+export function hasDoulaTaxonomy(result: NppesResult): boolean {
   return (result.taxonomies ?? []).some((t) => t.code === DOULA_TAXONOMY_CODE);
 }
 
@@ -165,15 +175,21 @@ export function toProvider(result: NppesResult): Provider {
   };
 }
 
-/** The ZIP prefixes a capped query splits into: one digit longer. */
+/**
+The ZIP prefixes a capped query splits into: one digit longer.
+*/
 export function childPrefixes(prefix: string | undefined): string[] {
   if (prefix === undefined) {
-    return Array.from({ length: 100 }, (_, i) => String(i).padStart(2, '0'));
+    return Array.from({ length: 100 }, (_, index) =>
+      String(index).padStart(2, '0')
+    );
   }
-  return Array.from({ length: 10 }, (_, i) => `${prefix}${i}`);
+  return Array.from({ length: 10 }, (_, index) => `${prefix}${index}`);
 }
 
-/** The longest prefix there is: a 5-digit ZIP code. */
+/**
+The longest prefix there is: a 5-digit ZIP code.
+*/
 const MAX_PREFIX_LENGTH = 5;
 
 export type Collected = {
@@ -224,13 +240,15 @@ export async function collectQuery(
   return out;
 }
 
-/** Keeps one record per NPI, in first-seen order. */
+/**
+Keeps one record per NPI, in first-seen order.
+*/
 export function dedupeByNpi(results: NppesResult[]): NppesResult[] {
   const seen = new Map<string, NppesResult>();
   for (const result of results) {
     if (!seen.has(result.number)) seen.set(result.number, result);
   }
-  return [...seen.values()];
+  return seen.values().toArray();
 }
 
 const emptyCounts = (): StateCounts => ({
@@ -245,7 +263,9 @@ function addTo(counts: StateCounts, provider: Provider): void {
   if (provider.doulaIsPrimary) tally.primary += 1;
 }
 
-/** National and per-state counts, with states in alphabetical order. */
+/**
+National and per-state counts, with states in alphabetical order.
+*/
 export function aggregate(providers: Provider[]): {
   totals: StateCounts;
   byState: Record<string, StateCounts>;
@@ -259,12 +279,17 @@ export function aggregate(providers: Provider[]): {
     states.set(provider.state, counts);
   }
   const byState = Object.fromEntries(
-    [...states.entries()].sort(([a], [b]) => a.localeCompare(b))
+    states
+      .entries()
+      .toArray()
+      .toSorted(([a], [b]) => a.localeCompare(b))
   );
   return { totals, byState };
 }
 
-/** Runs the whole count with the given page fetcher. */
+/**
+Runs the whole count with the given page fetcher.
+*/
 export async function count(
   fetchPage: FetchPage,
   ranOn: string,
@@ -284,8 +309,10 @@ export async function count(
     }
   }
   const unique = dedupeByNpi(all);
-  const doulas = unique.filter(listsDoula);
-  const { totals, byState } = aggregate(doulas.map(toProvider));
+  const doulas = unique.filter((result) => hasDoulaTaxonomy(result));
+  const { totals, byState } = aggregate(
+    doulas.map((result) => toProvider(result))
+  );
   return {
     ranOn,
     source: {
@@ -313,18 +340,20 @@ export async function count(
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The one network call: a polite, retrying request to the API. */
-export const fetchFromApi: FetchPage = async (params, skip) => {
+/**
+The one network call: a polite, retrying request to the API.
+*/
+export const fetchFromApi: FetchPage = async (parameters, skip) => {
   const search = new URLSearchParams({
     version: API_VERSION,
     taxonomy_description: TAXONOMY_DESCRIPTION,
-    state: params.state,
-    enumeration_type: params.kind,
+    state: parameters.state,
+    enumeration_type: parameters.kind,
     limit: String(PAGE_SIZE),
     skip: String(skip),
   });
-  if (params.postalPrefix !== undefined)
-    search.set('postal_code', `${params.postalPrefix}*`);
+  if (parameters.postalPrefix !== undefined)
+    search.set('postal_code', `${parameters.postalPrefix}*`);
   for (let attempt = 1; ; attempt += 1) {
     await sleep(REQUEST_PAUSE_MS * attempt);
     try {

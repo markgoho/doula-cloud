@@ -18,9 +18,10 @@ import {
 } from './indexnow.ts';
 
 const SCRIPT = `${import.meta.dir}/indexnow.ts`;
-const KEY = (
-  await Bun.file(`${import.meta.dir}/../site/static/indexnow.txt`).text()
-).trim();
+const keyText = await Bun.file(
+  `${import.meta.dir}/../site/static/indexnow.txt`
+).text();
+const KEY = keyText.trim();
 
 const sitemap = (...entries: [string, string?][]) =>
   [
@@ -159,18 +160,18 @@ describe('submit', () => {
 });
 
 describe('the script', () => {
-  let dir: string;
+  let directory: string;
   beforeEach(() => {
-    dir = `${Bun.env.TMPDIR ?? '/tmp'}/indexnow-${crypto.randomUUID()}`;
+    directory = `${Bun.env.TMPDIR ?? '/tmp'}/indexnow-${crypto.randomUUID()}`;
   });
   afterEach(async () => {
-    await Bun.$`rm -rf ${dir}`;
+    await Bun.$`rm -rf ${directory}`;
   });
 
   const run = async (previous: string, next: string) => {
-    const nextPath = `${dir}/next.xml`;
+    const nextPath = `${directory}/next.xml`;
     await Bun.write(nextPath, next);
-    const previousPath = `${dir}/previous.xml`;
+    const previousPath = `${directory}/previous.xml`;
     if (previous) await Bun.write(previousPath, previous);
     const child = Bun.spawn(['bun', SCRIPT, previousPath, nextPath], {
       env: { ...Bun.env, INDEXNOW_ENDPOINT: endpoint },

@@ -1,4 +1,6 @@
-/** Real log excerpts of failed runs, trimmed to the lines before the `##[error]`. */
+/**
+Real log excerpts of failed runs, trimmed to the lines before the `##[error]`.
+*/
 
 // Run 42571956473, job 129011109650 (`format`): setup-bun's own retry
 // gave up after about 35 seconds of 504s from GitHub Releases.

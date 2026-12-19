@@ -44,7 +44,8 @@ describe('pickReapCandidates', () => {
   });
 
   test('keeps a labeled container whose pid is alive', () => {
-    expect(pickReapCandidates([owned('a', String(LIVE))], isAlive)).toEqual([]);
+    const live = owned('a', String(LIVE));
+    expect(pickReapCandidates([live], isAlive)).toEqual([]);
   });
 
   test('keeps a container with no owner marker, even a testcontainers one', () => {
@@ -95,7 +96,8 @@ describe('pickReapCandidates', () => {
   });
 
   test('defaults to the real liveness test: this process is alive', () => {
-    expect(pickReapCandidates([owned('a', String(process.pid))])).toEqual([]);
+    const self = owned('a', String(process.pid));
+    expect(pickReapCandidates([self])).toEqual([]);
   });
 });
 
@@ -115,11 +117,11 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'testdb-reap-2096-'));
 afterAll(() => fs.rmSync(scratch, { recursive: true, force: true }));
 
 function fakeEngine(psJson: string): { binary: string; log: string } {
-  const dir = fs.mkdtempSync(path.join(scratch, 'engine-'));
-  const psFile = path.join(dir, 'ps.json');
-  const log = path.join(dir, 'calls.log');
+  const directory = fs.mkdtempSync(path.join(scratch, 'engine-'));
+  const psFile = path.join(directory, 'ps.json');
+  const log = path.join(directory, 'calls.log');
   fs.writeFileSync(psFile, psJson);
-  const binary = path.join(dir, 'engine');
+  const binary = path.join(directory, 'engine');
   fs.writeFileSync(
     binary,
     `#!/bin/sh\necho "$@" >> '${log}'\ncase "$1" in ps) cat '${psFile}';; esac\n`,
@@ -129,14 +131,14 @@ function fakeEngine(psJson: string): { binary: string; log: string } {
 }
 
 async function invoke(
-  env: Record<string, string | undefined>,
-  args: string[] = []
+  environment: Record<string, string | undefined>,
+  arguments_: string[] = []
 ): Promise<{ exitCode: number; stdout: string }> {
-  const child = Bun.spawn(['bun', HOOK, ...args], {
+  const child = Bun.spawn(['bun', HOOK, ...arguments_], {
     stdin: 'ignore',
     stdout: 'pipe',
     stderr: 'inherit',
-    env,
+    env: environment,
   });
   const [stdout, exitCode] = await Promise.all([
     new Response(child.stdout).text(),
@@ -145,26 +147,28 @@ async function invoke(
   return { exitCode, stdout };
 }
 
-function envFor(binary: string): Record<string, string | undefined> {
-  const env: Record<string, string | undefined> = {
+function environmentFor(binary: string): Record<string, string | undefined> {
+  const environment: Record<string, string | undefined> = {
     ...process.env,
     CONTAINER_ENGINE: binary,
   };
-  delete env.DOCKER_HOST;
-  return env;
+  delete environment.DOCKER_HOST;
+  return environment;
 }
 
+const entry = (id: string, labels: Record<string, string>) => ({
+  Id: id,
+  Names: [`name_${id}`],
+  Labels: labels,
+  Created: 0,
+});
+
 function psJson(): string {
-  const entry = (id: string, labels: Record<string, string>) => ({
-    Id: id,
-    Names: [`name_${id}`],
-    Labels: labels,
-    Created: 0,
-  });
+  const exited = String(exitedPid());
   return JSON.stringify([
     entry('orphan000000aa', {
       [OWNER_LABEL]: 'true',
-      [OWNER_PID_LABEL]: String(exitedPid()),
+      [OWNER_PID_LABEL]: exited,
     }),
     entry('live00000000bb', {
       [OWNER_LABEL]: 'true',
@@ -179,7 +183,7 @@ function psJson(): string {
 describe('testdb-reap hook (subprocess, fake engine)', () => {
   test('--dry-run lists only the orphan and removes nothing', async () => {
     const engine = fakeEngine(psJson());
-    const { exitCode, stdout } = await invoke(envFor(engine.binary), [
+    const { exitCode, stdout } = await invoke(environmentFor(engine.binary), [
       '--dry-run',
     ]);
     expect(exitCode).toBe(0);
@@ -195,7 +199,7 @@ describe('testdb-reap hook (subprocess, fake engine)', () => {
 
   test('a real run removes exactly the orphan', async () => {
     const engine = fakeEngine(psJson());
-    const { exitCode, stdout } = await invoke(envFor(engine.binary));
+    const { exitCode, stdout } = await invoke(environmentFor(engine.binary));
     expect(exitCode).toBe(0);
     expect(stdout).toContain('removed 1 orphaned test container(s)');
     const calls = fs.readFileSync(engine.log, 'utf8').trim().split('\n');
@@ -205,7 +209,7 @@ describe('testdb-reap hook (subprocess, fake engine)', () => {
 
   test('stays quiet and removes nothing when there is no orphan', async () => {
     const engine = fakeEngine('[]');
-    const { exitCode, stdout } = await invoke(envFor(engine.binary));
+    const { exitCode, stdout } = await invoke(environmentFor(engine.binary));
     expect(exitCode).toBe(0);
     expect(stdout).toBe('');
     expect(fs.readFileSync(engine.log, 'utf8').trim().split('\n')).toHaveLength(

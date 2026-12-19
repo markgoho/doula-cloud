@@ -35,7 +35,9 @@ const LABEL = 'trunk-red';
 const ASSIGNEE = 'markgoho';
 const ALARM_WORKFLOW = '.github/workflows/trunk-red.yml';
 
-/** The fields of a `workflow_run` object that the alarm reads. */
+/**
+The fields of a `workflow_run` object that the alarm reads.
+*/
 type Run = {
   id: number;
   name: string;
@@ -64,9 +66,13 @@ type Issue = { number: number; body: string | null; pull_request?: unknown };
  * only its name in the `workflows:` list of the alarm workflow.
  */
 type Meaning = {
-  /** What a canceled run leaves without evidence. */
+  /**
+  What a canceled run leaves without evidence.
+  */
   unproven: string;
-  /** What a person must know while the alarm is open. */
+  /**
+  What a person must know while the alarm is open.
+  */
   whileOpen: string;
 };
 
@@ -105,40 +111,46 @@ const GENERIC: Meaning = {
     'This workflow runs on trunk, so a green pull request says nothing about this failure. While this issue is open, what this workflow builds or deploys is possibly not reaching the environment.',
 };
 
-/** A conclusion that opens the alarm. */
+/**
+A conclusion that opens the alarm.
+*/
 const RED = new Set(['failure', 'timed_out', 'startup_failure']);
 const CANCELED = 'cancelled'; // spelling:ignore: the value GitHub's API sends
 
 const repo = process.env.REPO ?? process.env.GITHUB_REPOSITORY ?? '';
 const replayId = process.env.REPLAY_RUN_ID ?? '';
 // A replay never writes: it prints each write it would make.
-const dryRun = replayId !== '';
+const isDryRun = replayId !== '';
 
 function fail(message: string): never {
   console.error(`::error::trunk-red: ${message}`);
   process.exit(1);
 }
 
-/** `gh api`, with the JSON answer parsed. A failed call ends the run. */
+/**
+ * `gh api`, with the JSON answer parsed. A failed call ends the run.
+ */
 function api(endpoint: string, method = 'GET', input?: object): unknown {
-  if (method !== 'GET' && dryRun) {
+  if (method !== 'GET' && isDryRun) {
     console.log(`dry run: ${method} ${endpoint}`);
     console.log(JSON.stringify(input, null, 2));
     return {};
   }
-  const args = ['api'];
-  if (method !== 'GET') args.push('--method', method);
-  args.push(endpoint);
-  if (input) args.push('--input', '-');
-  const stdout = runOrThrow([process.env.GH_BIN || 'gh', ...args], {
+  const arguments_ = ['api'];
+  if (method !== 'GET') arguments_.push('--method', method);
+  arguments_.push(endpoint);
+  if (input) arguments_.push('--input', '-');
+  const stdout = runOrThrow([process.env.GH_BIN || 'gh', ...arguments_], {
     input: input ? JSON.stringify(input) : undefined,
   });
   return JSON.parse(stdout || 'null');
 }
 
-/** Says what was written. A replay writes nothing, so it says nothing. */
+/**
+ * Says what was written. A replay writes nothing, so it says nothing.
+ */
 function wrote(message: string): void {
-  if (!dryRun) console.log(message);
+  if (!isDryRun) console.log(message);
 }
 
 async function readRun(): Promise<Run> {
@@ -203,24 +215,32 @@ function failedJobs(jobs: Job[] | null): string {
   if (jobs === null) {
     return '- (the jobs of this run could not be read; see the run)';
   }
-  const lines = jobs.filter(isRed).flatMap((job) => {
-    const steps = (job.steps ?? []).filter(
-      (step) => step.conclusion !== null && RED.has(step.conclusion)
-    );
-    return steps.length > 0
-      ? steps.map((step) => `- **${job.name}** - failed at step _${step.name}_`)
-      : [`- **${job.name}** - \`${job.conclusion}\`, with no failed step`];
-  });
+  const lines = jobs
+    .filter((job) => isRed(job))
+    .flatMap((job) => {
+      const steps = (job.steps ?? []).filter(
+        (step) => step.conclusion !== null && RED.has(step.conclusion)
+      );
+      return steps.length > 0
+        ? steps.map(
+            (step) => `- **${job.name}** - failed at step _${step.name}_`
+          )
+        : [`- **${job.name}** - \`${job.conclusion}\`, with no failed step`];
+    });
   return lines.length > 0
-    ? [...new Set(lines)].sort().join('\n')
+    ? new Set(lines)
+        .values()
+        .toArray()
+        .toSorted((a, b) => a.localeCompare(b))
+        .join('\n')
     : '- (no job reported a failure conclusion; see the run)';
 }
 
 const run = await readRun();
 // `path` can carry an `@ref` suffix for a workflow that another calls.
-const path = (run.path ?? '').split('@')[0] ?? '';
+const path = (run.path ?? '').split('@', 1)[0] ?? '';
 const short = (run.head_sha ?? '').slice(0, 8);
-const subject = (run.head_commit?.message ?? '').split('\n')[0] ?? '';
+const subject = (run.head_commit?.message ?? '').split('\n', 1)[0] ?? '';
 const meaning = MEANING[path] ?? GENERIC;
 // Only a push run is the run of a commit. A dispatched run takes the
 // trunk head as its `head_sha` and `head_commit`, so the subject there
@@ -228,7 +248,7 @@ const meaning = MEANING[path] ?? GENERIC;
 const isPush = run.event === 'push';
 
 console.log(
-  `trunk-red: workflow=${JSON.stringify(run.name)} path=${path} event=${run.event} conclusion=${run.conclusion} head=${short} run=${run.html_url}${dryRun ? ' (replay: no write is made)' : ''}`
+  `trunk-red: workflow=${JSON.stringify(run.name)} path=${path} event=${run.event} conclusion=${run.conclusion} head=${short} run=${run.html_url}${isDryRun ? ' (replay: no write is made)' : ''}`
 );
 
 if (!repo) fail('REPO is not set');
@@ -266,7 +286,9 @@ const PLANNED: Record<
  */
 function awaitingApply(jobs: Job[] | null): string {
   if (path !== TERRAFORM_PLAN_PATH || !isPush || jobs === null) return '';
-  const planned = jobs.filter(isRed).flatMap((job) => PLANNED[job.name] ?? []);
+  const planned = jobs
+    .filter((job) => isRed(job))
+    .flatMap((job) => PLANNED[job.name] ?? []);
   if (planned.length === 0) return '';
   let files: string[];
   try {
@@ -278,10 +300,12 @@ function awaitingApply(jobs: Job[] | null): string {
     console.log(`::warning::${(error as Error).message}`);
     return '';
   }
-  const waiting = planned.filter((job) => files.some(job.plans));
+  const waiting = planned.filter((job) =>
+    files.some((file) => job.plans(file))
+  );
   if (waiting.length === 0) return '';
   const changed = [
-    ...new Set(files.filter((f) => waiting.some((j) => j.plans(f)))),
+    ...new Set(files.filter((f) => waiting.some((index) => index.plans(f)))),
   ];
   return [
     `**This commit changed Terraform and is waiting for its apply.** ${run.name} is red until the \`apply\` from trunk lands.`,
@@ -350,11 +374,13 @@ function openOrUpdate(): void {
     wrote(`reopened #${closed.number}`);
     return;
   }
-  const where = isPush
-    ? short
-    : run.event === 'repository_dispatch'
-      ? 'a dispatched rebuild'
-      : `a ${run.event} run`;
+  let where = short;
+  if (!isPush) {
+    where =
+      run.event === 'repository_dispatch'
+        ? 'a dispatched rebuild'
+        : `a ${run.event} run`;
+  }
   const created = api(`repos/${repo}/issues`, 'POST', {
     title: `Trunk is red: ${run.name} failed on ${where}`,
     body,
@@ -377,7 +403,10 @@ function close(): void {
     ) as { body: string | null }[];
     const texts = [issue.body ?? '', ...comments.map((c) => c.body ?? '')];
     const failing = texts.flatMap((text) =>
-      [...text.matchAll(SHA_MARKER)].map((match) => match[1] as string)
+      text
+        .matchAll(SHA_MARKER)
+        .map((match) => match[1] as string)
+        .toArray()
     );
     if (failing.includes(run.head_sha)) {
       api(`repos/${repo}/issues/${issue.number}/comments`, 'POST', {
@@ -428,7 +457,10 @@ function flagCanceled(): void {
     );
     return;
   }
-  const pr = [...subject.matchAll(/\(#(\d+)\)/g)].at(-1)?.[1];
+  const pr = subject
+    .matchAll(/\(#(\d+)\)/g)
+    .toArray()
+    .at(-1)?.[1];
   if (!pr) {
     console.log(
       `::warning::Canceled trunk run ${run.html_url} for ${short} has no (#NNNN) in its commit subject to comment on: ${subject}`
@@ -451,7 +483,7 @@ function flagCanceled(): void {
  * same attempt rule. A verdict that cannot be read opens the alarm, since
  * a silent red trunk is worse than an alarm for a run that heals.
  */
-function beingRerun(): boolean {
+function isBeingRerun(): boolean {
   // ci-heal sets this when its rerun was refused (#2822): no rerun is coming.
   if (process.env.TRUNK_RED_FORCE === '1') return false;
   if (run.conclusion !== 'failure' || (run.run_attempt ?? 1) !== 1) {
@@ -471,7 +503,7 @@ function beingRerun(): boolean {
 
 try {
   if (run.conclusion !== null && RED.has(run.conclusion)) {
-    if (beingRerun()) {
+    if (isBeingRerun()) {
       console.log(
         'no alarm: this failure is transient and is being rerun once; its rerun decides'
       );

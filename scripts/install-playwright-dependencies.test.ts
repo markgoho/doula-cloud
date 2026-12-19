@@ -21,34 +21,34 @@ import {
   writeFileSync,
 } from 'node:fs'; // node-import:ignore: mkdtempSync/chmodSync/rmSync/readdirSync in synchronous helpers; Bun has no equivalents
 import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
-import { join } from 'node:path'; // node-import:ignore: path.join; Bun has no path API
+import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import { run as runChild } from '../.claude/hooks/run.ts';
 
-const script = join(import.meta.dir, 'install-playwright-deps.sh');
+const script = path.join(import.meta.dir, 'install-playwright-deps.sh');
 
-let dir: string;
+let directory: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'playwright-deps-'));
+  directory = mkdtempSync(path.join(tmpdir(), 'playwright-deps-'));
   // A stand-in for coreutils `timeout`, which macOS lacks: runs the command.
-  const shim = join(dir, 'timeout-shim');
+  const shim = path.join(directory, 'timeout-shim');
   writeFileSync(shim, '#!/usr/bin/env bash\nshift\nexec "$@"\n');
   chmodSync(shim, 0o755);
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => rmSync(directory, { recursive: true, force: true }));
 
-function run(installCmd: string, extra: Record<string, string> = {}) {
+function run(installCommand: string, extra: Record<string, string> = {}) {
   const result = runChild(['bash', script], {
     env: {
       ...process.env,
-      INSTALL_CMD: installCmd,
+      INSTALL_CMD: installCommand,
       AS_ROOT: '',
-      APT_CONF: join(dir, 'apt.conf'),
-      TIMEOUT_CMD: join(dir, 'timeout-shim'),
+      APT_CONF: path.join(directory, 'apt.conf'),
+      TIMEOUT_CMD: path.join(directory, 'timeout-shim'),
       RETRY_SLEEP: '0',
       POLL_INTERVAL: '1',
-      APT_BUSY_CMD: `test -e ${join(dir, 'lock')}`,
-      DEB_CACHE_DIR: join(dir, 'deb-cache'),
-      APT_ARCHIVES: join(dir, 'archives'),
+      APT_BUSY_CMD: `test -e ${path.join(directory, 'lock')}`,
+      DEB_CACHE_DIR: path.join(directory, 'deb-cache'),
+      APT_ARCHIVES: path.join(directory, 'archives'),
       // No spec may run the real `apt-get install --fix-broken`.
       REPAIR_CMD: 'true',
       ...extra,
@@ -62,9 +62,9 @@ function run(installCmd: string, extra: Record<string, string> = {}) {
 // the lock file exists and succeed once it is gone. The counter file records
 // how many times the install command ran.
 function lockedInstall(): string {
-  const lock = join(dir, 'lock');
-  const counter = join(dir, 'count');
-  const fake = join(dir, 'install');
+  const lock = path.join(directory, 'lock');
+  const counter = path.join(directory, 'count');
+  const fake = path.join(directory, 'install');
   writeFileSync(
     fake,
     `#!/usr/bin/env bash
@@ -88,15 +88,15 @@ describe('install-playwright-deps.sh', () => {
     expect(code).toBe(0);
     expect(out).toContain('still running; waiting for it');
     expect(
-      readFileSync(join(dir, 'count'), 'utf8').trim().split('\n')
+      readFileSync(path.join(directory, 'count'), 'utf8').trim().split('\n')
     ).toHaveLength(2);
-    expect(existsSync(join(dir, 'lock'))).toBe(false);
+    expect(existsSync(path.join(directory, 'lock'))).toBe(false);
   });
 
   test('stops before a retry when the wait ends with apt still held, and names the holder', () => {
     // SETTLE_TIMEOUT=0 ends the wait at once while the lock is held. A retry
     // then would only meet the lock (#1667), so the step stops instead.
-    const lock = join(dir, 'lock');
+    const lock = path.join(directory, 'lock');
     const { code, out } = run(lockedInstall(), {
       SETTLE_TIMEOUT: '0',
       ATTEMPTS: '2',
@@ -107,12 +107,12 @@ describe('install-playwright-deps.sh', () => {
     expect(out).toContain('5138 apt-get update');
     expect(out).not.toContain('Could not get lock');
     expect(
-      readFileSync(join(dir, 'count'), 'utf8').trim().split('\n')
+      readFileSync(path.join(directory, 'count'), 'utf8').trim().split('\n')
     ).toHaveLength(1);
   });
 
   test('exits 0 on the first success and does not retry', () => {
-    const counter = join(dir, 'count');
+    const counter = path.join(directory, 'count');
     const { code } = run(`echo x >> ${counter}`);
     expect(code).toBe(0);
     expect(readFileSync(counter, 'utf8').trim().split('\n')).toHaveLength(1);
@@ -135,27 +135,28 @@ describe('install-playwright-deps.sh', () => {
 
   test('writes the apt bounds', () => {
     run('true');
-    const conf = readFileSync(join(dir, 'apt.conf'), 'utf8');
-    expect(conf).toContain('Acquire::http::Timeout "30"');
-    expect(conf).toContain('Acquire::https::Timeout "30"');
-    expect(conf).toContain('Acquire::Retries "3"');
-    expect(conf).toContain('DPkg::Lock::Timeout "120"');
-    expect(conf).toContain('APT::Keep-Downloaded-Packages "true"');
+    const config = readFileSync(path.join(directory, 'apt.conf'), 'utf8');
+    expect(config).toContain('Acquire::http::Timeout "30"');
+    expect(config).toContain('Acquire::https::Timeout "30"');
+    expect(config).toContain('Acquire::Retries "3"');
+    expect(config).toContain('DPkg::Lock::Timeout "120"');
+    expect(config).toContain('APT::Keep-Downloaded-Packages "true"');
   });
 });
 
 // The package cache (#1667): a cache hit installs with no mirror, and a
 // mirror install leaves its packages for the next run.
-describe('install-playwright-deps.sh package cache', () => {
-  function cacheHolds(...names: string[]) {
-    mkdirSync(join(dir, 'deb-cache'), { recursive: true });
-    for (const name of names) writeFileSync(join(dir, 'deb-cache', name), '');
-  }
+function cacheHolds(...names: string[]) {
+  mkdirSync(path.join(directory, 'deb-cache'), { recursive: true });
+  for (const name of names)
+    writeFileSync(path.join(directory, 'deb-cache', name), '');
+}
 
+describe('install-playwright-deps.sh package cache', () => {
   test('installs from cached packages and never runs the mirror install', () => {
     cacheHolds('libnss3.deb', 'libgbm1.deb');
-    const mirror = join(dir, 'mirror-ran');
-    const cached = join(dir, 'cached-ran');
+    const mirror = path.join(directory, 'mirror-ran');
+    const cached = path.join(directory, 'cached-ran');
     const { code, out } = run(`touch ${mirror}`, {
       CACHED_INSTALL_CMD: `touch ${cached}`,
     });
@@ -167,17 +168,17 @@ describe('install-playwright-deps.sh package cache', () => {
 
   test('lets dpkg deconfigure a package the same set upgrades (#3024)', () => {
     cacheHolds('libasound2-data.deb', 'libasound2t64.deb');
-    const bin = join(dir, 'bin');
-    const called = join(dir, 'dpkg-args');
+    const bin = path.join(directory, 'bin');
+    const called = path.join(directory, 'dpkg-args');
     mkdirSync(bin);
     writeFileSync(
-      join(bin, 'dpkg'),
+      path.join(bin, 'dpkg'),
       `#!/usr/bin/env bash\necho "$@" > ${called}\n`
     );
-    chmodSync(join(bin, 'dpkg'), 0o755);
+    chmodSync(path.join(bin, 'dpkg'), 0o755);
     const { code } = run('exit 1', { PATH: `${bin}:${process.env.PATH}` });
     expect(code).toBe(0);
-    const cache = join(dir, 'deb-cache');
+    const cache = path.join(directory, 'deb-cache');
     expect(readFileSync(called, 'utf8').trim()).toBe(
       `--install --auto-deconfigure ${cache}/libasound2-data.deb ${cache}/libasound2t64.deb`
     );
@@ -187,7 +188,7 @@ describe('install-playwright-deps.sh package cache', () => {
     // A failed `dpkg --install` leaves packages half-configured, and the
     // mirror install refuses that state, so the repair comes first.
     cacheHolds('libnss3.deb');
-    const order = join(dir, 'order');
+    const order = path.join(directory, 'order');
     const { code, out } = run(`echo mirror >> ${order}`, {
       CACHED_INSTALL_CMD: 'exit 1',
       REPAIR_CMD: `echo repair >> ${order}`,
@@ -204,7 +205,7 @@ describe('install-playwright-deps.sh package cache', () => {
 
   test('still tries the mirror when the repair fails', () => {
     cacheHolds('libnss3.deb');
-    const mirror = join(dir, 'mirror-ran');
+    const mirror = path.join(directory, 'mirror-ran');
     const { code, out } = run(`touch ${mirror}`, {
       CACHED_INSTALL_CMD: 'exit 1',
       REPAIR_CMD: 'exit 100',
@@ -215,28 +216,50 @@ describe('install-playwright-deps.sh package cache', () => {
   });
 
   test('keeps the packages a mirror install downloaded', () => {
-    mkdirSync(join(dir, 'archives'));
-    writeFileSync(join(dir, 'archives', 'libnss3.deb'), 'nss');
-    writeFileSync(join(dir, 'archives', 'libgbm1.deb'), 'gbm');
+    mkdirSync(path.join(directory, 'archives'));
+    writeFileSync(path.join(directory, 'archives', 'libnss3.deb'), 'nss');
+    writeFileSync(path.join(directory, 'archives', 'libgbm1.deb'), 'gbm');
     const { code, out } = run('true');
     expect(code).toBe(0);
     expect(out).toContain('Kept 2 packages');
-    expect(readdirSync(join(dir, 'deb-cache')).sort()).toEqual([
-      'libgbm1.deb',
-      'libnss3.deb',
-    ]);
+    expect(
+      readdirSync(path.join(directory, 'deb-cache')).toSorted((a, b) =>
+        a.localeCompare(b)
+      )
+    ).toEqual(['libgbm1.deb', 'libnss3.deb']);
   });
 
   test('makes no cache directory when apt left no packages', () => {
     // The Actions cache saves an empty directory, which would hold the key
     // with nothing in it until the next runner image.
-    mkdirSync(join(dir, 'archives'));
+    mkdirSync(path.join(directory, 'archives'));
     const { code, out } = run('true');
     expect(code).toBe(0);
     expect(out).toContain('nothing to cache');
-    expect(existsSync(join(dir, 'deb-cache'))).toBe(false);
+    expect(existsSync(path.join(directory, 'deb-cache'))).toBe(false);
   });
 });
+
+// The first run leaves $orphan running for two seconds and fails. Later
+// runs fail for as long as $alive succeeds, and succeed once it does not.
+function orphanInstall(orphan: string, alive: string): string {
+  const counter = path.join(directory, 'count');
+  const fake = path.join(directory, 'install');
+  writeFileSync(
+    fake,
+    `#!/usr/bin/env bash
+echo x >> ${counter}
+if [ "$(wc -l < ${counter})" -eq 1 ]; then
+  ( ${orphan} ) >/dev/null 2>&1 &
+  exit 124
+fi
+${alive} && { echo "E: Could not get lock"; exit 100; }
+exit 0
+`
+  );
+  chmodSync(fake, 0o755);
+  return fake;
+}
 
 // The real `apt_busy` path (#1661): the specs above always replace it with
 // APT_BUSY_CMD. These two run it for real, against a stand-in "apt-get" and a
@@ -246,27 +269,6 @@ describe('install-playwright-deps.sh package cache', () => {
 describe.skipIf(process.platform !== 'linux')(
   'install-playwright-deps.sh real apt_busy path',
   () => {
-    // The first run leaves $orphan running for two seconds and fails. Later
-    // runs fail for as long as $alive succeeds, and succeed once it does not.
-    function orphanInstall(orphan: string, alive: string): string {
-      const counter = join(dir, 'count');
-      const fake = join(dir, 'install');
-      writeFileSync(
-        fake,
-        `#!/usr/bin/env bash
-echo x >> ${counter}
-if [ "$(wc -l < ${counter})" -eq 1 ]; then
-  ( ${orphan} ) >/dev/null 2>&1 &
-  exit 124
-fi
-${alive} && { echo "E: Could not get lock"; exit 100; }
-exit 0
-`
-      );
-      chmodSync(fake, 0o755);
-      return fake;
-    }
-
     const realProbe = { APT_BUSY_CMD: '', ATTEMPTS: '2' };
 
     test('pgrep sees a process named apt-get', () => {
@@ -275,19 +277,19 @@ exit 0
       // sleep. Not a symlink to sleep: a multi-call coreutils, such as the
       // Rust one newer Ubuntu images ship, reads its own name to pick the
       // tool, and exits at once on "apt-get".
-      const aptGet = join(dir, 'apt-get');
+      const aptGet = path.join(directory, 'apt-get');
       writeFileSync(aptGet, '#!/bin/sh\nsleep "$1"\n');
       chmodSync(aptGet, 0o755);
       const { code, out } = run(
         orphanInstall(`${aptGet} 2`, 'pgrep -x apt-get >/dev/null'),
-        { ...realProbe, APT_LOCK_FILES: join(dir, 'no-such-lock') }
+        { ...realProbe, APT_LOCK_FILES: path.join(directory, 'no-such-lock') }
       );
       expect(out).toContain('still running; waiting for it');
       expect(code).toBe(0);
     });
 
     test('fuser sees a process holding the lock file', () => {
-      const lock = join(dir, 'lock-frontend');
+      const lock = path.join(directory, 'lock-frontend');
       writeFileSync(lock, '');
       const { code, out } = run(
         orphanInstall(`exec 3<${lock}; sleep 2`, `fuser -s ${lock}`),
@@ -302,7 +304,7 @@ exit 0
     // second, because DPkg::Lock::Timeout covers only the dpkg lock. Now the
     // step stops before that retry and names the holder.
     test('a process holding the apt lists lock past the wait stops the step before a retry', () => {
-      const lock = join(dir, 'lists-lock');
+      const lock = path.join(directory, 'lists-lock');
       writeFileSync(lock, '');
       const { code, out } = run(
         orphanInstall(`exec 3<${lock}; sleep 5`, `fuser -s ${lock}`),

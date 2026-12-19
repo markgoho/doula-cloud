@@ -10,6 +10,7 @@
 3. **`app/` unit suite and coverage gate** is not a commit step: it runs at push (see below). Until #3189 it ran here and cost a commit about three minutes, once per commit, for a result only a branch's last commit needs.
 
 4. **`.claude/hooks/` and `scripts/` (the repo's own tooling), formatting**: if any `.ts` file in either tree is staged, runs `bun fmt --check` (Bun's Prettier-compatible formatter, which reads `.prettierrc`) over exactly those staged files, blocking a commit that stages one which is not formatted. See "Formatting: which trees are gated, and by what" below for what the rule is and why these two trees needed a gate of their own.
+4b. **`.claude/hooks/` and `scripts/`, lint**: under the same condition, runs `bun run lint:staged` at the repo root, which lints the staged files of both trees with `scripts/lint/oxlint.config.ts` (#3736). See "Tooling lint" below.
 5. **`.claude/hooks/` and `scripts/`, typecheck**: still only when a `.ts` file in either tree is staged, runs `bun check --no-script -p tsconfig.tooling.json` (Bun's port of the TypeScript 7 checker, #3729) over the whole tooling program, blocking a commit that leaves a type error anywhere in either tree. Unlike step 4, this cannot be scoped to the staged files alone — a type error can live in a file the staged one only imports — so it always typechecks both trees in full rather than a per-file diff. See "Typecheck: which trees are gated, and by what" below for the gate itself and why it is scoped narrower than the repo.
 6. **`.claude/hooks/` and `scripts/`, no `node:` imports**: under the same condition as step 5, runs `bun test ./scripts/node-imports.test.ts`, blocking a commit that leaves a `node:` import in either tree without an override. See "Bun APIs in the tooling trees" below.
 
@@ -33,11 +34,25 @@ The CI jobs are the actual enforcement backstop regardless of whether the local 
 | B | `app/eslint.config.js` | every file, through ESLint's Svelte parser, without types | the `svelte/*` rules, the ownership restrictions, and the double cast and quotes over a template's expressions | `lint`, `lint:staged` |
 | C | `app/eslint.typed.config.js` | every component, with types | `svelte/no-unused-props`, which does nothing without them | `lint:types`, the `app-lint-types` CI job |
 
-Pass A is an oxlint-style config because only under one does `bun lint` read a component's script with its own parser. Under it Bun's built-in rules follow oxlint's behavior, not ESLint's, so a unicorn rule runs natively only when it reported what the installed plugin reported on this codebase; `nativeUnicorn` in the config lists them, and every other unicorn rule runs from `eslint-plugin-unicorn` under the name `unicorn-js`, because Bun keeps `unicorn` for its own. A disable comment names a rule as it runs: `unicorn/no-null`, `unicorn-js/no-top-level-side-effects`. A JavaScript rule gets its globals from the config's `globals`, which is why the config spreads the `globals` package rather than setting `env`.
+Pass A's rules are built by `scripts/lint/oxlint-base.ts`, which `scripts/lint/oxlint.config.ts`, kept out of the repo root because `bun lint` finds a config by walking up from the directory it runs in and `site/` and `ops/` would pick it up, shares (see "Tooling lint" below). Pass A is an oxlint-style config because only under one does `bun lint` read a component's script with its own parser. Under it Bun's built-in rules follow oxlint's behavior, not ESLint's, so a unicorn rule runs natively only when it reported what the installed plugin reported on this codebase; `nativeUnicorn` in the shared module lists them, and every other unicorn rule runs from `eslint-plugin-unicorn` under the name `unicorn-js`, because Bun keeps `unicorn` for its own. A disable comment names a rule as it runs: `unicorn/no-null`, `unicorn-js/no-top-level-side-effects`. A JavaScript rule gets its globals from the config's `globals`, which is why the config spreads the `globals` package rather than setting `env`.
 
 Pass C reads every component, not only the changed ones, because a props type can come from a `.ts` file. It runs beside `app` in CI, where it adds no time to the run; locally, `bun run --cwd app lint:types` takes about 40 seconds.
 
 When the three passes replaced `eslint.config.js`, every finding it reported with inline config off, suppressed ones included, was compared by file, line and rule. Two differences remain, both Bun's: it lets a name that starts with `_` go unused, and it reports typescript-eslint's `no-unused-vars` under the core rule's name (a disable comment for either name still works).
+
+## Tooling lint
+
+`.claude/hooks/` and `scripts/` are linted by `bun lint` with `scripts/lint/oxlint.config.ts`, kept out of the repo root because `bun lint` finds a config by walking up from the directory it runs in and `site/` and `ops/` would pick it up, (#3736), the same rules as app's pass A. Both configs call `oxlintBase` in `scripts/lint/oxlint-base.ts`, which builds the rules from the presets and holds the `nativeUnicorn` list; each config passes in the presets from its own `node_modules`, so the root declares the same lint packages as `app/`. Quotes and indentation are `bun fmt`'s in these trees, so the config has no `@stylistic/quotes`; `node:` imports are `scripts/node-imports.test.ts`'s, because the `node-import:ignore` marker is something a lint rule cannot read.
+
+Three rules are off for these trees, each with its reason beside it in `scripts/lint/oxlint.config.ts`:
+
+| Rule | Why it does not fit |
+|---|---|
+| `unicorn-js/no-exports-in-scripts` | A script exports what its `*.test.ts` imports. |
+| `unicorn/no-null` | JSON, a hook's payload and git's output carry `null`, and the specs assert on it. |
+| `unicorn-js/no-top-level-assignment-in-function` | A spec declares its fixture in a `let` that `beforeEach` assigns. |
+
+`bun run lint` at the repo root is the whole of both trees and is what the CI `format` job runs; `bun run lint:staged` is the staged files only, run by step 4b of pre-commit. Neither runs a `package.json` script of its own name (`--no-script`).
 
 ## Formatting: which trees are gated, and by what
 

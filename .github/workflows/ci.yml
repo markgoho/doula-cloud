@@ -206,6 +206,9 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+      - name: Lint
+        run: bun run lint
+
       # Rides along here for the same reason Typecheck does: it needs this
       # job's root install (jscpd), and this job is already a required check.
       # Pull requests only -- a trunk push has no PR diff to hold clones to.

@@ -87,11 +87,13 @@ function scriptExpression(command: string): string | undefined {
 
 describe('hook registration', () => {
   test('at least one hook is registered', async () => {
-    expect((await registeredCommands()).length).toBeGreaterThan(0);
+    const commands = await registeredCommands();
+    expect(commands.length).toBeGreaterThan(0);
   });
 
   test('a SubagentStart hook injects the accepted Bash forms (#3190)', async () => {
-    const subagentStart = (await registeredCommands()).filter(
+    const commands = await registeredCommands();
+    const subagentStart = commands.filter(
       ({ event }) => event === 'SubagentStart'
     );
     expect(subagentStart.map(({ command }) => command)).toEqual([
@@ -100,14 +102,16 @@ describe('hook registration', () => {
   });
 
   test('every hook command names its script inside .claude/hooks', async () => {
-    const missing = (await registeredCommands())
+    const commands = await registeredCommands();
+    const missing = commands
       .filter(({ command }) => scriptExpression(command) === undefined)
       .map(({ event, command }) => `${event}: ${command}`);
     expect(missing).toEqual([]);
   });
 
   test('no hook command uses a path relative to the working directory', async () => {
-    const relative = (await registeredCommands())
+    const commands = await registeredCommands();
+    const relative = commands
       .filter(({ command }) =>
         /(^|\s)(bun|bash|sh|node)\s+\.claude\//.test(command)
       )

@@ -33,7 +33,7 @@ export const MAX_SUMMARIES = 1000;
 export const WORKERS = 4;
 // A text this short is sent whole; a longer one only around each "doula".
 export const WHOLE_TEXT_LIMIT = 24_000;
-export const WINDOW = 1_500;
+export const WINDOW = 1500;
 export const EXCERPT_LIMIT = 24_000;
 export const MAX_SUMMARY_WORDS = 26;
 export const MAX_IMPACT_WORDS = 32;
@@ -49,16 +49,16 @@ const ENTITIES: Record<string, string> = {
 
 export function htmlToText(html: string): string {
   return html
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&#(\d+);/g, (_, code: string) =>
+    .replaceAll(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replaceAll(/<[^>]+>/g, ' ')
+    .replaceAll(/&#(\d+);/g, (_, code: string) =>
       String.fromCodePoint(Number(code))
     )
-    .replace(/&([a-z]+);/gi, (entity, name: string) => {
+    .replaceAll(/&([a-z]+);/gi, (entity, name: string) => {
       return ENTITIES[name.toLowerCase()] ?? entity;
     })
-    .replace(/[ \t\f\v\r]+/g, ' ')
-    .replace(/\n\s*\n+/g, '\n');
+    .replaceAll(/[ \t\f\v\r]+/g, ' ')
+    .replaceAll(/\n\s*\n+/g, '\n');
 }
 
 export type PdfToText = (bytes: Uint8Array) => Promise<string>;
@@ -70,7 +70,9 @@ export async function unpdfText(bytes: Uint8Array): Promise<string> {
   return text;
 }
 
-/** A document's plain text; empty for a kind it cannot read. */
+/**
+A document's plain text; empty for a kind it cannot read.
+*/
 export async function documentText(
   document: BillText,
   pdfToText: PdfToText = unpdfText
@@ -82,9 +84,14 @@ export async function documentText(
   return '';
 }
 
-/** The text to send: all of a short one, else each "doula" with WINDOW either side; null with no "doula" in it. */
+/**
+The text to send: all of a short one, else each "doula" with WINDOW either side; null with no "doula" in it.
+*/
 export function excerpt(text: string): string | null {
-  const hits = [...text.matchAll(/doula/gi)].map((match) => match.index);
+  const hits = text
+    .matchAll(/doula/gi)
+    .map((match) => match.index)
+    .toArray();
   if (hits.length === 0) return null;
   if (text.length <= WHOLE_TEXT_LIMIT) return text.trim();
   const spans: [number, number][] = [];
@@ -103,12 +110,14 @@ export function excerpt(text: string): string | null {
 
 const PRONOUNS = /\b(he|she|him|her|his|hers|they|them|their|theirs)\b/i;
 
-/** A sentence with its spacing tidied, or why a page line cannot show it. */
+/**
+A sentence with its spacing tidied, or why a page line cannot show it.
+*/
 export function cleanLine(
   raw: string,
   maxWords: number
 ): { text: string } | { problem: string } {
-  const text = raw.replace(/\s+/g, ' ').trim();
+  const text = raw.replaceAll(/\s+/g, ' ').trim();
   if (text.split(' ').length > maxWords) return { problem: 'too long' };
   if (/[<>]|https?:|www\./i.test(text)) return { problem: 'a link or markup' };
   if (PRONOUNS.test(text)) return { problem: 'a third-person pronoun' };
@@ -164,7 +173,8 @@ const STAGE_WORDS: Record<TrackedBill['stage'], string> = {
 };
 
 export function userMessage(bill: TrackedBill, passage: string): string {
-  const whole = passage.length < EXCERPT_LIMIT && !passage.includes('\n[…]\n');
+  const isWhole =
+    passage.length < EXCERPT_LIMIT && !passage.includes('\n[…]\n');
   const place =
     bill.jurisdiction === 'US'
       ? 'the whole country (a bill in Congress)'
@@ -175,7 +185,7 @@ export function userMessage(bill: TrackedBill, passage: string): string {
     `Title: ${bill.title}`,
     `Stage: ${STAGE_WORDS[bill.stage]}`,
     `Text version: ${bill.text?.type ?? 'unknown'}`,
-    whole
+    isWhole
       ? 'The bill text below is complete.'
       : 'The bill text below is only the passages around each mention of doulas, joined by […].',
     '',
@@ -192,7 +202,9 @@ const OUTPUT_SCHEMA = {
   additionalProperties: false,
 };
 
-/** Reads the model's JSON answer against the rules a page line has to keep. */
+/**
+Reads the model's JSON answer against the rules a page line has to keep.
+*/
 export function readAnswer(content: string): Outcome {
   let answer: { summary?: unknown; impact?: unknown };
   try {
@@ -221,7 +233,7 @@ export function readAnswer(content: string): Outcome {
 }
 
 export function retryMessage(reason: string): string {
-  return `That answer broke a rule (${reason.split(':')[0]}). Answer again as JSON with the same two fields and the same rules. Write "doulas' services" or "doula care", never "their", "they" or "them", and keep the summary to 20 words and the impact to 25.`;
+  return `That answer broke a rule (${reason.split(':', 1)[0]}). Answer again as JSON with the same two fields and the same rules. Write "doulas' services" or "doula care", never "their", "they" or "them", and keep the summary to 20 words and the impact to 25.`;
 }
 
 type ChatCompletion = {
@@ -286,7 +298,7 @@ export function openRouterSummarizer(
   };
 }
 
-export function needsSummary(bill: TrackedBill): boolean {
+export function requiresSummary(bill: TrackedBill): boolean {
   return (
     bill.text !== null &&
     (bill.summary?.textHash !== bill.text.hash ||
@@ -294,19 +306,27 @@ export function needsSummary(bill: TrackedBill): boolean {
   );
 }
 
-/** Runs one call at a time, in order, so LegiScan's pause between requests holds across workers. */
+/**
+Runs one call at a time, in order, so LegiScan's pause between requests holds across workers.
+*/
 export function oneAtATime<A extends unknown[], R>(
-  run: (...args: A) => Promise<R>
-): (...args: A) => Promise<R> {
-  let last: Promise<unknown> = Promise.resolve();
-  return (...args) => {
-    const next = last.then(() => run(...args));
-    last = next.catch(() => undefined);
-    return next;
+  run: (...arguments_: A) => Promise<R>
+): (...arguments_: A) => Promise<R> {
+  let last: Promise<void> = Promise.resolve();
+  return async (...arguments_) => {
+    const previous = last;
+    const turn = Promise.withResolvers<void>();
+    last = turn.promise;
+    await previous;
+    try {
+      return await run(...arguments_);
+    } finally {
+      turn.resolve();
+    }
   };
 }
 
-export type Deps = {
+export type Dependencies = {
   text: Api['text'];
   toText: (document: BillText) => Promise<string>;
   summarize: Summarize;
@@ -321,7 +341,7 @@ export type Tally = {
 
 export async function summarizeAll(
   snapshot: Snapshot,
-  deps: Deps,
+  dependencies: Dependencies,
   writtenOn: string,
   {
     limit = MAX_SUMMARIES,
@@ -335,7 +355,7 @@ export async function summarizeAll(
     log?: (line: string) => void;
   } = {}
 ): Promise<{ snapshot: Snapshot; tally: Tally }> {
-  const due = snapshot.bills.filter(needsSummary);
+  const due = snapshot.bills.filter((bill) => requiresSummary(bill));
   const queue = due.slice(0, limit);
   const tally: Tally = {
     written: 0,
@@ -360,14 +380,14 @@ export async function summarizeAll(
     };
     try {
       const passage = excerpt(
-        await deps.toText(await deps.text(bill.text.docId))
+        await dependencies.toText(await dependencies.text(bill.text.docId))
       );
       if (passage === null) {
         tally.empty += 1;
         record(null);
         return;
       }
-      const outcome = await deps.summarize(bill, passage);
+      const outcome = await dependencies.summarize(bill, passage);
       if (outcome.kind === 'failed') {
         tally.failed += 1;
         log(`${bill.jurisdiction} ${bill.number}: ${outcome.reason}`);
@@ -411,11 +431,11 @@ export async function summarizeAll(
 
 if (import.meta.main) {
   const file = process.argv[2];
-  const legiscanKey = process.env['LEGISCAN_API_KEY']?.trim();
   if (file === undefined)
     throw new Error(
       'Usage: bun scripts/legislationSummaries.ts <snapshot.json>'
     );
+  const legiscanKey = process.env['LEGISCAN_API_KEY']?.trim();
   if (legiscanKey === undefined || legiscanKey === '')
     throw new Error('LEGISCAN_API_KEY is not set.');
   const openRouterKey = process.env['OPENROUTER_API_KEY']?.trim();

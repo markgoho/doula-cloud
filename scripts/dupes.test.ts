@@ -80,6 +80,7 @@ describe('summarize', () => {
 
   test('the table shows an other column only when it has clones', () => {
     expect(renderTable(summarize(clones))).toContain('other clones / lines');
-    expect(renderTable(summarize(clones.slice(0, 4)))).not.toContain('other');
+    const withoutOther = summarize(clones.slice(0, 4));
+    expect(renderTable(withoutOther)).not.toContain('other');
   });
 });

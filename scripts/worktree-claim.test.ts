@@ -22,8 +22,8 @@ const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'worktree-claim.ts');
 const OWNER_FILE = '.worktree-owner.json';
 
-function git(cwd: string, args: string[]): string {
-  return runOrThrow(['git', '-C', cwd, ...args]).trim();
+function git(cwd: string, arguments_: string[]): string {
+  return runOrThrow(['git', '-C', cwd, ...arguments_]).trim();
 }
 
 function makeFixture(): {
@@ -31,9 +31,8 @@ function makeFixture(): {
   worktree: string;
   cleanup: () => void;
 } {
-  const base = realpathSync(
-    mkdtempSync(path.join(tmpdir(), 'worktree-claim-test-'))
-  );
+  const temporary = mkdtempSync(path.join(tmpdir(), 'worktree-claim-test-'));
+  const base = realpathSync(temporary);
   const root = path.join(base, 'repo');
   git(base, ['init', '-q', root]);
   git(root, ['config', 'user.email', 'test@example.com']);

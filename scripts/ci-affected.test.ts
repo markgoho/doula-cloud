@@ -198,16 +198,16 @@ describe('findEdges', () => {
   });
 });
 
-describe('findEdges, following and gone files', () => {
-  const pairsOf = (
-    files: string[],
-    sources: Record<string, string>,
-    known: string[] = []
-  ) =>
-    findEdges(files, (file) => sources[file] ?? '', new Set(), known).map(
-      ({ consumer, target }) => `${consumer} <- ${target}`
-    );
+const pairsOf = (
+  files: string[],
+  sources: Record<string, string>,
+  known: string[] = []
+) =>
+  findEdges(files, (file) => sources[file] ?? '', new Set(), known).map(
+    ({ consumer, target }) => `${consumer} <- ${target}`
+  );
 
+describe('findEdges, following and gone files', () => {
   test('follows what an imported tree imports outside itself', () => {
     const pairs = pairsOf(
       ['ops/src/a.ts', 'app/src/lib/b.ts', 'app/scripts/c.ts'],
@@ -345,7 +345,7 @@ describe('ciJobBlocks', () => {
     const blocks = ciJobBlocks(
       'on:\n  push:\njobs:\n  a:\n    x: 1\n  b-c:\n    y: 2\n'
     );
-    expect([...blocks.keys()]).toEqual(['a', 'b-c']);
+    expect(blocks.keys().toArray()).toEqual(['a', 'b-c']);
     expect(blocks.get('b-c')).toContain('y: 2');
   });
 });
@@ -358,10 +358,8 @@ const run = (
   changed: string,
   extra: Record<string, string> = {}
 ) => {
-  const output = path.join(
-    mkdtempSync(path.join(tmpdir(), 'ci-affected-')),
-    'out'
-  );
+  const temporary = mkdtempSync(path.join(tmpdir(), 'ci-affected-'));
+  const output = path.join(temporary, 'out');
   const result = runChild(['bun', script], {
     cwd: root,
     input: stdin,
@@ -455,17 +453,17 @@ describe('this repository', () => {
     }
   });
 
-  describe('what runs site', () => {
-    const jobsFor = (...changed: string[]) =>
-      Object.entries(
-        classify(
-          changed.map((file) => ({ file })),
-          edges
-        ).affected
-      )
-        .filter(([, on]) => on)
-        .map(([job]) => job);
+  const jobsFor = (...changed: string[]) =>
+    Object.entries(
+      classify(
+        changed.map((file) => ({ file })),
+        edges
+      ).affected
+    )
+      .filter(([, on]) => on)
+      .map(([job]) => job);
 
+  describe('what runs site', () => {
     test('a change under site/ runs site alone', () => {
       expect(jobsFor('site/src/routes/+page.svelte')).toEqual(['site']);
     });
@@ -550,8 +548,8 @@ describe('the trunk deploy gates in ci.yml', () => {
       .replace('!cancelled()', 'true')
       .replace("github.ref == 'refs/heads/trunk'", 'true')
       .replace("github.event_name == 'push'", 'true')
-      .replace(/needs\.changes\.outputs\.([\w-]+)/g, "outputs['$1']")
-      .replace(/needs\.([\w-]+)\.result/g, "results['$1']");
+      .replaceAll(/needs\.changes\.outputs\.([\w-]+)/g, "outputs['$1']")
+      .replaceAll(/needs\.([\w-]+)\.result/g, "results['$1']");
     return new Function('results', 'outputs', `return ${js};`) as (
       results: Record<string, string>,
       outputs: Record<string, string>
@@ -565,8 +563,10 @@ describe('the trunk deploy gates in ci.yml', () => {
     const outputs = Object.fromEntries(
       Object.entries(on).map(([job, value]) => [job, String(value)])
     );
-    const result = (job: string, runs: boolean) =>
-      !runs ? 'skipped' : failing.includes(job) ? 'failure' : 'success';
+    const result = (job: string, isRunning: boolean) => {
+      if (!isRunning) return 'skipped';
+      return failing.includes(job) ? 'failure' : 'success';
+    };
     const results: Record<string, string> = {
       api: result('api', on.api),
       'api-image': result('api-image', on.api),

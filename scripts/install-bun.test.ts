@@ -11,20 +11,22 @@ import { run } from '../.claude/hooks/run.ts';
 const INSTALL = path.join(import.meta.dir, 'install-bun.sh');
 const RETRY = path.join(import.meta.dir, 'retry.sh');
 
-let dir: string;
+let directory: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'install-bun-test-'));
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'install-bun-test-'));
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(directory, { recursive: true, force: true });
 });
 
-/** A stand-in that fails its first `failures` calls, then runs `body`. */
+/**
+A stand-in that fails its first `failures` calls, then runs `body`.
+*/
 function flaky(name: string, failures: number, body: string): string {
-  const bin = path.join(dir, name);
-  const calls = path.join(dir, `${name}.calls`);
+  const bin = path.join(directory, name);
+  const calls = path.join(directory, `${name}.calls`);
   fs.writeFileSync(
     bin,
     [
@@ -41,24 +43,24 @@ function flaky(name: string, failures: number, body: string): string {
 }
 
 const calls = (name: string) =>
-  Number(fs.readFileSync(path.join(dir, `${name}.calls`), 'utf8'));
+  Number(fs.readFileSync(path.join(directory, `${name}.calls`), 'utf8'));
 
 function install(failures: number) {
   const curl = flaky('curl', failures, ': > "${@: -2:1}"');
-  const unzip = path.join(dir, 'unzip');
+  const unzip = path.join(directory, 'unzip');
   fs.writeFileSync(
     unzip,
     [
       '#!/usr/bin/env bash',
       'out="${@: -1}"',
       'mkdir -p "$out/bun-linux-x64"',
-      'printf "#!/bin/sh\\n" > "$out/bun-linux-x64/bun"',
+      String.raw`printf "#!/bin/sh\n" > "$out/bun-linux-x64/bun"`,
       '',
     ].join('\n'),
     { mode: 0o755 }
   );
-  const dest = path.join(dir, 'dest');
-  const result = run(['bash', INSTALL, '1.4.4', dest], {
+  const destination = path.join(directory, 'dest');
+  const result = run(['bash', INSTALL, '1.4.4', destination], {
     env: {
       ...process.env,
       INSTALL_BUN_CURL: curl,
@@ -69,7 +71,7 @@ function install(failures: number) {
   return {
     status: result.exitCode,
     stdout: result.stdout,
-    dest,
+    dest: destination,
   };
 }
 
@@ -97,15 +99,15 @@ describe('install-bun.sh', () => {
   });
 });
 
-describe('retry.sh', () => {
-  const retry = (failures: number) => {
-    const cmd = flaky('flaky-cmd', failures, 'echo done');
-    const result = run(['bash', RETRY, cmd, 'init'], {
-      env: { ...process.env, RETRY_BACKOFF_SECONDS: '0' },
-    });
-    return { status: result.exitCode, stdout: result.stdout };
-  };
+const retry = (failures: number) => {
+  const command = flaky('flaky-cmd', failures, 'echo done');
+  const result = run(['bash', RETRY, command, 'init'], {
+    env: { ...process.env, RETRY_BACKOFF_SECONDS: '0' },
+  });
+  return { status: result.exitCode, stdout: result.stdout };
+};
 
+describe('retry.sh', () => {
   test('passes through a command that works', () => {
     expect(retry(0).status).toBe(0);
     expect(calls('flaky-cmd')).toBe(1);
@@ -150,7 +152,7 @@ describe('workflows', () => {
     const inits = source
       .split('\n')
       .filter((line) => /\bterraform\b.*\binit\b/.test(line))
-      .filter((line) => !line.trim().startsWith('#'));
+      .filter((line) => !line.trimStart().startsWith('#'));
     expect(inits.length).toBeGreaterThan(0);
     for (const line of inits) expect(line).toContain('retry.sh');
   });

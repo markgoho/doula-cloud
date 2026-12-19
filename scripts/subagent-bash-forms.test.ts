@@ -63,25 +63,25 @@ describe('the SubagentStart output', () => {
   });
 });
 
-describe('the hook script fails open', () => {
-  function runIn(docContent: string | null) {
-    const base = mkdtempSync(path.join(tmpdir(), 'subagent-forms-test-'));
-    try {
-      const hooks = path.join(base, '.claude', 'hooks');
-      mkdirSync(hooks, { recursive: true });
-      cpSync(HOOK, path.join(hooks, 'subagent-bash-forms.ts'));
-      if (docContent !== null) {
-        const docs = path.join(base, 'docs', 'agents');
-        mkdirSync(docs, { recursive: true });
-        writeFileSync(path.join(docs, 'worktree-flow.md'), docContent);
-      }
-      const result = run(['bun', path.join(hooks, 'subagent-bash-forms.ts')]);
-      return { status: result.exitCode, stdout: result.stdout };
-    } finally {
-      rmSync(base, { recursive: true, force: true });
+function runIn(documentContent: string | null) {
+  const base = mkdtempSync(path.join(tmpdir(), 'subagent-forms-test-'));
+  try {
+    const hooks = path.join(base, '.claude', 'hooks');
+    mkdirSync(hooks, { recursive: true });
+    cpSync(HOOK, path.join(hooks, 'subagent-bash-forms.ts'));
+    if (documentContent !== null) {
+      const documents = path.join(base, 'docs', 'agents');
+      mkdirSync(documents, { recursive: true });
+      writeFileSync(path.join(documents, 'worktree-flow.md'), documentContent);
     }
+    const result = run(['bun', path.join(hooks, 'subagent-bash-forms.ts')]);
+    return { status: result.exitCode, stdout: result.stdout };
+  } finally {
+    rmSync(base, { recursive: true, force: true });
   }
+}
 
+describe('the hook script fails open', () => {
   test('a missing doc prints nothing and exits 0', () => {
     const result = runIn(null);
     expect(result.status).toBe(0);

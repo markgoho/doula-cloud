@@ -49,17 +49,19 @@ const LINT =
 
 const fixtures: string[] = [];
 afterAll(() => {
-  for (const dir of fixtures) rmSync(dir, { recursive: true, force: true });
+  for (const directory of fixtures)
+    rmSync(directory, { recursive: true, force: true });
 });
 
-/** A repo whose ci.yml pins v2.13.2, and a PATH whose golangci-lint says `localVersion`. */
+/**
+A repo whose ci.yml pins v2.13.2, and a PATH whose golangci-lint says `localVersion`.
+*/
 function fixture(localVersion: string | null): {
   repo: string;
   env: NodeJS.ProcessEnv;
 } {
-  const base = realpathSync(
-    mkdtempSync(path.join(tmpdir(), 'gate-golangci-lint-test-'))
-  );
+  const prefix = path.join(tmpdir(), 'gate-golangci-lint-test-');
+  const base = realpathSync(mkdtempSync(prefix));
   fixtures.push(base);
   const repo = path.join(base, 'repo');
   mkdirSync(path.join(repo, '.github', 'workflows'), { recursive: true });
@@ -94,15 +96,17 @@ function fixture(localVersion: string | null): {
   };
 }
 
-/** What the hook decides for `command`, and the reason it gives if it refuses. */
+/**
+What the hook decides for `command`, and the reason it gives if it refuses.
+*/
 function gate(
   command: string,
   repo: string,
-  env: NodeJS.ProcessEnv
+  environment: NodeJS.ProcessEnv
 ): { decision: string; reason: string } {
   const result = run(['bash', HOOK], {
     cwd: repo,
-    env,
+    env: environment,
     input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
   });
   expect(result.exitCode).toBe(0);

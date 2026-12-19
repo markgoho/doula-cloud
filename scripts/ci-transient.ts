@@ -17,7 +17,9 @@ export type Job = {
 };
 export type Verdict = { transient: boolean; reason: string };
 
-/** The steps a runner or an action runs before the job's own work. */
+/**
+The steps a runner or an action runs before the job's own work.
+*/
 const RUNNER_STEP = /^(Set up job|Initialize containers)$/;
 
 /**
@@ -28,7 +30,9 @@ const RUNNER_STEP = /^(Set up job|Initialize containers)$/;
 const SETUP_STEP =
   /^Run (\.\/\.github\/actions\/|actions\/|oven-sh\/|hashicorp\/|google-github-actions\/|docker\/)|\b(install|download|pull|init|set ?up|cache|checkout|restore|authenticate|validate)\b|^Terraform|^Plan\b/i;
 
-/** What a network or a host failure writes, in the logs of the tools this repository runs. */
+/**
+What a network or a host failure writes, in the logs of the tools this repository runs.
+*/
 const SIGNATURES: RegExp[] = [
   /Unexpected HTTP response: 5\d\d/,
   /\b50[0234] (?:Bad Gateway|Service (?:Temporarily )?Unavailable|Gateway Time-?out|Internal Server Error)/i,
@@ -39,8 +43,10 @@ const SIGNATURES: RegExp[] = [
   /TLS handshake timeout|i\/o timeout|connection reset by peer|Client\.Timeout exceeded/,
 ];
 
-const ANSI = /\x1b\[[0-9;]*m/g;
-/** How many lines before an `##[error]` line can hold its cause. */
+const ANSI = new RegExp(`${String.fromCodePoint(27)}\\[[0-9;]*m`, 'g');
+/**
+How many lines before an `##[error]` line can hold its cause.
+*/
 const WINDOW = 30;
 
 /**
@@ -50,9 +56,10 @@ const WINDOW = 30;
  */
 export function signatureBeforeError(log: string): string | null {
   const lines = log.replace(ANSI, '').split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    if (!lines[i]?.includes('##[error]')) continue;
-    for (const line of lines.slice(Math.max(0, i - WINDOW), i + 1)) {
+  for (let index = 0; index < lines.length; index++) {
+    if (!lines[index]?.includes('##[error]')) continue;
+    const leadUp = lines.slice(Math.max(0, index - WINDOW), index + 1);
+    for (const line of leadUp) {
       if (SIGNATURES.some((signature) => signature.test(line))) {
         return line.replace(/^\S+Z /, '').trim();
       }
@@ -61,7 +68,9 @@ export function signatureBeforeError(log: string): string | null {
   return null;
 }
 
-/** The verdict for a failed run's jobs, each with the log it wrote. */
+/**
+The verdict for a failed run's jobs, each with the log it wrote.
+*/
 export function classify(jobs: (Job & { log: string })[]): Verdict {
   const failed = jobs.filter((job) => job.conclusion === 'failure');
   if (failed.length === 0) {
@@ -103,8 +112,8 @@ export function classify(jobs: (Job & { log: string })[]): Verdict {
   return { transient: true, reason: found.join('; ') };
 }
 
-function gh(args: string[]): string {
-  return runOrThrow([process.env.GH_BIN || 'gh', ...args]);
+function gh(arguments_: string[]): string {
+  return runOrThrow([process.env.GH_BIN || 'gh', ...arguments_]);
 }
 
 /**

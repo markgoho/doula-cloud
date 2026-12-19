@@ -119,15 +119,15 @@ export const MESSAGES = {
 
 export type Shape = keyof typeof MESSAGES;
 
-export function inWorktree(cwd: string): boolean {
+export function isInWorktree(cwd: string): boolean {
   return path
     .resolve(cwd)
     .includes(`${path.sep}.claude${path.sep}worktrees${path.sep}`);
 }
 
-// Every shape the command has. `worktree` decides whether the
+// Every shape the command has. `isWorktree` decides whether the
 // isolation-only shapes are checked at all.
-export function shapesOf(command: string, worktree: boolean): Shape[] {
+export function shapesOf(command: string, isWorktree: boolean): Shape[] {
   const masked = maskQuoted(command);
   const all = stages(masked).map((stage) => ({
     raw: command.slice(stage.start, stage.end),
@@ -137,16 +137,20 @@ export function shapesOf(command: string, worktree: boolean): Shape[] {
   const found = new Set<Shape>();
 
   for (const { words } of all) {
-    if (words[0] === 'gh' && words[1] === 'pr' && words[2] === 'create') {
-      if (words.some((word) => FILL.test(word))) found.add('fill');
-    }
+    if (
+      words[0] === 'gh' &&
+      words[1] === 'pr' &&
+      words[2] === 'create' &&
+      words.some((word) => FILL.test(word))
+    )
+      found.add('fill');
   }
 
-  if (!worktree) return [...found];
+  if (!isWorktree) return [...found];
 
   if (HEREDOC.test(masked)) found.add('heredoc');
 
-  let sawCd = false;
+  let isSawCd = false;
   const nonEmpty = all.filter(({ words }) => words.length > 0);
   for (const [index, { raw, text, words }] of nonEmpty.entries()) {
     const verb = words[0];
@@ -154,10 +158,9 @@ export function shapesOf(command: string, worktree: boolean): Shape[] {
     if (verb === 'export' && words.slice(1).some((word) => word.includes('=')))
       found.add('export');
 
-    if (verb === 'git' && (sawCd || words[1] === '-C')) found.add('git');
-    if (verb === 'cd') sawCd = true;
-
-    if (verb === 'gh') {
+    if (verb === 'git' && (isSawCd || words[1] === '-C')) found.add('git');
+    if (verb === 'cd') isSawCd = true;
+    else if (verb === 'gh') {
       for (const flag of text.matchAll(JQ_FLAG)) {
         const offset = flag.index + flag[0].length;
         const filter = QUOTED_FILTER.exec(raw.slice(offset))?.[1] ?? '';
@@ -192,13 +195,13 @@ async function main(): Promise<void> {
   >;
   const toolInput = payload['tool_input'] as Record<string, unknown> | null;
   const command = toolInput?.['command'];
-  if (payload['tool_name'] !== 'Bash' || typeof command !== 'string') return;
+  if (typeof command !== 'string' || payload['tool_name'] !== 'Bash') return;
 
   const cwd =
     typeof payload['cwd'] === 'string' && payload['cwd']
       ? payload['cwd']
       : process.cwd();
-  const shapes = shapesOf(command, inWorktree(cwd));
+  const shapes = shapesOf(command, isInWorktree(cwd));
   if (shapes.length === 0) return;
 
   process.stdout.write(
@@ -214,4 +217,10 @@ async function main(): Promise<void> {
 
 // Fail open: this hook is a nudge in front of the harness's own refusal,
 // so a hook that cannot run must never block a command.
-if (import.meta.main) main().catch(() => process.exit(0));
+if (import.meta.main) {
+  try {
+    await main();
+  } catch {
+    process.exitCode = 0;
+  }
+}

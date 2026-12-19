@@ -107,8 +107,8 @@ describe('signatureBeforeError', () => {
   });
 
   test('strips terminal color codes before matching', () => {
-    expect(signatureBeforeError('\x1b[31mETIMEDOUT\x1b[0m\n##[error]x')).toBe(
-      'ETIMEDOUT'
-    );
+    expect(
+      signatureBeforeError('\u{1B}[31mETIMEDOUT\u{1B}[0m\n##[error]x')
+    ).toBe('ETIMEDOUT');
   });
 });

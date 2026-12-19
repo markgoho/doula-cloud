@@ -42,10 +42,14 @@ import { SQL } from 'bun';
 import type { PracticePage } from '../site/src/lib/practicePage';
 import type { RequestLink } from '../site/src/lib/requestLink';
 
-/** The whole generated directory. Rebuilt from the database on every run. */
+/**
+The whole generated directory. Rebuilt from the database on every run.
+*/
 const PAGES_ROOT = `${import.meta.dir}/../site/practice-pages`;
 
-/** The request links' directory, rebuilt the same way (#3178). */
+/**
+The request links' directory, rebuilt the same way (#3178).
+*/
 const LINKS_ROOT = `${import.meta.dir}/../site/request-links`;
 
 /**
@@ -153,14 +157,15 @@ interface PublishedRow {
  * a page missing one is a page that fails the review it exists to pass.
  */
 export function toPage(row: PublishedRow): PracticePage {
-  const missing = (
-    [
-      'service_description',
-      'cancellation_policy',
-      'support_name',
-      'support_email',
-    ] as const
-  ).filter((field) => !row[field]);
+  const required = {
+    service_description: row.service_description,
+    cancellation_policy: row.cancellation_policy,
+    support_name: row.support_name,
+    support_email: row.support_email,
+  };
+  const missing = Object.entries(required)
+    .filter(([, value]) => !value)
+    .map(([field]) => field);
   if (missing.length > 0) {
     throw new Error(
       `practice page ${row.slug} is missing ${missing.join(', ')}; refusing to publish an incomplete page`
@@ -200,8 +205,8 @@ async function readSiteData(databaseUrl: string): Promise<SiteData> {
       const rows = (await tx.unsafe(PUBLISHED_PAGES)) as PublishedRow[];
       const linkRows = (await tx.unsafe(REQUEST_LINKS)) as RequestLinkRow[];
       return {
-        pages: rows.map(toPage),
-        requestLinks: linkRows.map(toRequestLink),
+        pages: rows.map((row) => toPage(row)),
+        requestLinks: linkRows.map((row) => toRequestLink(row)),
       };
     });
   } finally {
@@ -279,7 +284,7 @@ export function parseBundle(text: string): SiteData {
     );
   }
   if (!Array.isArray(bundle.pages) || !Array.isArray(bundle.requestLinks)) {
-    throw new Error('bundle is missing its pages or request links');
+    throw new TypeError('bundle is missing its pages or request links');
   }
   return { pages: bundle.pages, requestLinks: bundle.requestLinks };
 }
@@ -334,8 +339,10 @@ async function main(): Promise<void> {
 // Only when run as a program. Importing this file from a test must not
 // open a database connection.
 if (import.meta.main) {
-  main().catch((error: unknown) => {
+  try {
+    await main();
+  } catch (error: unknown) {
     console.error('sync-practice-pages:', error);
-    process.exit(1);
-  });
+    process.exitCode = 1;
+  }
 }
