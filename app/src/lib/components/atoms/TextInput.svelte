@@ -101,6 +101,7 @@
 		max,
 		step,
 		inputmode,
+		enterkeyhint,
 		autocomplete,
 		ariaLabel,
 		passwordLabel = 'password',
@@ -189,6 +190,11 @@
 		 */
 		inputmode?: 'text' | 'url' | 'email' | 'tel' | 'numeric' | 'decimal' | 'search';
 		/*
+		 * The label of the phone keyboard's Enter key: "search" for a field a
+		 * Search button sends (#3751).
+		 */
+		enterkeyhint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
+		/*
 		 * The only accessible name when a row has no wrapping <label> or
 		 * LabeledField -- a table-style editor where the visible text
 		 * belongs to the row, not the field (#492). LabeledField remains
@@ -254,6 +260,7 @@
 		{max}
 		{step}
 		{inputmode}
+		{enterkeyhint}
 		{autocomplete}
 		{passwordrules}
 		aria-label={ariaLabel}

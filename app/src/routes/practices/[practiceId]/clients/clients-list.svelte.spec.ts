@@ -439,6 +439,30 @@ describe('the Name field', () => {
 		for (const address of addresses) expect(decodeURIComponent(address)).not.toContain('Zelda');
 	});
 
+	it('searches by the typed name when the Search button is pressed (#3751)', async () => {
+		await setup();
+		await search().fill('Zelda Fitzgerald');
+
+		await testPage.getByRole('button', { name: 'Search' }).click();
+
+		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: 'Zelda Fitzgerald' } });
+	});
+
+	it('draws "Your fee" on a card whose list line carries one (#3760)', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('Your fee').first()).toBeVisible();
+		await expect.element(testPage.getByText('$1,200.00').first()).toBeVisible();
+	});
+
+	it('asks a phone keyboard for a Search key and does not search as she types (#3751)', async () => {
+		await setup();
+		await expect.element(search()).toHaveAttribute('enterkeyhint', 'search');
+		await search().fill('Zelda');
+
+		expect(goto).not.toHaveBeenCalled();
+	});
+
 	it('asks the BFF for the name in the body, not the address', async () => {
 		historyState.clientsName = 'Zelda';
 		await setup();

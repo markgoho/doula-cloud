@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientListItem } from './client.js';
-import { cardDoulas, careLine, careRuns, nextVisitLine, owedLine, statusOf } from './clientCard.js';
+import { cardDoulas, careLine, careRuns, feeFact, nextVisitLine, owedLine, statusOf } from './clientCard.js';
 
 const NOW = new Date('2026-12-15T15:00:00Z');
 const ZONE = 'America/New_York';
@@ -47,6 +47,21 @@ describe('owedLine', () => {
 		expect(owedLine(client({ owedCents: 75_000, attention: 'overdue' }))).toBeUndefined();
 		expect(owedLine(client({ owedCents: 0 }))).toBeUndefined();
 		expect(owedLine(client())).toBeUndefined();
+	});
+});
+
+describe('feeFact', () => {
+	const line = { engagementId: 'e', kind: 'birth' as const, engagementStatus: 'active' as const, dueDate: '2026-12-29' };
+
+	it('names a contractor’s own fee, taken from the birth that leads the card (#3760)', () => {
+		const withFee = client({ openEngagements: [{ ...line, kind: 'postpartum', feeCents: 30_000 }, { ...line, engagementId: 'f', feeCents: 45_000 }] });
+
+		expect(feeFact(withFee)).toEqual({ label: 'Your fee', value: '$450.00' });
+	});
+
+	it('says nothing where the BFF sent no fee, as for every other reader', () => {
+		expect(feeFact(client({ openEngagements: [line] }))).toBeUndefined();
+		expect(feeFact(client())).toBeUndefined();
 	});
 });
 
