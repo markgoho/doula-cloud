@@ -3,7 +3,7 @@
 // Reads only: every non-GET /api/ request from a browser context is aborted.
 /* eslint-disable unicorn/no-null -- the evidence JSON records an absent reading as null, and undefined would drop the key */
 /* eslint-disable unicorn/prefer-dom-node-text-content -- innerText reads what a person sees; textContent reads hidden text too */
-/* eslint-disable unicorn/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
+/* eslint-disable unicorn-js/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
 import { chromium, request, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { signIn } from '../../e2e/auth';
 import { API_URL } from '../../e2e/ports';
@@ -1025,6 +1025,12 @@ async function typeStyles(page: Page, found: Record<string, unknown>, screen: Sc
 	for (const [role, style] of Object.entries(fresh)) found[role] ??= style;
 }
 
+const flat = (value: unknown) => {
+	if (!value) return 'not drawn';
+	const style = value as Record<string, string>;
+	return `${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}, ls ${style.letterSpacing}, ${style.fontFamily.split(',', 1)[0]}`;
+};
+
 await section(12, 'craft C2', async () => {
 	const readings: Record<string, Record<string, Record<string, unknown>>> = {};
 	for (const scheme of SCHEMES) {
@@ -1055,11 +1061,6 @@ await section(12, 'craft C2', async () => {
 			readings[scheme] = { 'Engagement record (Millie Boyd)': record, 'Client record (Millie Boyd)': clientRecord, 'Invoices list': invoices };
 		});
 	}
-	const flat = (value: unknown) => {
-		if (!value) return 'not drawn';
-		const style = value as Record<string, string>;
-		return `${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}, ls ${style.letterSpacing}, ${style.fontFamily.split(',', 1)[0]}`;
-	};
 	const rows: string[] = [];
 	const differences: string[] = [];
 	for (const scheme of SCHEMES) {

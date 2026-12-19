@@ -46,7 +46,7 @@
 		{ messageId: 'l8', senderType: 'client', senderId: 'c1', senderName: 'Camille Boyd', body: 'Also, the tightenings this morning came every ten minutes, then stopped.', createdAt: '2026-12-08T11:00:00Z' }
 	];
 
-	async function didSend() {}
+	async function sendNothing() {}
 
 	function onLoadOlder() {}
 
@@ -61,7 +61,7 @@
 		hasMore: false,
 		isLoadingOlder: false,
 		onLoadOlder,
-		onSend: didSend,
+		onSend: sendNothing,
 		onDownloadAttachment,
 		attachmentPreviewURLs: {}
 	};
@@ -86,7 +86,7 @@
 			hasMore={false}
 			isLoadingOlder={false}
 			{onLoadOlder}
-			onSend={didSend}
+			onSend={sendNothing}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
 			replyLabel="Message Anne-Marie"
@@ -103,7 +103,7 @@
 			hasMore={false}
 			isLoadingOlder={false}
 			{onLoadOlder}
-			onSend={didSend}
+			onSend={sendNothing}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
 			replyLabel="Message Camille"
@@ -120,7 +120,7 @@
 			hasMore={false}
 			isLoadingOlder={false}
 			{onLoadOlder}
-			onSend={didSend}
+			onSend={sendNothing}
 			{onDownloadAttachment}
 			readerSenderType="client"
 			showsFaces
@@ -140,7 +140,7 @@
 			isLoadingOlder={false}
 			{onLoadOlder}
 			earlierLabel="Show earlier Messages"
-			onSend={didSend}
+			onSend={sendNothing}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
 		/>
@@ -156,7 +156,7 @@
 			hasMore={false}
 			isLoadingOlder={false}
 			{onLoadOlder}
-			onSend={didSend}
+			onSend={sendNothing}
 			{onDownloadAttachment}
 			attachmentPreviewURLs={{}}
 		/>

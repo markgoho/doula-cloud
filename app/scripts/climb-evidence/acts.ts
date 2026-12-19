@@ -3,7 +3,7 @@
 // non-GET to /api/ is fulfilled here with a refusal: nothing reaches the BFF.
 /* eslint-disable unicorn/no-null -- the evidence JSON records an absent reading as null, and undefined would drop the key */
 /* eslint-disable unicorn/prefer-dom-node-text-content -- innerText reads what a person sees; textContent reads hidden text too */
-/* eslint-disable unicorn/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
+/* eslint-disable unicorn-js/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
 import { chromium, request, type Browser, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 import { signIn } from '../../e2e/auth';
 import { API_URL } from '../../e2e/ports';

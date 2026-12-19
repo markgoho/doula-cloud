@@ -89,7 +89,7 @@ export function seedEditMergeDraft(): void {
 	editMergeDraft.open(clientId, fields, matches);
 }
 
-// eslint-disable-next-line unicorn/no-top-level-side-effects -- installing state IS what a fixture does: the sweep mounts this route without the journey's save whose 409 would have filled it, and the module has no other moment to do it in.
+// eslint-disable-next-line unicorn-js/no-top-level-side-effects -- installing state IS what a fixture does: the sweep mounts this route without the journey's save whose 409 would have filled it, and the module has no other moment to do it in.
 seedEditMergeDraft();
 
 export const fixture: RouteFixture = {

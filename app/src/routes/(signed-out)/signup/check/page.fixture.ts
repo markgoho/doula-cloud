@@ -37,7 +37,7 @@ export function seedSignup(): void {
 	for (const id of ['you', 'practice', 'where'] as const) signupDraft.visit(id);
 }
 
-// eslint-disable-next-line unicorn/no-top-level-side-effects -- installing state IS what a fixture does: the sweep mounts this route without the pages that fill it, and the module has no other moment to do it in.
+// eslint-disable-next-line unicorn-js/no-top-level-side-effects -- installing state IS what a fixture does: the sweep mounts this route without the pages that fill it, and the module has no other moment to do it in.
 seedSignup();
 
 export const data: SignupData & SignupLayoutData = {

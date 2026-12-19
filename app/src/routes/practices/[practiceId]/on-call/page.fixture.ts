@@ -345,9 +345,9 @@ export const asContractor: RouteVariant<RouteParameters> = {
 			...data,
 			roster: {
 				...roster,
-				windows: windows.slice(0, 2).map((row) => ({ ...row, onCall: row.onCall.map(({ atOnce, ...rest }) => (void atOnce, rest)) })),
+				windows: windows.slice(0, 2).map((row) => ({ ...row, onCall: row.onCall.map(({ atOnce: _atOnce, ...rest }) => rest) })),
 				noWindow: [],
-				doulas: doulas.slice(0, 2).map(({ atOnce, ...rest }) => (void atOnce, rest))
+				doulas: doulas.slice(0, 2).map(({ atOnce: _atOnce, ...rest }) => rest)
 			}
 		} satisfies OnCallPageData
 	}
