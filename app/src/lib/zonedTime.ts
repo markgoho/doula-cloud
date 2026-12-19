@@ -62,8 +62,8 @@ function partsOfWall(at: Date, timeZone: string): Record<string, string> {
 export function partsIn(at: Date, timeZone: string): ZonedParts {
 	const parts = partsOfWall(at, timeZone);
 	return {
-		weekday: parts.weekday!,
-		month: parts.month!,
+		weekday: parts.weekday,
+		month: parts.month,
 		day: Number(parts.day),
 		year: Number(parts.year),
 		hour: Number(parts.hour),
@@ -79,7 +79,7 @@ function offsetIn(at: Date, timeZone: string): number {
 	const parts = partsOfWall(at, timeZone);
 	const wall = Date.UTC(
 		Number(parts.year),
-		MONTHS.indexOf(parts.month!),
+		MONTHS.indexOf(parts.month),
 		Number(parts.day),
 		Number(parts.hour),
 		Number(parts.minute),
@@ -97,7 +97,7 @@ const padTwoDigits = (n: number) => n.toString().padStart(2, '0');
  */
 export function dayIn(at: Date, timeZone: string): string {
 	const { year, month, day } = partsOfWall(at, timeZone);
-	return `${year}-${padTwoDigits(MONTHS.indexOf(month!) + 1)}-${padTwoDigits(Number(day))}`;
+	return `${year}-${padTwoDigits(MONTHS.indexOf(month) + 1)}-${padTwoDigits(Number(day))}`;
 }
 
 /**
@@ -107,7 +107,7 @@ export function dayIn(at: Date, timeZone: string): string {
  */
 export function startOfDayIn(day: string, timeZone: string): Date {
 	const [year, month, date] = day.split('-').map(Number);
-	const wall = Date.UTC(year!, month! - 1, date!);
+	const wall = Date.UTC(year, month - 1, date);
 	let start = wall - offsetIn(new Date(wall), timeZone);
 	start = wall - offsetIn(new Date(start), timeZone);
 	return new Date(start);

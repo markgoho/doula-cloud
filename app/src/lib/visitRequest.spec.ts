@@ -88,7 +88,7 @@ describe('the requests it sends', () => {
 	it('asks with a POST and no key of its own', async () => {
 		const fetcher = vi.fn().mockResolvedValue(reply(201, { id: 'r1' }));
 		await expect(askForVisit(fetcher, 'e1', input)).resolves.toEqual({ id: 'r1' });
-		const init = fetcher.mock.calls[0]![1] as RequestInit;
+		const init = fetcher.mock.calls[0][1] as RequestInit;
 		expect(init.method).toBe('POST');
 		expect(init.headers).not.toHaveProperty('Idempotency-Key');
 		expect(JSON.parse(bodyText(init))).toEqual(input);
@@ -113,8 +113,8 @@ describe('the requests it sends', () => {
 		await expect(cancelVisitRequest(fetcher, 'e1')).rejects.toThrow('Down');
 		await cancelVisitRequest(fetcher, 'e1');
 		const [first, second] = fetcher.mock.calls.map((call) => call[1] as { method: string; headers: Record<string, string> });
-		expect(first!.method).toBe('DELETE');
-		expect(first!.headers['Idempotency-Key']).toBe(second!.headers['Idempotency-Key']);
+		expect(first.method).toBe('DELETE');
+		expect(first.headers['Idempotency-Key']).toBe(second.headers['Idempotency-Key']);
 	});
 
 	it('tells a request already answered from any other refusal', async () => {

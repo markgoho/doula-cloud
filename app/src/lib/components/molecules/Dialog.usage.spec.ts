@@ -56,7 +56,7 @@ describe('every Dialog in the app', () => {
 		for (const [what, pattern] of GROWS) expect(pattern.test(block), `holds ${what}; use a Drawer`).toBe(false);
 		expect(fieldCount(block), 'holds more than two fields; use a Drawer').toBeLessThanOrEqual(MOST_FIELDS_IN_A_DIALOG);
 		for (const [, name] of block.matchAll(/\{@render (\w+)\(/g)) {
-			expect(OPAQUE_BUT_QUICK.has(name!), `${name} is a snippet this check cannot see into; name it in OPAQUE_BUT_QUICK`).toBe(true);
+			expect(OPAQUE_BUT_QUICK.has(name), `${name} is a snippet this check cannot see into; name it in OPAQUE_BUT_QUICK`).toBe(true);
 		}
 	});
 });

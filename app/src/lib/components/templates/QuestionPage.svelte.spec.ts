@@ -199,7 +199,7 @@ describe('QuestionPage.svelte', () => {
 		expect(heading?.querySelector('label')?.textContent).toBe("What is Sarah's email address?");
 		const caption = container.querySelector('.caption');
 		expect(caption?.textContent).toBe('How to reach Sarah');
-		expect(heading!.contains(caption!)).toBe(false);
+		expect(heading!.contains(caption)).toBe(false);
 		expect(caption!.compareDocumentPosition(heading!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 

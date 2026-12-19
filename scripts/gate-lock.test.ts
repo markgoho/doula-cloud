@@ -88,7 +88,7 @@ describe('isProcessAlive', () => {
     // spawnSync has already reaped it by the time it returns, so this
     // pid is genuinely dead rather than merely unlikely to exist.
     const finished = Bun.spawnSync(['sh', '-c', 'exit 0']);
-    expect(isProcessAlive(finished.pid as number)).toBe(false);
+    expect(isProcessAlive(finished.pid)).toBe(false);
   });
 
   test('treats a nonsense pid as alive, because the age gate clears it and assuming dead would run two gates at once', () => {

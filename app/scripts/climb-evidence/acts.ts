@@ -142,7 +142,7 @@ function refusalBody(status: number, postBody: string, marker: string, firstFiel
 		try {
 			const parsed = JSON.parse(postBody) as Record<string, unknown>;
 			const keys = Object.keys(parsed);
-			key = keys.find((k) => typeof parsed[k] === 'string' && marker && String(parsed[k]).includes(marker)) ?? keys[0] ?? key;
+			key = keys.find((k) => typeof parsed[k] === 'string' && marker && String(parsed[k]).includes(marker)) ?? keys.at(0) ?? key;
 		} catch {
 			/*
 			not JSON
@@ -261,7 +261,7 @@ async function describeOpen(page: Page) {
 		};
 		const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')].find((element) => visible(element)) as HTMLElement | undefined;
 		const active = document.activeElement as HTMLElement | null;
-		const container = (dialog ?? active?.closest('form') ?? active?.closest('[role="group"], fieldset, details[open], section') ?? null) as HTMLElement | null;
+		const container = (dialog ?? active?.closest('form') ?? active?.closest('[role="group"], fieldset, details[open], section') ?? null);
 		if (!container) return { kind: 'none' };
 		const text = (n: Element | null) => (n?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
 		const labels = [...container.querySelectorAll('label, legend')].map((label) => text(label)).filter(Boolean).slice(0, 20);
@@ -1065,7 +1065,7 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			put('8-3a', 'Clients list run', { error: String(error).slice(0, 300) });
 			notGathered.push(`3a Clients list: ${String(error).slice(0, 200)}`);
 		}
-		const starts = [
+		const starts: { key: string; navName: string; url?: string }[] = [
 			{ key: 'On call', navName: 'On call' },
 			{ key: 'Contracts', navName: 'Contracts' }
 		];
@@ -1174,7 +1174,7 @@ async function s9(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			const before = s.gets.length;
 			await sec.getByRole('link', { name, exact: true }).click();
 			await settle(s.page, 800);
-			put('9-T6', `${name} (press 2)`, { requests: s.gets.slice(before).filter((g) => /activity/.test(g)), url: s.page.url(), first: await entries() });
+			put('9-T6', `${name} (press 2)`, { requests: s.gets.slice(before).filter((g) => g.includes('activity')), url: s.page.url(), first: await entries() });
 		}
 		// Search each filter's loaded text, then with Load more, for the three answers.
 		const find = async (label: string) => {

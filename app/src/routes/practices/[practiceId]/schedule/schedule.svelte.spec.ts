@@ -60,7 +60,7 @@ const withVisits = (items: SchedulePageData['page']['items'], extra: Partial<Sch
 	page: { items, hasMore: false, ...extra }
 });
 
-const january = (day: number) => ({ ...millie!, scheduledAt: `2027-01-${day}T15:00:00Z` });
+const january = (day: number) => ({ ...millie, scheduledAt: `2027-01-${day}T15:00:00Z` });
 
 const weekRead = (start: string, items: SchedulePageData['page']['items'] = schedulePage.items): SchedulePageData => ({
 	...withVisits(items),
@@ -70,7 +70,7 @@ const weekRead = (start: string, items: SchedulePageData['page']['items'] = sche
 
 const manyVisits = (count: number) =>
 	Array.from({ length: count }, (_, index) => ({
-		...anneToday!,
+		...anneToday,
 		visitId: `bulk-${index}`,
 		engagementId: `bulk-eng-${index}`,
 		clientName: `Client ${String.fromCodePoint(65 + index)}`,
@@ -102,7 +102,7 @@ describe('the month (#3510, #3682)', () => {
 	it('names a Visit in its day and keeps the whole name and time for a screen reader', async () => {
 		await setup();
 
-		const visit = testPage.getByRole('button', { name: `${anneToday!.clientName}, Wednesday, December 16, 9:30am` });
+		const visit = testPage.getByRole('button', { name: `${anneToday.clientName}, Wednesday, December 16, 9:30am` });
 		await expect.element(visit).toBeVisible();
 		await expect.element(visit).toHaveTextContent('Anne-Marie');
 	});
@@ -141,7 +141,7 @@ describe('the month (#3510, #3682)', () => {
 	});
 
 	it('shows the next Visit when today has none', async () => {
-		await setup({ data: withVisits([dara!, millie!]) });
+		await setup({ data: withVisits([dara, millie]) });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Next' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent(/Thu Dec 17, 10:30am.*Needs a Doula/);
@@ -149,24 +149,24 @@ describe('the month (#3510, #3682)', () => {
 	});
 
 	it('finds the next Visit past the month when nothing is left in it', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [{ ...millie!, scheduledAt: '2027-02-09T15:00:00Z' }], hasMore: false }));
-		await setup({ data: withVisits([schedulePage.items[0]!]) });
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [{ ...millie, scheduledAt: '2027-02-09T15:00:00Z' }], hasMore: false }));
+		await setup({ data: withVisits([schedulePage.items[0]]) });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Next' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent(/Tue Feb 9, 2027, 10:00am/);
-		expect(String(apiFetchWithSession.mock.calls[0]![0])).toContain('from=2026-12-16T05');
+		expect(String(apiFetchWithSession.mock.calls[0][0])).toContain('from=2026-12-16T05');
 	});
 
 	it('says nothing next when the later read fails', async () => {
 		apiFetchWithSession.mockRejectedValue(new Error('down'));
-		await setup({ data: withVisits([schedulePage.items[0]!]) });
+		await setup({ data: withVisits([schedulePage.items[0]]) });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Schedule' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'Next' })).not.toBeInTheDocument();
 	});
 
 	it('draws a Visit that needs a Doula in the attention color on the calendar and in the week', async () => {
-		await setup({ data: withVisits([dara!]) });
+		await setup({ data: withVisits([dara]) });
 
 		await expect.element(testPage.getByRole('button', { name: /^Dara Quinn, Thursday, December 17.*Needs a Doula$/ })).toBeVisible();
 	});
@@ -205,7 +205,7 @@ describe('the list', () => {
 	it('draws a row as a name and a short status, with the type for one Doula’s Practice', async () => {
 		setAddress('?view=list');
 		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
-		const onlyBo = withVisits([{ ...dara!, staffId: 'staff-1', isOffEngagement: false }, { ...millie!, staffId: 'staff-1' }]);
+		const onlyBo = withVisits([{ ...dara, staffId: 'staff-1', isOffEngagement: false }, { ...millie, staffId: 'staff-1' }]);
 
 		await setup({ data: { ...onlyBo, doulas: [{ value: 'staff-1', label: 'Persephone' }] } });
 
@@ -254,7 +254,7 @@ describe('a Visit as facts', () => {
 	it('names no Doula for a Practice of one', async () => {
 		setAddress('?view=list');
 		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
-		await setup({ data: { ...withVisits([{ ...dara!, staffId: 'staff-1', isOffEngagement: false }]), doulas: [{ value: 'staff-1', label: 'Persephone' }] } });
+		await setup({ data: { ...withVisits([{ ...dara, staffId: 'staff-1', isOffEngagement: false }]), doulas: [{ value: 'staff-1', label: 'Persephone' }] } });
 
 		await testPage.getByRole('link', { name: /^Dara Quinn/ }).click();
 
@@ -273,7 +273,7 @@ describe('paging the months', () => {
 		expect(goto).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(300);
 		expect(goto).toHaveBeenCalledTimes(1);
-		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(`${schedulePath}?month=2027-02`);
+		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?month=2027-02`);
 	});
 
 	it('goes back past the current month, and leaves the month out of the address on arriving at it', async () => {
@@ -283,7 +283,7 @@ describe('paging the months', () => {
 		await testPage.getByRole('link', { name: 'Earlier month' }).click();
 		await vi.advanceTimersByTimeAsync(300);
 
-		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(schedulePath);
+		expect(vi.mocked(goto).mock.calls[0][0]).toBe(schedulePath);
 	});
 
 	it('offers a way back to today only away from this month, and takes it at once', async () => {
@@ -312,22 +312,22 @@ describe('paging the months', () => {
 describe('reading the whole month', () => {
 	it('follows the cursor until the month is here, drawing what has landed', async () => {
 		setAddress('?view=list');
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [{ ...urlVisit!, clientName: 'Later Page Client' }], hasMore: false }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [{ ...urlVisit, clientName: 'Later Page Client' }], hasMore: false }));
 
-		await setup({ data: withVisits([anneToday!], { hasMore: true, nextCursor: 'c1' }) });
+		await setup({ data: withVisits([anneToday], { hasMore: true, nextCursor: 'c1' }) });
 
 		await expect.element(testPage.getByRole('link', { name: /^Later Page Client/ })).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
-		expect(apiFetchWithSession.mock.calls[0]![0]).toContain('cursor=c1');
-		expect(apiFetchWithSession.mock.calls[0]![0]).toContain('limit=100');
+		expect(apiFetchWithSession.mock.calls[0][0]).toContain('cursor=c1');
+		expect(apiFetchWithSession.mock.calls[0][0]).toContain('limit=100');
 	});
 
 	it('says a page did not load, in its own words, and tries again', async () => {
 		setAddress('?view=list');
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ message: 'No.' }, 500));
-		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ items: [{ ...urlVisit!, clientName: 'Later Page Client' }], hasMore: false }));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ items: [{ ...urlVisit, clientName: 'Later Page Client' }], hasMore: false }));
 
-		await setup({ data: withVisits([anneToday!], { hasMore: true, nextCursor: 'c1' }) });
+		await setup({ data: withVisits([anneToday], { hasMore: true, nextCursor: 'c1' }) });
 
 		await expect.element(testPage.getByText('More Visits did not load.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
@@ -391,7 +391,7 @@ describe('narrowing', () => {
 	});
 
 	it('leaves the Type select out where every Visit is of one kind', async () => {
-		await setup({ data: withVisits([anneToday!, millie!]) });
+		await setup({ data: withVisits([anneToday, millie]) });
 
 		await expect.element(testPage.getByRole('combobox', { name: 'Type' })).not.toBeInTheDocument();
 	});
@@ -452,7 +452,7 @@ describe('narrowing', () => {
 	});
 
 	it('leaves the search out of a short month', async () => {
-		await setup({ data: withVisits([anneToday!, urlVisit!]) });
+		await setup({ data: withVisits([anneToday, urlVisit]) });
 		await expect.element(testPage.getByRole('searchbox', { name: 'Client' })).not.toBeInTheDocument();
 	});
 
@@ -583,12 +583,12 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
 		expect(sent('POST')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-q/visits`, body: { scheduledAt: '2027-01-12T19:30:00.000Z', staffId: 'staff-2' } });
-		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(`${schedulePath}?month=2027-01`);
+		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?month=2027-01`);
 		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' })).not.toBeInTheDocument();
 	});
 
 	it('asks a Practice of one Doula nobody, and reads this month again for a Visit in it', async () => {
-		respond({ items: [assignees.items[0]!] });
+		respond({ items: [assignees.items[0]] });
 		await setup();
 
 		await testPage.getByRole('button', { name: 'Add a Visit, Thursday, December 24' }).click();
@@ -632,7 +632,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 	it('finds a Client by name past ten pieces of care', async () => {
 		const many = Array.from({ length: 11 }, (_, index) => ({
-			...clients.items[0]!,
+			...clients.items[0],
 			clientId: `m${index}`,
 			name: `Client ${String.fromCodePoint(65 + index)}`,
 			openEngagements: [{ engagementId: `eng-m${index}`, kind: 'birth', engagementStatus: 'active' }]
@@ -803,7 +803,7 @@ describe('one calendar with three views (#3682)', () => {
 	it('says the kind of Visit in a week where there is one Doula', async () => {
 		setAddress('?view=week');
 		pageState.data = { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } };
-		await setup({ data: { ...weekRead('2026-12-13', [{ ...millie!, staffId: 'staff-1' }]), doulas: [{ value: 'staff-1', label: 'Persephone' }] } });
+		await setup({ data: { ...weekRead('2026-12-13', [{ ...millie, staffId: 'staff-1' }]), doulas: [{ value: 'staff-1', label: 'Persephone' }] } });
 
 		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd/ })).toHaveTextContent('Prenatal');
 	});
@@ -835,7 +835,7 @@ describe('one calendar with three views (#3682)', () => {
 		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('Dec 20 to Dec 26');
 		await vi.advanceTimersByTimeAsync(300);
 
-		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(`${schedulePath}?view=week&week=2026-12-20`);
+		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?view=week&week=2026-12-20`);
 	});
 
 	it('leaves the week out of the address on coming back to this one', async () => {
@@ -849,7 +849,7 @@ describe('one calendar with three views (#3682)', () => {
 
 	it('reads a week that crosses two months as one week, in its own days', async () => {
 		setAddress('?view=week&week=2026-12-27');
-		const crossing = [{ ...millie!, scheduledAt: '2026-12-31T15:00:00Z' }, { ...millie!, visitId: 'new-year', engagementId: 'eng-ny', scheduledAt: '2027-01-02T15:00:00Z' }];
+		const crossing = [{ ...millie, scheduledAt: '2026-12-31T15:00:00Z' }, { ...millie, visitId: 'new-year', engagementId: 'eng-ny', scheduledAt: '2027-01-02T15:00:00Z' }];
 		await setup({
 			data: {
 				...withVisits(crossing),
@@ -953,6 +953,6 @@ describe('landing a Visit in the view it is in', () => {
 		await drawer.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
-		expect(vi.mocked(goto).mock.calls[0]![0]).toBe(`${schedulePath}?view=week&week=2027-01-10`);
+		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?view=week&week=2027-01-10`);
 	});
 });

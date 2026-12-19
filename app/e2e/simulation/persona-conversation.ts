@@ -161,7 +161,7 @@ function parseJudgment(response: string): PersonaJudgment {
 	if (typeof parsed !== 'object' || parsed === null || !('outcome' in parsed)) {
 		throw new Error(`persona-conversation: judgment carried no outcome: ${response}`);
 	}
-	const { outcome } = parsed as { outcome: unknown };
+	const { outcome } = parsed;
 	if (typeof outcome !== 'string' || !OUTCOMES.has(outcome as Outcome)) {
 		throw new Error(`persona-conversation: judgment named an outcome this format doesn't have: ${response}`);
 	}

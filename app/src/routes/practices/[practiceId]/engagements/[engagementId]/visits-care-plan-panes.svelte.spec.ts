@@ -289,7 +289,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 
 		await moveTo('2026-12-29', '10:00', /^Move the Visit on/);
 
-		const [url, init] = apiFetchWithSession.mock.calls[0]!;
+		const [url, init] = apiFetchWithSession.mock.calls[0];
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
 		expect(JSON.parse(init.body)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z' });
 		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
@@ -315,7 +315,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
-		expect(JSON.parse(apiFetchWithSession.mock.calls[0]![1].body)).toEqual({});
+		expect(JSON.parse(apiFetchWithSession.mock.calls[0][1].body)).toEqual({});
 		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toBeVisible();
 	});
 
@@ -359,7 +359,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
-		expect(JSON.parse(apiFetchWithSession.mock.calls[0]![1].body)).toEqual({});
+		expect(JSON.parse(apiFetchWithSession.mock.calls[0][1].body)).toEqual({});
 		expect(loadVisits).toHaveBeenCalled();
 		expect(refreshWhoIsOn).toHaveBeenCalled();
 		expect(loadOnCall).toHaveBeenCalled();
@@ -462,7 +462,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
-		const [url, init] = apiFetchWithSession.mock.calls[0]!;
+		const [url, init] = apiFetchWithSession.mock.calls[0];
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/timing');
 		expect(JSON.parse(init.body)).toEqual({ startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
 	});
@@ -477,7 +477,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(1));
-		expect(apiFetchWithSession.mock.calls[0]![1].body).toBe('{"durationMinutes":null}');
+		expect(apiFetchWithSession.mock.calls[0][1].body).toBe('{"durationMinutes":null}');
 	});
 
 	it('refuses a duration that is not whole minutes from 1 to 1440 without sending it', async () => {

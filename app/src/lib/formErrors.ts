@@ -14,10 +14,20 @@
  * address or password is not correct" drifting into four wordings is
  * the defect this pattern is for.
  */
-export type { FormError } from './components/molecules/ErrorSummary.svelte';
-
-import type { FormError } from './components/molecules/ErrorSummary.svelte';
 import { PASSWORD_TOO_SHORT } from './passwordRule.js';
+
+export interface FormError {
+	message: string;
+	targetId?: string;
+	/**
+	 * Where the fix is, when it is on another page (#2049). A check page
+	 * holds no control, so a refusal of its one button links to the
+	 * question page that asks the thing refused. It wins over
+	 * `targetId`, which the entry keeps so that the question page can
+	 * still mark its own control.
+	 */
+	href?: string;
+}
 
 /*
  * What the reader is told when the failure is ours and there is nothing

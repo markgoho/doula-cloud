@@ -133,7 +133,7 @@ function offensesIn(text: string): Pick<Offense, 'found' | 'text'>[] {
 function findOffensesInSource(file: string, source: string): Offense[] {
 	const raw = source.split('\n');
 	return copyCandidates(file, source)
-		.filter(({ line }) => !MARKER_WITH_REASON.test(raw[line - 1]!))
+		.filter(({ line }) => !MARKER_WITH_REASON.test(raw[line - 1]))
 		.flatMap(({ line, text }) => offensesIn(text).map((offense) => ({ file, line, ...offense })));
 }
 

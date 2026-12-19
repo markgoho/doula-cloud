@@ -193,8 +193,8 @@ const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 function fillValue(key: string, value: string): string {
 	if (!DATE_MERGE_FIELDS.has(key) || !isoDay.test(value)) return value;
 	const [year, month, day] = value.split('-').map(Number);
-	const date = new Date(year!, month! - 1, day!);
-	if (date.getMonth() !== month! - 1 || date.getDate() !== day) return value;
+	const date = new Date(year, month - 1, day);
+	if (date.getMonth() !== month - 1 || date.getDate() !== day) return value;
 	return formatCalendarDay(value);
 }
 
@@ -601,7 +601,7 @@ export async function loadContractGroups(fetcher: Fetcher, practiceId: string, s
 	const pages = await Promise.all(
 		CONTRACT_GROUPS.map((view) => loadPracticeContracts(fetcher, practiceId, { view, order: '', ...scope }))
 	);
-	return Object.fromEntries(CONTRACT_GROUPS.map((group, index) => [group, pages[index]!])) as ContractGroupPages;
+	return Object.fromEntries(CONTRACT_GROUPS.map((group, index) => [group, pages[index]])) as ContractGroupPages;
 }
 
 /**

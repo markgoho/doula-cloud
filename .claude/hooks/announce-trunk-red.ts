@@ -63,7 +63,7 @@ const runs: Run[] = raw
   });
 
 const latest = runs.find((r) => r.status === 'completed');
-if (!latest || latest.conclusion !== 'failure') process.exit(0);
+if (latest?.conclusion !== 'failure') process.exit(0);
 
 // How long it has been red: count back to the newest completed run that
 // succeeded. A single red run is a fresh break; a streak means merges have

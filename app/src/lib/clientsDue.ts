@@ -65,7 +65,7 @@ export function dueMonthName(month: string): string {
  */
 export function dueMonthDays(month: string): { from: string; to: string } {
 	const [year, number] = month.split('-').map(Number);
-	const last = new Date(Date.UTC(year!, number!, 0)).getUTCDate();
+	const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
 	return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
 }
 
@@ -75,7 +75,7 @@ export function dueMonthDays(month: string): { from: string; to: string } {
 export function dueMonthOptions(today: string): LabeledValue[] {
 	const [year, number] = today.split('-').map(Number);
 	return Array.from({ length: MONTHS_OFFERED }, (_, index) => {
-		const at = new Date(Date.UTC(year!, number! - 1 + index, 1));
+		const at = new Date(Date.UTC(year, number - 1 + index, 1));
 		const month = `${at.getUTCFullYear()}-${String(at.getUTCMonth() + 1).padStart(2, '0')}`;
 		return { value: month, label: dueMonthName(month) };
 	});

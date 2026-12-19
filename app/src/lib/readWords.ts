@@ -5,6 +5,8 @@ export const PAGE_UNREAD_WORDS = 'We could not load this page. Try again.';
 
 export function isOffline(error: unknown): boolean {
 	if (error instanceof ClientReadError) return false;
+	// `navigator?.` throws a ReferenceError where `navigator` is not declared at all.
+	// eslint-disable-next-line @typescript-eslint/prefer-optional-chain
 	return (typeof navigator !== 'undefined' && navigator.onLine === false) || error instanceof TypeError;
 }
 

@@ -126,7 +126,7 @@ export function regionLines(source: string): RegionLine[] {
 			region = 'script';
 			continue;
 		}
-		if (/<\/script>/.test(raw)) {
+		if (raw.includes('</script>')) {
 			region = 'markup';
 			continue;
 		}
@@ -134,7 +134,7 @@ export function regionLines(source: string): RegionLine[] {
 			region = 'style';
 			continue;
 		}
-		if (/<\/style>/.test(raw)) {
+		if (raw.includes('</style>')) {
 			region = 'markup';
 			continue;
 		}

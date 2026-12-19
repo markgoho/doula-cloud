@@ -12,7 +12,7 @@ describe('readGroups', () => {
 	});
 
 	it('hands over the failed read as it is when any group fails', async () => {
-		const failed: StreamedRead<string> = { isLoaded: false, response: new Response('no', { status: 403 }) } as StreamedRead<string>;
+		const failed: StreamedRead<string> = { isLoaded: false, response: new Response('no', { status: 403 }) };
 
 		const read = await readGroups(['a', 'b'] as const, [loaded('one'), Promise.resolve(failed)], (pages) => pages);
 

@@ -345,7 +345,7 @@ describe('a question a Change on her record opened', () => {
 		await setupPhone({ search: fromRecord });
 
 		const heading = document.querySelector('h1')!;
-		expect(heading.textContent!.trim()).toBe(`What is ${record.givenName}'s phone number? (optional)`);
+		expect(heading.textContent.trim()).toBe(`What is ${record.givenName}'s phone number? (optional)`);
 		await expect.element(testPage.getByText(/Client since Sep 2024/)).toBeVisible();
 		expect(heading.textContent).not.toContain('Client since');
 		await expect.element(testPage.getByLabelText(/phone number/)).toBeVisible();

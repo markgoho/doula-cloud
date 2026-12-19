@@ -127,7 +127,7 @@ const sources = import.meta.glob('../../lib/components/**/*.svelte', {
 	eager: true,
 	query: '?raw',
 	import: 'default'
-}) as Record<string, string>;
+});
 
 const conditions = findConditions(sources);
 

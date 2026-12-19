@@ -12,8 +12,9 @@ describe('iconManifest', () => {
 	});
 
 	it.each(iconManifest)('has a generated module with regular and fill markup for "%s"', (name) => {
-		const icon = generatedModules[`./generated/${name}.ts`];
-		expect(icon.regular).toContain('<path');
-		expect(icon.fill).toContain('<path');
+		const generated: Partial<typeof generatedModules> = generatedModules;
+		const icon = generated[`./generated/${name}.ts`];
+		expect(icon?.regular).toContain('<path');
+		expect(icon?.fill).toContain('<path');
 	});
 });

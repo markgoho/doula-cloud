@@ -255,7 +255,7 @@ describe('saveAnswer', () => {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ answer: 'Jamie' })
 		});
-		expect(fetcher.mock.calls[1]![1].body).toBe('{"answer":null}');
+		expect(fetcher.mock.calls[1][1].body).toBe('{"answer":null}');
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {

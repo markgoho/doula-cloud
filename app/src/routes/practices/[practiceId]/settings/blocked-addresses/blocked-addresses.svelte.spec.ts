@@ -96,7 +96,7 @@ describe('the blocked email addresses screen', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('rowheader', { name: bounced!.address, exact: true }))
+			.element(testPage.getByRole('rowheader', { name: bounced.address, exact: true }))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('cell', { name: 'The email could not be delivered' }))
@@ -107,7 +107,7 @@ describe('the blocked email addresses screen', () => {
 		// ADR-0022: the exact instant stays underneath the rendered day.
 		await expect
 			.element(testPage.getByText('Mar 14, 2027').first())
-			.toHaveAttribute('datetime', bounced!.createdAt);
+			.toHaveAttribute('datetime', bounced.createdAt);
 	});
 
 	// ADR-0029, the whole point of the screen: a bounce is an address, a
@@ -117,7 +117,7 @@ describe('the blocked email addresses screen', () => {
 
 		const unblock = testPage.getByRole('button', { name: 'Unblock', exact: true });
 		await expect.element(unblock).toBeVisible();
-		expect(describedByText(unblock)).toBe(bounced!.address);
+		expect(describedByText(unblock)).toBe(bounced.address);
 		await expect
 			.element(testPage.getByText('This block stays. It cannot be undone.').first())
 			.toBeVisible();
@@ -132,7 +132,7 @@ describe('the blocked email addresses screen', () => {
 			.element(
 				testPage
 					.getByRole('dialog', { name: 'Unblock this address' })
-					.getByText(`DoulaCloud writes to ${bounced!.address} again.`, { exact: false })
+					.getByText(`DoulaCloud writes to ${bounced.address} again.`, { exact: false })
 			)
 			.toBeVisible();
 	});
@@ -143,14 +143,14 @@ describe('the blocked email addresses screen', () => {
 		await unblockFirst();
 
 		await expect
-			.element(testPage.getByText(`${bounced!.address} can receive email again.`))
+			.element(testPage.getByText(`${bounced.address} can receive email again.`))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByRole('rowheader', { name: bounced!.address, exact: true }))
+			.element(testPage.getByRole('rowheader', { name: bounced.address, exact: true }))
 			.not.toBeInTheDocument();
 		// The complaint is untouched -- it was never this action's row.
 		await expect
-			.element(testPage.getByRole('rowheader', { name: complained!.address, exact: true }))
+			.element(testPage.getByRole('rowheader', { name: complained.address, exact: true }))
 			.toBeVisible();
 	});
 
@@ -171,10 +171,10 @@ describe('the blocked email addresses screen', () => {
 
 		await unblockFirst();
 
-		await expect.element(testPage.getByText(`${bounced!.address} can receive email again.`)).toBeVisible();
+		await expect.element(testPage.getByText(`${bounced.address} can receive email again.`)).toBeVisible();
 		await expect.element(testPage.getByText('Down')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('rowheader', { name: complained!.address, exact: true }))
+			.element(testPage.getByRole('rowheader', { name: complained.address, exact: true }))
 			.toBeVisible();
 	});
 

@@ -102,7 +102,7 @@ const PHONE = 414;
 // What the form's GET carries as `order` when Apply is pressed.
 async function sentOrder(onSubmit: { mock: { calls: unknown[][] } }) {
 	await page.getByRole('button', { name: 'Apply' }).click();
-	const form = (onSubmit.mock.calls[0]![0] as SubmitEvent).target as HTMLFormElement;
+	const form = (onSubmit.mock.calls[0][0] as SubmitEvent).target as HTMLFormElement;
 	return new FormData(form).get('order');
 }
 
@@ -242,7 +242,7 @@ describe('FilterBar foldsSwitches', () => {
 
 		const order = ['Also show everyone', 'Name', 'From', 'Order'].map((label) => page.getByLabelText(label).element());
 		for (const [index, element] of order.slice(1).entries())
-			expect(order[index]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect(order[index].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(page.getByLabelText('Also show everyone').element().closest('details')).toBe(
 			page.getByLabelText('Order').element().closest('details')
 		);
@@ -253,7 +253,7 @@ describe('FilterBar foldsSwitches', () => {
 		await setup({ ...options, width: PHONE, onSubmit });
 		await page.getByRole('button', { name: 'Apply' }).click();
 
-		const form = (onSubmit.mock.calls[0]![0] as SubmitEvent).target as HTMLFormElement;
+		const form = (onSubmit.mock.calls[0][0]).target as HTMLFormElement;
 		expect(new FormData(form).get('order')).toBe('');
 		expect(form.elements.namedItem('all')).not.toBeNull();
 	});
@@ -898,7 +898,7 @@ describe('FilterBar applying when a control changes', () => {
 		await afterSettle();
 
 		expect(onChangeApply).toHaveBeenCalledOnce();
-		expect(onChangeApply.mock.calls[0]![0].changed).toEqual(['show']);
+		expect(onChangeApply.mock.calls[0][0].changed).toEqual(['show']);
 		await expect.element(page.getByLabelText('Overdue')).toBeChecked();
 	});
 

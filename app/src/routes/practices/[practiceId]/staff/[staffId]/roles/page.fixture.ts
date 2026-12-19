@@ -26,10 +26,10 @@ export const asAdmin: RouteVariant = {
 export const fixture: RouteFixture = {
 	name: 'The roles question',
 	component: Page,
-	params: { practiceId: 'practice-1', staffId: owner!.staffId },
-	url: `https://example.test/practices/practice-1/staff/${owner!.staffId}/roles`,
+	params: { practiceId: 'practice-1', staffId: owner.staffId },
+	url: `https://example.test/practices/practice-1/staff/${owner.staffId}/roles`,
 	pageData: rosterFixture.pageData,
 	variants: [asAdmin],
 	respond: () => jsonResponse(roster),
-	readyText: `Which roles does ${owner!.name} have?`
+	readyText: `Which roles does ${owner.name} have?`
 };

@@ -29,7 +29,7 @@ async function setup() {
 	return { onSent, onMovedOn };
 }
 
-const sentBody = (call: number) => JSON.parse(apiFetchWithSession.mock.calls[call]![1].body as string) as Record<string, unknown>;
+const sentBody = (call: number) => JSON.parse(apiFetchWithSession.mock.calls[call][1].body as string) as Record<string, unknown>;
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();

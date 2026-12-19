@@ -112,7 +112,7 @@ describe('SummaryList.svelte', () => {
 
 		await expect.element(page.getByText('Kept, not collected')).toBeVisible();
 		await expect.element(page.getByText('never drawn beside a Change')).not.toBeInTheDocument();
-		expect(container.querySelectorAll(':scope .row')[1]!.querySelector(':scope .action')).toBeNull();
+		expect(container.querySelectorAll(':scope .row')[1].querySelector(':scope .action')).toBeNull();
 		expect(page.getByRole('link', { name: 'Change' }).elements()).toHaveLength(1);
 	});
 

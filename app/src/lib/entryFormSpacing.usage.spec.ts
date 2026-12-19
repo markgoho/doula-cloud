@@ -51,7 +51,7 @@ import { globFiles } from './globFiles';
 const appRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 const HTML_COMMENT = /<!--[\S\s]*?-->/g;
-const ENTRY_TEMPLATE_IMPORT = /from '#lib\/components\/templates\/EntryPage\.svelte'/;
+const ENTRY_TEMPLATE_IMPORT = "from '#lib/components/templates/EntryPage.svelte'";
 
 function read(file: string): string {
 	return readFileSync(new URL(file, `file://${appRoot}`), 'utf8');
@@ -66,7 +66,7 @@ function withoutComments(source: string): string {
 function isEntryScreen(file: string): boolean {
 	if (file.startsWith('src/routes/(signed-out)/')) return true;
 	if (file.startsWith('src/routes/portal/(signed-out)/')) return true;
-	return ENTRY_TEMPLATE_IMPORT.test(read(file));
+	return read(file).includes(ENTRY_TEMPLATE_IMPORT);
 }
 
 const entryRoutes = globFiles('src/routes/**/+page.svelte', { cwd: appRoot }).filter((file) =>

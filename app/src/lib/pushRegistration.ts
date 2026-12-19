@@ -36,7 +36,7 @@ export function requiresHomeScreenForPush({
 	hasPushManager
 }: HomeScreenInputs): boolean {
 	if (hasPushManager || isStandalone) return false;
-	const isIPadAsMac = maxTouchPoints > 1 && /Macintosh/.test(userAgent);
+	const isIPadAsMac = maxTouchPoints > 1 && userAgent.includes('Macintosh');
 	if (!isIPadAsMac && !/iPhone|iPad|iPod/.test(userAgent)) return false;
 	return !/CriOS|FxiOS|EdgiOS|OPiOS/.test(userAgent);
 }

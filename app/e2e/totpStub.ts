@@ -214,7 +214,7 @@ export async function stubTotpFactor(page: Page, request: APIRequestContext): Pr
 		const body = await response.json();
 		if (Array.isArray(body.mfaInfo)) {
 			body.mfaInfo = body.mfaInfo.map((enrollment: Record<string, unknown>) => {
-				const relabeled = { ...enrollment, totpInfo: {} };
+				const relabeled: Record<string, unknown> = { ...enrollment, totpInfo: {} };
 				delete relabeled.phoneInfo;
 				return relabeled;
 			});

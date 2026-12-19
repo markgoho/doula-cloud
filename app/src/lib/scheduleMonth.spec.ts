@@ -79,8 +79,8 @@ describe('monthWeeks', () => {
 
 		expect(weeks).toHaveLength(5);
 		expect(weeks.every((week) => week.length === 7)).toBe(true);
-		expect(weeks[0]![0]).toEqual({ day: '2026-11-29', isInMonth: false });
-		expect(weeks[0]![2]).toEqual({ day: '2026-12-01', isInMonth: true });
+		expect(weeks[0][0]).toEqual({ day: '2026-11-29', isInMonth: false });
+		expect(weeks[0][2]).toEqual({ day: '2026-12-01', isInMonth: true });
 		expect(weeks.at(-1)!.at(-1)).toEqual({ day: '2027-01-02', isInMonth: false });
 	});
 
@@ -92,8 +92,8 @@ describe('monthWeeks', () => {
 	it('starts on the first when it is a Sunday and ends on the last when it is a Saturday', () => {
 		const weeks = monthWeeks('2026-02');
 
-		expect(weeks[0]![0]).toEqual({ day: '2026-02-01', isInMonth: true });
-		expect(weeks[3]![6]).toEqual({ day: '2026-02-28', isInMonth: true });
+		expect(weeks[0][0]).toEqual({ day: '2026-02-01', isInMonth: true });
+		expect(weeks[3][6]).toEqual({ day: '2026-02-28', isInMonth: true });
 	});
 });
 

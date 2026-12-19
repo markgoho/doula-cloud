@@ -34,7 +34,7 @@ export function backupBirths(births: readonly BirthWithBar[], hole: { start: str
 				engagementId: birth.engagementId,
 				clientName: birth.clientName,
 				dueDate: birth.dueDate,
-				start: away[0]!.start,
+				start: away[0].start,
 				end: away.at(-1)!.end
 			}
 		];

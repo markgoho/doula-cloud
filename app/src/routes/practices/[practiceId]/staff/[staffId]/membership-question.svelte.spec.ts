@@ -63,13 +63,13 @@ describe('the roles question', () => {
 	it('asks the question as the page heading, opens on the stored roles, and goes back to the person', async () => {
 		await setup({ fixture: rolesFixture });
 
-		await expect.element(testPage.getByRole('heading', { level: 1, name: `Which roles does ${owner!.name} have?` })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: `Which roles does ${owner.name} have?` })).toBeVisible();
 		await expect.element(testPage.getByRole('checkbox', { name: 'Owner' })).toBeChecked();
 		await expect.element(testPage.getByRole('checkbox', { name: 'Admin' })).toBeChecked();
 		await expect.element(testPage.getByRole('checkbox', { name: 'Doula' })).not.toBeChecked();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Back' }))
-			.toHaveAttribute('href', `/practices/practice-1/staff/${owner!.staffId}`);
+			.toHaveAttribute('href', `/practices/practice-1/staff/${owner.staffId}`);
 	});
 
 	it('saves the roles with the employment type as it stands, and says what changed on the way back', async () => {
@@ -79,9 +79,9 @@ describe('the roles question', () => {
 		await testPage.getByRole('checkbox', { name: 'Doula' }).click();
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		await vi.waitFor(() => expect(landing.href).toBe(`/practices/practice-1/staff/${owner!.staffId}`));
+		await vi.waitFor(() => expect(landing.href).toBe(`/practices/practice-1/staff/${owner.staffId}`));
 		expect(savedMembership()).toEqual({ roles: ['owner', 'admin', 'doula'], employmentType: 'employee' });
-		expect(landing.message).toBe(`${owner!.name}'s roles are now Owner, Admin, Doula.`);
+		expect(landing.message).toBe(`${owner.name}'s roles are now Owner, Admin, Doula.`);
 	});
 
 	it('refuses an empty set before it asks the server, and says so at the group', async () => {
@@ -129,15 +129,15 @@ describe('the employment type question', () => {
 		const landing = captureLanding(goto);
 
 		await expect
-			.element(testPage.getByRole('heading', { level: 1, name: `Is ${owner!.name} an employee or a contractor?` }))
+			.element(testPage.getByRole('heading', { level: 1, name: `Is ${owner.name} an employee or a contractor?` }))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('radio', { name: 'Employee' })).toBeChecked();
 		await testPage.getByRole('radio', { name: 'Contractor' }).click();
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		await vi.waitFor(() => expect(landing.href).toBe(`/practices/practice-1/staff/${owner!.staffId}`));
+		await vi.waitFor(() => expect(landing.href).toBe(`/practices/practice-1/staff/${owner.staffId}`));
 		expect(savedMembership()).toEqual({ roles: ['owner', 'admin'], employmentType: 'contractor' });
-		expect(landing.message).toBe(`${owner!.name}'s employment type is now Contractor.`);
+		expect(landing.message).toBe(`${owner.name}'s employment type is now Contractor.`);
 	});
 
 	it('tells an Admin who can change it', async () => {

@@ -52,7 +52,7 @@ describe('DoorLink', () => {
 
 		// `focusVisible: true` is the browser's own "as if from the keyboard"
 		// flag; a Tab from the test runner does not reach into its frame.
-		link.element().focus({ focusVisible: true } as FocusOptions);
+		link.element().focus({ focusVisible: true });
 
 		await expect.element(link).toHaveFocus();
 		expect(link.element().matches(':focus-visible')).toBe(true);

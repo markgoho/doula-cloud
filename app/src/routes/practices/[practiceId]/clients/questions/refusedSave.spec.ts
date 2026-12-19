@@ -31,9 +31,9 @@ describe('refusedSave', () => {
 	it('names the question it was saving', () => {
 		const [entry] = refusedSave('date-of-birth')(new TypeError('Failed to fetch')) as { message: string; targetId?: string }[];
 
-		expect(entry!.message).toBe('We could not save the date of birth. Check your connection, then press Save again.');
-		expect(entry!.targetId).toBeUndefined();
-		expect((refusedSave('sections/2')(new TypeError('x')) as { message: string }[])[0]!.message).toContain('the answers');
+		expect(entry.message).toBe('We could not save the date of birth. Check your connection, then press Save again.');
+		expect(entry.targetId).toBeUndefined();
+		expect((refusedSave('sections/2')(new TypeError('x')) as { message: string }[])[0].message).toContain('the answers');
 	});
 
 	it('passes an array of refusals through', () => {

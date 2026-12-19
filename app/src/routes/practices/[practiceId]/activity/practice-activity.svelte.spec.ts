@@ -103,7 +103,7 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 
 	it('loads the next page when asked, and says so when it cannot', async () => {
 		await testPage.viewport(1440, 900);
-		const next = { ...items[0]!, id: 'activity-9', subjectName: 'Camille Boyd', createdAt: '2026-07-20T14:00:00Z' };
+		const next = { ...items[0], id: 'activity-9', subjectName: 'Camille Boyd', createdAt: '2026-07-20T14:00:00Z' };
 		let isRefused = true;
 		await setup((path) => {
 			if (path.includes('/staff')) return jsonResponse({ members: [], invitations: { items: [], hasMore: false } });
@@ -123,7 +123,7 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 
 	it('names a Platform operator as the person with DoulaCloud (#2480)', async () => {
 		await testPage.viewport(1440, 900);
-		const operatorRow = { ...items[4]!, actorKind: 'operator', actorName: 'Mark Goho at DoulaCloud' };
+		const operatorRow = { ...items[4], actorKind: 'operator', actorName: 'Mark Goho at DoulaCloud' };
 		await setup(() => jsonResponse({ items: [operatorRow], hasMore: false }));
 
 		await expect.element(testPage.getByText('Mark Goho at DoulaCloud, 10:00am')).toBeVisible();

@@ -227,7 +227,7 @@ async function lines(page: Page) {
 		.matchAll(/- link "((?:[^"\\]|\\.)*)"/g)
 		.map((m) => m[1])
 		.toArray();
-	return base.map((line, index) => ({ ...line, accessibleName: names[index] }));
+	return base.map((line, index) => ({ ...line, accessibleName: names.at(index) }));
 }
 
 async function header(page: Page) {
@@ -235,8 +235,8 @@ async function header(page: Page) {
 		const strip = document.querySelector('.record-header .strip');
 		const factList = strip
 			? [...strip.querySelectorAll(':scope dl > div')].map((div) => ({
-					label: (div.querySelector('dt') as HTMLElement | null)?.innerText.trim(),
-					value: (div.querySelector('dd') as HTMLElement | null)?.innerText.trim().replaceAll(/\s+/g, ' '),
+					label: (div.querySelector('dt'))?.innerText.trim(),
+					value: (div.querySelector('dd'))?.innerText.trim().replaceAll(/\s+/g, ' '),
 					acts: [...div.querySelectorAll('a, button')].map((a) => (a.getAttribute('aria-label') || (a as HTMLElement).innerText).trim())
 				}))
 			: null;
@@ -472,7 +472,7 @@ await section(5, 'refused reads', async () => {
 						reading.header = onCallHeader.stripText;
 					}
 				// one other pane
-				const other = all.find((l) => l.href !== `#${pane}` && l.href !== '#on-call') ?? all[0];
+				const other = all.find((l) => l.href !== `#${pane}` && l.href !== '#on-call') ?? all.at(0);
 				if (other) {
 					if (width < 600) {
 						await quiet(page.goto(addressOf(R, id)));
@@ -540,12 +540,12 @@ await section(6, 'numbers', async () => {
 			const invoicesText = drawn.Invoices;
 			const pairs = {
 				visitsComingUpFirst: { drawn: textOf(drawn.Visits).slice(0, 200), response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
-				visitsLine: { drawn: lineReadings.find((l) => /Visits/.test(l.text))?.accessibleName ?? null, response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
+				visitsLine: { drawn: lineReadings.find((l) => l.text.includes('Visits'))?.accessibleName ?? null, response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
 				owed: { drawn: money(invoicesText, 'Owed'), response: { invoiceItems: items.map((item) => ({ status: item.status, amountCents: item.amountCents })) } },
 				billed: { drawn: money(invoicesText, 'Billed'), response: { contractAmountCents: contractRead?.amountCents ?? null, invoiceItems: items.length } },
 				notBilledYet: { drawn: money(invoicesText, 'Left to bill'), response: { contractAmountCents: contractRead?.amountCents ?? null, hasUnbilled: invoicesRead?.hasUnbilled ?? null } },
 				weeks: { drawn: stripReading.facts, response: { dueDate: recordRead?.dueDate ?? null, todayInThePracticeZone: new Date().toISOString() } },
-				overdueLine: { drawn: lineReadings.find((l) => /Invoices/.test(l.text))?.accessibleName ?? null, response: items.map((item) => ({ status: item.status, daysOverdue: item.daysOverdue })) }
+				overdueLine: { drawn: lineReadings.find((l) => l.text.includes('Invoices'))?.accessibleName ?? null, response: items.map((item) => ({ status: item.status, daysOverdue: item.daysOverdue })) }
 			};
 			return { name, role: 'Renata', viewport: '1280x800', responseFiles: files, responses: bodies, drawn, pairs };
 		}));
@@ -724,7 +724,7 @@ await section(9, 'per pane 375 and 320', async () => {
 						}
 					}
 					const emptySummaries = [...document.querySelectorAll('summary')]
-						.filter((element) => !(element as HTMLElement).innerText.trim() && !element.getAttribute('aria-label'))
+						.filter((element) => !(element).innerText.trim() && !element.getAttribute('aria-label'))
 						.map((element) => ({ html: element.outerHTML.slice(0, 200), pane: element.closest('section[id]')?.id ?? null, isVisible: element.checkVisibility() }));
 					return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, textOverflow, small, smallDetail, emptySummaries };
 				});

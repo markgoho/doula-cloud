@@ -10,8 +10,11 @@ import { PORT_OFFSET_ROOT } from '../e2e/ports';
 import { MAILBOX_URL } from '../e2e/stack';
 import { SCENARIOS, type Scenario } from './scenarios';
 
-const [name, ...flags] = process.argv.slice(2);
-const scenario: Scenario | undefined = name === undefined ? undefined : SCENARIOS[name];
+const argv = process.argv.slice(2);
+const name: string | undefined = argv.at(0);
+const flags = argv.slice(1);
+const named: Partial<Record<string, Scenario>> = SCENARIOS;
+const scenario = name === undefined ? undefined : named[name];
 const knownFlags = Object.keys(scenario?.flags ?? {});
 const unknownFlags = flags.filter((flag) => !knownFlags.includes(flag));
 

@@ -77,7 +77,7 @@ function requestUrls(): string[] {
 }
 
 beforeEach(() => {
-	pageState.url = new SvelteURL(fixture.url!);
+	pageState.url = new SvelteURL(fixture.url);
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
 	navigation.befores.length = 0;
@@ -211,7 +211,7 @@ describe('the Clients page as cards', () => {
 	});
 
 	it('never calls a loss postpartum', async () => {
-		const loss = { ...clients[3], openEngagements: [clients[3].openEngagements![1]!] };
+		const loss = { ...clients[3], openEngagements: [clients[3].openEngagements![1]] };
 		await setup(jsonResponse({ items: [clients[3], { ...loss, clientId: 'client-loss', name: 'Only A Loss' }], hasMore: false }));
 
 		await expect.element(cardLink(clients[3].name)).toHaveAccessibleDescription(/weeks postpartum/);
@@ -256,7 +256,7 @@ describe('the Clients page as cards', () => {
 
 	it('names no Doula on a card where the Practice has one', async () => {
 		const held = { ...clients[1], clientId: 'client-5', name: 'One Doula', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Maya Okonkwo'], doulaIds: ['staff-1'] }] };
-		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: [doulas[0]!] });
+		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: [doulas[0]] });
 
 		await expect.element(cardLink('One Doula')).toBeVisible();
 		await expect.element(cardLink('One Doula')).not.toHaveAccessibleDescription(/Maya/);
@@ -264,7 +264,7 @@ describe('the Clients page as cards', () => {
 
 	it('names a Doula who left when the Practice has one Doula now', async () => {
 		const held = { ...clients[1], clientId: 'client-5', name: 'Left Behind', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Gone Away'], doulaIds: ['staff-gone'] }] };
-		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: [doulas[0]!] });
+		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: [doulas[0]] });
 
 		await expect.element(cardLink('Left Behind')).toHaveAccessibleDescription(/Gone Away/);
 	});
@@ -275,7 +275,7 @@ describe('the Clients page as cards', () => {
 		await setup(jsonResponse({ items: [held], hasMore: false }), { hasDoulaChoice: false, roster: roster.promise });
 		await expect.element(cardLink('Left Behind')).not.toHaveAccessibleDescription(/Gone Away/);
 
-		roster.resolve([doulas[0]!]);
+		roster.resolve([doulas[0]]);
 
 		await expect.element(cardLink('Left Behind')).toHaveAccessibleDescription(/Gone Away/);
 	});
@@ -375,7 +375,7 @@ describe('the Doula pill', () => {
 	});
 
 	it('is not drawn for a Practice of one, or for a caller who cannot choose', async () => {
-		await setup(undefined, { doulas: [doulas[0]!], hasDoulaChoice: false });
+		await setup(undefined, { doulas: [doulas[0]], hasDoulaChoice: false });
 
 		await expect.element(cardLink(clients[0].name)).toBeVisible();
 		await expect.element(doulaSelect()).not.toBeInTheDocument();
@@ -383,7 +383,7 @@ describe('the Doula pill', () => {
 
 	it('stays while a Doula is applied, so it can be cleared', async () => {
 		pageState.url.searchParams.set('doula', 'staff-gone');
-		await setup(undefined, { doulas: [doulas[0]!], hasDoulaChoice: false });
+		await setup(undefined, { doulas: [doulas[0]], hasDoulaChoice: false });
 
 		await expect.element(doulaSelect()).toBeVisible();
 	});
@@ -445,7 +445,7 @@ describe('the Name field', () => {
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
 		expect(requestUrls()[0]).toBe(`/api${base}/list`);
-		expect(JSON.parse(bodyText(apiFetchWithSession.mock.calls[0]![1] as RequestInit))).toMatchObject({ name: 'Zelda' });
+		expect(JSON.parse(bodyText(apiFetchWithSession.mock.calls[0][1] as RequestInit))).toMatchObject({ name: 'Zelda' });
 	});
 
 	it('is drawn only past ten Clients, or with a next page, or while a name is applied', async () => {

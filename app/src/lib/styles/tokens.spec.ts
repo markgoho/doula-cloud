@@ -422,7 +422,7 @@ describe('the type scale is one ratio from a 16px floor', () => {
 		expect(parseFluidStep(name).floor).toBe(TYPE_FLOOR);
 	});
 
-	it.each(stepsAboveBody.slice(1).map((name, index) => [name, stepsAboveBody[index]!] as const))(
+	it.each(stepsAboveBody.slice(1).map((name, index) => [name, stepsAboveBody[index]] as const))(
 		'%s has a floor 1.25 times %s',
 		(name, below) => {
 			expect(parseFluidStep(name).floor, `${name} floor`).toBeCloseTo(

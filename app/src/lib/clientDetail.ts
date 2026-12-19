@@ -365,7 +365,7 @@ export function resolvedFieldValueText(field: ResolvedField): string {
 
 function storedValueText(value: unknown): string {
 	if (typeof value === 'string') return value;
-	return String(value as number | boolean);
+	return String(value);
 }
 
 /** One run of a Practice's own fields on the Client hub: the fields

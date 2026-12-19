@@ -69,7 +69,7 @@ afterEach(() => {
 	Object.assign(pageState, toPageState(fixture));
 });
 
-const sentName = items[1]!.clientName;
+const sentName = items[1].clientName;
 async function searchLongBookFor(text: string) {
 	await setup({ props: { ...ownerProperties, ...longBook.props } });
 	await testPage.getByRole('searchbox', { name: 'Client' }).fill(text);
@@ -94,7 +94,7 @@ describe('the groups', () => {
 	});
 
 	it('leaves a group out that holds nothing', async () => {
-		await setup({ props: { ...ownerProperties, data: groupsOf({ signed: [items[2]!] }) } });
+		await setup({ props: { ...ownerProperties, data: groupsOf({ signed: [items[2]] }) } });
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Signed', exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Not signed' })).not.toBeInTheDocument();
@@ -125,7 +125,7 @@ describe('the groups', () => {
 	});
 
 	it('reads the next page of a group under that group', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([{ ...items[2]!, contractId: 'contract-more', clientName: 'Next Person' }])));
+		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([{ ...items[2], contractId: 'contract-more', clientName: 'Next Person' }])));
 		await setup({ props: { ...ownerProperties, ...longBook.props } });
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
@@ -171,7 +171,7 @@ describe('the chosen Contract', () => {
 			query: '?contract=c',
 			props: {
 				...ownerProperties,
-				data: groupsOf({ 'not-signed': [{ ...items[1]!, contractId: 'c', openedOn: undefined, remindedOn: undefined, daysWaiting: 0 }] })
+				data: groupsOf({ 'not-signed': [{ ...items[1], contractId: 'c', openedOn: undefined, remindedOn: undefined, daysWaiting: 0 }] })
 			}
 		});
 
@@ -186,7 +186,7 @@ describe('the chosen Contract', () => {
 	});
 
 	it('pages until it finds a Contract on a later page, and opens it', async () => {
-		const later = { ...items[2]!, contractId: 'contract-later', clientName: 'Later Person' };
+		const later = { ...items[2], contractId: 'contract-later', clientName: 'Later Person' };
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([later])));
 		await setup({ query: '?contract=contract-later', props: { ...ownerProperties, ...longBook.props } });
 
@@ -204,7 +204,7 @@ describe('the chosen Contract', () => {
 			query: '?contract=c',
 			props: {
 				...ownerProperties,
-				data: groupsOf({ voided: [{ ...items[3]!, contractId: 'c', voidedByErasure: true }] })
+				data: groupsOf({ voided: [{ ...items[3], contractId: 'c', voidedByErasure: true }] })
 			}
 		});
 
@@ -272,10 +272,10 @@ describe('the reminder (#2951)', () => {
 
 	it('takes the control from another Sent Contract of the same Client', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ status: 'sent' }));
-		const sibling = { ...items[1]!, contractId: 'contract-2b' };
+		const sibling = { ...items[1], contractId: 'contract-2b' };
 		await setup({
 			query: '?contract=contract-2',
-			props: { ...ownerProperties, data: groupsOf({ 'not-signed': [items[1]!, sibling, items[0]!] }) }
+			props: { ...ownerProperties, data: groupsOf({ 'not-signed': [items[1], sibling, items[0]] }) }
 		});
 
 		await remind().click();
@@ -305,7 +305,7 @@ describe('the reminder (#2951)', () => {
 			query: '?contract=c',
 			props: {
 				...ownerProperties,
-				data: groupsOf({ 'not-signed': [{ ...items[1]!, contractId: 'c', canRemind: false, canRemindOn: '2026-11-15' }] })
+				data: groupsOf({ 'not-signed': [{ ...items[1], contractId: 'c', canRemind: false, canRemindOn: '2026-11-15' }] })
 			}
 		});
 
@@ -340,7 +340,7 @@ describe('the void request queue', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('link', { name: /Jamie Doula asked 11 days ago/ })).toHaveAttribute('aria-current', 'true');
-		await expect.element(testPage.getByText(queue.items[0]!.reason)).toBeVisible();
+		await expect.element(testPage.getByText(queue.items[0].reason)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Void this Contract' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Decline' })).toBeVisible();
 	});
@@ -510,14 +510,14 @@ describe('a typed name', () => {
 	});
 
 	it('is read by a POST per group, with the name in the body and in no address', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([items[2]!])));
+		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([items[2]])));
 		await searchLongBookFor('quinn');
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
 		const views = apiFetchWithSession.mock.calls.map(([, init]) => JSON.parse(init.body as string).view as string).toSorted((a, b) => a.localeCompare(b));
 		expect(views).toEqual(['', 'signed', 'voided']);
-		expect(apiFetchWithSession.mock.calls[0]![0]).toBe('/api/practices/practice-1/contracts/list');
-		expect(JSON.parse(apiFetchWithSession.mock.calls[0]![1].body as string).search).toBe('quinn');
+		expect(apiFetchWithSession.mock.calls[0][0]).toBe('/api/practices/practice-1/contracts/list');
+		expect(JSON.parse(apiFetchWithSession.mock.calls[0][1].body as string).search).toBe('quinn');
 	});
 
 	it('says nothing matched and clears the search', async () => {
@@ -531,7 +531,7 @@ describe('a typed name', () => {
 
 	it('says the search did not run, and runs it again', async () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('no', 500));
-		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([items[2]!])));
+		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([items[2]])));
 		await searchLongBookFor('quinn');
 
 		await expect.element(testPage.getByText('Your search did not run.')).toBeVisible();

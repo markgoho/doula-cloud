@@ -272,7 +272,7 @@ export function attachDoulaWords(doulas: readonly AttachedDoula[]): { question: 
 	if (doulas.length === 0) return { question: 'Who is the Doula?', button: 'Save the Doula' };
 	const names = doulas.slice(0, NAMED_BEFORE_OTHERS).map((doula) => doula.name);
 	const others = doulas.length - names.length;
-	let named = names[0]!;
+	let named = names[0];
 	if (others > 0) named = `${names.join(', ')} and ${others} ${others === 1 ? 'other' : 'others'}`;
 	else if (names.length > 1) named = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 	return { question: `Who joins ${named}?`, button: 'Add this Doula' };

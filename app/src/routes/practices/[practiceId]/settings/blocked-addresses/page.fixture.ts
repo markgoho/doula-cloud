@@ -48,8 +48,8 @@ export const typical: RouteVariant = {
 	respond: () =>
 		jsonResponse({
 			suppressions: [
-				{ ...suppressions[0]!, address: nth(TYPICAL_CLIENTS, 4).email },
-				{ ...suppressions[1]!, address: nth(TYPICAL_CLIENTS, 5).email }
+				{ ...suppressions[0], address: nth(TYPICAL_CLIENTS, 4).email },
+				{ ...suppressions[1], address: nth(TYPICAL_CLIENTS, 5).email }
 			]
 		})
 };

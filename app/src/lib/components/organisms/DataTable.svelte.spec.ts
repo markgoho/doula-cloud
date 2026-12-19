@@ -217,12 +217,12 @@ async function secondColumnLeft(values: string[]) {
 			{ label: 'Name', accessor: (row: Row) => row.name, track: '20ch' },
 			{ label: 'Status', accessor: (row: Row) => row.status }
 		],
-		rows: values.map((name) => ({ ...rows[0]!, name })),
+		rows: values.map((name) => ({ ...rows[0], name })),
 		columnWidths: 'one-line',
 		caption: 'People'
 	});
 	await document.fonts.ready;
-	const left = container.querySelectorAll(':scope thead th')[1]!.getBoundingClientRect().left;
+	const left = container.querySelectorAll(':scope thead th')[1].getBoundingClientRect().left;
 	cleanup();
 	return left;
 }
@@ -231,9 +231,9 @@ async function cardsAcross(recordColumns: 'one' | 'fill') {
 	await setup({ recordColumns, caption: 'People' });
 	await page.viewport(850, 900);
 	const cards = [...document.querySelectorAll('.record-view .record')].map((card) => card.getBoundingClientRect());
-	expect(cards[0]!.width).toBeGreaterThan(0);
+	expect(cards[0].width).toBeGreaterThan(0);
 	cleanup();
-	return cards.filter((card) => Math.abs(card.top - cards[0]!.top) <= 1).length;
+	return cards.filter((card) => Math.abs(card.top - cards[0].top) <= 1).length;
 }
 
 describe('DataTable.svelte', () => {
@@ -397,7 +397,7 @@ describe('DataTable.svelte', () => {
 			{ label: 'Status', accessor: (row: Row) => row.status, content: viewSnippet },
 			{ label: 'Doula', accessor: () => 'Priya Raman', content: viewSnippet }
 		];
-		await setup({ columns: twoMore as typeof columns, recordLayout: 'compact', caption: 'People' });
+		await setup({ columns: twoMore, recordLayout: 'compact', caption: 'People' });
 		await page.viewport(...NARROW);
 
 		const record = page.getByRole('group', { name: 'People' }).element().firstElementChild as HTMLElement;
@@ -418,7 +418,7 @@ describe('DataTable.svelte', () => {
 
 		const metas = [...page.getByRole('group', { name: 'People' }).element().querySelectorAll('.compact-meta')] as HTMLElement[];
 		expect(metas).toHaveLength(1);
-		expect(metas[0]!.textContent).toContain('Priya Raman');
+		expect(metas[0].textContent).toContain('Priya Raman');
 	});
 
 	it('never ends or starts a compact record’s wrapped line on a dot', async () => {
@@ -437,7 +437,7 @@ describe('DataTable.svelte', () => {
 		expect(dots[0]).toBeNull();
 		const misplaced = fields.flatMap((field, index) => {
 			if (index === 0) return [];
-			const isLineStart = Math.round(field.getBoundingClientRect().top) !== Math.round(fields[index - 1]!.getBoundingClientRect().top);
+			const isLineStart = Math.round(field.getBoundingClientRect().top) !== Math.round(fields[index - 1].getBoundingClientRect().top);
 			const isPastEdge = dots[index]!.getBoundingClientRect().right <= edge;
 			return isPastEdge === isLineStart ? [] : [`field ${index}'s dot is past the line's start only when the field starts a line`];
 		});
@@ -586,9 +586,9 @@ describe('DataTable.svelte', () => {
 	it('names each row link with rowLinkLabel, keeping its visible text', async () => {
 		await setup({ rowHref: (row) => `/clients/${row.name}`, rowLinkLabel: (row) => `${row.name}, ${row.status}` });
 
-		const link = page.getByRole('link', { name: `${rows[0]!.name}, ${rows[0]!.status}`, exact: true });
+		const link = page.getByRole('link', { name: `${rows[0].name}, ${rows[0].status}`, exact: true });
 		await expect.element(link).toBeVisible();
-		await expect.element(link).toHaveTextContent(rows[0]!.name);
+		await expect.element(link).toHaveTextContent(rows[0].name);
 	});
 
 	/*
@@ -808,7 +808,7 @@ describe('DataTable.svelte', () => {
 	it('gives a column content snippet what it needs to keep its ids unique across both trees', async () => {
 		const { container } = await render(DataTable<Row>, {
 			columns: [
-				columns[0]!,
+				columns[0],
 				{
 					label: 'Status',
 					accessor: (row: Row) => row.status,
@@ -986,9 +986,9 @@ describe('the activity ledger treatment (#486)', () => {
 			// Geometry, which the accessible tree does not carry (svelte-tests.md, case 1's reason).
 			const cells = [...container.querySelectorAll(':scope .table-view tbody :is(td, th)')];
 
-			expect(lines(cells[2]!)).toBeGreaterThan(1);
+			expect(lines(cells[2])).toBeGreaterThan(1);
 			expect(cells.slice(0, 2).map((cell) => lines(cell))).toEqual([1, 1]);
-			expect(lines(cells[3]!.querySelector('button')!)).toBe(1);
+			expect(lines(cells[3].querySelector('button')!)).toBe(1);
 		} finally {
 			host.remove();
 		}
@@ -1305,11 +1305,11 @@ describe('the record view (#508, ADR-0024)', () => {
 			const rects = records.map((record) => record.getBoundingClientRect());
 
 			expect(records.map((record) => record.querySelector('.record-title')?.textContent)).toEqual(['Ada', 'Grace', 'Katherine', 'Margaret']);
-			expect(rects[1]!.top).toBe(rects[0]!.top);
-			expect(rects[1]!.left).toBeGreaterThan(rects[0]!.right - 1);
-			expect(rects[2]!.top).toBeGreaterThan(rects[0]!.bottom - 1);
-			expect(rects[2]!.left).toBe(rects[0]!.left);
-			expect(rects[3]!.left).toBe(rects[1]!.left);
+			expect(rects[1].top).toBe(rects[0].top);
+			expect(rects[1].left).toBeGreaterThan(rects[0].right - 1);
+			expect(rects[2].top).toBeGreaterThan(rects[0].bottom - 1);
+			expect(rects[2].left).toBe(rects[0].left);
+			expect(rects[3].left).toBe(rects[1].left);
 		} finally {
 			parent.remove();
 		}
@@ -1328,8 +1328,8 @@ describe('the record view (#508, ADR-0024)', () => {
 			);
 			const [first, second] = [...container.querySelectorAll<HTMLElement>(':scope .record-view .record')].map((record) => record.getBoundingClientRect());
 
-			expect(second!.left).toBe(first!.left);
-			expect(second!.top).toBeGreaterThan(first!.bottom - 1);
+			expect(second.left).toBe(first.left);
+			expect(second.top).toBeGreaterThan(first.bottom - 1);
 		} finally {
 			parent.remove();
 		}
@@ -1353,7 +1353,7 @@ describe('the record view (#508, ADR-0024)', () => {
 		const viewSnippet = createRawSnippet<[Row, DataTableView]>((_row, view) => ({
 			render: () => `<span data-testid="column-content">${view()}</span>`
 		}));
-		const viewColumns = [{ label: 'Name', accessor: (row: Row) => row.name, content: viewSnippet }, columns[1]!];
+		const viewColumns = [{ label: 'Name', accessor: (row: Row) => row.name, content: viewSnippet }, columns[1]];
 		const { container } = await setup({ columns: viewColumns });
 		await page.viewport(...NARROW);
 
@@ -1467,7 +1467,7 @@ describe('rows grouped under a heading (#2867)', () => {
 			'Active Clients'
 		]);
 		expect(headings.every((heading) => heading.getAttribute('colspan') === '2')).toBe(true);
-		await expect.element(page.elementLocator(headings[1]!)).toBeVisible();
+		await expect.element(page.elementLocator(headings[1])).toBeVisible();
 	});
 
 	it('marks the ordering column, and only it, with aria-sort', async () => {

@@ -151,7 +151,7 @@ async function submitGap({
 }
 
 describe('the on-call section after a Visit puts a Doula on the birth (#2568)', () => {
-	const onCallWithoutBo = { ...onCallPanel, doulas: [onCallPanel.doulas[0]!] };
+	const onCallWithoutBo = { ...onCallPanel, doulas: [onCallPanel.doulas[0]] };
 
 	it('lists the Doula a saved Visit attaches, without a reload', async () => {
 		let isSaved = false;
@@ -236,8 +236,8 @@ describe('the on-call section on a birth (#1093)', () => {
 		await testPage.getByRole('button', { name: 'Save this time' }).click();
 
 		await vi.waitFor(() => expect(puts).toHaveLength(1));
-		expect(puts[0]!.path).toBe(`${gapsPath}/gap-1`);
-		expect(puts[0]!.body.coveringStaffId).toBe('staff-2');
+		expect(puts[0].path).toBe(`${gapsPath}/gap-1`);
+		expect(puts[0].body.coveringStaffId).toBe('staff-2');
 		await expect.element(testPage.getByText(/cannot be reached is changed\./)).toBeVisible();
 	});
 
@@ -248,7 +248,7 @@ describe('the on-call section on a birth (#1093)', () => {
 
 		await vi.waitFor(() => expect(posted).toHaveLength(1));
 		const body = JSON.parse(bodyText(posted[0]));
-		expect(body.staffId).toBe(onCallPanel.doulas[1]!.staffId);
+		expect(body.staffId).toBe(onCallPanel.doulas[1].staffId);
 		expect(body.reason).toBe('Away overnight');
 		expect(body.coveringStaffId).toBeUndefined();
 		await expect.element(testPage.getByText('The time Bo Ng cannot be reached is recorded.')).toBeVisible();
@@ -316,7 +316,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		});
 
 		it('says nobody can cover, and draws no selects, when nobody else is on the birth', async () => {
-			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]!], gaps: [] };
+			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]], gaps: [] };
 			await setupAway((path) =>
 				path.endsWith('/on-call') && !path.includes('coverage') ? jsonResponse(alone) : undefined
 			);
@@ -330,7 +330,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		});
 
 		it('records the gap for the one Doula on the birth without asking which', async () => {
-			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]!], gaps: [] };
+			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]], gaps: [] };
 			const posted = await setupAwayRecordingPosts((path) =>
 				path.endsWith('/on-call') && !path.includes('coverage') ? jsonResponse(alone) : undefined
 			);
@@ -338,11 +338,11 @@ describe('the on-call section on a birth (#1093)', () => {
 			await submitGap({ from: '2026-10-20T22:00', until: '2026-10-21T08:00' });
 
 			await vi.waitFor(() => expect(posted).toHaveLength(1));
-			expect(JSON.parse(posted[0]!.body as string)).toMatchObject({ staffId: onCallPanel.doulas[0]!.staffId });
+			expect(JSON.parse(posted[0].body as string)).toMatchObject({ staffId: onCallPanel.doulas[0].staffId });
 		});
 
 		it('tells a Doula who cannot put another Doula on the birth, in the form', async () => {
-			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]!], gaps: [] };
+			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]], gaps: [] };
 			await setupAway(answer(alone), asDoulaData());
 
 			await expect.element(testPage.getByText('Only an Owner or Admin can put another Doula on this birth.')).toBeVisible();
@@ -615,8 +615,8 @@ describe('the on-call section on a birth (#1093)', () => {
 			await button('Save on-call days').click();
 
 			await vi.waitFor(() => expect(puts).toHaveLength(1));
-			expect(puts[0]!.path).toContain('/attachments/staff-2/on-call');
-			expect(puts[0]!.body).toEqual({ from: '2026-10-20', to: undefined });
+			expect(puts[0].path).toContain('/attachments/staff-2/on-call');
+			expect(puts[0].body).toEqual({ from: '2026-10-20', to: undefined });
 			await expect.element(testPage.getByText('The on-call days for Bo Ng are saved.')).toBeVisible();
 			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
 		});
@@ -636,7 +636,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		});
 
 		it('goes straight to the form where one Doula is on the birth', async () => {
-			await setupDays(answer({ ...onCallPanel, doulas: [onCallPanel.doulas[0]!] }));
+			await setupDays(answer({ ...onCallPanel, doulas: [onCallPanel.doulas[0]] }));
 
 			await expect.element(testPage.getByLabelText('First day on call')).toBeVisible();
 		});
@@ -797,7 +797,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await putOnCall('Cora Lin').click();
 
 			await vi.waitFor(() => expect(puts).toHaveLength(1));
-			expect(puts[0]!.body).toMatchObject({ staffId: 'staff-1', coveringStaffId: 'staff-3', reason: 'Away' });
+			expect(puts[0].body).toMatchObject({ staffId: 'staff-1', coveringStaffId: 'staff-3', reason: 'Away' });
 			await expect.element(testPage.getByText(/Cora Lin covers for Priya Raman until /)).toBeVisible();
 			expect(testPage.getByRole('heading', { name: 'Nobody on call' }).query()).toBeNull();
 		});

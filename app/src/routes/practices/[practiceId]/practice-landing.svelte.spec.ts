@@ -155,7 +155,7 @@ async function setup({
 		const key = Object.keys(answers).find((name) =>
 			name === 'connect' ? path.includes('/payments/connect') : path.includes(`/${name}`)
 		);
-		const answer = await answers[key!]!;
+		const answer = await answers[key!];
 		return answer.clone();
 	});
 
@@ -443,7 +443,7 @@ describe('the Practice landing page', () => {
 			const reads = apiFetchWithSession.getMockImplementation()!;
 			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 				if (init?.method === 'POST') {
-					return Promise.resolve(jsonResponse({ offerId: offers[0]!.offerId, state: 'accepted', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Priya' }));
+					return Promise.resolve(jsonResponse({ offerId: offers[0].offerId, state: 'accepted', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Priya' }));
 				}
 				if (path.includes('/offers')) return Promise.resolve(jsonResponse({ message: 'Down' }, 503));
 				return reads(path, init);

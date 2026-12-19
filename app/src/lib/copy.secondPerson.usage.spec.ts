@@ -146,7 +146,7 @@ function copyCandidates(file: string, source: string): { line: number; text: str
 function findOffensesInSource(file: string, source: string, rules: readonly Rule[]): Offense[] {
 	const raw = source.split('\n');
 	return copyCandidates(file, source).flatMap(({ line, text }) => {
-		if (MARKER_WITH_REASON.test(raw[line - 1]!)) return [];
+		if (MARKER_WITH_REASON.test(raw[line - 1])) return [];
 		return rules
 			.filter((rule) => rule.pattern.test(text))
 			.map((rule) => ({ file, line, rule: rule.id, instead: rule.instead, text }));

@@ -153,7 +153,7 @@ describe('RadioGroup.svelte', () => {
 		const hint = container.querySelector(`#${described}`);
 		expect(hint?.textContent).toBe('Added Mar 4, 2026Keeps this record.');
 		const [first, second] = [...(hint?.children ?? [])];
-		expect(second!.getBoundingClientRect().top).toBeGreaterThan(first!.getBoundingClientRect().top);
+		expect(second.getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().top);
 	});
 
 	/*

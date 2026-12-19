@@ -4,7 +4,7 @@ import { load } from './+layout.js';
 
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, parameters: Record<string, string>) =>
-		route.replaceAll(/\[(\w+)\]/g, (_match, key: string) => parameters[key]!)
+		route.replaceAll(/\[(\w+)\]/g, (_match, key: string) => parameters[key])
 }));
 
 /*

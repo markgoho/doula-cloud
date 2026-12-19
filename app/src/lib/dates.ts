@@ -64,7 +64,7 @@ export function formatInstantWithSeconds(value: string, timeZone: string): strin
  */
 export function formatCalendarDay(value: string): string {
 	const [year, month, day] = value.split('-').map(Number);
-	return formatDay(new Date(Date.UTC(year!, month! - 1, day!, 12)), 'UTC');
+	return formatDay(new Date(Date.UTC(year, month - 1, day, 12)), 'UTC');
 }
 
 /**
@@ -97,7 +97,7 @@ export function weeksAlong(dueDay: string, timeZone: string, now: Date = new Dat
 
 function utcOfDay(value: string): number {
 	const [year, month, day] = value.split('-').map(Number);
-	return Date.UTC(year!, month! - 1, day!);
+	return Date.UTC(year, month - 1, day);
 }
 
 /**
@@ -106,7 +106,7 @@ function utcOfDay(value: string): number {
  */
 export function formatCalendarMonth(value: string): string {
 	const [year, month] = value.split('-').map(Number);
-	return new Date(year!, month! - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+	return new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
 export function formatClientSince(instant: string, practiceZone: string): string {
@@ -161,7 +161,7 @@ export function formatActivityDay(value: string, timeZone: string, now: Date = n
 	if (daysAgo <= 0) return 'today';
 	if (daysAgo === 1) return 'yesterday';
 	const at = partsIn(date, timeZone);
-	if (daysAgo < 7) return LONG_WEEKDAYS[at.weekday]!;
+	if (daysAgo < 7) return LONG_WEEKDAYS[at.weekday];
 	return at.year === partsIn(now, timeZone).year ? `${at.month} ${at.day}` : `${at.month} ${at.day}, ${at.year}`;
 }
 
@@ -265,7 +265,7 @@ export function scheduledVisitParts(
 export function formatCalendarDayThisYear(value: string, timeZone: string, now: Date = new Date()): string {
 	const [year, month, day] = value.split('-').map(Number);
 	if (year !== partsIn(now, timeZone).year) return formatCalendarDay(value);
-	const at = partsIn(new Date(Date.UTC(year!, month! - 1, day!, 12)), 'UTC');
+	const at = partsIn(new Date(Date.UTC(year, month - 1, day, 12)), 'UTC');
 	return `${at.month} ${at.day}`;
 }
 
@@ -282,7 +282,7 @@ export function formatCalendarDayNear(value: string, timeZone: string, now: Date
 	const away = (utcOfDay(value) - utcOfDay(dayIn(now, timeZone))) / DAY_MS;
 	if (away > NEAR_DAYS_AHEAD || away < -NEAR_DAYS_BEHIND) return formatCalendarDay(value);
 	const [year, month, day] = value.split('-').map(Number);
-	const at = partsIn(new Date(Date.UTC(year!, month! - 1, day!, 12)), 'UTC');
+	const at = partsIn(new Date(Date.UTC(year, month - 1, day, 12)), 'UTC');
 	return `${at.month} ${at.day}`;
 }
 
@@ -303,7 +303,7 @@ export function formatInstantThisYear(value: string, timeZone: string, now: Date
  */
 export function formatCalendarWeekdayDay(value: string, timeZone: string, now: Date = new Date()): string {
 	const [year, month, day] = value.split('-').map(Number);
-	const at = partsIn(new Date(Date.UTC(year!, month! - 1, day!, 12)), 'UTC');
+	const at = partsIn(new Date(Date.UTC(year, month - 1, day, 12)), 'UTC');
 	const isYearShown = year !== partsIn(now, timeZone).year;
 	return `${at.weekday} ${at.month} ${at.day}${isYearShown ? `, ${year}` : ''}`;
 }

@@ -22,7 +22,7 @@ function visit(overrides: Partial<PortalVisit>): PortalVisit {
 		doulaName: 'Priya Raman',
 		hasHappened: false,
 		...overrides
-	} as PortalVisit;
+	};
 }
 
 function message(overrides: Partial<LastMessage>): LastMessage {

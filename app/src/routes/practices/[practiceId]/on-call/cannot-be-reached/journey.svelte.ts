@@ -62,12 +62,12 @@ export class Journey {
 	*/
 	backFrom(step: JourneyStepSlug): string {
 		const order: JourneyStepSlug[] = [...this.slugs, 'check'];
-		const before = order.slice(0, order.indexOf(step)).at(-1);
-		return before ? this.href(before) : this.rosterHref;
+		const index = order.indexOf(step);
+		return index > 0 ? this.href(order[index - 1]) : this.rosterHref;
 	}
 
 	nextAfter(step: JourneyStepSlug): string {
 		const order: JourneyStepSlug[] = [...this.slugs, 'check'];
-		return this.href(order[order.indexOf(step) + 1]!);
+		return this.href(order[order.indexOf(step) + 1]);
 	}
 }

@@ -55,7 +55,7 @@ interface Offense {
 function findOffensesInSource(file: string, source: string): Offense[] {
 	const raw = source.split('\n');
 	return copyCandidates(file, source)
-		.filter(({ line, text }) => DOUBLE_HYPHEN.test(text) && !MARKER_WITH_REASON.test(raw[line - 1]!))
+		.filter(({ line, text }) => DOUBLE_HYPHEN.test(text) && !MARKER_WITH_REASON.test(raw[line - 1]))
 		.map(({ line, text }) => ({ file, line, text }));
 }
 

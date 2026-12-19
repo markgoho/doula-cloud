@@ -35,7 +35,7 @@ beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
 	Object.assign(pageState, toPageState(fixture));
-	pageState.url = new URL(fixture.url!);
+	pageState.url = new URL(fixture.url);
 	pageState.state = {};
 });
 

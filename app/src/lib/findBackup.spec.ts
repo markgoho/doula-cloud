@@ -52,8 +52,8 @@ describe('sendBackupOffers', () => {
 
 		expect(outcome).toEqual({ sent: ['a', 'b'], refused: [] });
 		expect(fetcher).toHaveBeenCalledTimes(2);
-		expect(fetcher.mock.calls[0]![0]).toBe('/api/practices/p/engagements/a/offers');
-		expect(JSON.parse(fetcher.mock.calls[0]![1]!.body as string)).toMatchObject({
+		expect(fetcher.mock.calls[0][0]).toBe('/api/practices/p/engagements/a/offers');
+		expect(JSON.parse(fetcher.mock.calls[0][1]!.body as string)).toMatchObject({
 			email: 'lena@example.com',
 			amountCents: 50_000,
 			terms: 'Cover Jan 10 to Jan 11',
@@ -78,6 +78,6 @@ describe('sendBackupOffers', () => {
 		expect(outcome.sent).toEqual(['b']);
 		expect(outcome.refused).toHaveLength(1);
 		expect(outcome.refused[0]).toMatchObject({ engagementId: 'a', clientName: 'Millie Boyd' });
-		expect(outcome.refused[0]!.message).not.toBe('');
+		expect(outcome.refused[0].message).not.toBe('');
 	});
 });

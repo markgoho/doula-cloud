@@ -79,7 +79,7 @@ function scanDeclarations(properties: string[], isAllowed: (value: string) => bo
 		for (const { line, text } of lines) {
 			const breaches = text
 				.matchAll(declaration)
-				.filter((match) => !isAllowed(match[2]!.trim()))
+				.filter((match) => !isAllowed(match[2].trim()))
 				.toArray();
 			for (const match of breaches) {
 				offenses.push({ file, line, text: text.trim(), found: match[0].trim() });

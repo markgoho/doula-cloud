@@ -139,6 +139,11 @@ const bugRules = [
   'typescript/no-deprecated',
   'typescript/no-unnecessary-condition',
   'typescript/unbound-method',
+  'typescript/no-unnecessary-type-assertion',
+  'typescript/prefer-nullish-coalescing',
+  'typescript/prefer-optional-chain',
+  'typescript/prefer-includes',
+  'typescript/no-redundant-type-constituents',
   'no-promise-executor-return',
   'promise/always-return',
   'no-shadow',
@@ -204,6 +209,11 @@ export function oxlintBase({ js, ts, unicorn, globals }: Presets) {
       // typescript-eslint recommends against no-undef in TypeScript: the compiler already does it.
       'no-undef': 'off',
       ...Object.fromEntries(bugRules.map((rule) => [rule, 'error'])),
+      // An empty string is as absent as `undefined` for a label or a name, so `||` stays for a string; a number or a boolean still has to say so.
+      'typescript/prefer-nullish-coalescing': [
+        'error',
+        { ignorePrimitives: { string: true } },
+      ],
       // A `default` that names the fallback is the switch's answer for a member it does not list.
       'typescript/switch-exhaustiveness-check': [
         'error',

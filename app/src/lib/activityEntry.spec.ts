@@ -34,7 +34,7 @@ function entry(overrides: Partial<ActivityEntry> = {}): ActivityEntry {
 		actorStaffId: 's2',
 		createdAt: '2026-12-16T14:40:00Z',
 		...overrides
-	} as ActivityEntry;
+	};
 }
 
 describe('opensHref', () => {
@@ -52,8 +52,8 @@ describe('opensHref', () => {
 		[{ kind: 'client', clientId: 'c9' }, '/practices/p1/clients/c9'],
 		[{ kind: 'consultation_request', requestId: 'r1' }, '/practices/p1/consultation-requests/r1'],
 		[{ kind: 'staff', staffId: 's1' }, '/practices/p1/staff/s1'],
-		[{ kind: 'settings', section: 'agreement' } as ActivityOpens, '/practices/p1/settings/billing-setup'],
-		[{ kind: 'settings', section: 'rates' } as ActivityOpens, '/practices/p1/settings/rates'],
+		[{ kind: 'settings', section: 'agreement' }, '/practices/p1/settings/billing-setup'],
+		[{ kind: 'settings', section: 'rates' }, '/practices/p1/settings/rates'],
 		[{ kind: 'settings' }, '/practices/p1/settings/'],
 		[{ kind: 'engagement' }, '/practices/p1/engagements/'],
 		[{ kind: 'contract' }, '/practices/p1/engagements/#contract-'],

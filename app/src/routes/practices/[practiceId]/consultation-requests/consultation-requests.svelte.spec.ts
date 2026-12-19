@@ -38,11 +38,11 @@ describe('the Consultation Requests inbox', () => {
 	it('names each waiting request, with the day it arrived, and links it to its own page', async () => {
 		await setup({ items: requests, hasMore: false });
 
-		const row = testPage.getByRole('link', { name: second!.name });
+		const row = testPage.getByRole('link', { name: second.name });
 		await expect.element(row).toBeVisible();
 		await expect
 			.element(row)
-			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/${second!.requestId}`);
+			.toHaveAttribute('href', `/practices/${practiceId}/consultation-requests/${second.requestId}`);
 		await expect.element(row).toHaveTextContent(/Dec 2/);
 		expect(testPage.getByRole('table').elements()).toHaveLength(0);
 		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/practices/${practiceId}/consultation-requests`);
@@ -50,12 +50,12 @@ describe('the Consultation Requests inbox', () => {
 
 	it('keeps a replied request in the list, saying so, with the day of the reply', async () => {
 		await setup({
-			items: [first, { ...second!, repliedAt: '2026-12-03T15:00:00Z', repliedByName: 'Renata Alvarez' }],
+			items: [first, { ...second, repliedAt: '2026-12-03T15:00:00Z', repliedByName: 'Renata Alvarez' }],
 			hasMore: false
 		});
 
-		await expect.element(testPage.getByRole('link', { name: second!.name })).toHaveTextContent(/Replied by Renata Alvarez, Dec 3/);
-		await expect.element(testPage.getByRole('link', { name: first!.name })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: second.name })).toHaveTextContent(/Replied by Renata Alvarez, Dec 3/);
+		await expect.element(testPage.getByRole('link', { name: first.name })).toBeVisible();
 	});
 
 	it('says what the act that sent the reader here did', async () => {
@@ -76,7 +76,7 @@ describe('the Consultation Requests inbox', () => {
 
 		await testPage.getByRole('button', { name: 'Show more' }).click();
 
-		await expect.element(testPage.getByRole('link', { name: second!.name })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: second.name })).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenLastCalledWith(
 			`/api/practices/${practiceId}/consultation-requests?cursor=next`
 		);

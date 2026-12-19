@@ -82,12 +82,12 @@ const emptyData = (overrides: Partial<OnCallPageData> = {}): OnCallPageData => (
 	...overrides
 });
 
-const soloDoula = roster.doulas[0]!;
+const soloDoula = roster.doulas[0];
 const soloRoster = {
 		...roster,
 		windows: [
 			{
-				...roster.windows[1]!,
+				...roster.windows[1],
 				onCall: [{ staffId: soloDoula.staffId, name: soloDoula.name, from: '2026-11-01', to: '2026-12-04', narrowed: false }],
 				gaps: [
 					{
@@ -336,10 +336,10 @@ describe('the switch between births and Doulas', () => {
 		// A bare list item with the same words twice (read aloud, and drawn on focus) is the one thing an accessible query cannot tell apart (case 1 of the rule).
 		const items = [...document.querySelectorAll<HTMLElement>('li.item[tabindex]')];
 		expect(items.length).toBeGreaterThan(0);
-		items[0]!.focus();
-		const tip = items[0]!.querySelector<HTMLElement>('.tip')!;
+		items[0].focus();
+		const tip = items[0].querySelector<HTMLElement>('.tip')!;
 		await vi.waitFor(() => expect(getComputedStyle(tip).display).toBe('block'));
-		expect(tip.textContent).toBe(items[0]!.querySelector('.visually-hidden')!.textContent);
+		expect(tip.textContent).toBe(items[0].querySelector('.visually-hidden')!.textContent);
 	});
 
 	it('shows no Doula who is free to a contractor, whose roster says nothing of a colleague’s days', async () => {

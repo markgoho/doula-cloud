@@ -24,7 +24,7 @@ const CRC_TABLE = Array.from({ length: 256 }, (_unused, n) => {
 
 function crc32(bytes: Buffer): number {
 	let c = ALL_BITS;
-	for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & BYTE]! ^ (c >>> 8);
+	for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & BYTE] ^ (c >>> 8);
 	return (c ^ ALL_BITS) >>> 0;
 }
 
@@ -106,7 +106,7 @@ async function putPicture(request: APIRequestContext, who: string, headers: Head
 export async function seedStaffPictures(
 	request: APIRequestContext,
 	owner: Headers,
-	staff: Record<string, { headers: Headers }>
+	staff: Partial<Record<string, { headers: Headers }>>
 ): Promise<void> {
 	await putPicture(request, 'Renata', owner, OWNER_PICTURE);
 	for (const [slug, buffer] of Object.entries(PICTURES)) {

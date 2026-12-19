@@ -114,5 +114,5 @@ export const TYPICAL_CLIENTS: readonly TypicalClient[] = [
 The typical Staff member or Client at `index`, wrapping round the list.
 */
 export function nth<T>(list: readonly T[], index: number): T {
-	return list[index % list.length]!;
+	return list[index % list.length];
 }
