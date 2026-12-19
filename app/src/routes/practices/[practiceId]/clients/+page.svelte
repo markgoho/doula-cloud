@@ -5,7 +5,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadClients, UNKNOWN_DOULA, type ClientListItem } from '#lib/client.js';
 	import { showFilterLabel } from '#lib/emptyFilter.js';
-	import { careLine, careRuns, cardDoulas, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
+	import { careLine, careRuns, cardDoulas, feeFact, nextVisitLine, owedLine, statusOf } from '#lib/clientCard.js';
 	import {
 		ANY_DUE,
 		CHOOSE_DAYS,
@@ -693,11 +693,12 @@
 {#snippet searchField()}
 	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
 		<!-- stacked-form:ignore: the list's one search field, not a stack of questions -->
-		<form role="search" onsubmit={applyFilters} bind:this={nameField}>
+		<form class="search" role="search" onsubmit={applyFilters} bind:this={nameField}>
 			<TextInput
 				pill
 				ariaLabel="Find a Client"
 				type="search"
+				enterkeyhint="search"
 				maxlength={100}
 				autocomplete="off"
 				value={draftName}
@@ -706,6 +707,7 @@
 					draftName = value;
 				}}
 			/>
+			<Button label="Search" type="submit" variant="secondary" />
 		</form>
 	{/if}
 {/snippet}
@@ -764,6 +766,7 @@
 							<ul class="cards">
 								{#each run.clients as client (client.clientId)}
 									{@const status = statusOf(client.attention, client)}
+									{@const fee = feeFact(client)}
 									<li>
 										<ClientCard
 											href={clientHref(client)}
@@ -771,6 +774,7 @@
 											line={careLine(client, timeZone)}
 											visit={nextVisitLine(client, timeZone)}
 											owed={owedLine(client)}
+											facts={fee ? [fee] : []}
 											doulas={hasManyDoulas ? cardDoulas(client) : []}
 											{status}
 											clientId={hasManyDoulas ? undefined : client.clientId}
@@ -799,6 +803,18 @@
 
 <style>
 	@layer components {
+		.search {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2);
+		}
+
+		.search > :global(:first-child) {
+			flex: 1 1 12rem;
+			min-inline-size: 0;
+		}
+
 		.count {
 			display: flex;
 			flex-wrap: wrap;

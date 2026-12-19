@@ -2,6 +2,7 @@ import type { Attention, CareGroup, ClientListItem, OpenEngagement } from './cli
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import { dueParts } from './client.js';
 import { formatCalendarDayNear, formatNextVisit, weeksAlong } from './dates.js';
+import { formatMoney } from './money.js';
 
 /**
  * The headings of the Clients page, one for each run of Clients who share a
@@ -74,6 +75,17 @@ export function statusOf(attention: Attention | undefined, client?: ClientListIt
 export function owedLine(client: ClientListItem): string | undefined {
 	if (client.attention === 'overdue' || !client.owedCents) return undefined;
 	return `${dollars(client.owedCents)} owed`;
+}
+
+/**
+ * A contractor Doula's own fee for this Client, as the labeled fact the card
+ * draws. The BFF sends `feeCents` only to the contractor it belongs to, so
+ * this is absent for everyone else.
+ */
+export function feeFact(client: ClientListItem): { label: string; value: string } | undefined {
+	const lines = client.openEngagements ?? [];
+	const line = primaryLine(lines.filter((candidate) => candidate.feeCents !== undefined));
+	return line ? { label: 'Your fee', value: formatMoney(line.feeCents!, 'USD') } : undefined;
 }
 
 function primaryLine(lines: readonly OpenEngagement[]): OpenEngagement | undefined {
