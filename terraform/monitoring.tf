@@ -32,8 +32,9 @@ data "google_monitoring_notification_channel" "founder_phone" {
   type         = "sms"
 }
 
-# The app is the Hosting `app` target. `doula.cloud` is the marketing site
-# (`site` target), and a check there would stay green with the app down.
+# The app is served at app.doula.cloud behind the load balancer (#3716).
+# `doula.cloud` is the marketing site, and a check there would stay green
+# with the app down.
 resource "google_monitoring_uptime_check_config" "app" {
   checker_type     = "STATIC_IP_CHECKERS"
   display_name     = "App"
@@ -53,7 +54,7 @@ resource "google_monitoring_uptime_check_config" "app" {
   monitored_resource {
     type = "uptime_url"
     labels = {
-      host       = "doula-cloud-app.web.app"
+      host       = "app.doula.cloud"
       project_id = "doula-cloud"
     }
   }

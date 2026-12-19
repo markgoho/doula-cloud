@@ -1,8 +1,9 @@
 // Package clientip resolves the real caller address behind Cloud Run's
-// Google Front End and the Firebase Hosting rewrite. Extracted from
-// contracts/sign.go (#602) once a second consumer (ratelimit) needed the
-// same logic -- this repo's bar for pulling shared code out of its first
-// home.
+// Google Front End, the external Application Load Balancer in front of
+// the app, and the Firebase Hosting rewrite of the marketing site's public
+// endpoint. Extracted from contracts/sign.go (#602) once a second consumer
+// (ratelimit) needed the same logic -- this repo's bar for pulling shared
+// code out of its first home.
 //
 // # Why the header is read from the right (#1865)
 //
@@ -15,24 +16,30 @@
 // and only the entries on the right, written by a proxy from the address
 // of the connection it accepted, can be trusted.
 //
-// A request reaches the BFF one of two ways, and a caller picks which:
+// A request reaches the BFF one of three ways, and a caller picks which:
 //
 //   - Direct to the run.app URL. Cloud Run's ingress is "all" (gcloud
 //     run services describe doula-api, 2026-10-24), because Stripe's
 //     webhooks and Cloud Scheduler call it there, and because the
 //     Hosting rewrite itself needs it (see below). Google's front end
 //     appends the caller's address: "<caller text>, <caller>".
-//   - Through the Firebase Hosting rewrite of /api/**. Hosting does not
-//     pass the caller's text on (observed, below): it writes the
-//     browser's address, then Google's front end appends Hosting's:
+//   - Through the Firebase Hosting rewrite of /api/public/**. Hosting
+//     does not pass the caller's text on (observed, below): it writes
+//     the browser's address, then Google's front end appends Hosting's:
 //     "<caller>, <Hosting edge>".
+//   - Through the external Application Load Balancer that serves
+//     app.doula.cloud (#3716). Google documents the load balancer's
+//     entries as "<client>, <load balancer address>". What Cloud Run's
+//     front end appends after that behind a serverless NEG is not
+//     documented, so From accepts the address written once, twice, or
+//     followed by one Google front-end address.
 //
-// A fixed count of hops to skip is right for only one of the two, so
-// From decides by address instead: it skips the right-most entry only
-// when that entry is inside hostingEdgeRanges, and never more than that
-// one, since Hosting is one hop. A direct caller cannot put a Hosting
-// address in the right-most place, because Google's front end writes
-// that one from the TCP connection.
+// A fixed count of hops to skip is right for only some of these, so
+// From decides by address instead: it skips one right-most entry that is
+// inside hostingEdgeRanges, then a run of entries equal to the load
+// balancer's address (LOAD_BALANCER_IP, SetLoadBalancerAddress). A
+// direct caller cannot put either address in the right-most place,
+// because Google's front end writes that one from the TCP connection.
 //
 // # What was observed
 //
@@ -63,7 +70,8 @@
 // (https://firebase.google.com/docs/hosting/full-config, read
 // 2026-10-24).
 //
-// So the ranges stay, with one residual that ADR-0056 accepts: they are
+// So the ranges stay for the public rewrite, with one residual that
+// ADR-0056 accepts: they are
 // Google's shared egress, not Hosting's alone, and a Google-run service
 // that connects from inside them and lets its user set X-Forwarded-For
 // could call the run.app URL with a made-up entry, which From would
@@ -122,19 +130,38 @@ func HostingEdgeRanges() []netip.Prefix {
 	return append([]netip.Prefix(nil), hostingEdgeRanges...)
 }
 
+// loadBalancerIP is the external Application Load Balancer's forwarding
+// rule address, from LOAD_BALANCER_IP on doula-api. Unset in local, e2e
+// and CI runs, where no load balancer is in front of the process.
+var loadBalancerIP netip.Addr
+
+// SetLoadBalancerAddress records the load balancer's forwarding-rule
+// address. An empty or unparsable value clears it.
+func SetLoadBalancerAddress(raw string) {
+	addr, err := netip.ParseAddr(strings.TrimSpace(raw))
+	if err != nil {
+		loadBalancerIP = netip.Addr{}
+		return
+	}
+	loadBalancerIP = addr.Unmap()
+}
+
 // From returns the caller's address, for use as an ESIGN signer_ip
 // (contracts), the terms_accepted record (staffauth), or a rate-limit
-// dimension (ratelimit): the right-most X-Forwarded-For entry, or the
-// one before it when the right-most is a Hosting edge. With no header
-// -- the local and e2e stack, with no proxy in front of the process --
-// it is r.RemoteAddr's host.
+// dimension (ratelimit): the right-most X-Forwarded-For entry, after
+// skipping one Hosting edge and then any run of the load balancer's own
+// address. With no header -- the local and e2e stack, with no proxy in
+// front of the process -- it is r.RemoteAddr's host.
 func From(r *http.Request) string {
-	entries := forwardedFor(r)
-	if n := len(entries); n > 0 {
-		if n > 1 && isHostingEdge(entries[n-1]) {
-			return entries[n-2]
+	if entries := forwardedFor(r); len(entries) > 0 {
+		i := len(entries) - 1
+		if i > 0 && isHostingEdge(entries[i]) {
+			i--
 		}
-		return entries[n-1]
+		for i > 0 && isLoadBalancerHop(entries[i]) {
+			i--
+		}
+		return entries[i]
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	// coverage:ignore reason: net/http always sets RemoteAddr in host:port form, not exercised by unit tests
@@ -157,6 +184,16 @@ func forwardedFor(r *http.Request) []string {
 		}
 	}
 	return entries
+}
+
+// isLoadBalancerHop reports whether entry is the configured load
+// balancer forwarding-rule address.
+func isLoadBalancerHop(entry string) bool {
+	if !loadBalancerIP.IsValid() {
+		return false
+	}
+	addr, err := netip.ParseAddr(entry)
+	return err == nil && addr.Unmap() == loadBalancerIP
 }
 
 // isHostingEdge reports whether entry is an address inside hostingEdgeRanges.

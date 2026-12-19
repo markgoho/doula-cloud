@@ -22,12 +22,20 @@
 // read 2026-10-24), but each one carries a Google-signed token
 // (ADR-0037) and none of them reads clientip.
 //
+// Since #3716, app and ops answer behind an external Application Load
+// Balancer, whose forwarding-rule address reaches doula-api too. That
+// address is LOAD_BALANCER_IP, set on the service from Terraform and
+// read here, and is a known proxy hop rather than something to report.
+// The Hosting ranges still cover the marketing site's /api/public/**
+// rewrite, which carries no PHI.
+//
 // It fails when:
 //
-//   - an address from Google's own egress is outside hostingEdgeRanges.
-//     That is either a Hosting edge the list is missing, or another
-//     Google service calling the run.app URL direct -- the residual
-//     ADR-0056 accepts -- and either one is worth a person's look.
+//   - an address from Google's own egress is outside hostingEdgeRanges
+//     and is not LOAD_BALANCER_IP. That is either a Hosting edge the
+//     list is missing, or another Google service calling the run.app URL
+//     direct -- the residual ADR-0056 accepts -- and either one is worth
+//     a person's look.
 //   - a range in hostingEdgeRanges is no longer inside goog.json, or now
 //     overlaps cloud.json. Either way it is no longer Google's own
 //     egress, and in the second case a customer could rent an address
@@ -86,6 +94,14 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 		return err
 	}
 	edges := clientip.HostingEdgeRanges()
+	var loadBalancer netip.Addr
+	if raw := strings.TrimSpace(os.Getenv("LOAD_BALANCER_IP")); raw != "" {
+		addr, err := netip.ParseAddr(raw)
+		if err != nil {
+			return fmt.Errorf("hostingedge: LOAD_BALANCER_IP %q: %w", raw, err)
+		}
+		loadBalancer = addr.Unmap()
+	}
 
 	var report strings.Builder
 	for _, edge := range edges {
@@ -124,6 +140,9 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 
 	for _, addr := range order {
+		if loadBalancer.IsValid() && addr == loadBalancer {
+			continue
+		}
 		if inAny(googRanges, addr) && !inAny(cloudRanges, addr) && !inAny(edges, addr) {
 			fmt.Fprintf(&report, "%s: %d requests from Google's own egress, outside hostingEdgeRanges\n", addr, counts[addr])
 		}

@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clientauth"
+	"doula-cloud/api/internal/clientip"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/dbpool"
@@ -47,6 +48,7 @@ import (
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffinvite"
 	"doula-cloud/api/internal/staffnotice"
+	"doula-cloud/api/internal/staticweb"
 	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/superbillnotice"
 	"doula-cloud/api/internal/tasknudge"
@@ -141,6 +143,9 @@ func internalCallerAuth(getenv func(string) string) tasknudge.CallerAuth {
 
 func main() {
 	port := resolvePort()
+
+	// coverage:ignore reason: main's wiring; clientip's own tests cover the address parsing
+	clientip.SetLoadBalancerAddress(os.Getenv("LOAD_BALANCER_IP"))
 
 	// coverage:ignore reason: main's wiring; stripemode's own tests cover every refusal
 	stripeMode, err := stripemode.Load(os.Getenv)
@@ -491,6 +496,8 @@ func main() {
 		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
 		log.Fatalf("clearinghouse seam: %v", err)
 	}
+	// coverage:ignore reason: main's wiring; staticweb's own tests cover MountDir
+	handler = staticweb.MountDir(handler, os.Getenv("WEB_ROOT"))
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           handler,

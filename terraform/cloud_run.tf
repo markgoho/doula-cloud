@@ -107,7 +107,7 @@ resource "google_cloud_run_v2_service" "doula_api" {
       working_dir      = null
       env {
         name  = "APP_BASE_URL"
-        value = "https://doula-cloud-app.web.app"
+        value = "https://app.doula.cloud"
       }
       env {
         name  = "DATABASE_URL"
@@ -121,7 +121,7 @@ resource "google_cloud_run_v2_service" "doula_api" {
       }
       env {
         name  = "EXPECTED_ORIGINS"
-        value = "https://doula-cloud-app.web.app"
+        value = "https://app.doula.cloud"
       }
       env {
         name  = "GCS_ATTACHMENTS_BUCKET"
@@ -193,6 +193,10 @@ resource "google_cloud_run_v2_service" "doula_api" {
       env {
         name  = "INTERNAL_OIDC_SERVICE_ACCOUNT"
         value = google_service_account.doula_api_runtime.email
+      }
+      env {
+        name  = "LOAD_BALANCER_IP"
+        value = google_compute_global_address.doula_web.address
       }
       env {
         name  = "MAILGUN_API_KEY"
@@ -423,11 +427,13 @@ resource "google_cloud_run_v2_service" "doula_api" {
 }
 
 # `allUsers` → `roles/run.invoker`: the one binding that makes this service
-# reachable from the internet at all. Firebase Hosting's `/api/**` rewrite
-# forwards an anonymous request, so anything less than `allUsers` turns
-# every API call into a `403` — that includes `/api/internal/**`, since
-# Cloud Run's IAM is per-service rather than per-path and no invoker binding
-# can admit one path and refuse another. ADR-0037 is the boundary that
+# reachable from the internet at all. The load balancer's `app.doula.cloud`
+# host (#3716), the marketing site's Hosting rewrite of `/api/public/**`,
+# and Stripe's and Mailgun's webhooks to the `run.app` URL all forward an
+# anonymous request, so anything less than `allUsers` turns every call into
+# a `403` — that includes `/api/internal/**`, since Cloud Run's IAM is
+# per-service rather than per-path and no invoker binding can admit one
+# path and refuse another. ADR-0037 is the boundary that
 # actually refuses an unauthenticated caller there, not this grant: a
 # Google-signed OIDC token, checked in the process against an allowlist of
 # calling service accounts (api/routes_internal_guardrail_test.go).
@@ -604,8 +610,9 @@ resource "google_cloud_run_v2_service" "doula_ops" {
 }
 
 # Both ADR-0062 needs: ingress `all` and an `allUsers` invoker, since
-# Firebase Hosting's `/api/**` rewrite forwards an anonymous request (the
-# same argument as `doula_api_allusers_invoker`). The operator session,
+# the load balancer's `ops.doula.cloud` host reaches it (serving the static
+# ops bundle and `/api/*` same-origin, #3716), and the ingress cannot be
+# narrowed without breaking ADR-0056's other callers. The operator session,
 # checked in the process, is the boundary.
 resource "google_cloud_run_v2_service_iam_member" "doula_ops_allusers_invoker" {
   location = google_cloud_run_v2_service.doula_ops.location

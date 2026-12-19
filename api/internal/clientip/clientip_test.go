@@ -16,6 +16,60 @@ const (
 	proxyPeer = "169.254.1.1:12345"
 )
 
+const loadBalancer = "34.117.59.81"
+
+func from(t *testing.T, xff string) string {
+	t.Helper()
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+	r.RemoteAddr = proxyPeer
+	r.Header.Set("X-Forwarded-For", xff)
+	return clientip.From(r)
+}
+
+// TestFrom_SkipsTheLoadBalancerHop covers the external Application Load
+// Balancer in front of app.doula.cloud (#3716). Google documents
+// "<client>, <load balancer>"; what Cloud Run's front end appends behind a
+// serverless NEG is not documented, so each shape it could take is a row.
+func TestFrom_SkipsTheLoadBalancerHop(t *testing.T) {
+	clientip.SetLoadBalancerAddress(loadBalancer)
+	t.Cleanup(func() { clientip.SetLoadBalancerAddress("") })
+
+	tests := []struct {
+		name string
+		xff  string
+		want string
+	}{
+		{"the documented shape: the load balancer address on the right is skipped", caller + ", " + loadBalancer, caller},
+		{"Cloud Run's front end appends the same address again", caller + ", " + loadBalancer + ", " + loadBalancer, caller},
+		{"Cloud Run's front end appends a Google front-end address", caller + ", " + loadBalancer + ", 74.125.210.71", caller},
+		{"a forged first entry before the load balancer's client entry", "198.51.100.4, " + caller + ", " + loadBalancer, caller},
+		{"a load-balancer address forged on the left is never reached from the right", loadBalancer + ", " + caller, caller},
+		{"the load balancer alone is not skipped into nothing", loadBalancer, loadBalancer},
+		{"an IPv4-mapped IPv6 load-balancer entry is still the load balancer", caller + ", ::ffff:" + loadBalancer, caller},
+		{"an entry that is not an address is never the load balancer", caller + ", not-an-address", "not-an-address"},
+		{"a direct caller outside both lists is returned as it is", "198.51.100.4, " + caller, caller},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := from(t, tt.xff); got != tt.want {
+				t.Fatalf("From() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestSetLoadBalancerAddress_ClearsOnBadInput proves a misconfigured
+// value cannot make From trust something other than the load balancer.
+func TestSetLoadBalancerAddress_ClearsOnBadInput(t *testing.T) {
+	clientip.SetLoadBalancerAddress(loadBalancer)
+	clientip.SetLoadBalancerAddress("not-an-address")
+	t.Cleanup(func() { clientip.SetLoadBalancerAddress("") })
+
+	if got := from(t, caller+", "+loadBalancer); got != loadBalancer {
+		t.Fatalf("From() = %q after clearing the load balancer, want the right-most entry", got)
+	}
+}
+
 // TestFrom reads X-Forwarded-For from the right, the side the proxies
 // write, and skips at most one Firebase Hosting edge. Each row is one shape
 // a request can arrive in.
