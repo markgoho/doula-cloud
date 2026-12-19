@@ -32,7 +32,7 @@ data "google_monitoring_notification_channel" "founder_phone" {
   type         = "sms"
 }
 
-# The app is served at app.doula.cloud directly from Cloud Run (#3716).
+# The app is served at app.doula.cloud behind the load balancer (#3716).
 # `doula.cloud` is the marketing site, and a check there would stay green
 # with the app down.
 resource "google_monitoring_uptime_check_config" "app" {

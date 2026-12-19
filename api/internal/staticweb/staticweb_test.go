@@ -1,6 +1,8 @@
 package staticweb_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +12,8 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/andybalholm/brotli"
+
 	"doula-cloud/api/internal/staticweb"
 )
 
@@ -18,6 +22,8 @@ const (
 	notFound      = "404 page not found\n"
 	noCache       = "no-cache"
 	immutableYear = "public, max-age=31536000, immutable"
+	helloPath     = "/api/hello"
+	gzipName      = "gzip"
 )
 
 func serve(t *testing.T, h http.Handler, method, reqPath string) *httptest.ResponseRecorder {
@@ -49,6 +55,15 @@ func testFS() fstest.MapFS {
 		"_app/immutable/unknown":                  {Data: []byte("unknown")},
 		"_app/immutable/nested/asset.webmanifest": {Data: []byte("{}")},
 	}
+}
+
+func shellDir(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "200.html"), []byte(shell), 0o600); err != nil {
+		t.Fatalf("write 200.html: %v", err)
+	}
+	return dir
 }
 
 func TestHandler_ServesFilesWithCacheRules(t *testing.T) {
@@ -95,7 +110,7 @@ func TestHandler_SPAFallbackAndRefusals(t *testing.T) {
 		{"a client route gets the shell", http.MethodGet, "/practices/123", http.StatusOK, shell},
 		{"a missing immutable chunk is a 404, not the shell", http.MethodGet, "/_app/immutable/missing.js", http.StatusNotFound, notFound},
 		{"a missing version file is a 404", http.MethodGet, "/_app/nope.json", http.StatusNotFound, notFound},
-		{"an /api path is not served by the static server", http.MethodGet, "/api/hello", http.StatusNotFound, notFound},
+		{"an /api path is not served by the static server", http.MethodGet, helloPath, http.StatusNotFound, notFound},
 		{"the /api prefix itself is not served", http.MethodGet, "/api", http.StatusNotFound, notFound},
 		{"a non-GET method is refused", http.MethodPost, "/", http.StatusMethodNotAllowed, "method not allowed\n"},
 		{"a directory is not a file, so it falls back to the shell", http.MethodGet, "/_app", http.StatusOK, shell},
@@ -146,8 +161,8 @@ func TestMount_RoutesAPIToBFFAndPagesToStatic(t *testing.T) {
 	})
 	h := staticweb.Mount(api, staticweb.New(testFS()))
 
-	assertStatusBody(t, serve(t, h, http.MethodGet, "/api/hello"), http.StatusOK, "api")
-	if gotMethod != http.MethodGet || gotPath != "/api/hello" {
+	assertStatusBody(t, serve(t, h, http.MethodGet, helloPath), http.StatusOK, "api")
+	if gotMethod != http.MethodGet || gotPath != helloPath {
 		t.Fatalf("api saw %s %s, want GET /api/hello", gotMethod, gotPath)
 	}
 	assertStatusBody(t, serve(t, h, http.MethodPost, "/api/session"), http.StatusOK, "api")
@@ -163,6 +178,18 @@ func TestMount_RoutesAPIToBFFAndPagesToStatic(t *testing.T) {
 	assertStatusBody(t, serve(t, h, http.MethodGet, "/_app/immutable/missing.js"), http.StatusNotFound, notFound)
 }
 
+func TestMount_RefusesAnAPIPathReachedThroughTheCachedPrefix(t *testing.T) {
+	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("api"))
+	})
+	h := staticweb.Mount(api, staticweb.New(testFS()))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+	req.URL.Path = "/_app/immutable/../../api/hello"
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	assertStatusBody(t, rec, http.StatusNotFound, notFound)
+}
+
 func TestMountDir_UnsetReturnsAPIAndSetServesDisk(t *testing.T) {
 	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("api"))
@@ -171,11 +198,136 @@ func TestMountDir_UnsetReturnsAPIAndSetServesDisk(t *testing.T) {
 	unset := staticweb.MountDir(api, "   ")
 	assertStatusBody(t, serve(t, unset, http.MethodGet, "/practices"), http.StatusOK, "api")
 
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "200.html"), []byte(shell), 0o600); err != nil {
-		t.Fatalf("write 200.html: %v", err)
-	}
-	mounted := staticweb.MountDir(api, dir)
+	mounted := staticweb.MountDir(api, shellDir(t))
 	assertStatusBody(t, serve(t, mounted, http.MethodGet, "/practices"), http.StatusOK, shell)
-	assertStatusBody(t, serve(t, mounted, http.MethodGet, "/api/hello"), http.StatusOK, "api")
+	assertStatusBody(t, serve(t, mounted, http.MethodGet, helloPath), http.StatusOK, "api")
+}
+
+func TestMountDir_SendsHSTSOnPagesAndAPIButNotWhenUnset(t *testing.T) {
+	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("api"))
+	})
+	const want = "max-age=31536000"
+
+	if got := serve(t, staticweb.MountDir(api, ""), http.MethodGet, helloPath).Header().Get("Strict-Transport-Security"); got != "" {
+		t.Fatalf("unset WEB_ROOT sent Strict-Transport-Security %q", got)
+	}
+
+	mounted := staticweb.MountDir(api, shellDir(t))
+	for _, p := range []string{"/", helloPath, "/_app/immutable/missing.js"} {
+		if got := serve(t, mounted, http.MethodGet, p).Header().Get("Strict-Transport-Security"); got != want {
+			t.Errorf("%s Strict-Transport-Security = %q, want %q", p, got, want)
+		}
+	}
+	if got := serve(t, mounted, http.MethodGet, "/").Header().Get("Strict-Transport-Security"); strings.Contains(got, "preload") || strings.Contains(got, "includeSubDomains") {
+		t.Errorf("Strict-Transport-Security = %q, want neither preload nor includeSubDomains", got)
+	}
+}
+
+func bigFS() fstest.MapFS {
+	return fstest.MapFS{
+		"200.html":               {Data: []byte(shell)},
+		"_app/immutable/app.js":  {Data: []byte(strings.Repeat("console.log('app');\n", 200))},
+		"_app/immutable/pic.png": {Data: []byte(strings.Repeat("png", 600))},
+		"small.css":              {Data: []byte("a{}")},
+	}
+}
+
+func getEncoded(t *testing.T, h http.Handler, reqPath, acceptEncoding string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, reqPath, nil)
+	if acceptEncoding != "" {
+		req.Header.Set("Accept-Encoding", acceptEncoding)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func decode(t *testing.T, encoding string, body []byte) string {
+	t.Helper()
+	var r io.Reader
+	switch encoding {
+	case "br":
+		r = brotli.NewReader(bytes.NewReader(body))
+	case gzipName:
+		gr, err := gzip.NewReader(bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("gzip reader: %v", err)
+		}
+		r = gr
+	default:
+		t.Fatalf("unexpected encoding %q", encoding)
+	}
+	out, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatalf("decode %s: %v", encoding, err)
+	}
+	return string(out)
+}
+
+func TestHandler_CompressesTextFilesByAcceptEncoding(t *testing.T) {
+	h := staticweb.New(bigFS())
+	want := strings.Repeat("console.log('app');\n", 200)
+	tests := []struct {
+		name, accept, wantEncoding string
+	}{
+		{"brotli is preferred", "gzip, deflate, br", "br"},
+		{"gzip when brotli is not offered", "gzip, deflate", gzipName},
+		{"a refused brotli falls to gzip", "br;q=0, gzip", gzipName},
+		{"a refused brotli with a space falls to gzip", "br; q=0.0, gzip", gzipName},
+		{"a weighted brotli is still offered", "br;q=0.8", "br"},
+		{"a malformed weight is read as offered", "br;q=high", "br"},
+		{"no header is not compressed", "", ""},
+		{"a wildcard alone is not compressed", "*", ""},
+		{"identity is not compressed", "identity", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := getEncoded(t, h, "/_app/immutable/app.js", tt.accept)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", rec.Code)
+			}
+			if got := rec.Header().Get("Content-Encoding"); got != tt.wantEncoding {
+				t.Fatalf("Content-Encoding = %q, want %q", got, tt.wantEncoding)
+			}
+			if got := rec.Header().Get("Vary"); got != "Accept-Encoding" {
+				t.Errorf("Vary = %q, want Accept-Encoding", got)
+			}
+			if tt.wantEncoding == "" {
+				if rec.Body.String() != want {
+					t.Fatalf("an uncompressed body differs from the file")
+				}
+				return
+			}
+			if rec.Body.Len() >= len(want) {
+				t.Errorf("compressed body is %d bytes, not smaller than the file's %d", rec.Body.Len(), len(want))
+			}
+			if got := decode(t, tt.wantEncoding, rec.Body.Bytes()); got != want {
+				t.Fatalf("decoded body differs from the file")
+			}
+		})
+	}
+}
+
+func TestHandler_ServesTheCachedCompressionAgain(t *testing.T) {
+	h := staticweb.New(bigFS())
+	first := getEncoded(t, h, "/_app/immutable/app.js", "br")
+	second := getEncoded(t, h, "/_app/immutable/app.js", "br")
+	if !bytes.Equal(first.Body.Bytes(), second.Body.Bytes()) {
+		t.Fatalf("the second brotli response differs from the first")
+	}
+}
+
+func TestHandler_DoesNotCompressSmallOrBinaryFiles(t *testing.T) {
+	h := staticweb.New(bigFS())
+	for _, p := range []string{"/small.css", "/_app/immutable/pic.png"} {
+		rec := getEncoded(t, h, p, "br, gzip")
+		if got := rec.Header().Get("Content-Encoding"); got != "" {
+			t.Errorf("%s Content-Encoding = %q, want none", p, got)
+		}
+		if got := rec.Header().Get("Vary"); got != "" {
+			t.Errorf("%s Vary = %q, want none", p, got)
+		}
+	}
 }

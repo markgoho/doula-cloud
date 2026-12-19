@@ -195,6 +195,10 @@ resource "google_cloud_run_v2_service" "doula_api" {
         value = google_service_account.doula_api_runtime.email
       }
       env {
+        name  = "LOAD_BALANCER_IP"
+        value = google_compute_global_address.doula_web.address
+      }
+      env {
         name  = "MAILGUN_API_KEY"
         value = null
         value_source {
@@ -423,13 +427,13 @@ resource "google_cloud_run_v2_service" "doula_api" {
 }
 
 # `allUsers` → `roles/run.invoker`: the one binding that makes this service
-# reachable from the internet at all. Browsers reach `app.doula.cloud`
-# directly through the Cloud Run domain mapping below (serving both the
-# static app bundle and `/api/*` same-origin, #3716), and the marketing
-# site's Hosting rewrite of `/api/public/**` forwards an anonymous request,
-# so anything less than `allUsers` turns every call into a `403` — that
-# includes `/api/internal/**`, since Cloud Run's IAM is per-service rather than per-path and no invoker binding
-# can admit one path and refuse another. ADR-0037 is the boundary that
+# reachable from the internet at all. The load balancer's `app.doula.cloud`
+# host (#3716), the marketing site's Hosting rewrite of `/api/public/**`,
+# and Stripe's and Mailgun's webhooks to the `run.app` URL all forward an
+# anonymous request, so anything less than `allUsers` turns every call into
+# a `403` — that includes `/api/internal/**`, since Cloud Run's IAM is
+# per-service rather than per-path and no invoker binding can admit one
+# path and refuse another. ADR-0037 is the boundary that
 # actually refuses an unauthenticated caller there, not this grant: a
 # Google-signed OIDC token, checked in the process against an allowlist of
 # calling service accounts (api/routes_internal_guardrail_test.go).
@@ -606,59 +610,14 @@ resource "google_cloud_run_v2_service" "doula_ops" {
 }
 
 # Both ADR-0062 needs: ingress `all` and an `allUsers` invoker, since
-# browsers reach `ops.doula.cloud` directly through the Cloud Run domain
-# mapping below (serving both the static ops bundle and `/api/*`
-# same-origin, #3716; ADR-0056 as amended). The operator session, checked
-# in the process, is the boundary.
+# the load balancer's `ops.doula.cloud` host reaches it (serving the static
+# ops bundle and `/api/*` same-origin, #3716), and the ingress cannot be
+# narrowed without breaking ADR-0056's other callers. The operator session,
+# checked in the process, is the boundary.
 resource "google_cloud_run_v2_service_iam_member" "doula_ops_allusers_invoker" {
   location = google_cloud_run_v2_service.doula_ops.location
   member   = "allUsers"
   name     = google_cloud_run_v2_service.doula_ops.id
   project  = google_cloud_run_v2_service.doula_ops.project
   role     = "roles/run.invoker"
-}
-
-# Cloud Run custom domain mappings (#3716, ADR-0056 as amended): both
-# `app.doula.cloud` and `ops.doula.cloud` terminate TLS directly at Cloud
-# Run's front end with free Google-managed certificates and serve their
-# static SvelteKit bundles alongside `/api/*` same-origin. Neither app nor
-# ops request crosses Firebase Hosting; Hosting keeps only the static
-# marketing site at `doula.cloud` and its `/api/public/**` rewrite, which
-# carries no PHI. Squarespace DNS holds `CNAME` records to
-# `ghs.googlehosted.com` for both names (docs/infrastructure.md, "What
-# stays by hand").
-resource "google_cloud_run_domain_mapping" "app" {
-  location = google_cloud_run_v2_service.doula_api.location
-  name     = "app.doula.cloud"
-  project  = "doula-cloud"
-
-  metadata {
-    namespace = "doula-cloud"
-  }
-
-  spec {
-    route_name = google_cloud_run_v2_service.doula_api.name
-  }
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "google_cloud_run_domain_mapping" "ops" {
-  location = google_cloud_run_v2_service.doula_ops.location
-  name     = "ops.doula.cloud"
-  project  = "doula-cloud"
-
-  metadata {
-    namespace = "doula-cloud"
-  }
-
-  spec {
-    route_name = google_cloud_run_v2_service.doula_ops.name
-  }
-
-  lifecycle {
-    prevent_destroy = true
-  }
 }

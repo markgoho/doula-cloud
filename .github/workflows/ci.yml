@@ -1132,9 +1132,10 @@ jobs:
 
   # Builds app/ and api/Dockerfile (bundling app/build into /web, #3716),
   # pushes the image to the `api` Artifact Registry repo, and deploys it by
-  # reference to `doula-api`. Serving the static bundle from the same Cloud
-  # Run service keeps app.doula.cloud same-origin with /api/* on a HIPAA-
-  # covered path without Firebase Hosting or a load balancer.
+  # reference to `doula-api`. The service serves the static bundle and /api/*
+  # itself, behind the external Application Load Balancer (terraform/
+  # load_balancer.tf), so app.doula.cloud is same-origin without Firebase
+  # Hosting.
   # Runs on any trunk push whose range turned `api` or `app` on; gated on
   # `migrate` and `api-image` whenever `api` ran.
   deploy-api:
@@ -1220,8 +1221,7 @@ jobs:
       # connects straight through the /cloudsql/INSTANCE unix socket that
       # --add-cloudsql-instances mounts into the container.
       #
-      # The app's origin after #3716, served directly by `doula-api` via its
-      # Cloud Run domain mapping on `app.doula.cloud` (terraform/cloud_run.tf).
+      # The app's origin after #3716, `app.doula.cloud` on the load balancer.
       # api/internal/csrf rejects a state-changing request whose Origin header
       # does not match.
       #
