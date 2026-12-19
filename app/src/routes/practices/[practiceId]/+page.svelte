@@ -299,20 +299,28 @@
 	const hasWaiting = $derived(waiting !== undefined && waiting.total > 0);
 
 	const tonight = $derived(landing?.tonight && landing.tonight !== 'unavailable' ? landing.tonight : undefined);
+	const isMe = (staffId: string) => staffId === session.staffId;
 	const doulaRows = $derived.by(() => {
 		if (!tonight || tonight.doulas < 2) return [];
-		return [
-			...tonight.onCall.map((doula) => ({ name: doula.name, status: `On call, ${doula.clients.join(', ')}` })),
+		const rows = [
+			...tonight.onCall.map((doula) => ({
+				staffId: doula.staffId,
+				name: doula.name,
+				status: `On call, ${doula.clients.join(', ')}`
+			})),
 			...tonight.away
-				.filter((name) => tonight.onCall.every((doula) => doula.name !== name))
-				.map((name) => ({ name, status: 'Away' }))
+				.filter((away) => tonight.onCall.every((doula) => doula.staffId !== away.staffId))
+				.map((away) => ({ staffId: away.staffId, name: away.name, status: 'Away' }))
 		];
+		return rows
+			.toSorted((a, b) => Number(isMe(b.staffId)) - Number(isMe(a.staffId)))
+			.map((row) => ({ name: isMe(row.staffId) ? 'You' : row.name, status: row.status }));
 	});
 
 	const freeNames = $derived(
 		(tonight?.free ?? [])
-			.toSorted((a, b) => Number(b.staffId === session.staffId) - Number(a.staffId === session.staffId))
-			.map((doula) => (doula.staffId === session.staffId ? 'You' : doula.name))
+			.toSorted((a, b) => Number(isMe(b.staffId)) - Number(isMe(a.staffId)))
+			.map((doula) => (isMe(doula.staffId) ? 'You' : doula.name))
 			.join(', ')
 	);
 

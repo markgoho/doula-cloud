@@ -365,7 +365,7 @@ describe('the Practice landing page', () => {
 
 	describe('rows below Needs you', () => {
 		it('shows who is on call tonight, with the Doulas who are free in one row', async () => {
-			await setup();
+			await setup({ staffId: 'staff-9' });
 
 			await expect.element(testPage.getByRole('heading', { name: 'Tonight' })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: /Rowan Petrosyan-Abernathy/ }).first()).toBeVisible();
@@ -378,6 +378,25 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByRole('link', { name: /Free.*You/ })).toBeVisible();
 			expect(testPage.getByText('Charlene Boateng-Okonkwo').elements()).toHaveLength(0);
+		});
+
+		it('shows the reader as You in her on-call row, after the gap and before the others (#3765)', async () => {
+			await setup({ staffId: 'staff-1' });
+
+			const tonight = testPage.getByRole('region', { name: 'Tonight' });
+			await expect.element(tonight.getByRole('link', { name: /^You.*On call/ })).toBeVisible();
+			expect(tonight.getByText('Rowan Petrosyan-Abernathy').elements()).toHaveLength(0);
+			const rows = tonight.getByRole('listitem').elements();
+			expect(rows[0]?.textContent).toContain('Morgan Grier');
+			expect(rows[1]?.textContent).toContain('You');
+		});
+
+		it('shows the reader as You in her Away row (#3765)', async () => {
+			await setup({ staffId: 'staff-3' });
+
+			const tonight = testPage.getByRole('region', { name: 'Tonight' });
+			await expect.element(tonight.getByRole('link', { name: /^You.*Away/ })).toBeVisible();
+			expect(tonight.getByText('Marisol Terrazas').elements()).toHaveLength(0);
 		});
 
 		it('names the birth nobody covers inside Tonight, first, and not in Needs you (#3765)', async () => {
