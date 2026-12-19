@@ -1,6 +1,6 @@
 /*
  * The rule set both `bun lint` oxlint-style configs build (#3732, #3736):
- * app/oxlint.config.ts and the repo root's oxlint.config.ts. The presets come
+ * app/oxlint.config.ts and scripts/lint/oxlint.config.ts. The presets come
  * in as arguments because a config resolves its packages from its own
  * node_modules.
  *

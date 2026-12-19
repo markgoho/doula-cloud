@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import unicorn from 'eslint-plugin-unicorn';
-import { oxlintBase, unicornName } from './scripts/lint/oxlint-base.ts';
+import { oxlintBase, unicornName } from './oxlint-base.ts';
 
 /*
  * The lint config for the repo's own tooling trees, `scripts/` and
@@ -12,7 +12,12 @@ import { oxlintBase, unicornName } from './scripts/lint/oxlint-base.ts';
  * scripts/node-imports.test.ts's, because it reads the node-import:ignore
  * marker a lint rule cannot.
  */
-const { tsFileRules, rules, ...base } = oxlintBase({ js, ts, unicorn, globals });
+const { tsFileRules, rules, ...base } = oxlintBase({
+  js,
+  ts,
+  unicorn,
+  globals,
+});
 
 export default {
   ...base,
