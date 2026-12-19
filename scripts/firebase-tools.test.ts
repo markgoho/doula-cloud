@@ -9,27 +9,27 @@
  * seam, with the backoff unit set to zero.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync; Bun has no temp-dir or recursive-remove API
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync; Bun has no temp-directory or recursive-remove API
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import { run as runChild } from '../.claude/hooks/run.ts';
 
 const SCRIPT = path.join(import.meta.dir, 'firebase-tools.sh');
 
-let dir: string;
+let directory: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'firebase-tools-test-'));
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'firebase-tools-test-'));
   // A lockfile of this test's own, in the shape of the root bun.lock's
   // entry, so a bump of the real pin does not change these tests.
   fs.writeFileSync(
-    path.join(dir, 'bun.lock'),
+    path.join(directory, 'bun.lock'),
     '    "firebase-tools": ["firebase-tools@15.30.2", "", { "bin": { "firebase": "lib/bin/firebase.js" } }, "sha512-stand-in"],\n'
   );
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(directory, { recursive: true, force: true });
 });
 
 // The error the CLI catches and prints at debug level only.
@@ -49,8 +49,8 @@ const LEAKS = [
  * counts its calls in a file, because each attempt is a new process.
  */
 function standIn(failures: number, version = '15.30.2'): string {
-  const bin = path.join(dir, 'firebase');
-  const calls = path.join(dir, 'calls');
+  const bin = path.join(directory, 'firebase');
+  const calls = path.join(directory, 'calls');
   fs.writeFileSync(
     bin,
     [
@@ -62,7 +62,7 @@ function standIn(failures: number, version = '15.30.2'): string {
       // directory, and delete that log before an exit below 2.
       'echo "[debug] Command: firebase $*" >> firebase-debug.log',
       `if [ "$n" -le ${failures} ]; then`,
-      '  echo "{\\"status\\":\\"error\\",\\"call\\":$n,\\"id_token\\":\\"stand-in-opaque-value\\"}"',
+      String.raw`  echo "{\"status\":\"error\",\"call\":$n,\"id_token\":\"stand-in-opaque-value\"}"`,
       `  echo "[debug] ${CAUSE} (call $n)" >> firebase-debug.log`,
       `  echo '[debug] ${LEAKS.join(' ')}' >> firebase-debug.log`,
       '  echo "Error: Failed to authenticate, have you run firebase login?" >&2',
@@ -70,7 +70,7 @@ function standIn(failures: number, version = '15.30.2'): string {
       '  exit 1',
       'fi',
       'rm -f firebase-debug.log',
-      'echo "{\\"status\\":\\"success\\",\\"call\\":$n,\\"args\\":\\"$*\\"}"',
+      String.raw`echo "{\"status\":\"success\",\"call\":$n,\"args\":\"$*\"}"`,
       '',
     ].join('\n'),
     { mode: 0o755 }
@@ -78,15 +78,15 @@ function standIn(failures: number, version = '15.30.2'): string {
   return bin;
 }
 
-function run(args: string[], env: Record<string, string> = {}) {
-  const result = runChild(['bash', SCRIPT, ...args], {
+function run(arguments_: string[], environment: Record<string, string> = {}) {
+  const result = runChild(['bash', SCRIPT, ...arguments_], {
     // The CLI writes its debug log in the working directory.
-    cwd: dir,
+    cwd: directory,
     env: {
       ...process.env,
       FIREBASE_TOOLS_BACKOFF_SECONDS: '0',
-      FIREBASE_TOOLS_LOCKFILE: path.join(dir, 'bun.lock'),
-      ...env,
+      FIREBASE_TOOLS_LOCKFILE: path.join(directory, 'bun.lock'),
+      ...environment,
     },
   });
   return {
@@ -137,7 +137,9 @@ describe('retry', () => {
     });
 
     expect(result.status).toBe(1);
-    expect(fs.readFileSync(path.join(dir, 'calls'), 'utf8').trim()).toBe('3');
+    expect(fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim()).toBe(
+      '3'
+    );
     expect(lines(result.stdout).at(-1)).toBe(
       '::error::firebase-tools deploy failed after 3 attempts'
     );
@@ -147,15 +149,16 @@ describe('retry', () => {
     expect(result.stdout).not.toContain('passed on attempt');
     // The command's own error reaches the log on each attempt.
     expect(lines(result.stderr)).toEqual(
-      Array(3).fill(
-        'Error: Failed to authenticate, have you run firebase login?'
+      Array.from(
+        { length: 3 },
+        () => 'Error: Failed to authenticate, have you run firebase login?'
       )
     );
   });
 
   test('the backoff is one unit, then two', () => {
-    const sleeps = path.join(dir, 'sleeps');
-    const fakeBin = path.join(dir, 'bin');
+    const sleeps = path.join(directory, 'sleeps');
+    const fakeBin = path.join(directory, 'bin');
     fs.mkdirSync(fakeBin);
     fs.writeFileSync(
       path.join(fakeBin, 'sleep'),
@@ -176,7 +179,7 @@ describe('retry', () => {
   });
 
   test('with a stdout file, the file holds the passing attempt alone', () => {
-    const out = path.join(dir, 'deploy-output.json');
+    const out = path.join(directory, 'deploy-output.json');
     const result = run(['retry', 'hosting:channel:deploy', 'pr-1', '--json'], {
       FIREBASE_TOOLS_BIN: standIn(1),
       FIREBASE_TOOLS_STDOUT_FILE: out,
@@ -225,7 +228,7 @@ describe('what a failed attempt shows', () => {
   test('no credential reaches the log, from the debug log or the stdout file', () => {
     const result = run(['retry', 'deploy', '--json'], {
       FIREBASE_TOOLS_BIN: standIn(99),
-      FIREBASE_TOOLS_STDOUT_FILE: path.join(dir, 'deploy-output.json'),
+      FIREBASE_TOOLS_STDOUT_FILE: path.join(directory, 'deploy-output.json'),
     });
 
     expect(result.stdout).toContain('"id_token":"[redacted]"');
@@ -246,7 +249,8 @@ describe('what a failed attempt shows', () => {
   test('leaves no debug log behind', () => {
     run(['retry', 'deploy'], { FIREBASE_TOOLS_BIN: standIn(1) });
 
-    expect(fs.readdirSync(dir).sort()).toEqual([
+    const left = fs.readdirSync(directory);
+    expect(left.toSorted((a, b) => a.localeCompare(b))).toEqual([
       'bun.lock',
       'calls',
       'firebase',
@@ -254,7 +258,7 @@ describe('what a failed attempt shows', () => {
   });
 
   test('says so when the CLI wrote no debug log', () => {
-    const bin = path.join(dir, 'silent');
+    const bin = path.join(directory, 'silent');
     fs.writeFileSync(
       bin,
       '#!/usr/bin/env bash\n[ "$1" = "--version" ] && echo 15.30.2 && exit 0\nexit 1\n',
@@ -279,7 +283,9 @@ describe('once', () => {
     });
 
     expect(result.status).toBe(1);
-    expect(fs.readFileSync(path.join(dir, 'calls'), 'utf8').trim()).toBe('1');
+    expect(fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim()).toBe(
+      '1'
+    );
     expect(result.stdout).toBe(
       '{"status":"error","call":1,"id_token":"stand-in-opaque-value"}\n'
     );
@@ -311,12 +317,12 @@ describe('an install that is not the pin', () => {
         '::error::firebase-tools 15.32.1 is installed, but the root bun.lock holds firebase-tools@15.30.2.'
       );
       // No attempt was made on the wrong version.
-      expect(fs.existsSync(path.join(dir, 'calls'))).toBe(false);
+      expect(fs.existsSync(path.join(directory, 'calls'))).toBe(false);
     }
   );
 
   test('a lockfile with no firebase-tools entry fails', () => {
-    fs.writeFileSync(path.join(dir, 'bun.lock'), '{}\n');
+    fs.writeFileSync(path.join(directory, 'bun.lock'), '{}\n');
 
     const result = run(['version'], { FIREBASE_TOOLS_BIN: standIn(0) });
 
@@ -332,7 +338,12 @@ describe('a missing install', () => {
     '%s fails and does not download',
     (mode) => {
       const result = run([mode, 'deploy'], {
-        FIREBASE_TOOLS_BIN: path.join(dir, 'node_modules', '.bin', 'firebase'),
+        FIREBASE_TOOLS_BIN: path.join(
+          directory,
+          'node_modules',
+          '.bin',
+          'firebase'
+        ),
       });
 
       expect(result.status).toBe(1);
@@ -347,8 +358,8 @@ describe('a missing install', () => {
 describe('usage', () => {
   test.each([[[]], [['deploy']], [['retry']], [['once']]])(
     '%j exits 2',
-    (args) => {
-      const result = run(args, { FIREBASE_TOOLS_BIN: standIn(0) });
+    (arguments_) => {
+      const result = run(arguments_, { FIREBASE_TOOLS_BIN: standIn(0) });
 
       expect(result.status).toBe(2);
       expect(result.stderr).toContain('usage: scripts/firebase-tools.sh');
@@ -358,7 +369,7 @@ describe('usage', () => {
 
 describe('the runtime', () => {
   test('runs a binary whose shebang names node on Bun (ADR-0065)', () => {
-    const bin = path.join(dir, 'firebase');
+    const bin = path.join(directory, 'firebase');
     fs.writeFileSync(
       bin,
       [

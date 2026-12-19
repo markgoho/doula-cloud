@@ -493,9 +493,12 @@ describe('gate-bash-write', () => {
     });
 
     test('a `~/` path outside the repository is not a tracked path', async () => {
-      const { exitCode } = await invoke("printf 'export X=1\\n' >> ~/.zshrc", {
-        cwd: SOURCE_ROOT,
-      });
+      const { exitCode } = await invoke(
+        String.raw`printf 'export X=1\n' >> ~/.zshrc`,
+        {
+          cwd: SOURCE_ROOT,
+        }
+      );
       expect(exitCode).toBe(0);
     });
 

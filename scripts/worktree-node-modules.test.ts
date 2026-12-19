@@ -3,7 +3,7 @@
  * `.claude/hooks/worktree-provision.ts` (#950).
  *
  * Before this, `app/` was the only sibling package the hook knew about:
- * `dependencyManifestsChanged` hardcoded its `package.json`/`bun.lock`
+ * `haveDependencyManifestsChanged` hardcoded its `package.json`/`bun.lock`
  * paths, and `ensureNodeModulesReal` (formerly `ensureAppNodeModulesReal`)
  * targeted `app/node_modules` by name. `gcp-dashboard/` -- a second
  * package on the same SvelteKit 3 line -- got no `bun install`
@@ -17,12 +17,12 @@
  * `worktree-port-offset.test.ts`'s "the real probe" section plays.
  */
 import { describe, expect, test } from 'bun:test';
-import fs from 'node:fs'; // node-import:ignore: mkdtempSync/mkdirSync/symlinkSync and existsSync on directories; Bun has no temp-dir, mkdir or symlink API
-import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no OS temp-dir API
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/mkdirSync/symlinkSync and existsSync on directories; Bun has no temp-directory, mkdir or symlink API
+import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no OS temp-directory API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import {
   dependencyManifestPaths,
-  dependencyManifestsChanged,
+  haveDependencyManifestsChanged,
   ensureNodeModulesReal,
   sveltekitPackages,
   unlinkIfSymlink,
@@ -31,23 +31,23 @@ import { runOrThrow } from '../.claude/hooks/run.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 
-function runGit(cwd: string, args: string[]): void {
-  runOrThrow(['git', ...args], { cwd });
+function runGit(cwd: string, arguments_: string[]): void {
+  runOrThrow(['git', ...arguments_], { cwd });
 }
 
 function makeFixtureRoot(
-  dirs: Record<string, { packageJson?: unknown; raw?: string } | null>
+  directories: Record<string, { packageJson?: unknown; raw?: string } | null>
 ): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'worktree-node-modules-'));
-  for (const [name, contents] of Object.entries(dirs)) {
-    const dir = path.join(root, name);
-    fs.mkdirSync(dir, { recursive: true });
+  for (const [name, contents] of Object.entries(directories)) {
+    const directory = path.join(root, name);
+    fs.mkdirSync(directory, { recursive: true });
     if (contents === null) continue; // directory with no package.json
-    const pkgPath = path.join(dir, 'package.json');
-    if (contents.raw !== undefined) {
-      fs.writeFileSync(pkgPath, contents.raw);
+    const packagePath = path.join(directory, 'package.json');
+    if (contents.raw === undefined) {
+      fs.writeFileSync(packagePath, JSON.stringify(contents.packageJson));
     } else {
-      fs.writeFileSync(pkgPath, JSON.stringify(contents.packageJson));
+      fs.writeFileSync(packagePath, contents.raw);
     }
   }
   return root;
@@ -195,12 +195,16 @@ describe('ensureNodeModulesReal', () => {
 
   test('reinstalls when the existing node_modules is a symlink, even unchanged', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ensure-symlink-'));
-    const pkgDir = path.join(root, 'gcp-dashboard');
-    fs.mkdirSync(pkgDir, { recursive: true });
+    const packageDirectory = path.join(root, 'gcp-dashboard');
+    fs.mkdirSync(packageDirectory, { recursive: true });
     const elsewhere = fs.mkdtempSync(
       path.join(os.tmpdir(), 'ensure-elsewhere-')
     );
-    fs.symlinkSync(elsewhere, path.join(pkgDir, 'node_modules'), 'junction');
+    fs.symlinkSync(
+      elsewhere,
+      path.join(packageDirectory, 'node_modules'),
+      'junction'
+    );
     const messages: string[] = [];
     const { install, calls } = recordingInstall();
 
@@ -227,33 +231,33 @@ describe('ensureNodeModulesReal', () => {
   });
 });
 
-describe('dependencyManifestsChanged', () => {
-  function makeGitFixture(): string {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dependency-manifest-'));
-    const git = (...args: string[]) => runGit(root, args);
-    git('init', '-q', '-b', 'trunk');
-    git('config', 'user.email', 'test@example.com');
-    git('config', 'user.name', 'Test');
-    fs.mkdirSync(path.join(root, 'gcp-dashboard'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'package.json'), '{}\n');
-    fs.writeFileSync(path.join(root, 'README.md'), 'trunk\n');
-    fs.writeFileSync(path.join(root, 'gcp-dashboard', 'package.json'), '{}\n');
-    git('add', '-A');
-    git('commit', '-q', '-m', 'trunk');
-    git('checkout', '-q', '-b', 'feature');
-    return root;
-  }
+function makeGitFixture(): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dependency-manifest-'));
+  const git = (...arguments_: string[]) => runGit(root, arguments_);
+  git('init', '-q', '-b', 'trunk');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  fs.mkdirSync(path.join(root, 'gcp-dashboard'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'package.json'), '{}\n');
+  fs.writeFileSync(path.join(root, 'README.md'), 'trunk\n');
+  fs.writeFileSync(path.join(root, 'gcp-dashboard', 'package.json'), '{}\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'trunk');
+  git('checkout', '-q', '-b', 'feature');
+  return root;
+}
 
+describe('haveDependencyManifestsChanged', () => {
   test('false when the branch touches nothing tracked', () => {
     const root = makeGitFixture();
-    expect(dependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(false);
+    expect(haveDependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(false);
   });
 
   test('false when the branch only touches an unrelated file', () => {
     const root = makeGitFixture();
     fs.writeFileSync(path.join(root, 'README.md'), 'feature\n');
     runGit(root, ['commit', '-aqm', 'unrelated']);
-    expect(dependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(false);
+    expect(haveDependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(false);
   });
 
   test("true when the branch touches the named package's package.json", () => {
@@ -263,7 +267,7 @@ describe('dependencyManifestsChanged', () => {
       '{"name":"gcp-dashboard"}\n'
     );
     runGit(root, ['commit', '-aqm', 'bump gcp-dashboard']);
-    expect(dependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(true);
+    expect(haveDependencyManifestsChanged(root, ['gcp-dashboard'])).toBe(true);
   });
 
   test('false for a package.json change when that package is not in the list', () => {
@@ -273,7 +277,7 @@ describe('dependencyManifestsChanged', () => {
       '{"name":"gcp-dashboard"}\n'
     );
     runGit(root, ['commit', '-aqm', 'bump gcp-dashboard']);
-    expect(dependencyManifestsChanged(root, [])).toBe(false);
+    expect(haveDependencyManifestsChanged(root, [])).toBe(false);
   });
 });
 

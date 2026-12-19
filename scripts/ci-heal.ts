@@ -29,22 +29,22 @@ type Run = {
 
 const repo = process.env.REPO ?? process.env.GITHUB_REPOSITORY ?? '';
 const replayId = process.env.REPLAY_RUN_ID ?? '';
-const dryRun = replayId !== '';
+const isDryRun = replayId !== '';
 
 function fail(message: string): never {
   console.error(`::error::ci-heal: ${message}`);
   process.exit(1);
 }
 
-function runGh(args: string[]): RunResult {
-  return runCommand([process.env.GH_BIN || 'gh', ...args]);
+function runGh(arguments_: string[]): RunResult {
+  return runCommand([process.env.GH_BIN || 'gh', ...arguments_]);
 }
 
-function gh(args: string[]): string {
-  const result = runGh(args);
+function gh(arguments_: string[]): string {
+  const result = runGh(arguments_);
   if (!result.ok) {
     fail(
-      `gh ${args.join(' ')} failed (exit ${result.exitCode}): ${result.stderr}`
+      `gh ${arguments_.join(' ')} failed (exit ${result.exitCode}): ${result.stderr}`
     );
   }
   return result.stdout;
@@ -73,12 +73,12 @@ if (!repo) fail('REPO is not set');
 const run = await readRun();
 const attempt = run.run_attempt ?? 1;
 console.log(
-  `ci-heal: workflow=${JSON.stringify(run.name)} conclusion=${run.conclusion} attempt=${attempt} run=${run.html_url}${dryRun ? ' (replay: no write is made)' : ''}`
+  `ci-heal: workflow=${JSON.stringify(run.name)} conclusion=${run.conclusion} attempt=${attempt} run=${run.html_url}${isDryRun ? ' (replay: no write is made)' : ''}`
 );
 
 if (run.conclusion !== 'failure') {
   console.log(`nothing to do for the conclusion ${run.conclusion}`);
-} else if (attempt !== 1) {
+} else if (attempt > 1) {
   console.log(
     `attempt ${attempt} is not the first, so it is left alone: one rerun only`
   );
@@ -89,7 +89,7 @@ if (run.conclusion !== 'failure') {
   );
   if (verdict.transient) {
     const endpoint = `repos/${repo}/actions/runs/${run.id}/rerun-failed-jobs`;
-    if (dryRun) {
+    if (isDryRun) {
       console.log(`dry run: would POST ${endpoint}`);
     } else {
       const rerun = runGh(['api', '--method', 'POST', endpoint]);

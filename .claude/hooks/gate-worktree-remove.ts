@@ -59,20 +59,27 @@ function findRemovals(command: string): RemoveRequest[] {
     const gitAt = tokens.indexOf('git');
     if (gitAt === -1) continue;
     let base: string | null = null;
-    let i = gitAt + 1;
-    while (i < tokens.length && tokens[i]?.startsWith('-')) {
-      if (tokens[i] === '-C') base = tokens[i + 1] ?? null;
-      i += tokens[i] === '-C' || tokens[i] === '-c' ? 2 : 1;
+    let index = gitAt + 1;
+    while (index < tokens.length && tokens[index]?.startsWith('-')) {
+      if (tokens[index] === '-C') base = tokens[index + 1] ?? null;
+      index += tokens[index] === '-C' || tokens[index] === '-c' ? 2 : 1;
     }
-    if (tokens[i] !== 'worktree' || tokens[i + 1] !== 'remove') continue;
-    let force = false;
+    if (tokens[index] !== 'worktree' || tokens[index + 1] !== 'remove')
+      continue;
+    let isForced = false;
     let target: string | undefined;
-    for (const token of tokens.slice(i + 2)) {
-      if (token === '-f' || token === '--force') force = true;
-      else if (!token.startsWith('-') && target === undefined) target = token;
+    const rest = tokens.slice(index + 2);
+    for (const token of rest) {
+      if (token === '-f' || token === '--force') isForced = true;
+      else if (target === undefined && !token.startsWith('-')) target = token;
     }
     if (target) {
-      found.push({ target, base, force, overridden: tokens[0] === OVERRIDE });
+      found.push({
+        target,
+        base,
+        force: isForced,
+        overridden: tokens[0] === OVERRIDE,
+      });
     }
   }
   return found;
@@ -83,17 +90,17 @@ function findRemovals(command: string): RemoveRequest[] {
 // depends on separators and on whether each `cd` succeeds, so every one
 // is checked and any refusal wins -- a wrong guess must never let a
 // removal through.
-function candidateDirs(command: string, cwd: string): string[] {
-  const dirs = [cwd];
+function candidateDirectories(command: string, cwd: string): string[] {
+  const directories = [cwd];
   let current = cwd;
   for (const segment of command.split(/&&|\|\||[;|\n]/)) {
     const tokens = words(segment);
     if (tokens[0] === 'cd' && tokens[1]) {
       current = path.resolve(current, tokens[1]);
-      dirs.push(current);
+      directories.push(current);
     }
   }
-  return dirs;
+  return directories;
 }
 
 function isDirty(worktree: string): boolean {
@@ -151,8 +158,8 @@ async function main(): Promise<void> {
     typeof payload['cwd'] === 'string' ? payload['cwd'] : process.cwd();
   for (const request of findRemovals(command)) {
     if (request.overridden) continue;
-    for (const dir of candidateDirs(command, cwd)) {
-      const reason = refusal(request, dir);
+    for (const directory of candidateDirectories(command, cwd)) {
+      const reason = refusal(request, directory);
       if (reason) {
         process.stdout.write(JSON.stringify({ decision: 'block', reason }));
         process.exit(2);
@@ -161,7 +168,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   process.stdout.write(
     JSON.stringify({
       decision: 'block',
@@ -169,4 +178,4 @@ main().catch((error) => {
     })
   );
   process.exit(2);
-});
+}

@@ -58,9 +58,12 @@ describe('portsForOffset', () => {
 });
 
 describe('the port scheme', () => {
-  const offsets = Array.from({ length: MAX_PORT_OFFSET + 1 }, (_, i) => i);
+  const offsets = Array.from(
+    { length: MAX_PORT_OFFSET + 1 },
+    (_, index) => index
+  );
   const wellKnown = new Set([
-    3000, 3306, 5000, 5432, 6379, 8000, 8080, 8443, 9000, 9200, 27017,
+    3000, 3306, 5000, 5432, 6379, 8000, 8080, 8443, 9000, 9200, 27_017,
   ]);
 
   test('holds at least sixteen worktree offsets', () => {
@@ -76,7 +79,7 @@ describe('the port scheme', () => {
   test('no two (offset, service) pairs share a port, the main checkout included', () => {
     const owners = new Map<number, string>();
     for (const offset of offsets) {
-      BASE_PORTS.forEach((_, service) => {
+      for (const service of BASE_PORTS.keys()) {
         const port = portsForOffset(offset)[service]!;
         const owner = `offset ${offset} service ${service}`;
         const clash = owners.get(port);
@@ -85,12 +88,13 @@ describe('the port scheme', () => {
           `${owner} and ${clash} both bind ${port}`
         ).toBeUndefined();
         owners.set(port, owner);
-      });
+      }
     }
   });
 
   test('no worktree port is privileged, ephemeral or a well-known service port', () => {
-    for (const offset of offsets.filter((o) => o > 0)) {
+    const worktreeOffsets = offsets.filter((offset) => offset > 0);
+    for (const offset of worktreeOffsets) {
       for (const port of portsForOffset(offset)) {
         expect(port).toBeGreaterThan(1023);
         expect(port).toBeLessThan(32_768);
@@ -118,7 +122,7 @@ describe('chooseOffset', () => {
   test('skips an offset whose port is already bound, and says which port', async () => {
     const emulatorAtMax = basePort(1) + portShift(MAX_PORT_OFFSET);
     const claimed = new Set(
-      Array.from({ length: MAX_PORT_OFFSET - 1 }, (_, i) => i + 1)
+      Array.from({ length: MAX_PORT_OFFSET - 1 }, (_, index) => index + 1)
     );
     await expect(
       chooseOffset(claimed, busyExcept([emulatorAtMax]))
@@ -168,7 +172,7 @@ describe('chooseOffset', () => {
 
   test('points at the pruner, which is what actually frees a claimed offset', async () => {
     const claimed = new Set(
-      Array.from({ length: MAX_PORT_OFFSET }, (_, i) => i + 1)
+      Array.from({ length: MAX_PORT_OFFSET }, (_, index) => index + 1)
     );
     await expect(chooseOffset(claimed, allFree)).rejects.toThrow(
       /worktree-prune\.ts --dry-run/

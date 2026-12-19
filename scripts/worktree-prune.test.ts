@@ -38,20 +38,23 @@ const HOOK_FILES = [
   'run.ts',
 ];
 
-function git(cwd: string, args: string[]): string {
-  return run('git', ['-C', cwd, ...args]);
+function git(cwd: string, arguments_: string[]): string {
+  return run('git', ['-C', cwd, ...arguments_]);
 }
 
-/** Runs a command to completion and returns its trimmed stdout; throws on a non-zero exit. */
-function run(command: string, args: string[]): string {
-  return runOrThrow([command, ...args]).trim();
+/**
+Runs a command to completion and returns its trimmed stdout; throws on a non-zero exit.
+*/
+function run(command: string, arguments_: string[]): string {
+  return runOrThrow([command, ...arguments_]).trim();
 }
 
-/** A disposable repo with its own origin remote and its own copy of the hook files. */
+/**
+A disposable repo with its own origin remote and its own copy of the hook files.
+*/
 function makeFixture(): { root: string; cleanup: () => void } {
-  const base = realpathSync(
-    mkdtempSync(path.join(tmpdir(), 'worktree-prune-test-'))
-  );
+  const prefix = path.join(tmpdir(), 'worktree-prune-test-');
+  const base = realpathSync(mkdtempSync(prefix));
   const origin = path.join(base, 'origin.git');
   const root = path.join(base, 'fixture');
   git(base, ['init', '--bare', '-q', origin]);
@@ -204,7 +207,7 @@ describe('worktree-prune (stale registration, #1058)', () => {
  * #1212: a worktree whose agent is mid-run and has not reached its first
  * commit is clean, has no commits of its own, and -- if the agent spent
  * the last half hour editing files below the worktree root, reading, or
- * watching CI -- has none of `recentlyTouched`'s three mtimes moving. By
+ * watching CI -- has none of `wasRecentlyTouched`'s three mtimes moving. By
  * every branch-and-tree signal it is an abandoned spawn, and `--merged`
  * used to remove it: a branch with no commits sits at trunk's tip, so
  * `git branch --merged origin/trunk` listed it as landed.
@@ -214,11 +217,17 @@ describe('worktree-prune (stale registration, #1058)', () => {
  * worktree-owner.ts records in `.worktree-owner.json`.
  */
 
-/** Backdates every mtime `recentlyTouched` reads, so the 30-minute quiet window has passed. */
+/**
+Backdates every mtime `wasRecentlyTouched` reads, so the 30-minute quiet window has passed.
+*/
 function makeQuiet(worktreePath: string): void {
   const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
-  const gitDir = git(worktreePath, ['rev-parse', '--absolute-git-dir']);
-  for (const target of [worktreePath, gitDir, path.join(gitDir, 'index')]) {
+  const gitDirectory = git(worktreePath, ['rev-parse', '--absolute-git-dir']);
+  for (const target of [
+    worktreePath,
+    gitDirectory,
+    path.join(gitDirectory, 'index'),
+  ]) {
     utimesSync(target, old, old);
   }
 }
@@ -227,7 +236,9 @@ function startedAt(pid: number): string {
   return run('ps', ['-p', String(pid), '-o', 'lstart=']);
 }
 
-/** A pid that existed a moment ago and has exited since. */
+/**
+A pid that existed a moment ago and has exited since.
+*/
 function deadPid(): number {
   return Bun.spawnSync(['true']).pid;
 }
@@ -368,11 +379,11 @@ describe('worktree-prune (a live agent with no commits yet, #1212)', () => {
  * owner record, no commits and a clean tree. Nothing was ever provisioned in
  * it, so `--merged` collects it -- but only when every one of those holds.
  */
-describe('worktree-prune (an unprovisioned stub, #3192)', () => {
-  function branchExists(root: string, branch: string): boolean {
-    return git(root, ['branch', '--list', branch]).length > 0;
-  }
+function hasBranch(root: string, branch: string): boolean {
+  return git(root, ['branch', '--list', branch]).length > 0;
+}
 
+describe('worktree-prune (an unprovisioned stub, #3192)', () => {
   test('--merged removes a stub and its branch', async () => {
     const { root, cleanup } = makeFixture();
     try {
@@ -383,7 +394,7 @@ describe('worktree-prune (an unprovisioned stub, #3192)', () => {
 
       expect(exitCode).toBe(0);
       expect(isRegistered(root, stub)).toBe(false);
-      expect(branchExists(root, 'agent-stub')).toBe(false);
+      expect(hasBranch(root, 'agent-stub')).toBe(false);
       expect(stdout).toContain(`removed stub: ${stub}`);
     } finally {
       cleanup();
@@ -495,7 +506,7 @@ describe('worktree-prune (an unprovisioned stub, #3192)', () => {
 
       expect(exitCode).toBe(0);
       expect(isRegistered(root, wt)).toBe(true);
-      expect(branchExists(root, 'agent-ahead')).toBe(true);
+      expect(hasBranch(root, 'agent-ahead')).toBe(true);
       expect(stdout).not.toContain('removed stub');
     } finally {
       cleanup();

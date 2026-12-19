@@ -55,7 +55,7 @@
 # worst case (3 x 120s + 2 x 30s); the arithmetic is on ci.yml's `app` job.
 #
 # Every knob below can be overridden by an environment variable; the spec in
-# scripts/install-playwright-deps.test.ts uses that to run the loop against
+# scripts/install-playwright-dependencies.test.ts uses that to run the loop against
 # fake commands.
 set -u
 

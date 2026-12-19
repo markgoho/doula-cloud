@@ -18,8 +18,8 @@
 import { run } from './run.ts';
 import { claimWorktree } from './worktree-owner.ts';
 
-function worktreeRootOf(dir: string): string | null {
-  const result = run(['git', '-C', dir, 'rev-parse', '--show-toplevel']);
+function worktreeRootOf(directory: string): string | null {
+  const result = run(['git', '-C', directory, 'rev-parse', '--show-toplevel']);
   if (!result.ok) return null;
   const top = result.stdout.trim();
   return top.includes('/.claude/worktrees/') ? top : null;

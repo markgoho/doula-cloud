@@ -17,7 +17,9 @@ import fs from 'node:fs'; // node-import:ignore: readdirSync and readFileSync in
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 export interface WorktreeOffset {
-  /** Absolute path to the worktree directory. */
+  /**
+  Absolute path to the worktree directory.
+  */
   path: string;
   offset: number;
 }
@@ -39,14 +41,15 @@ export function readWorktreeOffsets(worktreesRoot: string): WorktreeOffset[] {
     const worktreePath = path.join(worktreesRoot, entry);
     let offset: number;
     try {
-      offset = Number.parseInt(
-        fs.readFileSync(path.join(worktreePath, '.port-offset'), 'utf8').trim(),
-        10
-      );
+      const text = fs
+        .readFileSync(path.join(worktreePath, '.port-offset'), 'utf8')
+        .trim();
+      offset = text === '' ? NaN : Math.trunc(Number(text));
     } catch {
       continue;
     }
-    if (Number.isInteger(offset)) found.push({ path: worktreePath, offset });
+    if (Number.isSafeInteger(offset))
+      found.push({ path: worktreePath, offset });
   }
   return found;
 }

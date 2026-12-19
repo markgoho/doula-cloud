@@ -9,7 +9,7 @@
  * seam) that answers from fixtures and records every call it receives.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync, and sync reads in synchronous helpers; Bun has no temp-dir or recursive-remove API
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync, and sync reads in synchronous helpers; Bun has no temp-directory or recursive-remove API
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
@@ -36,14 +36,34 @@ const SHA = '8b41853e0f6a4b0c9d2e7f1a3c5b7d9e1f2a4c6e';
 const LATER_SHA = '407184f7c2d1e0b9a8f7e6d5c4b3a2f1e0d9c8b7';
 const RUN_URL = 'https://github.com/markgoho/doula-cloud/actions/runs/7001';
 
-let dir: string;
+const planJob = (name: string): Job => ({
+  name,
+  conclusion: 'failure',
+  steps: [{ name: 'Terraform plan', conclusion: 'failure' }],
+});
+
+const setupBun = (attempt: number) =>
+  workflowRun(CI, { conclusion: 'failure', attempt });
+
+const firstInput = <T>(result: { writes: { input?: unknown }[] }): T =>
+  result.writes[0]?.input as T;
+
+const bodyOf = (jobName: string, commitFiles: string[]) =>
+  firstInput<IssueInput>(
+    alarm(workflowRun(TERRAFORM, { conclusion: 'failure' }), {
+      jobs: [planJob(jobName)],
+      commitFiles,
+    })
+  ).body;
+
+let directory: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trunk-red-test-'));
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'trunk-red-test-'));
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(directory, { recursive: true, force: true });
 });
 
 type Issue = { number: number; body: string | null; pull_request?: object };
@@ -54,20 +74,34 @@ type Job = {
 };
 type Fixtures = {
   issues?: Issue[];
-  /** What the closed-issues listing answers. */
+  /**
+  What the closed-issues listing answers.
+  */
   closedIssues?: Issue[];
   jobs?: Job[];
-  /** The stand-in exits 1 on the jobs read. */
+  /**
+  The stand-in exits 1 on the jobs read.
+  */
   jobsFail?: boolean;
-  /** What the log of each job answers, by the job's id. */
+  /**
+  What the log of each job answers, by the job's id.
+  */
   logs?: Record<number, string>;
-  /** What `repos/<repo>/actions/runs/<id>` answers, for a replay. */
+  /**
+  What `repos/<repo>/actions/runs/<id>` answers, for a replay.
+  */
   run?: object;
-  /** The comments of each issue, by its number. */
+  /**
+  The comments of each issue, by its number.
+  */
   comments?: Record<number, { body: string }[]>;
-  /** The paths `repos/<repo>/commits/<sha>` lists as changed. */
+  /**
+  The paths `repos/<repo>/commits/<sha>` lists as changed.
+  */
   commitFiles?: string[];
-  /** The stand-in exits 1 on the commit read. */
+  /**
+  The stand-in exits 1 on the commit read.
+  */
   commitFail?: boolean;
 };
 type Call = { method: string; endpoint: string; input: unknown };
@@ -78,8 +112,11 @@ type Call = { method: string; endpoint: string; input: unknown };
  * to a file, because each call is a new process.
  */
 function standIn(fixtures: Fixtures): string {
-  const bin = path.join(dir, 'gh');
-  fs.writeFileSync(path.join(dir, 'fixtures.json'), JSON.stringify(fixtures));
+  const bin = path.join(directory, 'gh');
+  fs.writeFileSync(
+    path.join(directory, 'fixtures.json'),
+    JSON.stringify(fixtures)
+  );
   fs.writeFileSync(
     bin,
     [
@@ -95,23 +132,23 @@ function standIn(fixtures: Fixtures): string {
       '}',
       'const input = readsInput ? JSON.parse(await Bun.stdin.text()) : null;',
       "const fixtures = await Bun.file(import.meta.dir + '/fixtures.json').json();",
-      "fs.appendFileSync(import.meta.dir + '/calls.jsonl', JSON.stringify({ method, endpoint, input }) + '\\n');",
-      "if (method === 'GET' && /\\/actions\\/jobs\\/\\d+\\/logs$/.test(endpoint)) {",
-      "  console.log((fixtures.logs ?? {})[endpoint.match(/\\/jobs\\/(\\d+)\\//)[1]] ?? '');",
-      "} else if (method === 'GET' && /\\/actions\\/runs\\/\\d+\\/attempts\\/\\d+\\/jobs/.test(endpoint)) {",
+      String.raw`fs.appendFileSync(import.meta.dir + '/calls.jsonl', JSON.stringify({ method, endpoint, input }) + '\n');`,
+      String.raw`if (method === 'GET' && /\/actions\/jobs\/\d+\/logs$/.test(endpoint)) {`,
+      String.raw`  console.log((fixtures.logs ?? {})[endpoint.match(/\/jobs\/(\d+)\//)[1]] ?? '');`,
+      String.raw`} else if (method === 'GET' && /\/actions\/runs\/\d+\/attempts\/\d+\/jobs/.test(endpoint)) {`,
       "  if (fixtures.jobsFail) { console.error('HTTP 502'); process.exit(1); }",
       '  console.log(JSON.stringify({ jobs: fixtures.jobs ?? [] }));',
-      "} else if (method === 'GET' && /\\/commits\\/[0-9a-f]+$/.test(endpoint)) {",
+      String.raw`} else if (method === 'GET' && /\/commits\/[0-9a-f]+$/.test(endpoint)) {`,
       "  if (fixtures.commitFail) { console.error('HTTP 502'); process.exit(1); }",
       '  console.log(JSON.stringify({ files: (fixtures.commitFiles ?? []).map((filename) => ({ filename })) }));',
-      "} else if (method === 'GET' && /\\/issues\\/\\d+\\/comments/.test(endpoint)) {",
-      '  const number = Number(endpoint.match(/\\/issues\\/(\\d+)\\/comments/)[1]);',
+      String.raw`} else if (method === 'GET' && /\/issues\/\d+\/comments/.test(endpoint)) {`,
+      String.raw`  const number = Number(endpoint.match(/\/issues\/(\d+)\/comments/)[1]);`,
       '  console.log(JSON.stringify((fixtures.comments ?? {})[number] ?? []));',
-      "} else if (method === 'GET' && /\\/actions\\/runs\\/\\d+$/.test(endpoint)) {",
+      String.raw`} else if (method === 'GET' && /\/actions\/runs\/\d+$/.test(endpoint)) {`,
       '  console.log(JSON.stringify(fixtures.run ?? {}));',
-      "} else if (method === 'GET' && /\\/issues\\?/.test(endpoint)) {",
+      String.raw`} else if (method === 'GET' && /\/issues\?/.test(endpoint)) {`,
       "  console.log(JSON.stringify((endpoint.includes('state=closed') ? fixtures.closedIssues : fixtures.issues) ?? []));",
-      "} else if (method === 'POST' && /\\/issues$/.test(endpoint)) {",
+      String.raw`} else if (method === 'POST' && /\/issues$/.test(endpoint)) {`,
       "  console.log(JSON.stringify({ number: 4242, html_url: 'https://github.com/markgoho/doula-cloud/issues/4242' }));",
       '} else {',
       "  console.log('{}');",
@@ -131,7 +168,9 @@ type RunFields = {
   attempt?: number;
 };
 
-/** The fields of a `workflow_run` object that the script reads. */
+/**
+The fields of a `workflow_run` object that the script reads.
+*/
 function workflowRun(
   workflow: { name: string; path: string },
   { conclusion, event = 'push', message, sha = SHA, attempt = 1 }: RunFields
@@ -161,25 +200,25 @@ function workflowRun(
 function alarm(
   run: object | null,
   fixtures: Fixtures = {},
-  env: Record<string, string> = {}
+  environment: Record<string, string> = {}
 ) {
-  const eventPath = path.join(dir, 'event.json');
+  const eventPath = path.join(directory, 'event.json');
   fs.writeFileSync(
     eventPath,
     JSON.stringify(run ? { action: 'completed', workflow_run: run } : {})
   );
   const result = runChild(['bun', SCRIPT], {
-    cwd: dir,
+    cwd: directory,
     env: {
       ...process.env,
       GH_BIN: standIn(fixtures),
       GITHUB_EVENT_PATH: eventPath,
       REPO,
       REPLAY_RUN_ID: '',
-      ...env,
+      ...environment,
     },
   });
-  const log = path.join(dir, 'calls.jsonl');
+  const log = path.join(directory, 'calls.jsonl');
   const calls: Call[] = fs.existsSync(log)
     ? fs
         .readFileSync(log, 'utf8')
@@ -353,7 +392,7 @@ describe('a red run', () => {
     expect(result.writes[0]?.endpoint).toBe(
       `repos/${REPO}/issues/1700/comments`
     );
-    expect((result.writes[0]?.input as CommentInput).body).toContain(
+    expect(firstInput<CommentInput>(result).body).toContain(
       '- **deploy** - failed at step _Deploy to Firebase_'
     );
   });
@@ -457,7 +496,7 @@ describe('a red run', () => {
       expect(result.calls.map((call) => call.endpoint)).toContain(
         `repos/${REPO}/actions/runs/7001/attempts/${attempt}/jobs?per_page=100`
       );
-      expect((result.writes[0]?.input as IssueInput).body).toContain(
+      expect(firstInput<IssueInput>(result).body).toContain(
         '- **api-image** - failed at step _Build and push_'
       );
     }
@@ -515,7 +554,7 @@ describe('a red run', () => {
     expect(result.writes.map((call) => call.endpoint)).toEqual([
       `repos/${REPO}/issues/1622/comments`,
     ]);
-    expect((result.writes[0]?.input as CommentInput).body).toContain(
+    expect(firstInput<CommentInput>(result).body).toContain(
       shaMarker(LATER_SHA)
     );
   });
@@ -549,25 +588,12 @@ describe('a red run', () => {
   });
 
   describe('of Terraform Plan on a commit that changed what its job plans (#2575)', () => {
-    const planJob = (name: string): Job => ({
-      name,
-      conclusion: 'failure',
-      steps: [{ name: 'Terraform plan', conclusion: 'failure' }],
-    });
-    const bodyOf = (jobName: string, commitFiles: string[]) =>
-      (
-        alarm(workflowRun(TERRAFORM, { conclusion: 'failure' }), {
-          jobs: [planJob(jobName)],
-          commitFiles,
-        }).writes[0]?.input as IssueInput
-      ).body;
-
     test('leads with waiting for its apply, the files, and the commands', () => {
       const result = alarm(workflowRun(TERRAFORM, { conclusion: 'failure' }), {
         jobs: [planJob('plan')],
         commitFiles: ['terraform/cloud_run.tf', 'README.md'],
       });
-      const body = (result.writes[0]?.input as IssueInput).body;
+      const body = firstInput<IssueInput>(result).body;
 
       expect(result.calls.map((call) => call.endpoint)).toContain(
         `repos/${REPO}/commits/${SHA}`
@@ -638,7 +664,7 @@ describe('a red run', () => {
       expect(
         result.calls.some((call) => call.endpoint.includes('/commits/'))
       ).toBe(false);
-      expect((result.writes[0]?.input as IssueInput).body).not.toContain(
+      expect(firstInput<IssueInput>(result).body).not.toContain(
         'waiting for its apply'
       );
     });
@@ -660,7 +686,7 @@ describe('a red run', () => {
       });
       expect(result.status).toBe(0);
       expect(result.stdout).toContain('::warning::');
-      expect((result.writes[0]?.input as IssueInput).body).not.toContain(
+      expect(firstInput<IssueInput>(result).body).not.toContain(
         'waiting for its apply'
       );
     });
@@ -670,7 +696,7 @@ describe('a red run', () => {
         jobsFail: true,
         commitFiles: ['terraform/cloud_run.tf'],
       });
-      expect((result.writes[0]?.input as IssueInput).body).not.toContain(
+      expect(firstInput<IssueInput>(result).body).not.toContain(
         'waiting for its apply'
       );
     });
@@ -715,7 +741,7 @@ describe('a passing run', () => {
       `POST repos/${REPO}/issues/1700/comments`,
       `PATCH repos/${REPO}/issues/1700`,
     ]);
-    expect((result.writes[0]?.input as CommentInput).body).toContain(
+    expect(firstInput<CommentInput>(result).body).toContain(
       `Deploy the marketing site to Firebase Hosting on merge passed on trunk at 8b41853e, the commit that failed - ${RUN_URL}`
     );
     expect(result.writes[1]?.input).toEqual({
@@ -781,7 +807,7 @@ describe('a passing run', () => {
     expect(
       result.writes.map((call) => `${call.method} ${call.endpoint}`)
     ).toEqual([`POST repos/${REPO}/issues/1622/comments`]);
-    const body = (result.writes[0]?.input as CommentInput).body;
+    const body = firstInput<CommentInput>(result).body;
     expect(body).toContain(LATER_SHA.slice(0, 8));
     expect(body).toContain(SHA.slice(0, 8));
     expect(body).toContain('never reproduced');
@@ -793,8 +819,8 @@ describe('a passing run', () => {
       workflowRun(CI, { conclusion: 'success', sha: LATER_SHA }),
       { issues: [openAlarm(1622, CI)] }
     );
-    const said = (first.writes[0]?.input as CommentInput).body;
-    fs.rmSync(path.join(dir, 'calls.jsonl'));
+    const said = firstInput<CommentInput>(first).body;
+    fs.rmSync(path.join(directory, 'calls.jsonl'));
 
     const result = alarm(
       workflowRun(CI, {
@@ -835,15 +861,11 @@ describe('a passing run', () => {
     expect(
       result.writes.map((call) => `${call.method} ${call.endpoint}`)
     ).toEqual([`POST repos/${REPO}/issues/1622/comments`]);
-    expect((result.writes[0]?.input as CommentInput).body).toContain(
-      'never reproduced'
-    );
+    expect(firstInput<CommentInput>(result).body).toContain('never reproduced');
   });
 });
 
 describe('a run that ci-heal reruns (#2819)', () => {
-  const setupBun = (attempt: number) =>
-    workflowRun(CI, { conclusion: 'failure', attempt });
   const SETUP_FAILED: Job[] = [
     {
       id: 11,
@@ -913,7 +935,7 @@ describe('a canceled run', () => {
     expect(result.writes[0]?.endpoint).toBe(
       `repos/${REPO}/issues/1660/comments`
     );
-    const body = (result.writes[0]?.input as CommentInput).body;
+    const body = firstInput<CommentInput>(result).body;
     expect(body).toContain(
       'Deploy the marketing site to Firebase Hosting on merge'
     );
@@ -929,7 +951,7 @@ describe('a canceled run', () => {
     expect(result.writes.map((call) => call.endpoint)).toEqual([
       `repos/${REPO}/issues/1660/comments`,
     ]);
-    expect((result.writes[0]?.input as CommentInput).body).toContain(
+    expect(firstInput<CommentInput>(result).body).toContain(
       'migrate, deploy-api, deploy-app, deploy-ops and deploy-ops-site have no evidence for this commit'
     );
   });

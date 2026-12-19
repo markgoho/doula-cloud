@@ -32,31 +32,32 @@ describe('the icon in a square slot', () => {
   });
 });
 
+async function filesThatHold(needle: string): Promise<string[]> {
+  const grep = Bun.spawn(['git', 'grep', '-l', '--untracked', '-F', needle], {
+    cwd: repoRoot,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const [stdout, stderr] = await Promise.all([
+    new Response(grep.stdout).text(),
+    new Response(grep.stderr).text(),
+  ]);
+  if ((await grep.exited) !== 0) {
+    throw new Error(`git grep for ${needle} found nothing: ${stderr}`);
+  }
+  return stdout.split('\n').filter(Boolean);
+}
+
 describe('the path data of the mark', () => {
   // The outer line and the inner arch, as the reference drawings write
   // them. A file that holds one of them holds a copy of the mark.
   const strokes = ['137.97-44 44 44 0 0 1 44.03 44', 'a32 32 0 0 1 64 0'];
 
-  async function filesThatHold(needle: string): Promise<string[]> {
-    const grep = Bun.spawn(['git', 'grep', '-l', '--untracked', '-F', needle], {
-      cwd: repoRoot,
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
-    const [stdout, stderr] = await Promise.all([
-      new Response(grep.stdout).text(),
-      new Response(grep.stderr).text(),
-    ]);
-    if ((await grep.exited) !== 0) {
-      throw new Error(`git grep for ${needle} found nothing: ${stderr}`);
-    }
-    return stdout.split('\n').filter(Boolean);
-  }
-
   test('is copied only into a file that names the brand sheet as its source', async () => {
-    const holders = new Set(
-      (await Promise.all(strokes.map(filesThatHold))).flat()
+    const held = await Promise.all(
+      strokes.map((stroke) => filesThatHold(stroke))
     );
+    const holders = new Set(held.flat());
     const copies = [...holders].filter(
       (file) => !file.startsWith(BRAND_DRAWINGS)
     );
@@ -66,7 +67,8 @@ describe('the path data of the mark', () => {
 
     const unsourced: string[] = [];
     for (const file of copies) {
-      if (!(await read(file)).includes(BRAND_SHEET)) unsourced.push(file);
+      const text = await read(file);
+      if (!text.includes(BRAND_SHEET)) unsourced.push(file);
     }
     expect(unsourced).toEqual([]);
   });

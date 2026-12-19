@@ -55,7 +55,9 @@ const bill = (id: number, over: Partial<LegiscanBill> = {}): LegiscanBill => ({
   ...over,
 });
 
-/** A fake API: `scopes` maps a scope to its pages of hits; `bills` answers getBill. */
+/**
+A fake API: `scopes` maps a scope to its pages of hits; `bills` answers getBill.
+*/
 function fakeApi(
   scopes: Record<string, SearchHit[][]>,
   bills: Record<number, LegiscanBill>
@@ -83,6 +85,30 @@ const hit = (id: number, hash = `h${id}`): SearchHit => ({
   bill_id: id,
   change_hash: hash,
 });
+
+const sast = (
+  type_id: number,
+  sast_bill_number: string,
+  sast_bill_id: number
+) => ({
+  type_id,
+  type: 'x',
+  sast_bill_number,
+  sast_bill_id,
+});
+
+const texts = (hash: string) => [
+  {
+    doc_id: 9,
+    date: '2026-01-07',
+    type: 'Introduced',
+    mime: 'text/html',
+    text_hash: hash,
+  },
+];
+
+const many = (n: number) =>
+  Array.from({ length: n }, (_, index) => hit(index + 1));
 
 describe('toTracked', () => {
   test('drops the zeros LegiScan pads a number with', () => {
@@ -157,12 +183,11 @@ describe('toTracked', () => {
     expect(toTracked(bill(1, { status: 4 }), 'd').final).toBe(true);
     expect(toTracked(bill(1, { status: 5 }), 'd').stage).toBe('vetoed');
     expect(toTracked(bill(1, { status: 6 }), 'd').stage).toBe('failed');
-    expect(
-      toTracked(
-        bill(1, { status: 3, session: { ...bill(1).session, prior: 1 } }),
-        'd'
-      ).final
-    ).toBe(true);
+    const carried = toTracked(
+      bill(1, { status: 3, session: { ...bill(1).session, prior: 1 } }),
+      'd'
+    );
+    expect(carried.final).toBe(true);
   });
 
   test('tolerates missing optional fields', () => {
@@ -223,16 +248,6 @@ describe('toTracked', () => {
   });
 
   test('keeps same-as, replaced-by and replaces links, and drops the other kinds', () => {
-    const sast = (
-      type_id: number,
-      sast_bill_number: string,
-      sast_bill_id: number
-    ) => ({
-      type_id,
-      type: 'x',
-      sast_bill_number,
-      sast_bill_id,
-    });
     const tracked = toTracked(
       bill(1, {
         sasts: [
@@ -353,15 +368,6 @@ describe('sync', () => {
   });
 
   test('a reread bill keeps its summary while its text is the same, and drops it when the text changes', async () => {
-    const texts = (hash: string) => [
-      {
-        doc_id: 9,
-        date: '2026-01-07',
-        type: 'Introduced',
-        mime: 'text/html',
-        text_hash: hash,
-      },
-    ];
     const summary = {
       textHash: 'a',
       promptVersion: 2,
@@ -413,10 +419,9 @@ describe('sync', () => {
   });
 
   test('an unmatched bill with no earlier match date takes this run as its date', async () => {
-    const dropped = {
-      ...toTracked(bill(3), 'x'),
+    const dropped = Object.assign(toTracked(bill(3), 'x'), {
       matchedOn: undefined,
-    } as unknown as Snapshot['bills'][number];
+    });
     const { api } = fakeApi({ ALL: [[hit(9)]] }, { 3: bill(3), 9: bill(9) });
     const snapshot = await sync(
       api,
@@ -450,13 +455,11 @@ describe('sync', () => {
 
   test('allows a drop when last run was small', async () => {
     const { api } = fakeApi({ ALL: [[hit(1)]] }, { 1: bill(1) });
-    expect((await sync(api, previousSnapshot([], 10), 'd')).bills).toHaveLength(
-      1
-    );
+    const snapshot = await sync(api, previousSnapshot([], 10), 'd');
+    expect(snapshot.bills).toHaveLength(1);
   });
 
   test('refuses a run that would spend more than its request budget', async () => {
-    const many = (n: number) => Array.from({ length: n }, (_, i) => hit(i + 1));
     const first = fakeApi({ ALL: [many(MAX_FIRST_RUN_REQUESTS + 1)] }, {});
     await expect(sync(first.api, null, 'd')).rejects.toThrow(
       `over the ${MAX_FIRST_RUN_REQUESTS}`
@@ -471,7 +474,7 @@ describe('sync', () => {
 describe('daysBetween', () => {
   test('counts whole days, and treats a missing date as long ago', () => {
     expect(daysBetween('2026-11-14', '2026-12-12')).toBe(28);
-    expect(daysBetween(undefined, '2026-12-12')).toBe(Number.POSITIVE_INFINITY);
+    expect(daysBetween(undefined, '2026-12-12')).toBe(Infinity);
   });
 });
 
@@ -646,9 +649,12 @@ describe('legiscanApi', () => {
         pauses += 1;
       }
     );
-    expect((await api.search('US', 2)).hits).toEqual([hit(7)]);
-    expect((await api.bill(7)).bill_id).toBe(7);
-    expect((await api.text(70)).mime).toBe('text/plain');
+    const searched = await api.search('US', 2);
+    const billed = await api.bill(7);
+    const texted = await api.text(70);
+    expect(searched.hits).toEqual([hit(7)]);
+    expect(billed.bill_id).toBe(7);
+    expect(texted.mime).toBe('text/plain');
     expect(urls).toEqual([
       'https://api.legiscan.com/?key=KEY&op=getSearchRaw&state=US&query=doula&year=3&page=2',
       'https://api.legiscan.com/?key=KEY&op=getBill&id=7',
@@ -678,8 +684,8 @@ describe('legiscanApi', () => {
 
 describe('snapshot files', () => {
   test('a missing file is no snapshot; a written one reads back; a malformed one is refused', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'legislation-'));
-    const file = path.join(dir, 'legislation.json');
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'legislation-'));
+    const file = path.join(directory, 'legislation.json');
     expect(readSnapshot(file)).toBeNull();
     const snapshot = previousSnapshot([toTracked(bill(1), 'd')]);
     writeSnapshot(file, snapshot);
@@ -687,6 +693,6 @@ describe('snapshot files', () => {
     expect(fs.existsSync(`${file}.tmp`)).toBe(false);
     fs.writeFileSync(file, '{}');
     expect(() => readSnapshot(file)).toThrow('not a snapshot');
-    fs.rmSync(dir, { recursive: true });
+    fs.rmSync(directory, { recursive: true });
   });
 });

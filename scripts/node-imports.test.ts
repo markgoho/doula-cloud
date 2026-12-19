@@ -9,7 +9,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BUN_GUIDANCE, IGNORE_MARKER, nodeImports } from './node-imports.ts';
 
-const NODE = 'node' + ':';
+const NODE = 'node:';
 
 describe('nodeImports', () => {
   test('finds a default import and names its module and line', () => {
@@ -55,6 +55,15 @@ describe('nodeImports', () => {
   });
 });
 
+const refusedImports = (name: string, source: string) =>
+  nodeImports(source)
+    .filter((found) => !found.reason)
+    .map(
+      (found) =>
+        `${name}:${found.line} imports '${found.specifier}'` +
+        (found.reason === '' ? ` with ${IGNORE_MARKER} but no reason` : '')
+    );
+
 describe('scripts/ and .claude/hooks/', () => {
   const root = `${import.meta.dir}/..`;
   const trees = ['scripts', '.claude/hooks'];
@@ -72,20 +81,15 @@ describe('scripts/ and .claude/hooks/', () => {
   test('import no node: module without a marker and a reason', async () => {
     const refused: string[] = [];
     for (const tree of trees) {
-      for (const file of new Bun.Glob('**/*.ts').scanSync({
-        cwd: `${root}/${tree}`,
-        dot: true,
-      })) {
+      const files = [
+        ...new Bun.Glob('**/*.ts').scanSync({
+          cwd: `${root}/${tree}`,
+          dot: true,
+        }),
+      ];
+      for (const file of files) {
         const source = await Bun.file(`${root}/${tree}/${file}`).text();
-        for (const found of nodeImports(source)) {
-          if (found.reason) continue;
-          refused.push(
-            `${tree}/${file}:${found.line} imports '${found.specifier}'` +
-              (found.reason === ''
-                ? ` with ${IGNORE_MARKER} but no reason`
-                : '')
-          );
-        }
+        refused.push(...refusedImports(`${tree}/${file}`, source));
       }
     }
     expect(

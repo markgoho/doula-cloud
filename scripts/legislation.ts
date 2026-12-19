@@ -98,7 +98,7 @@ export type BillText = { mime: string; bytes: Uint8Array };
 export type Api = {
   search: (scope: string, page: number) => Promise<SearchPage>;
   bill: (id: number) => Promise<LegiscanBill>;
-  text: (docId: number) => Promise<BillText>;
+  text: (documentId: number) => Promise<BillText>;
 };
 
 export const STAGES = [
@@ -128,7 +128,9 @@ const FINAL_STAGES = new Set<Stage>(['law', 'adopted', 'vetoed', 'failed']);
 // resolution, is adopted instead. A bill with no type is taken as a bill.
 const LAW_TYPES = new Set(['B', 'RB', 'CB', 'SB']);
 
-/** NY's "S08622" is the legislature's "S8622". */
+/**
+NY's "S08622" is the legislature's "S8622".
+*/
 export function billNumber(raw: string): string {
   return raw.trim().replace(/^([A-Za-z]+)0+(?=\d)/, '$1');
 }
@@ -228,7 +230,9 @@ function isoDate(value: string | null | undefined): string | null {
   return isDate ? value : null;
 }
 
-/** The newest text by date, then by LegiScan's doc_id; some states' texts are dated 0000-00-00, and sort by doc_id alone. */
+/**
+The newest text by date, then by LegiScan's doc_id; some states' texts are dated 0000-00-00, and sort by doc_id alone.
+*/
 export function latestText(
   texts: LegiscanText[] | undefined
 ): TrackedBill['text'] {
@@ -333,7 +337,9 @@ export function toTracked(
   };
 }
 
-/** Every match across the scopes, one per bill_id, in first-seen order. */
+/**
+Every match across the scopes, one per bill_id, in first-seen order.
+*/
 export async function searchAll(
   api: Api
 ): Promise<{ hits: SearchHit[]; requests: number }> {
@@ -350,7 +356,7 @@ export async function searchAll(
       }
     }
   }
-  return { hits: [...seen.values()], requests };
+  return { hits: seen.values().toArray(), requests };
 }
 
 function compareBills(a: TrackedBill, b: TrackedBill): number {
@@ -362,10 +368,12 @@ function compareBills(a: TrackedBill, b: TrackedBill): number {
   );
 }
 
-/** Whole days from one bare date to another; a missing or bad date is long ago. */
+/**
+Whole days from one bare date to another; a missing or bad date is long ago.
+*/
 export function daysBetween(from: string | undefined, to: string): number {
   const start = Date.parse(from ?? '');
-  if (Number.isNaN(start)) return Number.POSITIVE_INFINITY;
+  if (Number.isNaN(start)) return Infinity;
   return Math.floor((Date.parse(to) - start) / 86_400_000);
 }
 
@@ -390,7 +398,7 @@ export async function sync(
 
   const known = new Map((previous?.bills ?? []).map((bill) => [bill.id, bill]));
   const hitIds = new Set(hits.map((hit) => hit.bill_id));
-  const outdated = previous === null || previous.format !== SNAPSHOT_FORMAT;
+  const isOutdated = previous === null || previous.format !== SNAPSHOT_FORMAT;
   // A matched bill is read when it is new or its hash moved. An open bill
   // the search no longer returns has no hash to compare, so it is read again
   // once every REREAD_DAYS, until it is final.
@@ -398,19 +406,20 @@ export async function sync(
     ...hits
       .filter(
         (hit) =>
-          outdated || known.get(hit.bill_id)?.changeHash !== hit.change_hash
+          isOutdated || known.get(hit.bill_id)?.changeHash !== hit.change_hash
       )
       .map((hit) => hit.bill_id),
-    ...[...known.values()]
+    ...known
+      .values()
       .filter(
         (bill) =>
           !hitIds.has(bill.id) &&
-          (outdated ||
+          (isOutdated ||
             (!bill.final && daysBetween(bill.readOn, checkedOn) >= REREAD_DAYS))
       )
       .map((bill) => bill.id),
   ];
-  const budget = outdated ? MAX_FIRST_RUN_REQUESTS : MAX_BILL_REQUESTS;
+  const budget = isOutdated ? MAX_FIRST_RUN_REQUESTS : MAX_BILL_REQUESTS;
   if (toFetch.length > budget) {
     throw new Error(
       `${toFetch.length} bills to read is over the ${budget} a run may spend.`
@@ -450,7 +459,7 @@ export async function sync(
     query: { text: SEARCH_QUERY, year: SEARCH_YEAR, scopes: SEARCH_SCOPES },
     searchMatches: hits.length,
     requests: searchRequests + toFetch.length,
-    bills: [...bills.values()].toSorted(compareBills),
+    bills: bills.values().toArray().toSorted(compareBills),
   };
 }
 
@@ -472,7 +481,9 @@ function asEnvelope(body: unknown, op: string): Envelope {
   return envelope;
 }
 
-/** getSearchRaw's page: the manual's example has `results` as an array, but tolerate an object of rows too. */
+/**
+getSearchRaw's page: the manual's example has `results` as an array, but tolerate an object of rows too.
+*/
 export function parseSearch(body: unknown): SearchPage {
   const result = asEnvelope(body, 'getSearchRaw')['searchresult'] as
     { summary?: { page_total?: number }; results?: unknown } | undefined;
@@ -488,7 +499,7 @@ export function parseSearch(body: unknown): SearchPage {
       typeof hit.bill_id !== 'number' ||
       typeof hit.change_hash !== 'string'
     ) {
-      throw new Error(
+      throw new TypeError(
         `LegiScan getSearchRaw: a row without bill_id and change_hash: ${JSON.stringify(row)}.`
       );
     }
@@ -536,15 +547,15 @@ export function legiscanApi(
   fetcher: (url: string) => Promise<Response> = fetch,
   pause: () => Promise<void> = () => Bun.sleep(REQUEST_PAUSE_MS)
 ): Api {
-  async function get(params: Record<string, string>): Promise<unknown> {
+  async function get(parameters: Record<string, string>): Promise<unknown> {
     const url = new URL(API_URL);
     url.searchParams.set('key', key);
-    for (const [name, value] of Object.entries(params))
+    for (const [name, value] of Object.entries(parameters))
       url.searchParams.set(name, value);
     await pause();
-    const response = await fetcher(url.toString());
+    const response = await fetcher(url.href);
     if (!response.ok)
-      throw new Error(`LegiScan ${params['op']}: HTTP ${response.status}.`);
+      throw new Error(`LegiScan ${parameters['op']}: HTTP ${response.status}.`);
     return response.json();
   }
   return {
@@ -559,8 +570,8 @@ export function legiscanApi(
         })
       ),
     bill: async (id) => parseBill(await get({ op: 'getBill', id: String(id) })),
-    text: async (docId) =>
-      parseBillText(await get({ op: 'getBillText', id: String(docId) })),
+    text: async (documentId) =>
+      parseBillText(await get({ op: 'getBillText', id: String(documentId) })),
   };
 }
 
@@ -580,9 +591,9 @@ export function writeSnapshot(file: string, snapshot: Snapshot): void {
 
 if (import.meta.main) {
   const file = process.argv[2];
-  const key = process.env['LEGISCAN_API_KEY']?.trim();
   if (file === undefined)
     throw new Error('Usage: bun scripts/legislation.ts <snapshot.json>');
+  const key = process.env['LEGISCAN_API_KEY']?.trim();
   if (key === undefined || key === '')
     throw new Error('LEGISCAN_API_KEY is not set.');
   const checkedOn = new Date().toISOString().slice(0, 10);

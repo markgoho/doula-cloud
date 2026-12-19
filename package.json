@@ -10,15 +10,23 @@
     "dev": "bun run --cwd app dev:full",
     "format": "bun fmt \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
     "format:check": "bun fmt --check \".claude/hooks/**/*.ts\" \"scripts/**/*.ts\"",
+    "lint": "bun lint --no-script -c oxlint.config.ts .claude/hooks scripts",
+    "lint:staged": "bun lint --no-script --staged -c oxlint.config.ts .claude/hooks scripts",
     "typecheck": "bun check --no-script -p tsconfig.tooling.json",
     "test": "bun test scripts/"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^5.10.0",
     "@types/bun": "latest",
+    "eslint": "^10.4.1",
+    "eslint-plugin-unicorn": "^73.0.0",
     "firebase-tools": "^15.30.2",
+    "globals": "^17.6.0",
     "jscpd": "4.3.0",
     "prettier": "^3.9.8",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.60.1",
     "unpdf": "3.1.0"
   },
   "trustedDependencies": []

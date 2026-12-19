@@ -125,7 +125,7 @@ export function inspectLock(
 // file) is treated as alive, because the age gate will clear it anyway
 // and "assume alive" is the side that never runs two gates at once.
 export function isProcessAlive(pid: number): boolean {
-  if (!Number.isInteger(pid) || pid <= 0) return true;
+  if (!Number.isSafeInteger(pid) || pid <= 0) return true;
   try {
     process.kill(pid, 0);
     return true;
@@ -139,9 +139,10 @@ export function isProcessAlive(pid: number): boolean {
 // which `git rev-parse --git-common-dir` answers identically from any
 // worktree. A per-worktree `.git` file would give each session its own
 // private lock and coordinate nothing.
-const git = (...args: string[]): string => runOrThrow(['git', ...args]).trim();
+const git = (...arguments_: string[]): string =>
+  runOrThrow(['git', ...arguments_]).trim();
 
-export function resolveLockDir(): string {
+export function resolveLockDirectory(): string {
   const override = process.env[LOCK_DIR_ENV_VAR];
   if (override) return override;
   return path.join(
@@ -150,10 +151,10 @@ export function resolveLockDir(): string {
   );
 }
 
-function readOwner(lockDir: string): LockOwner | null {
+function readOwner(lockDirectory: string): LockOwner | null {
   try {
     const parsed = JSON.parse(
-      fs.readFileSync(path.join(lockDir, OWNER_FILE_NAME), 'utf8')
+      fs.readFileSync(path.join(lockDirectory, OWNER_FILE_NAME), 'utf8')
     ) as LockOwner;
     return typeof parsed?.pid === 'number' ? parsed : null;
   } catch {
@@ -176,9 +177,9 @@ function describeSelf(): string {
 // caller creates the directory, everyone else gets EEXIST. macOS ships
 // no `flock` binary, which is why this is a bun script rather than a
 // shell one-liner.
-function tryAcquire(lockDir: string): boolean {
+function hasAcquired(lockDirectory: string): boolean {
   try {
-    fs.mkdirSync(lockDir);
+    fs.mkdirSync(lockDirectory);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
     throw error;
@@ -190,7 +191,7 @@ function tryAcquire(lockDir: string): boolean {
   };
   try {
     fs.writeFileSync(
-      path.join(lockDir, OWNER_FILE_NAME),
+      path.join(lockDirectory, OWNER_FILE_NAME),
       `${JSON.stringify(owner)}\n`
     );
   } catch {
@@ -205,11 +206,11 @@ function tryAcquire(lockDir: string): boolean {
 // stop function; failures are swallowed, because a heartbeat that cannot
 // write is a lock someone will reclaim in five minutes, not a reason to
 // fail a commit.
-function startHeartbeat(lockDir: string): () => void {
+function startHeartbeat(lockDirectory: string): () => void {
   const timer = setInterval(() => {
     try {
       const now = new Date();
-      fs.utimesSync(lockDir, now, now);
+      fs.utimesSync(lockDirectory, now, now);
     } catch {
       // see above
     }
@@ -223,9 +224,9 @@ function startHeartbeat(lockDir: string): () => void {
 // fresh one, and the second then deletes THAT and takes one too, leaving
 // two gates running. Renaming is atomic and single-winner -- the loser
 // gets ENOENT and simply goes round the loop again.
-function reclaim(lockDir: string): void {
-  const parked = `${lockDir}.stale-${Date.now()}-${process.pid}`;
-  fs.renameSync(lockDir, parked);
+function reclaim(lockDirectory: string): void {
+  const parked = `${lockDirectory}.stale-${Date.now()}-${process.pid}`;
+  fs.renameSync(lockDirectory, parked);
   fs.rmSync(parked, { recursive: true, force: true });
 }
 
@@ -242,10 +243,10 @@ function reclaim(lockDir: string): void {
 // the obvious alternative and does not work: a filesystem is free to
 // hand a successor's directory the inode the removed one just gave up,
 // and APFS does.
-function release(lockDir: string): void {
+function release(lockDirectory: string): void {
   try {
-    if (readOwner(lockDir)?.pid !== process.pid) return;
-    fs.rmSync(lockDir, { recursive: true, force: true });
+    if (readOwner(lockDirectory)?.pid !== process.pid) return;
+    fs.rmSync(lockDirectory, { recursive: true, force: true });
   } catch {
     // A lock we cannot remove is cleared by the next session's
     // staleness gate. Never let cleanup fail a commit that passed.
@@ -258,19 +259,19 @@ const sleep = (ms: number): Promise<void> =>
 // Blocks until the lock is ours. Throws only on something genuinely
 // unexpected, which main() turns into an unlocked run.
 async function acquire(
-  lockDir: string,
+  lockDirectory: string,
   notify: (message: string) => void
 ): Promise<void> {
   let announcedAtMs = 0;
   for (;;) {
-    if (tryAcquire(lockDir)) {
+    if (hasAcquired(lockDirectory)) {
       if (POST_ACQUIRE_DELAY_MS > 0) await sleep(POST_ACQUIRE_DELAY_MS);
       return;
     }
 
     let sinceHeartbeatMs: number;
     try {
-      sinceHeartbeatMs = Date.now() - fs.statSync(lockDir).mtimeMs;
+      sinceHeartbeatMs = Date.now() - fs.statSync(lockDirectory).mtimeMs;
     } catch {
       // Vanished between the mkdir and the stat. Retry, but never
       // in a tight spin -- this runs on the machine the lock exists
@@ -278,11 +279,11 @@ async function acquire(
       await sleep(POLL_INTERVAL_MS);
       continue;
     }
-    const owner = readOwner(lockDir);
+    const owner = readOwner(lockDirectory);
     const verdict = inspectLock(sinceHeartbeatMs, owner, isProcessAlive);
     if (verdict.action === 'reclaim') {
       try {
-        reclaim(lockDir);
+        reclaim(lockDirectory);
         notify(`gate-lock: reclaimed a stale lock (${verdict.reason})`);
         continue; // straight back to mkdir: the lock is free now
       } catch {
@@ -312,38 +313,43 @@ async function acquire(
   }
 }
 
-function runCommand(argv: string[], onSpawn?: () => void): Promise<number> {
-  const [cmd, ...args] = argv;
-  if (cmd === undefined) {
+async function runCommand(
+  argv: string[],
+  onSpawn?: () => void
+): Promise<number> {
+  const [command, ...arguments_] = argv;
+  if (command === undefined) {
     // main() already refuses an empty command before calling here; this
     // guard exists only so spawn() below sees a definite string.
     throw new Error('runCommand: argv must have at least one element');
   }
-  return new Promise((resolve, reject) => {
-    const child = Bun.spawn([cmd, ...args], {
-      stdin: 'inherit',
-      stdout: 'inherit',
-      stderr: 'inherit',
-    });
-    // Tells the caller a child now exists, so a handler armed before
-    // this point can stand aside for the forwarders below (#1164).
-    onSpawn?.();
-    // Forward the interrupt rather than dying under it, so the
-    // `finally` in main() still gets to release the lock. Without
-    // this, a Ctrl-C during the gate leaves a held lock behind for
-    // the age gate to clear five minutes later.
-    const forward = (signal: NodeJS.Signals) => () => child.kill(signal);
-    const onInt = forward('SIGINT');
-    const onTerm = forward('SIGTERM');
-    process.on('SIGINT', onInt);
-    process.on('SIGTERM', onTerm);
-    child.exited.then((code) => {
-      process.off('SIGINT', onInt);
-      process.off('SIGTERM', onTerm);
-      resolve(child.signalCode ? 1 : (code ?? 1));
-    }, reject);
+  const child = Bun.spawn([command, ...arguments_], {
+    stdin: 'inherit',
+    stdout: 'inherit',
+    stderr: 'inherit',
   });
+  // Tells the caller a child now exists, so a handler armed before
+  // this point can stand aside for the forwarders below (#1164).
+  onSpawn?.();
+  // Forward the interrupt rather than dying under it, so the
+  // `finally` in main() still gets to release the lock. Without
+  // this, a Ctrl-C during the gate leaves a held lock behind for
+  // the age gate to clear five minutes later.
+  const forward = (signal: NodeJS.Signals) => () => child.kill(signal);
+  const onInt = forward('SIGINT');
+  const onTerm = forward('SIGTERM');
+  process.on('SIGINT', onInt);
+  process.on('SIGTERM', onTerm);
+  try {
+    const code = await child.exited;
+    return child.signalCode ? 1 : (code ?? 1);
+  } finally {
+    process.off('SIGINT', onInt);
+    process.off('SIGTERM', onTerm);
+  }
 }
+
+function doNothing(): void {}
 
 async function main(argv: string[]): Promise<number> {
   const command = argv[0] === '--' ? argv.slice(1) : argv;
@@ -353,12 +359,13 @@ async function main(argv: string[]): Promise<number> {
     );
     return 2;
   }
-  if (process.env[SKIP_ENV_VAR]) return runCommand(command);
+  const skip = process.env[SKIP_ENV_VAR];
+  if (skip) return runCommand(command);
 
   /*
    * #1164 armed this handler after `acquire()` returned, reasoning that
    * the lock was "held from the line above". It was not: `acquire()` is
-   * `async`, and even a synchronous `tryAcquire` still resolves through
+   * `async`, and even a synchronous `hasAcquired` still resolves through
    * a microtask, so control returns to `main()` one tick after
    * `owner.json` is visible on disk -- and a SIGINT/SIGTERM delivered in
    * that tick, or in the handful of synchronous statements between the
@@ -381,13 +388,13 @@ async function main(argv: string[]): Promise<number> {
    * so the window is covered from the moment we start trying to acquire,
    * not only once we succeed.
    */
-  let lockDir = '';
-  let stopHeartbeat: () => void = () => {};
+  let lockDirectory = '';
+  let stopHeartbeat: () => void = doNothing;
   let hasChild = false;
   const releaseOnSignal = () => {
     if (hasChild) return;
     stopHeartbeat();
-    if (lockDir) release(lockDir);
+    if (lockDirectory) release(lockDirectory);
     process.exit(1);
   };
   const arm = () => {
@@ -401,9 +408,9 @@ async function main(argv: string[]): Promise<number> {
   arm();
 
   try {
-    lockDir = resolveLockDir();
-    fs.mkdirSync(path.dirname(lockDir), { recursive: true });
-    await acquire(lockDir, (message) => console.error(message));
+    lockDirectory = resolveLockDirectory();
+    fs.mkdirSync(path.dirname(lockDirectory), { recursive: true });
+    await acquire(lockDirectory, (message) => console.error(message));
   } catch (error) {
     // No git dir, an unwritable parent, a lock directory we cannot
     // reason about -- none of it may stop a commit. Say so and run,
@@ -416,7 +423,7 @@ async function main(argv: string[]): Promise<number> {
     return runCommand(command);
   }
 
-  stopHeartbeat = startHeartbeat(lockDir);
+  stopHeartbeat = startHeartbeat(lockDirectory);
 
   try {
     if (PRE_SPAWN_DELAY_MS > 0) {
@@ -426,7 +433,7 @@ async function main(argv: string[]): Promise<number> {
   } finally {
     unarm();
     stopHeartbeat();
-    release(lockDir);
+    release(lockDirectory);
   }
 }
 

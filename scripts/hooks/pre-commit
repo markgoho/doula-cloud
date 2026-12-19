@@ -42,6 +42,15 @@ if [ -n "$staged_tooling_ts" ]; then
         exit 1
     fi
 
+    # 4b. Blocks a commit that stages a tooling file with a lint finding
+    #     (#3736): the same rules as app/'s first lint pass, over the staged
+    #     files only. GIT_DIR unset for the reason app/'s step gives above.
+    if ! (cd "$repo_root" && env -u GIT_DIR bun run lint:staged) >&2; then
+        echo "The tooling files above have lint findings. Fix them, re-stage," >&2
+        echo "and commit again; 'bun run lint --fix' at the repo root fixes some." >&2
+        exit 1
+    fi
+
     # 5. Blocks a commit that leaves a type error in either tooling tree
     #    (#1335). Runs tsconfig.tooling.json's whole program rather than just the
     #    staged files -- unlike Prettier's per-file check above, a type

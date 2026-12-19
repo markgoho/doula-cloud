@@ -18,8 +18,8 @@ import {
   realpathSync,
   rmSync,
   writeFileSync,
-} from 'node:fs'; // node-import:ignore: cpSync/mkdirSync/mkdtempSync/realpathSync/rmSync and existsSync on a directory; Bun has no copy, mkdir, temp-dir, realpath or recursive-remove API
-import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
+} from 'node:fs'; // node-import:ignore: cpSync/mkdirSync/mkdtempSync/realpathSync/rmSync and existsSync on a directory; Bun has no copy, mkdir, temp-directory, realpath or recursive-remove API
+import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-directory API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import { MAX_PORT_OFFSET } from '../app/e2e/ports.ts';
 import { run, runOrThrow } from '../.claude/hooks/run.ts';
@@ -37,14 +37,13 @@ const HOOK_FILES = [
   'run.ts',
 ];
 
-function git(cwd: string, args: string[]): string {
-  return runOrThrow(['git', '-C', cwd, ...args]).trim();
+function git(cwd: string, arguments_: string[]): string {
+  return runOrThrow(['git', '-C', cwd, ...arguments_]).trim();
 }
 
 function makeFixture(): { root: string; cleanup: () => void } {
-  const base = realpathSync(
-    mkdtempSync(path.join(tmpdir(), 'worktree-create-test-'))
-  );
+  const prefix = path.join(tmpdir(), 'worktree-create-test-');
+  const base = realpathSync(mkdtempSync(prefix));
   const root = path.join(base, 'fixture');
   git(base, ['init', '-q', root]);
   git(root, ['config', 'user.email', 'test@example.com']);
@@ -73,12 +72,19 @@ function makeFixture(): { root: string; cleanup: () => void } {
   };
 }
 
-/** Every offset the pool holds, held by a directory, so provisioning has none to hand out. */
+/**
+Every offset the pool holds, held by a directory, so provisioning has none to hand out.
+*/
 function claimEveryOffset(root: string): void {
   for (let offset = 1; offset <= MAX_PORT_OFFSET; offset++) {
-    const dir = path.join(root, '.claude', 'worktrees', `claimed-${offset}`);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, '.port-offset'), `${offset}\n`);
+    const directory = path.join(
+      root,
+      '.claude',
+      'worktrees',
+      `claimed-${offset}`
+    );
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, '.port-offset'), `${offset}\n`);
   }
 }
 

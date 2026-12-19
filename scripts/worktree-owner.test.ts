@@ -14,15 +14,16 @@ import {
 } from '../.claude/hooks/worktree-owner.ts';
 import { run, runOrThrow } from '../.claude/hooks/run.ts';
 
-function git(cwd: string, args: string[]): string {
-  return runOrThrow(['git', '-C', cwd, ...args]).trim();
+function git(cwd: string, arguments_: string[]): string {
+  return runOrThrow(['git', '-C', cwd, ...arguments_]).trim();
 }
 
-/** A repo whose branch does NOT ignore the marker -- a branch cut before #1212. */
+/**
+A repo whose branch does NOT ignore the marker -- a branch cut before #1212.
+*/
 function makeWorktree(): { worktree: string; cleanup: () => void } {
-  const base = realpathSync(
-    mkdtempSync(path.join(tmpdir(), 'worktree-owner-test-'))
-  );
+  const prefix = path.join(tmpdir(), 'worktree-owner-test-');
+  const base = realpathSync(mkdtempSync(prefix));
   const root = path.join(base, 'repo');
   git(base, ['init', '-q', root]);
   git(root, ['config', 'user.email', 'test@example.com']);

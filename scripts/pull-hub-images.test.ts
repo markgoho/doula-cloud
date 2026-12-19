@@ -5,7 +5,7 @@
  * pulls it through the script first.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync, and sync reads inside synchronous helpers; Bun has no temp-dir or recursive-remove API
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync, and sync reads inside synchronous helpers; Bun has no temp-directory or recursive-remove API
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import { run as runChild } from '../.claude/hooks/run.ts';
@@ -13,23 +13,25 @@ import { run as runChild } from '../.claude/hooks/run.ts';
 const SCRIPT = path.join(import.meta.dir, 'pull-hub-images.sh');
 const ROOT = path.join(import.meta.dir, '..');
 
-let dir: string;
+let directory: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pull-hub-images-test-'));
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pull-hub-images-test-'));
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(directory, { recursive: true, force: true });
 });
 
-/** A `docker` that fails its first `failures` pulls and knows only what it tagged. */
-function run(failures: number, ...refs: string[]) {
-  const log = path.join(dir, 'docker.log');
-  const tags = path.join(dir, 'tags');
-  const pulls = path.join(dir, 'pulls');
+/**
+A `docker` that fails its first `failures` pulls and knows only what it tagged.
+*/
+function run(failures: number, ...references: string[]) {
+  const log = path.join(directory, 'docker.log');
+  const tags = path.join(directory, 'tags');
+  const pulls = path.join(directory, 'pulls');
   fs.writeFileSync(
-    path.join(dir, 'docker'),
+    path.join(directory, 'docker'),
     [
       '#!/usr/bin/env bash',
       `echo "$*" >> "${log}"`,
@@ -46,10 +48,10 @@ function run(failures: number, ...refs: string[]) {
     ].join('\n'),
     { mode: 0o755 }
   );
-  const result = runChild(['bash', SCRIPT, ...refs], {
+  const result = runChild(['bash', SCRIPT, ...references], {
     env: {
       ...process.env,
-      PATH: `${dir}:${process.env.PATH}`,
+      PATH: `${directory}:${process.env.PATH}`,
       RETRY_BACKOFF_SECONDS: '0',
     },
   });
@@ -118,11 +120,13 @@ describe('ci.yml', () => {
     'utf8'
   );
 
-  /** The steps of one job, in order, by name, with each step's text. */
+  /**
+  The steps of one job, in order, by name, with each step's text.
+  */
   function steps(job: string): { name: string; text: string }[] {
     const body = ci
       .split(new RegExp(`^  ${job}:\\n`, 'm'))[1]
-      ?.split(/^  \S/m)[0];
+      ?.split(/^ {2}\S/m, 1)[0];
     if (!body) throw new Error(`no ${job} job in ci.yml`);
     return body
       .split(/^ {6}- /m)

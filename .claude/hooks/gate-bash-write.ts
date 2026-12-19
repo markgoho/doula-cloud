@@ -134,7 +134,7 @@ function stripHeredocBodies(command: string): string {
     }
 
     const closing = new RegExp(
-      `^\\t*${delimiter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`,
+      `^\\t*${delimiter.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}\\s*$`,
       'm'
     );
     const rest = command.slice(bodyStart + 1);
@@ -163,12 +163,12 @@ function maskQuotedRedirectionChars(command: string): string {
   let out = '';
   let quote: '"' | "'" | null = null;
 
-  for (let i = 0; i < command.length; i++) {
-    const char = command[i] ?? '';
+  for (let index = 0; index < command.length; index++) {
+    const char = command[index] ?? '';
 
-    if (quote === '"' && char === '\\' && i + 1 < command.length) {
-      out += char + command[i + 1];
-      i++;
+    if (quote === '"' && char === '\\' && index + 1 < command.length) {
+      out += char + command[index + 1];
+      index++;
       continue;
     }
 
@@ -359,27 +359,22 @@ function writeTargets(segment: string): string[] {
   }
 
   if (command === 'sed' && tokens.some((token) => token.startsWith('-i'))) {
-    const last = tokens[tokens.length - 1];
+    const last = tokens.at(-1);
     if (last && !last.startsWith('-')) targets.push(last);
   }
 
-  if (
-    command === 'cp' ||
-    command === 'mv' ||
-    command === 'install' ||
-    command === 'rsync'
-  ) {
+  if (command && ['cp', 'mv', 'install', 'rsync'].includes(command)) {
     const positional = tokens
       .slice(1)
       .filter((token) => !token.startsWith('-'));
-    const destination = positional[positional.length - 1];
-    if (positional.length > 1 && destination) targets.push(destination);
+    const destination = positional.at(-1);
+    if (destination && positional.length > 1) targets.push(destination);
   }
 
   return targets
-    .map(stripQuotes)
+    .map((target) => stripQuotes(target))
     .filter((target) => !hasUnexpandedVariable(target))
-    .flatMap(expandHome);
+    .flatMap((target) => expandHome(target));
 }
 
 // A shell expands a leading `~` before the command runs, but this hook sees
@@ -430,7 +425,7 @@ function cdArgument(segment: string): string | null | undefined {
 // one of those the shell need not be where the `cd` aimed. See the file
 // header for why each of those cases is a real main-checkout write.
 function collectCandidates(scannable: string): Candidate[] {
-  const honorCd = !hasUnquotedParenthesis(scannable);
+  const isHonorCd = !hasUnquotedParenthesis(scannable);
   const fallback = process.cwd();
   const candidates: Candidate[] = [];
   let base: string | null = fallback;
@@ -439,7 +434,7 @@ function collectCandidates(scannable: string): Candidate[] {
     for (const target of writeTargets(stage.text))
       candidates.push({ target, base });
 
-    const argument = honorCd ? cdArgument(stage.text) : undefined;
+    const argument = isHonorCd ? cdArgument(stage.text) : undefined;
     if (argument === null) base = null;
     else if (argument !== undefined) {
       if (path.isAbsolute(argument)) base = path.resolve(argument);
@@ -520,10 +515,12 @@ async function main(): Promise<void> {
 // Fail CLOSED, same as gate-worktree-edit.ts (#569): a gate that could not
 // run has not decided the command is safe, so it refuses rather than
 // permits.
-main().catch((error: unknown) => {
+try {
+  await main();
+} catch (error: unknown) {
   block(
     'The worktree Bash-write gate could not run, so it cannot say this command is safe: ' +
       `${error instanceof Error ? error.message : String(error)}\n` +
       'Fix the gate, or run this command inside a worktree via EnterWorktree.'
   );
-});
+}

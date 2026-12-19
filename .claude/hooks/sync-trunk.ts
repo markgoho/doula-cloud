@@ -19,8 +19,8 @@
 // "A gate fails closed" section, which contrasts the two).
 import { run, runOrThrow } from './run.ts';
 
-function runGit(sourceRoot: string, args: string[]): string {
-  return runOrThrow(['git', '-C', sourceRoot, ...args]).trim();
+function runGit(sourceRoot: string, arguments_: string[]): string {
+  return runOrThrow(['git', '-C', sourceRoot, ...arguments_]).trim();
 }
 
 function isDirty(sourceRoot: string): boolean {

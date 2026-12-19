@@ -26,18 +26,18 @@ const SCRIPT = path.join(import.meta.dir, 'stripe-listen.sh');
 const THIN_EVENT =
   'v2.core.account[configuration.merchant].capability_status_updated';
 
-let dir: string;
+let directory: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stripe-listen-test-'));
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'stripe-listen-test-'));
   // The script finds its offset by walking up from its own directory, so
   // each test runs a copy that sits in a worktree-shaped tree of its own.
-  fs.mkdirSync(path.join(dir, 'scripts'));
-  fs.copyFileSync(SCRIPT, path.join(dir, 'scripts', 'stripe-listen.sh'));
+  fs.mkdirSync(path.join(directory, 'scripts'));
+  fs.copyFileSync(SCRIPT, path.join(directory, 'scripts', 'stripe-listen.sh'));
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(directory, { recursive: true, force: true });
 });
 
 /**
@@ -49,8 +49,8 @@ afterEach(() => {
  * write its line first.
  */
 function standIn(): { bin: string; calls: string } {
-  const bin = path.join(dir, 'stripe');
-  const calls = path.join(dir, 'calls');
+  const bin = path.join(directory, 'stripe');
+  const calls = path.join(directory, 'calls');
   fs.writeFileSync(
     bin,
     [
@@ -66,11 +66,15 @@ function standIn(): { bin: string; calls: string } {
 function run(): string[] {
   const { bin, calls } = standIn();
   const result = runChild(
-    ['bash', path.join(dir, 'scripts', 'stripe-listen.sh')],
+    ['bash', path.join(directory, 'scripts', 'stripe-listen.sh')],
     { env: { ...process.env, STRIPE_BIN: bin } }
   );
   expect(result.exitCode).toBe(0);
-  return fs.readFileSync(calls, 'utf8').trim().split('\n').sort();
+  return fs
+    .readFileSync(calls, 'utf8')
+    .trim()
+    .split('\n')
+    .toSorted((a, b) => a.localeCompare(b));
 }
 
 describe('stripe-listen.sh', () => {
@@ -79,12 +83,12 @@ describe('stripe-listen.sh', () => {
       [
         `listen --events ${THIN_EVENT} --forward-to http://127.0.0.1:18080/api/stripe/account-webhook`,
         'listen --all-snapshot --forward-to http://127.0.0.1:18080/api/stripe/webhook --forward-connect-to http://127.0.0.1:18080/api/stripe/connect-webhook',
-      ].sort()
+      ].toSorted((a, b) => a.localeCompare(b))
     );
   });
 
   test("forwards to the worktree's own BFF port", () => {
-    fs.writeFileSync(path.join(dir, '.port-offset'), '3\n');
+    fs.writeFileSync(path.join(directory, '.port-offset'), '3\n');
 
     const calls = run();
 
@@ -95,7 +99,7 @@ describe('stripe-listen.sh', () => {
   });
 
   test('shifts an offset past 9 by the half-hundred portShift gives it', () => {
-    fs.writeFileSync(path.join(dir, '.port-offset'), '12\n');
+    fs.writeFileSync(path.join(directory, '.port-offset'), '12\n');
 
     expect(
       run().every((call) => call.includes('http://127.0.0.1:18330/'))
@@ -103,7 +107,7 @@ describe('stripe-listen.sh', () => {
   });
 
   test('reads an unreadable offset as 0, as ports.ts does', () => {
-    fs.writeFileSync(path.join(dir, '.port-offset'), 'not a number\n');
+    fs.writeFileSync(path.join(directory, '.port-offset'), 'not a number\n');
 
     expect(
       run().every((call) => call.includes('http://127.0.0.1:18080/'))

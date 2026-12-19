@@ -5,7 +5,7 @@ import {
   collectQuery,
   count,
   dedupeByNpi,
-  listsDoula,
+  hasDoulaTaxonomy,
   outputPath,
   PAGE_SIZE,
   stateOf,
@@ -14,7 +14,10 @@ import {
   type NppesResult,
 } from './doula-registers';
 
-const doula = (primary: boolean) => ({ code: '374J00000X', primary });
+const doula = (isPrimary: boolean) => ({
+  code: '374J00000X',
+  primary: isPrimary,
+});
 
 const record = (
   number: string,
@@ -27,9 +30,11 @@ const record = (
   ...over,
 });
 
-/** A fake API: `matches` is every record the query could return. */
+/**
+A fake API: `matches` is every record the query could return.
+*/
 function fakeApi(
-  matches: (params: {
+  matches: (parameters: {
     state: string;
     kind: string;
     postalPrefix?: string;
@@ -41,17 +46,17 @@ function fakeApi(
     postalPrefix?: string;
     skip: number;
   }[] = [];
-  const fetchPage: FetchPage = async (params, skip) => {
-    calls.push({ ...params, skip });
+  const fetchPage: FetchPage = async (parameters, skip) => {
+    calls.push({ ...parameters, skip });
     // The real API clamps skip at 1000.
     const start = Math.min(skip, 1000);
-    return { results: matches(params).slice(start, start + PAGE_SIZE) };
+    return { results: matches(parameters).slice(start, start + PAGE_SIZE) };
   };
   return { fetchPage, calls };
 }
 
 const many = (n: number, prefix: string): NppesResult[] =>
-  Array.from({ length: n }, (_, i) => record(`${prefix}${i}`));
+  Array.from({ length: n }, (_, index) => record(`${prefix}${index}`));
 
 describe('stateOf', () => {
   test('is the LOCATION address state, not the mailing one', () => {
@@ -77,7 +82,7 @@ describe('stateOf', () => {
   });
 });
 
-describe('toProvider and listsDoula', () => {
+describe('toProvider and hasDoulaTaxonomy', () => {
   test('doula as primary taxonomy', () => {
     expect(toProvider(record('1'))).toEqual({
       npi: '1',
@@ -98,15 +103,17 @@ describe('toProvider and listsDoula', () => {
       state: 'NY',
       doulaIsPrimary: false,
     });
-    expect(listsDoula(r)).toBe(true);
+    expect(hasDoulaTaxonomy(r)).toBe(true);
   });
 
   test('another taxonomy alone is not a doula', () => {
     const r = record('3', {
       taxonomies: [{ code: '251S00000X', primary: true }],
     });
-    expect(listsDoula(r)).toBe(false);
-    expect(listsDoula(record('4', { taxonomies: undefined }))).toBe(false);
+    expect(hasDoulaTaxonomy(r)).toBe(false);
+    expect(hasDoulaTaxonomy(record('4', { taxonomies: undefined }))).toBe(
+      false
+    );
     expect(
       toProvider(record('4', { taxonomies: undefined })).doulaIsPrimary
     ).toBe(false);

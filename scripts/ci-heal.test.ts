@@ -21,23 +21,25 @@ const SCRIPT = path.join(import.meta.dir, 'ci-heal.ts');
 const WORKFLOWS = path.join(ROOT, '.github', 'workflows');
 const REPO = 'markgoho/doula-cloud';
 
-let dir: string;
+let directory: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-heal-test-'));
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-heal-test-'));
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(directory, { recursive: true, force: true });
 });
 
 type Call = { method: string; endpoint: string };
 
-/** A stand-in `gh api`: jobs and logs from the fixtures, every call recorded. */
+/**
+A stand-in `gh api`: jobs and logs from the fixtures, every call recorded.
+*/
 function standIn(jobs: object[], logs: Record<number, string>, run = {}) {
-  const bin = path.join(dir, 'gh');
+  const bin = path.join(directory, 'gh');
   fs.writeFileSync(
-    path.join(dir, 'fixtures.json'),
+    path.join(directory, 'fixtures.json'),
     JSON.stringify({ jobs, logs, run })
   );
   fs.writeFileSync(
@@ -49,14 +51,14 @@ function standIn(jobs: object[], logs: Record<number, string>, run = {}) {
       "const method = args.includes('--method') ? args[args.indexOf('--method') + 1] : 'GET';",
       "const endpoint = args.filter((a) => a.startsWith('repos/'))[0];",
       "const f = JSON.parse(await Bun.file(import.meta.dir + '/fixtures.json').text());",
-      "fs.appendFileSync(import.meta.dir + '/calls.jsonl', JSON.stringify({ method, endpoint }) + '\\n');",
-      'const log = endpoint.match(/\\/jobs\\/(\\d+)\\/logs$/);',
+      String.raw`fs.appendFileSync(import.meta.dir + '/calls.jsonl', JSON.stringify({ method, endpoint }) + '\n');`,
+      String.raw`const log = endpoint.match(/\/jobs\/(\d+)\/logs$/);`,
       "if (method === 'POST' && endpoint.endsWith('/rerun-failed-jobs') && process.env.REFUSE_RERUN) { console.error('HTTP 403'); process.exit(1); }",
       "else if (log) console.log(f.logs[log[1]] ?? '');",
-      'else if (/\\/attempts\\/\\d+\\/jobs/.test(endpoint)) console.log(JSON.stringify({ jobs: f.jobs }));',
-      "else if (/\\/issues\\?/.test(endpoint)) console.log('[]');",
-      "else if (method === 'POST' && /\\/issues$/.test(endpoint)) console.log(JSON.stringify({ number: 42 }));",
-      'else if (/\\/actions\\/runs\\/\\d+(\\/attempts\\/1)?$/.test(endpoint)) console.log(JSON.stringify(f.run));',
+      String.raw`else if (/\/attempts\/\d+\/jobs/.test(endpoint)) console.log(JSON.stringify({ jobs: f.jobs }));`,
+      String.raw`else if (/\/issues\?/.test(endpoint)) console.log('[]');`,
+      String.raw`else if (method === 'POST' && /\/issues$/.test(endpoint)) console.log(JSON.stringify({ number: 42 }));`,
+      String.raw`else if (/\/actions\/runs\/\d+(\/attempts\/1)?$/.test(endpoint)) console.log(JSON.stringify(f.run));`,
       "else console.log('{}');",
       '',
     ].join('\n'),
@@ -76,22 +78,22 @@ function heal(
   run: object,
   jobs: object[],
   logs: Record<number, string>,
-  env: Record<string, string> = {}
+  environment: Record<string, string> = {}
 ) {
-  const eventPath = path.join(dir, 'event.json');
+  const eventPath = path.join(directory, 'event.json');
   fs.writeFileSync(eventPath, JSON.stringify({ workflow_run: run }));
   const result = runChild(['bun', SCRIPT], {
-    cwd: dir,
+    cwd: directory,
     env: {
       ...process.env,
       GH_BIN: standIn(jobs, logs, run),
       GITHUB_EVENT_PATH: eventPath,
       REPO,
       REPLAY_RUN_ID: '',
-      ...env,
+      ...environment,
     },
   });
-  const callsFile = path.join(dir, 'calls.jsonl');
+  const callsFile = path.join(directory, 'calls.jsonl');
   const calls: Call[] = fs.existsSync(callsFile)
     ? fs
         .readFileSync(callsFile, 'utf8')
@@ -253,12 +255,13 @@ describe('a replay', () => {
   });
 });
 
+const load = (file: string) =>
+  Bun.YAML.parse(fs.readFileSync(path.join(WORKFLOWS, file), 'utf8')) as {
+    on: { workflow_run: { workflows: string[]; branches?: string[] } };
+    permissions: Record<string, string>;
+  };
+
 describe('.github/workflows/ci-heal.yml', () => {
-  const load = (file: string) =>
-    Bun.YAML.parse(fs.readFileSync(path.join(WORKFLOWS, file), 'utf8')) as {
-      on: { workflow_run: { workflows: string[]; branches?: string[] } };
-      permissions: Record<string, string>;
-    };
   const heals = load('ci-heal.yml');
   const alarm = load('trunk-red.yml');
 

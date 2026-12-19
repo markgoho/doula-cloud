@@ -58,14 +58,14 @@ export function engineBinary(): string {
  * the honest guard is no guard at all: invoke the engine and let the
  * fail-open catch handle a machine that isn't there.
  */
-export function engineInvocation(args: string[]): {
+export function engineInvocation(arguments_: string[]): {
   binary: string;
   argv: string[];
 } {
   const dockerHost = process.env.DOCKER_HOST;
   return {
     binary: engineBinary(),
-    argv: dockerHost ? ['--url', dockerHost, ...args] : args,
+    argv: dockerHost ? ['--url', dockerHost, ...arguments_] : arguments_,
   };
 }
 
@@ -90,14 +90,14 @@ function runCaptured(binary: string, argv: string[]): string {
  * old, observed live on 2026-10-26.
  */
 export function execEngine(
-  args: string[],
+  arguments_: string[],
   run: EngineRunner = runCaptured
 ): string {
-  const first = engineInvocation(args);
+  const first = engineInvocation(arguments_);
   try {
     return run(first.binary, first.argv);
   } catch (error) {
-    if (first.argv.length === args.length) throw error;
-    return run(first.binary, args);
+    if (first.argv.length === arguments_.length) throw error;
+    return run(first.binary, arguments_);
   }
 }

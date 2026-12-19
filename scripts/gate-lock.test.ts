@@ -28,8 +28,8 @@ const reclaimReason = (verdict: LockVerdict): string =>
 
 const SCRIPT = path.join(import.meta.dir, 'gate-lock.ts');
 
-const alwaysAlive = () => true;
-const neverAlive = () => false;
+const isAlwaysAlive = () => true;
+const isNeverAlive = () => false;
 
 function owner(pid: number): LockOwner {
   return { pid, label: 'some-worktree', startedAtMs: 0 };
@@ -37,41 +37,43 @@ function owner(pid: number): LockOwner {
 
 describe('inspectLock', () => {
   test('waits on a fresh lock whose owner is alive', () => {
-    expect(inspectLock(1000, owner(4242), alwaysAlive)).toEqual({
+    expect(inspectLock(1000, owner(4242), isAlwaysAlive)).toEqual({
       action: 'wait',
     });
   });
 
   test('reclaims as soon as the owner process is gone, however fresh the lock', () => {
-    expect(reclaimReason(inspectLock(0, owner(4242), neverAlive))).toContain(
-      '4242'
-    );
+    const verdict = inspectLock(0, owner(4242), isNeverAlive);
+    expect(reclaimReason(verdict)).toContain('4242');
   });
 
   test('reclaims a lock held past the staleness gate even while its owner lives', () => {
-    expect(
-      reclaimReason(inspectLock(STALE_LOCK_MS + 1000, owner(4242), alwaysAlive))
-    ).toContain('staleness gate');
+    const verdict = inspectLock(
+      STALE_LOCK_MS + 1000,
+      owner(4242),
+      isAlwaysAlive
+    );
+    expect(reclaimReason(verdict)).toContain('staleness gate');
   });
 
   test('does not reclaim a lock held exactly at the staleness gate', () => {
-    expect(inspectLock(STALE_LOCK_MS, owner(4242), alwaysAlive)).toEqual({
+    expect(inspectLock(STALE_LOCK_MS, owner(4242), isAlwaysAlive)).toEqual({
       action: 'wait',
     });
   });
 
   test('waits on a fresh lock with no owner file yet, rather than reclaiming the gap between mkdir and the owner write', () => {
-    expect(inspectLock(5, null, neverAlive)).toEqual({ action: 'wait' });
+    expect(inspectLock(5, null, isNeverAlive)).toEqual({ action: 'wait' });
   });
 
   test('falls back to the age gate for a lock with no readable owner', () => {
-    expect(inspectLock(STALE_LOCK_MS + 1, null, alwaysAlive).action).toBe(
+    expect(inspectLock(STALE_LOCK_MS + 1, null, isAlwaysAlive).action).toBe(
       'reclaim'
     );
   });
 
   test('accepts a custom staleness threshold', () => {
-    expect(inspectLock(2000, owner(4242), alwaysAlive, 1000).action).toBe(
+    expect(inspectLock(2000, owner(4242), isAlwaysAlive, 1000).action).toBe(
       'reclaim'
     );
   });
@@ -91,7 +93,7 @@ describe('isProcessAlive', () => {
 
   test('treats a nonsense pid as alive, because the age gate clears it and assuming dead would run two gates at once', () => {
     expect(isProcessAlive(0)).toBe(true);
-    expect(isProcessAlive(Number.NaN)).toBe(true);
+    expect(isProcessAlive(NaN)).toBe(true);
   });
 });
 
@@ -102,13 +104,13 @@ describe('isProcessAlive', () => {
  */
 describe('the wrapper', () => {
   let scratch: string;
-  let lockDir: string;
+  let lockDirectory: string;
   let journal: string;
   let marker: string;
 
   beforeEach(() => {
     scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-lock-test-'));
-    lockDir = path.join(scratch, 'pre-commit-gate.lock');
+    lockDirectory = path.join(scratch, 'pre-commit-gate.lock');
     journal = path.join(scratch, 'journal.txt');
     // Stands in for the gate's heavy step: brackets its own run in a
     // shared append-only journal, so overlap between two runs is
@@ -132,23 +134,25 @@ describe('the wrapper', () => {
     fs.rmSync(scratch, { recursive: true, force: true });
   });
 
-  function invoke(
-    args: string[],
-    env: Record<string, string | undefined> = {}
+  async function invoke(
+    arguments_: string[],
+    environment: Record<string, string | undefined> = {}
   ): Promise<{ exitCode: number; stderr: string }> {
-    const child = Bun.spawn(['bun', SCRIPT, '--', ...args], {
+    const child = Bun.spawn(['bun', SCRIPT, '--', ...arguments_], {
       stdin: 'ignore',
       stdout: 'ignore',
       stderr: 'pipe',
-      env: { ...process.env, GATE_LOCK_DIR: lockDir, ...env },
+      env: { ...process.env, GATE_LOCK_DIR: lockDirectory, ...environment },
     });
-    return Promise.all([new Response(child.stderr).text(), child.exited]).then(
-      ([stderr, code]) => ({ exitCode: code ?? 1, stderr })
-    );
+    const [stderr, code] = await Promise.all([
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    return { exitCode: code ?? 1, stderr };
   }
 
   const runMarker = (
-    env?: Record<string, string | undefined>,
+    environment?: Record<string, string | undefined>,
     exitCode = 0,
     sleepMs?: number
   ) =>
@@ -160,7 +164,7 @@ describe('the wrapper', () => {
         String(exitCode),
         ...(sleepMs === undefined ? [] : [String(sleepMs)]),
       ],
-      env
+      environment
     );
 
   const journalLines = () =>
@@ -173,19 +177,19 @@ describe('the wrapper', () => {
 
     const lines = journalLines();
     expect(lines).toHaveLength(6);
-    for (let i = 0; i < lines.length; i += 2) {
-      const startLine = lines[i];
-      const endLine = lines[i + 1];
+    for (let index = 0; index < lines.length; index += 2) {
+      const startLine = lines[index];
+      const endLine = lines[index + 1];
       if (startLine === undefined || endLine === undefined) {
-        throw new Error(`journal is missing a line at index ${i}`);
+        throw new Error(`journal is missing a line at index ${index}`);
       }
-      const [startWord, startPid] = startLine.split(' ');
-      const [endWord, endPid] = endLine.split(' ');
+      const [startWord, startPid] = startLine.split(' ', 2);
+      const [endWord, endPid] = endLine.split(' ', 2);
       expect(startWord).toBe('start');
       expect(endWord).toBe('end');
       expect(endPid).toBe(startPid);
     }
-  }, 30000);
+  }, 30_000);
 
   test('says what it is waiting on instead of looking hung', async () => {
     const [first, second] = await Promise.all([runMarker(), runMarker()]);
@@ -193,23 +197,24 @@ describe('the wrapper', () => {
     expect(notices).toContain("'s test run");
     expect(notices).toContain('Nothing is hung');
     expect(notices).toContain('SKIP_GATE_LOCK=1');
-  }, 30000);
+  }, 30_000);
 
   test('releases the lock when the run finishes', async () => {
     await runMarker();
-    expect(fs.existsSync(lockDir)).toBe(false);
-  }, 30000);
+    expect(fs.existsSync(lockDirectory)).toBe(false);
+  }, 30_000);
 
   test('propagates the wrapped command exit status', async () => {
-    expect((await runMarker(undefined, 3)).exitCode).toBe(3);
-  }, 30000);
+    const result = await runMarker(undefined, 3);
+    expect(result.exitCode).toBe(3);
+  }, 30_000);
 
   // A lock a killed session left behind must never block a commit.
   test('reclaims a lock whose owner process is gone and runs anyway', async () => {
     const dead = Bun.spawnSync(['sh', '-c', 'exit 0']).pid;
-    fs.mkdirSync(lockDir);
+    fs.mkdirSync(lockDirectory);
     fs.writeFileSync(
-      path.join(lockDir, 'owner.json'),
+      path.join(lockDirectory, 'owner.json'),
       JSON.stringify({
         pid: dead,
         label: 'killed-session',
@@ -221,15 +226,15 @@ describe('the wrapper', () => {
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toContain('reclaimed a stale lock');
     expect(journalLines()).toHaveLength(2);
-  }, 30000);
+  }, 30_000);
 
   // The age gate, proved without waiting five real minutes: a lock
   // whose owner file claims a live pid (this test process) but whose
   // directory mtime is old.
   test('reclaims a lock held past the staleness gate and runs anyway', async () => {
-    fs.mkdirSync(lockDir);
+    fs.mkdirSync(lockDirectory);
     fs.writeFileSync(
-      path.join(lockDir, 'owner.json'),
+      path.join(lockDirectory, 'owner.json'),
       JSON.stringify({
         pid: process.pid,
         label: 'wedged-session',
@@ -237,31 +242,31 @@ describe('the wrapper', () => {
       })
     );
     const longAgo = new Date(Date.now() - (STALE_LOCK_MS + 60_000));
-    fs.utimesSync(lockDir, longAgo, longAgo);
+    fs.utimesSync(lockDirectory, longAgo, longAgo);
 
     const result = await runMarker();
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toContain('staleness gate');
     expect(journalLines()).toHaveLength(2);
-  }, 30000);
+  }, 30_000);
 
   test('runs without the lock when the lock directory cannot be created', async () => {
     // A regular file where the lock's parent directory should be:
     // nothing under it can ever be made.
     const blocker = path.join(scratch, 'not-a-directory');
     fs.writeFileSync(blocker, 'x');
-    lockDir = path.join(blocker, 'pre-commit-gate.lock');
+    lockDirectory = path.join(blocker, 'pre-commit-gate.lock');
 
     const result = await runMarker();
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toContain('running without the lock');
     expect(journalLines()).toHaveLength(2);
-  }, 30000);
+  }, 30_000);
 
   test('skips the lock entirely under SKIP_GATE_LOCK, even while another session holds it', async () => {
-    fs.mkdirSync(lockDir);
+    fs.mkdirSync(lockDirectory);
     fs.writeFileSync(
-      path.join(lockDir, 'owner.json'),
+      path.join(lockDirectory, 'owner.json'),
       JSON.stringify({
         pid: process.pid,
         label: 'live-session',
@@ -272,22 +277,22 @@ describe('the wrapper', () => {
     const result = await runMarker({ SKIP_GATE_LOCK: '1' });
     expect(result.exitCode).toBe(0);
     expect(journalLines()).toHaveLength(2);
-    expect(fs.existsSync(lockDir)).toBe(true); // the other session's lock is left alone
-  }, 30000);
+    expect(fs.existsSync(lockDirectory)).toBe(true); // the other session's lock is left alone
+  }, 30_000);
 
   // The other half of the reclaim race: a run whose lock was taken away
   // mid-flight must not delete its successor's lock on the way out, or
   // a third session walks straight in alongside the second.
   test('leaves a successor lock alone when its own was reclaimed mid-run', async () => {
-    const ownerFile = path.join(lockDir, 'owner.json');
+    const ownerFile = path.join(lockDirectory, 'owner.json');
     const running = runMarker();
     // Wait for the run to have fully taken the lock, owner file and
     // all, so what follows is a reclaim and not a torn acquire.
     while (!fs.existsSync(ownerFile))
       await new Promise((resolve) => setTimeout(resolve, 10));
 
-    fs.rmSync(lockDir, { recursive: true, force: true });
-    fs.mkdirSync(lockDir);
+    fs.rmSync(lockDirectory, { recursive: true, force: true });
+    fs.mkdirSync(lockDirectory);
     fs.writeFileSync(
       ownerFile,
       JSON.stringify({
@@ -297,12 +302,13 @@ describe('the wrapper', () => {
       })
     );
 
-    expect((await running).exitCode).toBe(0);
-    expect(fs.existsSync(lockDir)).toBe(true);
+    const finished = await running;
+    expect(finished.exitCode).toBe(0);
+    expect(fs.existsSync(lockDirectory)).toBe(true);
     expect(JSON.parse(fs.readFileSync(ownerFile, 'utf8')).label).toBe(
       'successor'
     );
-  }, 30000);
+  }, 30_000);
 
   // Without this the staleness gate would be a run-time limit, and a
   // gate that legitimately ran past it would have its lock taken while
@@ -327,23 +333,25 @@ describe('the wrapper', () => {
       0,
       MARKER_SLEEP_MS
     );
-    while (!fs.existsSync(lockDir))
+    while (!fs.existsSync(lockDirectory))
       await new Promise((resolve) => setTimeout(resolve, 5));
-    const atStart = fs.statSync(lockDir).mtimeMs;
+    const atStart = fs.statSync(lockDirectory).mtimeMs;
     const deadline = Date.now() + MARKER_SLEEP_MS + 2000;
     let laterMs = atStart;
     while (
       laterMs <= atStart &&
-      fs.existsSync(lockDir) &&
+      fs.existsSync(lockDirectory) &&
       Date.now() < deadline
     ) {
       await new Promise((resolve) => setTimeout(resolve, 5));
-      if (fs.existsSync(lockDir)) laterMs = fs.statSync(lockDir).mtimeMs;
+      if (fs.existsSync(lockDirectory))
+        laterMs = fs.statSync(lockDirectory).mtimeMs;
     }
 
     expect(laterMs).toBeGreaterThan(atStart);
-    expect((await running).exitCode).toBe(0);
-  }, 30000);
+    const finished = await running;
+    expect(finished.exitCode).toBe(0);
+  }, 30_000);
 
   // A Ctrl-C during the gate must not leave a lock for the staleness
   // gate to clear five minutes later.
@@ -354,16 +362,16 @@ describe('the wrapper', () => {
         stdin: 'ignore',
         stdout: 'ignore',
         stderr: 'ignore',
-        env: { ...process.env, GATE_LOCK_DIR: lockDir },
+        env: { ...process.env, GATE_LOCK_DIR: lockDirectory },
       }
     );
-    while (!fs.existsSync(path.join(lockDir, 'owner.json')))
+    while (!fs.existsSync(path.join(lockDirectory, 'owner.json')))
       await new Promise((resolve) => setTimeout(resolve, 5));
     child.kill('SIGTERM');
     await child.exited;
 
-    expect(fs.existsSync(lockDir)).toBe(false);
-  }, 30000);
+    expect(fs.existsSync(lockDirectory)).toBe(false);
+  }, 30_000);
 
   /*
    * The same claim as the test above, made where it used to be luck
@@ -387,26 +395,26 @@ describe('the wrapper', () => {
         stderr: 'ignore',
         env: {
           ...process.env,
-          GATE_LOCK_DIR: lockDir,
+          GATE_LOCK_DIR: lockDirectory,
           GATE_LOCK_PRE_SPAWN_DELAY_MS: '1000',
         },
       }
     );
-    while (!fs.existsSync(path.join(lockDir, 'owner.json')))
+    while (!fs.existsSync(path.join(lockDirectory, 'owner.json')))
       await new Promise((resolve) => setTimeout(resolve, 5));
     child.kill('SIGTERM');
     await child.exited;
 
-    expect(fs.existsSync(lockDir)).toBe(false);
+    expect(fs.existsSync(lockDirectory)).toBe(false);
     // And the wrapped command never ran: the journal a completed run
     // would have written is not there, so the release above happened in
     // the window this test is about rather than after a normal run.
     expect(fs.existsSync(journal)).toBe(false);
-  }, 30000);
+  }, 30_000);
 
   /*
    * A third window, narrower than the other two (#1195). `acquire()` is
-   * `async`: even the synchronous path through `tryAcquire` still
+   * `async`: even the synchronous path through `hasAcquired` still
    * resolves through a microtask, so `owner.json` can be on disk one
    * tick before `main()` gets to arm `releaseOnSignal`. #1164 armed the
    * handler after `await acquire(...)` returned rather than before it
@@ -427,23 +435,23 @@ describe('the wrapper', () => {
         stderr: 'ignore',
         env: {
           ...process.env,
-          GATE_LOCK_DIR: lockDir,
+          GATE_LOCK_DIR: lockDirectory,
           GATE_LOCK_POST_ACQUIRE_DELAY_MS: '1000',
         },
       }
     );
-    while (!fs.existsSync(path.join(lockDir, 'owner.json')))
+    while (!fs.existsSync(path.join(lockDirectory, 'owner.json')))
       await new Promise((resolve) => setTimeout(resolve, 5));
     child.kill('SIGTERM');
     await child.exited;
 
-    expect(fs.existsSync(lockDir)).toBe(false);
+    expect(fs.existsSync(lockDirectory)).toBe(false);
     expect(fs.existsSync(journal)).toBe(false);
-  }, 30000);
+  }, 30_000);
 
   test('refuses an empty command rather than silently succeeding', async () => {
     const result = await invoke([]);
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('usage');
-  }, 30000);
+  }, 30_000);
 });

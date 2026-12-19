@@ -46,7 +46,7 @@ const SHAPES: [keyof typeof MESSAGES, string][] = [
   ['heredoc', "python3 -I - <<'EOF'\nprint(1)\nEOF"],
   ['export', 'export DOCKER_HOST=$(podman machine inspect) && go test ./...'],
   ['export', 'export TZ=UTC; bun test'],
-  ['jq', 'gh pr view 12 --jq \'"\\(.number) \\(.state)"\''],
+  ['jq', String.raw`gh pr view 12 --jq '"\(.number) \(.state)"'`],
   ['jq', "gh pr view 12 --json state,mergeStateStatus --jq '{s: .state}'"],
   ['git', 'git -C /repo/.claude/worktrees/other status'],
   ['git', 'cd /repo/.claude/worktrees/other && git status'],
@@ -56,7 +56,7 @@ const SHAPES: [keyof typeof MESSAGES, string][] = [
 describe('gate-worktree-bash-shape', () => {
   describe('in a worktree-isolated session', () => {
     for (const [shape, command] of SHAPES) {
-      test(`refuses ${shape}: ${command.split('\n')[0]}`, async () => {
+      test(`refuses ${shape}: ${command.split('\n', 1)[0]}`, async () => {
         const { exitCode, reason } = await invoke(command, WORKTREE);
         expect(exitCode).toBe(0);
         expect(reason).toContain(MESSAGES[shape]);
@@ -95,7 +95,7 @@ describe('gate-worktree-bash-shape', () => {
 
   describe('in the main checkout', () => {
     for (const [shape, command] of SHAPES) {
-      test(`does not refuse ${shape}: ${command.split('\n')[0]}`, async () => {
+      test(`does not refuse ${shape}: ${command.split('\n', 1)[0]}`, async () => {
         const { exitCode, reason } = await invoke(command, MAIN);
         expect(exitCode).toBe(0);
         expect(reason).toBeUndefined();

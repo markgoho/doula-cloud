@@ -16,20 +16,22 @@ const SCRIPT = path.join(import.meta.dir, 'wipe-practice-data.sh');
 const SCRATCH = 'doula-cloud:us-central1:doula-cloud-pg-scratch';
 const PRODUCTION = 'doula-cloud:us-central1:doula-cloud-pg';
 
-let dir: string;
+let directory: string;
 let calls: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wipe-practice-data-test-'));
-  calls = path.join(dir, 'calls');
+  directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'wipe-practice-data-test-')
+  );
+  calls = path.join(directory, 'calls');
 });
 
 afterEach(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(directory, { recursive: true, force: true });
 });
 
 function standIn(name: string): string {
-  const bin = path.join(dir, name);
+  const bin = path.join(directory, name);
   fs.writeFileSync(
     bin,
     ['#!/usr/bin/env bash', `echo "${name} $*" >> "${calls}"`].join('\n')
@@ -50,7 +52,7 @@ function run(
   targets: Record<string, string | undefined>,
   typed: string
 ): { status: number | null; stderr: string; called: boolean } {
-  const env: Record<string, string> = {
+  const environment: Record<string, string> = {
     PATH: process.env.PATH ?? '',
     CLOUD_SQL_PROXY_BIN: standIn('cloud-sql-proxy'),
     GCLOUD_BIN: standIn('gcloud'),
@@ -59,9 +61,9 @@ function run(
     GOOSE_BIN: standIn('goose'),
   };
   for (const [key, value] of Object.entries(targets)) {
-    if (value !== undefined) env[key] = value;
+    if (value !== undefined) environment[key] = value;
   }
-  const result = runChild(['bash', SCRIPT], { env, input: typed });
+  const result = runChild(['bash', SCRIPT], { env: environment, input: typed });
   return {
     status: result.exitCode,
     stderr: result.stderr,
@@ -151,7 +153,7 @@ describe('wipe-practice-data.sh', () => {
   test('starts the proxy for the confirmed instance and nothing before it', () => {
     run(SCRATCH_TARGETS, `${SCRATCH}\n`);
 
-    const first = fs.readFileSync(calls, 'utf8').split('\n')[0];
+    const first = fs.readFileSync(calls, 'utf8').split('\n', 1)[0];
     expect(first).toBe(`cloud-sql-proxy --port 15432 ${SCRATCH}`);
   });
 });

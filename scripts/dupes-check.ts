@@ -20,13 +20,15 @@ const SOURCE_EXTENSIONS = ['.go', '.ts', '.svelte', '.css'];
 export const HINT =
   'Extract the shared piece (fixture.Scene, reqtest.Expect, pagecursor, routePage ...) or, when it must stay apart, wrap it in `jscpd:ignore-start -- <reason>` ... `jscpd:ignore-end` (see docs/testing.md, "Measuring duplication").';
 
-/** The new-side line ranges of every hunk in `git diff --unified=0`. */
+/**
+The new-side line ranges of every hunk in `git diff --unified=0`.
+*/
 export function parseDiff(diff: string): ChangedLines {
   const changed: ChangedLines = new Map();
   let file: string | null = null;
   for (const line of diff.split('\n')) {
     if (line.startsWith('+++ ')) {
-      const target = line.slice(4).replace(/^"|"$/g, '');
+      const target = line.slice(4).replaceAll(/^"|"$/g, '');
       file = target.startsWith('b/') ? target.slice(2) : null;
       continue;
     }
@@ -50,7 +52,9 @@ export function overlaps(
   return (ranges ?? []).some((r) => r.start <= end && start <= r.end);
 }
 
-/** The clones with a fragment that overlaps a changed line. */
+/**
+The clones with a fragment that overlaps a changed line.
+*/
 export function newClones(clones: Clone[], changed: ChangedLines): Clone[] {
   return clones.filter(
     (c) =>
@@ -67,10 +71,12 @@ export function newClones(clones: Clone[], changed: ChangedLines): Clone[] {
   );
 }
 
-/** True when a changed file is one the jscpd scope reads. */
-export function inScope(file: string, paths: string[]): boolean {
+/**
+True when a changed file is one the jscpd scope reads.
+*/
+export function isInScope(file: string, paths: string[]): boolean {
   return (
-    SOURCE_EXTENSIONS.some((ext) => file.endsWith(ext)) &&
+    SOURCE_EXTENSIONS.some((extension) => file.endsWith(extension)) &&
     paths.some((p) => file.startsWith(`${p}/`))
   );
 }
@@ -85,14 +91,14 @@ const MARKER = /jscpd:ignore-(start|end)(.*)$/;
 export function markerProblems(file: string, text: string): Finding[] {
   const findings: Finding[] = [];
   let open: number | null = null;
-  text.split('\n').forEach((raw, index) => {
+  for (const [index, raw] of text.split('\n').entries()) {
     const found = MARKER.exec(raw);
-    if (!found) return;
-    const line = index + 1;
+    if (!found) continue;
     if (found[1] === 'end') {
       open = null;
-      return;
+      continue;
     }
+    const line = index + 1;
     const rest = (found[2] ?? '').replace(/\s*(?:-->|\*\/)\s*$/, '');
     const reason = /^\s*--\s*(\S.*)$/.exec(rest)?.[1];
     if (!reason) {
@@ -104,7 +110,7 @@ export function markerProblems(file: string, text: string): Finding[] {
       });
     }
     open ??= line;
-  });
+  }
   if (open !== null) {
     findings.push({
       file,
@@ -125,7 +131,7 @@ export function render(failing: Clone[], markers: Finding[]): string {
   if (failing.length > 0) {
     out.push(
       `${failing.length === 1 ? '1 clone overlaps' : `${failing.length} clones overlap`} lines this change adds or changes:`,
-      ...failing.map(renderClone),
+      ...failing.map((clone) => renderClone(clone)),
       '',
       HINT
     );
@@ -140,8 +146,8 @@ export function render(failing: Clone[], markers: Finding[]): string {
   return out.join('\n');
 }
 
-function git(args: string[]): string {
-  return runOrThrow(['git', '-c', 'core.quotepath=off', ...args], {
+function git(arguments_: string[]): string {
+  return runOrThrow(['git', '-c', 'core.quotepath=off', ...arguments_], {
     cwd: repoRoot,
   });
 }
@@ -156,7 +162,7 @@ async function main(): Promise<number> {
     changed = parseDiff(git(['diff', '--unified=0', mergeBase]));
     files = git(['ls-files', '--', ...config.path])
       .split('\n')
-      .filter((f) => inScope(f, config.path));
+      .filter((f) => isInScope(f, config.path));
   } catch (error) {
     console.error(
       `${(error as Error).message}\nThe check needs ${base} and enough history to find the merge base (CI: fetch-depth: 0).`
@@ -167,10 +173,12 @@ async function main(): Promise<number> {
   const texts = await Promise.all(
     files.map((f) => Bun.file(`${repoRoot}/${f}`).text())
   );
-  const markers = files.flatMap((f, i) => markerProblems(f, texts[i] ?? ''));
-  const touched = [...changed.keys()].some((f) => inScope(f, config.path));
+  const markers = files.flatMap((f, index) =>
+    markerProblems(f, texts[index] ?? '')
+  );
+  const isTouched = changed.keys().some((f) => isInScope(f, config.path));
   let failing: Clone[] = [];
-  if (touched) {
+  if (isTouched) {
     try {
       failing = newClones(scan(repoRoot), changed);
     } catch (error) {
@@ -181,7 +189,7 @@ async function main(): Promise<number> {
 
   if (failing.length === 0 && markers.length === 0) {
     console.log(
-      touched
+      isTouched
         ? 'dupes:check: no clone overlaps a changed line.'
         : 'dupes:check: no scanned code changed.'
     );

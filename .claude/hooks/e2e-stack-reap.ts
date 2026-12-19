@@ -30,7 +30,7 @@
 // (liveOffsets, REAP_THRESHOLD_MS) so a live worktree, a fresh heartbeat
 // or a host process still attached to the run that started it protects
 // both the same way. Killing a pidfile's pid is the
-// one step that is not just cleanup: looksLikeOurProcess below is what
+// one step that is not just cleanup: isOurProcess below is what
 // keeps a dead-and-recycled pid from ever being handed to `kill` just
 // because a stale pidfile still names it.
 //
@@ -38,7 +38,7 @@
 // discoverPidfiles/pickReapPidfiles) and the filesystem reader behind the
 // latter are exported for direct unit testing -- pickReapProjects/
 // pickReapPidfiles are pure, discoverPidfiles reads the filesystem the
-// same way recentlyTouched/liveWorktreeOffsets already do below. main()
+// same way wasRecentlyTouched/liveWorktreeOffsets already do below. main()
 // -- the engine invocation, the compose teardown, the pidfile kills,
 // `--dry-run`, the fail-open catch -- is exercised as a subprocess
 // instead; see scripts/e2e-stack-reap.test.ts.
@@ -202,7 +202,7 @@ export function groupStackProjects(
       container.createdAtMs
     );
   }
-  return [...projects.values()];
+  return projects.values().toArray();
 }
 
 // The one place that decides what gets torn down. Matches the project
@@ -227,7 +227,7 @@ export function pickReapProjects(
  *
  * Three timestamps: the worktree's own directory, the git dir its `.git`
  * file points at, and that dir's index. worktree-prune.ts's own
- * recentlyTouched reads the same three, and asks git for the middle one;
+ * wasRecentlyTouched reads the same three, and asks git for the middle one;
  * this reads the pointer file instead, so a hook that must fail open never
  * depends on a subprocess it would have to catch around.
  *
@@ -236,7 +236,7 @@ export function pickReapProjects(
  * alone. Only a directory that is not there answers "no" -- and that one
  * is not a guess, it is the session's directory being gone.
  */
-export function recentlyTouched(
+export function wasRecentlyTouched(
   worktreePath: string,
   nowMs: number,
   quietMs: number = QUIET_MS
@@ -248,25 +248,25 @@ export function recentlyTouched(
     const pointer = fs
       .readFileSync(path.join(worktreePath, '.git'), 'utf8')
       .trim();
-    const gitDir = pointer.startsWith('gitdir:')
+    const gitDirectory = pointer.startsWith('gitdir:')
       ? pointer.slice('gitdir:'.length).trim()
       : path.join(worktreePath, '.git');
-    candidates.push(gitDir, path.join(gitDir, 'index'));
+    candidates.push(gitDirectory, path.join(gitDirectory, 'index'));
   } catch {
     // No readable `.git` -- the directory itself still answers below.
   }
 
-  let readAny = false;
+  let isReadAny = false;
   for (const candidate of candidates) {
     try {
       const mtimeMs = fs.statSync(candidate).mtimeMs;
-      readAny = true;
+      isReadAny = true;
       if (nowMs - mtimeMs < quietMs) return true;
     } catch {
       // A missing path tells us nothing -- keep checking the others.
     }
   }
-  return !readAny;
+  return !isReadAny;
 }
 
 /*
@@ -288,7 +288,7 @@ export function liveWorktreeOffsets(
 ): Set<number> {
   return new Set(
     readWorktreeOffsets(worktreesRoot)
-      .filter((worktree) => recentlyTouched(worktree.path, nowMs, quietMs))
+      .filter((worktree) => wasRecentlyTouched(worktree.path, nowMs, quietMs))
       .map((worktree) => worktree.offset)
   );
 }
@@ -298,7 +298,7 @@ export function liveWorktreeOffsets(
  * written to? Takes the path directly rather than an offset, so a spec
  * can point this at a fixture file without touching a real worktree.
  *
- * Deliberately asymmetric with recentlyTouched's fail-CLOSED (unreadable
+ * Deliberately asymmetric with wasRecentlyTouched's fail-CLOSED (unreadable
  * counts as touched, to protect against deleting live work): a missing
  * or unreadable heartbeat here just means this offset isn't using the
  * signal, and falls back to the worktree quiet check like it always
@@ -352,7 +352,7 @@ const ORPHAN_PARENT_PID = 1;
  * Offsets that a host process still attached to its run keeps live
  * (#1687; see the block above REAP_THRESHOLD_MS). For each worktree
  * pidfile: the pid must be alive, must be the process its pidfile names
- * (looksLikeOurProcess, the same check the kill path uses), and must
+ * (isOurProcess, the same check the kill path uses), and must
  * still have a parent other than pid 1. A pid `ps` cannot read is
  * treated as nothing to add, never as an error: this can only ever ADD
  * liveness, so "cannot tell" falls back to the other two signals.
@@ -362,16 +362,16 @@ const ORPHAN_PARENT_PID = 1;
  * that keeps a stack, never removes one.
  */
 export function attachedOffsets(
-  pidfileDir: string,
+  pidfileDirectory: string,
   inspect: ProcessInspector = inspectProcess
 ): Set<number> {
   const offsets = new Set<number>();
-  for (const entry of discoverPidfiles(pidfileDir)) {
+  for (const entry of discoverPidfiles(pidfileDirectory)) {
     const pid = readPid(entry.path);
     if (pid === undefined) continue;
     const info = inspect(pid);
     if (info === undefined || info.ppid === ORPHAN_PARENT_PID) continue;
-    if (!looksLikeOurProcess(entry.kind, entry.offset, info.command)) continue;
+    if (!isOurProcess(entry.kind, entry.offset, info.command)) continue;
     offsets.add(entry.offset);
   }
   return offsets;
@@ -382,7 +382,7 @@ export interface LivenessSources {
   staleMs?: number;
   // Where the host-process pidfiles live; os.tmpdir() unless a spec
   // points it at a fixture directory.
-  pidfileDir?: string;
+  pidfileDirectory?: string;
   inspect?: ProcessInspector;
 }
 
@@ -397,14 +397,14 @@ export function liveOffsets(
   {
     quietMs = QUIET_MS,
     staleMs = HEARTBEAT_STALE_MS,
-    pidfileDir = tmpdir(),
+    pidfileDirectory = tmpdir(),
     inspect = inspectProcess,
   }: LivenessSources = {}
 ): Set<number> {
   return new Set([
     ...liveWorktreeOffsets(worktreesRoot, nowMs, quietMs),
     ...heartbeatLiveOffsets(worktreesRoot, nowMs, staleMs),
-    ...attachedOffsets(pidfileDir, inspect),
+    ...attachedOffsets(pidfileDirectory, inspect),
   ]);
 }
 
@@ -436,10 +436,10 @@ export interface PidfileEntry {
 // currently holding. A file that vanishes between the directory listing
 // and the stat (a session's own teardown racing this scan) is simply
 // left out -- there is nothing left to reap.
-export function discoverPidfiles(tmpDir: string): PidfileEntry[] {
+export function discoverPidfiles(temporaryDirectory: string): PidfileEntry[] {
   let names: string[];
   try {
-    names = fs.readdirSync(tmpDir);
+    names = fs.readdirSync(temporaryDirectory);
   } catch {
     return [];
   }
@@ -448,7 +448,7 @@ export function discoverPidfiles(tmpDir: string): PidfileEntry[] {
   for (const name of names) {
     const match = PIDFILE_PATTERN.exec(name);
     if (match === null) continue;
-    const filePath = path.join(tmpDir, name);
+    const filePath = path.join(temporaryDirectory, name);
     try {
       found.push({
         kind: match[1] as E2EPidfileKind,
@@ -527,7 +527,7 @@ const IDENTITY_MARKER: Record<E2EPidfileKind, (offset: number) => string> = {
   'firebase-emulator': () => 'emulators:start',
 };
 
-export function looksLikeOurProcess(
+export function isOurProcess(
   kind: E2EPidfileKind,
   offset: number,
   commandLine: string | undefined
@@ -550,7 +550,7 @@ export function parseProcessInfo(output: string): ProcessInfo | undefined {
 // is, not what the pidfile claims. `-ww` asks for the untruncated line --
 // os.tmpdir() paths on macOS routinely run past a terminal-width default.
 // Returns undefined on any failure (pid gone, `ps` missing, anything
-// else): looksLikeOurProcess treats that the same as "does not match",
+// else): isOurProcess treats that the same as "does not match",
 // attachedOffsets as "nothing to add", and this hook fails open around it.
 export function inspectProcess(pid: number): ProcessInfo | undefined {
   const result = run(['ps', '-p', String(pid), '-o', 'ppid=,command=', '-ww']);
@@ -563,7 +563,7 @@ export function inspectProcess(pid: number): ProcessInfo | undefined {
 function readPid(pidfilePath: string): number | undefined {
   try {
     const pid = Number(fs.readFileSync(pidfilePath, 'utf8').trim());
-    return Number.isInteger(pid) && pid > 0 ? pid : undefined;
+    return Number.isSafeInteger(pid) && pid > 0 ? pid : undefined;
   } catch {
     return undefined;
   }
@@ -599,7 +599,7 @@ export function planPidfiles(
       actions.push({ entry, action: 'forget' });
       continue;
     }
-    if (!looksLikeOurProcess(entry.kind, entry.offset, inspect(pid)?.command))
+    if (!isOurProcess(entry.kind, entry.offset, inspect(pid)?.command))
       continue;
     actions.push({ entry, action: 'kill', pid });
   }
@@ -618,7 +618,7 @@ function logReaped(
   names: string[],
   detail?: string
 ): void {
-  const minutes = Math.round(QUIET_MS / 60000);
+  const minutes = Math.round(QUIET_MS / 60_000);
   console.log(
     `e2e-stack-reap: ${action} ${names.length} orphaned e2e ${noun}(s) -- ${names.join(', ')}${detail ? ` -- ${detail}` : ''} (no worktree touched in the last ${minutes}m, no fresh heartbeat and no attached host process claims their port offset)`
   );
@@ -634,7 +634,7 @@ const DRY_RUN_PREFIX = 'e2e-stack-reap (dry run):';
 export function planStacks(
   live: ReadonlySet<number>,
   now: number,
-  exec: (args: string[]) => string = execEngine
+  exec: (arguments_: string[]) => string = execEngine
 ): StackProject[] {
   const psOutput = exec([
     'ps',
@@ -659,11 +659,11 @@ function reapComposeStacks(
   mainCheckout: string,
   live: ReadonlySet<number>,
   now: number,
-  dryRun: boolean
+  isDryRun: boolean
 ): void {
   try {
     const doomed = planStacks(live, now);
-    if (dryRun) {
+    if (isDryRun) {
       console.log(
         `${DRY_RUN_PREFIX} would tear down ${doomed.length} orphaned e2e stack(s)`
       );
@@ -709,7 +709,7 @@ function reapComposeStacks(
   } catch {
     // Engine unreachable, binary missing, malformed output --
     // none of it may ever surface as a blocked or slowed SessionStart.
-    if (dryRun)
+    if (isDryRun)
       console.log(
         `${DRY_RUN_PREFIX} the container engine could not be read; no stack judged`
       );
@@ -723,13 +723,12 @@ function reapComposeStacks(
 function reapPidfiles(
   live: ReadonlySet<number>,
   now: number,
-  dryRun: boolean
+  isDryRun: boolean
 ): void {
   try {
-    const actions = planPidfiles(
-      pickReapPidfiles(discoverPidfiles(tmpdir()), live, now)
-    );
-    if (dryRun) {
+    const discovered = discoverPidfiles(tmpdir());
+    const actions = planPidfiles(pickReapPidfiles(discovered, live, now));
+    if (isDryRun) {
       const kills = actions.filter((a) => a.action === 'kill');
       console.log(
         `${DRY_RUN_PREFIX} would kill ${kills.length} orphaned e2e host process(es) and forget ${actions.length - kills.length} stale pidfile(s)`
@@ -772,7 +771,7 @@ function reapPidfiles(
  * Do not "fix" this into failing closed.
  */
 function main(argv: string[]): void {
-  const dryRun = argv.includes(DRY_RUN_FLAG);
+  const isDryRun = argv.includes(DRY_RUN_FLAG);
   let mainCheckout: string;
   let now: number;
   let live: Set<number>;
@@ -785,12 +784,12 @@ function main(argv: string[]): void {
     return;
   }
 
-  if (dryRun)
+  if (isDryRun)
     console.log(
-      `${DRY_RUN_PREFIX} live port offsets: ${[...live].sort((a, b) => a - b).join(', ') || 'none'}`
+      `${DRY_RUN_PREFIX} live port offsets: ${[...live].toSorted((a, b) => a - b).join(', ') || 'none'}`
     );
-  reapComposeStacks(mainCheckout, live, now, dryRun);
-  reapPidfiles(live, now, dryRun);
+  reapComposeStacks(mainCheckout, live, now, isDryRun);
+  reapPidfiles(live, now, isDryRun);
 }
 
 if (import.meta.main) main(process.argv.slice(2));

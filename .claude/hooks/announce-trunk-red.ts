@@ -29,9 +29,9 @@ type Run = {
   created_at: string;
 };
 
-async function sh(cmd: string[]): Promise<string | null> {
+async function sh(command: string[]): Promise<string | null> {
   try {
-    const p = Bun.spawn(cmd, { stdout: 'pipe', stderr: 'pipe' });
+    const p = Bun.spawn(command, { stdout: 'pipe', stderr: 'pipe' });
     const out = await new Response(p.stdout).text();
     if ((await p.exited) !== 0) return null;
     return out;
@@ -85,14 +85,14 @@ const failing = await sh([
 
 let jobs = '';
 if (failing) {
-  const j = await sh([
+  const failedJobs = await sh([
     'gh',
     'api',
     `repos/${REPO}/actions/runs/${failing.trim()}/jobs`,
     '--jq',
     '[.jobs[] | select(.conclusion=="failure") | .name] | join(", ")',
   ]);
-  if (j?.trim()) jobs = j.trim();
+  if (failedJobs?.trim()) jobs = failedJobs.trim();
 }
 
 const lines = [

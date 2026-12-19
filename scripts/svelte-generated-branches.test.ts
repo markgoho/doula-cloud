@@ -144,9 +144,9 @@ describe('dropCompilerBranches', () => {
 
 describe('withoutSvelteCompilerBranches', () => {
   test('filters .svelte files after the provider generates coverage, and leaves other files and members alone', async () => {
-    const dir = await mkdtemp(`${tmpdir()}/svelte-branches-`);
-    const svelteFile = `${dir}/Title.svelte`;
-    const tsFile = `${dir}/title.ts`;
+    const directory = await mkdtemp(`${tmpdir()}/svelte-branches-`);
+    const svelteFile = `${directory}/Title.svelte`;
+    const tsFile = `${directory}/title.ts`;
     await Bun.write(svelteFile, '<title>{text}</title>');
     await Bun.write(tsFile, 'export const t = text ?? "";');
     const coverage: Record<
@@ -185,9 +185,10 @@ describe('withoutSvelteCompilerBranches', () => {
     const module = { getProvider: () => provider, takeCoverage: () => 'kept' };
 
     const wrapped = withoutSvelteCompilerBranches(module);
-    const result = await (
-      await wrapped.getProvider()
-    ).generateCoverage({ allTestsRun: true });
+    const wrappedProvider = await wrapped.getProvider();
+    const result = await wrappedProvider.generateCoverage({
+      allTestsRun: true,
+    });
 
     expect(wrapped.takeCoverage()).toBe('kept');
     expect(result).toBe(coverageMap);

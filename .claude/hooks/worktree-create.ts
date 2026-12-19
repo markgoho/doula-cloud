@@ -45,8 +45,8 @@ function getNestedString(payload: JsonObject, key: string): string | null {
 
 function sanitizeSlug(value: string): string {
   return value
-    .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^A-Za-z0-9._-]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
     .slice(0, 80);
 }
 
@@ -54,11 +54,11 @@ function log(message: string): void {
   process.stderr.write(`worktree-create: ${message}\n`);
 }
 
-function runGit(args: string[]): string {
-  return runOrThrow(['git', '-C', SOURCE_ROOT_PATH, ...args]).trim();
+function runGit(arguments_: string[]): string {
+  return runOrThrow(['git', '-C', SOURCE_ROOT_PATH, ...arguments_]).trim();
 }
 
-function branchExists(branch: string): boolean {
+function hasBranch(branch: string): boolean {
   try {
     runGit(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]);
     return true;
@@ -78,19 +78,20 @@ async function createWorktree(name: string): Promise<string> {
     throw new Error('refusing to treat source repo as worktree');
   }
 
-  const createdHere = !fs.existsSync(worktreePath);
+  const isCreatedHere = !fs.existsSync(worktreePath);
   // `git worktree add <path>` checks out an existing branch named for the
   // directory rather than refusing, so only a branch absent beforehand is
   // ours to delete.
-  const newBranch = createdHere && !branchExists(slug);
-  if (createdHere) {
+  const isNewBranch = isCreatedHere && !hasBranch(slug);
+  if (isCreatedHere) {
     runGit(['worktree', 'add', worktreePath]);
   }
 
   try {
     await provisionWorktree(worktreePath);
   } catch (error) {
-    if (createdHere) discardNewWorktree(worktreePath, newBranch ? slug : null);
+    if (isCreatedHere)
+      discardNewWorktree(worktreePath, isNewBranch ? slug : null);
     throw error;
   }
   return worktreePath;
@@ -163,7 +164,9 @@ async function main(): Promise<void> {
   process.stdout.write(`${createdPath}\n`);
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   log(`failed: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
-});
+}

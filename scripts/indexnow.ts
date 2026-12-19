@@ -75,7 +75,8 @@ async function main(previousPath: string, nextPath: string): Promise<number> {
     console.log('IndexNow: no URL changed; nothing submitted.');
     return 0;
   }
-  const key = (await Bun.file(KEY_FILE).text()).trim();
+  const keyText = await Bun.file(KEY_FILE).text();
+  const key = keyText.trim();
   const statuses = await submit(urls, key);
   console.log(
     `IndexNow: submitted ${urls.length} URL(s); responses ${statuses.join(', ')}.`

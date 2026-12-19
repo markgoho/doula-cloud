@@ -21,11 +21,11 @@ import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir AP
 import path from 'node:path'; // node-import:ignore: path.join/resolve/sep; Bun has no path API
 import { runOrThrow } from './run.ts';
 
-function git(args: string[], cwd: string): string {
-  return runOrThrow(['git', '-C', cwd, ...args]).trim();
+function git(arguments_: string[], cwd: string): string {
+  return runOrThrow(['git', '-C', cwd, ...arguments_]).trim();
 }
 
-function inWorktree(cwd: string): boolean {
+function isInWorktree(cwd: string): boolean {
   return path
     .resolve(cwd)
     .includes(`${path.sep}.claude${path.sep}worktrees${path.sep}`);
@@ -42,7 +42,7 @@ function inWorktree(cwd: string): boolean {
  * bounds the whole thing to a single message; if it is ignored, the
  * `SessionStart` pruner cleans up afterwards anyway.
  */
-async function alreadyNudged(
+async function wasAlreadyNudged(
   sessionId: string,
   branch: string
 ): Promise<boolean> {
@@ -62,7 +62,7 @@ async function alreadyNudged(
 
 async function main(): Promise<void> {
   const cwd = process.cwd();
-  if (!inWorktree(cwd)) return;
+  if (!isInWorktree(cwd)) return;
 
   let sessionId = 'unknown';
   try {
@@ -107,7 +107,7 @@ async function main(): Promise<void> {
   } catch {
     return;
   }
-  if (await alreadyNudged(sessionId, branch)) return;
+  if (await wasAlreadyNudged(sessionId, branch)) return;
 
   console.log(
     JSON.stringify({

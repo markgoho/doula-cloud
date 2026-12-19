@@ -69,17 +69,17 @@ describe('engineInvocation', () => {
   });
 });
 
-describe('execEngine', () => {
-  function recorder(failWhen: (argv: string[]) => boolean) {
-    const calls: string[][] = [];
-    const run = (_binary: string, argv: string[]) => {
-      calls.push(argv);
-      if (failWhen(argv)) throw new Error('engine refused');
-      return 'ok';
-    };
-    return { calls, run };
-  }
+function recorder(shouldFail: (argv: string[]) => boolean) {
+  const calls: string[][] = [];
+  const run = (_binary: string, argv: string[]) => {
+    calls.push(argv);
+    if (shouldFail(argv)) throw new Error('engine refused');
+    return 'ok';
+  };
+  return { calls, run };
+}
 
+describe('execEngine', () => {
   test('uses DOCKER_HOST first and stops there when it works', () => {
     process.env.DOCKER_HOST = 'unix:///podman.sock';
     const { calls, run } = recorder(() => false);
