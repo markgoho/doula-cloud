@@ -3,6 +3,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import { dueParts } from './client.js';
 import { formatCalendarDayNear, formatNextVisit, weeksAlong } from './dates.js';
 import { formatMoney } from './money.js';
+import { YOU } from './roles.js';
 
 /**
  * The headings of the Clients page, one for each run of Clients who share a
@@ -82,10 +83,10 @@ export function owedLine(client: ClientListItem): string | undefined {
  * draws. The BFF sends `feeCents` only to the contractor it belongs to, so
  * this is absent for everyone else.
  */
-export function feeFact(client: ClientListItem): { label: string; value: string } | undefined {
+export function feeFact(client: ClientListItem): { label: string; value: string; icon: IconName } | undefined {
 	const lines = client.openEngagements ?? [];
 	const line = primaryLine(lines.filter((candidate) => candidate.feeCents !== undefined));
-	return line ? { label: 'Your fee', value: formatMoney(line.feeCents!, 'USD') } : undefined;
+	return line ? { label: 'Your fee', value: formatMoney(line.feeCents!, 'USD'), icon: 'coins' } : undefined;
 }
 
 function primaryLine(lines: readonly OpenEngagement[]): OpenEngagement | undefined {
@@ -134,14 +135,16 @@ export interface CardDoula {
 
 /**
  * The Doulas on the Client's open Engagements, each once, in the order the
- * rollup gives them.
+ * rollup gives them. The reader, given as `ownId`, is "You" and comes first,
+ * as everywhere else her own name would be said back to her.
  */
-export function cardDoulas(client: ClientListItem): CardDoula[] {
+export function cardDoulas(client: ClientListItem, ownId?: string): CardDoula[] {
 	const lines = client.openEngagements ?? [];
 	const named = lines.flatMap((line) => (line.doulaNames ?? []).map((name, index) => ({ id: line.doulaIds?.[index] ?? name, name })));
 	const once = new Map(named.map((doula) => [doula.id, doula])).values().toArray();
-	return once.map(({ id, name }) => {
+	const doulas = once.map(({ id, name }) => {
 		const parts = name.trim().split(/\s+/);
-		return { id, name, firstName: parts[0], lastName: parts.length > 1 ? parts.at(-1)! : '' };
+		return { id, name: ownId && id === ownId ? YOU : name, firstName: parts[0], lastName: parts.length > 1 ? parts.at(-1)! : '' };
 	});
+	return [...doulas.filter((doula) => doula.id === ownId), ...doulas.filter((doula) => doula.id !== ownId)];
 }

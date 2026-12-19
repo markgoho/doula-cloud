@@ -15,6 +15,7 @@
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import type { CardDoula, Status } from '#lib/clientCard.js';
+	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 	import { hueOfPerson } from '#lib/personHue.js';
 
 	interface Properties {
@@ -26,7 +27,7 @@
 		/**
 		 * Labeled facts, one to a line, such as what a search matched on.
 		 */
-		facts?: readonly { label: string; value: string }[];
+		facts?: readonly { label: string; value: string; icon?: IconName }[];
 		doulas?: readonly CardDoula[];
 		status?: Status;
 		/**
@@ -52,7 +53,10 @@
 		<ul id="{uid}-facts" class="facts">
 			{#if line}<li><Icon name="baby" size={20} /><span>{line}</span></li>{/if}
 			{#each facts as fact (fact.label)}
-				<li class="fact"><span class="label">{fact.label}</span> {fact.value}</li>
+				<li class="fact">
+					{#if fact.icon}<Icon name={fact.icon} size={20} />{/if}
+					<span><span class="label">{fact.label}</span> {fact.value}</span>
+				</li>
 			{/each}
 			{#if visit}<li><Icon name="calendar-blank" size={20} /><span>{visit}</span></li>{/if}
 			{#if owed}<li><Icon name="coins" size={20} /><span>{owed}</span></li>{/if}

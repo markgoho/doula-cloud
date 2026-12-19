@@ -56,7 +56,7 @@ describe('feeFact', () => {
 	it('names a contractor’s own fee, taken from the birth that leads the card (#3760)', () => {
 		const withFee = client({ openEngagements: [{ ...line, kind: 'postpartum', feeCents: 30_000 }, { ...line, engagementId: 'f', feeCents: 45_000 }] });
 
-		expect(feeFact(withFee)).toEqual({ label: 'Your fee', value: '$450.00' });
+		expect(feeFact(withFee)).toEqual({ label: 'Your fee', value: '$450.00', icon: 'coins' });
 	});
 
 	it('says nothing where the BFF sent no fee, as for every other reader', () => {
@@ -107,6 +107,24 @@ describe('nextVisitLine', () => {
 });
 
 describe('cardDoulas', () => {
+	it('names the reader "You" and puts her first (#3760)', () => {
+		const doulas = cardDoulas(
+			client({ openEngagements: [{ engagementId: 'e1', kind: 'birth', engagementStatus: 'active', doulaNames: ['Maya Okonkwo', 'Lena Vasquez'], doulaIds: ['s1', 's2'] }] }),
+			's2'
+		);
+
+		expect(doulas.map((doula) => [doula.id, doula.name])).toEqual([
+			['s2', 'You'],
+			['s1', 'Maya Okonkwo']
+		]);
+	});
+
+	it('keeps every name when no reader is given', () => {
+		const doulas = cardDoulas(client({ openEngagements: [{ engagementId: 'e1', kind: 'birth', engagementStatus: 'active', doulaNames: ['Lena Vasquez'], doulaIds: ['s2'] }] }));
+
+		expect(doulas.map((doula) => doula.name)).toEqual(['Lena Vasquez']);
+	});
+
 	it('lists each Doula once across Engagements, by id, with first and last names', () => {
 		const doulas = cardDoulas(
 			client({
