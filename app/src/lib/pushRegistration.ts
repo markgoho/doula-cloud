@@ -96,7 +96,7 @@ export function portalNotificationPreferencePath(engagementId: string): string {
  * silent by simply not looking at it.
  */
 /* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, exercised by Playwright e2e not Vitest */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- an action verb, not a predicate; renaming would break every established call site for a name no clearer than this one
+// eslint-disable-next-line unicorn-js/consistent-boolean-name -- an action verb, not a predicate; renaming would break every established call site for a name no clearer than this one
 export async function registerPushSubscription(subscribeURL: string, fetcher: Fetcher): Promise<boolean> {
 	try {
 		if (!('serviceWorker' in navigator) || !('PushManager' in globalThis)) return false;
@@ -168,7 +168,7 @@ export async function registerPushSubscriptionIfEnabled(
 	preferenceURL: string,
 	subscribeURL: string,
 	fetcher: Fetcher,
-	// eslint-disable-next-line unicorn/consistent-boolean-name -- mirrors registerPushSubscription's own name, its default value
+	// eslint-disable-next-line unicorn-js/consistent-boolean-name -- mirrors registerPushSubscription's own name, its default value
 	register: (subscribeURL: string, fetcher: Fetcher) => Promise<boolean> = registerPushSubscription
 ): Promise<void> {
 	let isEnabled = false;

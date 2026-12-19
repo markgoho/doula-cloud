@@ -26,7 +26,6 @@ test-results
 playwright-report
 
 # ESLint cache (bun run lint)
-.eslintcache
 
 # Vitest
 coverage

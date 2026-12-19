@@ -1,8 +1,6 @@
 import path from 'node:path';
-import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import svelte from 'eslint-plugin-svelte';
-import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
@@ -13,6 +11,7 @@ import {
 	headingRestrictions,
 	tableRestrictions
 } from './eslint.restrictions.js';
+import { directivePlugins } from './eslint.directive-plugins.js';
 
 /*
  * The atoms and molecules that own a raw control element, and the
@@ -104,54 +103,38 @@ const ownerRestrictionBlocks = [...new Set(restrictionGroups.flatMap((group) => 
 	})
 );
 
+/*
+ * The second of app/'s three lint passes (#3732, docs/testing/gates.md).
+ * oxlint.config.ts holds every rule Bun can run on a script; this file
+ * holds the svelte/* rules, which need ESLint's Svelte parser, and the two
+ * rules that also read a template's expressions. It runs without type
+ * information: building a TypeScript program for 480 components is what
+ * made app/'s lint take a minute. svelte/no-unused-props is the one rule
+ * here that needs types, so it runs in eslint.typed.config.js instead.
+ */
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	js.configs.recommended,
-	ts.configs.recommended,
 	svelte.configs.recommended,
-	unicorn.configs.recommended,
+	directivePlugins,
+	// svelte/prefer-svelte-reactivity finds `new URL(...)` and the like through the global scope.
+	{ languageOptions: { globals: { ...globals.browser, ...globals.node } } },
 	{
-		languageOptions: { globals: { ...globals.browser, ...globals.node } },
-		rules: {
-			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
-			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
-			'no-undef': 'off',
-			// This project mixes camelCase, kebab-case, and PascalCase (for Svelte components) by directory.
-			'unicorn/filename-case': ['error', { cases: { camelCase: true, pascalCase: true, kebabCase: true } }]
-		}
-	},
-	{
-		files: ['**/*.{ts,js,svelte}'],
-		rules: {
-			'no-restricted-syntax': [
-				'error',
-				{
-					selector: 'TSAsExpression[expression.type="TSAsExpression"]',
-					message: 'No double cast (`as unknown as`): narrow with a type guard or fix the type.'
-				}
-			]
-		}
+		files: ['**/*.ts', '**/*.js'],
+		languageOptions: { parser: ts.parser }
 	},
 	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {
-				projectService: true,
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
-		},
-		rules: {
-			// Svelte 5 runes mutate top-level `$state` from onMount/event handlers by design.
-			'unicorn/no-top-level-assignment-in-function': 'off'
 		}
 	},
 	{
-		// SvelteKit route filenames (+page.svelte, +page.server.ts, [param]/) are framework-mandated.
-		files: ['src/routes/**'],
-		rules: {
-			'unicorn/filename-case': 'off'
-		}
+		// A disable comment for an oxlint.config.ts rule is that pass's to judge.
+		linterOptions: { reportUnusedDisableDirectives: 'off' },
+		rules: { 'svelte/no-unused-props': 'off' }
 	},
 	{
 		/*
@@ -169,35 +152,6 @@ export default defineConfig(
 		}
 	},
 	{
-		/*
-		 * `app/scripts/**` is the only source in this package that Bun itself
-		 * runs (`bun scripts/sync-icons.ts`, `bun run dev:full`), so it is the
-		 * only source that must reach for Bun's APIs rather than Node's.
-		 *
-		 * Everything else is deliberately outside this rule, and the reason is
-		 * the runtime rather than a preference. Vitest spawns its workers on
-		 * Node even when the run is started with `bunx` -- a probe inside a
-		 * spec reports `Bun=undefined versions.bun=none` -- so a spec that
-		 * imported `Bun.file` would fail at run time. The e2e suite runs under
-		 * Playwright, and vite.config.ts under Vite; both are Node too.
-		 */
-		files: ['scripts/**/*.ts'],
-		rules: {
-			'no-restricted-imports': [
-				'error',
-				{
-					patterns: [
-						{
-							group: ['node:*'],
-							message:
-								'This file is run by Bun. Use a Bun API instead of a node: import -- Bun.write (which creates parent directories, so no mkdir), Bun.file, Bun.spawn, Bun.$. Specs, e2e and config files run on Node and are outside this rule.'
-						}
-					]
-				}
-			]
-		}
-	},
-	{
 		// Every Svelte file: every restriction. The owners' own blocks
 		// follow and replace this for them (see `restrictionGroups`).
 		files: ['**/*.svelte'],
@@ -207,18 +161,17 @@ export default defineConfig(
 	},
 	...ownerRestrictionBlocks,
 	{
-		// #1232: app/ is single-quoted (see docs/testing/gates.md's "Formatting"
-		// section for the decision and why indentation is gated by
-		// indent.usage.spec.ts instead of an ESLint rule). Icon/generated/
-		// is machine-written by scripts/sync-icons.ts from raw SVG markup,
-		// which is why its strings are double-quoted -- escaping the
-		// SVG's own double-quoted attributes would be noisier than the
-		// generator's own output, and the file says "Do not edit by
-		// hand" for the same reason a human would not hand-fix this.
-		files: ['**/*.{ts,js,svelte}'],
-		ignores: ['src/lib/components/atoms/Icon/generated/**'],
+		// A template's expressions as well as its script, which oxlint.config.ts covers for .ts and .js.
+		files: ['**/*.svelte'],
 		plugins: { '@stylistic': stylistic },
 		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'TSAsExpression[expression.type="TSAsExpression"]',
+					message: 'No double cast (`as unknown as`): narrow with a type guard or fix the type.'
+				}
+			],
 			'@stylistic/quotes': ['error', 'single', { avoidEscape: true, allowTemplateLiterals: 'always' }]
 		}
 	}

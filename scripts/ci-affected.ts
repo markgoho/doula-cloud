@@ -262,6 +262,7 @@ const CI_JOBS: Record<string, Job | undefined> = {
   api: 'api',
   'api-image': 'api',
   app: 'app',
+  'app-lint-types': 'app',
   ops: 'ops',
   seed: 'seed',
   site: 'site',

@@ -247,7 +247,7 @@ export function hasOtherOwnerOrAdmin(session: { hasOtherOwnerOrAdmin?: boolean }
  * Admin, whose own work is what she opens the list for. The bare address stays
  * the whole Practice for every reader, so one shared link is one list.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- named by the design call (#2869)
+// eslint-disable-next-line unicorn-js/consistent-boolean-name -- named by the design call (#2869)
 export function opensOnMine(session: RoleSession & { hasOtherDoulas?: boolean }): boolean {
 	return canNarrowToMine(session) && !isOwnerOrAdmin(session);
 }

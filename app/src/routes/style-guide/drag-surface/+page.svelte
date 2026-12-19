@@ -107,10 +107,10 @@
 		 * through. It is installed for one subject and torn down with it.
 		 */
 		const realFetch = fetch;
-		// eslint-disable-next-line unicorn/no-global-object-property-assignment
+		// eslint-disable-next-line unicorn-js/no-global-object-property-assignment
 		globalThis.fetch = respondWith(fixture.respond, apiBaseURL(), fixture.name);
 		return () => {
-			// eslint-disable-next-line unicorn/no-global-object-property-assignment
+			// eslint-disable-next-line unicorn-js/no-global-object-property-assignment
 			globalThis.fetch = realFetch;
 			clearPageOverride();
 		};

@@ -2,7 +2,7 @@ import type { RouteFixture } from '../../../../../routeFixture.js';
 import { ownerSession, practiceId, respond, seedDraft } from '../journeyFixture.js';
 import Page from './+page.svelte';
 
-// eslint-disable-next-line unicorn/no-top-level-side-effects -- installing state IS what a fixture does: the sweep mounts this route without the layout that fills it, and the module has no other moment to do it in.
+// eslint-disable-next-line unicorn-js/no-top-level-side-effects -- installing state IS what a fixture does: the sweep mounts this route without the layout that fills it, and the module has no other moment to do it in.
 seedDraft();
 
 export const fixture: RouteFixture = {

@@ -156,7 +156,7 @@ function touchHeartbeat(): void {
 function startHeartbeat(): void {
 	if (!HEARTBEAT_PATH) return;
 	touchHeartbeat();
-	// eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- module-level handle so stopHeartbeat can clear the same timer startHeartbeat armed
+	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- module-level handle so stopHeartbeat can clear the same timer startHeartbeat armed
 	heartbeatTimer = setInterval(touchHeartbeat, E2E_HEARTBEAT_INTERVAL_MS);
 	heartbeatTimer.unref?.();
 }
@@ -170,7 +170,7 @@ function startHeartbeat(): void {
 function stopHeartbeat(): void {
 	if (heartbeatTimer) {
 		clearInterval(heartbeatTimer);
-		// eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- see startHeartbeat's own disable comment
+		// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- see startHeartbeat's own disable comment
 		heartbeatTimer = undefined;
 	}
 	if (HEARTBEAT_PATH) rmSync(HEARTBEAT_PATH, { force: true });

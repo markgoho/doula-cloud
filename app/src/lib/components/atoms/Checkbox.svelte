@@ -11,7 +11,7 @@
 		 */
 		value?: string;
 		checked: boolean;
-		// eslint-disable-next-line unicorn/consistent-boolean-name -- mirrors the native HTMLInputElement `checked` property this atom wraps 1:1
+		// eslint-disable-next-line unicorn-js/consistent-boolean-name -- mirrors the native HTMLInputElement `checked` property this atom wraps 1:1
 		onChange: (checked: boolean) => void;
 		disabled?: boolean;
 		required?: boolean;

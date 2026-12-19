@@ -86,7 +86,7 @@ if (process.env.SEED_DEMO !== '0') {
 let isDraining = false;
 async function drainOutboxes() {
 	if (isDraining) return;
-	// eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- the one-at-a-time guard every tick reads
+	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- the one-at-a-time guard every tick reads
 	isDraining = true;
 	try {
 		const response = await fetch(`${API_URL}/api/internal/outboxes/drain`, {
@@ -99,7 +99,7 @@ async function drainOutboxes() {
 	} catch (error) {
 		console.error('dev:full: the outbox drain failed:', error);
 	} finally {
-		// eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- see the guard above
+		// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- see the guard above
 		isDraining = false;
 	}
 }
@@ -146,7 +146,7 @@ and type the newest "code" (the sign-in page links to it).
 let isTornDown = false;
 function teardown() {
 	if (isTornDown) return;
-	// eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- one-shot guard against a double teardown from both the exit handler and a signal handler
+	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- one-shot guard against a double teardown from both the exit handler and a signal handler
 	isTornDown = true;
 	clearInterval(drainTimer);
 	opsVite.kill();

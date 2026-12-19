@@ -10,7 +10,7 @@ declare global {
 	 * a module-scoped export rather than a real global -- `#lib/build.ts`
 	 * is the only reader, and it never imports one.
 	 */
-	declare const __APP_BUILD__: string;
+	const __APP_BUILD__: string;
 
 	namespace App {
 		/**
