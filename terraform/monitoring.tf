@@ -58,6 +58,10 @@ resource "google_monitoring_uptime_check_config" "app" {
       project_id = "doula-cloud"
     }
   }
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "google_monitoring_uptime_check_config" "api" {
