@@ -403,8 +403,8 @@ export async function loadOverdueInvoices(fetcher: Fetcher, practiceId: string):
 	return page.items;
 }
 
-export async function loadUnsignedContracts(fetcher: Fetcher, practiceId: string): Promise<ContractListItem[]> {
-	const page = await loadPracticeContracts(fetcher, practiceId, { view: 'sent', order: '', isMine: false, doula: '' });
+export async function loadUnsignedContracts(fetcher: Fetcher, practiceId: string, isMine = false): Promise<ContractListItem[]> {
+	const page = await loadPracticeContracts(fetcher, practiceId, { view: 'sent', order: '', isMine, doula: '' });
 	return page.items;
 }
 

@@ -309,7 +309,14 @@
 		];
 	});
 
-	const freeCount = $derived(tonight?.free.length ?? 0);
+	const freeNames = $derived(tonight?.free.join(', ') ?? '');
+
+	const isTonightFirst = $derived(
+		isOwnerOrAdmin(session) &&
+			(onCallNow.length > 0 ||
+				(tonight?.onCall.length ?? 0) > 0 ||
+				needs.some((need) => need.id.startsWith('cover-')))
+	);
 
 	const offerEngagementHref = (engagementId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId });
@@ -405,77 +412,85 @@
 	</stack-l>
 {/snippet}
 
+{#snippet needsBlock()}
+{#if needs.length > 0}
+	<section aria-label="Needs you">
+		<stack-l space="var(--space-1)">
+			<Heading level={2} variant="card" id="needs-you" text="Needs you" />
+			<ul>
+				{#each shownNeeds as need (need.id)}
+					<li>{@render needRow(need)}</li>
+				{/each}
+			</ul>
+			{#if hiddenNeeds > 0}
+				<div class="flush"><Button label={`Show ${hiddenNeeds} more`} variant="text" onClick={() => (isShowingAllNeeds = true)} /></div>
+			{/if}
+			{#if waitingOnReply.hasMore}
+				<Button
+					label="Show more"
+					variant="text"
+					loading={waitingOnReply.isLoadingMore}
+					onClick={() => waitingOnReply.loadMore()}
+				/>
+			{/if}
+		</stack-l>
+	</section>
+{/if}
+{/snippet}
+
+{#snippet tonightBlock()}
+{#if doulaRows.length > 0}
+	<section aria-label="Tonight">
+		<stack-l space="var(--space-1)">
+			<Heading level={2} variant="card" id="tonight" text="Tonight" />
+			<ul>
+				{#each doulaRows as row (row.name)}
+					<li>
+						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name={row.name} status={row.status}>
+							{#snippet lead()}{@render avatarOf()}{/snippet}
+						</ListRow>
+					</li>
+				{/each}
+				{#if freeNames}
+					<li>
+						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name="Free" status={freeNames}>
+							{#snippet lead()}<IconCircle icon="phone" />{/snippet}
+						</ListRow>
+					</li>
+				{/if}
+			</ul>
+		</stack-l>
+	</section>
+{:else if onCallNow.length > 0}
+	<section aria-label="On call now">
+		<stack-l space="var(--space-1)">
+			<Heading level={2} variant="card" id="on-call-now" text="On call now" />
+			<ul>
+				{#each onCallNow as window (window.engagementId)}
+					<li>
+						<ListRow
+							href={offerEngagementHref(window.engagementId)}
+							name={window.clientName}
+							status={window.dueDate ? `Due ${formatCalendarDayThisYear(window.dueDate, timeZone, now)}` : undefined}
+						>
+							{#snippet lead()}<IconCircle icon="phone-call" />{/snippet}
+						</ListRow>
+					</li>
+				{/each}
+			</ul>
+		</stack-l>
+	</section>
+{/if}
+{/snippet}
+
 {#snippet list()}
 	<stack-l space="var(--space-group)">
 		{#if hasFailedReads}
 			<Notice variant="error" message="Some of what needs you could not load." />
 		{/if}
-		{#if needs.length > 0}
-			<section aria-label="Needs you">
-				<stack-l space="var(--space-1)">
-					<Heading level={2} variant="card" id="needs-you" text="Needs you" />
-					<ul>
-						{#each shownNeeds as need (need.id)}
-							<li>{@render needRow(need)}</li>
-						{/each}
-					</ul>
-					{#if hiddenNeeds > 0}
-						<div class="flush"><Button label={`Show ${hiddenNeeds} more`} variant="text" onClick={() => (isShowingAllNeeds = true)} /></div>
-					{/if}
-					{#if waitingOnReply.hasMore}
-						<Button
-							label="Show more"
-							variant="text"
-							loading={waitingOnReply.isLoadingMore}
-							onClick={() => waitingOnReply.loadMore()}
-						/>
-					{/if}
-				</stack-l>
-			</section>
-		{/if}
-
-		{#if doulaRows.length > 0}
-			<section aria-label="Tonight">
-				<stack-l space="var(--space-1)">
-					<Heading level={2} variant="card" id="tonight" text="Tonight" />
-					<ul>
-						{#each doulaRows as row (row.name)}
-							<li>
-								<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name={row.name} status={row.status}>
-									{#snippet lead()}{@render avatarOf()}{/snippet}
-								</ListRow>
-							</li>
-						{/each}
-						{#if freeCount > 0}
-							<li>
-								<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name="Free" status={`${freeCount} Doulas`}>
-									{#snippet lead()}<IconCircle icon="phone" />{/snippet}
-								</ListRow>
-							</li>
-						{/if}
-					</ul>
-				</stack-l>
-			</section>
-		{:else if onCallNow.length > 0}
-			<section aria-label="On call now">
-				<stack-l space="var(--space-1)">
-					<Heading level={2} variant="card" id="on-call-now" text="On call now" />
-					<ul>
-						{#each onCallNow as window (window.engagementId)}
-							<li>
-								<ListRow
-									href={offerEngagementHref(window.engagementId)}
-									name={window.clientName}
-									status={window.dueDate ? `Due ${formatCalendarDayThisYear(window.dueDate, timeZone, now)}` : undefined}
-								>
-									{#snippet lead()}<IconCircle icon="phone-call" />{/snippet}
-								</ListRow>
-							</li>
-						{/each}
-					</ul>
-				</stack-l>
-			</section>
-		{/if}
+		{#if isTonightFirst}{@render tonightBlock()}{/if}
+		{@render needsBlock()}
+		{#if !isTonightFirst}{@render tonightBlock()}{/if}
 
 		{#if waiting && hasWaiting}
 			<section aria-label="Needs a Doula">
