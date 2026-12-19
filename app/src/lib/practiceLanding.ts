@@ -151,20 +151,20 @@ async function loadNoDoula(fetcher: Fetcher, practiceId: string): Promise<NoDoul
  * force tonight; nothing records who is at a birth now (#428).
  */
 export interface TonightHealth {
-	onCall: { name: string; clients: string[] }[];
+	onCall: { staffId: string; name: string; clients: string[] }[];
 	free: { staffId: string; name: string }[];
-	away: string[];
+	away: { staffId: string; name: string }[];
 	uncovered: string[];
 	doulas: number;
 }
 
 export function tonightFrom(roster: Roster): TonightHealth {
-	const onCall = new Map<string, { name: string; clients: string[] }>();
+	const onCall = new Map<string, { staffId: string; name: string; clients: string[] }>();
 	const holders = roster.windows.flatMap((window) =>
 		(window.tonight?.holders ?? []).map((holder) => ({ holder, clientName: window.clientName }))
 	);
 	for (const { holder, clientName } of holders) {
-		const entry = onCall.get(holder.staffId) ?? { name: holder.name, clients: [] };
+		const entry = onCall.get(holder.staffId) ?? { staffId: holder.staffId, name: holder.name, clients: [] };
 		entry.clients.push(clientName);
 		onCall.set(holder.staffId, entry);
 	}
@@ -175,7 +175,7 @@ export function tonightFrom(roster: Roster): TonightHealth {
 		free: roster.doulas
 			.filter((doula) => !doula.isOnCallTonight && !isAway(doula) && !onCall.has(doula.staffId))
 			.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
-		away: away.map((doula) => doula.name),
+		away: away.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
 		uncovered: roster.windows.filter((window) => window.tonight?.isNobody).map((window) => window.clientName),
 		doulas: roster.doulas.length
 	};

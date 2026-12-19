@@ -293,9 +293,9 @@ describe('loadPracticeLanding', () => {
 
 		expect(fetcher.mock.calls.map(([path]) => path)).toContain('/api/practices/practice-1/on-call');
 		expect(landing.tonight).toEqual({
-			onCall: [{ name: 'Rowan Petrosyan', clients: ['Casey Estrada'] }],
+			onCall: [{ staffId: 'staff-1', name: 'Rowan Petrosyan', clients: ['Casey Estrada'] }],
 			free: [{ staffId: 'staff-2', name: 'Joss Adeyemi' }],
-			away: ['Marisol Terrazas'],
+			away: [{ staffId: 'staff-3', name: 'Marisol Terrazas' }],
 			uncovered: ['Quinn Estrada'],
 			doulas: 3
 		});
