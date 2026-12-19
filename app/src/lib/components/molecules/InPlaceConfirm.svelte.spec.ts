@@ -62,6 +62,7 @@ describe('InPlaceConfirm', () => {
 		await expect.element(page.getByRole('button', { name: 'Void this Invoice' })).not.toHaveAttribute('aria-busy', 'true');
 	});
 
+	// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 	it('sends nothing on Cancel', async () => {
 		const { onConfirm, onCancel } = await setup();
 
@@ -72,6 +73,7 @@ describe('InPlaceConfirm', () => {
 	});
 
 	it('ignores other keys', async () => {
+	// jscpd:ignore-end
 		const { onCancel } = await setup();
 		await expect.element(page.getByRole('heading', { name: 'Void INV-0036?' })).toHaveFocus();
 

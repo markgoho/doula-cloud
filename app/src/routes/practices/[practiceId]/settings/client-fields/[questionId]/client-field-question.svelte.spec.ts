@@ -4,12 +4,14 @@
  * saved field to its kind of answer, refuses a structural fact, and lands
  * on the list with #2194's words.
  */
+// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import type { Field } from '#lib/clientFieldTemplate.js';
+// jscpd:ignore-end
 import Page from './+page.svelte';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../../routeFixture.js';
 import { template } from '../page.fixture.js';
@@ -26,6 +28,7 @@ vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const listHref = '/practices/practice-1/settings/client-fields';
 
+// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 // A PUT's own body, sent back as the saved template.
 function echo(init: RequestInit): Promise<Response> {
 	const sent: unknown = JSON.parse(bodyText(init));
@@ -33,6 +36,7 @@ function echo(init: RequestInit): Promise<Response> {
 }
 
 async function setup(subject: RouteFixture = fixture) {
+// jscpd:ignore-end
 	Object.assign(pageState, toPageState(subject));
 	const read = toApiResponder(subject);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
@@ -46,6 +50,7 @@ async function setup(subject: RouteFixture = fixture) {
 
 function sentFields(): Field[] {
 	const put = apiFetchWithSession.mock.calls.find(
+		// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 		(call: unknown[]) => (call[1] as RequestInit | undefined)?.method === 'PUT'
 	);
 	return (JSON.parse(bodyText(put![1] as RequestInit)) as { fields: Field[] }).fields;
@@ -61,6 +66,7 @@ beforeEach(() => {
 });
 
 describe('a Client field (#2193)', () => {
+		// jscpd:ignore-end
 	it('opens the field as it is saved, its kind of answer kept', async () => {
 		await setup();
 

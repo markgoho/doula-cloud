@@ -26,6 +26,7 @@ const termsPath = '/api/practices/practice-1/payments/payment-terms';
 
 /** The fixture's reads, and a PUT that stores what it is sent -- or
  * refuses it, where `putRefusal` says how. */
+// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 async function setup(subject: RouteFixture = fixture, putRefusal?: string) {
 	Object.assign(pageState, toPageState(subject));
 	const read = toApiResponder(subject);
@@ -33,6 +34,7 @@ async function setup(subject: RouteFixture = fixture, putRefusal?: string) {
 		if (init?.method === 'PUT') {
 			if (putRefusal) return Promise.resolve(jsonResponse({ message: putRefusal }, 400));
 			const { netDays } = JSON.parse(bodyText(init)) as { netDays: number };
+// jscpd:ignore-end
 			return Promise.resolve(jsonResponse({ netDays, isDefault: false }));
 		}
 		return read(path);

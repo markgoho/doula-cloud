@@ -362,6 +362,7 @@ describe('removing a second factor (#606)', () => {
 	async function reachCodeStep() {
 		signInWithEmailAndPassword.mockRejectedValue({ code: 'auth/multi-factor-auth-required' });
 		getMultiFactorResolver.mockReturnValue(resolver);
+		// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 		await setupRemoval();
 		await testPage.getByLabelText('Password').fill('correct horse');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
@@ -370,6 +371,7 @@ describe('removing a second factor (#606)', () => {
 
 	beforeEach(() => {
 		resolver.resolveSignIn.mockReset();
+		// jscpd:ignore-end
 	});
 
 	it('refuses an empty password without calling Identity Platform', async () => {

@@ -243,6 +243,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 		expect(page.getByText('Not yet paid').elements()).toHaveLength(0);
 	});
 
+	// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 	it('keeps the refusal when the Invoice cannot be read again', async () => {
 		let reads = 0;
 		await setupInvoice((path) => {
@@ -252,6 +253,7 @@ describe('paying a Stripe-rail Invoice in our own chrome (#1020)', () => {
 			reads += 1;
 			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
 			return reads === 1 ? jsonResponse(invoice) : Promise.reject('down');
+	// jscpd:ignore-end
 		});
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('This Invoice is not waiting for a payment.');

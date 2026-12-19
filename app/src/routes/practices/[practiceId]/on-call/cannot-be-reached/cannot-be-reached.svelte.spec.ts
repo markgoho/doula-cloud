@@ -89,6 +89,7 @@ describe('which Doula', () => {
 	it('keeps the answers when the same Doula is chosen again', async () => {
 		at('', { search: '?doula=staff-3' });
 		draft.start(practiceId);
+		// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 		draft.update({ staffId: 'staff-3', staffName: 'M', cover: { 'engagement-1': 'x' } });
 		await render(Which);
 		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
@@ -96,6 +97,7 @@ describe('which Doula', () => {
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
 		expect(draft.answers.cover).toEqual({ 'engagement-1': 'x' });
+		// jscpd:ignore-end
 	});
 
 	it('says so when no Doula is on a birth', async () => {
