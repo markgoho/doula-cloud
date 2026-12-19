@@ -184,11 +184,11 @@
 		item.confirmedAt ? `Confirmed ${formatActivityDay(item.confirmedAt, timeZone)}` : 'Not confirmed';
 
 	const coverageWords = (item: PayerPeriod) => {
-		const check = item.lastCheck;
-		if (!check?.coverageFrom) return '';
-		return check.coverageThrough
-			? `Payer says ${formatCalendarDay(check.coverageFrom)} to ${formatCalendarDay(check.coverageThrough)}`
-			: `Payer says from ${formatCalendarDay(check.coverageFrom)}`;
+		const lastCheck = item.lastCheck;
+		if (!lastCheck?.coverageFrom) return '';
+		return lastCheck.coverageThrough
+			? `Payer says ${formatCalendarDay(lastCheck.coverageFrom)} to ${formatCalendarDay(lastCheck.coverageThrough)}`
+			: `Payer says from ${formatCalendarDay(lastCheck.coverageFrom)}`;
 	};
 
 	const datesOf = (item: PayerPeriod) =>

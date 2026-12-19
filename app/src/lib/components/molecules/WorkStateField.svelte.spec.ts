@@ -20,7 +20,7 @@ describe('WorkStateField', () => {
 		await setup();
 		const select = page.getByLabelText('Which state do you work from?');
 		await expect.element(select).toBeVisible();
-		const control = await select.element();
+		const control = select.element();
 		const describedBy = control.getAttribute('aria-describedby');
 		expect(describedBy).toBeTruthy();
 		const hint = document.querySelector(`#${describedBy}`);
@@ -29,7 +29,7 @@ describe('WorkStateField', () => {
 
 	it('offers every state, and starts on none of them', async () => {
 		await setup();
-		const select = (await page
+		const select = (page
 			.getByLabelText('Which state do you work from?')
 			.element()) as HTMLSelectElement;
 		// 51 states plus the "Choose a state" placeholder.
@@ -39,7 +39,7 @@ describe('WorkStateField', () => {
 
 	it('shows the state it was given', async () => {
 		await setup({ value: 'New York' });
-		const select = (await page
+		const select = (page
 			.getByLabelText('Which state do you work from?')
 			.element()) as HTMLSelectElement;
 		expect(select.value).toBe('New York');

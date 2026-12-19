@@ -7,7 +7,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { netDaysOutOfRangeMessage } from '#lib/invoice.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import Page from './+page.svelte';
@@ -32,7 +32,7 @@ async function setup(subject: RouteFixture = fixture, putRefusal?: string) {
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (init?.method === 'PUT') {
 			if (putRefusal) return Promise.resolve(jsonResponse({ message: putRefusal }, 400));
-			const { netDays } = JSON.parse(String(init.body)) as { netDays: number };
+			const { netDays } = JSON.parse(bodyText(init)) as { netDays: number };
 			return Promise.resolve(jsonResponse({ netDays, isDefault: false }));
 		}
 		return read(path);
@@ -72,7 +72,7 @@ describe('the payment terms question (#2046)', () => {
 
 		await expect.poll(() => landing.href).toBe('/practices/practice-1/settings/payments');
 		expect(landing.message).toBe('Payment terms saved. The next invoice raised is due 15 days after it is raised.');
-		const body = String((puts()[0]![1] as RequestInit).body);
+		const body = bodyText(puts()[0]![1] as RequestInit);
 		expect(JSON.parse(body)).toEqual({ netDays: 15 });
 	});
 

@@ -1,7 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture, impact as fixtureImpact } from './page.fixture.js';
@@ -52,7 +52,7 @@ async function setup({
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (init?.method === 'PUT') {
 			puts.push({
-				body: JSON.parse(String(init.body)) as Record<string, unknown>,
+				body: JSON.parse(bodyText(init)) as Record<string, unknown>,
 				headers: init.headers as Record<string, string>
 			});
 			return Promise.resolve(putResponse ? putResponse() : jsonResponse(undefined, 204));

@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { expectPrivacyLinkAfterMain } from '#lib/testPrivacyLink.js';
+import { PRIVACY_LINK_AFTER_MAIN, readPrivacyLink } from '#lib/testPrivacyLink.js';
 import ErrorBoundary from './+error.svelte';
 
 const pageState = vi.hoisted(() => ({ status: 404, url: new URL('http://localhost/') }));
@@ -45,7 +45,7 @@ describe('+error.svelte (root catch-all)', () => {
 	])('carries the Portal footer on a %i under %s', async (status, pathname) => {
 		await setup(status, pathname);
 
-		await expectPrivacyLinkAfterMain();
+		expect(await readPrivacyLink()).toEqual(PRIVACY_LINK_AFTER_MAIN);
 	});
 
 	it.each(['/no-such-page', '/practices/practice-1', '/portalish'])(

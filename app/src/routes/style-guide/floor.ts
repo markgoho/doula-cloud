@@ -621,7 +621,7 @@ function wrappedElements(
 	for (const element of frame.querySelectorAll(selector)) {
 		const lines = lineCount(element);
 		if (lines <= 1) continue;
-		const text = (element.textContent ?? '').trim().slice(0, 40);
+		const text = element.textContent.trim().slice(0, 40);
 		wrapped.push(`${selector} "${text}" (${lines} lines)`);
 	}
 	return wrapped;

@@ -357,12 +357,12 @@ describe('adding a note', () => {
 	});
 
 	it('adds one note for a double press', async () => {
-		let release: ((response: Response) => void) | undefined;
-		const { calls } = await setup({ write: () => new Promise((resolve) => (release = resolve)) });
+		const release = Promise.withResolvers<Response>();
+		const { calls } = await setup({ write: () => release.promise });
 		await field('Add a note').fill('Once.');
 		await button('Add note').click();
 		await button('Add note').click({ force: true });
-		release?.(jsonResponse({ ...added, body: 'Once.' }, 201));
+		release.resolve(jsonResponse({ ...added, body: 'Once.' }, 201));
 
 		await expect.element(testPage.getByText('Note added.')).toBeVisible();
 		expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);

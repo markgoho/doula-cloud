@@ -54,7 +54,7 @@ beforeEach(() => {
 describe('which Doula', () => {
 	it('lists the Doulas who are on a birth and chooses none', async () => {
 		at('');
-		render(Which);
+		await render(Which);
 
 		await expect.element(testPage.getByRole('heading', { name: 'Which Doula cannot be reached?' })).toBeVisible();
 		const select = testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' });
@@ -65,14 +65,14 @@ describe('which Doula', () => {
 
 	it('opens on the Doula the roster was narrowed to', async () => {
 		at('', { search: '?doula=staff-3' });
-		render(Which);
+		await render(Which);
 
 		await expect.element(testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' })).toHaveValue('staff-3');
 	});
 
 	it('asks for a Doula before going on, then keeps her and goes to the time', async () => {
 		at('', { search: '?back=days%3D7' });
-		render(Which);
+		await render(Which);
 		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
@@ -90,7 +90,7 @@ describe('which Doula', () => {
 		at('', { search: '?doula=staff-3' });
 		draft.start(practiceId);
 		draft.update({ staffId: 'staff-3', staffName: 'M', cover: { 'engagement-1': 'x' } });
-		render(Which);
+		await render(Which);
 		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
@@ -101,7 +101,7 @@ describe('which Doula', () => {
 	it('says so when no Doula is on a birth', async () => {
 		answer({ roster: { doulas: [] } });
 		at('');
-		render(Which);
+		await render(Which);
 
 		await expect.element(testPage.getByText('No Doula is on a birth with days on call in the next 92 days.')).toBeVisible();
 	});
@@ -109,7 +109,7 @@ describe('which Doula', () => {
 	it('says a failed read and reads again', async () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ message: 'Nope' }, 500));
 		at('');
-		render(Which);
+		await render(Which);
 
 		await expect.element(testPage.getByRole('alert')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
@@ -118,7 +118,7 @@ describe('which Doula', () => {
 
 	it('is not asked of a Doula, who goes on to the time', async () => {
 		at('', { session: doulaSession });
-		render(Which);
+		await render(Which);
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/when`, { replaceState: true }));
 	});
@@ -134,24 +134,24 @@ describe('when', () => {
 		at('/when');
 		const owner = await render(When);
 		await expect.element(testPage.getByRole('heading', { name: 'When can Rowan not be reached?' })).toBeVisible();
-		owner.unmount();
+		await owner.unmount();
 
 		at('/when', { session: doulaSession });
-		render(When);
+		await render(When);
 		await expect.element(testPage.getByRole('heading', { name: 'When can you not be reached?' })).toBeVisible();
 	});
 
 	it('goes back to the Doula question when an Owner has chosen nobody', async () => {
 		draft.update({ staffId: '' });
 		at('/when', { search: '?back=days%3D7' });
-		render(When);
+		await render(When);
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}?back=days%3D7`, { replaceState: true }));
 	});
 
 	it('refuses an empty time, a time that runs backward and a reason that is too long', async () => {
 		at('/when');
-		render(When);
+		await render(When);
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Enter the From day and time');
@@ -169,7 +169,7 @@ describe('when', () => {
 
 	it('keeps what was typed and goes on to who is covering', async () => {
 		at('/when', { search: '?back=days%3D7' });
-		render(When);
+		await render(When);
 
 		await testPage.getByLabelText('From').fill('2026-11-21T22:00');
 		await testPage.getByLabelText('Until').fill('2026-11-22T08:00');
@@ -187,7 +187,7 @@ describe('who is covering', () => {
 
 	it('asks each birth that has another Doula, says when nobody else is on a birth, and leaves a recorded birth as it is', async () => {
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByRole('group', { name: /Wilhelmina Featherstonehaugh-Ravenscroft, Sat Nov 21, 10:00pm to Sun Nov 22, 8:00am/ })).toBeVisible();
 		await expect.element(testPage.getByRole('radio', { name: 'Marguerite Okonkwo-Fitzgerald' }).first()).not.toBeChecked();
@@ -201,7 +201,7 @@ describe('who is covering', () => {
 
 	it('wants an answer for each birth before going on', async () => {
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
@@ -220,14 +220,14 @@ describe('who is covering', () => {
 	it('forgets an answer for a birth no longer asked about', async () => {
 		draft.setCover('engagement-gone', 'staff-3');
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 
 		await vi.waitFor(() => expect(draft.answers.cover).toEqual({}));
 	});
 
 	it('says the births changed when it is sent back from a refused record', async () => {
 		at('/cover', { search: '?changed=true' });
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByRole('status')).toHaveTextContent('The births on call changed since you checked. Check them again.');
 	});
@@ -235,7 +235,7 @@ describe('who is covering', () => {
 	it('says there is no birth to record on, and offers the time again with no Continue', async () => {
 		answer({ preview: { births: [] } });
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByText('You are not on call for any birth then.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Change the time' })).toBeVisible();
@@ -245,7 +245,7 @@ describe('who is covering', () => {
 	it('says there is nothing more to record when every birth already holds the gap', async () => {
 		answer({ preview: { births: [preview.births[2]!] } });
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByText('There is nothing more to record.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
@@ -254,7 +254,7 @@ describe('who is covering', () => {
 	it('says a failed read and reads again', async () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ message: 'Nope' }, 500));
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByRole('alert')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
@@ -266,18 +266,18 @@ describe('who is covering', () => {
 		at('/cover');
 		const first = await render(Cover);
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(base.concat('/when'), { replaceState: true }));
-		first.unmount();
+		await first.unmount();
 
 		draft.update({ staffId: '' });
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(base, { replaceState: true }));
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
 	it('is a Doula\'s own question about herself', async () => {
 		at('/cover', { session: doulaSession });
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
 		expect(String(apiFetchWithSession.mock.calls[0]![0])).toContain('staffId=staff-2');
@@ -296,7 +296,7 @@ function recordWith(response: Response) {
 
 async function pressRecordAndExpectCover() {
 	at('/check');
-	render(Check);
+	await render(Check);
 	await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/cover?changed=true`));
 }
@@ -309,7 +309,7 @@ describe('check the time', () => {
 
 	it('shows the Doula, the time, the reason and who covers each birth, each with a way back', async () => {
 		at('/check');
-		render(Check);
+		await render(Check);
 
 		await expect.element(testPage.getByRole('heading', { name: 'Check the time before recording it' })).toBeVisible();
 		await expect.element(testPage.getByText('Marguerite Okonkwo-Fitzgerald covering')).toBeVisible();
@@ -321,7 +321,7 @@ describe('check the time', () => {
 	it('shows "Not given" for no reason, and leaves out the Doula row for a Doula', async () => {
 		draft.update({ reason: '' });
 		at('/check', { session: doulaSession });
-		render(Check);
+		await render(Check);
 
 		await expect.element(testPage.getByText('Not given')).toBeVisible();
 		await expect.element(testPage.getByText('Doula', { exact: true })).not.toBeInTheDocument();
@@ -331,7 +331,7 @@ describe('check the time', () => {
 		recordWith(jsonResponse({ gaps: [created('a', 'staff-3'), created('b')] }, 201));
 		const landing = captureLanding(goto);
 		at('/check', { search: '?back=days%3D7' });
-		render(Check);
+		await render(Check);
 
 		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
 
@@ -355,12 +355,14 @@ describe('check the time', () => {
 		recordWith(jsonResponse({ message: 'The births on call changed since you checked. Check them again.' }, 409));
 
 		await pressRecordAndExpectCover();
+
+		expect(goto).toHaveBeenCalledWith(`${base}/cover?changed=true`);
 	});
 
 	it('says any other refusal on the page and keeps the answers', async () => {
 		recordWith(jsonResponse({ message: 'The coverage gap could not be saved.' }, 400));
 		at('/check');
-		render(Check);
+		await render(Check);
 
 		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
 
@@ -372,12 +374,14 @@ describe('check the time', () => {
 		draft.update({ cover: {} });
 
 		await pressRecordAndExpectCover();
+
+		expect(goto).toHaveBeenCalledWith(`${base}/cover?changed=true`);
 	});
 
 	it('says a failed read and reads again', async () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ message: 'Nope' }, 500));
 		at('/check');
-		render(Check);
+		await render(Check);
 
 		await expect.element(testPage.getByRole('alert')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
@@ -387,12 +391,12 @@ describe('check the time', () => {
 	it('sends a reader with nothing answered back to the start of the act', async () => {
 		draft.clear();
 		at('/check');
-		render(Check);
+		await render(Check);
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(base, { replaceState: true }));
 		draft.update({ staffId: 'staff-2' });
 		at('/check');
-		render(Check);
+		await render(Check);
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/when`, { replaceState: true }));
 	});
 
@@ -400,7 +404,7 @@ describe('check the time', () => {
 		recordWith(jsonResponse({ gaps: [created('a', 'staff-3')] }, 201));
 		const landing = captureLanding(goto);
 		at('/check', { session: doulaSession });
-		render(Check);
+		await render(Check);
 
 		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
 
@@ -412,7 +416,7 @@ describe('the layout', () => {
 	it('opens the draft for the Practice and draws its page', async () => {
 		at('');
 		draft.scope = '';
-		render(Layout, { children: (() => {}) as never });
+		await render(Layout, { children: (() => {}) as never });
 
 		expect(draft.scope).toBe(practiceId);
 	});
@@ -434,7 +438,7 @@ async function recordAloneAs(session: ReturnType<typeof solo>) {
 	);
 	const landing = captureLanding(goto);
 	at('/check', { session });
-	render(Check);
+	await render(Check);
 	await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
 	return landing;
 }
@@ -445,7 +449,7 @@ describe('a Practice of one Doula (#3127)', () => {
 	it('does not ask which Doula to the one who is the Doula, and counts the steps without it', async () => {
 		draft.update({ staffId: '', staffName: '' });
 		at('/when', { session: soloDoula });
-		render(When);
+		await render(When);
 
 		await expect.element(testPage.getByRole('heading', { name: 'When can you not be reached?' })).toBeVisible();
 		await expect.element(testPage.getByRole('navigation', { name: 'Recording a time you cannot be reached' })).not.toBeInTheDocument();
@@ -454,7 +458,7 @@ describe('a Practice of one Doula (#3127)', () => {
 
 	it('sends her on from the Doula page to the time', async () => {
 		at('', { session: soloDoula });
-		render(Which);
+		await render(Which);
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/when`, { replaceState: true }));
 	});
@@ -463,7 +467,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		draft.update({ staffId: '', staffName: '' });
 		answer({ roster: { doulas: [roster.doulas[0]] } });
 		at('', { session: solo(['owner']) });
-		render(Which);
+		await render(Which);
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/when`, { replaceState: true }));
 		expect(draft.answers).toMatchObject({ staffId: 'staff-2' });
@@ -472,7 +476,7 @@ describe('a Practice of one Doula (#3127)', () => {
 	it('asks an Admin who is not a Doula to pick when the roster holds more than one', async () => {
 		draft.update({ staffId: '', staffName: '' });
 		at('', { session: solo(['owner']) });
-		render(Which);
+		await render(Which);
 
 		await expect.element(testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' })).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
@@ -481,7 +485,7 @@ describe('a Practice of one Doula (#3127)', () => {
 	it('goes from the time straight to the check page, and says nobody covers', async () => {
 		draft.update({ startsAt: '', endsAt: '' });
 		at('/when', { session: soloDoula });
-		render(When);
+		await render(When);
 		await testPage.getByLabelText('From').fill('2026-11-21T22:00');
 		await testPage.getByLabelText('Until').fill('2026-11-22T08:00');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
@@ -492,7 +496,7 @@ describe('a Practice of one Doula (#3127)', () => {
 	it('skips the cover step when no other Doula is on the births, and says so on the check page', async () => {
 		answer({ preview: aloneOnBirths });
 		at('/check', { session: soloDoula });
-		render(Check);
+		await render(Check);
 
 		await expect.element(testPage.getByText('Nobody on call. No other Doula is on these births.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Record it on 2 births' })).toBeVisible();
@@ -515,7 +519,7 @@ describe('a Practice of one Doula (#3127)', () => {
 
 	it('leaves the Owner-and-Admin line off the cover hint when nobody else is Owner or Admin', async () => {
 		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherOwnerOrAdmin: false }) });
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByText('Only a Doula on the same birth can cover it.')).toBeVisible();
 		await expect.element(testPage.getByText(/Every Owner and Admin is told of each birth/)).not.toBeInTheDocument();
@@ -523,14 +527,14 @@ describe('a Practice of one Doula (#3127)', () => {
 
 	it('says only the Client is kept out of the reason where nobody else is on Staff (#3152)', async () => {
 		at('/when', { session: { session: { ...solo(['owner', 'doula']).session, hasOtherStaff: false } } });
-		render(When);
+		await render(When);
 
 		await expect.element(testPage.getByText('Optional. Only you can read it; the Client never does.')).toBeVisible();
 	});
 
 	it('names who reads the reason where another Staff member can (#3152)', async () => {
 		at('/when', { session: { session: { ...solo(['owner', 'doula']).session, hasOtherStaff: true } } });
-		render(When);
+		await render(When);
 
 		await expect
 			.element(testPage.getByText('Optional. Owners, Admins and the Doulas on each birth can read it; the Client never does.'))
@@ -540,7 +544,7 @@ describe('a Practice of one Doula (#3127)', () => {
 	it('names the one Doula for an Admin who is not a Doula', async () => {
 		at('/when', { session: solo(['owner']) });
 		draft.update({ staffName: 'Rowan Petrosyan' });
-		render(When);
+		await render(When);
 
 		await expect.element(testPage.getByRole('heading', { name: 'When can Rowan not be reached?' })).toBeVisible();
 	});
@@ -551,7 +555,7 @@ describe('a Practice with two Doulas (#3127)', () => {
 
 	it('still asks which Doula and who covers, and goes from the time to the cover step', async () => {
 		at('/when');
-		render(When);
+		await render(When);
 		await expect.element(testPage.getByText('Step 2 of 3 · When')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
@@ -561,7 +565,7 @@ describe('a Practice with two Doulas (#3127)', () => {
 	it('skips the cover step on the Doula’s own births when no other Doula is on them, and the check page goes back to the time', async () => {
 		answer({ preview: aloneOnBirths });
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/check`, { replaceState: true }));
 		expect(draft.answers.skipsCover).toBe(true);
@@ -569,7 +573,7 @@ describe('a Practice with two Doulas (#3127)', () => {
 
 	it('keeps the cover step when one birth has another Doula on it', async () => {
 		at('/cover');
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
 		expect(draft.answers.skipsCover).toBe(false);
@@ -578,7 +582,7 @@ describe('a Practice with two Doulas (#3127)', () => {
 	it('does not skip the cover step it was sent back to because the births changed', async () => {
 		answer({ preview: aloneOnBirths });
 		at('/cover', { search: '?changed=true' });
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByText('The births on call changed since you checked. Check them again.')).toBeVisible();
 		expect(goto).not.toHaveBeenCalledWith(`${base}/check`, { replaceState: true });
@@ -587,7 +591,7 @@ describe('a Practice with two Doulas (#3127)', () => {
 	it('forgets a skipped cover when the time is changed, so the new time is asked again', async () => {
 		draft.update({ skipsCover: true });
 		at('/when');
-		render(When);
+		await render(When);
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
 		expect(draft.answers.skipsCover).toBeUndefined();
@@ -607,7 +611,7 @@ describe('a Practice that fell to one Doula (#3127)', () => {
 	it('draws the cover step again when a departed Doula’s births still have a cover to ask', async () => {
 		seedDraft();
 		at('/cover', { session: solo(['owner', 'doula'], { staffId: 'staff-2', hasOtherOwnerOrAdmin: true }) });
-		render(Cover);
+		await render(Cover);
 
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
 		expect(draft.answers.skipsCover).toBe(false);
@@ -619,7 +623,7 @@ describe('a time that meets no birth (#3127)', () => {
 		seedDraft();
 		answer({ preview: { births: [] } });
 		at('/check', { session: soloDoula });
-		render(Check);
+		await render(Check);
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/cover`, { replaceState: true }));
 		expect(draft.answers.skipsCover).toBe(false);

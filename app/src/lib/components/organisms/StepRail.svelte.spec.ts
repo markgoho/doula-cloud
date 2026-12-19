@@ -55,7 +55,7 @@ describe('StepRail.svelte', () => {
 	it('renders one link per step', async () => {
 		const { container } = await setup();
 
-		expect([...container.querySelectorAll(':scope details a')].map((node) => node.textContent?.trim())).toEqual([
+		expect([...container.querySelectorAll(':scope details a')].map((node) => node.textContent.trim())).toEqual([
 			'Who Sarah is',
 			'How to reach Sarah',
 			'Email address',
@@ -67,7 +67,7 @@ describe('StepRail.svelte', () => {
 	it('marks the current step as the current page', async () => {
 		const { container } = await setup();
 
-		expect(container.querySelector('a[aria-current="page"]')?.textContent?.trim()).toBe(
+		expect(container.querySelector('a[aria-current="page"]')?.textContent.trim()).toBe(
 			'How to reach Sarah'
 		);
 	});
@@ -94,7 +94,7 @@ describe('StepRail.svelte', () => {
 	it('expands the current step only, on a question page', async () => {
 		const { container } = await setup();
 
-		expect([...container.querySelectorAll(':scope .questions a')].map((node) => node.textContent?.trim())).toEqual(
+		expect([...container.querySelectorAll(':scope .questions a')].map((node) => node.textContent.trim())).toEqual(
 			['Email address', 'Phone number']
 		);
 	});
@@ -104,7 +104,7 @@ describe('StepRail.svelte', () => {
 	it('expands every completed step, on the summary page', async () => {
 		const { container } = await setup({ expand: 'completed' });
 
-		expect([...container.querySelectorAll(':scope .questions a')].map((node) => node.textContent?.trim())).toEqual(
+		expect([...container.querySelectorAll(':scope .questions a')].map((node) => node.textContent.trim())).toEqual(
 			["Sarah's name", 'Date of birth']
 		);
 	});
@@ -246,7 +246,7 @@ describe('StepRail.svelte', () => {
 	it('offers no link out to a separate step list', async () => {
 		const { container } = await setup();
 
-		expect([...container.querySelectorAll(':scope a')].map((node) => node.textContent?.trim())).not.toContain(
+		expect([...container.querySelectorAll(':scope a')].map((node) => node.textContent.trim())).not.toContain(
 			'Show all steps'
 		);
 	});

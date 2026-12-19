@@ -70,8 +70,8 @@ describe('ConfirmDialog', () => {
 	});
 
 	it('confirms the action, awaiting onConfirm before closing', async () => {
-		let resolveConfirm!: () => void;
-		const onConfirm = vi.fn(() => new Promise<void>((resolve) => (resolveConfirm = resolve)));
+		const resolveConfirm = Promise.withResolvers<void>();
+		const onConfirm = vi.fn(() => resolveConfirm.promise);
 		await setup({ onConfirm });
 
 		const confirmButton = page.getByRole('button', { name: 'Remove from Practice' });
@@ -82,7 +82,7 @@ describe('ConfirmDialog', () => {
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 		await expect.element(confirmButton).toHaveAttribute('aria-busy', 'true');
 
-		resolveConfirm();
+		resolveConfirm.resolve();
 
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});

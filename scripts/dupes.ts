@@ -160,7 +160,7 @@ export function scan(root: string): Clone[] {
     { cwd: root, stdin: 'ignore', stdout: 'ignore', stderr: 'inherit' }
   );
   if (run.exitCode !== 0) {
-    throw new Error(`jscpd exited ${run.exitCode ?? run.signalCode}`);
+    throw new Error(`jscpd exited ${run.exitCode}`);
   }
   const report = JSON.parse(
     fs.readFileSync(path.join(root, config.output, 'jscpd-report.json'), 'utf8')

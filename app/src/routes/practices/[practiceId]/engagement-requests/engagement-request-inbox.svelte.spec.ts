@@ -53,7 +53,7 @@ describe('the pending-Request inbox', () => {
 	it('names every Request waiting, and links each one to its decision', async () => {
 		mockPages({ items: requests, hasMore: false });
 
-		render(Page);
+		await render(Page);
 
 		const row = testPage.getByRole('link', { name: birthRequest.clientName });
 		await expect.element(row).toBeVisible();
@@ -70,7 +70,7 @@ describe('the pending-Request inbox', () => {
 	it('says a Request named no due date rather than leaving the cell empty', async () => {
 		mockPages({ items: [postpartumRequest], hasMore: false });
 
-		render(Page);
+		await render(Page);
 
 		await expect.element(testPage.getByRole('cell', { name: 'Not given' })).toBeVisible();
 	});
@@ -78,7 +78,7 @@ describe('the pending-Request inbox', () => {
 	it('says so when nothing is waiting', async () => {
 		mockPages({ items: [], hasMore: false });
 
-		render(Page);
+		await render(Page);
 
 		await expect
 			.element(testPage.getByText('No requests are waiting for a decision.'))
@@ -91,7 +91,7 @@ describe('the pending-Request inbox', () => {
 			{ items: [postpartumRequest], hasMore: false }
 		);
 
-		render(Page);
+		await render(Page);
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
@@ -111,7 +111,7 @@ describe('the pending-Request inbox', () => {
 	it('reports a refusal instead of an empty table', async () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('forbidden', 403));
 
-		render(Page);
+		await render(Page);
 
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent('forbidden');
 	});
@@ -120,7 +120,7 @@ describe('the pending-Request inbox', () => {
 		mockPages({ items: [birthRequest], hasMore: true, nextCursor: 'cursor-1' });
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('service problem', 500));
 
-		render(Page);
+		await render(Page);
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
@@ -136,7 +136,7 @@ const title = 'Requests awaiting approval';
 describe('the page frame (#1576)', () => {
 	it('frames the loaded list', async () => {
 		mockPages({ items: requests, hasMore: false });
-		render(Page);
+		await render(Page);
 
 		await expect.element(testPage.getByRole('link', { name: birthRequest.clientName })).toBeVisible();
 		await expectOneFramedHeading(title);
@@ -144,7 +144,7 @@ describe('the page frame (#1576)', () => {
 
 	it('frames the loading state', async () => {
 		apiFetchWithSession.mockReturnValueOnce(new Promise(() => {}));
-		render(Page);
+		await render(Page);
 
 		await expect.element(testPage.getByRole('status', { name: 'Loading pending requests' })).toBeVisible();
 		await expectOneFramedHeading(title);
@@ -152,7 +152,7 @@ describe('the page frame (#1576)', () => {
 
 	it('frames a failed load', async () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('forbidden', 403));
-		render(Page);
+		await render(Page);
 
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent('forbidden');
 		await expectOneFramedHeading(title);

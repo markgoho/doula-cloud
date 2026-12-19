@@ -72,7 +72,7 @@ function parseTables(text: string): Table[] {
 	let index = 0;
 	while (index < lines.length) {
 		const line = lines[index] ?? '';
-		const next = lines[index + 1];
+		const next = lines.at(index + 1);
 		if (next === undefined || !isSeparatorRow(next) || !line.trimStart().startsWith('|')) {
 			index++;
 			continue;
@@ -123,7 +123,7 @@ function parseMark(cell: string): ParsedMark | undefined {
 	if (match === null) return undefined;
 	const kind = match[1];
 	if (!isMarkKind(kind)) return undefined;
-	const detail = match[2];
+	const detail = match.at(2);
 	const requiresDetail = kind === 'automated' || kind === 'missing-feature';
 	if (requiresDetail !== (detail !== undefined)) return undefined;
 	return { kind, detail };
@@ -264,9 +264,9 @@ function countBasenames(files: readonly string[]): Map<string, number> {
 
 const GAP_ID = /^[A-Z]{2,3}-G\d+$/;
 
-function unrecognizedGapIdOffenses(plan: Plan, recognizedGapIds: ReadonlySet<string>): string[] {
+function unrecognizedGapIdOffenses(plan: Plan, recognized: ReadonlySet<string>): string[] {
 	return plan.missingFeatureGapIds
-		.filter((id) => !recognizedGapIds.has(id))
+		.filter((id) => !recognized.has(id))
 		.map(
 			(id) =>
 				`${plan.file}: \`missing-feature (${id})\` cites a gap ID absent from README.md's gap table`

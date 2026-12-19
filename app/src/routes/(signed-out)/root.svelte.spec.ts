@@ -43,11 +43,9 @@ async function signOutAndExpectLanding(landing: string) {
 	expect(refreshAll).toHaveBeenCalled();
 }
 
-async function expectSignOutFailureKeepsHerHere() {
+async function failSignOut() {
 	signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
 	await testPage.getByRole('button', { name: 'Sign out' }).click();
-	await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
-	expect(goto).not.toHaveBeenCalled();
 }
 
 interface SetupOptions {
@@ -170,7 +168,7 @@ describe('/+page.svelte', () => {
 		const before = greeting.element().getBoundingClientRect();
 
 		vi.setSystemTime(new Date(2026, 9, 2, 12, 0, 30));
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await new Promise((resolve) => { setTimeout(resolve, 50); });
 
 		await expect.element(greeting).toBeVisible();
 		await expect.element(testPage.getByText('Good afternoon.')).not.toBeInTheDocument();
@@ -257,7 +255,10 @@ describe('/+page.svelte', () => {
 	] as const)('keeps her on the %s, told she is still signed in, when sign-out does not go through', async (_name, data) => {
 		await setup({ data });
 
-		await expectSignOutFailureKeepsHerHere();
+		await failSignOut();
+
+		await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
 	});
 
 	it('still offers Sign out when the Portal Account has no sign-in address on record', async () => {
@@ -288,6 +289,8 @@ describe('/+page.svelte', () => {
 
 		// The portal's own login screen, not the Staff one (#153).
 		await signOutAndExpectLanding('/portal/login');
+
+		expect(goto).toHaveBeenCalledWith('/portal/login');
 	});
 
 	it('offers a signed-out visitor no sign-out', async () => {

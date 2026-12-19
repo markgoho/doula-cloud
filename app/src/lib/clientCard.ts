@@ -61,7 +61,7 @@ export function statusOf(attention: Attention | undefined, client?: ClientListIt
 	const status = STATUSES[attention];
 	if (attention !== 'overdue') return status;
 	const late = (client?.openEngagements ?? []).filter((line) => (line.daysOverdue ?? 0) > 0 && line.invoiceAmountCents !== undefined);
-	const latest = late.toSorted((a, b) => b.daysOverdue! - a.daysOverdue!)[0];
+	const latest = late.toSorted((a, b) => b.daysOverdue! - a.daysOverdue!).at(0);
 	if (!latest) return status;
 	const days = latest.daysOverdue!;
 	return { ...status, label: `${dollars(latest.invoiceAmountCents!)}, ${days} ${days === 1 ? 'day' : 'days'} overdue` };

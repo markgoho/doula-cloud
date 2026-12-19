@@ -148,7 +148,7 @@ describe('the wrapper', () => {
       new Response(child.stderr).text(),
       child.exited,
     ]);
-    return { exitCode: code ?? 1, stderr };
+    return { exitCode: code, stderr };
   }
 
   const runMarker = (
@@ -289,7 +289,9 @@ describe('the wrapper', () => {
     // Wait for the run to have fully taken the lock, owner file and
     // all, so what follows is a reclaim and not a torn acquire.
     while (!fs.existsSync(ownerFile))
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
 
     fs.rmSync(lockDirectory, { recursive: true, force: true });
     fs.mkdirSync(lockDirectory);
@@ -334,7 +336,9 @@ describe('the wrapper', () => {
       MARKER_SLEEP_MS
     );
     while (!fs.existsSync(lockDirectory))
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
     const atStart = fs.statSync(lockDirectory).mtimeMs;
     const deadline = Date.now() + MARKER_SLEEP_MS + 2000;
     let laterMs = atStart;
@@ -343,7 +347,9 @@ describe('the wrapper', () => {
       fs.existsSync(lockDirectory) &&
       Date.now() < deadline
     ) {
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
       if (fs.existsSync(lockDirectory))
         laterMs = fs.statSync(lockDirectory).mtimeMs;
     }
@@ -366,7 +372,9 @@ describe('the wrapper', () => {
       }
     );
     while (!fs.existsSync(path.join(lockDirectory, 'owner.json')))
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
     child.kill('SIGTERM');
     await child.exited;
 
@@ -401,7 +409,9 @@ describe('the wrapper', () => {
       }
     );
     while (!fs.existsSync(path.join(lockDirectory, 'owner.json')))
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
     child.kill('SIGTERM');
     await child.exited;
 
@@ -441,7 +451,9 @@ describe('the wrapper', () => {
       }
     );
     while (!fs.existsSync(path.join(lockDirectory, 'owner.json')))
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
     child.kill('SIGTERM');
     await child.exited;
 

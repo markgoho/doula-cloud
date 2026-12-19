@@ -9,6 +9,13 @@ import { signIn } from '../../e2e/auth';
 import { API_URL } from '../../e2e/ports';
 import { send, signInWithPassword } from '../seedThroughBff';
 
+function textOf(value: unknown): string {
+	if (value === undefined || value === null) return '';
+	if (typeof value === 'string') return value;
+	if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+	return JSON.stringify(value);
+}
+
 const [baseUrl, outputDirectory, onlyArgument] = process.argv.slice(2);
 if (!baseUrl || !outputDirectory) throw new Error('usage: bun reads.ts <base URL> <output dir> [sections]');
 const ONLY = onlyArgument ? new Set(onlyArgument.split(',').map(Number)) : undefined;
@@ -529,10 +536,10 @@ await section(6, 'numbers', async () => {
 			const contractRead = pick('/contract');
 			const recordRead = Object.entries(bodies).find(([key]) => /\/engagements\/[^/]+$/.test(key))?.[1] as Record<string, unknown> | undefined;
 			const items = (invoicesRead?.items as { status?: string; amountCents?: number; daysOverdue?: number }[] | undefined) ?? [];
-			const money = (text: unknown, label: string) => new RegExp(String.raw`${label}\s*\|?\s*(\$[\d,]+\.\d{2})`).exec(String(text ?? ''))?.[1] ?? null;
+			const money = (text: unknown, label: string) => new RegExp(String.raw`${label}\s*\|?\s*(\$[\d,]+\.\d{2})`).exec(textOf(text))?.[1] ?? null;
 			const invoicesText = drawn.Invoices;
 			const pairs = {
-				visitsComingUpFirst: { drawn: String(drawn.Visits ?? '').slice(0, 200), response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
+				visitsComingUpFirst: { drawn: textOf(drawn.Visits).slice(0, 200), response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
 				visitsLine: { drawn: lineReadings.find((l) => /Visits/.test(l.text))?.accessibleName ?? null, response: (visitsRead?.upcoming as { scheduledAt?: string }[] | undefined)?.[0]?.scheduledAt ?? null },
 				owed: { drawn: money(invoicesText, 'Owed'), response: { invoiceItems: items.map((item) => ({ status: item.status, amountCents: item.amountCents })) } },
 				billed: { drawn: money(invoicesText, 'Billed'), response: { contractAmountCents: contractRead?.amountCents ?? null, invoiceItems: items.length } },
@@ -594,18 +601,18 @@ await section(8, 'layout per pane', async () => {
 							return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), width: Math.round(b.width), height: Math.round(b.height) };
 						};
 						const pane = document.querySelector('.pane') as HTMLElement;
-						const section = document.querySelector('.pane section[data-open]') as HTMLElement | null;
+						const openSection = document.querySelector('.pane section[data-open]') as HTMLElement | null;
 						const probe = document.createElement('div');
 						probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--measure)';
 						pane.append(probe);
 						const measure = Math.round(probe.getBoundingClientRect().width);
 						probe.remove();
-						const stack = section?.querySelector(':scope > stack-l');
+						const stack = openSection?.querySelector(':scope > stack-l');
 						const blocks = stack
 							? [...stack.children].map((c) => ({ tag: `${c.tagName.toLowerCase()}${c.className && typeof c.className === 'string' ? `.${c.className.split(' ', 1)[0]}` : ''}`, width: Math.round(c.getBoundingClientRect().width) }))
 							: [];
-						const firstRow = section?.querySelector(':scope tr:nth-child(1), :scope li, :scope dl > div, :scope article, :scope p');
-						const table = section?.querySelector('table') as HTMLTableElement | null;
+						const firstRow = openSection?.querySelector(':scope tr:nth-child(1), :scope li, :scope dl > div, :scope article, :scope p');
+						const table = openSection?.querySelector('table') as HTMLTableElement | null;
 						let tableReading = null;
 						if (table) {
 							const w = table.getBoundingClientRect().width;
@@ -615,7 +622,7 @@ await section(8, 'layout per pane', async () => {
 							table.style.width = old;
 							tableReading = { width: Math.round(w), maxContent: Math.round(mc), wrapperClientWidth: table.parentElement?.clientWidth };
 						}
-						const stripElement = section?.querySelector('.strip') ?? null;
+						const stripElement = openSection?.querySelector('.strip') ?? null;
 						let stripReading = null;
 						if (stripElement) {
 							const label = stripElement.querySelector('dt');
@@ -635,7 +642,7 @@ await section(8, 'layout per pane', async () => {
 						return {
 							scrollY: Math.round(window.scrollY),
 							h1: rect(document.querySelector('h1')),
-							paneHeading: rect(section?.querySelector('h2') ?? null),
+							paneHeading: rect(openSection?.querySelector('h2') ?? null),
 							firstLineBottom: rect(document.querySelector('.record-panels li.row a'))?.bottom,
 							firstRowInPane: rect(firstRow ?? null),
 							paneWidth: Math.round(paneR.width),
@@ -700,7 +707,7 @@ await section(9, 'per pane 375 and 320', async () => {
 					const textOverflow: string[] = [];
 					for (const element of document.querySelectorAll('main *')) {
 						const h = element as HTMLElement;
-						if (h.scrollWidth > h.clientWidth + 0 && h.clientWidth > 0 && (h.innerText ?? '').trim()) {
+						if (h.scrollWidth > h.clientWidth + 0 && h.clientWidth > 0 && h.innerText.trim()) {
 							const cs = getComputedStyle(h);
 							if (cs.overflowX === 'visible' && h.scrollWidth <= h.clientWidth) continue;
 							textOverflow.push(`${h.tagName.toLowerCase()}${typeof h.className === 'string' && h.className ? `.${h.className.split(' ', 1)[0]}` : ''} sw=${h.scrollWidth} cw=${h.clientWidth} "${h.innerText.trim().replaceAll(/\s+/g, ' ').slice(0, 50)}"`);
@@ -856,7 +863,7 @@ await section(10, 'roles', async () => {
 			await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 20_000 }));
 			await settle(page);
 			await page.keyboard.press('Tab');
-			const first = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.innerText?.trim());
+			const first = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.innerText.trim());
 			await page.keyboard.press('Enter');
 			await page.waitForTimeout(200);
 			const afterSkip = await tabStops(page, 10);
@@ -937,7 +944,7 @@ await section(11, 'offline', async () => {
 		}
 		out.push(await withPage(who, 375, 740, async (page, context) => {
 			await open(page, addressOf(reach[who], id));
-			const swControlled = await page.evaluate(() => !!navigator.serviceWorker?.controller);
+			const swControlled = await page.evaluate(() => 'serviceWorker' in navigator && !!navigator.serviceWorker.controller);
 			for (const name of ['Birth Plan', 'Visits']) {
 				const link = page.locator('.record-panels li.row a', { hasText: new RegExp(`^${name}$`) });
 				if (await link.count()) {
@@ -962,7 +969,7 @@ await section(11, 'offline', async () => {
 			await page.waitForTimeout(1500);
 			let afterReload: string | undefined;
 			try {
-				afterReload = await page.evaluate(() => document.body?.innerText.trim().replaceAll(/\n+/g, ' | ').slice(0, 800));
+				afterReload = await page.evaluate(() => document.body.innerText.trim().replaceAll(/\n+/g, ' | ').slice(0, 800));
 			} catch (error) {
 				afterReload = `unreadable: ${String(error).slice(0, 100)}`;
 			}
@@ -1014,7 +1021,7 @@ async function typeStyles(page: Page, found: Record<string, unknown>, screen: Sc
 		for (const [role, selector] of Object.entries(chosen)) {
 			const element = [...document.querySelectorAll(selector)].find((candidate) => {
 				const box = candidate.getBoundingClientRect();
-				return box.width > 0 && box.height > 0 && ((candidate as HTMLElement).innerText ?? '').trim().length > 1;
+				return box.width > 0 && box.height > 0 && (candidate as HTMLElement).innerText.trim().length > 1;
 			}) as HTMLElement | undefined;
 			if (!element) continue;
 			const cs = getComputedStyle(element);
@@ -1415,7 +1422,7 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 				try {
 					await page.locator(`.record-panels a[href="${href}"]`).click({ timeout: 5000 });
 					if (href === '#messages') await quiet(page.locator('.pane textarea').first().waitFor({ state: 'visible', timeout: 8000 }));
-					await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+					await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
 					await page.waitForTimeout(600);
 					Object.assign(
 						reading,

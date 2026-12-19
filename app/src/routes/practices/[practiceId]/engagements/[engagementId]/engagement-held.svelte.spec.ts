@@ -23,7 +23,7 @@ const respond = toApiResponder(fixture);
 const nothingYet = () => new Promise<Response>(() => {});
 
 function skeletons() {
-	return testPage.getByRole('status').elements().filter((element) => (element.getAttribute('aria-label') ?? element.textContent ?? '').startsWith('Loading'));
+	return testPage.getByRole('status').elements().filter((element) => (element.getAttribute('aria-label') ?? element.textContent).startsWith('Loading'));
 }
 
 async function visit() {

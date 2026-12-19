@@ -211,7 +211,7 @@ describe('collectQuery', () => {
       if (postalPrefix === undefined || postalPrefix === '10')
         return many(1300, 'big');
       if (postalPrefix === '100') return many(1300, 'bigger');
-      if (postalPrefix?.startsWith('1000'))
+      if (postalPrefix.startsWith('1000'))
         return many(1300, `z${postalPrefix}`);
       return [];
     });

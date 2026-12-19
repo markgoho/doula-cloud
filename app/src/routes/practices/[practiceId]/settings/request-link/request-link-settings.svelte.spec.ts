@@ -2,7 +2,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import type { RequestLink } from '#lib/requestLink.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
@@ -31,7 +31,7 @@ async function setup({ admin = false, read = live, readStatus = 200, putResponse
 	const puts: unknown[] = [];
 	apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
 		if (init?.method === 'PUT') {
-			puts.push(JSON.parse(String(init.body)));
+			puts.push(JSON.parse(bodyText(init)));
 			return Promise.resolve(putResponse ? putResponse() : jsonResponse(live));
 		}
 		return Promise.resolve(jsonResponse(readStatus === 200 ? read : { message: 'The request link could not be read' }, readStatus));

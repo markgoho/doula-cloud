@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jsonResponse } from './testResponse.js';
+import { bodyText, jsonResponse } from './testResponse.js';
 import {
 	INVOICE_GROUPS,
 	invoiceRowLine,
@@ -67,7 +67,7 @@ describe('reading the groups', () => {
 		const pages = await loadInvoiceGroups(fetcher, 'p-1', '$750');
 
 		expect(Object.keys(pages)).toEqual([...INVOICE_GROUPS]);
-		expect(calls.map(([, init]) => JSON.parse(String(init?.body)).view)).toEqual([...INVOICE_GROUPS]);
+		expect(calls.map(([, init]) => JSON.parse(bodyText(init)).view)).toEqual([...INVOICE_GROUPS]);
 	});
 
 	it('reads the whole book with no search', async () => {

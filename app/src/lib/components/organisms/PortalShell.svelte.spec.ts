@@ -108,7 +108,7 @@ describe('PortalShell, with only what it is given', () => {
 
 			await expect.element(page.getByRole('link', { name: 'Account' })).not.toBeInTheDocument();
 			await expect.element(page.getByRole('button', { name: 'Tell us what you think' })).not.toBeInTheDocument();
-			screen.unmount();
+			await screen.unmount();
 		}
 	});
 });

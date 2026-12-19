@@ -141,7 +141,7 @@ describe('the Settings list', () => {
 		await setup({}, async (path: string) => {
 			inFlight += 1;
 			most = Math.max(most, inFlight);
-			await new Promise((resolve) => setTimeout(resolve, 5));
+			await new Promise((resolve) => { setTimeout(resolve, 5); });
 			inFlight -= 1;
 			return respond(path);
 		});

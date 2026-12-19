@@ -107,7 +107,7 @@ describe('FeedbackForm', () => {
 		await expect
 			.element(browserPage.getByRole('heading', { level: 2, name: 'There is a problem' }))
 			.toBeVisible();
-		await expect(
+		expect(
 			browserPage.getByText('Select what kind of feedback it is', { exact: false }).elements().length
 		).toBeGreaterThan(0);
 		expect(onSend).not.toHaveBeenCalled();

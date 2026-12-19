@@ -1,7 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 
 const apiFetch = vi.hoisted(() => vi.fn());
@@ -69,7 +69,7 @@ describe('spending a recovery code', () => {
 
 		await vi.waitFor(() => expect(spends).toHaveLength(1));
 		expect(spends[0].path).toBe('/api/staff/mfa-recovery/spend');
-		expect(JSON.parse(String(spends[0].init?.body))).toEqual({
+		expect(JSON.parse(bodyText(spends[0].init))).toEqual({
 			email: 'anne-marie@example.test',
 			code: 'CODE-1'
 		});

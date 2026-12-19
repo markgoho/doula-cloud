@@ -108,6 +108,6 @@ export async function drainUntilMailArrives(
 				`e2e: no mail titled ${JSON.stringify(subject)} reached ${address} within ${DELIVERY_TIMEOUT_MS}ms of draining ${outbox} repeatedly`
 			);
 		}
-		await new Promise((resolve) => setTimeout(resolve, DELIVERY_POLL_MS));
+		await new Promise((resolve) => { setTimeout(resolve, DELIVERY_POLL_MS); });
 	}
 }

@@ -2,7 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { expectPrivacyLinkAfterMain } from '#lib/testPrivacyLink.js';
+import { PRIVACY_LINK_AFTER_MAIN, readPrivacyLink } from '#lib/testPrivacyLink.js';
 import type { RootLanding } from './+page.js';
 import Layout from './+layout.svelte';
 
@@ -39,7 +39,7 @@ describe('the signed-out shell', () => {
 	it('carries the Portal footer on the portal picker at /', async () => {
 		await setup({ type: 'portal-picker' });
 
-		await expectPrivacyLinkAfterMain();
+		expect(await readPrivacyLink()).toEqual(PRIVACY_LINK_AFTER_MAIN);
 	});
 
 	it.each<LayoutData>([{ type: 'staff-picker' }, { type: 'signed-out' }, {}])(

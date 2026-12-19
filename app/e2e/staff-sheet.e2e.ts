@@ -18,7 +18,7 @@ async function focusedElement(page: Page): Promise<string> {
 		if (!element || element === document.body) {
 			return 'body';
 		}
-		return `<${element.tagName.toLowerCase()}> ${element.getAttribute('aria-label') ?? element.textContent?.trim() ?? ''}`;
+		return `<${element.tagName.toLowerCase()}> ${element.getAttribute('aria-label') ?? element.textContent.trim()}`;
 	});
 }
 

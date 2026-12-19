@@ -9,7 +9,7 @@ import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { data, fixture, schedulePage } from './page.fixture.js';
 import type { SchedulePageData } from './+page.js';
 import { pageState } from '#testing/routePage.js';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { goto, invalidate } from '$app/navigation';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 
@@ -79,7 +79,7 @@ const manyVisits = (count: number) =>
 
 function sent(method: string) {
 	const [url, init] = apiFetchWithSession.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === method)!;
-	return { url, body: JSON.parse(String((init as RequestInit).body)) as unknown };
+	return { url, body: JSON.parse(bodyText(init as RequestInit)) as unknown };
 }
 
 async function chooseQuinn() {

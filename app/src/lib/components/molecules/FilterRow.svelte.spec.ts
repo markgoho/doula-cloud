@@ -143,8 +143,8 @@ describe('FilterRow', () => {
 		const onChangeApply = vi.fn();
 		const { screen } = await setup({ onChangeApply });
 		await page.getByRole('combobox', { name: 'Doula' }).selectOptions('a');
-		screen.unmount();
-		await new Promise((resolve) => setTimeout(resolve, 400));
+		await screen.unmount();
+		await new Promise((resolve) => { setTimeout(resolve, 400); });
 		expect(onChangeApply).not.toHaveBeenCalled();
 	});
 

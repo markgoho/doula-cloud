@@ -103,8 +103,9 @@ export function detailsToSave(
 	for (const column of ASKED_COLUMNS) {
 		saved[column] = answers[column];
 	}
+	const given: Partial<IntakeAnswers['fieldValues']> = answers.fieldValues;
 	for (const fieldId of askedFieldIds) {
-		const value = answers.fieldValues[fieldId];
+		const value = given[fieldId];
 		if (value !== undefined) saved.fieldValues[fieldId] = value;
 	}
 	return saved;

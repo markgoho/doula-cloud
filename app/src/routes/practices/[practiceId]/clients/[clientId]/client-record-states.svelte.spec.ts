@@ -276,7 +276,7 @@ describe('coming back from a question page', () => {
 		const message = testPage.getByRole('status').filter({ hasText: 'Phone number saved.' });
 		await expect.element(message).toHaveFocus();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Details' })).toBeVisible();
-		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
 
 		const box = message.element().getBoundingClientRect();
 		expect(box.top).toBeGreaterThanOrEqual(0);
@@ -297,7 +297,7 @@ describe('coming back from a question page', () => {
 		await expect.element(message).toHaveFocus();
 		const change = testPage.getByRole('link', { name: 'Change phone number' });
 		await expect.element(change).toBeVisible();
-		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
 
 		const box = change.element().getBoundingClientRect();
 		expect(box.top).toBeGreaterThanOrEqual(0);

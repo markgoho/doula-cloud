@@ -127,6 +127,37 @@ const nativeUnicorn = new Set([
   'throw-new-error',
 ]);
 
+const bugRules = [
+  'typescript/no-floating-promises',
+  'typescript/await-thenable',
+  'typescript/no-misused-promises',
+  'typescript/switch-exhaustiveness-check',
+  'typescript/no-base-to-string',
+  'typescript/only-throw-error',
+  'typescript/prefer-promise-reject-errors',
+  'typescript/return-await',
+  'typescript/no-deprecated',
+  'typescript/no-unnecessary-condition',
+  'typescript/unbound-method',
+  'no-promise-executor-return',
+  'promise/always-return',
+  'no-shadow',
+  'no-loop-func',
+  'no-unmodified-loop-condition',
+];
+
+export const testRules = Object.fromEntries(
+  [
+    'valid-expect',
+    'expect-expect',
+    'no-conditional-expect',
+    'require-to-throw-message',
+    'valid-title',
+    'no-disabled-tests',
+    'no-commented-out-tests',
+  ].map((rule) => [`vitest/${rule}`, 'error'])
+) as Rules;
+
 export type Rules = Record<string, unknown>;
 
 type Block = { files?: unknown; rules?: unknown };
@@ -153,7 +184,7 @@ export function oxlintBase({ js, ts, unicorn, globals }: Presets) {
   );
 
   return {
-    plugins: ['eslint', 'typescript', 'unicorn'],
+    plugins: ['eslint', 'typescript', 'unicorn', 'vitest', 'promise'],
     jsPlugins: [
       { name: 'unicorn-js', specifier: 'eslint-plugin-unicorn' },
       '@stylistic/eslint-plugin',
@@ -172,6 +203,14 @@ export function oxlintBase({ js, ts, unicorn, globals }: Presets) {
       ...unicornRules,
       // typescript-eslint recommends against no-undef in TypeScript: the compiler already does it.
       'no-undef': 'off',
+      ...Object.fromEntries(bugRules.map((rule) => [rule, 'error'])),
+      // A `default` that names the fallback is the switch's answer for a member it does not list.
+      'typescript/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: true },
+      ],
+      // A `void promise.then(...)` is how a callback runs after a promise without being awaited.
+      'promise/always-return': ['error', { ignoreLastCallback: true }],
       // camelCase, kebab-case and PascalCase (Svelte components) each have their directories.
       [unicornName('filename-case')]: [
         'error',

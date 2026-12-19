@@ -2049,7 +2049,7 @@ export async function mintPortalLink(request: APIRequestContext, email: string):
 		if (Date.now() > deadline) {
 			throw new Error(`demo seed: no sign-in link reached ${email} within ${MAIL_TIMEOUT_MS}ms`);
 		}
-		await new Promise((resolve) => setTimeout(resolve, 250));
+		await new Promise((resolve) => { setTimeout(resolve, 250); });
 	}
 }
 

@@ -7,7 +7,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import type { Field } from '#lib/clientFieldTemplate.js';
 import Page from './+page.svelte';
@@ -28,7 +28,7 @@ const listHref = '/practices/practice-1/settings/client-fields';
 
 // A PUT's own body, sent back as the saved template.
 function echo(init: RequestInit): Promise<Response> {
-	const sent: unknown = JSON.parse(String(init.body));
+	const sent: unknown = JSON.parse(bodyText(init));
 	return Promise.resolve(jsonResponse(sent));
 }
 
@@ -48,7 +48,7 @@ function sentFields(): Field[] {
 	const put = apiFetchWithSession.mock.calls.find(
 		(call: unknown[]) => (call[1] as RequestInit | undefined)?.method === 'PUT'
 	);
-	return (JSON.parse(String((put![1] as RequestInit).body)) as { fields: Field[] }).fields;
+	return (JSON.parse(bodyText(put![1] as RequestInit)) as { fields: Field[] }).fields;
 }
 
 function saveButton() {

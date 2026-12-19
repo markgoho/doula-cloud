@@ -74,7 +74,7 @@ describe('the Overview panel on a return visit (#3611)', () => {
 		apiFetchWithSession.mockImplementation(async () => jsonResponse('down', 500));
 
 		await render(MessagesPanel, panel('engagement-1'));
-		await new Promise((done) => setTimeout(done, 50));
+		await new Promise((done) => { setTimeout(done, 50); });
 
 		await expect.element(testPage.getByText('Are you free on Thursday?')).toBeVisible();
 	});

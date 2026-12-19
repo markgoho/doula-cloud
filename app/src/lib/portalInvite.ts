@@ -120,7 +120,8 @@ export function portalInviteStatusText(subject: PortalInviteSubject): string {
 		if (failed && subject.emailSuppressed) return suppressedPortalInviteStatusLabel[failed];
 		return portalInviteDeliveryLabel[subject.portalInviteDelivery ?? 'sent'];
 	}
-	return portalInviteStatusLabel[status] ?? 'Never invited';
+	const labels: Partial<Record<string, string>> = portalInviteStatusLabel;
+	return labels[status] ?? 'Never invited';
 }
 
 /** Whether subject has never been sent a portal invite at all -- the

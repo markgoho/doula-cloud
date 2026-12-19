@@ -129,7 +129,8 @@ export function isQuestionPath(steps: readonly string[]): boolean {
  * setting it belongs to.
  */
 export function settingAt(url: { readonly pathname: string; readonly searchParams: Pick<URLSearchParams, 'get'> }): SettingKey | undefined {
-	const [segment, planType] = settingPath(url.pathname);
+	const path: (string | undefined)[] = settingPath(url.pathname);
+	const [segment, planType] = path;
 	if (segment === 'plan-templates') {
 		const plan = planType ?? planTypeFromQuery(url);
 		return plan === 'birth_plan' ? 'birthPlan' : 'carePlan';

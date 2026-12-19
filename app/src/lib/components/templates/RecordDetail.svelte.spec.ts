@@ -511,10 +511,10 @@ describe('RecordDetail.svelte sectionList (#3022)', () => {
 		expect(contract).toHaveAttribute('data-tone', 'warning');
 		expect(invoices).toHaveAttribute('data-tone', 'error');
 		expect(contract).toHaveAttribute('aria-hidden', 'true');
-		expect(contract?.textContent?.trim()).toBe('');
+		expect(contract?.textContent.trim()).toBe('');
 		expect(contract?.getHTML()).not.toBe(invoices?.getHTML());
 		expect(container.querySelectorAll(':scope nav .line-mark')).toHaveLength(2);
-		expect(container.querySelector(':scope nav a[href="#visits"]')?.textContent?.trim()).toBe('Visits');
+		expect(container.querySelector(':scope nav a[href="#visits"]')?.textContent.trim()).toBe('Visits');
 	});
 
 	it('opens the first section on a bare address and hides the others until found', async () => {

@@ -16,7 +16,7 @@ describe('when the common-password list cannot be loaded', () => {
 		// A preload that fails says nothing; the submit is what reports it.
 		await preloadCommonPasswords();
 
-		await expect(isPasswordTooCommon('passwordpassword')).rejects.toThrow();
+		await expect(isPasswordTooCommon('passwordpassword')).rejects.toThrow('error when mocking a module');
 
 		reachable.value = true;
 		expect(await isPasswordTooCommon('passwordpassword')).toBe(true);

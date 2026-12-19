@@ -52,7 +52,7 @@ describe('ActivityLog.svelte', () => {
 
 	it('marks the current kind with aria-current="true" and hands a followed kind to the caller', async () => {
 		const picked: string[] = [];
-		render(ActivityLog, {
+		await render(ActivityLog, {
 			props: {
 				lines: [],
 				timeZone: 'America/New_York',
@@ -80,7 +80,7 @@ describe('ActivityLog.svelte', () => {
 	});
 
 	it('follows a kind link on its own where the caller hands nothing', async () => {
-		render(ActivityLog, {
+		await render(ActivityLog, {
 			props: {
 				lines: [],
 				timeZone: 'America/New_York',

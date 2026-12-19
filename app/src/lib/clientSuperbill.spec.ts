@@ -25,7 +25,7 @@ describe('the Client portal Receipts for insurance', () => {
 	it('throws the server words when the read fails', async () => {
 		const fetcher = vi.fn().mockResolvedValue(new Response('nope', { status: 500 }));
 
-		await expect(loadClientSuperbills(fetcher, 'e1')).rejects.toThrow();
+		await expect(loadClientSuperbills(fetcher, 'e1')).rejects.toThrow('nope');
 	});
 
 	it('fetches one PDF and names the file for its reference', async () => {

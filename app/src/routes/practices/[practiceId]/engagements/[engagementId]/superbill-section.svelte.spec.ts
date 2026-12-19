@@ -2,7 +2,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
 import SuperbillSection from './SuperbillSection.svelte';
 import { options } from './superbills/[superbillId]/page.fixture.js';
@@ -99,7 +99,7 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 		let isVoided = false;
 		await setup((path, init) => {
 			if (init?.method === 'POST' && path.endsWith('/sb-2/void')) {
-				bodies.push(String(init.body));
+				bodies.push(bodyText(init));
 				isVoided = true;
 				return jsonResponse({});
 			}

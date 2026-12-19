@@ -433,7 +433,7 @@ describe('FilterBar', () => {
 		for (const other of others) {
 			const rect = other.getBoundingClientRect();
 			const isOverlapping = rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top;
-			expect(isOverlapping, `the skip link covers "${other.textContent?.trim() || other.tagName}"`).toBe(false);
+			expect(isOverlapping, `the skip link covers "${other.textContent.trim() || other.tagName}"`).toBe(false);
 		}
 	});
 
@@ -835,7 +835,7 @@ describe('FilterBar that folds only its fields', () => {
 });
 
 const SETTLE = 250;
-const afterSettle = () => new Promise((resolve) => setTimeout(resolve, SETTLE + 150));
+const afterSettle = () => new Promise((resolve) => { setTimeout(resolve, SETTLE + 150); });
 
 async function setupChanging(onChangeApply = vi.fn()) {
 	const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());

@@ -330,9 +330,9 @@
 	   reading it. The Owner is the one Stripe will ask, so hers is second
 	   person; the Admin is reading the state of the Practice's account,
 	   which is not an errand she can run. */
-	function requirementsValue(count: number, isOwner: boolean): string {
+	function requirementsValue(count: number, isOwning: boolean): string {
 		const detail = count === 1 ? '1 more detail' : `${count} more details`;
-		return isOwner ? `${detail} from you` : `${detail} from a Practice Owner`;
+		return isOwning ? `${detail} from you` : `${detail} from a Practice Owner`;
 	}
 
 	let canStartOnboarding = $derived(

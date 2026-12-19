@@ -18,6 +18,15 @@ export from `LabeledField.svelte`'s own `<script module>` block so that
 importing `vitest` here never touches the production bundle -- nothing
 outside a spec imports this file.
 */
+export async function fieldErrorOf(id: string): Promise<string> {
+	return vi.waitFor(() => {
+		const text = document.querySelector(`#${id}-error`)?.textContent;
+		/* istanbul ignore next -- the retry arm of a poll, taken only while the message is still arriving */
+		if (!text) throw new Error(`#${id}-error has no message yet`);
+		return text;
+	});
+}
+
 export async function expectFieldError(id: string, message: string): Promise<void> {
 	await vi.waitFor(() => {
 		expect(document.querySelector(`#${id}-error`)?.textContent).toBe(message);

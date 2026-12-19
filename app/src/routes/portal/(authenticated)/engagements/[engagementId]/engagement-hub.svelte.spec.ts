@@ -77,7 +77,7 @@ describe('Client portal Engagement hub', () => {
 		const headings = page
 			.getByRole('heading', { level: 2 })
 			.all()
-			.map((heading) => heading.element().textContent?.trim());
+			.map((heading) => heading.element().textContent.trim());
 		expect(headings).toEqual(['Needs you', 'Next visit', 'Messages', 'Visits']);
 	});
 
@@ -104,7 +104,7 @@ describe('Client portal Engagement hub', () => {
 			const label = engagementLabel({ practiceName, createdAt: started }, 'America/New_York');
 			await expect.element(page.getByText(label, { exact: true })).toBeVisible();
 			labels.push(label);
-			screen.unmount();
+			await screen.unmount();
 		}
 		pageState.data = { ...pageState.data, createdAt };
 		expect(labels[0]).not.toBe(labels[1]);
@@ -261,7 +261,7 @@ describe("the hub's heading (#296)", () => {
 		await render(Hub);
 
 		await expect.element(page.getByRole('heading', { name: 'Your care', level: 1 })).toBeVisible();
-		expect(await page.getByRole('heading', { level: 1 }).all()).toHaveLength(1);
+		expect(page.getByRole('heading', { level: 1 }).all()).toHaveLength(1);
 		await expect.element(page.getByText(/welcome/i)).not.toBeInTheDocument();
 		expect(document.title).toContain(practiceName);
 	});

@@ -300,7 +300,7 @@ describe('BirthOutcomeSection', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'This work already has a recorded outcome' }))
 			.toBeVisible();
-		await expect.element(page.getByText(frozen.message ?? '')).toBeVisible();
+		await expect.element(page.getByText(frozen.message)).toBeVisible();
 
 		await page.getByRole('button', { name: 'Overwrite it with what I entered' }).click();
 
@@ -335,7 +335,7 @@ describe('BirthOutcomeSection', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'This work already has a recorded outcome' }))
 			.not.toBeInTheDocument();
-		await expect.element(page.getByText(frozen.message ?? '').first()).toBeVisible();
+		await expect.element(page.getByText(frozen.message).first()).toBeVisible();
 	});
 
 	it('renders every other refusal as itself', async () => {

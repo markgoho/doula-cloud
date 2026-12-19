@@ -22,23 +22,27 @@ type Reply = ConnectStatusResult | 'error' | 'held';
  * by its position in the order the reads went out.
  */
 function scripted(replies: Reply[]) {
-	const held = new Map<number, (response: Response) => void>();
+	const held = new Map<number, PromiseWithResolvers<Response>>();
 	let call = 0;
 	const fetcher = vi.fn((): Promise<Response> => {
 		const index = call;
 		call += 1;
 		const reply = replies[Math.min(index, replies.length - 1)];
-		if (reply === 'held') return new Promise((resolve) => held.set(index, resolve));
+		if (reply === 'held') {
+			const gate = Promise.withResolvers<Response>();
+			held.set(index, gate);
+			return gate.promise;
+		}
 		if (reply === 'error') return Promise.resolve(new Response('down', { status: 500 }));
 		return Promise.resolve(jsonResponse(reply));
 	});
 	return {
 		fetcher,
-		release(index: number, result: ConnectStatusResult) {
-			held.get(index)!(jsonResponse(result));
+		release: (index: number, result: ConnectStatusResult) => {
+			held.get(index)!.resolve(jsonResponse(result));
 		},
-		fail(index: number) {
-			held.get(index)!(new Response('down', { status: 500 }));
+		fail: (index: number) => {
+			held.get(index)!.resolve(new Response('down', { status: 500 }));
 		}
 	};
 }
@@ -231,6 +235,7 @@ describe('ConnectStatusCheck: the on-demand check beside the poll', () => {
 
 		await check.recheck();
 
+		expect(check.banner).toBe('finished');
 		await expectFinishedAfter({ check, fetcher }, 2);
 	});
 

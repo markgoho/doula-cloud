@@ -11,8 +11,8 @@ export async function readGroups<Group extends string, Page, Data>(
 	data: (pages: Record<Group, Page>) => Data
 ): Promise<StreamedRead<Data>> {
 	const settled = await Promise.all(reads);
-	const failed = settled.find((read) => !read.isLoaded);
-	if (failed && !failed.isLoaded) return failed;
+	const failed = settled.find((read): read is Extract<StreamedRead<Page>, { isLoaded: false }> => !read.isLoaded);
+	if (failed) return failed;
 	const pages = settled.map((read) => (read as { value: Page }).value);
 	return { isLoaded: true, value: data(Object.fromEntries(groups.map((group, index) => [group, pages[index]!])) as Record<Group, Page>) };
 }

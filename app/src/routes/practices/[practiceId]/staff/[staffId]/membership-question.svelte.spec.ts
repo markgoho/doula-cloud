@@ -1,7 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
@@ -51,7 +51,7 @@ async function setup({ fixture, variant, saveResponse, rosterResponse }: Options
 // The body of the one PATCH sent, parsed.
 function savedMembership(): unknown {
 	const call = apiFetchWithSession.mock.calls.find((each: unknown[]) => (each[1] as RequestInit | undefined)?.method === 'PATCH');
-	return call ? JSON.parse(String((call[1] as RequestInit).body)) : undefined;
+	return call ? JSON.parse(bodyText(call[1] as RequestInit)) : undefined;
 }
 
 beforeEach(() => {

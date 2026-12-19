@@ -41,8 +41,8 @@ describe('AvailableDoulaRows', () => {
 	it('makes only the first row primary', async () => {
 		await setup();
 
-		expect(page.getByRole('button', { name: 'Add, Priya Raman' }).element().className).toContain('primary');
-		expect(page.getByRole('button', { name: 'Add, Bethany Kroll' }).element().className).not.toContain('primary');
+		expect(page.getByRole('button', { name: 'Add, Priya Raman' }).element().classList.contains('primary')).toBe(true);
+		expect(page.getByRole('button', { name: 'Add, Bethany Kroll' }).element().classList.contains('primary')).toBe(false);
 	});
 
 	it('holds the other rows while one is being put on call', async () => {

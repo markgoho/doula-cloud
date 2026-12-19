@@ -130,7 +130,7 @@ describe('the reads and writes', () => {
 		const fetcher = vi.fn<Fetcher>(async (path) =>
 			path.includes('/staff') ? ok({ members: [], invitations: { items: [], hasMore: false } }) : new Response('{"message":"no"}', { status: 500 })
 		);
-		await expect(loadAvailableDoulas(fetcher, target)).rejects.toThrow();
+		await expect(loadAvailableDoulas(fetcher, target)).rejects.toThrow('no');
 	});
 
 	it('puts a Doula on the birth, then on call for the days', async () => {
@@ -165,7 +165,7 @@ describe('the reads and writes', () => {
 		const fetcher = vi.fn<Fetcher>(async (path) =>
 			path.endsWith('/attachments/bethany') ? ok({}) : new Response('{"message":"Not attached"}', { status: 404 })
 		);
-		await expect(putOnCall(fetcher, target, 'bethany')).rejects.toThrow();
+		await expect(putOnCall(fetcher, target, 'bethany')).rejects.toThrow('Not attached');
 	});
 
 	it('copies the Client initial and the due date into an Offer', () => {

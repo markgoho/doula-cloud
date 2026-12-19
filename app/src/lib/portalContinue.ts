@@ -40,7 +40,7 @@ export function postContinue(path: string, body: object, isConfirmed: boolean): 
 export async function landInPortal(): Promise<FormError[] | undefined> {
 	const sessionResponse = await apiFetchWithSession('/api/portal/session');
 	if (!sessionResponse.ok) {
-		return await refusalErrors(sessionResponse);
+		return refusalErrors(sessionResponse);
 	}
 	const landing = decidePortalLanding((await sessionResponse.json()) as PortalSessionInfo);
 	await goto(

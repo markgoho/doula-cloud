@@ -9,7 +9,7 @@ import { fill, regular } from './Icon/generated/house.js';
 type SetupOptions = Partial<ComponentProps<typeof Icon>>;
 
 async function setup({ name = 'check', ...rest }: SetupOptions = {}) {
-	return await render(Icon, { name, ...rest });
+	return render(Icon, { name, ...rest });
 }
 
 // Which drawing is on screen has no accessible signal, so it is read from the path.

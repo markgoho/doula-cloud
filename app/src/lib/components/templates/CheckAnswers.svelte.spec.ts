@@ -136,7 +136,7 @@ describe('CheckAnswers.svelte', () => {
 		const named = rows.map((row) => {
 			const link = row.querySelector('a');
 			const describedBy = link?.getAttribute('aria-describedby') ?? '';
-			return [link?.textContent?.trim(), row.querySelector(`#${describedBy}`)?.textContent];
+			return [link?.textContent.trim(), row.querySelector(`#${describedBy}`)?.textContent];
 		});
 		expect(named).toEqual([
 			['Change', 'given name'],
@@ -177,7 +177,7 @@ describe('CheckAnswers.svelte', () => {
 
 		const column = container.querySelector('.column')!;
 		const order = [...column.querySelectorAll(':scope a, :scope nav, :scope h1')]
-			.filter((node) => node.tagName !== 'A' || node.textContent?.trim() === 'Back')
+			.filter((node) => node.tagName !== 'A' || node.textContent.trim() === 'Back')
 			.map((node) => node.tagName);
 		expect(order.slice(0, 3)).toEqual(['A', 'NAV', 'H1']);
 	});

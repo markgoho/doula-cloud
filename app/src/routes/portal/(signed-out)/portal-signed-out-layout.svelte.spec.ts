@@ -2,7 +2,7 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { expectPrivacyLinkAfterMain } from '#lib/testPrivacyLink.js';
+import { PRIVACY_LINK_AFTER_MAIN, readPrivacyLink } from '#lib/testPrivacyLink.js';
 import Layout from './+layout.svelte';
 
 async function setup() {
@@ -23,6 +23,6 @@ describe('Client portal signed-out layout', () => {
 	it('carries the Privacy Policy link in the footer, after the main content', async () => {
 		await setup();
 
-		await expectPrivacyLinkAfterMain();
+		expect(await readPrivacyLink()).toEqual(PRIVACY_LINK_AFTER_MAIN);
 	});
 });

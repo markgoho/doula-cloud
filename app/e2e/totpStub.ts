@@ -180,7 +180,7 @@ async function resolvePhoneChallenge(
 		{ data: { mfaPendingCredential, tenantId, phoneVerificationInfo: { sessionInfo, code } } }
 	);
 	expect(finalize.ok(), `mfaSignIn:finalize failed: ${finalize.status()} ${await finalize.text()}`).toBe(true);
-	return await finalize.json();
+	return finalize.json();
 }
 
 /**

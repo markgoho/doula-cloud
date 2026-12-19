@@ -88,7 +88,7 @@ function findInSvelte(file: string, source: string): Offense[] {
 			region === 'script'
 				? text
 						.matchAll(QUOTED)
-						.map((match) => (match[1] ?? match[2] ?? match[3])!)
+						.map((match) => (match.at(1) ?? match.at(2) ?? match.at(3))!)
 						.toArray()
 				: [text];
 		return candidates.flatMap((candidate) => refusedIn(file, line, candidate));

@@ -136,7 +136,7 @@ export function dueLine(dueDate: string | null | undefined, timeZone: string, no
 function coverStatus(window: RosterWindow, timeZone: string, now: Date): string {
 	if (window.noDoula) return 'No Doula';
 	if (window.tonight?.isNobody) return 'Nobody on call tonight';
-	const first = window.unstaffedDays[0];
+	const first = window.unstaffedDays.at(0);
 	const last = window.unstaffedDays.at(-1);
 	if (!first || !last) return 'Nobody on call';
 	return `Nobody on call ${span(first.start, last.end, timeZone, now)}`;

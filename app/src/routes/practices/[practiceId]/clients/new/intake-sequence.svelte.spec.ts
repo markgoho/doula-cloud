@@ -184,7 +184,8 @@ describe('the name question', () => {
 
 		await testPage.getByRole('button', { name: 'Save and continue' }).click();
 
-		await expectContactRefusalLinks();
+		await expect.element(testPage.getByRole('link', { name: EMAIL_REFUSAL })).toHaveAttribute('href', '#intake-email');
+		await expect.element(testPage.getByRole('link', { name: PHONE_REFUSAL })).toHaveAttribute('href', '#intake-phone');
 	});
 
 	// #3177: added from a Consultation Request, the email address and phone

@@ -32,7 +32,7 @@ async function setup(loaded: Response = jsonResponse(task), hasRoster = true) {
 	await expect.element(testPage.getByText('What the clearinghouse asks')).toBeVisible();
 	// The roster is read after the task, so a later queued answer must wait for it.
 	if (hasRoster) {
-		await expect.element(testPage.getByLabelText('Assigned to', { exact: true })).toBeVisible();
+		await vi.waitFor(() => testPage.getByLabelText('Assigned to', { exact: true }).element());
 	}
 }
 

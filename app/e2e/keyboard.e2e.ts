@@ -45,8 +45,7 @@ async function describeFocus(page: Page): Promise<string> {
 		const name =
 			element.getAttribute('aria-label') ??
 			element.getAttribute('name') ??
-			element.textContent?.trim() ??
-			'';
+			element.textContent.trim();
 		return `<${element.tagName.toLowerCase()}> ${name}`.slice(0, 120);
 	});
 }

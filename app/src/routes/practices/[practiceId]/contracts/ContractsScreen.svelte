@@ -250,9 +250,9 @@
 		!isRosterLanded && doula !== '' ? [{ value: doula, label: '' }] : doulaFilterOptions(session, doulas, isAdmin)
 	);
 	const doulaValue = $derived(isMine ? (session.staffId ?? '') : doula);
-	function chooseDoula(chosen: string) {
-		const isOwn = canMine && chosen !== '' && chosen === session.staffId;
-		return goto(addressOf({ isMine: isOwn, doula: isOwn ? '' : chosen }));
+	function chooseDoula(doulaId: string) {
+		const isOwn = canMine && doulaId !== '' && doulaId === session.staffId;
+		return goto(addressOf({ isMine: isOwn, doula: isOwn ? '' : doulaId }));
 	}
 
 	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : (isRosterLanded ? (doulas[0]?.value ?? '') : undefined));

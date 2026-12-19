@@ -352,7 +352,7 @@ describe('loadMyRequests', () => {
 	it('throws on a refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ message: 'no' }, 403));
 
-		await expect(loadMyRequests(fetcher, 'practice-1')).rejects.toThrow();
+		await expect(loadMyRequests(fetcher, 'practice-1')).rejects.toThrow('no');
 	});
 });
 

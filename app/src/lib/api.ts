@@ -46,6 +46,10 @@ on to read the same response (`apiErrorMessage`, say) still can.
 // object rather than a reassignment of the binding itself.
 const redirectGuard = { isRedirecting: false };
 
+function isRedirecting(): boolean {
+	return redirectGuard.isRedirecting;
+}
+
 export async function apiFetchWithSession(path: string, init: RequestInit = {}): Promise<Response> {
 	const response = await apiFetch(path, init);
 	await didFollowSessionRefusal(response);
@@ -69,7 +73,7 @@ export async function didFollowSessionRefusal(response: Response): Promise<boole
 		return true;
 	}
 	if (await isMFARequired(response)) {
-		if (redirectGuard.isRedirecting || location.pathname === resolve('/(signed-out)/mfa/enroll')) return false;
+		if (isRedirecting() || location.pathname === resolve('/(signed-out)/mfa/enroll')) return false;
 		redirectGuard.isRedirecting = true;
 		await goto(`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(location.pathname)}`);
 		redirectGuard.isRedirecting = false;

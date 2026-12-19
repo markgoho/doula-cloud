@@ -37,7 +37,7 @@ describe('SwapEntry.svelte', () => {
 
 	it('draws its acts in the left column, under the facts, and not in the body', async () => {
 		const acts = createRawSnippet(() => ({ render: () => '<button type="button">Change</button>' }));
-		render(SwapEntry, {
+		await render(SwapEntry, {
 			props: { id: 'visit-2', isOpen: false, facts: text('Thu Dec 10, 2:00pm'), acts, body: text('The note'), form: text('The form') }
 		});
 

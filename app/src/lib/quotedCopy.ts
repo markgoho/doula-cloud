@@ -81,7 +81,7 @@ export function quotedStringsInSource(source: string): QuotedLine[] {
 			// One of the three alternatives always matched something, so one
 			// of the three groups is always defined -- there is no fourth
 			// case for a trailing `?? ''` to cover.
-			const literal = (match[1] ?? match[2] ?? match[3])!;
+			const literal = (match.at(1) ?? match.at(2) ?? match.at(3))!;
 			found.push({ line: index + 1, text: literal });
 		}
 	}
@@ -160,7 +160,7 @@ export const NOT_COPY = /\.(spec|fixture)\.ts$|\.svelte\.spec\.ts$|\/page\.fixtu
 function quotedIn(text: string): string[] {
 	return text
 		.matchAll(QUOTED)
-		.map((match) => (match[1] ?? match[2] ?? match[3])!)
+		.map((match) => (match.at(1) ?? match.at(2) ?? match.at(3))!)
 		.toArray();
 }
 

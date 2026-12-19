@@ -40,6 +40,10 @@ describe('resolvedFieldValueText', () => {
 		).toBe('Vegan, Gluten-free');
 	});
 
+	it('renders a stored number as text', () => {
+		expect(resolvedFieldValueText({ fieldId: 'f1', label: 'Children', type: 'short_text', value: 3 })).toBe('3');
+	});
+
 	it('renders a non-array multi_select value as plain text, defensively', () => {
 		expect(resolvedFieldValueText({ fieldId: 'f1', label: 'Diets', type: 'multi_select', value: 'Vegan' })).toBe(
 			'Vegan'

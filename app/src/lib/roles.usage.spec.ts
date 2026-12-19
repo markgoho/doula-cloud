@@ -45,7 +45,7 @@ interface Offense {
 function quotedLiterals(source: string): string[] {
 	return source
 		.matchAll(QUOTED)
-		.map((match) => match[1] ?? match[2] ?? '')
+		.map((match) => match.at(1) ?? match.at(2) ?? '')
 		.toArray();
 }
 

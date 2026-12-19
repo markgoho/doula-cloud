@@ -240,8 +240,8 @@ function failedJobs(jobs: Job[] | null): string {
 
 const run = await readRun();
 // `path` can carry an `@ref` suffix for a workflow that another calls.
-const path = (run.path ?? '').split('@', 1)[0] ?? '';
-const short = (run.head_sha ?? '').slice(0, 8);
+const path = run.path.split('@', 1)[0] ?? '';
+const short = run.head_sha.slice(0, 8);
 const subject = (run.head_commit?.message ?? '').split('\n', 1)[0] ?? '';
 const meaning = MEANING[path] ?? GENERIC;
 // Only a push run is the run of a commit. A dispatched run takes the

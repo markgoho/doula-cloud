@@ -161,14 +161,14 @@ describe('role gates', () => {
 // #2228: the Overview draws a block only where something needs her; a
 // block that would only repeat the top bar is left off.
 describe('isRosterBlockShown', () => {
-	const roster = { members: 4, pendingInvitations: 1 };
+	const counts = { members: 4, pendingInvitations: 1 };
 
 	it('is drawn where an invitation has expired, the one thing it asks of her', () => {
-		expect(isRosterBlockShown({ ...roster, expiredInvitations: 1 })).toBe(true);
+		expect(isRosterBlockShown({ ...counts, expiredInvitations: 1 })).toBe(true);
 	});
 
 	it('is not drawn where every invitation is still good', () => {
-		expect(isRosterBlockShown({ ...roster, expiredInvitations: 0 })).toBe(false);
+		expect(isRosterBlockShown({ ...counts, expiredInvitations: 0 })).toBe(false);
 	});
 
 	it('is drawn when the roster read failed, and not for a caller who may not read it', () => {

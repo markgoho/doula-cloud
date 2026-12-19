@@ -65,7 +65,7 @@ function nounOffensesInLine(file: string, line: number, text: string, region: Re
 		region === 'script'
 			? text
 					.matchAll(QUOTED)
-					.map((match) => (match[1] ?? match[2] ?? match[3])!)
+					.map((match) => (match.at(1) ?? match.at(2) ?? match.at(3))!)
 					.toArray()
 			: [text];
 	for (const candidate of candidates) {
@@ -81,7 +81,7 @@ function nounOffensesInLine(file: string, line: number, text: string, region: Re
 function statusOffensesInLine(file: string, line: number, text: string): Offense[] {
 	const found: Offense[] = [];
 	for (const match of text.matchAll(QUOTED)) {
-		const literal = (match[1] ?? match[2] ?? match[3])!;
+		const literal = (match.at(1) ?? match.at(2) ?? match.at(3))!;
 		if (!STATUS_VALUES.has(literal)) continue;
 		if (COMPARISON_BEFORE.test(text.slice(0, match.index).trimEnd())) continue;
 		found.push({ file, line, found: literal, text: literal });
@@ -105,7 +105,7 @@ function findOffenses(file: string): Offense[] {
 // Read and scanned once, at module scope, so the cost of the whole-tree
 // read is paid on import rather than charged against one `it`'s 5-second
 // `testTimeout` (#1211).
-const offenses = sourceFiles.flatMap((file) => findOffenses(file));
+const sourceOffenses = sourceFiles.flatMap((file) => findOffenses(file));
 
 describe('the Client portal speaks the register, not the team\'s words', () => {
 	it('reads every portal route', () => {
@@ -115,7 +115,7 @@ describe('the Client portal speaks the register, not the team\'s words', () => {
 	});
 
 	it('says no team word or raw status value the register translates', () => {
-		expect(offenses.map((offense) => `${offense.file}:${offense.line} "${offense.text}"`)).toEqual([]);
+		expect(sourceOffenses.map((offense) => `${offense.file}:${offense.line} "${offense.text}"`)).toEqual([]);
 	});
 });
 

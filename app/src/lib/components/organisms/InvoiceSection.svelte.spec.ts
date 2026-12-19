@@ -1890,7 +1890,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	it('makes Create Invoice the one primary when nothing is owed, and Record payment the one primary when something is', async () => {
 		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
 		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
-		expect(page.getByRole('button', { name: 'Create Invoice' }).element().className).toContain('primary');
+		expect(page.getByRole('button', { name: 'Create Invoice' }).element().classList.contains('primary')).toBe(true);
 	});
 
 	it('makes Create Invoice secondary while an Invoice is owed', async () => {
@@ -1901,9 +1901,9 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 			owed: { owedCents: 15_000, overdueCents: 0, nextDueOn: '2026-01-31' }
 		});
 
-		expect(page.getByRole('button', { name: 'Create Invoice' }).element().className).toContain('secondary');
+		expect(page.getByRole('button', { name: 'Create Invoice' }).element().classList.contains('secondary')).toBe(true);
 		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
-		expect(page.getByRole('button', { name: 'Record payment' }).element().className).toContain('primary');
+		expect(page.getByRole('button', { name: 'Record payment' }).element().classList.contains('primary')).toBe(true);
 	});
 
 	it('draws no Create Invoice in the cell for a Contract with nothing left to bill', async () => {

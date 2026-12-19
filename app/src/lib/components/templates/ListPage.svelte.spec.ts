@@ -38,7 +38,9 @@ function startButton() {
 		render: () => '<div></div>',
 		setup: (node) => {
 			const link = mount(Link, { target: node, props: { href: '/x', label: 'Invite a Staff member', variant: 'start' } });
-			return () => unmount(link);
+			return () => {
+				void unmount(link);
+			};
 		}
 	}));
 }

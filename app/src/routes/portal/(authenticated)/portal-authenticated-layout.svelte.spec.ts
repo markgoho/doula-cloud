@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import { expectPrivacyLinkAfterMain } from '#lib/testPrivacyLink.js';
+import { PRIVACY_LINK_AFTER_MAIN, readPrivacyLink } from '#lib/testPrivacyLink.js';
 import { inReaderZone } from '#lib/testZone.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
@@ -272,7 +272,7 @@ describe('the Privacy Policy link (#1558)', () => {
 	it('carries the link in the footer, after the main content, on every screen this layout wraps', async () => {
 		await setup({ pathname: '/portal/engagements/engagement-1/contract' });
 
-		await expectPrivacyLinkAfterMain();
+		expect(await readPrivacyLink()).toEqual(PRIVACY_LINK_AFTER_MAIN);
 	});
 });
 

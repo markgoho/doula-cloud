@@ -1,7 +1,7 @@
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { forgetSessionHeld } from '#lib/sessionEnded.js';
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse, urlText } from '#lib/testResponse.js';
 import { loadEvent } from '#testing/loadEvent.js';
 import { forgetSessionRead } from '#lib/practiceSession.js';
 import { didFollowSessionRefusal } from '#lib/api.js';
@@ -14,7 +14,7 @@ vi.mock('$app/navigation', () => ({ goto }));
 
 function setup(byPath: Record<string, { status: number; body: unknown } | undefined>) {
 	const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-		const path = String(input);
+		const path = urlText(input);
 		const entry = byPath[path];
 		if (!entry) throw new Error(`unexpected fetch: ${path}`);
 		return jsonResponse(entry.body, entry.status);

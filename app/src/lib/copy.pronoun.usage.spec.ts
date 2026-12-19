@@ -144,7 +144,7 @@ function findOffenses(file: string): Offense[] {
 // Read and scanned once, at module scope, so the cost of the whole-tree
 // read is paid on import rather than charged against one `it`'s 5-second
 // `testTimeout` (#1211).
-const offenses = sourceFiles.flatMap((file) => findOffenses(file));
+const sourceOffenses = sourceFiles.flatMap((file) => findOffenses(file));
 
 describe('product copy names a Client or Staff member, never a pronoun', () => {
 	it('reads every component, route and copy module, including the style guide', () => {
@@ -156,7 +156,7 @@ describe('product copy names a Client or Staff member, never a pronoun', () => {
 	});
 
 	it('uses no gendered pronoun anywhere a Client or Staff member reads', () => {
-		expect(offenses.map((offense) => `${offense.file}:${offense.line} "${offense.text}"`)).toEqual(
+		expect(sourceOffenses.map((offense) => `${offense.file}:${offense.line} "${offense.text}"`)).toEqual(
 			[]
 		);
 	});

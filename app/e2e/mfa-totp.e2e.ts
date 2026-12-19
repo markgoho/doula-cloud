@@ -52,8 +52,8 @@ test('An Owner sets up an authenticator app and lands on the Practice she was se
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
 	// #2506: the session probe answers only after Continue is pressed, as
 	// on a slow connection, so step one must wait for her email.
-	let releaseSessionProbe!: () => void;
-	const sessionProbeHeld = new Promise<void>((resolve) => (releaseSessionProbe = resolve));
+	const releaseSessionProbe = Promise.withResolvers<void>();
+	const sessionProbeHeld = releaseSessionProbe.promise;
 	await page.route(
 		(url) => url.pathname === '/api/staff/session',
 		async (route) => {
@@ -65,7 +65,7 @@ test('An Owner sets up an authenticator app and lands on the Practice she was se
 
 	await page.getByLabel('Password').fill(password);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	releaseSessionProbe();
+	releaseSessionProbe.resolve();
 
 	// #606's own AC: a person enrolling on the device she is reading the
 	// screen on cannot scan her own screen, so the key is offered as text

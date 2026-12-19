@@ -130,7 +130,7 @@ function findInSvelte(file: string, source: string, find: Finder = lowercasePhra
 			region === 'script'
 				? text
 						.matchAll(QUOTED)
-						.map((match) => (match[1] ?? match[2] ?? match[3])!)
+						.map((match) => (match.at(1) ?? match.at(2) ?? match.at(3))!)
 						.toArray()
 				: [text.replaceAll(SVELTE_BLOCK, '')];
 		return candidates.flatMap((candidate) => find(candidate).map((phrase) => ({ file, line, text: phrase })));

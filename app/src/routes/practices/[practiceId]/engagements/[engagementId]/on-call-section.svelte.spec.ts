@@ -9,7 +9,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import '#lib/styles/app.css';
 import Page from './EngagementScreen.svelte';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
@@ -69,8 +69,8 @@ async function setupOnCall(
 	await testPage.viewport(1440, 900);
 	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		const answer = extra(path, init);
-		return answer ? Promise.resolve(answer) : respond(path);
+		const extraAnswer = extra(path, init);
+		return extraAnswer ? Promise.resolve(extraAnswer) : respond(path);
 	});
 	await render(Page, {
 		data: { ...(data ?? { ...fixtureDetail, session }), birthOutcome: undefined, pregnancyEndedOn: undefined }
@@ -221,7 +221,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		const puts: { path: string; body: Record<string, unknown> }[] = [];
 		await setupAway((path, init) => {
 			if (init?.method === 'PUT' && path.startsWith(gapsPath)) {
-				puts.push({ path, body: JSON.parse(String(init.body)) });
+				puts.push({ path, body: JSON.parse(bodyText(init)) });
 				return jsonResponse({ id: 'gap-1' });
 			}
 			return;
@@ -247,7 +247,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await submitGap({ staff: 'Bo Ng', from: '2026-10-20T22:00', until: '2026-10-21T08:00', reason: 'Away overnight' });
 
 		await vi.waitFor(() => expect(posted).toHaveLength(1));
-		const body = JSON.parse(String(posted[0]!.body));
+		const body = JSON.parse(bodyText(posted[0]));
 		expect(body.staffId).toBe(onCallPanel.doulas[1]!.staffId);
 		expect(body.reason).toBe('Away overnight');
 		expect(body.coveringStaffId).toBeUndefined();
@@ -604,7 +604,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			const puts: { path: string; body: unknown }[] = [];
 			await setupDays((path, init) => {
 				if (path.includes('/attachments/') && init?.method === 'PUT') {
-					puts.push({ path, body: JSON.parse(String(init.body)) });
+					puts.push({ path, body: JSON.parse(bodyText(init)) });
 					return jsonResponse({ from: '2026-10-20' });
 				}
 				return;
@@ -668,7 +668,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await button('Record this time').click();
 
 		await vi.waitFor(() => expect(posted).toHaveLength(1));
-		expect(JSON.parse(String(posted[0]!.body)).staffId).toBe('staff-1');
+		expect(JSON.parse(bodyText(posted[0])).staffId).toBe('staff-1');
 	});
 
 	it('says plainly why a birth has no window, rather than drawing an empty one', async () => {
@@ -769,7 +769,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await expect.element(putOnCall('Dana Ortiz')).toBeVisible();
 			expect(
 				[putOnCall('Dana Ortiz'), putOnCall('Cora Lin'), putOnCall('Bethany Kroll')].map((each) =>
-					each.element().className.includes('primary')
+					each.element().classList.contains('primary')
 				)
 			).toEqual([true, false, false]);
 		});
@@ -779,7 +779,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			let isSaved = false;
 			await setupOnCall((path, init) => {
 				if (init?.method === 'PUT' && path === `${gapsPath}/gap-9`) {
-					puts.push({ path, body: JSON.parse(String(init.body)) });
+					puts.push({ path, body: JSON.parse(bodyText(init)) });
 					isSaved = true;
 					return jsonResponse(covered);
 				}

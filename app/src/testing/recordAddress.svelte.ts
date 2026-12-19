@@ -20,7 +20,7 @@ export function followTheRecordAddress(goto: (href: string | URL, options?: obje
 	});
 	const fixtureUrl = address.url;
 	document.addEventListener('click', (event) => {
-		const link = (event.target as Element).closest?.('a[href^="#"]');
+		const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : undefined;
 		if (!link || event.defaultPrevented) return;
 		event.preventDefault();
 		void goto(link.getAttribute('href')!);

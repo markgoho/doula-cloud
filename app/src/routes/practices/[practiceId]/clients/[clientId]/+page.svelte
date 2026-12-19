@@ -261,7 +261,7 @@
 			if (!outcome) {
 				changeLink?.focus({ focusVisible: true });
 			} else if (changeLink) {
-				await new Promise((settled) => requestAnimationFrame(settled));
+				await new Promise((settled) => { requestAnimationFrame(settled); });
 				const row = changeLink.closest('.row, .head') ?? changeLink;
 				const box = row.getBoundingClientRect();
 				if (box.height > 0 && (box.top < 0 || box.bottom > innerHeight)) row.scrollIntoView({ block: 'center' });

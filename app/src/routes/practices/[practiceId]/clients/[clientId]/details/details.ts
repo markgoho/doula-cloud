@@ -124,7 +124,7 @@ export const detailsQuestions: QuestionJourney = {
 	get knownAs() {
 		return knownAs();
 	},
-	save(returnHref: string) {
-		return detailsSave.save(detailsQuestions, returnHref);
+	save(href: string) {
+		return detailsSave.save(detailsQuestions, href);
 	}
 };

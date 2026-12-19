@@ -52,7 +52,7 @@ describe('claimPayments.ts', () => {
 
 	it('loads a page and throws the refusal in words when the read fails', async () => {
 		await expect(loadClaimPayments(async () => jsonResponse(empty), 'p1')).resolves.toEqual(empty);
-		await expect(loadClaimPayments(async () => jsonResponse({ error: 'Nope.' }, 403), 'p1')).rejects.toThrow();
+		await expect(loadClaimPayments(async () => jsonResponse({ error: 'Nope.' }, 403), 'p1')).rejects.toThrow('Nope.');
 	});
 
 	it('words states, amounts and the count line', () => {

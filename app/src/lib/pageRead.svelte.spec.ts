@@ -182,6 +182,7 @@ describe('PageRead', () => {
 			const read = new PageRead<string>();
 			await read.load(async () => 'before', 'Failed');
 			await read.refresh(async () => {
+				// eslint-disable-next-line @typescript-eslint/only-throw-error -- the test is of a non-Error rejection
 				throw 'offline';
 			}, 'Failed to load this setting');
 			expect(read.refreshError).toBe('Failed to load this setting');
@@ -335,7 +336,7 @@ describe('PageRead', () => {
 			expect(read.value).toBe('held');
 			read.set('saved');
 			field.blur();
-			await new Promise((settled) => setTimeout(settled, 20));
+			await new Promise((settled) => { setTimeout(settled, 20); });
 
 			expect(read.value).toBe('saved');
 			field.remove();

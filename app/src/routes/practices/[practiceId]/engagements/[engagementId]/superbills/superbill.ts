@@ -108,7 +108,7 @@ export function voidReasonFault(reason: string): string | undefined {
 export function dollarsToCents(text: string): number | undefined {
 	const match = /^\$?(\d{1,7})(?:\.(\d{1,2}))?$/.exec(text.trim());
 	if (!match) return undefined;
-	return Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+	return Number(match[1]) * 100 + Number((match.at(2) ?? '').padEnd(2, '0'));
 }
 
 export function centsToDollars(cents: number): string {

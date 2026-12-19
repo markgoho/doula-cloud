@@ -77,7 +77,8 @@ export const US_TIMEZONES: readonly LabeledValue[] = [
  */
 export function detectTimezone(): string {
 	try {
-		return new Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+		const options: Partial<Intl.ResolvedDateTimeFormatOptions> = new Intl.DateTimeFormat().resolvedOptions();
+		return options.timeZone ?? '';
 	} catch {
 		/* istanbul ignore next: a runtime with no resolvable zone, which no
 		   browser the app supports is */

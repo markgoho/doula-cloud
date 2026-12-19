@@ -118,7 +118,7 @@ describe('SectionState.load with a hold', () => {
 		await saved.load(() => answer.promise, 'Gone', { hold: 'visits' });
 		await saved.mutate(async () => ['saved'], 'Failed');
 		answer.reject(new RefusalError('Not allowed', undefined, 403));
-		await new Promise((done) => setTimeout(done, 20));
+		await new Promise((done) => { setTimeout(done, 20); });
 
 		expect(saved.error).toBe('');
 		expect(saved.value).toEqual(['saved']);
@@ -152,7 +152,7 @@ describe('SectionState.load with a hold', () => {
 		await section.mutate(async () => ['v2 saved'], 'Failed');
 		answer.resolve(['v1 from before the save']);
 		await Promise.resolve();
-		await new Promise((done) => setTimeout(done, 20));
+		await new Promise((done) => { setTimeout(done, 20); });
 
 		expect(section.value).toEqual(['v2 saved']);
 	});
@@ -162,7 +162,7 @@ describe('SectionState.load with a hold', () => {
 
 		noteWrite('/api/practices/p-1/engagements/e-1/messages');
 		answer.resolve(['from before the write']);
-		await new Promise((done) => setTimeout(done, 20));
+		await new Promise((done) => { setTimeout(done, 20); });
 
 		expect(section.value).toEqual(['v1']);
 	});
@@ -189,7 +189,7 @@ describe('SectionState.load with a hold', () => {
 		await section.load(() => answer.promise, 'Failed', { hold: 'visits' });
 
 		answer.resolve(['new']);
-		await new Promise((done) => setTimeout(done, 20));
+		await new Promise((done) => { setTimeout(done, 20); });
 		expect(section.value).toEqual(['old']);
 
 		input.blur();
@@ -202,7 +202,7 @@ describe('SectionState.load with a hold', () => {
 		const section = new SectionState<string[]>([]);
 
 		await section.load(async () => ['new'], 'Failed', { hold: 'visits', canRedraw: () => false });
-		await new Promise((done) => setTimeout(done, 20));
+		await new Promise((done) => { setTimeout(done, 20); });
 
 		expect(section.value).toEqual(['old']);
 	});

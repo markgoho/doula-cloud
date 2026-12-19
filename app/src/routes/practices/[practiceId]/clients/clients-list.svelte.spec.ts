@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
 import { SvelteURL } from 'svelte/reactivity';
 import { cleanup, render } from 'vitest-browser-svelte';
-import { jsonResponse } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
@@ -445,7 +445,7 @@ describe('the Name field', () => {
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
 		expect(requestUrls()[0]).toBe(`/api${base}/list`);
-		expect(JSON.parse(String((apiFetchWithSession.mock.calls[0]![1] as RequestInit).body))).toMatchObject({ name: 'Zelda' });
+		expect(JSON.parse(bodyText(apiFetchWithSession.mock.calls[0]![1] as RequestInit))).toMatchObject({ name: 'Zelda' });
 	});
 
 	it('is drawn only past ten Clients, or with a next page, or while a name is applied', async () => {
@@ -973,7 +973,7 @@ describe('Load more', () => {
 
 		historyState.clientsPages = 2;
 
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await new Promise((resolve) => { setTimeout(resolve, 50); });
 		expect(apiFetchWithSession.mock.calls.length).toBe(calls);
 		await expect.element(cardLink(clients[1].name)).toBeVisible();
 	});

@@ -74,7 +74,7 @@ describe('removePicture', () => {
 	it('says what the service said when it refuses', async () => {
 		const fetcher = vi.fn(async () => refusal(500, 'Something broke'));
 
-		await expect(removePicture(fetcher)).rejects.toThrow();
+		await expect(removePicture(fetcher)).rejects.toThrow('There is a problem with the service');
 	});
 
 	it('says the service has a problem when the request never arrives', async () => {
