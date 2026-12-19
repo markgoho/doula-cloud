@@ -51,7 +51,7 @@
 
 	let checkoutStatus = $derived(page.url.searchParams.get('checkout'));
 
-	let historyItems = $state<HTMLLIElement[]>([]);
+	const historyItems = $state<HTMLLIElement[]>([]);
 
 	// A page loaded by "Load more" moves focus to its first entry, so a
 	// keyboard reader goes on from where the list grew.

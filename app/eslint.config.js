@@ -161,6 +161,57 @@ export default defineConfig(
 	},
 	...ownerRestrictionBlocks,
 	{
+		files: ['**/*.svelte'],
+		rules: {
+			'svelte/no-top-level-browser-globals': 'error',
+			'svelte/no-add-event-listener': 'error',
+			'svelte/no-unused-class-name': [
+				'error',
+				{
+					allowedClassNames: [
+						// Defined in lib/styles/primitives.css, base.css: the rule reads only a component's own <style>.
+						'visually-hidden',
+						'stack-l',
+						'prose-list',
+						// A component spec and a layout spec select the panels by this class.
+						'rp-panels',
+						// A class made only of interpolations, `class="circle {tone} {size}"`, reads as an empty name.
+						'/^$/'
+					]
+				}
+			],
+			'svelte/prefer-const': 'error',
+			'svelte/shorthand-attribute': 'error',
+			'svelte/no-inline-styles': 'error',
+			'svelte/block-lang': ['error', { script: 'ts' }]
+		}
+	},
+	{
+		/*
+		 * The rule flags every `style:` directive, including `style:--x={value}`,
+		 * the way a prop or a measurement reaches CSS (ADR-0024), and has no option
+		 * to allow it. These files hand CSS a value only the data holds: a
+		 * control's width in characters, an anchor name, a bar's position or a
+		 * span's share of a day, a person's hue. A style guide page and a harness
+		 * set widths to exercise a component, not to style it. Everywhere else the
+		 * rule stays on, so a static `style=` that bypasses the tokens still fails.
+		 */
+		files: [
+			'src/lib/components/atoms/Select.svelte',
+			'src/lib/components/atoms/TextInput.svelte',
+			'src/lib/components/atoms/Textarea.svelte',
+			'src/lib/components/atoms/harness/**',
+			'src/lib/components/molecules/MenuButton.svelte',
+			'src/lib/components/molecules/RecordFacts.svelte',
+			'src/lib/components/organisms/DataTable.svelte',
+			'src/lib/components/organisms/OnCallBar.svelte',
+			'src/lib/components/organisms/StepRail.svelte',
+			'src/routes/practices/*/on-call/OnCallScreen.svelte',
+			'src/routes/style-guide/**'
+		],
+		rules: { 'svelte/no-inline-styles': 'off' }
+	},
+	{
 		// A template's expressions as well as its script, which oxlint.config.ts covers for .ts and .js.
 		files: ['**/*.svelte'],
 		plugins: { '@stylistic': stylistic },

@@ -114,12 +114,12 @@
 			{#if read.status === 'loaded'}
 				<PageHeader {title} {actions} />
 				{#if intro}
-					<div class="intro">{@render intro()}</div>
+					<div>{@render intro()}</div>
 				{/if}
 			{:else if read.status === 'loading'}
 				<PageHeader {title} />
 				{#if pendingIntro}
-					<div class="intro">{@render pendingIntro()}</div>
+					<div>{@render pendingIntro()}</div>
 				{/if}
 			{:else}
 				<PageReadPending {title} {read} skeleton="row" inHeaderRow />

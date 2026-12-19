@@ -328,7 +328,7 @@
 	<stack-l space="var(--space-section)">
 		<stack-l space="var(--space-4)">
 			<div class="pending-head"><Heading level={2} variant="section" text="Care" /></div>
-			<div class="pending-cards">
+			<div>
 				<div class="pending-card"><Skeleton variant="text" lines={5} /></div>
 			</div>
 		</stack-l>

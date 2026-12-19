@@ -46,7 +46,7 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 			<li class:now={day === today} class:past={day < today}>
 				<div class="head">
 					<span class="sr"><Heading level={2} text={dayWords(day)} /></span>
-					<span class="weekday" aria-hidden="true">{weekday}</span>
+					<span aria-hidden="true">{weekday}</span>
 					<time datetime={day} aria-hidden="true" aria-current={day === today ? 'date' : undefined}>{date}</time>
 				</div>
 				<ul>
@@ -61,9 +61,9 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 								onClick={() => onOpen(visit)}
 							>
 								<span class="card">
-									<span class="clock">{clockOf(visit)}</span>
+									<span>{clockOf(visit)}</span>
 									<span class="client">{visit.clientName}</span>
-									<span class="last">{lastLine(visit)}</span>
+									<span>{lastLine(visit)}</span>
 								</span>
 							</VisitChip>
 						</li>

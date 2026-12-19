@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import { closeOnLinkPress } from '#lib/closeOnLinkPress.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
@@ -118,8 +119,7 @@
 		function handleClick(event: MouseEvent) {
 			if (event.target instanceof Element && event.target.closest('button')) panel.hidePopover();
 		}
-		panel.addEventListener('click', handleClick);
-		return () => panel.removeEventListener('click', handleClick);
+		return on(panel, 'click', handleClick);
 	};
 </script>
 

@@ -91,7 +91,7 @@
 				{/if}
 				<PageHeader {title} {actions} />
 				{#if isEmpty}
-					<div class="empty">{@render empty()}</div>
+					<div>{@render empty()}</div>
 				{:else}
 					<!-- The work, then the feed, last (#2063). -->
 					<stack-l space="var(--space-group)">

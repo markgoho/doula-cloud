@@ -55,7 +55,7 @@
 		</span>
 		<div class="body">
 			<p class="title">
-				{#if entry.href}<Link href={entry.href} label={entry.title} />{:else}<span class="plain">{entry.title}</span>{/if}{#if entry.subject}<span class="subject">{` ${entry.subject}`}</span>{/if}
+				{#if entry.href}<Link href={entry.href} label={entry.title} />{:else}<span class="plain">{entry.title}</span>{/if}{#if entry.subject}<span>{` ${entry.subject}`}</span>{/if}
 			</p>
 			{#if entry.value}
 				<p class="value">

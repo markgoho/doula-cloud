@@ -35,7 +35,7 @@
 	const isLoaded = $derived(read.state.status !== 'loading');
 	let downloadError = $state('');
 	const error = $derived(downloadError || (read.state.status === 'failed' ? read.state.message : ''));
-	let attachmentPreviewURLs = $state<Record<string, string>>({});
+	const attachmentPreviewURLs = $state<Record<string, string>>({});
 
 	const sinceLastReply = $derived.by(() => {
 		const lastStaff = messages.findLastIndex((message) => message.senderType === 'staff');

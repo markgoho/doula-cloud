@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { on } from 'svelte/events';
 	import Icon from './Icon.svelte';
 	import type { IconName } from './Icon/manifest.js';
 
@@ -50,12 +51,15 @@
 
 	let tip: HTMLElement | undefined = $state();
 
+	let stopListeningForEscape: (() => void) | undefined;
+
 	function dismissOnEscape(event: KeyboardEvent): void {
 		if (event.key === 'Escape') hideTip();
 	}
 
 	function hideTip(): void {
-		document.removeEventListener('keydown', dismissOnEscape);
+		stopListeningForEscape?.();
+		stopListeningForEscape = undefined;
 		if (tip?.matches(':popover-open')) tip.hidePopover();
 	}
 
@@ -66,7 +70,8 @@
 		tip.showPopover();
 		tip.style.insetBlockStart = `${row.top + row.height / 2}px`;
 		tip.style.insetInlineStart = `${row.right + 8}px`;
-		document.addEventListener('keydown', dismissOnEscape);
+		stopListeningForEscape?.();
+		stopListeningForEscape = on(document, 'keydown', dismissOnEscape);
 	}
 
 	const tipHandlers = {

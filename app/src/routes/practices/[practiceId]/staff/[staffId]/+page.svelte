@@ -271,7 +271,7 @@
 {/snippet}
 
 {#snippet summary()}
-	<div class="facts-card"><RecordFacts facts={facts} arrangement="card" /></div>
+	<div class="facts-card"><RecordFacts {facts} arrangement="card" /></div>
 {/snippet}
 
 {#snippet lead()}

@@ -379,7 +379,7 @@
 					/>
 				{:else if isDeclineFormShown}
 					<p class="measure">{VOID_CONSEQUENCE}</p>
-					<div class="reason" {@attach takeFocusInField}>
+					<div {@attach takeFocusInField}>
 					<LabeledField label="Reason for declining">
 						{#snippet children({ id, describedBy, invalid })}
 							<Textarea
@@ -462,14 +462,14 @@
 				<span class="fee-label">{feeRow.label}</span>
 				<span class="fee-value">{feeRow.value}</span>
 				{#if amountChangedAt}
-					<span class="quiet fee-changed"
+					<span class="quiet"
 						>Price changed <time datetime={amountChangedAt}>{formatActivityTimestamp(amountChangedAt, timeZone)}</time></span
 					>
 				{/if}
 			</div>
 		{:else if amountChangedAt}
 			<div class="fee">
-				<span class="quiet fee-changed"
+				<span class="quiet"
 					>Price changed <time datetime={amountChangedAt}>{formatActivityTimestamp(amountChangedAt, timeZone)}</time></span
 				>
 			</div>

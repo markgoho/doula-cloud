@@ -523,7 +523,7 @@
 					{:else}
 						<ul class="rows">
 							{#each onCall.gaps as gap (gap.id)}
-								<li class="gap">
+								<li>
 									{#if confirmingClearId === gap.id}
 										<InPlaceConfirm
 											heading="Clear this time a Doula cannot be reached?"
