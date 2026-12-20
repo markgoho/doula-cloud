@@ -26,7 +26,7 @@ export function routeRequest<R extends keyof BffRoutes>(
 ): [path: string, init?: RequestInit] {
 	const [method, template] = route.split(' ') as [string, string];
 	const values = parameters as Record<string, string>;
-	const path = template.replaceAll(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(values[name] ?? ''));
+	const path = template.replaceAll(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(String(values[name])));
 	return method === 'GET' && !init ? [path] : [path, { ...init, method }];
 }
 
