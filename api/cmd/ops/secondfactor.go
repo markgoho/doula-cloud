@@ -28,10 +28,6 @@ type secondFactorStaff struct {
 	practiceIDs []string
 }
 
-type secondFactorActDetails struct {
-	RequestKey string `json:"requestKey"`
-}
-
 var errNoStaff = errors.New("no such staff member")
 
 func staffIDFrom(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -133,7 +129,7 @@ func secondFactorClearAct(d Deps) apierr.Endpoint[opsapi.SecondFactorStaff] {
 		}
 
 		op := signedIn(r)
-		tx, ok := beginSpentAct(w, r, d.DB, op, actSecondFactorCleared, requestKey)
+		tx, ok := beginSpentAct(w, r, d.DB, op, opsapi.ActSecondFactorCleared, requestKey)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -164,7 +160,7 @@ func secondFactorClearAct(d Deps) apierr.Endpoint[opsapi.SecondFactorStaff] {
 func clearSecondFactor(w http.ResponseWriter, r *http.Request, d Deps, tx *sql.Tx, op operator, staffID, requestKey string, staff secondFactorStaff) bool {
 	ctx := r.Context()
 	now := clock.Now(ctx)
-	actID, err := recordAct(ctx, tx, op, actSecondFactorCleared, staffSubject(staffID), secondFactorActDetails{RequestKey: requestKey}, op.StepUpAt, now)
+	actID, err := recordAct(ctx, tx, op, staffSubject(staffID), opsapi.SecondFactorClearedDetails{RequestKey: requestKey}, op.StepUpAt, now)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		writeInternal(w)

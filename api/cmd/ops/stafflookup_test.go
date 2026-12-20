@@ -47,7 +47,7 @@ func TestStaffLookup_FindsTheStaffMemberBySignInEmailAndRecordsTheRead(t *testin
 		`SELECT details FROM operator_acts WHERE action = 'staff_lookup'`).Scan(&details); err != nil {
 		t.Fatalf("read the read row: %v", err)
 	}
-	var read staffLookupRead
+	var read opsapi.StaffLookupDetails
 	_ = json.Unmarshal(details, &read)
 	if read.Email != "CLEAR-STAFF-UID@example.com" || len(read.StaffIDs) != 1 || read.StaffIDs[0] != s.staffID {
 		t.Errorf("read row = %s", details)

@@ -23,11 +23,6 @@ const (
 	msgDeletionOtherField    = "Send no fields. Who starts the deletion comes from your sign-in."
 )
 
-type deletionActDetails struct {
-	RequestKey string    `json:"requestKey"`
-	FinalizeAt time.Time `json:"finalizeAt"`
-}
-
 // beginDeletion opens the transaction and reads the Practice's deletion
 // facts, answering 404 or 500 itself when it cannot; the caller rolls back.
 func beginDeletion(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, opsapi.DeletionView, bool) {
@@ -97,9 +92,9 @@ func deletionAct(db *sql.DB) apierr.Endpoint[opsapi.DeletionResult] {
 		err := tx.QueryRowContext(r.Context(),
 			`SELECT details FROM operator_acts
 			  WHERE operator_id = $1 AND subject_id = $2 AND action = $3 AND details->>'requestKey' = $4`,
-			op.ID, practiceID, actDeletionRequested, requestKey).Scan(&prior)
+			op.ID, practiceID, opsapi.ActDeletionRequested, requestKey).Scan(&prior)
 		if err == nil {
-			var d deletionActDetails
+			var d opsapi.DeletionRequestedDetails
 			_ = json.Unmarshal(prior, &d)
 			w.JSON(http.StatusOK, opsapi.DeletionResult{PracticeName: v.PracticeName, FinalizeAt: d.FinalizeAt})
 			return
@@ -116,8 +111,8 @@ func deletionAct(db *sql.DB) apierr.Endpoint[opsapi.DeletionResult] {
 
 		now := clock.Now(r.Context()).UTC()
 		finalizeAt, reminderAt := practicedeletion.Schedule(now)
-		actID, err := recordAct(r.Context(), tx, op, actDeletionRequested, practiceSubject(practiceID),
-			deletionActDetails{RequestKey: requestKey, FinalizeAt: finalizeAt}, nil, now)
+		actID, err := recordAct(r.Context(), tx, op, practiceSubject(practiceID),
+			opsapi.DeletionRequestedDetails{RequestKey: requestKey, FinalizeAt: finalizeAt}, nil, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)

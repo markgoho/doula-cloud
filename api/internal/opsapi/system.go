@@ -1,6 +1,10 @@
 package opsapi
 
-import "time"
+import (
+	"time"
+
+	"doula-cloud/api/internal/stripemode"
+)
 
 type UndeliveredEvents struct {
 	Count   int  `json:"count"`
@@ -9,7 +13,7 @@ type UndeliveredEvents struct {
 
 // PlatformAccountID and Undelivered are null when Stripe could not be read.
 type StripeView struct {
-	Mode              string             `json:"mode"`
+	Mode              stripemode.Mode    `json:"mode"`
 	PlatformAccountID *string            `json:"platformAccountId"`
 	Undelivered       *UndeliveredEvents `json:"undelivered"`
 }

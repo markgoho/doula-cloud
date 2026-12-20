@@ -43,6 +43,8 @@ type Generator struct {
 	// Unprefixed names a type by its own name, for a module whose types all
 	// come from one place; two types that meet under a name are still refused.
 	Unprefixed bool
+	// Unions are the structs that render as a union of their variants.
+	Unions []Union
 
 	decls  map[string]string
 	owners map[string]reflect.Type
@@ -215,6 +217,9 @@ func (g *Generator) structRef(t reflect.Type) (string, error) {
 		return name, nil
 	}
 	g.decls[name] = ""
+	if union, ok := g.unionOf(t); ok {
+		return g.unionRef(name, t, union)
+	}
 	fields, err := g.fields(t)
 	if err != nil {
 		return "", err
@@ -248,7 +253,7 @@ func (g *Generator) claim(name string, t reflect.Type) error {
 	return nil
 }
 
-func (g *Generator) fields(t reflect.Type) ([]string, error) {
+func (g *Generator) fields(t reflect.Type, skip ...string) ([]string, error) {
 	seen := map[string]bool{}
 	var lines []string
 	var walk func(reflect.Type, bool) error
@@ -281,6 +286,9 @@ func (g *Generator) fields(t reflect.Type) ([]string, error) {
 				return fmt.Errorf("%w: %s has the JSON name %q twice", errUnsupported, t, name)
 			}
 			seen[name] = true
+			if slices.Contains(skip, name) {
+				continue
+			}
 			line, err := g.field(name, field.Type, tag, absent)
 			if err != nil {
 				return fmt.Errorf("%s.%s: %w", t, field.Name, err)

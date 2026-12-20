@@ -19,10 +19,6 @@ const (
 	msgGateOpenRaced   = "The signup gate was opened while this opening was being made, so nothing has changed."
 )
 
-type signupGateActDetails struct {
-	RequestKey string `json:"requestKey"`
-}
-
 func signupGateRead(db *sql.DB) apierr.Endpoint[opsapi.SignupGateState] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.SignupGateState], r *http.Request) {
 		var gate opsapi.SignupGateState
@@ -46,7 +42,7 @@ func signupGateOpenAct(db *sql.DB) apierr.Endpoint[opsapi.SignupGateState] {
 		}
 
 		op := signedIn(r)
-		tx, ok := beginSpentAct(w, r, db, op, actSignupGateOpened, requestKey)
+		tx, ok := beginSpentAct(w, r, db, op, opsapi.ActSignupGateOpened, requestKey)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -85,7 +81,7 @@ func signupGateOpenAct(db *sql.DB) apierr.Endpoint[opsapi.SignupGateState] {
 		}
 
 		now := clock.Now(r.Context())
-		actID, err := recordAct(r.Context(), tx, op, actSignupGateOpened, nil, signupGateActDetails{RequestKey: requestKey}, op.StepUpAt, now)
+		actID, err := recordAct(r.Context(), tx, op, nil, opsapi.SignupGateOpenedDetails{RequestKey: requestKey}, op.StepUpAt, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -84,7 +85,7 @@ func TestForTesting_MarkingRecordsWhoAndWhenAndQueuesARebuild(t *testing.T) {
 	if !s.marked() {
 		t.Error("the Practice is not marked for testing")
 	}
-	s.requireAct("practice_marked_for_testing", wantAct{subjectKind: subjectPractice, subjectID: s.practiceID, at: s.now, details: `{"requestKey": "mark-1"}`})
+	s.requireAct("practice_marked_for_testing", wantAct{subjectKind: string(opsapi.SubjectPractice), subjectID: s.practiceID, at: s.now, details: `{"requestKey": "mark-1"}`})
 	if n := s.rebuilds(); n != 1 {
 		t.Errorf("rebuilds queued = %d, want 1", n)
 	}
@@ -103,7 +104,7 @@ func TestForTesting_UnmarkingRecordsItAndQueuesARebuild(t *testing.T) {
 	if s.marked() {
 		t.Error("the Practice is still marked for testing")
 	}
-	s.requireAct("practice_unmarked_for_testing", wantAct{subjectKind: subjectPractice, subjectID: s.practiceID, at: s.now, details: `{"requestKey": "unmark-1"}`})
+	s.requireAct("practice_unmarked_for_testing", wantAct{subjectKind: string(opsapi.SubjectPractice), subjectID: s.practiceID, at: s.now, details: `{"requestKey": "unmark-1"}`})
 	if n := s.rebuilds(); n != 2 {
 		t.Errorf("rebuilds queued = %d, want 2", n)
 	}

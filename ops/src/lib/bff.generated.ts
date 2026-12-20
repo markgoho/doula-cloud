@@ -13,6 +13,8 @@ export interface AllowlistView {
 	items: AllowlistEntry[];
 }
 
+export type ContactList = 'practices' | 'deleted';
+
 export type CostKind = 'platform' | 'overhead';
 
 export interface CostLine {
@@ -26,6 +28,14 @@ export interface CostLine {
 	estimateCents?: number;
 }
 
+export interface CostLineRecordedDetails {
+	requestKey: string;
+	month: string;
+	vendor: string;
+	kind: CostKind;
+	amountCents: number;
+}
+
 export type CostSource = 'measured' | 'estimated' | 'entered';
 
 export interface CostTotals {
@@ -33,6 +43,13 @@ export interface CostTotals {
 	overheadCents: number;
 	platformComplete: boolean;
 	marginalCents: number;
+}
+
+export type DeadLetterReason = 'retries_exhausted' | 'own_data';
+
+export interface DeletionRequestedDetails {
+	requestKey: string;
+	finalizeAt: string;
 }
 
 export interface DeletionResult {
@@ -110,7 +127,7 @@ export interface FeedbackPiece {
 }
 
 export interface FeedbackSender {
-	kind: string;
+	kind: SenderKind;
 	name: string;
 	email: string;
 }
@@ -142,6 +159,12 @@ export interface FoundingGrantCheck {
 	grantedCredits: number | null;
 }
 
+export interface FoundingGrantDetails {
+	staffCount: number;
+	credits: number;
+	requestKey: string;
+}
+
 export interface FoundingGrantResult {
 	practiceName: string;
 	staffCount: number;
@@ -165,7 +188,7 @@ export interface IssueStatus {
 	url?: string;
 	attempts: number;
 	lastError?: string;
-	deadLetterReason?: string;
+	deadLetterReason?: DeadLetterReason;
 }
 
 export interface LegalPublication {
@@ -200,6 +223,13 @@ export interface LegalVersionList {
 	items: LegalVersion[];
 }
 
+export interface LegalVersionPublishedDetails {
+	requestKey: string;
+	document: string;
+	version: string;
+	material: boolean;
+}
+
 export interface LogOwner {
 	id: string;
 	name: string | null;
@@ -211,22 +241,180 @@ export interface LogPage {
 	hasMore: boolean;
 }
 
-export interface LogRow {
+export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded;
+
+export interface LogRowCostLineRecorded {
 	id: string;
 	at: string;
 	operator: string;
-	action: string;
 	subject: LogSubject | null;
-	details: unknown;
 	requestedBy?: LogOwner;
+	action: 'cost_line_recorded';
+	details: CostLineRecordedDetails;
+}
+
+export interface LogRowFeedbackRead {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'feedback_read';
+	details: Record<string, never>;
+}
+
+export interface LogRowFoundingGrant {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'founding_grant';
+	details: FoundingGrantDetails;
+}
+
+export interface LogRowLegalVersionPublished {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'legal_version_published';
+	details: LegalVersionPublishedDetails;
+}
+
+export interface LogRowOwnerContactRead {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'owner_contact_read';
+	details: OwnerContactReadDetails;
+}
+
+export interface LogRowPracticeDeletionRequested {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'practice_deletion_requested';
+	details: DeletionRequestedDetails;
+}
+
+export interface LogRowPracticeMarkedForTesting {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'practice_marked_for_testing';
+	details: MarkedForTestingDetails;
+}
+
+export interface LogRowPracticeUnmarkedForTesting {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'practice_unmarked_for_testing';
+	details: UnmarkedForTestingDetails;
+}
+
+export interface LogRowRefund {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'refund';
+	details: RefundDetails;
+}
+
+export interface LogRowSecondFactorCleared {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'second_factor_cleared';
+	details: SecondFactorClearedDetails;
+}
+
+export interface LogRowSignIn {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'sign_in';
+	details: Record<string, never>;
+}
+
+export interface LogRowSignOut {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'sign_out';
+	details: Record<string, never>;
+}
+
+export interface LogRowSignupAddressAdded {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'signup_address_added';
+	details: SignupAddressAddedDetails;
+}
+
+export interface LogRowSignupGateOpened {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'signup_gate_opened';
+	details: SignupGateOpenedDetails;
+}
+
+export interface LogRowStaffLookup {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'staff_lookup';
+	details: StaffLookupDetails;
+}
+
+export interface LogRowStepUpRefused {
+	id: string;
+	at: string;
+	operator: string;
+	subject: LogSubject | null;
+	requestedBy?: LogOwner;
+	action: 'step_up_refused';
+	details: StepUpRefusedDetails;
 }
 
 export interface LogSubject {
-	kind: string;
+	kind: SubjectKind;
 	id: string;
 	name: string | null;
 	deleted: boolean;
 }
+
+export interface MarkedForTestingDetails {
+	requestKey: string;
+}
+
+export type Mode = '' | 'test' | 'live';
 
 export interface MonthTotals {
 	creditsBought: number;
@@ -250,6 +438,11 @@ export interface OutboxView {
 	bounced: number;
 	complained: number;
 	oldestDueAt: string | null;
+}
+
+export interface OwnerContactReadDetails {
+	list: ContactList;
+	practiceIds: string[];
 }
 
 export interface PerEngagement {
@@ -339,6 +532,15 @@ export interface RefundCheck {
 	quote: RefundQuote | null;
 }
 
+export interface RefundDetails {
+	requestKey: string;
+	requestedByStaffId: string;
+	requestedOn: string;
+	credits: number;
+	amountCents: number;
+	taxCents: number;
+}
+
 export interface RefundOwner {
 	staffId: string;
 	name: string;
@@ -360,20 +562,36 @@ export interface RefundResult {
 	requestedOn: string;
 }
 
+export interface SecondFactorClearedDetails {
+	requestKey: string;
+}
+
 export interface SecondFactorStaff {
 	staffName: string;
 	practiceNames: string[];
 }
+
+export type SenderKind = 'staff' | 'client';
 
 export interface SessionView {
 	name: string;
 	email: string;
 }
 
+export interface SignupAddressAddedDetails {
+	address: string;
+	forTesting: boolean;
+	requestKey: string;
+}
+
 export interface SignupAddressResult {
 	address: string;
 	forTesting: boolean;
 	addedAt: string;
+}
+
+export interface SignupGateOpenedDetails {
+	requestKey: string;
 }
 
 export interface SignupGateState {
@@ -385,15 +603,28 @@ export interface SignupView {
 	allowlist: AllowlistView;
 }
 
+export interface StaffLookupDetails {
+	email: string;
+	staffIds: string[];
+}
+
 export interface StaffLookupResult {
 	staff: FoundStaff[];
 }
 
+export type StepUpRefusalReason = 'no_sign_in' | 'not_verified' | 'other_operator' | 'no_authenticator_code' | 'stale_sign_in';
+
+export interface StepUpRefusedDetails {
+	reason: StepUpRefusalReason;
+}
+
 export interface StripeView {
-	mode: string;
+	mode: Mode;
 	platformAccountId: string | null;
 	undelivered: UndeliveredEvents | null;
 }
+
+export type SubjectKind = 'practice' | 'staff' | 'feedback';
 
 export interface SystemView {
 	stripe: StripeView;
@@ -417,6 +648,10 @@ export interface UnitCostRead {
 	totals: CostTotals;
 	perEngagement: PerEngagement;
 	practices: PracticeCost[];
+}
+
+export interface UnmarkedForTestingDetails {
+	requestKey: string;
 }
 
 export interface WebhookRefusals {

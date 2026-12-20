@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/opsapi"
 )
 
 // The check page signs in again on the button press; a token cached from the session's own sign-in must not pass.
@@ -23,25 +24,13 @@ const (
 	msgStepUpRequired = "Enter the code your authenticator app shows now to do this."
 )
 
-const (
-	refusedNoSignIn      = "no_sign_in"
-	refusedNotVerified   = "not_verified"
-	refusedOtherOperator = "other_operator"
-	refusedNoCode        = "no_authenticator_code"
-	refusedStaleSignIn   = "stale_sign_in"
-)
-
-type stepUpRefusal struct {
-	Reason string `json:"reason"`
-}
-
 // A code Identity Platform refused leaves the browser with no token, so it arrives as none and is recorded as a refusal.
 func stepUp(d Deps) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		op := signedIn(r)
 		now := clock.Now(r.Context())
 		if reason := stepUpRefusalReason(r, d, op); reason != "" {
-			if _, err := recordAct(r.Context(), d.DB, op, actStepUpRefused, nil, stepUpRefusal{Reason: reason}, nil, now); err != nil {
+			if _, err := recordAct(r.Context(), d.DB, op, nil, opsapi.StepUpRefusedDetails{Reason: reason}, nil, now); err != nil {
 				// coverage:ignore reason: DB failure, not exercised by unit tests
 				writeInternal(w)
 				return
@@ -60,29 +49,29 @@ func stepUp(d Deps) apierr.Endpoint[apierr.NoBody] {
 	})
 }
 
-func stepUpRefusalReason(r *http.Request, d Deps, op operator) string {
+func stepUpRefusalReason(r *http.Request, d Deps, op operator) opsapi.StepUpRefusalReason {
 	idToken, ok := authn.BearerToken(r)
 	if !ok {
-		return refusedNoSignIn
+		return opsapi.RefusedNoSignIn
 	}
 	identity, err := d.Verifier.Verify(r.Context(), idToken)
 	if err != nil {
-		return refusedNotVerified
+		return opsapi.RefusedNotVerified
 	}
 	if identity.UID != op.identityUID {
-		return refusedOtherOperator
+		return opsapi.RefusedOtherOperator
 	}
 	if !passedSecondFactor(identity.SecondFactor, d.AcceptEmulatorFactor) {
-		return refusedNoCode
+		return opsapi.RefusedNoCode
 	}
 	if time.Since(identity.AuthTime) > freshSignInWindow { //nolint:forbidigo // #773: auth_time is Identity Platform's real wall time, never a simulated clock
-		return refusedStaleSignIn
+		return opsapi.RefusedStaleSignIn
 	}
 	return ""
 }
 
 // A retry under the act's Idempotency-Key replays and needs no new code.
-func requireStepUp(db *sql.DB, action string, next http.Handler) http.Handler {
+func requireStepUp(db *sql.DB, action opsapi.LogAction, next http.Handler) http.Handler {
 	return requireSession(db, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		op := signedIn(r)
 		if op.StepUpAt != nil && clock.Now(r.Context()).Before(op.StepUpAt.Add(stepUpLimit)) {

@@ -6,8 +6,10 @@ import OperatorLog from './OperatorLog.svelte';
 import type { LogRow } from '../operatorLog.ts';
 import { SERVICE_PROBLEM } from '../session.ts';
 
-function row(id: string, overrides: Partial<LogRow> = {}): LogRow {
-	return { id, at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', action: 'sign_in', subject: null, details: {}, ...overrides };
+const common = { at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', subject: null };
+
+function row(id: string, action: 'sign_in' | 'sign_out' = 'sign_in'): LogRow {
+	return { ...common, id, action, details: {} };
 }
 
 function answering(...bodies: { status: number; body: unknown }[]) {
@@ -35,15 +37,20 @@ describe('OperatorLog', () => {
 			status: 200,
 			body: {
 				items: [
-					row('a-1', {
+					{
+						...common,
+						id: 'a-1',
 						action: 'founding_grant',
 						subject: { kind: 'practice', id: 'p-1', name: 'Gone Births', deleted: true },
-						details: { staffCount: 3, credits: 30 }
-					}),
-					row('a-2', {
+						details: { staffCount: 3, credits: 30, requestKey: 'k-1' }
+					},
+					{
+						...common,
+						id: 'a-2',
 						action: 'second_factor_cleared',
-						subject: { kind: 'staff', id: 's-1', name: 'Priya Raman', deleted: false }
-					})
+						subject: { kind: 'staff', id: 's-1', name: 'Priya Raman', deleted: false },
+						details: { requestKey: 'k-2' }
+					}
 				],
 				hasMore: false
 			}
@@ -60,7 +67,15 @@ describe('OperatorLog', () => {
 		const fetcher = answering({
 			status: 200,
 			body: {
-				items: [row('a-1', { action: 'feedback_read', subject: { kind: 'feedback', id: 'f-1', name: null, deleted: false } })],
+				items: [
+					{
+						...common,
+						id: 'a-1',
+						action: 'feedback_read',
+						subject: { kind: 'feedback', id: 'f-1', name: null, deleted: false },
+						details: {}
+					}
+				],
 				hasMore: false
 			}
 		});
@@ -73,7 +88,7 @@ describe('OperatorLog', () => {
 	it('shows more rows from the next page', async () => {
 		const fetcher = answering(
 			{ status: 200, body: { items: [row('a-1')], hasMore: true, nextCursor: 'c-2' } },
-			{ status: 200, body: { items: [row('a-2', { action: 'sign_out' })], hasMore: false } }
+			{ status: 200, body: { items: [row('a-2', 'sign_out')], hasMore: false } }
 		);
 		await render(OperatorLog, { fetcher, onsignedout: vi.fn() });
 
@@ -82,14 +97,6 @@ describe('OperatorLog', () => {
 		await expect.element(page.getByRole('heading', { name: 'Signed out' })).toBeVisible();
 		expect(fetcher).toHaveBeenLastCalledWith('/api/operator-log?cursor=c-2', { credentials: 'include' });
 		await expect.element(page.getByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
-	});
-
-	it('shows an action this build has no words for as recorded', async () => {
-		const fetcher = answering({ status: 200, body: { items: [row('a-1', { action: 'newer_act' })], hasMore: false } });
-
-		await render(OperatorLog, { fetcher, onsignedout: vi.fn() });
-
-		await expect.element(page.getByRole('heading', { name: 'newer_act' })).toBeVisible();
 	});
 
 	it('says so when the log is empty', async () => {

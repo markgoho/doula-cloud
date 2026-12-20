@@ -100,7 +100,7 @@ func feedbackRead(db *sql.DB, repo string) apierr.Endpoint[opsapi.FeedbackPiece]
 			writeInternal(w)
 			return
 		}
-		if !recordRead(w, r, tx, actFeedbackRead, feedbackSubject(piece.ID), nil) {
+		if !recordRead(w, r, tx, feedbackSubject(piece.ID), opsapi.FeedbackReadDetails{}) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
@@ -130,9 +130,9 @@ func readFeedbackPiece(r *http.Request, tx *sql.Tx, repo, id string) (opsapi.Fee
 	}
 	p.Role = feedback.RoleText(portal, roles)
 	p.PracticeName = practice.String
-	p.Sender = opsapi.FeedbackSender{Kind: "staff", Name: name.String, Email: email.String}
+	p.Sender = opsapi.FeedbackSender{Kind: opsapi.SenderStaff, Name: name.String, Email: email.String}
 	if portal {
-		p.Sender.Kind = "client"
+		p.Sender.Kind = opsapi.SenderClient
 	}
 	p.Issue = feedback.IssueOf(repo, number, job)
 	return p, nil

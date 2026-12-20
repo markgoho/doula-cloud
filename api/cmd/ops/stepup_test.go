@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const stepUpPath = "/api/session/step-up"
@@ -41,7 +42,7 @@ func (s *opsStack) stepUpAt(cookie string) *time.Time {
 // guard is proven before any act exists.
 func (s *opsStack) guarded(cookie string) *httptest.ResponseRecorder {
 	s.t.Helper()
-	act := requireStepUp(s.db.Ops, actRefund, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	act := requireStepUp(s.db.Ops, opsapi.ActRefund, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tx, err := s.db.Ops.BeginTx(r.Context(), nil)
 		if err != nil {
 			s.t.Fatalf("begin: %v", err)
@@ -89,7 +90,7 @@ func (s *opsStack) steppedUpCookie() string {
 	return cookie
 }
 
-func (s *opsStack) refusals(reason string) int {
+func (s *opsStack) refusals(reason opsapi.StepUpRefusalReason) int {
 	s.t.Helper()
 	return s.count(`SELECT count(*) FROM operator_acts a JOIN operators o ON o.id = a.operator_id
 		WHERE o.identity_uid = 'op-uid-1' AND a.action = 'step_up_refused'
@@ -106,21 +107,22 @@ func TestStepUp_TheEmulatorFactorStampsTheSessionOnlyWithTheEmulator(t *testing.
 		if emulator && w.Code != http.StatusNoContent {
 			t.Errorf("with the emulator: status = %d, want 204; body %s", w.Code, w.Body)
 		}
-		if !emulator && (w.Code != http.StatusUnauthorized || s.refusals(refusedNoCode) != 1) {
-			t.Errorf("without the emulator: status = %d, refusals %d; want 401 and one recorded", w.Code, s.refusals(refusedNoCode))
+		if !emulator && (w.Code != http.StatusUnauthorized || s.refusals(opsapi.RefusedNoCode) != 1) {
+			t.Errorf("without the emulator: status = %d, refusals %d; want 401 and one recorded", w.Code, s.refusals(opsapi.RefusedNoCode))
 		}
 	}
 }
 
 func TestStepUp_ARefusedCodeIsRecordedAndStampsNothing(t *testing.T) {
 	cases := []struct {
-		name, token, reason string
+		name, token string
+		reason      opsapi.StepUpRefusalReason
 	}{
-		{"a code Identity Platform refused leaves no token", "", refusedNoSignIn},
-		{"a token the operator tenant does not verify", "a-staff-token", refusedNotVerified},
-		{"another operator's sign-in", "fresh-other-token", refusedOtherOperator},
-		{"a sign-in with no authenticator code", "fresh-bare-token", refusedNoCode},
-		{"the session's own sign-in, long past", "totp-token", refusedStaleSignIn},
+		{"a code Identity Platform refused leaves no token", "", opsapi.RefusedNoSignIn},
+		{"a token the operator tenant does not verify", "a-staff-token", opsapi.RefusedNotVerified},
+		{"another operator's sign-in", "fresh-other-token", opsapi.RefusedOtherOperator},
+		{"a sign-in with no authenticator code", "fresh-bare-token", opsapi.RefusedNoCode},
+		{"the session's own sign-in, long past", "totp-token", opsapi.RefusedStaleSignIn},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

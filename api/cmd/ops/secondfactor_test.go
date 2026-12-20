@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authntest"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -137,7 +138,7 @@ func TestSecondFactorClear_ClearsTheFactorAndRecordsWhoDidIt(t *testing.T) {
 		t.Error("the Staff member still holds a second factor")
 	}
 
-	actID := s.requireAct("second_factor_cleared", wantAct{subjectKind: "staff", subjectID: s.staffID, steppedUp: steppedUp, at: s.now}).ID
+	actID := s.requireAct("second_factor_cleared", wantAct{subjectKind: string(opsapi.SubjectStaff), subjectID: s.staffID, steppedUp: steppedUp, at: s.now}).ID
 
 	if n := s.count(`SELECT count(*) FROM staff_auth_events
 		WHERE staff_id = $1 AND reason = 'support' AND actor_operator_act_id = $2 AND actor_staff_id IS NULL AND created_at = $3`,

@@ -187,7 +187,7 @@ func TestRefund_GivesTheMoneyBackAndRecordsWhoAndWhy(t *testing.T) {
 		t.Fatalf("stripe calls = %+v, want one of 4274 cents on pi_lakeside under the request's key", calls)
 	}
 
-	act := s.requireAct("refund", wantAct{subjectKind: "practice", subjectID: s.practiceID, steppedUp: steppedUp, at: s.now})
+	act := s.requireAct("refund", wantAct{subjectKind: string(opsapi.SubjectPractice), subjectID: s.practiceID, steppedUp: steppedUp, at: s.now})
 	actID := act.ID
 	var gotDetails map[string]any
 	_ = json.Unmarshal([]byte(act.Details), &gotDetails)

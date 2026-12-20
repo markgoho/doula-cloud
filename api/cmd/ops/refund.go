@@ -42,15 +42,6 @@ type refundRequest struct {
 	RequestedOn string `json:"requestedOn"`
 }
 
-type refundActDetails struct {
-	RequestKey         string `json:"requestKey"`
-	RequestedByStaffID string `json:"requestedByStaffId"`
-	RequestedOn        string `json:"requestedOn"`
-	Credits            int    `json:"credits"`
-	AmountCents        int64  `json:"amountCents"`
-	TaxCents           int64  `json:"taxCents"`
-}
-
 type refundDiff struct {
 	Credits     int   `json:"credits"`
 	AmountCents int64 `json:"amountCents"`
@@ -200,7 +191,7 @@ func refundAct(d Deps) apierr.Endpoint[opsapi.RefundResult] {
 		}
 
 		op := signedIn(r)
-		tx, ok := beginSpentAct(w, r, d.DB, op, actRefund, requestKey)
+		tx, ok := beginSpentAct(w, r, d.DB, op, opsapi.ActRefund, requestKey)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -227,7 +218,7 @@ func refundAct(d Deps) apierr.Endpoint[opsapi.RefundResult] {
 			billing.RefundOrder{PracticeID: practiceID, Credits: req.Credits, RequestKey: requestKey}, now,
 			func(ctx context.Context, q billing.RefundQuote) (string, error) {
 				var err error
-				actID, err = recordAct(ctx, tx, op, actRefund, practiceSubject(practiceID), refundActDetails{
+				actID, err = recordAct(ctx, tx, op, practiceSubject(practiceID), opsapi.RefundDetails{
 					RequestKey: requestKey, RequestedByStaffID: req.RequestedBy, RequestedOn: req.RequestedOn,
 					Credits: q.Credits, AmountCents: q.AmountCents, TaxCents: q.TaxCents,
 				}, op.StepUpAt, now)

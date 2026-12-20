@@ -3,6 +3,8 @@ package feedback
 import (
 	"database/sql"
 	"strconv"
+
+	"doula-cloud/api/internal/outbox"
 )
 
 // IssueState is where the GitHub issue of a piece stands.
@@ -36,7 +38,7 @@ type IssueStatus struct {
 	Attempts  int    `json:"attempts"`
 	LastError string `json:"lastError,omitempty"`
 	// DeadLetterReason is why a dead-lettered job stopped (#2474).
-	DeadLetterReason string `json:"deadLetterReason,omitempty"`
+	DeadLetterReason outbox.DeadLetterReason `json:"deadLetterReason,omitempty"`
 }
 
 // OpenJob is a piece's newest open job, as the ops reads return it.
@@ -63,7 +65,7 @@ func IssueOf(repo string, number sql.NullInt64, job OpenJob) IssueStatus {
 	switch {
 	case job.Status.String == "dead_lettered":
 		issue.State = IssueDeadLettered
-		issue.DeadLetterReason = job.DeadLetterReason.String
+		issue.DeadLetterReason = outbox.DeadLetterReason(job.DeadLetterReason.String)
 	case job.Attempts > 0:
 		issue.State = IssueRetrying
 	}
