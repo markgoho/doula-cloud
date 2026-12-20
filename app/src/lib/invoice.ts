@@ -26,16 +26,21 @@ import type {
 	PaymentsListInvoicesResponse,
 	PaymentsContractBilling,
 	PaymentsContractorInvoiceView,
+	PaymentsInvoiceTransitionView,
 	PaymentsInvoiceView,
 	PaymentsMedicaidBlock,
 	PaymentsOwedSummary,
-	PaymentTermsResponse,
-	PaymentView,
 	PaymentsPracticeInvoiceView,
-	PaymentsPracticeInvoicesResponse
+	PaymentsPracticeInvoicesResponse,
+	PaymentsRaisedInvoice,
+	PaymentsSavedBillingMode,
+	PaymentTermsResponse,
+	PaymentView
 } from './bff.generated.js';
 
 export type Invoice = PaymentsInvoiceView;
+export type RaisedInvoice = PaymentsRaisedInvoice;
+export type InvoiceTransition = PaymentsInvoiceTransitionView;
 export type ContractorInvoice = PaymentsContractorInvoiceView;
 export type ActivePaymentKind = PaymentsActivePaymentKind;
 export type BillingMode = PaymentsBillingMode;
@@ -315,7 +320,7 @@ export async function createInvoice(
 	due?: InvoiceDueChoice,
 	amountCents?: number,
 	notCoveredService?: string
-): Promise<Invoice> {
+): Promise<Invoice | RaisedInvoice> {
 	const response = await fetcher(invoicesPath(practiceId, engagementId), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -383,7 +388,7 @@ export async function setBillingMode(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: { billingMode: BillingMode } = await readJson(response);
+	const body: PaymentsSavedBillingMode = await readJson(response);
 	return body.billingMode;
 }
 
@@ -536,7 +541,7 @@ async function transitionInvoice(
 	practiceId: string,
 	invoiceId: string,
 	action: 'void' | 'write-off'
-): Promise<{ status: string }> {
+): Promise<InvoiceTransition> {
 	const response = await fetcher(invoiceActionPath(practiceId, invoiceId, action), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -548,11 +553,11 @@ async function transitionInvoice(
 	return readJson(response);
 }
 
-export function voidInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<{ status: string }> {
+export function voidInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<InvoiceTransition> {
 	return transitionInvoice(fetcher, practiceId, invoiceId, 'void');
 }
 
-export function writeOffInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<{ status: string }> {
+export function writeOffInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<InvoiceTransition> {
 	return transitionInvoice(fetcher, practiceId, invoiceId, 'write-off');
 }
 

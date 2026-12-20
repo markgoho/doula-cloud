@@ -17,15 +17,18 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
+// DateKind is which date the law sets a DueDate names.
+type DateKind string
+
 // Window is how far ahead a due date is listed: the first reminder's lead.
 const Window = FirstReminderDays
 
 const (
 	// DateCertificationStatement is a doula's Certification Statement
 	// renewal, one year after she signed it.
-	DateCertificationStatement = "certification_statement"
+	DateCertificationStatement DateKind = "certification_statement"
 	// DateRevalidation is a Program enrollment's revalidation date.
-	DateRevalidation = "revalidation"
+	DateRevalidation DateKind = "revalidation"
 )
 
 const listLimit = 100
@@ -49,12 +52,12 @@ type Rejection struct {
 // DueDate is a date the law sets, coming due within Window days or already
 // past. DaysLeft is negative once past.
 type DueDate struct {
-	Kind      string `json:"kind"`
-	StaffID   string `json:"staffId"`
-	DoulaName string `json:"doulaName"`
-	PayerName string `json:"payerName"`
-	DueOn     string `json:"dueOn"`
-	DaysLeft  int    `json:"daysLeft"`
+	Kind      DateKind `json:"kind"`
+	StaffID   string   `json:"staffId"`
+	DoulaName string   `json:"doulaName"`
+	PayerName string   `json:"payerName"`
+	DueOn     string   `json:"dueOn"`
+	DaysLeft  int      `json:"daysLeft"`
 }
 
 // Response is the whole block. Each list is empty, never null, and the app

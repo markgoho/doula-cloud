@@ -2,82 +2,30 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
 import { refusalError } from '#lib/formErrors.js';
 import { readJson } from '#lib/readJson.js';
+import type {
+	SuperbillDoulaOption,
+	SuperbillDraftView,
+	SuperbillLine,
+	SuperbillListResponse,
+	SuperbillPreviewResponse,
+	SuperbillServiceType
+} from '#lib/bff.generated.js';
 
-export type ServiceType = 'prenatal' | 'labor_and_birth' | 'postpartum';
-export type SuperbillStatus = 'draft' | 'issued' | 'voided';
+export type {
+	SuperbillClient,
+	SuperbillLine,
+	SuperbillOption,
+	SuperbillOptions,
+	SuperbillProvider,
+	SuperbillStatus,
+	SuperbillSummary
+} from '#lib/bff.generated.js';
 
-export interface SuperbillLine {
-	lineId: string;
-	visitId?: string;
-	serviceDate: string;
-	serviceType: ServiceType;
-	procedureCode: string;
-	modifier?: string;
-	minutes?: number;
-	units: number;
-	placeOfService: string;
-	diagnosisCode: string;
-	chargeCents: number;
-	staffId?: string;
-	staffName?: string;
-	staffNpi?: string;
-	staffCertification?: string;
-}
-
-export interface SuperbillOption {
-	value: string;
-	label: string;
-}
-
-export interface SuperbillDoula {
-	staffId: string;
-	name: string;
-}
-
-/**
-Everything the prepare screen offers and starts a new line from, as the API sends it.
-*/
-export interface SuperbillOptions {
-	serviceTypes: SuperbillOption[];
-	placesOfService: SuperbillOption[];
-	diagnosisCodes: SuperbillOption[];
-	procedureCodes: string[];
-	doulas: SuperbillDoula[];
-	defaults: { serviceType: ServiceType; procedureCode: string; placeOfService: string; diagnosisCode: string };
-}
-
-export interface SuperbillDraft {
-	superbillId: string;
-	engagementId: string;
-	status: SuperbillStatus;
-	reference?: string;
-	createdAt: string;
-	lines: SuperbillLine[];
-	amountPaidCents: number;
-	onLinesCents: number;
-	onOtherSuperbillsCents: number;
-	leftCents: number;
-	options: SuperbillOptions;
-}
-
-export interface SuperbillSummary {
-	superbillId: string;
-	status: SuperbillStatus;
-	reference?: string;
-	createdAt: string;
-	issuedAt?: string;
-	voidedAt?: string;
-	voidReason?: string;
-	lineCount: number;
-	totalCents: number;
-}
-
-export interface SuperbillList {
-	items: SuperbillSummary[];
-	amountPaidCents: number;
-	issuedChargesCents: number;
-	outOfDate: boolean;
-}
+export type ServiceType = SuperbillServiceType;
+export type SuperbillDoula = SuperbillDoulaOption;
+export type SuperbillDraft = SuperbillDraftView;
+export type SuperbillList = SuperbillListResponse;
+export type SuperbillPreview = SuperbillPreviewResponse;
 
 export const VOID_REASON_LIMIT = 500;
 
@@ -114,25 +62,6 @@ export function dollarsToCents(text: string): number | undefined {
 
 export function centsToDollars(cents: number): string {
 	return (cents / 100).toFixed(2);
-}
-
-export interface SuperbillClient extends AddressParts {
-	givenName: string;
-	familyName?: string;
-	dateOfBirth?: string;
-}
-
-export interface SuperbillProvider extends AddressParts {
-	billingName?: string;
-	phone?: string;
-	ein?: string;
-	npi?: string;
-}
-
-export interface SuperbillPreview {
-	draft: SuperbillDraft;
-	client: SuperbillClient;
-	provider: SuperbillProvider;
 }
 
 export const NOT_ENTERED = 'Not entered';

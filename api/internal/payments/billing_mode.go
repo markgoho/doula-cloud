@@ -134,10 +134,16 @@ func setBillingMode(ctx context.Context, tx *sql.Tx, practiceID string, mode Bil
 	return nil
 }
 
-// BillingModeView is what GetBillingModeHandler and PutBillingModeHandler
-// both return -- the mode is null until a Practice has chosen one.
+// BillingModeView is what GetBillingModeHandler returns -- the mode is
+// absent until a Practice has chosen one.
 type BillingModeView struct {
 	BillingMode *BillingMode `json:"billingMode,omitempty"`
+}
+
+// SavedBillingMode is what PutBillingModeHandler returns: the mode the
+// Practice now bills in, which a save always names.
+type SavedBillingMode struct {
+	BillingMode BillingMode `json:"billingMode"`
 }
 
 // billingModeView builds a BillingModeView from a possibly-unset mode.
@@ -212,6 +218,6 @@ func PutBillingModeHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, BillingModeView{BillingMode: &mode})
+		apierr.WriteJSON(w, http.StatusOK, SavedBillingMode{BillingMode: mode})
 	})
 }

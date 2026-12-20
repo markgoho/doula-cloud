@@ -1,23 +1,13 @@
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
 import { readJson } from './readJson.js';
+import type { BillingneedsDueDate, BillingneedsResponse } from './bff.generated.js';
 
 /** What claims billing asks of an Owner or Admin (#3471), derived by the BFF
  * on every read. */
-export interface BillingNeeds {
-	tasks: { id: string; payerName: string; assignedTo: string }[];
-	rejections: { id: string; payerName: string; transactionType: string; note: string }[];
-	dates: BillingDate[];
-}
+export type BillingNeeds = BillingneedsResponse;
 
-export interface BillingDate {
-	kind: 'certification_statement' | 'revalidation';
-	staffId: string;
-	doulaName: string;
-	payerName: string;
-	dueOn: string;
-	daysLeft: number;
-}
+export type BillingDate = BillingneedsDueDate;
 
 export async function loadBillingNeeds(fetcher: Fetcher, practiceId: string): Promise<BillingNeeds> {
 	const response = await fetcher(`/api/practices/${practiceId}/billing-needs-you`);

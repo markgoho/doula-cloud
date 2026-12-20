@@ -12,17 +12,20 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
+// ReasonCode is why a Visit cannot be put on a new Claim.
+type ReasonCode string
+
 // The reasons a Visit cannot be put on a new Claim, as the picker names them.
 const (
-	ReasonNotYet           = "not_yet"
-	ReasonNotYours         = "not_yours"
-	ReasonOnClaim          = "on_claim"
-	ReasonOnSuperbill      = "on_superbill"
-	ReasonNoPayer          = "no_payer"
-	ReasonPayerNotBillable = "payer_not_billable"
+	ReasonNotYet           ReasonCode = "not_yet"
+	ReasonNotYours         ReasonCode = "not_yours"
+	ReasonOnClaim          ReasonCode = "on_claim"
+	ReasonOnSuperbill      ReasonCode = "on_superbill"
+	ReasonNoPayer          ReasonCode = "no_payer"
+	ReasonPayerNotBillable ReasonCode = "payer_not_billable"
 )
 
-var reasonWords = map[string]string{
+var reasonWords = map[ReasonCode]string{
 	ReasonNotYet:           "This Visit has not happened yet",
 	ReasonNotYours:         "Another Doula rendered this Visit",
 	ReasonOnClaim:          "Already on a Claim",
@@ -34,15 +37,15 @@ var reasonWords = map[string]string{
 // VisitOption is one Visit of an Engagement and whether a Claim can be drafted
 // from it now, with the reason when it cannot.
 type VisitOption struct {
-	VisitID          string  `json:"visitId"`
-	ServiceDate      string  `json:"serviceDate"`
-	RenderingStaffID string  `json:"renderingStaffId"`
-	RenderingName    string  `json:"renderingName"`
-	Minutes          *int    `json:"minutes,omitempty"`
-	PayerName        string  `json:"payerName,omitempty"`
-	Pickable         bool    `json:"pickable"`
-	ReasonCode       string  `json:"reasonCode,omitempty"`
-	Reason           *string `json:"reason,omitempty"`
+	VisitID          string     `json:"visitId"`
+	ServiceDate      string     `json:"serviceDate"`
+	RenderingStaffID string     `json:"renderingStaffId"`
+	RenderingName    string     `json:"renderingName"`
+	Minutes          *int       `json:"minutes,omitempty"`
+	PayerName        string     `json:"payerName,omitempty"`
+	Pickable         bool       `json:"pickable"`
+	ReasonCode       ReasonCode `json:"reasonCode,omitempty"`
+	Reason           *string    `json:"reason,omitempty"`
 }
 
 // VisitsResponse is an Engagement's Visits, newest first.
@@ -107,7 +110,7 @@ func VisitsHandler() http.Handler {
 		for _, f := range visits {
 			opt := f.opt
 			opt.ServiceDate = f.at.In(facts.zone).Format(time.DateOnly)
-			code := ""
+			var code ReasonCode
 			switch {
 			case f.at.After(now):
 				code = ReasonNotYet

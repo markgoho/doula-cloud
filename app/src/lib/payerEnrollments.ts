@@ -6,50 +6,23 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readJson } from './readJson.js';
+import type {
+	ClearinghouseEnrollmentStatus,
+	PayerenrollmentOverview,
+	PayerenrollmentPayerView,
+	PayerenrollmentRow,
+	PayerenrollmentTransactionType
+} from './bff.generated.js';
 
-export type EnrollmentStatus =
-	| 'draft'
-	| 'clearinghouse_action_required'
-	| 'provider_action_required'
-	| 'provisioning'
-	| 'live'
-	| 'rejected'
-	| 'canceled';
+export type EnrollmentStatus = ClearinghouseEnrollmentStatus;
 
-export type TransactionType = 'eligibility' | 'claim_status' | 'claims' | 'remittance';
+export type TransactionType = PayerenrollmentTransactionType;
 
-export interface PayerEnrollmentRow {
-	id: string;
-	transactionType: TransactionType;
-	status: EnrollmentStatus;
-	/**
-	Whom the enrollment waits on while it does: "you", "clearinghouse" or "payer". Empty when it does not wait.
-	*/
-	waitingOn: '' | 'you' | 'clearinghouse' | 'payer';
-	/**
-	When the enrollment reached this status (RFC 3339).
-	*/
-	since: string;
-	/**
-	The clearinghouse's explanation, which for a rejection is the reason and the fix.
-	*/
-	note: string;
-	canSendAgain: boolean;
-}
+export type PayerEnrollmentRow = PayerenrollmentRow;
 
-export interface PayerEnrollmentPayer {
-	id: string;
-	name: string;
-	enrollments: PayerEnrollmentRow[];
-}
+export type PayerEnrollmentPayer = PayerenrollmentPayerView;
 
-export interface PayerEnrollments {
-	/**
-	The billing details a request needs and the Practice has not stated, in plain words.
-	*/
-	missing: string[];
-	payers: PayerEnrollmentPayer[];
-}
+export type PayerEnrollments = PayerenrollmentOverview;
 
 const TRANSACTION_LABELS: Record<TransactionType, string> = {
 	eligibility: 'Eligibility checks',

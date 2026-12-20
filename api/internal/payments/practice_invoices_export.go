@@ -97,7 +97,7 @@ func writeInvoicesCSV(items []PracticeInvoiceView) []byte {
 			paid = *it.PaidOn
 		}
 		_ = cw.Write([]string{
-			it.ClientName, it.Reference, exportCare(it.EngagementKind), exportBilled(it.BillingMode),
+			it.ClientName, it.Reference, it.EngagementKind.Title(), exportBilled(it.BillingMode),
 			exportAmount(it.AmountCents), strings.ToUpper(it.Currency), exportState(it),
 			strconv.Itoa(it.DaysOverdue), it.RaisedOn, it.DueOn, paid, exportAmount(it.RefundedCents),
 		})
@@ -108,13 +108,6 @@ func writeInvoicesCSV(items []PracticeInvoiceView) []byte {
 
 func exportAmount(cents int64) string {
 	return fmt.Sprintf("%d.%02d", cents/100, cents%100)
-}
-
-func exportCare(kind string) string {
-	if kind == "postpartum" {
-		return "Postpartum"
-	}
-	return "Birth"
 }
 
 func exportBilled(mode BillingMode) string {

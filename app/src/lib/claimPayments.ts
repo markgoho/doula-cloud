@@ -1,7 +1,13 @@
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
 import { formatMoney } from './money.js';
-import type { CursorPage } from './paginatedList.svelte.js';
+import type {
+	ClaimmoneyDeposit,
+	ClaimmoneyDepositClaim,
+	ClaimmoneyPayerTotal,
+	ClaimmoneyResponse,
+	ClaimmoneyState
+} from './bff.generated.js';
 import { isCalendarDay } from './dayRange.js';
 import type { SentDays } from './sentPeriod.js';
 import { readJson } from './readJson.js';
@@ -9,40 +15,18 @@ import { readJson } from './readJson.js';
 /**
 What a deposit's payment did to its Claim, as the BFF names it.
 */
-export type DepositClaimState = 'paid' | 'paid_in_part' | 'reversed';
+export type DepositClaimState = ClaimmoneyState;
 
-export interface DepositClaim {
-	claimId: string;
-	engagementId: string;
-	clientName: string;
-	serviceOn: string;
-	paidCents: number;
-	expectedCents: number;
-	state: DepositClaimState;
-}
+export type DepositClaim = ClaimmoneyDepositClaim;
 
 /**
 One remittance's deposit: what a bank statement shows under one trace number.
 */
-export interface Deposit {
-	traceNumber: string;
-	payerName: string;
-	paidOn: string;
-	totalCents: number;
-	claims: DepositClaim[];
-}
+export type Deposit = ClaimmoneyDeposit;
 
-export interface PayerTotal {
-	payerName: string;
-	totalCents: number;
-	claimCount: number;
-}
+export type PayerTotal = ClaimmoneyPayerTotal;
 
-export interface ClaimPaymentsPage extends CursorPage<Deposit> {
-	totalCents: number;
-	depositCount: number;
-	payers: PayerTotal[];
-}
+export type ClaimPaymentsPage = ClaimmoneyResponse;
 
 /**
 The days the payer payments are narrowed to (#3477): `?from=2027-03-01&to=2027-03-31`,

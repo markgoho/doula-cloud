@@ -28,15 +28,18 @@ const (
 	unnamedPayer = "Payer not named"
 
 	// StatePaid is a Claim whose payments so far cover what was expected.
-	StatePaid = "paid"
+	StatePaid State = "paid"
 	// StatePaidInPart is a Claim whose payments so far fall short of it.
-	StatePaidInPart = "paid_in_part"
+	StatePaidInPart State = "paid_in_part"
 	// StateReversed is a payment that took money back.
-	StateReversed = "reversed"
+	StateReversed State = "reversed"
 
 	msgPeriod = "Send both paidFrom and paidTo as dates like 2027-03-31, with paidTo not before paidFrom, or neither."
 	msgCursor = "The cursor is not one this list gave."
 )
+
+// State is what a deposit's payment did to its Claim.
+type State string
 
 // DepositClaim is one Claim a deposit paid.
 type DepositClaim struct {
@@ -46,7 +49,7 @@ type DepositClaim struct {
 	ServiceOn     string `json:"serviceOn"`
 	PaidCents     int64  `json:"paidCents"`
 	ExpectedCents int64  `json:"expectedCents"`
-	State         string `json:"state"`
+	State         State  `json:"state"`
 }
 
 // Deposit is one remittance's payment: the trace number a bank statement
@@ -327,7 +330,7 @@ func attachClaims(ctx context.Context, tx *sql.Tx, practiceID string, traces []s
 // back, and otherwise the Claim is paid once everything paid on its version
 // up to and including this payment covers what was expected, and paid in part
 // until then.
-func stateOf(paid, versionPaid, expected int64) string {
+func stateOf(paid, versionPaid, expected int64) State {
 	switch {
 	case paid < 0:
 		return StateReversed

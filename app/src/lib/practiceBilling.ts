@@ -10,18 +10,9 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
 import { readJson } from './readJson.js';
+import type { PracticebillingDetails } from './bff.generated.js';
 
-export interface PracticeBilling {
-	billingName: string;
-	addressLine1: string;
-	addressLine2: string;
-	addressLocality: string;
-	addressRegion: string;
-	addressPostalCode: string;
-	phone: string;
-	ein: string;
-	npi: string;
-}
+export type PracticeBilling = PracticebillingDetails;
 
 function billingPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/billing-details`;

@@ -1723,7 +1723,7 @@
 		// new row is read back in her own shape (#2094) rather than spliced.
 		billingModeState.value = invoice.billingMode;
 		void loadActivity();
-		if (canReadContractMoney) {
+		if (canReadContractMoney && 'amountCents' in invoice) {
 			invoicesState.value = [invoice, ...invoicesState.value];
 			void refreshOwed();
 if (contractBilling) {

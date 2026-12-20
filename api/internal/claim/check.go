@@ -46,7 +46,7 @@ type Result struct {
 	EnrollmentPending bool
 }
 
-var serviceWords = map[string]string{serviceVisit: "perinatal visits", serviceBirth: "births"}
+var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", serviceBirth: "births"}
 
 // Check is every refusal a Claim must clear before it is sent, derived on
 // each read and never stored: the Practice's agreement, the Payer in force on

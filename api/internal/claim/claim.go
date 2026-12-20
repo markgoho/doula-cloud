@@ -23,12 +23,19 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
+// Status is where a version of a Claim stands in being written: still being
+// built, or sent and never edited again.
+type Status string
+
+// ServiceID is which service a Claim line bills, the id the rates file gives it.
+type ServiceID string
+
 const (
-	doulaRole     = "doula"
-	serviceBirth  = "birth"
-	serviceVisit  = "perinatal"
-	placeHome     = "12"
-	placeHospital = "21"
+	doulaRole               = "doula"
+	serviceBirth  ServiceID = "birth"
+	serviceVisit  ServiceID = "perinatal"
+	placeHome               = "12"
+	placeHospital           = "21"
 
 	diagnosisPrenatal   = "Z32.2"
 	diagnosisPostpartum = "Z32.3"
@@ -45,9 +52,9 @@ const (
 	FrequencyVoid = "8"
 
 	// StatusDraft is a version a person is still building.
-	StatusDraft = "draft"
+	StatusDraft Status = "draft"
 	// StatusFrozen is a version that was sent and is never edited.
-	StatusFrozen = "frozen"
+	StatusFrozen Status = "frozen"
 )
 
 // The refusals a write gives.
@@ -84,7 +91,7 @@ type Line struct {
 	LineID            string             `json:"lineId"`
 	VisitID           string             `json:"visitId"`
 	ServiceDate       string             `json:"serviceDate"`
-	ServiceID         string             `json:"serviceId"`
+	ServiceID         ServiceID          `json:"serviceId"`
 	ProcedureCode     string             `json:"procedureCode"`
 	Modifiers         []string           `json:"modifiers"`
 	Units             int                `json:"units"`
@@ -122,7 +129,7 @@ type View struct {
 	Version              int       `json:"version"`
 	FrequencyCode        string    `json:"frequencyCode"`
 	PatientControlNumber string    `json:"patientControlNumber"`
-	Status               string    `json:"status"`
+	Status               Status    `json:"status"`
 	CreatedAt            time.Time `json:"createdAt"`
 	Lines                []Line    `json:"lines"`
 	// Problems are the refusals the send would give; empty means ready.
@@ -147,7 +154,7 @@ type View struct {
 type Summary struct {
 	ClaimID   string    `json:"claimId"`
 	Version   int       `json:"version"`
-	Status    string    `json:"status"`
+	Status    Status    `json:"status"`
 	LineCount int       `json:"lineCount"`
 	CreatedAt time.Time `json:"createdAt"`
 	// FirstServiceDate and LastServiceDate are the dates of service the Claim
@@ -157,7 +164,7 @@ type Summary struct {
 	LastServiceDate  string `json:"lastServiceDate"`
 	ExpectedCents    *int64 `json:"expectedCents,omitempty"`
 	// StatusState and StatusLabel are where the Claim stands (#3475).
-	StatusState string `json:"statusState"`
+	StatusState State  `json:"statusState"`
 	StatusLabel string `json:"statusLabel"`
 	StatusSince string `json:"statusSince,omitempty"`
 }

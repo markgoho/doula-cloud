@@ -34,16 +34,24 @@ const (
 	MsgModifierShape    = "Each modifier is two letters or digits, and a line takes four at most"
 	maxReasonLength     = 500
 	labelCannotSend     = "Can't be sent again"
-	fieldCode           = "code"
-	fieldClient         = "client"
-	fieldPlace          = "placeOfService"
-	fieldUnits          = "units"
-	fieldDiagnosis      = "diagnosis"
-	fieldRendering      = "rendering"
 	diffVersion         = "version"
 	diffFrom            = "from"
 	maxUnits            = 99
 	maxModifiers        = 4
+)
+
+// NamedField is the field of a line a payer's words point at.
+type NamedField string
+
+// The fields a payer's words can name.
+const (
+	fieldCode        NamedField = "code"
+	fieldClient      NamedField = "client"
+	fieldPlace       NamedField = "placeOfService"
+	fieldUnits       NamedField = "units"
+	fieldDiagnosis   NamedField = "diagnosis"
+	fieldRendering   NamedField = "rendering"
+	fieldServiceDate NamedField = "serviceDate"
 )
 
 var modifierShape = regexp.MustCompile(`^[A-Z0-9]{2}$`)
@@ -58,8 +66,8 @@ type Correction struct {
 	OfVersion int `json:"ofVersion"`
 	// NamedField is one of code, units, placeOfService, diagnosis, rendering,
 	// serviceDate or client, absent where the payer's words name none.
-	NamedField   string `json:"namedField,omitempty"`
-	NamedBecause string `json:"namedBecause,omitempty"`
+	NamedField   NamedField `json:"namedField,omitempty"`
+	NamedBecause string     `json:"namedBecause,omitempty"`
 }
 
 // payerClaimNumber is the payer's newest number for the Claim: the one that came back
@@ -163,21 +171,24 @@ func loadCorrection(ctx context.Context, tx *sql.Tx, versionID string) (*Correct
 	return &out, nil
 }
 
-var carcFields = map[string]string{
+var carcFields = map[string]NamedField{
 	"4": fieldCode, "5": fieldPlace, "11": fieldDiagnosis, "146": fieldDiagnosis, "181": fieldCode, "182": fieldCode,
 	"31": fieldClient, "150": fieldUnits, "151": fieldUnits, "208": fieldRendering,
 }
 
-var wordFields = []struct{ word, field string }{
+var wordFields = []struct {
+	word  string
+	field NamedField
+}{
 	{"member id", fieldClient}, {"subscriber id", fieldClient}, {"insured id", fieldClient}, {"date of birth", fieldClient}, {"birth date", fieldClient},
 	{"place of service", fieldPlace}, {"diagnosis", fieldDiagnosis}, {"modifier", fieldCode}, {"procedure", fieldCode}, {"hcpcs", fieldCode},
-	{fieldUnits, fieldUnits}, {"npi", fieldRendering}, {"rendering", fieldRendering}, {"date of service", "serviceDate"}, {"service date", "serviceDate"},
+	{string(fieldUnits), fieldUnits}, {"npi", fieldRendering}, {"rendering", fieldRendering}, {"date of service", fieldServiceDate}, {"service date", fieldServiceDate},
 }
 
 // namedField is the field of a line a payer's own words point at: its
 // adjustment code first, then the words it wrote. It is empty when neither
 // names one, and then the screen shows the payer's reason alone.
-func namedField(r returned) string {
+func namedField(r returned) NamedField {
 	for _, a := range r.adjustments {
 		if field, ok := carcFields[a.Code]; ok {
 			return field
@@ -440,9 +451,9 @@ func validLineEdit(w http.ResponseWriter, req LineEdit) bool {
 	}
 	switch {
 	case req.Units != nil && (*req.Units < 1 || *req.Units > maxUnits):
-		return bad(fieldUnits, MsgUnitsRange)
+		return bad(string(fieldUnits), MsgUnitsRange)
 	case req.PlaceOfService != nil && !slices.Contains(PlacesOfService, *req.PlaceOfService):
-		return bad(fieldPlace, MsgPlaceNotAllowed)
+		return bad(string(fieldPlace), MsgPlaceNotAllowed)
 	case req.DiagnosisCode != nil && *req.DiagnosisCode != diagnosisPrenatal && *req.DiagnosisCode != diagnosisPostpartum:
 		return bad("diagnosisCode", MsgDiagnosisAllowed)
 	case req.Modifiers != nil && len(*req.Modifiers) > maxModifiers:
@@ -463,7 +474,7 @@ func applyLineEdit(line Line, req LineEdit) (Line, []lineChange) {
 	next := line
 	if req.Units != nil && *req.Units != line.Units {
 		next.Units = *req.Units
-		changes = append(changes, lineChange{fieldUnits, strconv.Itoa(line.Units), strconv.Itoa(*req.Units)})
+		changes = append(changes, lineChange{string(fieldUnits), strconv.Itoa(line.Units), strconv.Itoa(*req.Units)})
 		if line.RateCents != nil {
 			expected := *line.RateCents * *req.Units
 			next.ExpectedCents = &expected
@@ -471,7 +482,7 @@ func applyLineEdit(line Line, req LineEdit) (Line, []lineChange) {
 	}
 	if req.PlaceOfService != nil && *req.PlaceOfService != line.PlaceOfService {
 		next.PlaceOfService = *req.PlaceOfService
-		changes = append(changes, lineChange{fieldPlace, line.PlaceOfService, *req.PlaceOfService})
+		changes = append(changes, lineChange{string(fieldPlace), line.PlaceOfService, *req.PlaceOfService})
 	}
 	if req.DiagnosisCode != nil && *req.DiagnosisCode != line.DiagnosisCode {
 		next.DiagnosisCode = *req.DiagnosisCode

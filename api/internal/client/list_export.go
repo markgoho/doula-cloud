@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/csvexport"
 	"doula-cloud/api/internal/csvsafe"
+	"doula-cloud/api/internal/engagementstatus"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -159,7 +160,7 @@ func clientsExportRow(item ListItem) []string {
 		owedCount = *item.OwedInvoiceCount
 	}
 	for _, line := range item.OpenEngagements {
-		kinds = append(kinds, exportKind(line.Kind))
+		kinds = append(kinds, line.Kind.Title())
 		statuses = append(statuses, exportEngagementStatus(line.EngagementStatus))
 		contracts = append(contracts, exportContract(line.ContractStatus))
 		dues = append(dues, exportDay(line))
@@ -173,7 +174,7 @@ func clientsExportRow(item ListItem) []string {
 		}
 	}
 	for _, kind := range item.PendingRequestKinds {
-		statuses = append(statuses, exportKind(kind)+" request pending")
+		statuses = append(statuses, kind.Title()+" request pending")
 	}
 	if len(statuses) == 0 {
 		statuses = append(statuses, exportNoLines(item.HasWork))
@@ -185,15 +186,8 @@ func clientsExportRow(item ListItem) []string {
 	}
 }
 
-func exportKind(kind string) string {
-	if kind == "postpartum" {
-		return "Postpartum"
-	}
-	return "Birth"
-}
-
-func exportEngagementStatus(status string) string {
-	return strings.ToUpper(status[:1]) + status[1:]
+func exportEngagementStatus(status engagementstatus.Status) string {
+	return strings.ToUpper(string(status[:1])) + string(status[1:])
 }
 
 func exportContract(status *string) string {

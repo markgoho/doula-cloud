@@ -2,69 +2,33 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
 import { readJson } from '#lib/readJson.js';
+import type {
+	ClaimListResponse,
+	ClaimNamedField,
+	ClaimReasonCode,
+	ClaimState,
+	ClaimSummary,
+	ClaimView,
+	ClaimVisitOption,
+	ClaimVisitsResponse,
+	PayerratesLimit
+} from '#lib/bff.generated.js';
 
-export interface ClaimLimit {
-	kind: 'count' | 'minimum-minutes';
-	max?: number;
-	per?: string;
-	min?: number;
-}
+export type {
+	ClaimCorrection,
+	ClaimLine,
+	ClaimProblem,
+	ClaimStanding,
+	ClaimState,
+	ClaimSubmission,
+	ClaimSummary,
+	ClaimVisitOption
+} from '#lib/bff.generated.js';
 
-export interface ClaimLine {
-	lineId: string;
-	visitId: string;
-	serviceDate: string;
-	serviceId: 'perinatal' | 'birth';
-	procedureCode: string;
-	modifiers: string[];
-	units: number;
-	placeOfService: string;
-	diagnosisCode: string;
-	renderingStaffId: string;
-	renderingName: string;
-	renderingNpi?: string;
-	minutes?: number;
-	payerName: string;
-	region: string;
-	regionPlace?: string;
-	rateCents?: number;
-	expectedCents?: number;
-	rateEffectiveFrom?: string;
-	limits: ClaimLimit[];
-	practitionerAttestedAt?: string;
-	practitionerAttestedByName?: string;
-	timelyBy?: string;
-	daysLeft?: number;
-}
-
-export interface ClaimProblem {
-	code: string;
-	text: string;
-	lineId?: string;
-	overridable?: boolean;
-}
-
-export interface ClaimSubmission {
-	status: 'sending' | 'sent' | 'not_sent' | 'failed';
-	requestedAt: string;
-	requestedByName?: string;
-	answeredAt?: string;
-	notSentReasons?: string[];
-	timelyBy?: string;
-	canSendAgain: boolean;
-	eligibilityOverriddenByName?: string;
-	eligibilityOverriddenAt?: string;
-}
-
-export type ClaimState =
-	| 'not_sent'
-	| 'not_accepted'
-	| 'with_payer'
-	| 'paid'
-	| 'paid_in_part'
-	| 'not_paid'
-	| 'cannot_send_again'
-	| 'voided';
+export type ClaimLimit = PayerratesLimit;
+export type NamedField = ClaimNamedField;
+export type ClaimDraft = ClaimView;
+export type VisitReasonCode = ClaimReasonCode;
 
 export function claimBadgeVariant(state: ClaimState): 'success' | 'warning' | 'error' | 'neutral' | 'accent' {
 	if (state === 'paid') return 'success';
@@ -74,69 +38,7 @@ export function claimBadgeVariant(state: ClaimState): 'success' | 'warning' | 'e
 	return 'neutral';
 }
 
-export interface ClaimStanding {
-	state: ClaimState;
-	label: string;
-	since?: string;
-	reason: string;
-	action?: { code: 'send' | 'send_again' | 'refile' | 'check_status' | 'correct'; text: string };
-	deadline?: { label: string; date: string };
-	correctionsLeft?: number;
-	canVoid?: boolean;
-	paidCents?: number;
-	expectedCents: number;
-}
 
-export type NamedField = 'code' | 'units' | 'placeOfService' | 'diagnosis' | 'rendering' | 'serviceDate' | 'client';
-
-export interface ClaimCorrection {
-	ofVersion: number;
-	namedField?: NamedField;
-	namedBecause?: string;
-}
-
-export interface ClaimDraft {
-	claimStatus: ClaimStanding;
-	claimId: string;
-	engagementId: string;
-	version: number;
-	frequencyCode: string;
-	status: 'draft' | 'frozen';
-	lines: ClaimLine[];
-	problems: ClaimProblem[];
-	warnings: string[];
-	enrollmentPending: boolean;
-	submission?: ClaimSubmission;
-	correction?: ClaimCorrection;
-}
-
-export interface ClaimSummary {
-	claimId: string;
-	version: number;
-	status: 'draft' | 'frozen';
-	lineCount: number;
-	createdAt: string;
-	firstServiceDate: string;
-	lastServiceDate: string;
-	expectedCents?: number;
-	statusState: ClaimState;
-	statusLabel: string;
-	statusSince?: string;
-}
-
-export type VisitReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';
-
-export interface ClaimVisitOption {
-	visitId: string;
-	serviceDate: string;
-	renderingStaffId: string;
-	renderingName: string;
-	minutes?: number;
-	payerName?: string;
-	pickable: boolean;
-	reasonCode?: VisitReasonCode;
-	reason?: string;
-}
 
 /**
 Where a field the payer named is fixed when it is not one a line holds: the send reads each from where it lives.
@@ -195,13 +97,15 @@ export async function loadClaim(practiceId: string, engagementId: string, claimI
 export async function loadClaims(practiceId: string, engagementId: string): Promise<ClaimSummary[]> {
 	const response = await apiFetchWithSession(claimsPath(practiceId, engagementId));
 	if (!response.ok) throw await refusalError(response);
-	return ((await response.json()) as { items: ClaimSummary[] }).items;
+	const body: ClaimListResponse = await readJson(response);
+	return body.items;
 }
 
 export async function loadClaimVisits(practiceId: string, engagementId: string): Promise<ClaimVisitOption[]> {
 	const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/visits`);
 	if (!response.ok) throw await refusalError(response);
-	return ((await response.json()) as { items: ClaimVisitOption[] }).items;
+	const body: ClaimVisitsResponse = await readJson(response);
+	return body.items;
 }
 
 /**

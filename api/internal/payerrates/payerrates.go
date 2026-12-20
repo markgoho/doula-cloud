@@ -120,9 +120,9 @@ type Rate struct {
 // Limit caps a service: a count of Max per Per, or at least Min minutes.
 type Limit struct {
 	Kind LimitKind `json:"kind"`
-	Max  int       `json:"max,omitempty"`
+	Max  int       `json:"max,omitzero"`
 	Per  Period    `json:"per,omitempty"`
-	Min  int       `json:"min,omitempty"`
+	Min  int       `json:"min,omitzero"`
 }
 
 // Pool is a cap shared by several of a payer's services.
