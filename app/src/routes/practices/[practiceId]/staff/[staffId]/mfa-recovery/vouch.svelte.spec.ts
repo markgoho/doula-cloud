@@ -28,6 +28,7 @@ vi.mock('#lib/api.js', () => ({
  * the login screen's own specs fake it -- it needs a live project or
  * emulator this suite never runs against.
  */
+// jscpd:ignore-start -- the same Firebase sign-in mock as the login and account specs; each spec stays self-contained
 const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
 const signOut = vi.hoisted(() => vi.fn());
 const getMultiFactorResolver = vi.hoisted(() => vi.fn());
@@ -41,6 +42,7 @@ vi.mock('firebase/auth', () => ({
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
 
 const member = defined(roster.members[0]);
+// jscpd:ignore-end
 const resolver = { hints: [{ uid: 'enrollment-1' }], resolveSignIn: vi.fn() };
 
 interface SetupOptions {

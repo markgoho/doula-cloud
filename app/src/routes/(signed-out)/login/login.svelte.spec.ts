@@ -32,7 +32,6 @@ const goto = vi.hoisted(() => vi.fn());
 const preloadCode = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto, preloadCode }));
 
-// jscpd:ignore-start -- the same Firebase sign-in mock as the MFA vouch spec; each spec stays self-contained
 const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
 const signOut = vi.hoisted(() => vi.fn());
 const getMultiFactorResolver = vi.hoisted(() => vi.fn());
@@ -53,7 +52,6 @@ vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
  * spec.ts` does for this route. That is what lets `toApiResponder(fixture)`
  * answer this route's fetch the same way it answers every other route's.
  */
-// jscpd:ignore-end
 const apiFetch = vi.hoisted(() => vi.fn());
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({

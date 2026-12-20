@@ -68,18 +68,17 @@ describe('StaffFeedback', () => {
 
 	it('calls onSend with the form input, closes the drawer, and shows a focused Notice naming the sender', async () => {
 		const onSend = vi.fn().mockResolvedValue(undefined);
-// jscpd:ignore-start -- the same send case as PortalFeedback, with a different reader and copy; each spec stays self-contained
 		const { container } = await setup({ email: 'jordan@fingerlakesbirth.example', onSend });
 
 		await sendNotWorkingFeedback(openDrawer);
 
 		await expect.poll(() => onSend.mock.calls.length).toBe(1);
-		expect(onSend.mock.calls[0]?.[0]).toMatchObject({ kind: 'not_working', text: '' });
+		const [sent] = onSend.mock.calls;
+		expect(sent?.[0]).toMatchObject({ kind: 'not_working', text: '' });
 
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		const message =
 			'Feedback sent. Thank you. If a reply would help, Mark Goho, who builds DoulaCloud, will email you at jordan@fingerlakesbirth.example.';
-// jscpd:ignore-end
 		await expect.element(page.getByText(message)).toBeVisible();
 		// The focused element is the Notice's own wrapper (`.notice`,
 		// tabindex="-1"), not the <p role="status"> text inside it -- no

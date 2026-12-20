@@ -29,7 +29,6 @@ vi.mock('#lib/api.js', () => ({
  */
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-// jscpd:ignore-start -- the same Firebase sign-in mock as the MFA vouch spec; each spec stays self-contained
 const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
 const signOut = vi.hoisted(() => vi.fn());
 const getMultiFactorResolver = vi.hoisted(() => vi.fn());
@@ -43,7 +42,6 @@ vi.mock('firebase/auth', () => ({
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
 
 const globalFetch = vi.hoisted(() => vi.fn());
-// jscpd:ignore-end
 
 function jsonResponse(body: unknown): Response {
 	return buildResponse(body);
