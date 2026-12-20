@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, type APIRequestContext } from '@playwright/test';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { signIn } from './auth';
@@ -86,7 +87,7 @@ export async function seedFoundingOwner(
 		{ data: { email, password: FOUNDING_OWNER_PASSWORD, returnSecureToken: true } }
 	);
 	expect(signUp.ok(), `owner signUp failed: ${signUp.status()} ${await signUp.text()}`).toBe(true);
-	const { idToken, localId } = await signUp.json();
+	const { idToken, localId } = await readJson<{ idToken: string; localId: string }>(signUp);
 
 	// retryPastRateLimit (rateLimit.ts) for why a repeated batch needs it
 	// here at all (#1138).
@@ -98,7 +99,7 @@ export async function seedFoundingOwner(
 	);
 	const signupBody = await signup.text();
 	expect(signup.ok(), `staff signup failed: ${signup.status()} ${signupBody}`).toBe(true);
-	const { practiceId, staffId } = JSON.parse(signupBody);
+	const { practiceId, staffId } = parseJson<{ practiceId: string; staffId: string }>(signupBody);
 
 	return { email, password: FOUNDING_OWNER_PASSWORD, idToken, localId, practiceId, staffId };
 }
@@ -163,7 +164,7 @@ export async function seedAccountWithNoPractice(request: APIRequestContext): Pro
 		{ data: { email, password, returnSecureToken: true } }
 	);
 	expect(signUp.ok(), `no-practice account signUp failed: ${signUp.status()} ${await signUp.text()}`).toBe(true);
-	const { idToken, localId } = await signUp.json();
+	const { idToken, localId } = await readJson<{ idToken: string; localId: string }>(signUp);
 
 	const headers = await signIn(request, API_URL, idToken);
 

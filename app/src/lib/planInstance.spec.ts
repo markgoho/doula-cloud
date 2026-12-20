@@ -16,6 +16,7 @@ import {
 	type Answers
 } from './planInstance.js';
 import { jsonResponse } from './testResponse.js';
+import { sentRequests } from '#testing/sentRequests.js';
 
 describe('loadInstance', () => {
 	it('fetches the practice+engagement+planType path and returns the decoded instance', async () => {
@@ -255,7 +256,7 @@ describe('saveAnswer', () => {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ answer: 'Jamie' })
 		});
-		expect(fetcher.mock.calls[1]?.[1].body).toBe('{"answer":null}');
+		expect(sentRequests(fetcher)[1]?.[1]?.body).toBe('{"answer":null}');
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {

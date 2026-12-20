@@ -3,6 +3,7 @@ import { credits } from './foundingGrant.ts';
 import { longDate, newYorkDay } from './dates.ts';
 import { money } from './money.ts';
 import { monthName } from './monthlyCredits.ts';
+import { readJson } from './readJson.js';
 
 export type LogSubject = { kind: 'practice' | 'staff' | 'feedback'; id: string; name: string | null; deleted: boolean };
 
@@ -109,6 +110,6 @@ export function subjectFact(subject: LogSubject): { label: string; value: string
 export async function readOperatorLog(cursor: string | undefined, fetcher: typeof fetch = fetch): Promise<Outcome<LogPage>> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher('/api/operator-log' + query, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }

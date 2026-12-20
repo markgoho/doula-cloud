@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import {
 	cellSummary,
 	loadEnrollmentRecord,
@@ -17,7 +18,7 @@ describe('programEnrollment', () => {
 		await loadEnrollmentRecord(fetcher, 'p1', 's1');
 		await loadGrid(fetcher, 'p1');
 
-		expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
+		expect(sentRequests(fetcher).map(([path]) => path)).toEqual([
 			'/api/practices/p1/staff/s1/program-enrollments',
 			'/api/practices/p1/billing-setup/program-enrollments'
 		]);
@@ -42,8 +43,8 @@ describe('programEnrollment', () => {
 		await saveCertification(fetcher, 'p1', 's1', '2027-01-02');
 
 		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/p1/staff/s1/program-enrollments/medicaid-ny');
-		expect(fetcher.mock.calls[0]?.[1].method).toBe('PUT');
-		expect(JSON.parse(fetcher.mock.calls[1]?.[1].body)).toEqual({ signedOn: '2027-01-02' });
+		expect(sentRequests(fetcher)[0]?.[1]?.method).toBe('PUT');
+		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toEqual({ signedOn: '2027-01-02' });
 	});
 
 	it('summarizes a cell as ready or by its reasons', () => {

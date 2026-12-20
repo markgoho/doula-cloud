@@ -25,6 +25,7 @@ import {
 import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import { run } from '../.claude/hooks/run.ts';
+import { parseJson } from './parseJson.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(
@@ -110,7 +111,12 @@ function gate(
     input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
   });
   expect(result.exitCode).toBe(0);
-  const out = JSON.parse(result.stdout || '{}').hookSpecificOutput;
+  const out = parseJson<{
+    hookSpecificOutput?: {
+      permissionDecision?: string;
+      permissionDecisionReason?: string;
+    };
+  }>(result.stdout || '{}').hookSpecificOutput;
   return {
     decision: out?.permissionDecision ?? 'allow',
     reason: out?.permissionDecisionReason ?? '',

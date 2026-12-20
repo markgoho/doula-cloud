@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '../src/lib/readJson';
 import { defined } from '../src/testing/defined';
 // The writes both local seeds make: seed:demo (demo-practice.ts) and
 // seed:scenario (scenarios.ts). Each goes through a BFF endpoint or the
@@ -57,14 +58,14 @@ export async function send<T>(
 ): Promise<T> {
 	const response = await retryPastRateLimit(() => request.fetch(`${API_URL}${path}`, { method, headers, data }));
 	const body = await readOk(response, `${method} ${path}`);
-	return (body === '' ? {} : JSON.parse(body)) as T;
+	return (body === '' ? {} : parseJson<T>(body)) as T;
 }
 
 export async function createIdentity(request: APIRequestContext, email: string): Promise<string> {
 	const response = await request.post(`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key`, {
 		data: { email, password: DEMO_PASSWORD, returnSecureToken: true }
 	});
-	const { idToken } = JSON.parse(await readOk(response, `creating the emulator account for ${email}`));
+	const { idToken } = parseJson<{ idToken: string }>(await readOk(response, `creating the emulator account for ${email}`));
 	return idToken;
 }
 
@@ -76,7 +77,7 @@ export async function signInWithPassword(request: APIRequestContext, email: stri
 		{ data: { email, password: DEMO_PASSWORD, returnSecureToken: true } }
 	);
 	if (!response.ok()) return undefined;
-	const { idToken } = await response.json();
+	const { idToken } = await readJson<{ idToken: string }>(response);
 	return idToken;
 }
 
@@ -104,7 +105,7 @@ The emulator account id an ID token names.
 */
 export function localIdOf(idToken: string): string {
 	const payload = defined(idToken.split('.', 2)[1]);
-	return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')).sub;
+	return parseJson<{ sub: string }>(Buffer.from(payload, 'base64url').toString('utf8')).sub;
 }
 
 // A Practice starts the way a real one does: an emulator account, then

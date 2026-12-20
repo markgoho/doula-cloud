@@ -15,6 +15,7 @@ import {
 } from './client.js';
 import { jsonResponse as response } from './testResponse.js';
 import { formatCalendarDayThisYear } from './dates.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 
 describe('dueParts', () => {
 	const eastern = 'America/New_York';
@@ -171,11 +172,11 @@ describe('loadClients', () => {
 			cursor: 'next-page'
 		});
 
-		const [path, init] = defined(fetcher.mock.calls[0]);
+		const [path, init] = defined(sentRequests(fetcher)[0]);
 		expect(path).toBe('/api/practices/practice-1/clients/list');
 		expect(path).not.toContain('Anne');
-		expect(init.method).toBe('POST');
-		expect(JSON.parse(init.body)).toEqual({
+		expect(init?.method).toBe('POST');
+		expect(sentJson(init)).toEqual({
 			name: 'Anne & Marie 100%',
 			all: true,
 			mine: true,
@@ -209,7 +210,7 @@ describe('loadClients', () => {
 
 		await loadClients(fetcher, 'practice-1', { name: 'Camille' });
 
-		expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({
+		expect(sentJson(sentRequests(fetcher)[0]?.[1])).toEqual({
 			name: 'Camille',
 			all: false,
 			mine: false,
@@ -375,7 +376,7 @@ describe('editClient', () => {
 
 		await editClient(fetcher, 'practice-1', 'client-1', editFields, true);
 
-		const body: { override: boolean } = JSON.parse(fetcher.mock.calls[0]?.[1].body as string);
+		const body = sentJson(sentRequests(fetcher)[0]?.[1]) as { override: boolean };
 		expect(body.override).toBe(true);
 	});
 

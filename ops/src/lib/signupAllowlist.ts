@@ -1,5 +1,6 @@
 import type { FormError } from './authRefusal.ts';
 import { postAct, refusal, type Outcome } from './act.ts';
+import { readJson } from './readJson.js';
 
 export const ADDRESS_FIELD = 'signup-address';
 export const FOR_TESTING_FIELD = 'signup-for-testing';
@@ -30,6 +31,6 @@ export async function sendSignupAddress(
 	fetcher: typeof fetch = fetch
 ): Promise<Outcome<SignupAddressResult>> {
 	const response = await postAct('/api/signup-allowlist', key, { address, forTesting: isForTesting }, fetcher);
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response, { address: ADDRESS_FIELD });
 }

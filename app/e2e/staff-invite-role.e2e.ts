@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
@@ -39,7 +40,7 @@ test('A Doula invited via the Staff invite route is refused an Owner-only action
 		page.getByRole('button', { name: 'Send invite' }).click()
 	]);
 	expect(inviteResponse.ok(), `invite send failed: ${inviteResponse.status()}`).toBe(true);
-	const { invitationId } = await inviteResponse.json();
+	const { invitationId } = await readJson<{ invitationId: string }>(inviteResponse);
 	await expect(
 		page.getByText(`Invited. An email with a link to join is on its way to ${doulaEmail}.`)
 	).toBeVisible();

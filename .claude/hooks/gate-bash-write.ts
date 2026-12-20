@@ -469,7 +469,10 @@ async function main(): Promise<void> {
 
   if (raw.trim()) {
     try {
-      payload = JSON.parse(raw);
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null) {
+        payload = parsed as Record<string, unknown>;
+      }
     } catch {
       process.exit(0);
     }
@@ -480,7 +483,11 @@ async function main(): Promise<void> {
   if (toolName !== 'Bash') process.exit(0);
 
   const toolInput = payload['tool_input'];
-  if (!toolInput || typeof toolInput !== 'object' || Array.isArray(toolInput))
+  if (
+    typeof toolInput !== 'object' ||
+    toolInput === null ||
+    Array.isArray(toolInput)
+  )
     process.exit(0);
 
   const command = (toolInput as Record<string, unknown>)['command'];

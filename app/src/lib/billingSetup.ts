@@ -7,6 +7,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 export interface ClaimsAgreement {
 	/**
@@ -43,7 +44,7 @@ async function readAgreement(response: Response): Promise<ClaimsAgreement> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**

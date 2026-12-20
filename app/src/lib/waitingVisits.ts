@@ -6,6 +6,7 @@
 import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { scheduleHref } from './visitSchedule.js';
+import { readJson } from './readJson.js';
 
 /**
 An Engagement holding Visits with no date that wait for a new Doula.
@@ -33,7 +34,7 @@ export async function loadWaitingVisits(fetcher: Fetcher, practiceId: string): P
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**

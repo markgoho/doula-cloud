@@ -1,4 +1,5 @@
 import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
+import { readJson } from './readJson.js';
 
 export type LegalVersion = {
 	document: string;
@@ -64,7 +65,7 @@ export function owners(isMaterial: boolean, count: number): string {
 export async function readLegalVersions(fetcher: Fetch = fetch): Promise<Outcome<LegalVersion[]>> {
 	const response = await fetcher('/api/legal-versions', { credentials: 'include' });
 	if (response.ok) {
-		const list: { items: LegalVersion[] } = await response.json();
+		const list: { items: LegalVersion[] } = await readJson(response);
 		return { kind: 'ok', value: list.items };
 	}
 	return refusal(response);
@@ -80,7 +81,7 @@ export async function readLegalVersionCheck(
 	fetcher: Fetch = fetch
 ): Promise<Outcome<LegalVersionCheck>> {
 	const response = await fetcher(versionPath(document, version), { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }
 
@@ -91,6 +92,6 @@ export async function sendLegalPublication(
 	fetcher: Fetch = fetch
 ): Promise<StepUpOutcome<LegalPublication>> {
 	const response = await postAct(`${versionPath(document, version)}/publications`, key, {}, fetcher);
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return stepUpRefusal(response);
 }

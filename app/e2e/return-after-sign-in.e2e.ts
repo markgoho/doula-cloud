@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
@@ -25,7 +26,7 @@ test('a saved Birth Plan address opened signed out lands on that Birth Plan afte
 		data: { givenName: 'Pat', familyName: 'Client', email: uniqueEmail('client') }
 	});
 	expect(created.ok(), `create client failed: ${created.status()} ${await created.text()}`).toBe(true);
-	const { id: clientId } = await created.json();
+	const { id: clientId } = await readJson<{ id: string }>(created);
 	const engagementId = seedEngagement(clientId, practiceId);
 	const birthPlan = `/practices/${practiceId}/engagements/${engagementId}/birth-plan`;
 

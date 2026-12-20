@@ -30,6 +30,7 @@ import {
 import { parseRefusal, refusalError } from './formErrors.js';
 import type { OnCallSettings } from './onCallRule.js';
 import { dayIn } from './zonedTime.js';
+import { readJson } from './readJson.js';
 
 /**
 The load dependency the roster is read under, so an act that changes it can read it again.
@@ -557,7 +558,7 @@ export async function loadEngagementOnCall(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -590,7 +591,7 @@ export async function saveGap(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**

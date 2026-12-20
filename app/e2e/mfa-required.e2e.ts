@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
 import { signIn, sessionCookieFrom } from './auth';
@@ -47,7 +48,7 @@ function sessionURL(practiceId: string): string {
 async function expectMFARequired(request: APIRequestContext, url: string, headers: { Cookie: string }) {
 	const response = await request.get(url, { headers });
 	expect(response.status(), `expected 403 MFA_REQUIRED, got ${response.status()}`).toBe(403);
-	const body = await response.json();
+	const body = await readJson<{ code: string }>(response);
 	expect(body.code).toBe('MFA_REQUIRED');
 }
 
@@ -166,7 +167,7 @@ test('one identity, two Practices: MFA required at one and not the other', async
 	});
 	const inviteBody = await invite.text();
 	expect(invite.ok(), `invite to Practice B failed: ${invite.status()} ${inviteBody}`).toBe(true);
-	const { invitationId } = JSON.parse(inviteBody);
+	const { invitationId } = parseJson<{ invitationId: string }>(inviteBody);
 	// readStaffInviteToken throws, naming both places it looked, when the
 	// token is in neither -- so there is nothing left here to assert.
 	const inviteToken = await readStaffInviteToken(request, invitationId);

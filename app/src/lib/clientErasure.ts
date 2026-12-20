@@ -8,6 +8,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /** One of a Client's still-draft-or-open invoices, blocking her erasure
  * -- mirrors client.UnsettledInvoiceSummary. Enough for the confirmation
@@ -110,7 +111,7 @@ export async function loadEraseEligibility(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Runs the erasure itself (client.EraseHandler). Throws with the
@@ -127,7 +128,7 @@ export async function eraseClient(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Reads what an erased Client's Erasure held (client.HoldHandler).
@@ -137,7 +138,7 @@ export async function loadErasureHold(fetcher: Fetcher, practiceId: string, clie
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Finishes the Erasure once the retention period has ended
@@ -148,5 +149,5 @@ export async function finishErasure(fetcher: Fetcher, practiceId: string, client
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }

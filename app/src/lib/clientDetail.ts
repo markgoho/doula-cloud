@@ -12,6 +12,7 @@ import type { ClientStanding } from './clientStanding.js';
 import type { PortalAccessState, PortalInviteDelivery } from './portalInvite.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /**
 A Client's structural core, Record-shaped -- mirrors client.Record.
@@ -325,7 +326,7 @@ export async function loadClientDetail(fetcher: Fetcher, practiceId: string, cli
 	if (!response.ok) {
 		throw new ClientReadError(await apiErrorMessage(response), response.status);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -342,7 +343,7 @@ export async function loadClientActivityPage(
 	if (!response.ok) {
 		throw new ClientReadError(await apiErrorMessage(response), response.status);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Renders a resolved Practice-defined field's stored value as text, per

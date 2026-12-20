@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { expect, type APIRequestContext, type APIResponse, type Page, type Route } from '@playwright/test';
 import { EMULATOR_URL, enrollPhoneFactor, readVerificationCode } from './mfa';
@@ -151,7 +152,7 @@ function relabelSecondFactor(idToken: string): string {
  */
 function claimsOf(idToken: string): { firebase?: Record<string, unknown>; [claim: string]: unknown } {
 	const payload = defined(idToken.split('.', 3)[1]);
-	return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+	return parseJson<ReturnType<typeof claimsOf>>(Buffer.from(payload, 'base64url').toString('utf8'));
 }
 
 /**
@@ -173,7 +174,7 @@ async function resolvePhoneChallenge(
 	expect(start.ok(), `mfaSignIn:start failed: ${start.status()} ${await start.text()}`).toBe(true);
 	const {
 		phoneResponseInfo: { sessionInfo }
-	} = await start.json();
+	} = await readJson<{ phoneResponseInfo: { sessionInfo: string } }>(start);
 
 	const code = await readVerificationCode(request, sessionInfo, tenantId);
 
@@ -182,7 +183,7 @@ async function resolvePhoneChallenge(
 		{ data: { mfaPendingCredential, tenantId, phoneVerificationInfo: { sessionInfo, code } } }
 	);
 	expect(finalize.ok(), `mfaSignIn:finalize failed: ${finalize.status()} ${await finalize.text()}`).toBe(true);
-	return finalize.json();
+	return readJson<{ idToken: string; refreshToken: string }>(finalize);
 }
 
 /**
@@ -213,9 +214,9 @@ async function resolvePhoneChallenge(
 export async function stubTotpFactor(page: Page, request: APIRequestContext): Promise<void> {
 	await page.route(matchesPath('/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword'), async (route) => {
 		const response = await route.fetch();
-		const body = await response.json();
+		const body = await readJson<{ mfaInfo?: Record<string, unknown>[] }>(response);
 		if (Array.isArray(body.mfaInfo)) {
-			body.mfaInfo = body.mfaInfo.map((enrollment: Record<string, unknown>) => {
+			body.mfaInfo = body.mfaInfo.map((enrollment) => {
 				const relabeled: Record<string, unknown> = { ...enrollment, totpInfo: {} };
 				delete relabeled.phoneInfo;
 				return relabeled;
@@ -225,8 +226,8 @@ export async function stubTotpFactor(page: Page, request: APIRequestContext): Pr
 	});
 
 	await page.route(matchesPath('/identitytoolkit.googleapis.com/v2/accounts/mfaEnrollment:start'), async (route) => {
-		const body = route.request().postDataJSON();
-		if (!body?.totpEnrollmentInfo) {
+		const body = route.request().postDataJSON() as { totpEnrollmentInfo?: unknown } | null;
+		if ((body?.totpEnrollmentInfo ?? false) === false) {
 			await route.fallback();
 			return;
 		}
@@ -245,7 +246,7 @@ export async function stubTotpFactor(page: Page, request: APIRequestContext): Pr
 	});
 
 	await page.route(matchesPath('/identitytoolkit.googleapis.com/v2/accounts/mfaEnrollment:finalize'), async (route) => {
-		const body = route.request().postDataJSON();
+		const body = route.request().postDataJSON() as { totpVerificationInfo?: { verificationCode?: unknown }; idToken: string; tenantId?: string } | null;
 		if (!body?.totpVerificationInfo) {
 			await route.fallback();
 			return;
@@ -261,7 +262,7 @@ export async function stubTotpFactor(page: Page, request: APIRequestContext): Pr
 	});
 
 	await page.route(matchesPath('/identitytoolkit.googleapis.com/v2/accounts/mfaSignIn:finalize'), async (route) => {
-		const body = route.request().postDataJSON();
+		const body = route.request().postDataJSON() as { totpVerificationInfo?: { verificationCode?: unknown }; mfaPendingCredential: string; mfaEnrollmentId: string; tenantId?: string } | null;
 		if (!body?.totpVerificationInfo) {
 			await route.fallback();
 			return;
@@ -291,7 +292,7 @@ export async function stubTotpFactor(page: Page, request: APIRequestContext): Pr
 	 */
 	await page.route(matchesPath('/securetoken.googleapis.com/v1/token'), async (route) => {
 		const response = await route.fetch();
-		const body = await response.json();
+		const body = await readJson<{ id_token?: string; access_token?: string }>(response);
 		if (typeof body.id_token === 'string' && hasSecondFactor(body.id_token)) {
 			body.id_token = relabelSecondFactor(body.id_token);
 			body.access_token = body.id_token;

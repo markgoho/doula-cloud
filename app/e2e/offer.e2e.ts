@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { seedEngagement } from './stack';
@@ -35,7 +36,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	});
 	const createClientBody = await createClient.text();
 	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(true);
-	const { id: clientId } = JSON.parse(createClientBody);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 
 	await enterPractice(context, page, headers, practiceId);
@@ -131,7 +132,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	});
 	const createClientBody = await createClient.text();
 	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(true);
-	const { id: clientId } = JSON.parse(createClientBody);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 
 	await enterPractice(context, page, headers, practiceId);
@@ -162,7 +163,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	});
 	const createSecondBody = await createSecond.text();
 	expect(createSecond.ok(), `create client failed: ${createSecond.status()} ${createSecondBody}`).toBe(true);
-	const { id: secondClientId } = JSON.parse(createSecondBody);
+	const { id: secondClientId } = parseJson<{ id: string }>(createSecondBody);
 
 	await page.goto(`/practices/${practiceId}/clients/${secondClientId}/engagement-requests/new`);
 	await expect(page.getByRole('radio', { name: 'Jamie Owner (you)' })).toBeChecked();
@@ -176,7 +177,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	);
 	await page.getByRole('button', { name: 'Start new work with Ines' }).click();
 	const writtenResponse = await written;
-	const { engagementId: startedEngagementId } = await writtenResponse.json();
+	const { engagementId: startedEngagementId } = await readJson<{ engagementId: string }>(writtenResponse);
 	// #1611: an approved start lands on the Engagement it started.
 	await expect(page).toHaveURL(
 		new RegExp(`/practices/${practiceId}/engagements/${startedEngagementId}$`)
@@ -204,7 +205,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	});
 	const createClientBody = await createClient.text();
 	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(true);
-	const { id: clientId } = JSON.parse(createClientBody);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 
 	await enterPractice(context, page, headers, practiceId);

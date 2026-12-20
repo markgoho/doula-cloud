@@ -15,7 +15,7 @@ function inputSnippet() {
 			const input = element as HTMLInputElement;
 			input.id = id;
 			input.setAttribute('aria-invalid', String(invalid));
-			if (describedBy) input.setAttribute('aria-describedby', describedBy);
+			if (typeof describedBy === 'string' && describedBy !== '') input.setAttribute('aria-describedby', describedBy);
 			// Written where the test can read it: the width is the control's
 			// to apply, so this snippet stands in for the control (#1216).
 			if (width !== undefined) input.dataset.width = String(width);

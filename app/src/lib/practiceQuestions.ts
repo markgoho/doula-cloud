@@ -12,7 +12,7 @@
  * is the `archived` flag, which a Plan Template field never carries.
  */
 import { isSelectType, type FieldType } from './planTemplate.js';
-import type { FormError } from './components/molecules/ErrorSummary.svelte';
+import type { FormError } from './formErrors.js';
 
 interface Listed {
 	id: string;

@@ -16,6 +16,7 @@ import { formatCalendarDay } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { SentDays } from './sentPeriod.js';
+import { readJson } from './readJson.js';
 
 export type ReminderDelivery = 'queued' | 'sent' | 'not_delivered';
 
@@ -223,7 +224,7 @@ export async function loadClientContract(fetcher: Fetcher, engagementId: string)
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Loads the Contract for engagementId, or undefined if none has been
@@ -242,7 +243,7 @@ export async function loadContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Downloads the Signed PDF for engagementId's Contract from the
@@ -280,7 +281,7 @@ export async function createContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Replaces the full merge field Values map of the Contract for
@@ -301,7 +302,7 @@ export async function saveContractValues(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Transitions the Contract for engagementId from Draft to Sent --
@@ -317,7 +318,7 @@ export async function sendContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Tells the BFF the Client has her Sent Contract on screen. A GET is
@@ -343,7 +344,7 @@ export async function remindContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** What became of a reminder's mail, in the words a Staff reader gets
@@ -399,7 +400,7 @@ export async function signContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Transitions the Contract for engagementId from Signed to Voided --
@@ -416,7 +417,7 @@ export async function voidContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 async function postReason(fetcher: Fetcher, path: string, reason: string): Promise<Contract> {
@@ -428,7 +429,7 @@ async function postReason(fetcher: Fetcher, path: string, reason: string): Promi
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Asks for engagementId's Signed Contract to be voided (#971) -- what a
@@ -614,7 +615,7 @@ export function contractRowLine(
 	formatDay: (day: string) => string
 ): string {
 	if (contract.status === 'draft') return 'Draft';
-	if (contract.status === 'sent') return contract.daysWaiting ? `Waiting ${daysWaitingWords(contract.daysWaiting)}` : 'Sent today';
+	if (contract.status === 'sent') return contract.daysWaiting !== undefined && contract.daysWaiting > 0 ? `Waiting ${daysWaitingWords(contract.daysWaiting)}` : 'Sent today';
 	if (contract.voidRequested) return 'Void requested';
 	return `${contractStatusWord(contract.status)} ${formatDay(contract.steppedOn)}`;
 }
@@ -680,7 +681,7 @@ export async function loadPracticeContracts(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 export function practiceVoidRequestsPath(practiceId: string, cursor?: string): string {
@@ -697,7 +698,7 @@ export async function loadPracticeVoidRequests(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 // api/internal/contracts.MaxVoidRequestReasonRunes, counted in characters: a void

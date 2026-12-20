@@ -6,6 +6,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 export interface TaskPerson {
 	staffId: string;
@@ -60,7 +61,7 @@ async function read<T>(response: Response): Promise<T> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 const practicePath = (practiceId: string) => `/api/practices/${practiceId}`;

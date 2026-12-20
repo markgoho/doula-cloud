@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { signIn } from './auth';
@@ -18,7 +19,7 @@ test('accepting a second Practice lands there, and the next sign-in goes there t
 	const atA = await request.get(`${API_URL}/api/practices/${sasha.practiceId}/clients`, { headers: sashaAtA });
 	expect(atA.ok(), `reading Practice A failed: ${atA.status()}`).toBe(true);
 	const before = await request.get(`${API_URL}/api/staff/session`, { headers: sashaAtA });
-	const { lastPracticeId } = await before.json();
+	const { lastPracticeId } = await readJson<{ lastPracticeId: string }>(before);
 	expect(lastPracticeId).toBe(sasha.practiceId);
 
 	const other = await seedFoundingOwner(request, { practiceName: 'Ridgeline Test Doulas', staffName: 'Morgan Owner' });
@@ -29,7 +30,7 @@ test('accepting a second Practice lands there, and the next sign-in goes there t
 	});
 	const inviteBody = await invite.text();
 	expect(invite.ok(), `invite failed: ${invite.status()} ${inviteBody}`).toBe(true);
-	const inviteToken = await readStaffInviteToken(request, JSON.parse(inviteBody).invitationId);
+	const inviteToken = await readStaffInviteToken(request, parseJson<{ invitationId: string }>(inviteBody).invitationId);
 
 	await page.goto(`/accept-invite?token=${inviteToken}`);
 	await page.getByLabel('Password').fill(sasha.password);

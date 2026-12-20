@@ -21,7 +21,7 @@ import { formatMoney } from './money.js';
 import { inReadingOrder, type PortalVisit } from './portalVisits.js';
 import { dayIn } from './zonedTime.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
-import type { RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
 
 /**
 `portal.Detail.contract`: absent until a Contract reaches her.

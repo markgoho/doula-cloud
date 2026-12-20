@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from './testResponse.js';
+import { sentRequests } from '#testing/sentRequests.js';
 import {
 	DISMISSAL_REASONS,
 	countWaitingConsultationRequests,
@@ -25,7 +26,7 @@ describe('reading Consultation Requests', () => {
 		await loadConsultationRequests(fetcher, 'practice-1');
 		await loadConsultationRequests(fetcher, 'practice-1', 'a b');
 
-		expect(fetcher.mock.calls.map(([path]) => path)).toEqual([base, `${base}?cursor=a%20b`]);
+		expect(sentRequests(fetcher).map(([path]) => path)).toEqual([base, `${base}?cursor=a%20b`]);
 	});
 
 	it('reads one request by its id', async () => {

@@ -10,6 +10,7 @@ import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import type { LabeledValue } from './roles.js';
+import { readJson } from './readJson.js';
 
 /** One row of the Members table -- mirrors the Go BFF's staff roster
  * response (api/internal/staffauth). */
@@ -65,7 +66,7 @@ export async function loadStaff(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response), { cause: response.status });
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** One entry of a Member's "Works from" history (#459): a first
@@ -111,7 +112,7 @@ async function loadHistoryPage<Page>(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -585,7 +586,7 @@ export async function loadVisitAssignees(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response), { cause: response.status });
 	}
-	const body: { items: VisitAssignee[] } = await response.json();
+	const body: { items: VisitAssignee[] } = await readJson(response);
 	return body.items;
 }
 

@@ -3,7 +3,7 @@
  * of the thread (#2104), derived from the thread the page already holds
  * (newest last, the order MessageThread draws it in).
  */
-import type { Message } from './components/organisms/MessageThread.svelte';
+import type { Message } from './components/organisms/MessageThread.types.js';
 import { formatActivityTimestamp, formatScheduledVisit } from './dates.js';
 
 /**
@@ -39,8 +39,6 @@ export function latestMessageText(messages: readonly Message[], timeZone: string
  * `minimum` messages from the end. A thread no Staff member has written in
  * starts at its first message.
  */
-// Bun cannot resolve a type exported from a .svelte file, so `Message` reads as an error type here.
-// eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
 export function firstShownMessage(messages: readonly Message[], minimum: number): Message | undefined {
 	const lastStaff = messages.findLastIndex((message) => message.senderType === 'staff');
 	return messages[Math.max(0, Math.min(lastStaff, messages.length - minimum))];

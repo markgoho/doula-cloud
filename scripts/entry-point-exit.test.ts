@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs'; // node-import:ignore: mkdtempSync and rmSync; Bun has no sync temp-directory API
 import os from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
+import { parseJson } from './parseJson.ts';
 
 /*
  * The entry points that moved from `main().catch(...)` to a top-level
@@ -57,7 +58,9 @@ describe('a gate that cannot run fails closed with exit 2', () => {
       { PATH: emptyBin }
     );
     expect(result.exitCode).toBe(2);
-    expect(JSON.parse(result.stdout).decision).toBe('block');
+    expect(parseJson<{ decision: string }>(result.stdout).decision).toBe(
+      'block'
+    );
   });
 
   test('gate-bash-write', async () => {
@@ -67,7 +70,9 @@ describe('a gate that cannot run fails closed with exit 2', () => {
       { PATH: emptyBin }
     );
     expect(result.exitCode).toBe(2);
-    expect(JSON.parse(result.stdout).decision).toBe('block');
+    expect(parseJson<{ decision: string }>(result.stdout).decision).toBe(
+      'block'
+    );
   });
 
   test('gate-worktree-remove', async () => {
@@ -77,7 +82,9 @@ describe('a gate that cannot run fails closed with exit 2', () => {
       { PATH: emptyBin }
     );
     expect(result.exitCode).toBe(2);
-    expect(JSON.parse(result.stdout).decision).toBe('block');
+    expect(parseJson<{ decision: string }>(result.stdout).decision).toBe(
+      'block'
+    );
   });
 });
 

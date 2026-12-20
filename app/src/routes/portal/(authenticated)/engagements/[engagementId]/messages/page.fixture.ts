@@ -19,7 +19,7 @@
  * would type alongside it.
  */
 import { jsonResponse } from '#lib/testResponse.js';
-import type { Message } from '#lib/components/organisms/MessageThread.svelte';
+import type { Message } from '#lib/components/organisms/MessageThread.types.js';
 import type { RouteFixture } from '../../../../../routeFixture.js';
 import Page from './+page.svelte';
 

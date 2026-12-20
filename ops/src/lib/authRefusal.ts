@@ -1,7 +1,7 @@
-import type { FormError } from '$ui/molecules/ErrorSummary.svelte';
+import type { FormError } from '$ui/molecules/ErrorSummary.types.js';
 import { SERVICE_PROBLEM } from './session.ts';
 
-export type { FormError } from '$ui/molecules/ErrorSummary.svelte';
+export type { FormError } from '$ui/molecules/ErrorSummary.types.js';
 
 function codeOf(error: unknown): string | undefined {
 	if (typeof error !== 'object' || error === null || !('code' in error)) return undefined;
@@ -46,8 +46,6 @@ export function codeRefusal(error: unknown, codeField: string): FormError {
 	}
 }
 
-// Bun cannot resolve a type exported from a .svelte file, so `FormError` reads as an error type here.
-// eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
 export function codeFieldError(code: string, codeField: string): FormError | undefined {
 	const trimmed = code.replaceAll(/\s/g, '');
 	if (trimmed === '') return { message: 'Enter the 6-digit code from your authenticator app', targetId: codeField };

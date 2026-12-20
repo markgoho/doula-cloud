@@ -184,7 +184,7 @@ function openAlarms(path: string): Issue[] {
   ) as Issue[];
   return issues.filter((issue) => {
     // The issues endpoint lists pull requests too.
-    if (issue.pull_request) return false;
+    if (issue.pull_request !== undefined) return false;
     const body = issue.body ?? '';
     if (body.includes(marker(path))) return true;
     return path === CI_PATH && !body.includes(ANY_MARKER);
@@ -329,7 +329,8 @@ function closedAlarmFor(workflowPath: string, sha: string): Issue | undefined {
   return issues
     .filter(
       (issue) =>
-        !issue.pull_request && (issue.body ?? '').includes(marker(workflowPath))
+        issue.pull_request === undefined &&
+        (issue.body ?? '').includes(marker(workflowPath))
     )
     .find((issue) => {
       if ((issue.body ?? '').includes(shaMarker(sha))) return true;

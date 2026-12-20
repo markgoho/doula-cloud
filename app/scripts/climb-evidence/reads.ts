@@ -4,6 +4,7 @@
 /* eslint-disable unicorn/no-null -- the evidence JSON records an absent reading as null, and undefined would drop the key */
 /* eslint-disable unicorn/prefer-dom-node-text-content -- innerText reads what a person sees; textContent reads hidden text too */
 /* eslint-disable unicorn-js/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
+import { readJson } from '../../src/lib/readJson';
 import { chromium, request, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { signIn } from '../../e2e/auth';
 import { API_URL } from '../../e2e/ports';
@@ -116,7 +117,7 @@ interface RolesReading {
 }
 
 const readsFile = Bun.file(`${outputDirectory}/reads.json`);
-const results: Record<string, unknown> = (await readsFile.exists()) ? await readsFile.json() : {};
+const results: Record<string, unknown> = (await readsFile.exists()) ? await readJson<Record<string, unknown>>(readsFile) : {};
 const notGathered: string[] = [];
 
 async function reachOf(who: Who): Promise<Reach> {
@@ -784,7 +785,7 @@ async function responsesWithMoney(page: Page, sink: unknown[]) {
 			const walk = (v: unknown): void => {
 				if (Array.isArray(v)) {
 					for (const item of v) walk(item);
-				} else if (v && typeof v === 'object')
+				} else if (typeof v === 'object' && v !== null)
 					for (const [k, x] of Object.entries(v)) {
 						if (MONEY.test(k)) keys.add(k);
 						walk(x);
@@ -1033,7 +1034,7 @@ async function typeStyles(page: Page, found: Record<string, unknown>, screen: Sc
 }
 
 const flat = (value: unknown) => {
-	if (!value) return 'not drawn';
+	if (typeof value !== 'object' || value === null) return 'not drawn';
 	const style = value as Record<'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing' | 'fontFamily', string>;
 	return `${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}, ls ${style.letterSpacing}, ${style.fontFamily.split(',', 1).join('')}`;
 };
@@ -1327,7 +1328,7 @@ await section(16, 'portal check', async () => {
 		const collect = (value: unknown, into: Set<string>) => {
 			if (typeof value === 'string' && value.trim().length >= 16 && !/^[\da-f-]{36}$/.test(value) && !/^\d{4}-\d\d-\d\dT/.test(value)) into.add(value.trim());
 			else if (Array.isArray(value)) for (const item of value) collect(item, into);
-			else if (value && typeof value === 'object') for (const item of Object.values(value)) collect(item, into);
+			else if (typeof value === 'object' && value !== null) for (const item of Object.values(value)) collect(item, into);
 		};
 		const found = new Set<string>();
 		const care = await send<unknown>(apiContext, 'GET', `/api/practices/${R.practiceId}/engagements/${camilleId}/plans/care_plan`, staffHeaders);
@@ -1503,7 +1504,7 @@ for (const [key, title] of Object.entries(TITLES)) {
 		continue;
 	}
 	if (key === '12') md += `${(value as { table: string }).table}\n\nDiffering cells: ${JSON.stringify((value as { differences: string[] }).differences, undefined, 1)}\n\n`;
-		const items = Array.isArray(value) ? value : Object.entries(value as object).map(([k, v]) => ({ part: k, v }));
+		const items = Array.isArray(value) ? value : Object.entries(value as Record<string, unknown>).map(([k, v]) => ({ part: k, v }));
 	for (const item of items) md += '```json\n' + JSON.stringify(item, undefined, 1).slice(0, 12_000) + '\n```\n\n';
 }
 md += `## Not gathered\n\n${(results.notGathered as string[]).map((n) => `- ${n}`).join('\n') || '- (nothing failed in the script; see the caller notes)'}\n`;

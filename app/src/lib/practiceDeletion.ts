@@ -9,6 +9,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /** What an Owner reads before deleting, and while the 30-day window is
  * open -- mirrors practicedeletion.StatusResponse. `pending` false and
@@ -44,7 +45,7 @@ export async function loadDeletionStatus(fetcher: Fetcher, practiceId: string): 
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Starts the 30-day window (practicedeletion.InitiateHandler). Sends
@@ -61,7 +62,7 @@ export async function initiateDeletion(fetcher: Fetcher, practiceId: string): Pr
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Restores a Practice pending deletion (practicedeletion.RestoreHandler).

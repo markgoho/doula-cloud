@@ -5,6 +5,7 @@ import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { PORTAL_ENGAGEMENT_DEPENDENCY, noteEngagementRead } from '#lib/portalEngagementRead.js';
 import { portalLoginAfterRefusal } from '#lib/sessionEnded.js';
 import type { LayoutLoad } from './$types';
+import { readJson } from '#lib/readJson.js';
 
 export interface EngagementIdentity {
 	practiceName: string;
@@ -54,5 +55,5 @@ export const load: LayoutLoad = async ({ params, url, untrack, fetch, depends })
 
 	noteEngagementRead();
 	holdScope(`portal ${params.engagementId}`);
-	return response.json();
+	return readJson(response);
 };

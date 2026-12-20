@@ -85,10 +85,11 @@ export class EditMergeDraft {
 	restore(clientId: string): void {
 		if (this.matches.length > 0) return;
 		const stored = readMirror(clientId);
-		if (!stored?.matches?.length) return;
+		const matches = stored?.matches ?? [];
+		if (stored === undefined || matches.length === 0) return;
 		this.clientId = clientId;
 		this.fields = { ...blankClientFields(), ...stored.fields };
-		this.matches = stored.matches;
+		this.matches = matches;
 		this.backHref = stored.backHref;
 	}
 

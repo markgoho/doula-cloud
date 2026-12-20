@@ -9,6 +9,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /** An Engagement's kind, matching GLOSSARY.md's Engagement entry -- "birth"
  * or "postpartum, what the Practice sold". */
@@ -41,7 +42,7 @@ export async function loadRates(fetcher: Fetcher, practiceId: string): Promise<R
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Sets or changes one kind's rate. Only an Owner or Admin's session
@@ -63,7 +64,7 @@ export async function saveRate(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Removes one kind's rate, so the kind has no rate again (#2080) --
@@ -75,7 +76,7 @@ export async function removeRate(fetcher: Fetcher, practiceId: string, kind: Eng
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Parses a dollars-and-cents string typed into a form field into the

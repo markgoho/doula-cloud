@@ -16,6 +16,7 @@ import {
   hookOutput,
 } from '../.claude/hooks/subagent-bash-forms.ts';
 import { run } from '../.claude/hooks/run.ts';
+import { parseJson } from './parseJson.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'subagent-bash-forms.ts');
@@ -50,9 +51,11 @@ describe('the section it reads from docs/agents/worktree-flow.md', () => {
 
 describe('the SubagentStart output', () => {
   test('is the documented hookSpecificOutput shape, carrying the section', () => {
-    const output = JSON.parse(hookOutput(DOC) ?? '{}');
+    const output = parseJson<{
+      hookSpecificOutput: { hookEventName: string; additionalContext: string };
+    }>(hookOutput(DOC) ?? '{}');
     expect(output.hookSpecificOutput.hookEventName).toBe('SubagentStart');
-    const context: string = output.hookSpecificOutput.additionalContext;
+    const context = output.hookSpecificOutput.additionalContext;
     expect(context).toContain(extractSection(DOC, FORMS_HEADING)!);
     expect(context).toContain('never `export`');
   });
@@ -100,7 +103,9 @@ describe('the hook script fails open', () => {
     );
     expect(result.status).toBe(0);
     expect(
-      JSON.parse(result.stdout).hookSpecificOutput.additionalContext
+      parseJson<{ hookSpecificOutput: { additionalContext: string } }>(
+        result.stdout
+      ).hookSpecificOutput.additionalContext
     ).toContain('one plain command');
   });
 });

@@ -26,6 +26,7 @@ import { visitTypeLabel } from './engagementDetail.js';
 import { addDays, isCalendarDay, rangeErrors, type RangeErrors } from './dayRange.js';
 import { isMonth, monthAt, monthDays, weekOf } from './scheduleMonth.js';
 import { dayIn, startOfDayIn } from './zonedTime.js';
+import { readJson } from './readJson.js';
 
 export { addDays, ENTER_FROM_DAY, ENTER_TO_DAY, isCalendarDay, TO_BEFORE_FROM } from './dayRange.js';
 
@@ -272,5 +273,5 @@ export async function loadPracticeSchedule(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }

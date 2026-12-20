@@ -9,6 +9,7 @@ import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
 import type { LayoutLoad } from './$types';
+import { readJson } from '#lib/readJson.js';
 
 /**
  * What one Practice is to the signed-in Staff member: her roles and
@@ -198,7 +199,7 @@ export const load: LayoutLoad = async ({
 		billingMode?: BillingMode;
 		timezone: string;
 		pictures?: { staffId: string; version: string }[];
-	} = await response.json();
+	} = await readJson(response);
 
 	const detour = practiceDetour(params.practiceId, pathname, body);
 	if (detour !== undefined) redirect(303, detour);
@@ -240,7 +241,7 @@ async function sessionFromMembership(
 	const staffResponse = await apiFetch('/api/staff/session', {}, fetcher);
 	if (!staffResponse.ok) return undefined;
 	const staff: Omit<SessionInfo, 'memberships'> & { memberships: (Membership & { timezone: string })[] } =
-		await staffResponse.json();
+		await readJson(staffResponse);
 	const membership = staff.memberships.find((each) => each.practiceId === practiceId);
 	if (membership === undefined) return undefined;
 	return {
@@ -267,7 +268,7 @@ async function redirectAwayFromStalePractice(returnTo: string, fetcher: typeof g
 	}
 
 	if (staffResponse.ok) {
-		const session: SessionInfo = await staffResponse.json();
+		const session: SessionInfo = await readJson(staffResponse);
 		const landing = decideLanding(session);
 		if (landing.type === 'redirect') {
 			redirect(303, resolve('/practices/[practiceId]', { practiceId: landing.practiceId }));

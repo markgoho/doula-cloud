@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL } from './ports';
@@ -206,7 +207,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 			page.getByRole('button', { name: 'Send invite' }).click()
 		]);
 		expect(inviteResponse.ok(), `invite send failed: ${inviteResponse.status()}`).toBe(true);
-		const { invitationId } = await inviteResponse.json();
+		const { invitationId } = await readJson<{ invitationId: string }>(inviteResponse);
 
 		// readStaffInviteToken throws, naming both places it looked, when the
 		// token is in neither -- so there is nothing left here to assert.
@@ -238,8 +239,10 @@ async function readDoulaStaffId(
 ): Promise<string> {
 	const roster = await request.get(`${API_URL}/api/practices/${practiceId}/staff`, { headers });
 	expect(roster.ok(), `reading the roster failed: ${roster.status()}`).toBe(true);
-	const { members } = await roster.json();
-	const member = members.find((entry: { email: string }) => entry.email === email);
-	expect(member, `no roster entry for ${email}`).toBeTruthy();
+	const { members } = await readJson<{ members: { email: string; staffId: string }[] }>(roster);
+	const member = members.find((entry) => entry.email === email);
+	if (!member) {
+		throw new Error(`no roster entry for ${email}`);
+	}
 	return member.staffId;
 }

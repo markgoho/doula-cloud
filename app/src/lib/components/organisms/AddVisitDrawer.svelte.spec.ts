@@ -37,7 +37,7 @@ async function setup(options: { knownEngagementId?: string; isDayOptional?: bool
 	return { onAdded };
 }
 
-const asked = (init: RequestInit | undefined) => (init?.body ? (JSON.parse(init.body as string) as { name: string }).name : '');
+const asked = (init: RequestInit | undefined) => (typeof init?.body === 'string' ? (JSON.parse(init.body) as { name: string }).name : '');
 
 const search = (text: string) => page.getByRole('searchbox', { name: 'Client' }).fill(text);
 

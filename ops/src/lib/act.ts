@@ -1,6 +1,7 @@
 import type { FormError } from './authRefusal.ts';
 import { refusalMessage, SERVICE_PROBLEM } from './session.ts';
 import { STEP_UP_CODE_FIELD } from './stepUp.ts';
+import { readJson } from './readJson.js';
 
 /**
  * What a route behind only a session answers: every read, and the acts that
@@ -42,7 +43,7 @@ export async function refusal(response: Response, fieldOf: Record<string, string
 	if (response.status === 401) return { kind: 'signed-out' };
 	let body: { message?: unknown; details?: unknown };
 	try {
-		body = await response.clone().json();
+		body = await readJson(response.clone());
 	} catch {
 		return { kind: 'refused', errors: [{ message: SERVICE_PROBLEM }] };
 	}
@@ -61,7 +62,7 @@ export async function stepUpRefusal(response: Response, fieldOf: Record<string, 
 	if (response.status === 403) {
 		let code: unknown;
 		try {
-			({ code } = await response.clone().json());
+			({ code } = await readJson<{ code?: unknown }>(response.clone()));
 		} catch {
 			// An unreadable 403 is not a step-up; `refusal` words it.
 		}

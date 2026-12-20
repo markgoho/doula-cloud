@@ -54,19 +54,21 @@ export function matchFacts(match: ClientSearchMatch, timeZone: string): MatchFac
 		{ label: 'Client since', value: formatClientSince(match.createdAt, timeZone) }
 	];
 	const care = match.latestCare;
+	const matchDoulas = match.careDoulaNames ?? [];
+	const waitingKinds = match.waitingRequestKinds ?? [];
 	const count = match.engagements.length;
 	if (care) {
 		facts.push({ label: 'Care', value: count >= 2 ? `${count} pieces, last ${careValue(care, timeZone).toLowerCase()}` : careValue(care, timeZone) });
-		const doulas = count >= 2 && match.careDoulaNames?.length ? match.careDoulaNames : care.doulaNames;
+		const doulas = count >= 2 && matchDoulas.length > 0 ? matchDoulas : care.doulaNames;
 		if (doulas.length > 0) {
 			const shown = doulas.slice(0, DOULAS_SHOWN);
 			const more = doulas.length - shown.length;
 			facts.push({ label: doulas.length === 1 ? 'Doula' : 'Doulas', value: more > 0 ? `${shown.join(', ')} and ${more} more` : shown.join(', ') });
 		}
-	} else if (!match.waitingRequestKinds?.length) {
+	} else if (waitingKinds.length === 0) {
 		facts.push({ label: 'Care', value: 'None yet' });
 	}
-	if (match.waitingRequestKinds?.length) facts.push({ label: 'Waiting for approval', value: waitingValue(match.waitingRequestKinds) });
+	if (waitingKinds.length > 0) facts.push({ label: 'Waiting for approval', value: waitingValue(waitingKinds) });
 	return facts;
 }
 

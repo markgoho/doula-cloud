@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test, type Page } from '@playwright/test';
 import { API_URL } from './ports';
 import { seedClientPortalUser, seedEngagement } from './stack';
@@ -57,7 +58,7 @@ test('Staff fills a Birth Plan, and the Client portal shows the matching read-on
 	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(
 		true
 	);
-	const { id: clientId } = JSON.parse(createClientBody);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 	const attach = await request.put(
 		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/attachments/me`,
@@ -138,6 +139,6 @@ test('Staff fills a Birth Plan, and the Client portal shows the matching read-on
 		{ headers: freshStaffHeaders }
 	);
 	expect(staffPlanResponse.ok(), `Staff birth plan read failed: ${staffPlanResponse.status()}`).toBe(true);
-	const staffPlanBody = await staffPlanResponse.json();
+	const staffPlanBody = await readJson<{ clientAcknowledgedAt?: string }>(staffPlanResponse);
 	expect(staffPlanBody.clientAcknowledgedAt, 'Staff read should show the Client acknowledgment').toBeTruthy();
 });

@@ -5,6 +5,7 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 export type PayerKind = 'private_pay' | 'medicaid_ffs' | 'medicaid_managed_care' | 'tricare' | 'commercial';
 export type PayerSex = 'F' | 'M' | 'U';
@@ -119,7 +120,7 @@ export function payerPath(practiceId: string, engagementId: string): string {
 
 async function readJSON<Body>(response: Response): Promise<Body> {
 	if (!response.ok) throw await refusalError(response);
-	return response.json();
+	return readJson(response);
 }
 
 export async function loadPayerPeriods(fetcher: Fetcher, practiceId: string, engagementId: string): Promise<PayerPeriod[]> {

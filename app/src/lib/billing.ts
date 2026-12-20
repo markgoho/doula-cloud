@@ -8,6 +8,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 export interface LedgerEntry {
 	origin: string;
@@ -141,7 +142,7 @@ export async function loadBalance(fetcher: Fetcher, practiceId: string): Promise
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Loads one page of the ledger, appended by `PaginatedList` as an
@@ -156,7 +157,7 @@ export async function loadLedgerPage(fetcher: Fetcher, practiceId: string, curso
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const loaded: Balance = await response.json();
+	const loaded: Balance = await readJson(response);
 	return loaded.ledger;
 }
 
@@ -178,6 +179,6 @@ export async function purchaseCredits(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: { checkoutUrl: string } = await response.json();
+	const body: { checkoutUrl: string } = await readJson(response);
 	return body.checkoutUrl;
 }

@@ -1,8 +1,9 @@
-import type { RecordFact } from '$ui/molecules/RecordFacts.svelte';
+import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
 import { refusal, type Outcome } from './act.ts';
 import { credits } from './foundingGrant.ts';
 import { newYorkDay } from './dates.ts';
 import { dormantFacts, readDormantPractices, type DormantPractice } from './dormantPractices.ts';
+import { readJson } from './readJson.js';
 
 type Instant = string;
 
@@ -181,7 +182,7 @@ export async function readPractices(
 	const path = list === 'deleted' ? '/api/practices/deleted' : '/api/practices';
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
 	const response = await fetcher(path + query, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }
 

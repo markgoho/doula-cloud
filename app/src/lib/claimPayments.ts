@@ -4,6 +4,7 @@ import { formatMoney } from './money.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { isCalendarDay } from './dayRange.js';
 import type { SentDays } from './sentPeriod.js';
+import { readJson } from './readJson.js';
 
 /**
 What a deposit's payment did to its Claim, as the BFF names it.
@@ -76,7 +77,7 @@ export async function loadClaimPayments(fetcher: Fetcher, practiceId: string, cu
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 const STATE_WORDS: Record<DepositClaimState, string> = {

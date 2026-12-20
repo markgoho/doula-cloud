@@ -1,26 +1,6 @@
 <script module lang="ts">
-	export interface ActivityLogLine {
-		/**
-		The instant, kept as the `<time>`'s machine-readable value.
-		*/
-		at: string;
-		icon: IconName;
-		/**
-		What happened, a finished sentence.
-		*/
-		text: string;
-		who: string;
-		/**
-		Every item the sentence counted rather than named, each list behind
-		a disclosure under it.
-		*/
-		lists?: readonly ActivityLogList[];
-	}
-
-	export interface ActivityLogList {
-		summary: string;
-		items: readonly string[];
-	}
+	export type { ActivityLogLine, ActivityLogList } from './ActivityLog.types.js';
+	import type { ActivityLogLine, ActivityLogList } from './ActivityLog.types.js';
 </script>
 
 <script lang="ts">

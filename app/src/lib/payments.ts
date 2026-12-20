@@ -10,6 +10,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 export type ConnectStatus =
 	| 'not_connected'
@@ -66,7 +67,7 @@ export async function loadConnectStatus(fetcher: Fetcher, practiceId: string): P
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Whether a Connect status read on the return from Stripe can still
@@ -239,7 +240,7 @@ export async function connect(fetcher: Fetcher, practiceId: string): Promise<str
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: { onboardingUrl: string } = await response.json();
+	const body: { onboardingUrl: string } = await readJson(response);
 	return body.onboardingUrl;
 }
 

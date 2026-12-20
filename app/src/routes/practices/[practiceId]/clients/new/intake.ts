@@ -13,7 +13,7 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { createClient } from '#lib/client.js';
 import { EMAIL_REFUSAL, PHONE_REFUSAL, isReadableEmail, isReadablePhone } from '#lib/contactDetails.js';
 import { linkConsultationRequest } from '#lib/consultationRequest.js';
-import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
+import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
 import { errorsFromCause, type FormError } from '#lib/formErrors.js';
 import { intakeDraft } from '#lib/intakeDraft.svelte.js';
 import { clientSavedMessage, originQuery, type IntakeOrigin } from '#lib/intakeJourney.js';

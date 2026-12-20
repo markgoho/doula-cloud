@@ -15,6 +15,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
+import { readJson } from './readJson.js';
 
 export interface Invoice {
 	id: string;
@@ -300,7 +301,7 @@ export async function loadPracticeInvoices(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -338,7 +339,7 @@ export async function loadInvoices(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: { items: Invoice[]; contractBilling?: ContractBilling; owed?: OwedSummary } = await response.json();
+	const body: { items: Invoice[]; contractBilling?: ContractBilling; owed?: OwedSummary } = await readJson(response);
 	return { invoices: body.items, billing: body.contractBilling, owed: body.owed };
 }
 
@@ -391,7 +392,7 @@ export async function loadContractorInvoices(
 		openCount: number;
 		overdueCount: number;
 		nextDueOn?: string;
-	} = await response.json();
+	} = await readJson(response);
 	return {
 		invoices: body.items,
 		hasUnbilled: body.hasUnbilled,
@@ -484,7 +485,7 @@ export async function createInvoice(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -519,7 +520,7 @@ export async function loadMedicaidBlock(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 function billingModePath(practiceId: string): string {
@@ -535,7 +536,7 @@ export async function loadBillingMode(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: { billingMode?: BillingMode } = await response.json();
+	const body: { billingMode?: BillingMode } = await readJson(response);
 	return body.billingMode;
 }
 
@@ -555,7 +556,7 @@ export async function setBillingMode(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: { billingMode: BillingMode } = await response.json();
+	const body: { billingMode: BillingMode } = await readJson(response);
 	return body.billingMode;
 }
 
@@ -640,7 +641,7 @@ export async function recordPayment(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Reverses a manually recorded Payment (#945): a new, additive
@@ -672,7 +673,7 @@ export async function reversePayment(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** What refundPayment sends (#1009). amountCents is supplied, unlike
@@ -720,7 +721,7 @@ export async function refundPayment(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** voidInvoice and writeOffInvoice (#271) move an open Invoice
@@ -741,7 +742,7 @@ async function transitionInvoice(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 export function voidInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<{ status: string }> {
@@ -1007,7 +1008,7 @@ export async function loadPaymentTerms(fetcher: Fetcher, practiceId: string): Pr
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Sets a Practice's payment terms -- Owner and Admin only. An Invoice
@@ -1026,7 +1027,7 @@ export async function setPaymentTerms(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** The narrowest and widest payment terms a Practice may set (#768).

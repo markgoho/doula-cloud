@@ -5,6 +5,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 export type EnrollmentStatus =
 	| 'draft'
@@ -88,7 +89,7 @@ async function readOverview(response: Response): Promise<PayerEnrollments> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**

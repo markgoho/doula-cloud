@@ -100,7 +100,7 @@ describe('toRouteDemos', () => {
 				name: 'The Practice-wide invoice list',
 				slug: 'practices/[practiceId]/invoices',
 				component: stub,
-				fixture: expect.objectContaining({ readyText: 'Invoices' })
+				fixture: expect.objectContaining({ readyText: 'Invoices' }) as unknown
 			}
 		]);
 	});

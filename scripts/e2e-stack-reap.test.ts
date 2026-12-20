@@ -789,7 +789,12 @@ describe('pickReapPidfiles', () => {
       now
     );
     expect(pickReapPidfiles(discoverPidfiles(directory), none, now)).toEqual([
-      { kind: 'api', offset: 4, path: filePath, mtimeMs: expect.any(Number) },
+      {
+        kind: 'api',
+        offset: 4,
+        path: filePath,
+        mtimeMs: expect.any(Number) as number,
+      },
     ]);
   });
 

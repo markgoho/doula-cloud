@@ -63,7 +63,8 @@ export function matchedOn(typed: MatchKeys, match: MatchKeys): string {
 type MatchHistoryFields = Pick<ClientMatch, 'createdAt' | 'engagements'> & { careDoulaNames?: readonly string[] };
 
 export function matchHistory(match: MatchHistoryFields, timeZone: string): string {
-	const doulas = match.careDoulaNames?.length ? doulasOfAllCare(match.careDoulaNames) : '';
+	const careDoulaNames = match.careDoulaNames ?? [];
+	const doulas = careDoulaNames.length > 0 ? doulasOfAllCare(careDoulaNames) : '';
 	return `${matchCare(match, timeZone)}${doulas}`;
 }
 

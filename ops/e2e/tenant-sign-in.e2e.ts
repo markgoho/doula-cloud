@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext } from '../../app/e2e/playwrightTe
 import { EMULATOR_URL, enrollPhoneFactor, randomPhoneNumber } from '../../app/e2e/mfa';
 import { API_URL, OPS_URL } from '../../app/e2e/ports';
 import { OPS_TENANT_ID, SEEDED_OPERATOR, seedOperatorRow } from '../../app/e2e/stack';
+import { parseJson, readJson } from '../src/lib/readJson.js';
 
 /*
  * #2469: the vendored Auth emulator signs in to a tenant, which local ops
@@ -21,7 +22,7 @@ import { OPS_TENANT_ID, SEEDED_OPERATOR, seedOperatorRow } from '../../app/e2e/s
 type Tokens = { idToken: string; localId: string; mfaPendingCredential?: string; mfaInfo?: unknown[] };
 
 function claimsOf(idToken: string): { firebase: Record<string, unknown> } {
-	return JSON.parse(Buffer.from(idToken.split('.', 3).slice(1, 2).join(''), 'base64url').toString('utf8'));
+	return parseJson(Buffer.from(idToken.split('.', 3).slice(1, 2).join(''), 'base64url').toString('utf8'));
 }
 
 async function signInWithPassword(
@@ -32,7 +33,7 @@ async function signInWithPassword(
 		`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-key`,
 		{ data: { returnSecureToken: true, ...body } }
 	);
-	return response.json();
+	return readJson(response);
 }
 
 test('The seeded operator login signs in to the operator tenant and is challenged for its emulator phone factor', async ({
@@ -114,7 +115,7 @@ test('doula-ops sends an operator token with no second factor to enroll', async 
 	const response = await exchange(request, signedIn.idToken);
 
 	expect(response.status()).toBe(403);
-	const refusal = await response.json();
+	const refusal = await readJson<{ code: string }>(response);
 	expect(refusal.code).toBe('MFA_REQUIRED');
 });
 
@@ -123,7 +124,7 @@ test('doula-ops refuses a Staff token, second factor and all', async ({ request 
 	const signUp = await request.post(`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key`, {
 		data: { email, password: 'staff-spec-password', returnSecureToken: true }
 	});
-	const { idToken, localId } = await signUp.json();
+	const { idToken, localId } = await readJson<{ idToken: string; localId: string }>(signUp);
 	await request.post(`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:update`, {
 		headers: { Authorization: 'Bearer owner' },
 		data: { localId, emailVerified: true }
@@ -133,7 +134,7 @@ test('doula-ops refuses a Staff token, second factor and all', async ({ request 
 	const response = await exchange(request, enrolled.idToken);
 
 	expect(response.status()).toBe(401);
-	const refusal = await response.json();
+	const refusal = await readJson<{ code: string }>(response);
 	expect(refusal.code).toBe('UNAUTHORIZED');
 });
 
@@ -148,7 +149,7 @@ test('#2470: doula-api refuses an operator token, second factor and all', async 
 	// The emulator refuses this at verify, before the tenant check runs, so
 	// this proves the outcome; api/'s operatortoken specs prove the check.
 	expect(response.status()).toBe(401);
-	const refusal = await response.json();
+	const refusal = await readJson<{ code: string }>(response);
 	expect(refusal.code).toBe('UNAUTHORIZED');
 	expect(response.headers()['set-cookie']).toBeUndefined();
 });
@@ -183,7 +184,7 @@ test('#2471: doula-ops refuses a step-up with no fresh sign-in, or with another 
 	});
 
 	expect(none.status()).toBe(401);
-	const refusal = await none.json();
+	const refusal = await readJson<{ code: string }>(none);
 	expect(refusal.code).toBe('UNAUTHORIZED');
 	expect(other.status()).toBe(401);
 });

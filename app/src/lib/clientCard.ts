@@ -74,8 +74,9 @@ export function statusOf(attention: Attention | undefined, client?: ClientListIt
  * money. Absent for a contractor Doula, who is never told money.
  */
 export function owedLine(client: ClientListItem): string | undefined {
-	if (client.attention === 'overdue' || !client.owedCents) return undefined;
-	return `${dollars(client.owedCents)} owed`;
+	const owedCents = client.owedCents ?? 0;
+	if (owedCents === 0 || client.attention === 'overdue') return undefined;
+	return `${dollars(owedCents)} owed`;
 }
 
 /**
@@ -90,7 +91,7 @@ export function feeFact(client: ClientListItem): { label: string; value: string;
 }
 
 function primaryLine(lines: readonly OpenEngagement[]): OpenEngagement | undefined {
-	return lines.find((line) => line.kind === 'birth' && !line.pregnancyEndedOn && line.dueDate) ?? lines.find((line) => line.pregnancyEndedOn) ?? lines[0];
+	return lines.find((line) => line.kind === 'birth' && !line.pregnancyEndedOn && Boolean(line.dueDate)) ?? lines.find((line) => line.pregnancyEndedOn) ?? lines[0];
 }
 
 /**

@@ -40,7 +40,7 @@ function setup(state: unknown, handler?: Handler, record: unknown = detail, visi
 		const method = init?.method ?? 'GET';
 		if (path.includes('/visit-request')) {
 			if (method === 'GET') return Promise.resolve(answer(200, state));
-			const body = init?.body ? (JSON.parse(bodyText(init)) as Record<string, unknown>) : undefined;
+			const body = typeof init?.body === 'string' ? (JSON.parse(bodyText(init)) as Record<string, unknown>) : undefined;
 			return Promise.resolve(handler?.(method, body) ?? answer(500));
 		}
 		if (path.includes('/activity')) return Promise.resolve(answer(200, { items: [], hasMore: false }));

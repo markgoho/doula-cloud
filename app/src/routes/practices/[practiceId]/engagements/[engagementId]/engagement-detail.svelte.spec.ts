@@ -762,7 +762,7 @@ describe('the status-move controls (#253)', () => {
 		await renderWithFixtureResponder(
 			(path, init) => {
 				if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
-				requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
+				requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
 				return Promise.resolve(jsonResponse({ status: 'active', statusMoves: ['completed'] }));
 			},
 			{ ...fixtureDetail, status: 'completed', statusMoves: ['active'] }
@@ -832,7 +832,7 @@ describe('the status-move controls (#253)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
-			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
 			return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
 		});
 
@@ -1190,7 +1190,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 	it('says "No Visit scheduled." under "Coming up" when every Visit has happened (#3030)', async () => {
 		await renderWithFixtureResponder((path, init) => {
-			if (init || !path.includes('/visits')) return;
+			if (init !== undefined || !path.includes('/visits')) return;
 			return Promise.resolve(
 				jsonResponse({ items: [visitRow('v-1', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')], hasMore: false })
 			);
@@ -1292,7 +1292,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		const requests: { path: string; method?: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (!init?.method || init.method === 'GET') return;
-			requests.push({ path, method: init.method, body: init.body ? JSON.parse(init.body as string) : undefined });
+			requests.push({ path, method: init.method, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-2', scheduledAt: '2027-04-01T09:00:00Z' }));
 		});
 
@@ -1311,7 +1311,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'PATCH') return;
-			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-1' }));
 		});
 
@@ -1419,7 +1419,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'POST' || !path.endsWith('/visits')) return;
-			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-3', staffId: 'staff-1' }, 201));
 		});
 
@@ -1476,7 +1476,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 	it('lists those coming up and the unscheduled ones under "Coming up", then every earlier one under "Earlier" (#1999, #3030)', async () => {
 		await renderWithFixtureResponder((path, init) => {
-			if (init || !path.includes('/visits')) return;
+			if (init !== undefined || !path.includes('/visits')) return;
 			// Newest logged first, the order the BFF pages in (#446).
 			return Promise.resolve(
 				jsonResponse({
@@ -1532,7 +1532,7 @@ describe('the Visits section notes control (#251)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'PATCH' || !path.endsWith('/notes')) return;
-			requests.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-2', notes: 'First check-in went well.' }));
 		});
 
@@ -5670,7 +5670,7 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 });
 
 const visitsResponder = (path: string, init?: unknown) => {
-	if (init || !path.includes('/visits')) return;
+	if (init !== undefined || !path.includes('/visits')) return;
 	return Promise.resolve(
 		jsonResponse({
 			items: [
@@ -5740,7 +5740,7 @@ describe('the record after round 3 (#2991)', () => {
 	it('loads the page that holds the last Visit when it is not among the rows loaded', async () => {
 		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
 		await renderWithFixtureResponder((path, init) => {
-			if (init || !path.includes('/visits')) return;
+			if (init !== undefined || !path.includes('/visits')) return;
 			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ items: [older], hasMore: false }));
 			return Promise.resolve(
 				jsonResponse({
@@ -5761,7 +5761,7 @@ describe('the record after round 3 (#2991)', () => {
 	it('reads the BFF\'s next page from "Show earlier Visits", and focuses the first Visit it brought (#3030)', async () => {
 		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
 		await renderWithFixtureResponder((path, init) => {
-			if (init || !path.includes('/visits')) return;
+			if (init !== undefined || !path.includes('/visits')) return;
 			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ items: [older], hasMore: false }));
 			return Promise.resolve(
 				jsonResponse({
@@ -5782,7 +5782,7 @@ describe('the record after round 3 (#2991)', () => {
 
 	it('says an earlier page could not be read, and offers Try again (#3030)', async () => {
 		await renderWithFixtureResponder((path, init) => {
-			if (init || !path.includes('/visits')) return;
+			if (init !== undefined || !path.includes('/visits')) return;
 			if (path.includes('cursor=')) return Promise.resolve(jsonResponse('the page is down', 500));
 			return Promise.resolve(
 				jsonResponse({

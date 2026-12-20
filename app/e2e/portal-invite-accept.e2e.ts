@@ -1,3 +1,4 @@
+import { parseJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { seedEngagement } from './stack';
@@ -29,7 +30,7 @@ test('Client-portal invite -> accept -> login lands on their engagement-scoped U
 	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(
 		true
 	);
-	const { id: clientId } = JSON.parse(createClientBody);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 
 	const invite = await request.post(
@@ -38,7 +39,7 @@ test('Client-portal invite -> accept -> login lands on their engagement-scoped U
 	);
 	const inviteBody = await invite.text();
 	expect(invite.ok(), `portal invite failed: ${invite.status()} ${inviteBody}`).toBe(true);
-	const { inviteToken } = JSON.parse(inviteBody);
+	const { inviteToken } = parseJson<{ inviteToken: string }>(inviteBody);
 
 	await page.goto(`/portal/accept-invite?token=${inviteToken}`);
 	await page.getByRole('button', { name: 'Continue' }).click();

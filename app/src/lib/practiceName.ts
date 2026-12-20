@@ -15,6 +15,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 export interface PracticeName {
 	name: string;
@@ -39,5 +40,5 @@ export async function savePracticeName(
 		// written for the person in favor of the one written for the caller.
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
