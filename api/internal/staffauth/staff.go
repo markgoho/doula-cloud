@@ -27,14 +27,24 @@ const invitationPageSize = 30
 // ceiling.
 const maxMembers = 500
 
+// EmploymentType is what a Membership carries: employee or contractor, the
+// employment_type enum of 00030.
+type EmploymentType string
+
+// The two values of employment_type.
+const (
+	EmploymentEmployee   EmploymentType = "employee"
+	EmploymentContractor EmploymentType = "contractor"
+)
+
 // StaffSummary is one row of a Practice's roster: who they are, and what
 // their Membership holds there.
 type StaffSummary struct {
-	StaffID        string   `json:"staffId"`
-	Name           string   `json:"name"`
-	Email          string   `json:"email"`
-	Roles          []string `json:"roles"`
-	EmploymentType string   `json:"employmentType"`
+	StaffID        string         `json:"staffId"`
+	Name           string         `json:"name"`
+	Email          string         `json:"email"`
+	Roles          []string       `json:"roles"`
+	EmploymentType EmploymentType `json:"employmentType"`
 	// WorkState is the US state this person works from (#415), and
 	// WorkStateReportedAt is when she last asserted it. Both are on the
 	// roster because only she may write the value, so an Owner reading
@@ -59,8 +69,8 @@ type InvitationSummary struct {
 	Address      string   `json:"address"`
 	Roles        []string `json:"roles"`
 	// EmploymentType is what the Membership will carry on acceptance.
-	EmploymentType string `json:"employmentType"`
-	ExpiresAt      string `json:"expiresAt"`
+	EmploymentType EmploymentType `json:"employmentType"`
+	ExpiresAt      string         `json:"expiresAt"`
 	// Expired is staffinvitation.StateOf's answer, the one every reader
 	// of an Invitation asks. The Invitation is still listed: expiry is
 	// derived and never stored, so it keeps its slot in

@@ -15,11 +15,10 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
+import type { PracticenameResponse } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
-export interface PracticeName {
-	name: string;
-}
+export type PracticeName = PracticenameResponse;
 
 /** States the Practice's name. Only an Owner's session reaches this
  * without a 403 -- practicename.PutHandler is the authority, and this

@@ -84,12 +84,12 @@ func ReadStripeProfile(ctx context.Context, tx *sql.Tx, practiceID string) (Stri
 		return StripeProfile{}, fmt.Errorf("website: read stripe profile: %w", err)
 	}
 
-	if mode == ModeHosted {
+	if Mode(mode) == ModeHosted {
 		return StripeProfile{
 			Declared:           true,
 			URL:                HostedPageURL(slug.String),
 			ProductDescription: strings.TrimSpace(description.String),
-			PageFailed:         pageState.String == PageStateFailed,
+			PageFailed:         PageState(pageState.String) == PageStateFailed,
 		}, nil
 	}
 	return StripeProfile{Declared: true, URL: ownURL.String}, nil

@@ -80,7 +80,7 @@ func slugOf(t *testing.T, db *testdb.DB, practiceID string) string {
 }
 
 // probeResult stands in for a probe having run.
-func probeResult(t *testing.T, db *testdb.DB, practiceID, state, detail string) {
+func probeResult(t *testing.T, db *testdb.DB, practiceID string, state requestlink.State, detail string) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`UPDATE practice_request_links

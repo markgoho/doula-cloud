@@ -13,6 +13,8 @@ function match(overrides: Partial<ClientSearchMatch> = {}): ClientSearchMatch {
 		createdAt: '2024-09-12T15:00:00Z',
 		engagements: [],
 		matched: ['name'],
+		partialName: false,
+		matchedLegalName: false,
 		...overrides
 	};
 }

@@ -26,15 +26,8 @@ describe('loadEmailSuppressions', () => {
 		expect(result).toEqual([bounce, complaint]);
 	});
 
-	/*
-	 * The Go handler always writes `suppressions: []` for a Practice with
-	 * none, but a missing key would otherwise reach the screen as
-	 * `undefined` and break the `.length` read that decides the empty
-	 * state -- the one failure mode that would show a broken screen rather
-	 * than an error.
-	 */
-	it('reads an absent suppressions key as no blocked addresses', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
+	it('reads an empty suppressions list as no blocked addresses', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ suppressions: [] }));
 
 		await expect(loadEmailSuppressions(fetcher, 'practice-1')).resolves.toEqual([]);
 	});

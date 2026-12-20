@@ -6,47 +6,32 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
+import type { OncallSettings, OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
  * A Practice's on-call rule.
  */
-export interface OnCallSettings {
-	startRule: 'gestational_week' | 'attachment_granted';
-	startWeek: number;
-	graceDays: number;
-}
+export type OnCallSettings = OncallSettings;
 
 /**
  * Who last changed the rule and when.
  */
-export interface OnCallLastChanged {
-	staffName: string;
-	at: string;
-}
+export type OnCallLastChanged = OncallLastChanged;
 
 /**
  * The rule as the settings read and save answer it: with who last changed
  * it, or `null` when it has never changed.
  */
-export interface OnCallSettingsRead extends OnCallSettings {
-	lastChanged: OnCallLastChanged | null;
-}
+export type OnCallSettingsRead = OncallSettingsResponse;
 
-export interface OnCallEffectBirth {
-	engagementId: string;
-	clientName: string;
-}
+export type OnCallEffectBirth = OncallEffectBirth;
 
 /**
  * The births the typed rule would move on call today, against the rule the
  * Practice holds now.
  */
-export interface OnCallEffect {
-	stopToday: OnCallEffectBirth[];
-	startToday: OnCallEffectBirth[];
-	keepOwnStart: OnCallEffectBirth[];
-}
+export type OnCallEffect = OncallEffect;
 
 const START_WEEK_FROM = 20;
 const START_WEEK_TO = 42;

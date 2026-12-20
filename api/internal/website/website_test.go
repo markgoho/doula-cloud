@@ -216,7 +216,7 @@ func TestValidate_BudgetAppliesInOwnModeToo(t *testing.T) {
 // API reports and not one a caller may write: there is no route back to
 // having never answered.
 func TestValidate_RefusesAnUnknownMode(t *testing.T) {
-	for _, mode := range []string{"", "undeclared", "Own", "draft"} {
+	for _, mode := range []website.Mode{"", "undeclared", "Own", "draft"} {
 		_, details := website.Validate(website.Request{Mode: mode})
 		if details["mode"] != website.MsgInvalidMode {
 			t.Fatalf("mode %q: details = %v, want %q", mode, details, website.MsgInvalidMode)

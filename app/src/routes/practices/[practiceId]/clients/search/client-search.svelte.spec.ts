@@ -32,6 +32,8 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const adaMatch: ClientSearchMatch = {
 	matched: ['name'],
+	partialName: false,
+	matchedLegalName: false,
 	latestCare: { kind: 'birth', state: 'active', doulaNames: ['Priya Raman'] },
 	id: 'client-2',
 	givenName: 'Ada',

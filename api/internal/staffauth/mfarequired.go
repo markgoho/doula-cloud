@@ -87,14 +87,14 @@ func PutMFARequiredHandler() http.Handler {
 	}, Confirmed())
 }
 
-// mfaImpactResponse is GetMFAImpactHandler's body. Required carries the
+// MFAImpactResponse is GetMFAImpactHandler's body. Required carries the
 // effective value alongside the count, so this one read is enough for
 // the settings screen to render both the toggle's state and what
 // throwing it would do -- nothing else exposes
 // require_mfa_for_all_staff to the app. Billing is true when the
 // Practice has sent an eligibility check or a Claim; Required is then
 // always true and no Owner can turn it off.
-type mfaImpactResponse struct {
+type MFAImpactResponse struct {
 	Required            bool `json:"required"`
 	Billing             bool `json:"billing"`
 	WithoutSecondFactor int  `json:"withoutSecondFactor"`
@@ -159,6 +159,6 @@ func GetMFAImpactHandler(accounts authn.AccountManager) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, mfaImpactResponse{Required: required, Billing: billing, WithoutSecondFactor: count})
+		apierr.WriteJSON(w, http.StatusOK, MFAImpactResponse{Required: required, Billing: billing, WithoutSecondFactor: count})
 	})
 }

@@ -77,7 +77,7 @@ func TestMergePreview_SaysWhichRecordEachPracticeAnswerComesFrom(t *testing.T) {
 	_, preview := c.previewStatus(t, c.OwnerUID, source, other)
 	from := map[string]string{}
 	for _, q := range preview.Questions {
-		from[q.Label] = q.From
+		from[q.Label] = string(q.From)
 	}
 	if from[labelDoctor] != fromKeptKey || from["Hospital"] != fromKeptKey || from["Pharmacy"] != fromJoinedKey {
 		t.Fatalf("questions = %v, want the kept record's answers to stand and the joined record's to fill the blank", from)

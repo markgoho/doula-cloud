@@ -150,7 +150,7 @@ func TestGet_TheLinkAndSnippetComeOnlyWhenLive(t *testing.T) {
 	e := newEnv(t)
 	e.put(e.SignedIn, onBody)
 
-	for _, state := range []string{requestlink.StatePending, requestlink.StateFailed} {
+	for _, state := range []requestlink.State{requestlink.StatePending, requestlink.StateFailed} {
 		probeResult(t, e.DB, e.Practice.ID, state, "")
 		got := e.get(e.SignedIn)
 		if got.LinkURL != "" || got.Snippet != "" {

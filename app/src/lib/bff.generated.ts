@@ -10,6 +10,52 @@ export type ClientAttention = 'gap' | 'no-doula' | 'reply' | 'request' | 'overdu
 
 export type ClientCareGroup = 'onCall' | 'dueLater' | 'ongoing' | 'notYet' | 'past';
 
+export interface ClientCollisionMatch {
+	id: string;
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	email: string;
+	phone: string;
+	addressLine1: string;
+	addressLine2: string;
+	addressLocality: string;
+	addressRegion: string;
+	addressPostalCode: string;
+	dateOfBirth: string;
+	fieldValues?: unknown;
+	createdAt: string;
+	engagements: ClientEngagementSummary[];
+	wouldSurvive: boolean;
+	careDoulaNames?: string[];
+}
+
+export interface ClientCountResponse {
+	records: number;
+}
+
+export interface ClientCreateResponse {
+	matches: ClientMatch[];
+}
+
+export interface ClientDoulaCountsResponse {
+	mine: number;
+	doulas: Record<string, number>;
+}
+
+export interface ClientEditConflictResponse {
+	matches: ClientCollisionMatch[];
+	substitution: boolean;
+}
+
+export interface ClientEngagementSummary {
+	engagementId: string;
+	kind: string;
+	status: string;
+	createdAt: string;
+	endedAt?: string;
+}
+
 export interface ClientEraseEligibility {
 	erasedAt?: string;
 	unsettledInvoices: ClientUnsettledInvoiceSummary[];
@@ -52,6 +98,13 @@ export interface ClientHold {
 	memberIds?: string[];
 }
 
+export interface ClientLatestCare {
+	kind: string;
+	state: string;
+	endedAt?: string;
+	doulaNames: string[];
+}
+
 export interface ClientListItem {
 	clientId: string;
 	name: string;
@@ -77,6 +130,68 @@ export interface ClientListResponse {
 	clientCount?: number;
 }
 
+export interface ClientMatch {
+	id: string;
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	email: string;
+	phone: string;
+	addressLine1: string;
+	addressLine2: string;
+	addressLocality: string;
+	addressRegion: string;
+	addressPostalCode: string;
+	dateOfBirth: string;
+	fieldValues?: unknown;
+	createdAt: string;
+	engagements: ClientEngagementSummary[];
+}
+
+export interface ClientMergeFact {
+	key: string;
+	value: string;
+	from?: ClientMergeOrigin;
+}
+
+export type ClientMergeOrigin = 'joined' | 'kept';
+
+export interface ClientMergePreview {
+	keptClientId: string;
+	joinedClientId: string;
+	openRecordIsKept: boolean;
+	facts: ClientMergeFact[];
+	questions: ClientMergeQuestion[];
+	moves: ClientmovedCounts;
+	waitingInviteRevoked: boolean;
+	pendingRequestKind?: string;
+}
+
+export interface ClientMergeQuestion {
+	fieldId: string;
+	label: string;
+	value: unknown;
+	from?: ClientMergeOrigin;
+}
+
+export interface ClientMergeResponse {
+	id: string;
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	email: string;
+	phone: string;
+	addressLine1: string;
+	addressLine2: string;
+	addressLocality: string;
+	addressRegion: string;
+	addressPostalCode: string;
+	dateOfBirth: string;
+	fieldValues?: unknown;
+	mergedFrom: string;
+	moved: ClientmovedCounts;
+}
+
 export interface ClientOpenEngagement {
 	engagementId: string;
 	kind: string;
@@ -95,6 +210,46 @@ export interface ClientOpenEngagement {
 	feeCents?: number;
 }
 
+export interface ClientRecord {
+	id: string;
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	email: string;
+	phone: string;
+	addressLine1: string;
+	addressLine2: string;
+	addressLocality: string;
+	addressRegion: string;
+	addressPostalCode: string;
+	dateOfBirth: string;
+	fieldValues?: unknown;
+}
+
+export type ClientSearchBox = 'name' | 'dateOfBirth' | 'email' | 'phone';
+
+export interface ClientSearchMatch {
+	id: string;
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	createdAt: string;
+	engagements: ClientEngagementSummary[];
+	matched: ClientSearchBox[];
+	partialName: boolean;
+	matchedLegalName: boolean;
+	latestCare?: ClientLatestCare;
+	careDoulaNames?: string[];
+	waitingRequestKinds?: string[];
+	erasedAt?: string;
+}
+
+export interface ClientSearchResponse {
+	matches: ClientSearchMatch[];
+	moreCount: number;
+	nextCursor?: string;
+}
+
 export interface ClientUnsettledInvoiceSummary {
 	invoiceId: string;
 	status: string;
@@ -102,6 +257,15 @@ export interface ClientUnsettledInvoiceSummary {
 	currency: string;
 	createdAt: string;
 	engagementId: string;
+}
+
+export interface ClientmovedCounts {
+	engagements: number;
+	engagementRequests: number;
+	consultationRequests: number;
+	portalAccounts: number;
+	revokedInvitations: number;
+	notes: number;
 }
 
 export interface ContractListItem {
@@ -220,6 +384,17 @@ export interface ContractsVoidRequestsAwaitingResponse {
 	total: number;
 }
 
+export interface MailsuppressListResponse {
+	suppressions: MailsuppressSuppressionDTO[];
+}
+
+export interface MailsuppressSuppressionDTO {
+	address: string;
+	cause: string;
+	createdAt: string;
+	clearable: boolean;
+}
+
 export interface Message {
 	messageId: string;
 	senderType: string;
@@ -230,6 +405,93 @@ export interface Message {
 	attachmentFilename?: string;
 	createdAt: string;
 	senderPicture?: string;
+}
+
+export interface OncallEffect {
+	stopToday: OncallEffectBirth[];
+	startToday: OncallEffectBirth[];
+	keepOwnStart: OncallEffectBirth[];
+}
+
+export interface OncallEffectBirth {
+	engagementId: string;
+	clientName: string;
+}
+
+export interface OncallEngagementDoula {
+	staffId: string;
+	name: string;
+	from?: string;
+	to?: string;
+	onCallFrom?: string;
+	onCallTo?: string;
+	otherBirthsTonight: number;
+}
+
+export interface OncallEngagementOnCall {
+	window?: OncallWindow;
+	noWindowReason?: OncallNoWindowReason;
+	rule: OncallRuleView;
+	doulas: OncallEngagementDoula[];
+	gaps: OncallGap[];
+	tonight?: OncallTonight;
+}
+
+export interface OncallGap {
+	id: string;
+	engagementId: string;
+	staffId: string;
+	staffName: string;
+	startsAt: string;
+	endsAt: string;
+	reason?: string;
+	coveringStaffId?: string;
+	coveringStaffName?: string;
+}
+
+export interface OncallHolder {
+	staffId: string;
+	name: string;
+	coveringFor?: string;
+}
+
+export interface OncallLastChanged {
+	staffName: string;
+	at: string;
+}
+
+export type OncallNoWindowReason = 'no_due_date' | 'postpartum' | 'completed' | 'nobody_attached' | 'ended_before_start' | 'no_due_date_no_doula';
+
+export interface OncallRuleView {
+	startRule: OncallStartRule;
+	startWeek: number;
+	graceDays: number;
+	overridden: boolean;
+}
+
+export interface OncallSettings {
+	startRule: OncallStartRule;
+	startWeek: number;
+	graceDays: number;
+}
+
+export interface OncallSettingsResponse {
+	startRule: OncallStartRule;
+	startWeek: number;
+	graceDays: number;
+	lastChanged: OncallLastChanged | null;
+}
+
+export type OncallStartRule = 'gestational_week' | 'attachment_granted';
+
+export interface OncallTonight {
+	holders: OncallHolder[];
+	isNobody: boolean;
+}
+
+export interface OncallWindow {
+	start: string;
+	end: string;
 }
 
 export type PaymentMethod = 'check' | 'bank_transfer' | 'cash' | 'other';
@@ -405,6 +667,40 @@ export type PortalinviteDelivery = 'pending' | 'sent' | 'skipped' | 'bounced' | 
 
 export type PortalinviteState = 'invited' | 'refused' | 'accepted' | 'revoked' | 'unlinked' | 'expired';
 
+export interface PracticedeletionInitiateResponse {
+	deletionRequestedAt: string;
+	finalizeAt: string;
+}
+
+export interface PracticedeletionStatusResponse {
+	pending: boolean;
+	deletionRequestedAt?: string;
+	finalizeAt?: string;
+	hasUnsettledInvoices: boolean;
+}
+
+export interface PracticenameResponse {
+	name: string;
+}
+
+export interface PracticetimezoneResponse {
+	timezone: string;
+}
+
+export interface RequestlinkResponse {
+	enabled: boolean;
+	state: RequestlinkState;
+	pageCheckedAt: string;
+	pageCheckDetail: string;
+	linkUrl: string;
+	snippet: string;
+	updatedBy: string;
+	updatedAt: string;
+	forTesting: boolean;
+}
+
+export type RequestlinkState = 'off' | 'pending' | 'live' | 'failed';
+
 export interface StaffauthComingVersion {
 	document: StaffauthDocumentName;
 	name: string;
@@ -416,3 +712,78 @@ export interface StaffauthComingVersionsResponse {
 }
 
 export type StaffauthDocumentName = 'terms' | 'privacy';
+
+export type StaffauthEmploymentType = 'employee' | 'contractor';
+
+export interface StaffauthInvitationPage {
+	items: StaffauthInvitationSummary[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+export interface StaffauthInvitationSummary {
+	invitationId: string;
+	address: string;
+	roles: string[];
+	employmentType: StaffauthEmploymentType;
+	expiresAt: string;
+	expired: boolean;
+	deliveryFailed: boolean;
+}
+
+export interface StaffauthMFAImpactResponse {
+	required: boolean;
+	billing: boolean;
+	withoutSecondFactor: number;
+}
+
+export interface StaffauthRoster {
+	members: StaffauthStaffSummary[];
+	invitations: StaffauthInvitationPage;
+}
+
+export interface StaffauthRotateSavedCodesResponse {
+	codes: string[];
+}
+
+export interface StaffauthStaffSummary {
+	staffId: string;
+	name: string;
+	email: string;
+	roles: string[];
+	employmentType: StaffauthEmploymentType;
+	workState: string;
+	workStateReportedAt: string;
+	hasNpi: boolean;
+}
+
+export interface StaffauthWorkStateChange {
+	eventId: string;
+	previousWorkState?: string;
+	workState: string;
+	createdAt: string;
+}
+
+export interface StaffauthWorkStateHistory {
+	memberSince: string;
+	items: StaffauthWorkStateChange[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+export type WebsiteMode = 'own' | 'hosted' | 'undeclared';
+
+export type WebsitePageState = '' | 'pending' | 'live' | 'failed';
+
+export interface WebsiteResponse {
+	mode: WebsiteMode;
+	ownUrl: string;
+	serviceDescription: string;
+	cancellationPolicy: string;
+	updatedBy: string;
+	updatedAt: string;
+	pageState: WebsitePageState;
+	pageCheckedAt: string;
+	pageCheckDetail: string;
+	pageUrl: string;
+}

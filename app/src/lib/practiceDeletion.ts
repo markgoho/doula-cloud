@@ -9,6 +9,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import type { PracticedeletionInitiateResponse, PracticedeletionStatusResponse } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /** What an Owner reads before deleting, and while the 30-day window is
@@ -17,19 +18,11 @@ import { readJson } from './readJson.js';
  * names, ahead of time, exactly what InitiateHandler's own 409 would
  * otherwise be the only way to learn -- the same role
  * clientErasure.EraseEligibility plays ahead of #691's confirmation. */
-export interface DeletionStatus {
-	pending: boolean;
-	deletionRequestedAt?: string;
-	finalizeAt?: string;
-	hasUnsettledInvoices: boolean;
-}
+export type DeletionStatus = PracticedeletionStatusResponse;
 
 /** What starting the window returns -- mirrors
  * practicedeletion.InitiateResponse. */
-export interface DeletionOutcome {
-	deletionRequestedAt: string;
-	finalizeAt: string;
-}
+export type DeletionOutcome = PracticedeletionInitiateResponse;
 
 function deletionPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/deletion`;

@@ -133,10 +133,10 @@ func TestPutHandler_RecordsWhoChangedItAndWhen(t *testing.T) {
 	if events[0].previousMode != nil {
 		t.Fatalf("first event previous_mode = %q, want NULL", *events[0].previousMode)
 	}
-	if *events[0].mode != website.ModeHosted || *events[0].description != "Birth support." {
+	if website.Mode(*events[0].mode) != website.ModeHosted || *events[0].description != "Birth support." {
 		t.Fatalf("first event = %+v, want the published page snapshotted", events[0])
 	}
-	if events[1].previousMode == nil || *events[1].previousMode != website.ModeHosted {
+	if events[1].previousMode == nil || website.Mode(*events[1].previousMode) != website.ModeHosted {
 		t.Fatalf("second event previous_mode = %v, want %q", events[1].previousMode, website.ModeHosted)
 	}
 	if *events[1].actor != e.Staff.ID {
