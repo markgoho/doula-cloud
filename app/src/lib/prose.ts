@@ -41,6 +41,7 @@
  * is handled the same way a heading is: always its own line.
  */
 
+import { type NonEmpty, nonEmptyOf } from './nonEmpty.js';
 import { groupsOf } from './regexGroups.js';
 
 const FENCE_RE = /^ {0,3}(?<fence>`{3,}|~{3,})/;
@@ -61,10 +62,7 @@ function leadingSpaces(line: string): number {
 	return line.length - line.replace(/^ +/, '').length;
 }
 
-function lineAt(lines: readonly string[], index: number): string {
-	// #3799: every caller bounds `index` by `lines.length` before it asks; a line cursor would carry that in its type.
-	return lines[index]!;
-}
+type Block = { lines: NonEmpty<string>; nextIndex: number };
 
 function isFenceClose(line: string, fenceChar: string, fenceLength: number): boolean {
 	const match = FENCE_CLOSE_RE.exec(line);
@@ -77,20 +75,17 @@ function isTableRow(line: string): boolean {
 	return line.includes('|');
 }
 
-function isTableStart(lines: readonly string[], index: number): boolean {
-	const next = lines.at(index + 1);
-	return next !== undefined && isTableRow(lineAt(lines, index)) && TABLE_DELIMITER_RE.test(next.trim());
+function isTableStart(line: string, next: string): boolean {
+	return isTableRow(line) && TABLE_DELIMITER_RE.test(next.trim());
 }
 
-function nextNonBlank(lines: readonly string[], from: number): number {
-	let index = from;
-	while (index < lines.length && isBlank(lineAt(lines, index))) index++;
-	return index;
+function nextNonBlank(lines: readonly string[], from: number): string | undefined {
+	return lines.slice(from).find((line) => !isBlank(line));
 }
 
 // The lines a fence swallows verbatim after its opening line, up to and
 // including whichever line closes it (or to the end of the file, if none
-// does). Its own single loop, rather than nested inside `unwrapLines`'s,
+// does). Its own single loop, rather than nested inside `unwrapNonEmpty`'s,
 // so the `break` that ends it is not a nested-loop break.
 function scanFence(
 	lines: readonly string[],
@@ -100,9 +95,9 @@ function scanFence(
 ): { fenceLines: string[]; nextIndex: number } {
 	const fenceLines: string[] = [];
 	let index = startIndex;
-	while (index < lines.length) {
-		fenceLines.push(lineAt(lines, index));
-		const isClosed = isFenceClose(lineAt(lines, index), fenceChar, fenceLength);
+	for (let line = lines[index]; line !== undefined; line = lines[index]) {
+		fenceLines.push(line);
+		const isClosed = isFenceClose(line, fenceChar, fenceLength);
 		index++;
 		if (isClosed) break;
 	}
@@ -110,15 +105,17 @@ function scanFence(
 }
 
 // A blockquote's own lines, with the `>` marker (and the one space after
-// it, if there was one) already stripped off each.
+// it, if there was one) already stripped off each. The first is the line
+// that opened the quote, so the result is never empty.
 function collectBlockquoteInner(
 	lines: readonly string[],
+	firstText: string,
 	startIndex: number
-): { inner: string[]; nextIndex: number } {
-	const inner: string[] = [];
+): { inner: NonEmpty<string>; nextIndex: number } {
+	const inner: NonEmpty<string> = [firstText];
 	let index = startIndex;
-	while (index < lines.length) {
-		const match = BLOCKQUOTE_RE.exec(lineAt(lines, index));
+	for (let line = lines[index]; line !== undefined; line = lines[index]) {
+		const match = BLOCKQUOTE_RE.exec(line);
 		if (!match) break;
 		inner.push(groupsOf(match, 'text').text);
 		index++;
@@ -136,18 +133,18 @@ function collectListItemInner(
 ): { inner: string[]; nextIndex: number } {
 	const inner: string[] = [];
 	let index = startIndex;
-	while (index < lines.length) {
-		if (isBlank(lineAt(lines, index))) {
+	for (let line = lines[index]; line !== undefined; line = lines[index]) {
+		if (isBlank(line)) {
 			const lookahead = nextNonBlank(lines, index);
-			if (lookahead < lines.length && leadingSpaces(lineAt(lines, lookahead)) >= contentColumn) {
+			if (lookahead !== undefined && leadingSpaces(lookahead) >= contentColumn) {
 				inner.push('');
 				index++;
 				continue;
 			}
 			break;
 		}
-		if (leadingSpaces(lineAt(lines, index)) < contentColumn) break;
-		inner.push(lineAt(lines, index).slice(contentColumn));
+		if (leadingSpaces(line) < contentColumn) break;
+		inner.push(line.slice(contentColumn));
 		index++;
 	}
 	return { inner, nextIndex: index };
@@ -156,8 +153,7 @@ function collectListItemInner(
 // Every construct a paragraph's own wrap must stop at, whether it is
 // meeting that construct fresh or meeting it as a would-be continuation
 // line. Table is checked last because it alone needs the next line too.
-function isOtherBlockStart(lines: readonly string[], index: number): boolean {
-	const line = lineAt(lines, index);
+function isOtherBlockStart(line: string, next: string | undefined): boolean {
 	return (
 		FENCE_RE.test(line) ||
 		HEADING_RE.test(line) ||
@@ -166,130 +162,151 @@ function isOtherBlockStart(lines: readonly string[], index: number): boolean {
 		ALERT_MARKER_RE.test(line) ||
 		BLOCKQUOTE_RE.test(line) ||
 		LIST_ITEM_RE.test(line) ||
-		isTableStart(lines, index)
+		(next !== undefined && isTableStart(line, next))
 	);
+}
+
+type Segment = { texts: NonEmpty<string>; hardBreak: string };
+
+// A hard break is a line (other than the paragraph's last) ending in two
+// or more spaces or a single trailing backslash.
+function segmentLine(raw: string, isLast: boolean): { text: string; hardBreak: string } {
+	if (!isLast && / {2,}$/.test(raw)) return { text: raw.trim(), hardBreak: '  ' };
+	if (!isLast && /(?:^|[^\\])\\$/.test(raw)) return { text: raw.replace(/\\$/, '').trim(), hardBreak: '\\' };
+	return { text: raw.trim(), hardBreak: '' };
+}
+
+function renderSegment({ texts, hardBreak }: Segment): string {
+	return `${texts.join(' ')}${hardBreak}`;
 }
 
 // One paragraph's worth of source lines, joined into as few output lines
 // as a deliberate hard break demands -- one for a paragraph with none,
-// one per segment for a paragraph that has them. A hard break is a line
-// (other than the paragraph's last) ending in two or more spaces or a
-// single trailing backslash; that marker is preserved on the joined line
-// it closes, never absorbed as ordinary wrap.
-function joinParagraph(lines: readonly string[]): string[] {
-	const out: string[] = [];
-	let segment: string[] = [];
-	for (const [index, raw] of lines.entries()) {
-		const isLast = index === lines.length - 1;
-		const hasSpaceBreak = !isLast && / {2,}$/.test(raw);
-		const hasBackslashBreak = !isLast && !hasSpaceBreak && /(?:^|[^\\])\\$/.test(raw);
-		if (hasSpaceBreak) {
-			segment.push(raw.trim());
-			out.push(`${segment.join(' ')}  `);
-			segment = [];
-		} else if (hasBackslashBreak) {
-			segment.push(raw.replace(/\\$/, '').trim());
-			out.push(`${segment.join(' ')}\\`);
-			segment = [];
+// one per segment for a paragraph that has them. The hard-break marker is
+// preserved on the joined line it closes, never absorbed as ordinary wrap.
+function joinParagraph([head, ...tail]: NonEmpty<string>): NonEmpty<string> {
+	const first = segmentLine(head, tail.length === 0);
+	let current: Segment = { texts: [first.text], hardBreak: first.hardBreak };
+	const segments: NonEmpty<Segment> = [current];
+	for (const [index, raw] of tail.entries()) {
+		const { text, hardBreak } = segmentLine(raw, index === tail.length - 1);
+		if (current.hardBreak === '') {
+			current.texts.push(text);
+			current.hardBreak = hardBreak;
 		} else {
-			segment.push(raw.trim());
+			current = { texts: [text], hardBreak };
+			segments.push(current);
 		}
 	}
-	/* istanbul ignore next -- joinParagraph's only caller gathers at least one
-	 * line before calling it (the while loop that builds `paragraph` checks
-	 * its condition, already known true, before its first iteration), and
-	 * the last line always reaches the plain `else` above (isLast rules out
-	 * both break branches for it), so segment can never be empty here. */
-	if (segment.length > 0) out.push(segment.join(' '));
-	return out;
+	const [firstSegment, ...otherSegments] = segments;
+	return [renderSegment(firstSegment), ...otherSegments.map((segment) => renderSegment(segment))];
+}
+
+function readFence(lines: readonly string[], index: number, line: string, fence: string): Block {
+	const { fenceLines, nextIndex } = scanFence(lines, index + 1, fence.charAt(0), fence.length);
+	return { lines: [line, ...fenceLines], nextIndex };
+}
+
+function readTable(lines: readonly string[], index: number, line: string, delimiter: string): Block {
+	const rows: string[] = [];
+	let nextIndex = index + 2;
+	for (let row = lines[nextIndex]; row !== undefined && !isBlank(row) && isTableRow(row); row = lines[nextIndex]) {
+		rows.push(row);
+		nextIndex++;
+	}
+	return { lines: [line, delimiter, ...rows], nextIndex };
+}
+
+function quote(text: string): string {
+	return text === '' ? '>' : `> ${text}`;
+}
+
+function readBlockquote(lines: readonly string[], index: number, firstText: string): Block {
+	const { inner, nextIndex } = collectBlockquoteInner(lines, firstText, index + 1);
+	const [head, ...rest] = unwrapNonEmpty(inner);
+	return { lines: [quote(head), ...rest.map((text) => quote(text))], nextIndex };
+}
+
+function readListItem(lines: readonly string[], index: number, itemMatch: RegExpExecArray): Block {
+	const { indent, marker, spacing, tail } = groupsOf(itemMatch, 'indent', 'marker', 'spacing', 'tail');
+	const contentColumn = indent.length + marker.length + spacing.length;
+	const { inner: rest, nextIndex } = collectListItemInner(lines, index + 1, contentColumn);
+	const [head, ...continuation] = unwrapNonEmpty([tail, ...rest]);
+	return {
+		lines: [
+			`${indent}${marker}${spacing}${head}`,
+			...continuation.map((contLine) => (contLine === '' ? '' : ' '.repeat(contentColumn) + contLine))
+		],
+		nextIndex
+	};
+}
+
+// By the time a line reaches here no other construct claimed it, so it
+// opens the paragraph and the loop only has to find where the wrap ends.
+function readParagraph(lines: readonly string[], index: number, line: string): Block {
+	const paragraph: NonEmpty<string> = [line];
+	let nextIndex = index + 1;
+	for (
+		let next = lines[nextIndex];
+		next !== undefined && !isBlank(next) && !isOtherBlockStart(next, lines[nextIndex + 1]);
+		next = lines[nextIndex]
+	) {
+		paragraph.push(next);
+		nextIndex++;
+	}
+	return { lines: joinParagraph(paragraph), nextIndex };
+}
+
+// The one construct that starts at `lines[index]` (`line`), read through to
+// its end. Every branch returns the lines it consumed, at least `line`.
+function readBlock(lines: readonly string[], index: number, line: string): Block {
+	if (isBlank(line)) return { lines: [line], nextIndex: index + 1 };
+
+	const fenceMatch = FENCE_RE.exec(line);
+	if (fenceMatch) return readFence(lines, index, line, groupsOf(fenceMatch, 'fence').fence);
+
+	if (
+		HEADING_RE.test(line) ||
+		THEMATIC_BREAK_RE.test(line) ||
+		LINK_REF_DEF_RE.test(line) ||
+		ALERT_MARKER_RE.test(line)
+	) {
+		return { lines: [line], nextIndex: index + 1 };
+	}
+
+	const next = lines[index + 1];
+	if (next !== undefined && isTableStart(line, next)) return readTable(lines, index, line, next);
+
+	const quoteMatch = BLOCKQUOTE_RE.exec(line);
+	if (quoteMatch) return readBlockquote(lines, index, groupsOf(quoteMatch, 'text').text);
+
+	const itemMatch = LIST_ITEM_RE.exec(line);
+	if (itemMatch) return readListItem(lines, index, itemMatch);
+
+	return readParagraph(lines, index, line);
 }
 
 // Re-walks CommonMark's own block grammar far enough to tell a
 // paragraph's wrap from every other construct, recursing into a
 // blockquote's or a list item's own content with the quote marker or the
 // item's indent stripped, so a paragraph nested inside either is
-// unwrapped the same way a top-level one is.
-function unwrapLines(lines: readonly string[]): string[] {
-	const out: string[] = [];
-	let index = 0;
-	while (index < lines.length) {
-		const line = lineAt(lines, index);
-
-		if (isBlank(line)) {
-			out.push(line);
-			index++;
-			continue;
-		}
-
-		const fenceMatch = FENCE_RE.exec(line);
-		if (fenceMatch) {
-			const { fence } = groupsOf(fenceMatch, 'fence');
-			const fenceChar = fence.charAt(0);
-			const fenceLength = fence.length;
-			const { fenceLines, nextIndex } = scanFence(lines, index + 1, fenceChar, fenceLength);
-			out.push(line, ...fenceLines);
-			index = nextIndex;
-			continue;
-		}
-
-		if (
-			HEADING_RE.test(line) ||
-			THEMATIC_BREAK_RE.test(line) ||
-			LINK_REF_DEF_RE.test(line) ||
-			ALERT_MARKER_RE.test(line)
-		) {
-			out.push(line);
-			index++;
-			continue;
-		}
-
-		if (isTableStart(lines, index)) {
-			out.push(line, lineAt(lines, index + 1));
-			index += 2;
-			while (index < lines.length && !isBlank(lineAt(lines, index)) && isTableRow(lineAt(lines, index))) {
-				out.push(lineAt(lines, index));
-				index++;
-			}
-			continue;
-		}
-
-		const quoteMatch = BLOCKQUOTE_RE.exec(line);
-		if (quoteMatch) {
-			const { inner, nextIndex } = collectBlockquoteInner(lines, index);
-			index = nextIndex;
-			for (const unwrapped of unwrapLines(inner)) {
-				out.push(unwrapped === '' ? '>' : `> ${unwrapped}`);
-			}
-			continue;
-		}
-
-		const itemMatch = LIST_ITEM_RE.exec(line);
-		if (itemMatch) {
-			const { indent, marker, spacing, tail } = groupsOf(itemMatch, 'indent', 'marker', 'spacing', 'tail');
-			const contentColumn = indent.length + marker.length + spacing.length;
-			const { inner: rest, nextIndex } = collectListItemInner(lines, index + 1, contentColumn);
-			const inner = [tail, ...rest];
-			index = nextIndex;
-			// `inner` always starts with the marker's own tail, so it is never
-			// empty, and `unwrapLines` maps a non-empty input to a non-empty
-			// output (every branch pushes before advancing) -- `unwrapped[0]`
-			// needs no `?? ''` fallback coverage cannot reach.
-			const unwrapped = unwrapLines(inner);
-			out.push(`${indent}${marker}${spacing}${lineAt(unwrapped, 0)}`);
-			for (const contLine of unwrapped.slice(1)) {
-				out.push(contLine === '' ? '' : ' '.repeat(contentColumn) + contLine);
-			}
-			continue;
-		}
-
-		const paragraph: string[] = [];
-		while (index < lines.length && !isBlank(lineAt(lines, index)) && !isOtherBlockStart(lines, index)) {
-			paragraph.push(lineAt(lines, index));
-			index++;
-		}
-		out.push(...joinParagraph(paragraph));
+// unwrapped the same way a top-level one is. Each block read yields at
+// least its own line, so a non-empty input stays non-empty.
+function unwrapNonEmpty(lines: NonEmpty<string>): NonEmpty<string> {
+	const firstBlock = readBlock(lines, 0, lines[0]);
+	const out = firstBlock.lines;
+	let index = firstBlock.nextIndex;
+	for (let line = lines[index]; line !== undefined; line = lines[index]) {
+		const block = readBlock(lines, index, line);
+		out.push(...block.lines);
+		index = block.nextIndex;
 	}
 	return out;
+}
+
+function unwrapLines(lines: readonly string[]): string[] {
+	const nonEmpty = nonEmptyOf(lines);
+	return nonEmpty === undefined ? [] : unwrapNonEmpty(nonEmpty);
 }
 
 // YAML front matter, recognized only at the very top of the file (as in
