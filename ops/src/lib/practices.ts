@@ -106,9 +106,10 @@ export function practiceNeeds(row: PracticeRow): PracticeNeed[] {
 }
 
 export function practiceOwnerLine(row: PracticeRow): string {
-	const [first, ...others] = row.owners;
+	const first = row.owners.at(0);
 	if (!first) return 'No Owner';
-	return others.length === 0 ? first.name : `${first.name} and ${others.length} more`;
+	const others = row.owners.length - 1;
+	return others === 0 ? first.name : `${first.name} and ${others} more`;
 }
 
 export function staffLabel(count: number): string {

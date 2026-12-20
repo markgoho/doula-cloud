@@ -1,4 +1,4 @@
-/* eslint-disable unicorn/name-replacements -- SvelteKit reads its route matchers from src/params.ts, from an export named params */
+/* eslint-disable unicorn-js/name-replacements -- SvelteKit reads its route matchers from src/params.ts, from an export named params */
 import { CALCULATOR_STATE_SLUGS } from '#lib/medicaidCalculatorStates.js';
 
 type Result = { value: string; issues?: undefined } | { issues: { message: string }[] };

@@ -43,6 +43,31 @@ describe('where the app coverage gate runs (#3189)', () => {
   });
 });
 
+describe('site and ops lint (#3779)', () => {
+  test('a commit lints the staged site/ and ops/ files, with GIT_DIR unset', () => {
+    expect(preCommit).toContain('for project in site ops');
+    expect(preCommit).toContain(
+      'env -u GIT_DIR bun run --cwd "$project" lint:staged'
+    );
+  });
+
+  for (const project of ['site', 'ops']) {
+    test(`${project}/ runs both passes on a full run and on staged files`, async () => {
+      const { scripts } = (await Bun.file(
+        path.join(import.meta.dir, '..', project, 'package.json')
+      ).json()) as { scripts: Record<string, string> };
+      expect(scripts.lint).toContain('--type-aware -c oxlint.config.ts .');
+      expect(scripts.lint).toContain('-c eslint.config.js .');
+      expect(scripts['lint:staged']).toContain(
+        '--type-aware --staged -c oxlint.config.ts .'
+      );
+      expect(scripts['lint:staged']).toContain(
+        '--staged -c eslint.config.js .'
+      );
+    });
+  }
+});
+
 describe('app lint (#3732)', () => {
   const scripts = appPackage.scripts as Record<string, string>;
 

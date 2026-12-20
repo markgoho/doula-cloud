@@ -26,6 +26,17 @@ if [ -n "$staged_app_files" ]; then
     # The unit suite and coverage gate (#418) run in pre-push, not here (#3189).
 fi
 
+# 3. Blocks a commit with lint findings when site/ or ops/ files are staged
+#    (#3779): the same two passes as app/'s, over the staged files only, and
+#    GIT_DIR unset for the reason step 2 gives.
+for project in site ops; do
+    staged_project_files=$(git diff --cached --name-only --diff-filter=ACM -- "$project/*")
+    if [ -n "$staged_project_files" ]; then
+        echo "Running lint on $project/..." >&2
+        env -u GIT_DIR bun run --cwd "$project" lint:staged || exit 1
+    fi
+done
+
 # 4. Blocks a commit that stages an unformatted .ts file in either of the
 #    repo's own tooling trees, .claude/hooks/ and scripts/ (#1120). Same
 #    shape as step 1, and for the same reason. What the rule is and why

@@ -14,6 +14,7 @@ export default defineConfig({
 			},
 			adapter: adapter({ fallback: '200.html' }),
 			version: { pollInterval: VERSION_POLL_MS },
+			// eslint-disable-next-line @typescript-eslint/no-deprecated -- SvelteKit's subpath-imports replacement for `$ui` is a repo-wide move across app/, site/ and ops/, not a lint fix
 			alias: { '$ui': '../app/src/lib/components' }
 		})
 	],

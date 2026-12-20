@@ -50,7 +50,7 @@ to leave it empty.
 	let isHydrated = $state(false);
 	let isSending = $state(false);
 	let errors = $state<FieldErrors>({});
-	let answers = $state({ name: '', email: '', phone: '' });
+	const answers = $state({ name: '', email: '', phone: '' });
 
 	onMount(() => {
 		isHydrated = true;

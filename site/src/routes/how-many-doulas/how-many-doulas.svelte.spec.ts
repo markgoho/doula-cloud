@@ -28,7 +28,7 @@ describe('/how-many-doulas (#3093)', () => {
 		await render(Page);
 		const table = testPage.getByRole('table').first();
 		await expect.element(table).toBeVisible();
-		const text = table.element().textContent ?? '';
+		const text = table.element().textContent;
 		expect(text).toContain(formatCount(counts.totals.individuals.any));
 		expect(text).toContain(formatCount(counts.totals.organizations.primary));
 	});
@@ -78,7 +78,7 @@ describe('/how-many-doulas (#3093)', () => {
 
 	it('never counts DoulaCloud users and makes no comparison claim', async () => {
 		await render(Page);
-		const text = document.body.textContent ?? '';
+		const text = document.body.textContent;
 		expect(text).not.toMatch(/\b(the only|unlike|all in one|one place)\b/i);
 		expect(text).not.toMatch(/\d[\d,]* (doulas|practices|users|clients) (use|are using|have joined|signed up)/i);
 		expect(text).not.toMatch(/waitlist/i);
@@ -99,7 +99,7 @@ describe('the data helpers', () => {
 		expect(
 			newest({ '../x/doula-registers-2026-01-01.json': older, '../x/doula-registers-2026-12-11.json': counts }).ranOn
 		).toBe(counts.ranOn);
-		expect(() => newest({})).toThrow();
+		expect(() => newest({})).toThrow('No doula-registers-');
 	});
 
 	it('names states, drops codes with no name, and sums them as other addresses', () => {

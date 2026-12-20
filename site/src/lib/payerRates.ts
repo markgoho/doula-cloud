@@ -72,7 +72,7 @@ export function rateOn(service: RateService, region: string, date: string): numb
 export function codeOf(service: Pick<RateService, 'codes' | 'modifiers'>): string | undefined {
 	const { codes, modifiers } = service;
 	if (codes.length === 0) return undefined;
-	const joined = codes.length === 1 ? codes[0]! : `${codes.slice(0, -1).join(', ')} or ${codes.at(-1)}`;
+	const joined = codes.length === 1 ? codes[0] : `${codes.slice(0, -1).join(', ')} or ${codes.at(-1)}`;
 	if (modifiers.length === 0) return joined;
 	return codes.length > 1 ? `${joined} with ${modifiers.join(' ')}` : `${joined} ${modifiers.join(' ')}`;
 }

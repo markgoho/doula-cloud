@@ -45,7 +45,7 @@ describe('/contractor-doulas (#3090)', () => {
 		expect(definition.description).toContain("DoulaCloud doesn't pay your doulas");
 		await expect.element(testPage.getByText("DoulaCloud doesn't pay your doulas", { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByText("DoulaCloud sends no money to a doula.", { exact: false }))
+			.element(testPage.getByText('DoulaCloud sends no money to a doula.', { exact: false }))
 			.toBeVisible();
 	});
 
@@ -58,7 +58,7 @@ describe('/contractor-doulas (#3090)', () => {
 
 	it('gives no tax, legal or classification advice and makes no comparison claim', async () => {
 		await render(Page);
-		const text = (document.body.textContent ?? '').replaceAll(/\s+/g, ' ');
+		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
 		expect(text).toContain("I can't tell you whether a doula is a contractor");
 		expect(text).not.toMatch(/\b(the only|unlike|all in one|one place)\b/i);
 		expect(text).not.toMatch(/\b(IRS|W-?9|1099|misclassif\w*|payroll)\b/i);

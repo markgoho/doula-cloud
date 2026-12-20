@@ -35,8 +35,8 @@ the page.
 	let { fees }: Properties = $props();
 
 	let isReady = $state(false);
-	let typed = $state<Record<string, number>>({});
-	let texts = $state<Record<string, string>>({});
+	const typed = $state<Record<string, number>>({});
+	const texts = $state<Record<string, string>>({});
 	let picked = $state<string | undefined>();
 
 	onMount(() => {

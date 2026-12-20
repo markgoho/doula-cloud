@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { readSession, type Operator } from '#lib/session.js';
 import type { LayoutLoad } from './$types';
 
-// eslint-disable-next-line unicorn/consistent-boolean-name -- `ssr` is SvelteKit's mandated export name
+// eslint-disable-next-line unicorn-js/consistent-boolean-name -- `ssr` is SvelteKit's mandated export name
 export const ssr = false;
 
 const SIGNED_OUT_PAGES = new Set(['/sign-in', '/signed-out', '/enroll']);

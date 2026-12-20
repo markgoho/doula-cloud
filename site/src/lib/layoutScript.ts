@@ -12,8 +12,8 @@ const ATTRIBUTE_NAME = /[a-z][a-z-]*/g;
 export function layoutNeedingScript(html: string): string[] {
 	const found: string[] = [];
 	for (const match of html.matchAll(OPENING_TAG)) {
-		const needing = ATTRIBUTES_BY_TAG.get(match[1] as string);
-		const names = (match[2] ?? '').replaceAll(QUOTED_VALUE, '').match(ATTRIBUTE_NAME) ?? [];
+		const needing = ATTRIBUTES_BY_TAG.get(match[1]);
+		const names = (match.at(2) ?? '').replaceAll(QUOTED_VALUE, '').match(ATTRIBUTE_NAME) ?? [];
 		if (needing !== undefined && names.some((name) => needing.has(name))) found.push(match[0]);
 	}
 	return found;

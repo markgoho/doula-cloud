@@ -20,7 +20,7 @@ describe.each([
 	it('builds a page for every version with a text, and none for another date', () => {
 		expect(route.entries()).toEqual(versionsWithText(legalDocument).map(({ effective }) => ({ version: effective })));
 		const load = route.load as (event: { params: { version: string } }) => unknown;
-		expect(() => load({ params: { version: '1999-01-01' } })).toThrow();
+		expect(() => load({ params: { version: '1999-01-01' } })).toThrow(expect.objectContaining({ status: 404 }));
 	});
 
 	it('prints the version it names, at its own canonical address', async () => {

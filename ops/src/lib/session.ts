@@ -35,7 +35,7 @@ export async function exchangeToken(idToken: string, fetcher: Fetch = fetch): Pr
 export async function readSession(fetcher: Fetch = fetch): Promise<Operator | undefined> {
 	const response = await fetcher('/api/session', { credentials: 'include' });
 	if (!response.ok) return undefined;
-	return await response.json();
+	return response.json();
 }
 
 export async function endSession(fetcher: Fetch = fetch): Promise<void> {

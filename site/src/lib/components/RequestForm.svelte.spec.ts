@@ -14,21 +14,21 @@ async function fillIn() {
 	await testPage.getByLabelText('Message (optional)').fill('Due in March.');
 }
 
-function mount(send: typeof fetch, navigate = vi.fn()) {
-	render(RequestForm, { slug: 'river-birth', name: 'River Birth', send, navigate });
+async function mount(send: typeof fetch, navigate = vi.fn()) {
+	await render(RequestForm, { slug: 'river-birth', name: 'River Birth', send, navigate });
 	return navigate;
 }
 
 describe('the request form (#3178)', () => {
 	it('is a plain post to the endpoint the rewrite carries, so it works with JavaScript off', async () => {
-		mount(vi.fn());
+		await mount(vi.fn());
 		const form = testPage.getByRole('button', { name: 'Send request' }).element().closest('form');
 		expect(form?.getAttribute('method')).toBe('post');
 		expect(form?.getAttribute('action')).toBe('/api/public/practices/river-birth/consultation-requests');
 	});
 
 	it('asks for a name and an email address, and offers a phone number and a message', async () => {
-		mount(vi.fn());
+		await mount(vi.fn());
 		const name = testPage.getByLabelText('Your name');
 		await expect.element(name).toHaveAttribute('autocomplete', 'name');
 		await expect.element(name).toBeRequired();
@@ -51,13 +51,13 @@ describe('the request form (#3178)', () => {
 	});
 
 	it('has no due date field', async () => {
-		mount(vi.fn());
+		await mount(vi.fn());
 		expect(document.body.textContent).not.toMatch(/due date/i);
 		expect(document.querySelector('input[type="date"]')).toBeNull();
 	});
 
 	it('gives the message its hint, joined to it for a screen reader', async () => {
-		mount(vi.fn());
+		await mount(vi.fn());
 		const hint = testPage.getByText(
 			"You could say what support you're looking for and when your baby is due or was born. Don't include medical details."
 		);
@@ -68,7 +68,7 @@ describe('the request form (#3178)', () => {
 	});
 
 	it('hides the honeypot from the eye and the tab order, and tells a screen reader to leave it empty', async () => {
-		mount(vi.fn());
+		await mount(vi.fn());
 		const field = testPage.getByLabelText('Leave this empty');
 		await expect.element(field).toHaveAttribute('name', 'website');
 		await expect.element(field).toHaveAttribute('tabindex', '-1');
@@ -78,7 +78,7 @@ describe('the request form (#3178)', () => {
 	});
 
 	it('says whose request it is and what DoulaCloud does with it, above the button, with a link to the policy', async () => {
-		mount(vi.fn());
+		await mount(vi.fn());
 		await expect
 			.element(
 				testPage.getByText(
@@ -94,7 +94,7 @@ describe('the request form (#3178)', () => {
 	});
 
 	it('takes over validation once its script has run, and leaves it to the browser until then', async () => {
-		mount(vi.fn());
+		await mount(vi.fn());
 		await vi.waitFor(() => {
 			expect(document.querySelector('form')?.noValidate).toBe(true);
 		});
@@ -102,7 +102,7 @@ describe('the request form (#3178)', () => {
 
 	it('posts the fields as JSON and moves on to the sent page', async () => {
 		const send = vi.fn().mockResolvedValue(answer(200, { received: true }));
-		const navigate = mount(send);
+		const navigate = await mount(send);
 		await fillIn();
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 
@@ -134,7 +134,7 @@ describe('the request form (#3178)', () => {
 				}
 			})
 		);
-		const navigate = mount(send);
+		const navigate = await mount(send);
 		await testPage.getByLabelText('Email address').fill('dana');
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 
@@ -163,7 +163,7 @@ describe('the request form (#3178)', () => {
 				details: { phone: 'Your phone number must be 30 characters or fewer', message: 'Your message must be 1,000 characters or fewer' }
 			})
 		);
-		mount(send);
+		await mount(send);
 		await fillIn();
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 
@@ -180,7 +180,7 @@ describe('the request form (#3178)', () => {
 			.fn()
 			.mockResolvedValueOnce(answer(422, { details: { name: 'Enter your name' } }))
 			.mockResolvedValueOnce(answer(200, { received: true }));
-		const navigate = mount(send);
+		const navigate = await mount(send);
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
 
@@ -199,7 +199,7 @@ describe('the request form (#3178)', () => {
 		[429, '/request/try-later'],
 		[500, '/request/try-later']
 	])('goes where the 303 would for a %i', async (status, path) => {
-		const navigate = mount(vi.fn().mockResolvedValue(answer(status, { code: 'X', message: 'x' })));
+		const navigate = await mount(vi.fn().mockResolvedValue(answer(status, { code: 'X', message: 'x' })));
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 		await vi.waitFor(() => {
 			expect(navigate).toHaveBeenCalledWith(path);
@@ -207,7 +207,7 @@ describe('the request form (#3178)', () => {
 	});
 
 	it('reads an answer that is not JSON as a failure of ours', async () => {
-		const navigate = mount(vi.fn().mockResolvedValue(answer(502)));
+		const navigate = await mount(vi.fn().mockResolvedValue(answer(502)));
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 		await vi.waitFor(() => {
 			expect(navigate).toHaveBeenCalledWith('/request/try-later');
@@ -215,7 +215,7 @@ describe('the request form (#3178)', () => {
 	});
 
 	it('says to try later when the network fails', async () => {
-		const navigate = mount(vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+		const navigate = await mount(vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 		await vi.waitFor(() => {
 			expect(navigate).toHaveBeenCalledWith('/request/try-later');
@@ -225,7 +225,7 @@ describe('the request form (#3178)', () => {
 	it('sends a request once when the button is pressed twice', async () => {
 		const { promise, resolve: release } = Promise.withResolvers<Response>();
 		const send = vi.fn().mockReturnValue(promise);
-		const navigate = mount(send);
+		const navigate = await mount(send);
 		const button = testPage.getByRole('button', { name: 'Send request' });
 		const form = button.element().closest('form') as HTMLFormElement;
 		form.requestSubmit();
@@ -241,7 +241,7 @@ describe('the request form (#3178)', () => {
 	it('uses the browser fetch when no network is given', async () => {
 		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer(404, { code: 'NOT_FOUND', message: 'x' }));
 		const navigate = vi.fn();
-		render(RequestForm, { slug: 'river-birth', name: 'River Birth', navigate });
+		await render(RequestForm, { slug: 'river-birth', name: 'River Birth', navigate });
 		await testPage.getByRole('button', { name: 'Send request' }).click();
 		await vi.waitFor(() => {
 			expect(navigate).toHaveBeenCalledWith('/request/closed');

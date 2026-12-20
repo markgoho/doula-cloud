@@ -38,13 +38,18 @@ function goHistory(variable: string, source = goSource): LegalVersion[] {
 		.matchAll(
 			/\{Effective: "([^"]+)", Material: (true|false), Change: "([^"]+)"(?:, CreditPriceCents: (\d+))?(?:, PriceRise: "([^"]+)")?\}/g
 		)
-		.map(([, effective, material, change, creditPriceCents, priceRise]) => ({
-			effective,
-			material: material === 'true',
-			change,
-			...(creditPriceCents !== undefined && { creditPriceCents: Number(creditPriceCents) }),
-			...(priceRise !== undefined && { priceRise })
-		}))
+		.map((match) => {
+			const [, effective, material, change] = match;
+			const creditPriceCents = match.at(4);
+			const priceRise = match.at(5);
+			return {
+				effective,
+				material: material === 'true',
+				change,
+				...(creditPriceCents !== undefined && { creditPriceCents: Number(creditPriceCents) }),
+				...(priceRise !== undefined && { priceRise })
+			};
+		})
 		.toArray();
 }
 

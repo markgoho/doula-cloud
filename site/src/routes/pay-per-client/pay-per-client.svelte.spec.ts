@@ -54,7 +54,7 @@ describe('/pay-per-client (#3088)', () => {
 		await expect
 			.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }))
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
-		await expect.element(testPage.getByText("the three years only applies to refunds", { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('the three years only applies to refunds', { exact: false })).toBeVisible();
 	});
 
 	it('asks for one thing, a name on the waitlist, and takes no analytics tag', async () => {
@@ -66,7 +66,7 @@ describe('/pay-per-client (#3088)', () => {
 
 	it('says nothing about other tools, free Credits for each further doula, or a limit', async () => {
 		await render(Page);
-		const text = document.body.textContent ?? '';
+		const text = document.body.textContent;
 		expect(text).not.toMatch(/\b(the only|unlike|all in one|one place)\b/i);
 		expect(text).not.toMatch(/each further doula|each additional doula/i);
 		expect(text).not.toMatch(/costs nothing|charged nothing|adds no charge|nothing in a month|I don't (need|ask)/i);
