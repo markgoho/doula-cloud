@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/practicedeletion"
 )
 
@@ -22,19 +23,6 @@ const (
 	msgDeletionOtherField    = "Send no fields. Who starts the deletion comes from your sign-in."
 )
 
-type deletionView struct {
-	PracticeName         string     `json:"practiceName"`
-	ForTesting           bool       `json:"forTesting"`
-	Pending              bool       `json:"pending"`
-	FinalizeAt           *time.Time `json:"finalizeAt,omitempty"`
-	HasUnsettledInvoices bool       `json:"hasUnsettledInvoices"`
-}
-
-type deletionResult struct {
-	PracticeName string    `json:"practiceName"`
-	FinalizeAt   time.Time `json:"finalizeAt"`
-}
-
 type deletionActDetails struct {
 	RequestKey string    `json:"requestKey"`
 	FinalizeAt time.Time `json:"finalizeAt"`
@@ -42,8 +30,8 @@ type deletionActDetails struct {
 
 // beginDeletion opens the transaction and reads the Practice's deletion
 // facts, answering 404 or 500 itself when it cannot; the caller rolls back.
-func beginDeletion(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, deletionView, bool) {
-	var v deletionView
+func beginDeletion(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, opsapi.DeletionView, bool) {
+	var v opsapi.DeletionView
 	var standing string
 	var finalizeAt sql.NullTime
 	tx, ok := beginPracticeRead(w, r, db,
@@ -74,9 +62,9 @@ func deletionCheckRead(db *sql.DB) http.HandlerFunc {
 	}
 }
 
-// refusal is the 409 a Practice that cannot be deleted from here earns,
+// deletionRefusal is the 409 a Practice that cannot be deleted from here earns,
 // or "" when it can.
-func (v deletionView) refusal() string {
+func deletionRefusal(v opsapi.DeletionView) string {
 	switch {
 	case !v.ForTesting:
 		return msgDeletionNotForTesting
@@ -113,7 +101,7 @@ func deletionAct(db *sql.DB) http.HandlerFunc {
 		if err == nil {
 			var d deletionActDetails
 			_ = json.Unmarshal(prior, &d)
-			apierr.WriteJSON(w, http.StatusOK, deletionResult{PracticeName: v.PracticeName, FinalizeAt: d.FinalizeAt})
+			apierr.WriteJSON(w, http.StatusOK, opsapi.DeletionResult{PracticeName: v.PracticeName, FinalizeAt: d.FinalizeAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -121,7 +109,7 @@ func deletionAct(db *sql.DB) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		if msg := v.refusal(); msg != "" {
+		if msg := deletionRefusal(v); msg != "" {
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msg, nil)
 			return
 		}
@@ -158,6 +146,6 @@ func deletionAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, deletionResult{PracticeName: v.PracticeName, FinalizeAt: finalizeAt})
+		apierr.WriteJSON(w, http.StatusOK, opsapi.DeletionResult{PracticeName: v.PracticeName, FinalizeAt: finalizeAt})
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -247,11 +248,11 @@ func TestFoundingGrantCheck_RefusesNoSession(t *testing.T) {
 func TestFoundingGrant_ResultDecodes(t *testing.T) {
 	s := newGrantStack(t)
 
-	var got foundingGrantResult
+	var got opsapi.FoundingGrantResult
 	if err := json.Unmarshal(s.grant(s.signedInCookie(), "grant-key-decode", map[string]any{}).Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if got != (foundingGrantResult{PracticeName: grantPracticeName, StaffCount: 4, Credits: 12}) {
+	if got != (opsapi.FoundingGrantResult{PracticeName: grantPracticeName, StaffCount: 4, Credits: 12}) {
 		t.Errorf("result = %+v", got)
 	}
 }

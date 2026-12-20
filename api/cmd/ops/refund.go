@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -34,31 +35,11 @@ const (
 
 const fieldCredits = "credits"
 
-type refundOwner struct {
-	StaffID string `json:"staffId"`
-	Name    string `json:"name"`
-}
-
-type refundCheck struct {
-	PracticeName string               `json:"practiceName"`
-	Owners       []refundOwner        `json:"owners"`
-	Quote        *billing.RefundQuote `json:"quote"`
-}
-
 // The operator comes from the session, never from the body.
 type refundRequest struct {
 	Credits     int    `json:"credits"`
 	RequestedBy string `json:"requestedBy"`
 	RequestedOn string `json:"requestedOn"`
-}
-
-type refundResult struct {
-	PracticeName    string `json:"practiceName"`
-	Credits         int    `json:"credits"`
-	AmountCents     int64  `json:"amountCents"`
-	TaxCents        int64  `json:"taxCents"`
-	RequestedByName string `json:"requestedByName"`
-	RequestedOn     string `json:"requestedOn"`
 }
 
 type refundActDetails struct {
@@ -78,7 +59,7 @@ type refundDiff struct {
 
 // requireRefundPractice is readRefundPractice for a handler: a Practice that
 // is not there is a 404 and any other failure a 500, written here.
-func requireRefundPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID string) (name string, owners []refundOwner, ok bool) {
+func requireRefundPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID string) (name string, owners []opsapi.RefundOwner, ok bool) {
 	name, owners, err := readRefundPractice(r.Context(), tx, practiceID)
 	if errors.Is(err, errNoPractice) {
 		apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgPracticeNotFound, nil)
@@ -92,7 +73,7 @@ func requireRefundPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, p
 	return name, owners, true
 }
 
-func readRefundPractice(ctx context.Context, tx *sql.Tx, practiceID string) (string, []refundOwner, error) {
+func readRefundPractice(ctx context.Context, tx *sql.Tx, practiceID string) (string, []opsapi.RefundOwner, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT practice_name, owner_staff_id, owner_name FROM ops_refund_practice($1)`, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
@@ -101,7 +82,7 @@ func readRefundPractice(ctx context.Context, tx *sql.Tx, practiceID string) (str
 	defer func() { _ = rows.Close() }()
 	name := ""
 	found := false
-	owners := []refundOwner{}
+	owners := []opsapi.RefundOwner{}
 	for rows.Next() {
 		var staffID, ownerName sql.NullString
 		if err := rows.Scan(&name, &staffID, &ownerName); err != nil {
@@ -110,7 +91,7 @@ func readRefundPractice(ctx context.Context, tx *sql.Tx, practiceID string) (str
 		}
 		found = true
 		if staffID.Valid {
-			owners = append(owners, refundOwner{StaffID: staffID.String, Name: ownerName.String})
+			owners = append(owners, opsapi.RefundOwner{StaffID: staffID.String, Name: ownerName.String})
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -162,7 +143,7 @@ func refundCheckRead(db *sql.DB) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		check := refundCheck{PracticeName: name, Owners: owners}
+		check := opsapi.RefundCheck{PracticeName: name, Owners: owners}
 		quote, err := billing.QuoteRefund(r.Context(), tx, practiceID, credits, clock.Now(r.Context()))
 		switch {
 		case errors.Is(err, billing.ErrRefundExceedsLot):
@@ -288,7 +269,7 @@ func refundAct(d Deps) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, refundResult{
+		apierr.WriteJSON(w, http.StatusOK, opsapi.RefundResult{
 			PracticeName:    name,
 			Credits:         receipt.Credits,
 			AmountCents:     receipt.AmountCents,

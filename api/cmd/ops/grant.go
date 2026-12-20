@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -20,19 +21,6 @@ const (
 	msgNoStaff        = "This Practice has no Staff, so there is nothing to size a founding grant from."
 	msgRosterChanged  = "This Practice's Staff changed while the grant was being given, so nothing has changed. Check the grant again."
 )
-
-type foundingGrantCheck struct {
-	PracticeName   string `json:"practiceName"`
-	StaffCount     int    `json:"staffCount"`
-	Credits        int    `json:"credits"`
-	GrantedCredits *int   `json:"grantedCredits"`
-}
-
-type foundingGrantResult struct {
-	PracticeName string `json:"practiceName"`
-	StaffCount   int    `json:"staffCount"`
-	Credits      int    `json:"credits"`
-}
 
 type foundingGrantActDetails struct {
 	StaffCount int    `json:"staffCount"`
@@ -46,7 +34,7 @@ type foundingGrantDiff struct {
 }
 
 type grantPractice struct {
-	foundingGrantCheck
+	opsapi.FoundingGrantCheck
 	grantedActID sql.NullString
 }
 
@@ -103,7 +91,7 @@ func foundingGrantCheckRead(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		_ = tx.Rollback()
-		apierr.WriteJSON(w, http.StatusOK, p.foundingGrantCheck)
+		apierr.WriteJSON(w, http.StatusOK, p.FoundingGrantCheck)
 	}
 }
 
@@ -147,7 +135,7 @@ func foundingGrantAct(db *sql.DB) http.HandlerFunc {
 					return
 				}
 				if same {
-					apierr.WriteJSON(w, http.StatusOK, foundingGrantResult{PracticeName: p.PracticeName, StaffCount: details.StaffCount, Credits: details.Credits})
+					apierr.WriteJSON(w, http.StatusOK, opsapi.FoundingGrantResult{PracticeName: p.PracticeName, StaffCount: details.StaffCount, Credits: details.Credits})
 					return
 				}
 			}
@@ -190,6 +178,6 @@ func foundingGrantAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, foundingGrantResult{PracticeName: p.PracticeName, StaffCount: p.StaffCount, Credits: p.Credits})
+		apierr.WriteJSON(w, http.StatusOK, opsapi.FoundingGrantResult{PracticeName: p.PracticeName, StaffCount: p.StaffCount, Credits: p.Credits})
 	}
 }

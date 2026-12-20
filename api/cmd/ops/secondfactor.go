@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -23,9 +24,8 @@ const (
 )
 
 type secondFactorStaff struct {
-	StaffName     string   `json:"staffName"`
-	PracticeNames []string `json:"practiceNames"`
-	practiceIDs   []string
+	opsapi.SecondFactorStaff
+	practiceIDs []string
 }
 
 type secondFactorActDetails struct {
@@ -44,7 +44,8 @@ func staffIDFrom(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 func readSecondFactorStaff(ctx context.Context, tx *sql.Tx, staffID string) (secondFactorStaff, error) {
-	staff := secondFactorStaff{PracticeNames: []string{}}
+	var staff secondFactorStaff
+	staff.PracticeNames = []string{}
 	rows, err := tx.QueryContext(ctx, `SELECT staff_name, practice_id, practice_name FROM ops_second_factor_staff($1)`, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
@@ -100,7 +101,7 @@ func secondFactorCheckRead(db *sql.DB) http.HandlerFunc {
 			writeStaffRead(w, err)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, staff)
+		apierr.WriteJSON(w, http.StatusOK, staff.SecondFactorStaff)
 	}
 }
 
@@ -155,7 +156,7 @@ func secondFactorClearAct(d Deps) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, staff)
+		apierr.WriteJSON(w, http.StatusOK, staff.SecondFactorStaff)
 	}
 }
 

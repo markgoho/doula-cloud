@@ -1,0 +1,142 @@
+package opsapi
+
+import (
+	"encoding/json/jsontext"
+	"time"
+
+	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/feedback"
+)
+
+type FeedbackSummary struct {
+	ID      string               `json:"id"`
+	Kind    string               `json:"kind"`
+	RouteID string               `json:"routeId"`
+	SentAt  time.Time            `json:"sentAt"`
+	Issue   feedback.IssueStatus `json:"issue"`
+}
+
+type FeedbackPage struct {
+	Items      []FeedbackSummary `json:"items"`
+	NextCursor *string           `json:"nextCursor,omitempty"`
+	HasMore    bool              `json:"hasMore"`
+}
+
+type FeedbackSender struct {
+	Kind  string `json:"kind"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+type FeedbackPiece struct {
+	ID           string               `json:"id"`
+	Kind         string               `json:"kind"`
+	Text         string               `json:"text"`
+	PageURL      string               `json:"pageUrl"`
+	RouteID      string               `json:"routeId"`
+	AppBuild     string               `json:"appBuild"`
+	ScreenWidth  int                  `json:"screenWidth"`
+	Browser      string               `json:"browser"`
+	SentAt       time.Time            `json:"sentAt"`
+	Role         string               `json:"role"`
+	PracticeName string               `json:"practiceName,omitempty"`
+	Sender       FeedbackSender       `json:"sender"`
+	Issue        feedback.IssueStatus `json:"issue"`
+}
+
+// Name is null for a Feedback piece, and for a Staff member no longer on file.
+type LogSubject struct {
+	Kind    string  `json:"kind"`
+	ID      string  `json:"id"`
+	Name    *string `json:"name"`
+	Deleted bool    `json:"deleted"`
+}
+
+type LogOwner struct {
+	ID   string  `json:"id"`
+	Name *string `json:"name"`
+}
+
+type LogRow struct {
+	ID          string         `json:"id"`
+	At          time.Time      `json:"at"`
+	Operator    string         `json:"operator"`
+	Action      string         `json:"action"`
+	Subject     *LogSubject    `json:"subject"`
+	Details     jsontext.Value `json:"details"`
+	RequestedBy *LogOwner      `json:"requestedBy,omitempty"`
+}
+
+type LogPage struct {
+	Items      []LogRow `json:"items"`
+	NextCursor *string  `json:"nextCursor,omitempty"`
+	HasMore    bool     `json:"hasMore"`
+}
+
+type RefundOwner struct {
+	StaffID string `json:"staffId"`
+	Name    string `json:"name"`
+}
+
+type RefundCheck struct {
+	PracticeName string               `json:"practiceName"`
+	Owners       []RefundOwner        `json:"owners"`
+	Quote        *billing.RefundQuote `json:"quote"`
+}
+
+type RefundResult struct {
+	PracticeName    string `json:"practiceName"`
+	Credits         int    `json:"credits"`
+	AmountCents     int64  `json:"amountCents"`
+	TaxCents        int64  `json:"taxCents"`
+	RequestedByName string `json:"requestedByName"`
+	RequestedOn     string `json:"requestedOn"`
+}
+
+type FoundStaff struct {
+	StaffID       string   `json:"staffId"`
+	Name          string   `json:"name"`
+	Email         string   `json:"email"`
+	PracticeNames []string `json:"practiceNames"`
+}
+
+type StaffLookupResult struct {
+	Staff []FoundStaff `json:"staff"`
+}
+
+type SecondFactorStaff struct {
+	StaffName     string   `json:"staffName"`
+	PracticeNames []string `json:"practiceNames"`
+}
+
+type LegalVersion struct {
+	Document     string     `json:"document"`
+	DocumentName string     `json:"documentName"`
+	Version      string     `json:"version"`
+	Change       string     `json:"change"`
+	Material     bool       `json:"material"`
+	PublishedAt  *time.Time `json:"publishedAt"`
+}
+
+type LegalVersionList struct {
+	Items []LegalVersion `json:"items"`
+}
+
+type LegalVersionCheck struct {
+	Document     string     `json:"document"`
+	DocumentName string     `json:"documentName"`
+	Version      string     `json:"version"`
+	Change       string     `json:"change"`
+	Material     bool       `json:"material"`
+	Owners       int        `json:"owners"`
+	PublishedAt  *time.Time `json:"publishedAt"`
+}
+
+type LegalPublication struct {
+	Document     string    `json:"document"`
+	DocumentName string    `json:"documentName"`
+	Version      string    `json:"version"`
+	Material     bool      `json:"material"`
+	PublishedAt  time.Time `json:"publishedAt"`
+	Queued       int       `json:"queued"`
+}

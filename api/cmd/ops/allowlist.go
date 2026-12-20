@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -27,12 +28,6 @@ var signupAddressFields = map[string]bool{"address": true, "forTesting": true}
 type signupAddressRequest struct {
 	Address    string `json:"address"`
 	ForTesting bool   `json:"forTesting"`
-}
-
-type signupAddressResult struct {
-	Address    string    `json:"address"`
-	ForTesting bool      `json:"forTesting"`
-	AddedAt    time.Time `json:"addedAt"`
 }
 
 type signupAddressActDetails struct {
@@ -79,7 +74,7 @@ func signupAddressAct(db *sql.DB) http.HandlerFunc {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgSignupKeyReused, nil)
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, ForTesting: prior.ForTesting, AddedAt: priorAt})
+			apierr.WriteJSON(w, http.StatusOK, opsapi.SignupAddressResult{Address: address, ForTesting: prior.ForTesting, AddedAt: priorAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -125,6 +120,6 @@ func signupAddressAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, signupAddressResult{Address: address, ForTesting: req.ForTesting, AddedAt: now})
+		apierr.WriteJSON(w, http.StatusOK, opsapi.SignupAddressResult{Address: address, ForTesting: req.ForTesting, AddedAt: now})
 	}
 }

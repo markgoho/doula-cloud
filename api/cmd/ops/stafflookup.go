@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -18,32 +19,21 @@ const (
 	msgCorrectLookup   = "Correct the answer marked below."
 )
 
-type foundStaff struct {
-	StaffID       string   `json:"staffId"`
-	Name          string   `json:"name"`
-	Email         string   `json:"email"`
-	PracticeNames []string `json:"practiceNames"`
-}
-
-type staffLookupResult struct {
-	Staff []foundStaff `json:"staff"`
-}
-
 type staffLookupRead struct {
 	Email    string   `json:"email"`
 	StaffIDs []string `json:"staffIds"`
 }
 
-func findStaff(ctx context.Context, tx *sql.Tx, email string) ([]foundStaff, error) {
+func findStaff(ctx context.Context, tx *sql.Tx, email string) ([]opsapi.FoundStaff, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT staff_id, staff_name, staff_email, practice_name FROM ops_find_staff($1)`, email)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return nil, fmt.Errorf("find staff: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	found := []foundStaff{}
+	found := []opsapi.FoundStaff{}
 	for rows.Next() {
-		var s foundStaff
+		var s opsapi.FoundStaff
 		var practiceName sql.NullString
 		if err := rows.Scan(&s.StaffID, &s.Name, &s.Email, &practiceName); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
@@ -105,6 +95,6 @@ func staffLookup(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, staffLookupResult{Staff: found})
+		apierr.WriteJSON(w, http.StatusOK, opsapi.StaffLookupResult{Staff: found})
 	}
 }

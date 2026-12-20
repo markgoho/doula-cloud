@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/feedback"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/pagecursor"
 )
 
@@ -21,42 +22,6 @@ const (
 	msgFeedbackNotFound = "There is no piece of Feedback at this address. It may have been erased, or destroyed 24 months after it was sent."
 	msgBadIssueFilter   = "The list can be narrowed only to Feedback whose issue did not open."
 )
-
-type feedbackSummary struct {
-	ID      string               `json:"id"`
-	Kind    string               `json:"kind"`
-	RouteID string               `json:"routeId"`
-	SentAt  time.Time            `json:"sentAt"`
-	Issue   feedback.IssueStatus `json:"issue"`
-}
-
-type feedbackPage struct {
-	Items      []feedbackSummary `json:"items"`
-	NextCursor *string           `json:"nextCursor,omitempty"`
-	HasMore    bool              `json:"hasMore"`
-}
-
-type feedbackSender struct {
-	Kind  string `json:"kind"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
-}
-
-type feedbackPiece struct {
-	ID           string               `json:"id"`
-	Kind         string               `json:"kind"`
-	Text         string               `json:"text"`
-	PageURL      string               `json:"pageUrl"`
-	RouteID      string               `json:"routeId"`
-	AppBuild     string               `json:"appBuild"`
-	ScreenWidth  int                  `json:"screenWidth"`
-	Browser      string               `json:"browser"`
-	SentAt       time.Time            `json:"sentAt"`
-	Role         string               `json:"role"`
-	PracticeName string               `json:"practiceName,omitempty"`
-	Sender       feedbackSender       `json:"sender"`
-	Issue        feedback.IssueStatus `json:"issue"`
-}
 
 // It shows nobody's name, so it writes no read row.
 func feedbackList(db *sql.DB, repo string) http.HandlerFunc {
@@ -80,33 +45,33 @@ func feedbackList(db *sql.DB, repo string) http.HandlerFunc {
 	}
 }
 
-func readFeedbackPage(r *http.Request, db *sql.DB, repo string, unopened bool, afterAt, afterID any) (feedbackPage, error) {
+func readFeedbackPage(r *http.Request, db *sql.DB, repo string, unopened bool, afterAt, afterID any) (opsapi.FeedbackPage, error) {
 	rows, err := db.QueryContext(r.Context(),
 		`SELECT id, kind, route_id, sent_at, issue_number, job_status, attempt_count, last_error, dead_letter_reason
 		   FROM ops_feedback_list($1, $2, $3, $4)`, unopened, afterAt, afterID, feedbackPageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return feedbackPage{}, fmt.Errorf("read feedback list: %w", err)
+		return opsapi.FeedbackPage{}, fmt.Errorf("read feedback list: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	page := feedbackPage{Items: []feedbackSummary{}}
+	page := opsapi.FeedbackPage{Items: []opsapi.FeedbackSummary{}}
 	for rows.Next() {
-		var s feedbackSummary
+		var s opsapi.FeedbackSummary
 		var number sql.NullInt64
 		var job feedback.OpenJob
 		if err := rows.Scan(&s.ID, &s.Kind, &s.RouteID, &s.SentAt, &number,
 			&job.Status, &job.Attempts, &job.LastError, &job.DeadLetterReason); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
-			return feedbackPage{}, fmt.Errorf("scan feedback: %w", err)
+			return opsapi.FeedbackPage{}, fmt.Errorf("scan feedback: %w", err)
 		}
 		s.Issue = feedback.IssueOf(repo, number, job)
 		page.Items = append(page.Items, s)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return feedbackPage{}, fmt.Errorf("read feedback list: %w", err)
+		return opsapi.FeedbackPage{}, fmt.Errorf("read feedback list: %w", err)
 	}
-	page.Items, page.NextCursor, page.HasMore = pagecursor.Cut(page.Items, feedbackPageSize, func(v feedbackSummary) (time.Time, string) { return v.SentAt, v.ID })
+	page.Items, page.NextCursor, page.HasMore = pagecursor.Cut(page.Items, feedbackPageSize, func(v opsapi.FeedbackSummary) (time.Time, string) { return v.SentAt, v.ID })
 	return page, nil
 }
 
@@ -147,8 +112,8 @@ func feedbackRead(db *sql.DB, repo string) http.HandlerFunc {
 	}
 }
 
-func readFeedbackPiece(r *http.Request, tx *sql.Tx, repo, id string) (feedbackPiece, error) {
-	var p feedbackPiece
+func readFeedbackPiece(r *http.Request, tx *sql.Tx, repo, id string) (opsapi.FeedbackPiece, error) {
+	var p opsapi.FeedbackPiece
 	var roles, name, email, practice sql.NullString
 	var portal bool
 	var number sql.NullInt64
@@ -165,7 +130,7 @@ func readFeedbackPiece(r *http.Request, tx *sql.Tx, repo, id string) (feedbackPi
 	}
 	p.Role = feedback.RoleText(portal, roles)
 	p.PracticeName = practice.String
-	p.Sender = feedbackSender{Kind: "staff", Name: name.String, Email: email.String}
+	p.Sender = opsapi.FeedbackSender{Kind: "staff", Name: name.String, Email: email.String}
 	if portal {
 		p.Sender.Kind = "client"
 	}

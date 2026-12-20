@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+
+	"doula-cloud/api/internal/opsapi"
 )
 
 func (s *secondFactorStack) lookup(cookie, email string) *httptest.ResponseRecorder {
@@ -26,7 +28,7 @@ func TestStaffLookup_FindsTheStaffMemberBySignInEmailAndRecordsTheRead(t *testin
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d; body %s", w.Code, w.Body)
 	}
-	var got staffLookupResult
+	var got opsapi.StaffLookupResult
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}

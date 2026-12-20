@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/legalnotice"
 	"doula-cloud/api/internal/money"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -31,38 +32,6 @@ const (
 )
 
 var shippedLegal = []legal.Document{legal.Terms, legal.Privacy}
-
-type legalVersion struct {
-	Document     string     `json:"document"`
-	DocumentName string     `json:"documentName"`
-	Version      string     `json:"version"`
-	Change       string     `json:"change"`
-	Material     bool       `json:"material"`
-	PublishedAt  *time.Time `json:"publishedAt"`
-}
-
-type legalVersionList struct {
-	Items []legalVersion `json:"items"`
-}
-
-type legalVersionCheck struct {
-	Document     string     `json:"document"`
-	DocumentName string     `json:"documentName"`
-	Version      string     `json:"version"`
-	Change       string     `json:"change"`
-	Material     bool       `json:"material"`
-	Owners       int        `json:"owners"`
-	PublishedAt  *time.Time `json:"publishedAt"`
-}
-
-type legalPublication struct {
-	Document     string    `json:"document"`
-	DocumentName string    `json:"documentName"`
-	Version      string    `json:"version"`
-	Material     bool      `json:"material"`
-	PublishedAt  time.Time `json:"publishedAt"`
-	Queued       int       `json:"queued"`
-}
 
 type legalActDetails struct {
 	RequestKey string `json:"requestKey"`
@@ -116,10 +85,10 @@ func legalVersions(db *sql.DB, docs []legal.Document) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		list := legalVersionList{Items: []legalVersion{}}
+		list := opsapi.LegalVersionList{Items: []opsapi.LegalVersion{}}
 		for _, doc := range docs {
 			for _, v := range slices.Backward(doc.Versions) {
-				item := legalVersion{Document: legalnotice.Key(doc), DocumentName: doc.Name, Version: v.Effective, Change: v.Change, Material: v.Material}
+				item := opsapi.LegalVersion{Document: legalnotice.Key(doc), DocumentName: doc.Name, Version: v.Effective, Change: v.Change, Material: v.Material}
 				if p, ok := published[item.Document+" "+v.Effective]; ok {
 					item.PublishedAt = &p.publishedAt
 				}
@@ -144,7 +113,7 @@ func legalVersionCheckRead(db *sql.DB, docs []legal.Document) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		check := legalVersionCheck{
+		check := opsapi.LegalVersionCheck{
 			Document: legalnotice.Key(doc), DocumentName: doc.Name, Version: version.Effective,
 			Change: version.Change, Material: version.Material,
 		}
@@ -204,7 +173,7 @@ func legalPublishAct(d Deps) http.HandlerFunc {
 		}
 		document := legalnotice.Key(doc)
 		answer := func(p publicationRow) {
-			apierr.WriteJSON(w, http.StatusOK, legalPublication{
+			apierr.WriteJSON(w, http.StatusOK, opsapi.LegalPublication{
 				Document: document, DocumentName: doc.Name, Version: version.Effective,
 				Material: p.material, PublishedAt: p.publishedAt, Queued: p.queued,
 			})
