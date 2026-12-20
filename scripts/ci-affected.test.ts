@@ -45,6 +45,10 @@ describe('ownJobs', () => {
     expect(ownJobs('api/main.go')).toEqual(['api', 'app', 'ops', 'seed']);
   });
 
+  test('the generated response types run api, which checks them, as well as app', () => {
+    expect(ownJobs('app/src/lib/bff.generated.ts')).toEqual(['api', 'app']);
+  });
+
   test('app/ runs app, plus ops for its dependencies and seed for the seed paths', () => {
     expect(ownJobs('app/src/routes/+page.svelte')).toEqual(['app']);
     expect(ownJobs('app/bun.lock')).toEqual(['app', 'ops', 'site']);

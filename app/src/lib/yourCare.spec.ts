@@ -28,6 +28,7 @@ function visit(overrides: Partial<PortalVisit>): PortalVisit {
 function message(overrides: Partial<LastMessage>): LastMessage {
 	return {
 		messageId: 'm1',
+		senderId: 'staff-1',
 		senderType: 'staff',
 		senderName: 'Priya Raman',
 		body: 'See you Saturday.',

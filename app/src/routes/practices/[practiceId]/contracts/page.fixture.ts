@@ -25,7 +25,9 @@ export const items: ContractListItem[] = [
 		doulaIds: ['staff-9'],
 		amountCents: 150_000,
 		hasSignedPdf: false,
-		voidRequested: false
+		voidRequested: false,
+		voidedByErasure: false,
+		canRemind: false
 	},
 	{
 		contractId: 'contract-2',
@@ -44,7 +46,8 @@ export const items: ContractListItem[] = [
 		doulaIds: ['staff-8', 'staff-7'],
 		amountCents: 95_000,
 		hasSignedPdf: false,
-		voidRequested: false
+		voidRequested: false,
+		voidedByErasure: false
 	},
 	{
 		contractId: 'contract-3',
@@ -61,7 +64,9 @@ export const items: ContractListItem[] = [
 		doulaIds: ['staff-2'],
 		amountCents: 150_000,
 		hasSignedPdf: true,
-		voidRequested: true
+		voidRequested: true,
+		voidedByErasure: false,
+		canRemind: false
 	},
 	{
 		contractId: 'contract-4',
@@ -76,7 +81,9 @@ export const items: ContractListItem[] = [
 		doulaNames: [],
 		amountCents: 150_000,
 		hasSignedPdf: true,
-		voidRequested: false
+		voidRequested: false,
+		voidedByErasure: false,
+		canRemind: false
 	},
 	{
 		contractId: 'contract-5',
@@ -93,7 +100,9 @@ export const items: ContractListItem[] = [
 		birthOutcome: 'loss',
 		amountCents: 150_000,
 		hasSignedPdf: false,
-		voidRequested: false
+		voidRequested: false,
+		voidedByErasure: false,
+		canRemind: false
 	}
 ];
 
@@ -140,7 +149,9 @@ export const withheldItems: ContractListItem[] = withheldReasons.map((reason, in
 	doulaNames: [],
 	amountCents: 150_000,
 	hasSignedPdf: false,
-	voidRequested: false
+	voidRequested: false,
+	voidedByErasure: false,
+	canRemind: false
 }));
 
 export function pageOf(contracts: ContractListItem[], hasMore = false): ContractsPage {
@@ -193,12 +204,14 @@ export const typical: RouteVariant<RouteParameters> = {
 					engagementKind: 'birth' as const,
 					status: index === 4 ? ('draft' as const) : ('sent' as const),
 					steppedOn: `2026-10-0${index}`,
-					...(index !== 4 && { daysWaiting: 40 + index, sentByName: nth(TYPICAL_DOULAS, 2).name, canRemind: true }),
+					...(index !== 4 && { daysWaiting: 40 + index, sentByName: nth(TYPICAL_DOULAS, 2).name }),
 					dueDate: '2027-01-13',
 					doulaNames: [nth(TYPICAL_DOULAS, 1).name],
 					amountCents: 150_000,
 					hasSignedPdf: false,
-					voidRequested: false
+					voidRequested: false,
+					voidedByErasure: false,
+					canRemind: index !== 4
 				};
 			}),
 			signed: [1, 2, 3].map((index) => {
@@ -216,7 +229,9 @@ export const typical: RouteVariant<RouteParameters> = {
 					doulaNames: [nth(TYPICAL_DOULAS, 1).name, nth(TYPICAL_DOULAS, 3).name],
 					amountCents: 150_000,
 					hasSignedPdf: true,
-					voidRequested: index === 1
+					voidRequested: index === 1,
+					voidedByErasure: false,
+					canRemind: false
 				};
 			})
 		}),

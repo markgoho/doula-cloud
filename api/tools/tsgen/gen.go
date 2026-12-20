@@ -214,8 +214,8 @@ func (g *Generator) claim(name string, t reflect.Type) error {
 func (g *Generator) fields(t reflect.Type) ([]string, error) {
 	seen := map[string]bool{}
 	var lines []string
-	var walk func(reflect.Type) error
-	walk = func(s reflect.Type) error {
+	var walk func(reflect.Type, bool) error
+	walk = func(s reflect.Type, absent bool) error {
 		for field := range s.Fields() {
 			tag := parseTag(field.Tag.Get("json"))
 			if tag.skip {
@@ -227,7 +227,7 @@ func (g *Generator) fields(t reflect.Type) ([]string, error) {
 					embedded = embedded.Elem()
 				}
 				if embedded.Kind() == reflect.Struct {
-					if err := walk(embedded); err != nil {
+					if err := walk(embedded, absent || field.Type.Kind() == reflect.Pointer); err != nil {
 						return err
 					}
 				}
@@ -244,7 +244,7 @@ func (g *Generator) fields(t reflect.Type) ([]string, error) {
 				return fmt.Errorf("%w: %s has the JSON name %q twice", errUnsupported, t, name)
 			}
 			seen[name] = true
-			line, err := g.field(name, field.Type, tag)
+			line, err := g.field(name, field.Type, tag, absent)
 			if err != nil {
 				return fmt.Errorf("%s.%s: %w", t, field.Name, err)
 			}
@@ -252,13 +252,13 @@ func (g *Generator) fields(t reflect.Type) ([]string, error) {
 		}
 		return nil
 	}
-	if err := walk(t); err != nil {
+	if err := walk(t, false); err != nil {
 		return nil, err
 	}
 	return lines, nil
 }
 
-func (g *Generator) field(name string, t reflect.Type, tag jsonTag) (string, error) {
+func (g *Generator) field(name string, t reflect.Type, tag jsonTag, absent bool) (string, error) {
 	if tag.format != "" && tag.format != "emitnull" {
 		return "", fmt.Errorf("%w: the format %q has no TypeScript reading here", errUnsupported, tag.format)
 	}
@@ -266,8 +266,9 @@ func (g *Generator) field(name string, t reflect.Type, tag jsonTag) (string, err
 	if err != nil {
 		return "", err
 	}
-	optional := tag.omitempty || tag.omitzero
-	if optional {
+	omitted := tag.omitzero || (tag.omitempty && canEncodeEmpty(t))
+	optional := omitted || absent
+	if omitted {
 		ts = strings.TrimSuffix(ts, " | null")
 	}
 	if tag.format == "emitnull" && (t.Kind() == reflect.Slice || t.Kind() == reflect.Map) {
@@ -281,6 +282,21 @@ func (g *Generator) field(name string, t reflect.Type, tag jsonTag) (string, err
 		mark = "?"
 	}
 	return quoteName(name) + mark + ": " + ts, nil
+}
+
+// canEncodeEmpty is whether a value of t can encode as an empty JSON value
+// (null, "", [] or {}), which is all `omitempty` drops under encoding/json/v2:
+// a number or a bool is never dropped, and neither is a time.
+func canEncodeEmpty(t reflect.Type) bool {
+	if t == timeType {
+		return false
+	}
+	switch t.Kind() { //nolint:exhaustive // every other kind encodes a value that is never empty
+	case reflect.Pointer, reflect.Interface, reflect.String, reflect.Slice, reflect.Map, reflect.Struct:
+		return true
+	default:
+		return false
+	}
 }
 
 func quoteName(name string) string {

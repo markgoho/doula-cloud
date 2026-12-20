@@ -16,7 +16,7 @@ const moduleRoot = "../.."
 const wantEverything = `
 export interface TsgenfixtureEverything {
 	at: string;
-	deep: number;
+	deep?: number;
 	id: string;
 	name: string;
 	maybe: string | null;
@@ -36,6 +36,8 @@ export interface TsgenfixtureEverything {
 	union: (TsgenfixtureMood | null)[];
 	'a-b': string;
 	NoTag: boolean;
+	kept: number;
+	flag: boolean;
 	byId: Record<string, number>;
 }
 

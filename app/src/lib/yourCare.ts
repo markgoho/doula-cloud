@@ -20,34 +20,13 @@ import { formatActivityClock, formatInstantThisYear, formatPortalVisit } from '.
 import { formatMoney } from './money.js';
 import { inReadingOrder, type PortalVisit } from './portalVisits.js';
 import { dayIn } from './zonedTime.js';
+import type { ContractsClientGlance, Message, PlansClientGlance } from './bff.generated.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
 
-/**
-`portal.Detail.contract`: absent until a Contract reaches her.
-*/
-export interface ContractGlance {
-	status: string;
-	signedAt?: string;
-}
-
-/** `portal.Detail.birthPlan`: absent until a Birth Plan is started, and
- * wherever none is offered. */
-export interface BirthPlanGlance {
-	acknowledgedAt?: string;
-}
-
-/** `portal.Detail.lastMessage`: the newest Message, as her own thread
- * reads it. */
-export interface LastMessage {
-	messageId: string;
-	senderType: string;
-	senderName: string;
-	body: string;
-	attachmentFilename?: string;
-	createdAt: string;
-	senderPicture?: string;
-}
+export type ContractGlance = ContractsClientGlance;
+export type BirthPlanGlance = PlansClientGlance;
+export type LastMessage = Message;
 
 export const NEEDS_HEADING = 'Needs you';
 export const NEXT_VISIT_HEADING = 'Next visit';

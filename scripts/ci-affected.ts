@@ -41,6 +41,10 @@ const SEED = [
   'app/src/routes/typicalPilot',
 ];
 
+// Written from api/'s Go types and checked by api's TestResponses_AreCurrent
+// (ADR-0081), so a hand edit to it has to run api too.
+const GENERATED_TYPES = 'app/src/lib/bff.generated.ts';
+
 const SCANNED_TREES: Record<string, Job> = {
   'api/': 'api',
   'app/': 'app',
@@ -62,6 +66,7 @@ export function ownJobs(file: string): readonly Job[] {
   if (file.startsWith('api/')) return ['api', 'app', 'ops', 'seed'];
   if (file.startsWith('ops/')) return ['ops'];
   if (file.startsWith('site/')) return ['site'];
+  if (file === GENERATED_TYPES) return ['api', 'app'];
   if (file.startsWith('app/')) {
     const jobs: Job[] = ['app'];
     if (file === 'app/package.json' || file === 'app/bun.lock')

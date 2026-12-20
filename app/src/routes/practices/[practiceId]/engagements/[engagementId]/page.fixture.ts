@@ -312,6 +312,7 @@ export const contract: Contract = {
 	engagementId: 'engagement-1',
 	status: 'signed',
 	hasSignedPdf: true,
+	canRemind: false,
 	prose:
 		'This agreement is between {{practice_name}} and {{client_name}}, for {{scope_of_service}}, beginning {{engagement_start_date}} and ending {{engagement_end_date}}, for a fee of {{price}}. Cancellation, refund and on-call terms are published at https://riverside-doula-collective.example.test/policies/client-agreement and are incorporated here by reference.',
 	mergeFields: [
@@ -347,6 +348,7 @@ export const contract: Contract = {
 		{
 			id: 'contract-1',
 			voidedAt: '2026-07-02T15:00:00Z',
+			voidedByErasure: false,
 			voidedBy: 'Anne-Marie Ochieng-Whitfield',
 			requestedBy: 'Priyanka Venkataraman-Solberg',
 			reason: 'Signed the postpartum template for a birth Client; the scope and the fee were both wrong.'

@@ -2508,7 +2508,7 @@ describe('a recreated Draft names the PDF as a previous Contract\'s (#1229)', ()
 				mockContract(
 					draftOf({
 						hasSignedPdf: true,
-						earlier: [{ id: 'earlier-1', voidedAt: '2026-11-09T15:00:00Z', voidedBy: 'Dee Whitlock' }]
+						earlier: [{ id: 'earlier-1', voidedAt: '2026-11-09T15:00:00Z', voidedBy: 'Dee Whitlock', voidedByErasure: false }]
 					})
 				),
 			fixtureDetail,
