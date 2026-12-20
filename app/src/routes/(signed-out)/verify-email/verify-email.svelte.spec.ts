@@ -17,6 +17,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({ currentUser: undefined }) }));
 const probeSession = vi.hoisted(() => vi.fn());
+// Own mock: arranges probeSession itself rather than the apiFetch beneath it; no other spec does.
 vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', probeSession }));
 
 beforeEach(() => {

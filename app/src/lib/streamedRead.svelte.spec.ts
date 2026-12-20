@@ -4,6 +4,7 @@ import { jsonResponse } from './testResponse.js';
 
 const apiFetch = vi.hoisted(() => vi.fn());
 const didFollowSessionRefusal = vi.hoisted(() => vi.fn(async () => false));
+// Own mock: asserts apiFetch's three arguments and defaults didFollowSessionRefusal to false; no other spec shares that.
 vi.mock('./api.js', () => ({ apiFetch, didFollowSessionRefusal }));
 const page = vi.hoisted(() => ({ url: new URL('http://localhost/practices/p-1/invoices') }));
 vi.mock('./appState.svelte.js', () => ({ page }));
