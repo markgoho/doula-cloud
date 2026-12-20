@@ -1,6 +1,4 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { sentJson } from '#testing/sentRequests.js';
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,13 +6,10 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PayerOffer, PayerPeriod } from '#lib/engagementPayer.js';
-// jscpd:ignore-end
 import PayerSection from './PayerSection.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-// jscpd:ignore-start -- the spec's own mock of the API, which a spec file must declare itself
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
-// jscpd:ignore-end
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const open: PayerPeriod = { id: 'p-2', kind: 'medicaid_ffs', jurisdiction: 'NY', plan: 'medicaid-ny', planName: 'New York Medicaid', memberId: 'AB12345C', sex: 'F', effectiveFrom: '2027-03-01', confirmed: false };
 const ended: PayerPeriod = { id: 'p-1', kind: 'commercial', memberId: 'X9', sex: 'F', effectiveFrom: '2027-01-01', effectiveTo: '2027-02-28', confirmed: false };

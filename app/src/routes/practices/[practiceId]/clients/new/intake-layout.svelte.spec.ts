@@ -13,7 +13,8 @@ import Layout from './+layout.svelte';
 import { load as doorLoad } from './+page.js';
 import NamePage from './name/+page.svelte';
 import { practiceId, seedIntake } from './intakeFixture.js';
-import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * The layout every intake question sits in (#1609): it puts the
@@ -21,14 +22,11 @@ import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js
  * opened intake so the name question's Back can go there. What the
  * questions themselves do is `intake-sequence.svelte.spec.ts`'s.
  */
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
-// jscpd:ignore-end
 
 interface SetupOptions {
 	isContractor?: boolean;

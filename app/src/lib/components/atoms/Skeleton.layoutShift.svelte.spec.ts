@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 // DataTable's frame needs stack-l's display:block default (primitives.css)
 // to work as a container-query context -- see DataTable.svelte.spec.ts.
-import type { NonEmpty } from '#lib/nonEmpty.js';
+import { nameAndStatusColumns } from '#testing/caseloadColumns.js';
 import '#lib/styles/app.css';
 import SummaryList from '../molecules/SummaryList.svelte';
 import DataTable from '../organisms/DataTable.svelte';
@@ -31,12 +31,7 @@ interface Row {
 	status: string;
 }
 
-// jscpd:ignore-start -- a two-column Row fixture each spec declares for itself; this change only types it as non-empty
-const columns: NonEmpty<{ label: string; accessor: (row: Row) => string }> = [
-	{ label: 'Name', accessor: (row: Row) => row.name },
-	{ label: 'Status', accessor: (row: Row) => row.status }
-];
-// jscpd:ignore-end
+const columns = nameAndStatusColumns<Row>();
 
 function caseload(count: number): Row[] {
 	return Array.from({ length: count }, (_, index) => ({

@@ -7,6 +7,7 @@ import { toPageState } from '../../../../../routeFixture.js';
 import { fixture, ownerSession, roster, session } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
+import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 
 /*
  * The `page` this route reads comes from its own fixture (#596), so the
@@ -28,17 +29,8 @@ vi.mock('#lib/api.js', () => ({
  * the login screen's own specs fake it -- it needs a live project or
  * emulator this suite never runs against.
  */
-const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
-const signOut = vi.hoisted(() => vi.fn());
-const getMultiFactorResolver = vi.hoisted(() => vi.fn());
-const assertionForSignIn = vi.hoisted(() => vi.fn());
-vi.mock('firebase/auth', () => ({
-	signInWithEmailAndPassword,
-	signOut,
-	getMultiFactorResolver,
-	TotpMultiFactorGenerator: { assertionForSignIn }
-}));
-vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
+vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
 
 const member = defined(roster.members[0]);
 const resolver = { hints: [{ uid: 'enrollment-1' }], resolveSignIn: vi.fn() };

@@ -6,8 +6,10 @@ import { expectFieldError } from '#lib/components/molecules/LabeledField.testing
 import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../routeFixture.js';
 import { afterSessionEnded, fixture, session } from './page.fixture.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
+import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 import { defined } from '#testing/defined.js';
+import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 
 /*
  * The screen reads its own URL for #757's `sessionEnded` flag, through
@@ -32,46 +34,20 @@ const goto = vi.hoisted(() => vi.fn());
 const preloadCode = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto, preloadCode }));
 
-const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
-const signOut = vi.hoisted(() => vi.fn());
-const getMultiFactorResolver = vi.hoisted(() => vi.fn());
-const assertionForSignIn = vi.hoisted(() => vi.fn());
-vi.mock('firebase/auth', () => ({
-	signInWithEmailAndPassword,
-	signOut,
-	getMultiFactorResolver,
-	TotpMultiFactorGenerator: { assertionForSignIn }
-}));
-vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
+vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
 
 /*
  * This screen calls `probeSession` directly rather than
  * `apiFetchWithSession` (#lib/api.js's own doc comment on why), so the
- * mock is one level lower, on `apiFetch`, with `probeSession` mirrored
- * here to close over it -- the same mirroring `route-continuum.svelte.
- * spec.ts` does for this route. That is what lets `toApiResponder(fixture)`
+ * mock is one level lower, on `apiFetch`, which `#testing/apiMock.js`'s
+ * `probeSession` closes over. That is what lets `toApiResponder(fixture)`
  * answer this route's fetch the same way it answers every other route's.
  */
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
-const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({
-	apiBaseURL: () => '',
-	apiFetchWithSession,
-	probeSession: async <Session,>(path: string): Promise<Session | undefined> => {
-		try {
-			const response = await apiFetch(path);
-			if (!response.ok) return undefined;
-			return (await response.json()) as Session;
-		} catch {
-			return undefined;
-		}
-	}
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 beforeEach(() => {
 	for (const mock of [
-// jscpd:ignore-end
 		goto,
 		apiFetch,
 		apiFetchWithSession,

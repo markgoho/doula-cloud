@@ -1,17 +1,14 @@
 import { jsonResponse } from '#lib/testResponse.js';
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { defined } from '#testing/defined.js';
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import VisitRequestDrawer from './VisitRequestDrawer.svelte';
 import type { NonEmpty } from '#lib/nonEmpty.js';
-// jscpd:ignore-end
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const askableDays: NonEmpty<string> = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
 const who = { name: 'Marguerite Ashworth-Delacroix-Whitfield', firstName: 'Marguerite', isPerson: true };

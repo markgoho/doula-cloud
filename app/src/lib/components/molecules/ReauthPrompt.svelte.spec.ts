@@ -4,18 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RefusalError } from '#lib/formErrors.js';
 import { FormSubmission } from '#lib/formSubmission.svelte.js';
 import ReauthPrompt from './ReauthPrompt.svelte';
+import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 
-const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
-const signOut = vi.hoisted(() => vi.fn());
-const getMultiFactorResolver = vi.hoisted(() => vi.fn());
-const assertionForSignIn = vi.hoisted(() => vi.fn());
-vi.mock('firebase/auth', () => ({
-	signInWithEmailAndPassword,
-	signOut,
-	getMultiFactorResolver,
-	TotpMultiFactorGenerator: { assertionForSignIn }
-}));
-vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
+vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
 
 const freshUser = { uid: 'fresh-user' };
 const resolver = { hints: [{ uid: 'enrollment-1' }], resolveSignIn: vi.fn() };
