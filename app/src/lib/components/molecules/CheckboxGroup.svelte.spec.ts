@@ -1,7 +1,8 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import CheckboxGroup, { checkboxFieldId } from './CheckboxGroup.svelte';
+import CheckboxGroup from './CheckboxGroup.svelte';
+import { checkboxFieldId } from './CheckboxGroup.types.js';
 /*
  * The real stylesheet, so the 320px test below measures the row a person
  * sees, as RadioGroup.svelte.spec.ts does. Global; no other test here

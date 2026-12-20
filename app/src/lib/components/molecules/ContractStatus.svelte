@@ -1,17 +1,8 @@
 <script module lang="ts">
-	/** #1229's own-Contract-vs-earlier-Contract notice, exported so this
-	 * component's spec and the Staff Engagement route's spec assert
-	 * against one string rather than three copies of the same wording
-	 * that could drift apart. */
-	export const PREVIOUS_CONTRACT_PDF_NOTICE =
-		'This PDF is from an earlier Contract on this work that was signed and later voided.';
+	export { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE } from './ContractStatus.types.js';
+	import { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE } from './ContractStatus.types.js';
 
 	const ASK_TO_VOID_LINE = 'Tell an Owner or Admin why this Contract should end. Only they can void it.';
-
-	/** What a void costs, said before the button and again in the
-	 * confirmation (#2004). */
-	export const VOID_CONSEQUENCE =
-		'Voiding ends this Contract for good. Nothing more can be invoiced under it. An Invoice already sent stays owed until it is paid, or until an Owner or Admin writes it off. A new Contract starts again from a Draft.';
 </script>
 
 <script lang="ts">
@@ -35,6 +26,7 @@
 		REMIND_WITHHELD_WORDS,
 		type VoidRequestSummary
 	} from '#lib/contract.js';
+	import type { Properties } from './ContractStatus.types.js';
 
 	/**
 	 * The Contract pane on the Staff Engagement view (#3033): one ruled block
@@ -77,73 +69,7 @@
 		acts,
 		textLabel = 'Read the Contract text',
 		text
-	}: {
-		/**
-		Why a reminder is not offered, said in words in its place (#2981). "emailed_today" is said by canRemindOn's day.
-		*/
-		remindWithheld?: RemindWithheld;
-		/**
-		The latest send after the first, who asked, and whether its mail is on its way, sent or never arrived (#2951, #2978), absent until there has been one.
-		*/
-		reminded?: ContractReminder;
-		/**
-		The Practice-zone day it can next be sent again, said in words while "Send it again" is not offered (#2978).
-		*/
-		canRemindOn?: string;
-		/**
-		Emails the Client the signing link again. A refusal it throws is shown here.
-		*/
-		onRemind?: () => Promise<void>;
-		/**
-		When the Client first opened it; said only of a Sent Contract.
-		*/
-		openedAt?: string;
-		/**
-		When it was first sent and by whom (#2104), absent for a Draft.
-		*/
-		sent?: Stamp;
-		/**
-		When it was drafted and by whom, the person left out where who drafted it was never recorded.
-		*/
-		drafted?: Pick<Stamp, 'at'> & Partial<Pick<Stamp, 'by'>>;
-		/**
-		When it was signed and the name typed to sign it (#2104).
-		*/
-		signed?: Stamp;
-		/**
-		The Client, whose signature the Sent Contract waits on.
-		*/
-		clientName: string;
-		/**
-		A Draft's own acts, in the row of acts: Send, Change the Draft.
-		*/
-		acts?: Snippet;
-		/**
-		The Contract's text, opened under the row by the Button labeled textLabel.
-		*/
-		text?: Snippet;
-		textLabel?: string;
-		status: string;
-		/**
-		The Practice's zone, which reads every time shown.
-		*/
-		timeZone: string;
-		/**
-		The caller's own money rows as this reader may see them (ADR-0008): the first is the fee row on top of the block, the rest follow it.
-		*/
-		rows?: SummaryListRow[];
-		hasSignedPdf: boolean;
-		amountChangedAt?: string;
-		voidRequests?: VoidRequestSummary[];
-		/**
-		The signed-in Staff member, so a request she made reads "You asked" (#2958).
-		*/
-		viewerId?: string;
-		onVoid?: () => Promise<void>;
-		onDownloadPdf?: () => Promise<void>;
-		onRequestVoid?: (reason: string) => Promise<void>;
-		onDeclineVoidRequest?: (requestId: string, reason: string) => Promise<void>;
-	} = $props();
+	}: Properties = $props();
 
 	let isDownloading = $state(false);
 	let error = $state('');

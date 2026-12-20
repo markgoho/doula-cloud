@@ -1,3 +1,4 @@
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -18,7 +19,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 followTheRecordAddress(goto);
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('#lib/pushRefresh.js', () => ({ subscribeToThreadPushMessages: vi.fn(() => vi.fn()) }));
 // jscpd:ignore-end
@@ -81,7 +82,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		await drawer.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => {
-			const call = apiFetchWithSession.mock.calls.find(([path, init]) => String(path).endsWith('/visits') && (init as RequestInit | undefined)?.method === 'POST');
+			const call = apiFetchWithSession.mock.calls.find(([path, init]) => String(path).endsWith('/visits') && init?.method === 'POST');
 			expect(JSON.parse((call![1] as RequestInit).body as string)).toMatchObject({ visitRequestId: 'r1' });
 		});
 	});
@@ -99,7 +100,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		await drawer.getByRole('button', { name: 'Send the reply' }).click();
 
 		await vi.waitFor(() => {
-			const call = apiFetchWithSession.mock.calls.find(([path, init]) => String(path).endsWith('/messages') && (init as RequestInit | undefined)?.method === 'POST');
+			const call = apiFetchWithSession.mock.calls.find(([path, init]) => String(path).endsWith('/messages') && init?.method === 'POST');
 			expect(JSON.parse((call![1] as RequestInit).body as string)).toEqual({ body: 'Friday works.', closesVisitRequestId: 'r1' });
 		});
 	});

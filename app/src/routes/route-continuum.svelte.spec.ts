@@ -107,6 +107,7 @@
  * ever loaded -- through their own fixture, which names its `Page` import
  * directly.
  */
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import type { Component } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -190,8 +191,8 @@ vi.mock('$app/navigation', () => ({
  * `undefined` at the call site, which fails as a confusing TypeError
  * rather than as an honest missing fixture.
  */
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-const apiFetch = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
+const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
 vi.mock('#lib/api.js', () => ({
 	apiFetch,
 	apiFetchWithSession,

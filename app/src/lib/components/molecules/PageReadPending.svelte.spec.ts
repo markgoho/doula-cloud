@@ -1,14 +1,13 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { componentOf } from '#testing/componentOf.js';
 import PageReadPending from './PageReadPending.svelte';
+import type { Properties } from './PageReadPending.types.js';
 import InPanel from '#testing/InPanel.svelte';
 
-type Properties = ComponentProps<typeof PageReadPending>;
-
 async function setup(read: Properties['read']) {
-	await render(PageReadPending, { props: { title: 'Clients', read, skeleton: 'row' } });
+	await render(componentOf<Properties>(PageReadPending), { props: { title: 'Clients', read, skeleton: 'row' } });
 }
 
 describe('PageReadPending.svelte', () => {

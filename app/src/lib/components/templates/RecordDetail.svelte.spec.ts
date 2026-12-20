@@ -1,9 +1,10 @@
-import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { componentOf } from '#testing/componentOf.js';
 import RecordDetail from './RecordDetail.svelte';
+import type { Properties } from './RecordDetail.types.js';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
 // root layout. See practice-landing.svelte.spec.ts's identical import.
@@ -13,10 +14,10 @@ function textSnippet(text: string) {
 	return createRawSnippet(() => ({ render: () => `<p>${text}</p>` }));
 }
 
-type SetupOptions = Partial<ComponentProps<typeof RecordDetail>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup(overrides: SetupOptions = {}) {
-	return render(RecordDetail, {
+	return render(componentOf<Properties>(RecordDetail), {
 		title: 'Ada Lovelace',
 		sections: [
 			{ heading: 'Visits', content: textSnippet('Three visits booked') },
@@ -814,7 +815,7 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
 		{ id: 'care', heading: 'Care', rows: [{ name: 'Contract', href: '#contract', value: 'Signed' }, { name: 'Messages', href: '#messages' }] }
 	];
 	const lead = createRawSnippet(() => ({ render: () => '<span>AL</span>' }));
-	const recordPage = (options: Partial<NonNullable<ComponentProps<typeof RecordDetail>['recordPage']>> = {}) => ({
+	const recordPage = (options: Partial<NonNullable<Properties['recordPage']>> = {}) => ({
 		panels,
 		backLabel: 'Ada Lovelace',
 		pendingPanels: 3,
@@ -822,7 +823,7 @@ describe('RecordDetail.svelte recordPage (ADR-0077, #3665)', () => {
 		...options
 	});
 
-	async function pageSetup(options: Partial<NonNullable<ComponentProps<typeof RecordDetail>['recordPage']>> = {}, overrides: SetupOptions = {}) {
+	async function pageSetup(options: Partial<NonNullable<Properties['recordPage']>> = {}, overrides: SetupOptions = {}) {
 		await page.viewport(1600, 900);
 		return setup({
 			lead,

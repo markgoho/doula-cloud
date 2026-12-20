@@ -1,15 +1,16 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Icon from './Icon.svelte';
+import type { Properties } from './Icon.types.js';
+import { componentOf } from '#testing/componentOf.js';
 import * as dotsThree from './Icon/generated/dots-three.js';
 import { fill, regular } from './Icon/generated/house.js';
 
-type SetupOptions = Partial<ComponentProps<typeof Icon>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ name = 'check', ...rest }: SetupOptions = {}) {
-	return render(Icon, { name, ...rest });
+	return render(componentOf<Properties>(Icon), { name, ...rest });
 }
 
 // Which drawing is on screen has no accessible signal, so it is read from the path.

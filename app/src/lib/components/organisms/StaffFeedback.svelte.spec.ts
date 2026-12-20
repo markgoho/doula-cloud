@@ -1,20 +1,21 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { KEPT_TEXT, REFUSED_TEXT, sendNotWorkingFeedback, sendRefusedFeedback } from '#testing/feedbackDrawer.js';
+import { componentOf } from '#testing/componentOf.js';
 import StaffFeedback from './StaffFeedback.svelte';
+import type { Properties } from './StaffFeedback.types.js';
 
-type SetupOptions = Partial<ComponentProps<typeof StaffFeedback>>;
+type SetupOptions = Partial<Properties>;
 
 const mounted: { feedback?: { open: () => void } } = {};
 
 async function setup({
 	email = 'jordan@fingerlakesbirth.example',
-	onSend = vi.fn().mockResolvedValue(undefined),
+	onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined),
 	...rest
 }: SetupOptions = {}) {
-	const screen = await render(StaffFeedback, { email, onSend, ...rest });
+	const screen = await render(componentOf<Properties, { open: () => void }>(StaffFeedback), { email, onSend, ...rest });
 	mounted.feedback = screen.component;
 	return screen;
 }
@@ -57,6 +58,7 @@ describe('StaffFeedback', () => {
 			.toBeVisible();
 	});
 
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 	it('omits the role line under /account, where no Practice is given', async () => {
 		await setup();
 
@@ -67,8 +69,9 @@ describe('StaffFeedback', () => {
 	});
 
 	it('calls onSend with the form input, closes the drawer, and shows a focused Notice naming the sender', async () => {
-		const onSend = vi.fn().mockResolvedValue(undefined);
+		const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
 		const { container } = await setup({ email: 'jordan@fingerlakesbirth.example', onSend });
+// jscpd:ignore-end
 
 		await sendNotWorkingFeedback(openDrawer);
 
@@ -94,7 +97,7 @@ describe('StaffFeedback', () => {
 	// best-effort session read, so it can genuinely be empty.
 	// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 	it('drops the "will email you at" clause when no email is known', async () => {
-		const onSend = vi.fn().mockResolvedValue(undefined);
+		const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
 		await setup({ email: '', onSend });
 
 		await sendNotWorkingFeedback(openDrawer);

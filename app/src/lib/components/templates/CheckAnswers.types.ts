@@ -1,3 +1,6 @@
+import type { Snippet } from 'svelte';
+import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
+
 export interface Answer {
 	label: string;
 	value: string;
@@ -32,4 +35,36 @@ export interface AnswerSection {
 	 */
 	heading?: string;
 	answers: Answer[];
+}
+
+export interface Properties {
+	journey: string;
+	steps: JourneyStep[];
+	backHref: string;
+	title: string;
+	/**
+	 * The Staff side leaves this unset and gets the product name; the
+	 * Client portal passes its Practice's name (#431, #487).
+	 */
+	serviceName?: string;
+	caption?: string;
+	/**
+	 * Positioned here, built by the route (#467). Same rule as
+	 * `QuestionPage`.
+	 */
+	errorSummary?: Snippet;
+	sections: AnswerSection[];
+	/**
+	 * GOV.UK's declaration: what pressing the button agrees to, read
+	 * after the answers and directly before the actions (#2049). The
+	 * route writes the words and joins them to its button as the
+	 * button's description; this Template only places them.
+	 */
+	declaration?: Snippet;
+	actions: Snippet;
+	/**
+	 * Sets the page in a calm panel on the ground, for the screens a
+	 * person meets before there is a Practice around them (ADR-0077).
+	 */
+	isPaneled?: boolean;
 }

@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -26,7 +27,7 @@ import { fixture as sectionFixture } from './sections/[sectionIndex]/page.fixtur
 import { fixture as checkFixture } from './check/page.fixture.js';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { takeChangeFocus } from '#lib/changeFocus.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 
 /*
@@ -43,7 +44,7 @@ vi.mock('$app/navigation', async () => ({
 	beforeNavigate: vi.fn()
 }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const base = `/practices/${practiceId}/clients/${clientId}/details`;
@@ -108,7 +109,7 @@ function setupFor(fixture: RouteFixture, Page: Component) {
 The body of the nth request the page made, decoded.
 */
 function sentBody(call = 0): Record<string, unknown> {
-	return JSON.parse(defined(apiFetchWithSession.mock.calls[call])[1].body as string) as Record<string, unknown>;
+	return sentJson(defined(apiFetchWithSession.mock.calls[call])[1]) as Record<string, unknown>;
 }
 
 /**
@@ -535,7 +536,7 @@ describe('the check page', () => {
 
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		expect(defined(apiFetchWithSession.mock.calls[0])[0]).toBe(`/api/practices/${practiceId}/clients/${clientId}`);
-		expect(defined(apiFetchWithSession.mock.calls[0])[1].method).toBe('PUT');
+		expect(defined(apiFetchWithSession.mock.calls[0])[1]?.method).toBe('PUT');
 		expect(sent()).toMatchObject({
 			givenName: record.givenName,
 			email: record.email,

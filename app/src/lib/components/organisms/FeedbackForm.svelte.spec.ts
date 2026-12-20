@@ -1,12 +1,13 @@
 import { defined } from '#testing/defined.js';
-import type { ComponentProps } from 'svelte';
 import { page as browserPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { appBuild } from '#lib/build.js';
 import { RefusalError } from '#lib/formErrors.js';
 import { browserName } from '#lib/feedback.js';
+import { componentOf } from '#testing/componentOf.js';
 import FeedbackForm from './FeedbackForm.svelte';
+import type { Properties } from './FeedbackForm.types.js';
 
 const pageState = vi.hoisted(() => ({
 	params: {} as Record<string, string>,
@@ -16,7 +17,7 @@ const pageState = vi.hoisted(() => ({
 }));
 vi.mock('$app/state', () => ({ page: pageState }));
 
-type SetupOptions = Partial<ComponentProps<typeof FeedbackForm>>;
+type SetupOptions = Partial<Properties>;
 
 function setup({
 	legend = 'What kind of feedback is it?',
@@ -25,11 +26,11 @@ function setup({
 	textHint = 'What were you trying to do, and what happened?',
 	destination = 'This goes to the DoulaCloud team, not to your Practice.',
 	detailsSummary = 'What else we send with your feedback',
-	onSend = vi.fn().mockResolvedValue(undefined),
-	onSent = vi.fn(),
+	onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined),
+	onSent = vi.fn<Properties['onSent']>(),
 	...rest
 }: SetupOptions = {}) {
-	return render(FeedbackForm, {
+	return render(componentOf<Properties>(FeedbackForm), {
 		legend,
 		errorKind,
 		textLabel,
@@ -100,7 +101,7 @@ describe('FeedbackForm', () => {
 	});
 
 	it('refuses an empty submit with the error summary, and marks the radio group', async () => {
-		const onSend = vi.fn();
+		const onSend = vi.fn<Properties['onSend']>();
 		await setup({ onSend, errorKind: 'Select what kind of feedback it is' });
 
 		await browserPage.getByRole('button', { name: 'Send feedback' }).click();
@@ -116,7 +117,7 @@ describe('FeedbackForm', () => {
 
 	it('posts the kind, text, page, build and screen width once a kind is chosen', async () => {
 		await browserPage.viewport(1280, 900);
-		const onSend = vi.fn().mockResolvedValue(undefined);
+		const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
 		await setup({ onSend });
 
 		await browserPage.getByLabelText('An idea or a request').click();
@@ -136,7 +137,7 @@ describe('FeedbackForm', () => {
 	it('posts an empty route id when $app/state matched no route', async () => {
 		// eslint-disable-next-line unicorn/no-null -- $app/state's own route.id type, for the "no route matched" case
 		pageState.route = { id: null };
-		const onSend = vi.fn().mockResolvedValue(undefined);
+		const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
 		await setup({ onSend });
 
 		await browserPage.getByLabelText('Something else').click();
@@ -147,8 +148,8 @@ describe('FeedbackForm', () => {
 	});
 
 	it('calls onSent and clears the draft once the send succeeds', async () => {
-		const onSend = vi.fn().mockResolvedValue(undefined);
-		const onSent = vi.fn();
+		const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
+		const onSent = vi.fn<Properties['onSent']>();
 		await setup({ onSend, onSent });
 
 		await browserPage.getByLabelText('Something else').click();
@@ -160,7 +161,7 @@ describe('FeedbackForm', () => {
 	});
 
 	it('shows an untargeted refusal in the drawer and keeps the drafted text', async () => {
-		const onSend = vi.fn().mockRejectedValue(new RefusalError('There is a problem with the service.'));
+		const onSend = vi.fn<Properties['onSend']>().mockRejectedValue(new RefusalError('There is a problem with the service.'));
 		await setup({ onSend });
 
 		await browserPage.getByLabelText('Something is not working').click();

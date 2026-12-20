@@ -1,15 +1,17 @@
 import '#lib/styles/app.css';
-import { createRawSnippet, type ComponentProps } from 'svelte';
+import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { contrast, measureTintHues, pixelOf, themes, withTheme } from '#testing/variantTints.js';
 import Notice from './Notice.svelte';
+import type { Properties } from './Notice.types.js';
+import { componentOf } from '#testing/componentOf.js';
 
-type SetupOptions = Partial<ComponentProps<typeof Notice>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ message = 'Something happened', variant = 'info', ...rest }: SetupOptions = {}) {
-	const { container } = await render(Notice, { message, variant, ...rest });
+	const { container } = await render(componentOf<Properties>(Notice), { message, variant, ...rest });
 	return { container };
 }
 

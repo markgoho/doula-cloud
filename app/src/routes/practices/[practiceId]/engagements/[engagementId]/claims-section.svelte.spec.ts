@@ -1,3 +1,6 @@
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
@@ -5,10 +8,11 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimSummary, ClaimVisitOption } from './claims/claim.js';
+// jscpd:ignore-end
 import ClaimsSection from './ClaimsSection.svelte';
 
 // jscpd:ignore-start -- the spec's own mock of the API, which a spec file must declare itself
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('$app/navigation', () => ({ goto }));
@@ -107,7 +111,7 @@ describe('The Claims section of an Engagement (#3473)', () => {
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1/claims/claim-9'));
 		const [, init] = defined(posts()[0]);
-		expect(JSON.parse(init.body)).toEqual({ visitIds: ['visit-2'] });
+		expect(sentJson(init)).toEqual({ visitIds: ['visit-2'] });
 	});
 
 	it('asks for a Visit when none is chosen', async () => {

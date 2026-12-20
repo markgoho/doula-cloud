@@ -1,8 +1,9 @@
-import type { ComponentProps } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Link from './Link.svelte';
+import type { Properties } from './Link.types.js';
+import { componentOf } from '#testing/componentOf.js';
 import LinkInSentence from './harness/LinkInSentence.svelte';
 /*
  * The app's real stylesheet (#1856). Without it there is no `reset`
@@ -14,10 +15,10 @@ import LinkInSentence from './harness/LinkInSentence.svelte';
  */
 import '#lib/styles/app.css';
 
-type SetupOptions = Partial<ComponentProps<typeof Link>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ label = 'Docs', href = '/docs', ...rest }: SetupOptions = {}) {
-	const { container } = await render(Link, { label, href, ...rest });
+	const { container } = await render(componentOf<Properties>(Link), { label, href, ...rest });
 	return { container };
 }
 

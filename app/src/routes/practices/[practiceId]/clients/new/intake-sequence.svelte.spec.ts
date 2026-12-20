@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -14,7 +15,7 @@ import DuplicatePage from './duplicate/+page.svelte';
 import { fixture as nameFixture } from './name/page.fixture.js';
 import { fixture as duplicateFixture } from './duplicate/page.fixture.js';
 import { defined } from '#testing/defined.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 /*
  * Intake's own behavior (#466, #1611) -- the save from the name question
@@ -27,7 +28,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const practiceId = 'practice-1';
@@ -69,7 +70,7 @@ function setupFor(fixture: RouteFixture, Page: Component) {
 		The body of the first request the page made, decoded.
 		*/
 		const sent = () =>
-			JSON.parse(apiFetchWithSession.mock.calls[0]?.[1].body as string) as Record<string, unknown> & ClientNames;
+			sentJson(apiFetchWithSession.mock.calls[0]?.[1]) as Record<string, unknown> & ClientNames;
 		return { sent };
 	};
 }
@@ -486,7 +487,7 @@ describe('intake opened from a Consultation Request', () => {
 		await testPage.getByRole('button', { name: 'Save changes to this record' }).click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
-		const paths = apiFetchWithSession.mock.calls.map(([path]) => path as string);
+		const paths = apiFetchWithSession.mock.calls.map(([path]) => path);
 		expect(paths).toEqual([
 			`/api/practices/${practiceId}/clients/client-1`,
 			`/api/practices/${practiceId}/consultation-requests/${requestId}/link`

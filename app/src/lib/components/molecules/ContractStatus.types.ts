@@ -1,0 +1,80 @@
+import type { Snippet } from 'svelte';
+import type { SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
+import type { Stamp } from '#lib/stamp.js';
+import type { ContractReminder, RemindWithheld, VoidRequestSummary } from '#lib/contract.js';
+
+export const PREVIOUS_CONTRACT_PDF_NOTICE =
+	'This PDF is from an earlier Contract on this work that was signed and later voided.';
+
+/** What a void costs, said before the button and again in the
+ * confirmation (#2004). */
+export const VOID_CONSEQUENCE =
+	'Voiding ends this Contract for good. Nothing more can be invoiced under it. An Invoice already sent stays owed until it is paid, or until an Owner or Admin writes it off. A new Contract starts again from a Draft.';
+
+export interface Properties {
+	/**
+	Why a reminder is not offered, said in words in its place (#2981). "emailed_today" is said by canRemindOn's day.
+	*/
+	remindWithheld?: RemindWithheld;
+	/**
+	The latest send after the first, who asked, and whether its mail is on its way, sent or never arrived (#2951, #2978), absent until there has been one.
+	*/
+	reminded?: ContractReminder;
+	/**
+	The Practice-zone day it can next be sent again, said in words while "Send it again" is not offered (#2978).
+	*/
+	canRemindOn?: string;
+	/**
+	Emails the Client the signing link again. A refusal it throws is shown here.
+	*/
+	onRemind?: () => Promise<void>;
+	/**
+	When the Client first opened it; said only of a Sent Contract.
+	*/
+	openedAt?: string;
+	/**
+	When it was first sent and by whom (#2104), absent for a Draft.
+	*/
+	sent?: Stamp;
+	/**
+	When it was drafted and by whom, the person left out where who drafted it was never recorded.
+	*/
+	drafted?: Pick<Stamp, 'at'> & Partial<Pick<Stamp, 'by'>>;
+	/**
+	When it was signed and the name typed to sign it (#2104).
+	*/
+	signed?: Stamp;
+	/**
+	The Client, whose signature the Sent Contract waits on.
+	*/
+	clientName: string;
+	/**
+	A Draft's own acts, in the row of acts: Send, Change the Draft.
+	*/
+	acts?: Snippet;
+	/**
+	The Contract's text, opened under the row by the Button labeled textLabel.
+	*/
+	text?: Snippet;
+	textLabel?: string;
+	status: string;
+	/**
+	The Practice's zone, which reads every time shown.
+	*/
+	timeZone: string;
+	/**
+	The caller's own money rows as this reader may see them (ADR-0008): the first is the fee row on top of the block, the rest follow it.
+	*/
+	rows?: SummaryListRow[];
+	hasSignedPdf: boolean;
+	amountChangedAt?: string;
+	voidRequests?: VoidRequestSummary[];
+	/**
+	The signed-in Staff member, so a request she made reads "You asked" (#2958).
+	*/
+	viewerId?: string;
+	onVoid?: () => Promise<void>;
+	onDownloadPdf?: () => Promise<void>;
+	onRequestVoid?: (reason: string) => Promise<void>;
+	onDeclineVoidRequest?: (requestId: string, reason: string) => Promise<void>;
+}

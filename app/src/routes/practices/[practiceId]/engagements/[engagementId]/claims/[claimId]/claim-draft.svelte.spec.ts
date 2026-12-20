@@ -1,4 +1,6 @@
 // jscpd:ignore-start -- the route spec's imports, which a spec file must declare itself
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -19,7 +21,7 @@ Object.assign(pageState, toPageState(fixture));
 const longDoula = 'Persephone Abernathy-Castellanos of the Finger Lakes';
 const fixtureData = fixture.props?.data as PageProperties['data'];
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 // jscpd:ignore-end
 
@@ -136,7 +138,7 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByText('Sending. This can take a few minutes.')).toBeVisible();
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
 		expect(String(post?.[0])).toMatch(/\/claims\/claim-1\/send$/);
-		expect(JSON.parse(String(post?.[1]?.body))).toEqual({ coverageConfirmedElsewhere: false });
+		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: false });
 	});
 
 	it('offers the override only after a check did not answer, and sends it checked', async () => {
@@ -154,7 +156,7 @@ describe('The Claim draft screen (#3473)', () => {
 		await page.getByRole('button', { name: 'Send this Claim' }).click();
 
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
-		expect(JSON.parse(String(post?.[1]?.body))).toEqual({ coverageConfirmedElsewhere: true });
+		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: true });
 	});
 
 	it('shows the refusal and the Problems when the send is refused', async () => {

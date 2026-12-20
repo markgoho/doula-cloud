@@ -1,5 +1,6 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
@@ -7,7 +8,7 @@ import '#lib/styles/app.css';
 import { toPageState } from '../../../routeFixture.js';
 import type { ContractGroupsData } from '#lib/contract.js';
 import { contractorItems, data, doulas, fixture, groupsOf, items, longBook, pageOf, queue, withheldItems } from './page.fixture.js';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import { goto } from '$app/navigation';
 import Page from './ContractsScreen.svelte';
 import { defined } from '#testing/defined.js';
@@ -15,7 +16,7 @@ import { defined } from '#testing/defined.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 vi.mock('$app/navigation', () => ({
@@ -56,7 +57,7 @@ async function setup({
 	return render(Page, properties);
 }
 
-const downloads: { click?: ReturnType<typeof vi.spyOn> } = {};
+const downloads: { click?: MockInstance<HTMLAnchorElement['click']> } = {};
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -518,10 +519,10 @@ describe('a typed name', () => {
 		await searchLongBookFor('quinn');
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
-		const views = apiFetchWithSession.mock.calls.map(([, init]) => JSON.parse(init.body as string).view as string).toSorted((a, b) => a.localeCompare(b));
+		const views = apiFetchWithSession.mock.calls.map(([, init]) => (sentJson(init) as { view: string }).view).toSorted((a, b) => a.localeCompare(b));
 		expect(views).toEqual(['', 'signed', 'voided']);
 		expect(defined(apiFetchWithSession.mock.calls[0])[0]).toBe('/api/practices/practice-1/contracts/list');
-		expect(JSON.parse(defined(apiFetchWithSession.mock.calls[0])[1].body as string).search).toBe('quinn');
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toMatchObject({ search: 'quinn' });
 	});
 
 	it('says nothing matched and clears the search', async () => {

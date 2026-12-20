@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,7 @@ import type { GapPreview } from '#lib/cannotBeReached.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { practiceSession, toPageState } from '../../../../routeFixture.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import Check from './check/+page.svelte';
 import Cover from './cover/+page.svelte';
 import Layout from './+layout.svelte';
@@ -19,7 +20,7 @@ import { ownerSession, practiceId, preview, roster, seedDraft } from './journeyF
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 // jscpd:ignore-end
 
@@ -343,9 +344,9 @@ describe('check the time', () => {
 			'The time Persephone cannot be reached is recorded on 2 births. Every Owner and Admin is told of the 1 with nobody covering.'
 		);
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST')!;
-		expect(JSON.parse(post[1].body as string)).toMatchObject({
+		expect(sentJson(post[1])).toMatchObject({
 			staffId: 'staff-2',
-			reason: expect.stringContaining('https://'),
+			reason: expect.stringContaining('https://') as string,
 			births: [
 				{ engagementId: 'engagement-1', coveringStaffId: 'staff-3' },
 				{ engagementId: 'engagement-2' }

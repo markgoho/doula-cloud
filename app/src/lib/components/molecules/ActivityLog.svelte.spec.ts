@@ -1,13 +1,14 @@
-import type { ComponentProps } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { componentOf } from '#testing/componentOf.js';
 import ActivityLog from './ActivityLog.svelte';
+import type { Properties } from './ActivityLog.types.js';
 
-type Lines = ComponentProps<typeof ActivityLog>['lines'];
+type Lines = Properties['lines'];
 
 function setup(lines: Lines) {
-	return render(ActivityLog, { props: { lines, timeZone: 'America/New_York' } });
+	return render(componentOf<Properties>(ActivityLog), { props: { lines, timeZone: 'America/New_York' } });
 }
 
 const line = (at: string, text: string, who = 'Maya Torres'): Lines[number] => ({

@@ -2,7 +2,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it, vi } from 'vitest';
 import EarlierContracts from './EarlierContracts.svelte';
-import { PREVIOUS_CONTRACT_PDF_NOTICE } from './ContractStatus.svelte';
+import { PREVIOUS_CONTRACT_PDF_NOTICE } from './ContractStatus.types.js';
 
 const TIME_ZONE = 'America/New_York';
 

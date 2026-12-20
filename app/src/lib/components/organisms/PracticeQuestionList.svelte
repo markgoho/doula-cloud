@@ -1,13 +1,6 @@
 <script module lang="ts">
-	import type { FieldType } from '#lib/planTemplate.js';
-
-	/** What a row of the list reads of a Plan Template field or a Client
-	 * Field Template field, so each consumer passes its own `Field` through. */
-	export interface ListedQuestion {
-		id: string;
-		type: FieldType;
-		label: string;
-	}
+	export type { ListedQuestion } from './PracticeQuestionList.types.js';
+	import type { ListedQuestion } from './PracticeQuestionList.types.js';
 </script>
 
 <script lang="ts">
@@ -25,18 +18,7 @@
 	import { FIELD_TYPE_NAMES } from '#lib/planTemplate.js';
 	import EmptyState from '../molecules/EmptyState.svelte';
 	import LinkRows, { type LinkRow } from '../molecules/LinkRows.svelte';
-
-	interface Properties {
-		questions: readonly ListedQuestion[];
-		/**
-		The line an empty list shows.
-		*/
-		emptyMessage: string;
-		/**
-		Where a question opens; absent for a reader who may not change it.
-		*/
-		changeHref?: (question: ListedQuestion) => string;
-	}
+	import type { Properties } from './PracticeQuestionList.types.js';
 
 	let { questions, emptyMessage, changeHref }: Properties = $props();
 

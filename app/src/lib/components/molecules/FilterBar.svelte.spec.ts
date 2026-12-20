@@ -2,7 +2,10 @@ import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
+import { componentOf } from '#testing/componentOf.js';
+import type { OnChangeApply } from '#lib/changeApply.js';
 import FilterBar from './FilterBar.svelte';
+import type { Properties } from './FilterBar.types.js';
 import { defined } from '#testing/defined.js';
 // The skip link is hidden by the design tokens' spacing, so they must load.
 import '#lib/styles/app.css';
@@ -151,7 +154,7 @@ async function setup({
 	await page.viewport(width, 900);
 	// The gap a list screen leaves above its bar, where the skip link sits.
 	document.body.style.paddingBlockStart = 'var(--space-group)';
-	const { component, rerender } = await render(FilterBar, {
+	const { component, rerender } = await render(componentOf<Properties, { focusStatus: () => void }>(FilterBar), {
 		action: '/practices/practice-1/schedule',
 		onSubmit,
 		onChangeApply,
@@ -191,7 +194,7 @@ const style = (id: string) => getComputedStyle(document.querySelector<HTMLElemen
 
 async function setupPills() {
 	await page.viewport(WIDE, 800);
-	await render(FilterBar, { action: '/list', legend: 'Narrow', status: 'Showing 2.', switches: pills() });
+	await render(componentOf<Properties, { focusStatus: () => void }>(FilterBar), { action: '/list', legend: 'Narrow', status: 'Showing 2.', switches: pills() });
 }
 
 describe('FilterBar switches as pills (ADR-0077)', () => {
@@ -838,7 +841,7 @@ describe('FilterBar that folds only its fields', () => {
 const SETTLE = 250;
 const afterSettle = () => new Promise((resolve) => { setTimeout(resolve, SETTLE + 150); });
 
-async function setupChanging(onChangeApply = vi.fn()) {
+async function setupChanging(onChangeApply = vi.fn<OnChangeApply>()) {
 	const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
 	await setup({ foldsFieldsOnly: true, withChangeControls: true, order: ORDER, onChangeApply, onSubmit });
 	return { onChangeApply, onSubmit };

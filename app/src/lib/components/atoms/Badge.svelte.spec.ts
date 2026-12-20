@@ -1,16 +1,17 @@
 import '#lib/styles/app.css';
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { contrast, measureTintHues, pixelOf, themes, withTheme } from '#testing/variantTints.js';
 import Badge from './Badge.svelte';
+import type { Properties } from './Badge.types.js';
+import { componentOf } from '#testing/componentOf.js';
 import Icon from './Icon.svelte';
 
-type SetupOptions = Partial<ComponentProps<typeof Badge>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ label = 'Active', variant = 'success', ...rest }: SetupOptions = {}) {
-	const { container } = await render(Badge, { label, variant, ...rest });
+	const { container } = await render(componentOf<Properties>(Badge), { label, variant, ...rest });
 	return { container };
 }
 

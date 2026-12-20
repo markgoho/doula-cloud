@@ -3,22 +3,24 @@
  * three quiet acts that open a drawer. The rows of Doulas, the days and the
  * times a Doula cannot be reached are in the drawers, not on the page.
  */
-import { createRawSnippet, type ComponentProps } from 'svelte';
+import { createRawSnippet } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import type { EngagementOnCall } from '#lib/onCall.js';
-import OnCallPane from './OnCallPane.svelte';
+import OnCallPaneComponent from './OnCallPane.svelte';
+import type { Properties } from './OnCallPane.types.js';
 import { onCallPanel, session } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
+import { componentOf } from '#testing/componentOf.js';
 
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession: vi.fn(), apiBaseURL: () => '' }));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
-type Properties = ComponentProps<typeof OnCallPane>;
+const OnCallPane = componentOf<Properties>(OnCallPaneComponent);
 
 const loadFailure = createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }));
 
@@ -50,7 +52,7 @@ const gap = {
 
 function properties(overrides: Partial<Properties> = {}): Properties {
 	return {
-		session: session as Properties['session'],
+		session,
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		clientName: 'Millie Boyd',
 		clientId: 'client-1',

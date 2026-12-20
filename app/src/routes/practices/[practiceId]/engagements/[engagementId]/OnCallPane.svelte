@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { addDays } from '#lib/dayRange.js';
@@ -8,7 +7,7 @@
 	import { instantFromWall } from '#lib/zonedTime.js';
 	import { reasonHint } from '#lib/cannotBeReached.js';
 	import { hasOtherOwnerOrAdmin, hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
-	import { clearGap, describeNoWindow, saveGap, saveNarrowing, type CoverageGap, type EngagementOnCall } from '#lib/onCall.js';
+	import { clearGap, describeNoWindow, saveGap, saveNarrowing, type CoverageGap } from '#lib/onCall.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
 	import { shortDay, type BarSegment } from '#lib/onCallBar.js';
 	import type { FormError } from '#lib/formErrors.js';
@@ -30,36 +29,7 @@
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
 	import { BAR_DAYS, barSegmentsOf } from './onCallGap.js';
-	import type { PageData } from './$types';
-
-	interface Properties {
-		session: PageData['session'];
-		reference: { practiceId: string; engagementId: string };
-		clientName: string;
-		clientId: string;
-		dueDate?: string;
-		/**
-		The one line under the Client's name a drawer opened from here repeats.
-		*/
-		description: string;
-		isSolo: boolean;
-		onCall: EngagementOnCall | undefined;
-		onCallError: string;
-		todayInZone: string;
-		now: Date;
-		isAttachQuestion: boolean;
-		putDoulaOnWords: string;
-		narrowFrom: Record<string, string>;
-		narrowTo: Record<string, string>;
-		loadFailure: Snippet<[string, () => void]>;
-		loadOnCall: () => Promise<void>;
-		loadActivity: () => Promise<void>;
-		onPutDoulaOn: (event: MouseEvent) => void;
-		onFilled: (message: string) => void | Promise<void>;
-		onGiveDueDate?: () => void;
-		canGiveDueDate?: boolean;
-		isDoulaWanted?: boolean;
-	}
+	import type { Properties } from './OnCallPane.types.js';
 
 	let {
 		session,

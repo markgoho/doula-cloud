@@ -1,25 +1,8 @@
 <script module lang="ts">
-	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
-
-	export interface PortalNavItem {
-		label: string;
-		href: string;
-		current: boolean;
-		icon: IconName;
-		/**
-		The places a Client reaches most are in the phone's bar. The rest are
-		behind More, with her account.
-		*/
-		isInBar: boolean;
-	}
-
-	/**
-	The first two words of a name, for the name its account shows.
-	*/
-	export function nameParts(name: string): { first: string; last: string } {
-		const [first, last = ''] = name.trim().split(/\s+/, 2) as [string, string?];
-		return { first, last };
-	}
+	export { nameParts } from './PortalShell.types.js';
+	import { nameParts } from './PortalShell.types.js';
+	export type { PortalNavItem } from './PortalShell.types.js';
+	import type { PortalNavItem } from './PortalShell.types.js';
 </script>
 
 <script lang="ts">
@@ -32,6 +15,7 @@
 	import { closeOnLinkPress } from '#lib/closeOnLinkPress.js';
 	import type { SignOutOutcome } from '#lib/signOut.js';
 	import { resolve } from '$app/paths';
+	import type { Properties } from './PortalShell.types.js';
 
 	/*
 	 * The Client portal's shell (ADR-0077). Deliberately not the Staff answer:
@@ -50,25 +34,6 @@
 	 * The bar is the room the page has, never the window: `.shell` is a named
 	 * container (#540).
 	 */
-	interface Properties {
-		practiceName: string;
-		/**
-		The accessible name for the portal-root link, built by
-		`clientRegister.ts`'s `engagementLabel` from the Practice's name and
-		when this Engagement began (#310).
-		*/
-		switcherLabel: string;
-		navItems: PortalNavItem[];
-		/**
-		The one name the portal knows the Client by (#1537).
-		*/
-		name: string;
-		accountHref?: string;
-		onOpenFeedback?: () => void;
-		signOut: () => Promise<SignOutOutcome>;
-		children: Snippet;
-	}
-
 	let { practiceName, switcherLabel, navItems, name, accountHref, onOpenFeedback, signOut, children }: Properties =
 		$props();
 

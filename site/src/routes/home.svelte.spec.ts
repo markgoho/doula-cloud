@@ -166,8 +166,8 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 	it('carries Organization and WebSite JSON-LD (#3066)', async () => {
 		await setup();
 		const script = document.head.querySelector('script[type="application/ld+json"]');
-		const graph = JSON.parse(script?.textContent ?? '{}')['@graph'];
-		expect(graph.map((node: { '@type': string }) => node['@type'])).toEqual(['Organization', 'WebSite']);
+		const { '@graph': graph } = JSON.parse(script?.textContent ?? '{}') as { '@graph': { '@type': string }[] }; // JSON.parse returns any
+		expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebSite']);
 	});
 
 	it('loads Pirsch, verbatim from #392, outside the form (#358)', async () => {

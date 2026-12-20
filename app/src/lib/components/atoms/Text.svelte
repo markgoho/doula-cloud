@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Properties } from './Text.types.js';
 	/*
 	 * Type step and color tone are separate axes on purpose (#417): a
 	 * timestamp is `meta` because of what it IS, and quiet because of how
@@ -8,19 +9,6 @@
 	 * this atom for a raw --text-* token, which is what keeps the brief's
 	 * scale editable in one place.
 	 */
-	interface Properties {
-		text: string;
-		step?: 'body' | 'body-sm' | 'label' | 'meta';
-		tone?: 'default' | 'variant' | 'muted';
-		/**
-		 * Lets a caller join this paragraph to a control's `aria-describedby`
-		 * (#257) -- e.g. explaining why a disabled button is disabled.
-		 * Undefined by default: most callers render standalone prose no
-		 * control needs to reference.
-		 */
-		id?: string;
-	}
-
 	let { text, step = 'body', tone = 'default', id }: Properties = $props();
 
 	const classes = $derived(`step-${step} tone-${tone}`);

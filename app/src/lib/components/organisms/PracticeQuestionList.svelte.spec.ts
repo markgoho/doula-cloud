@@ -8,7 +8,8 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import PracticeQuestionList, { type ListedQuestion } from './PracticeQuestionList.svelte';
+import PracticeQuestionList from './PracticeQuestionList.svelte';
+import type { ListedQuestion } from './PracticeQuestionList.types.js';
 
 const questions: ListedQuestion[] = [
 	{ id: 'a', type: 'long_text', label: 'Who do you want in the room?' },

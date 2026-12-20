@@ -3,6 +3,7 @@
  * clearinghouse signing consent in one act, and may take the consent back.
  */
 // jscpd:ignore-start -- the route spec header and setup every settings screen spec repeats over its own fixture
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -11,12 +12,12 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { agreement, asAdmin, asDoula, fixture, grid, gridPath, notAccepted, withdrawn } from './page.fixture.js';
 import '#lib/styles/app.css';
-import { pageState } from '#testing/routePage.js';
+import { pageState} from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<(path: string, init?: RequestInit) => Promise<Response | undefined>>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 // The Payer enrollments section reads its own endpoint and has its own spec (PayerEnrollments.svelte.spec.ts).
@@ -77,7 +78,7 @@ describe('Claims', () => {
 		const [sentPath, init] = sent('POST');
 		expect(sentPath).toBe(`${path}/agreement`);
 		expect(init.method).toBe('POST');
-		expect(JSON.parse(init.body)).toEqual({ baaVersion: '2027-01-01', consentVersion: '2026-12-15' });
+		expect(sentJson(init)).toEqual({ baaVersion: '2027-01-01', consentVersion: '2026-12-15' });
 		await expect.element(testPage.getByText(/Accepted by Anne-Marie/)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Withdraw consent' })).toBeVisible();
 	});

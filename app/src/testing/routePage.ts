@@ -1,4 +1,7 @@
 import { vi } from 'vitest';
+import type { apiFetchWithSession as realApiFetchWithSession } from '#lib/api.js';
+
+export type ApiFetchWithSession = (...arguments_: Parameters<typeof realApiFetchWithSession>) => Promise<Response> | Response;
 
 export const pageState: {
 	params: Record<string, string>;
@@ -25,4 +28,4 @@ export const beforeNavigate = vi.fn();
 /**
 `#lib/api.js`'s one signed-in fetch, for a route spec that mocks that module with this one.
 */
-export const apiFetchWithSession = vi.fn();
+export const apiFetchWithSession = vi.fn<ApiFetchWithSession>();

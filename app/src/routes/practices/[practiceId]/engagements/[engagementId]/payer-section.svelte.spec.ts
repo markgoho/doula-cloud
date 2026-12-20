@@ -1,3 +1,6 @@
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
@@ -5,10 +8,11 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PayerOffer, PayerPeriod } from '#lib/engagementPayer.js';
+// jscpd:ignore-end
 import PayerSection from './PayerSection.svelte';
 
 // jscpd:ignore-start -- the spec's own mock of the API, which a spec file must declare itself
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 // jscpd:ignore-end
 
@@ -102,7 +106,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		await expect.element(page.getByText('New York Medicaid recorded from Apr 23, 2027.')).toBeVisible();
 		const [path, init] = defined(writes()[0]);
 		expect(path).toBe('/api/practices/practice-1/engagements/engagement-1/payer-periods');
-		expect(JSON.parse(init.body)).toEqual({ kind: 'medicaid_ffs', jurisdiction: 'NY', plan: '', memberId: 'AB12345C', sex: 'F', effectiveFrom: '2027-04-23' });
+		expect(sentJson(init)).toEqual({ kind: 'medicaid_ffs', jurisdiction: 'NY', plan: '', memberId: 'AB12345C', sex: 'F', effectiveFrom: '2027-04-23' });
 		expect(onRecorded).toHaveBeenCalledTimes(1);
 	});
 
@@ -183,7 +187,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		await expect.element(page.getByText('New York Medicaid ends on Jun 30, 2027.')).toBeVisible();
 		const [path, init] = defined(writes()[0]);
 		expect(path).toBe('/api/practices/practice-1/engagements/engagement-1/payer-periods/p-2/end');
-		expect(JSON.parse(init.body)).toEqual({ effectiveTo: '2027-06-30' });
+		expect(sentJson(init)).toEqual({ effectiveTo: '2027-06-30' });
 	});
 
 	it('asks for the last day when it is left blank', async () => {

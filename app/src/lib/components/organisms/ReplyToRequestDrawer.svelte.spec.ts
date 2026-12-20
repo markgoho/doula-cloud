@@ -1,4 +1,7 @@
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { defined } from '#testing/defined.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
+import { sentJson } from '#testing/sentRequests.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -7,7 +10,7 @@ import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 // jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 import ReplyToRequestDrawer from './ReplyToRequestDrawer.svelte';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
 
 const request: StaffVisitRequest = {
@@ -18,6 +21,7 @@ const request: StaffVisitRequest = {
 	days: ['2026-12-18'],
 // jscpd:ignore-end
 	timesOfDay: [],
+// jscpd:ignore-end
 	note: '',
 	requestedAt: '2026-12-14T15:00:00Z',
 	doulas: []
@@ -30,7 +34,7 @@ async function setup() {
 	return { onSent, onMovedOn };
 }
 
-const sentBody = (call: number) => JSON.parse(defined(apiFetchWithSession.mock.calls[call])[1].body as string) as Record<string, unknown>;
+const sentBody = (call: number) => sentJson(defined(apiFetchWithSession.mock.calls[call])[1]) as Record<string, unknown>;
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();

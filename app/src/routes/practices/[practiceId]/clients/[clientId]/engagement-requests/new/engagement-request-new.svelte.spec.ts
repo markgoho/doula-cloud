@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -14,7 +15,7 @@ import { captureLanding } from '#lib/testOutcome.js';
 import { expectFocusedRefusal } from '#lib/testRefusal.js';
 import { expectNeedsConnection } from '#lib/testReadFailure.js';
 import { agencyRoster, detail as baseDetail, fixture, ownDoula, soloRoster, teamRoster } from './page.fixture.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 
 /*
@@ -25,12 +26,14 @@ import { defined } from '#testing/defined.js';
  * filled from the fixture once the imports have run. Same installation,
  * through the same `toPageState`, as `route-continuum.svelte.spec.ts`.
  */
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
+// jscpd:ignore-end
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const { practiceId, clientId } = fixture.params;
@@ -123,9 +126,10 @@ async function chooseBirthDueMarch() {
 /**
  * The body the form posted to the Request endpoint.
  */
-function postedBody(): { kind: string; dueDate: string; note: string; doulaStaffId?: string } {
-	const call = apiFetchWithSession.mock.calls.find(([path]) => (path as string).endsWith('/engagement-requests'));
-	return JSON.parse((call![1] as RequestInit).body as string);
+type PostedBody = { kind: string; dueDate: string; note: string; doulaStaffId?: string };
+function postedBody(): PostedBody {
+	const call = apiFetchWithSession.mock.calls.find(([path]) => path.endsWith('/engagement-requests'));
+	return sentJson(call?.[1]) as PostedBody;
 }
 
 describe('the line under the title, and the way back', () => {

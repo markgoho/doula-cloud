@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import type { IconName } from './Icon/manifest.js';
+	import type { Properties } from './Badge.types.js';
 
 	/*
 	 * Each color means one thing, on every screen (ADR-0077):
@@ -17,12 +18,6 @@
 	 * A new badge picks the color by that meaning, never by how loud it
 	 * should look.
 	 */
-	interface Properties {
-		label: string;
-		variant: 'success' | 'warning' | 'error' | 'neutral' | 'accent';
-		icon?: IconName;
-	}
-
 	let { label, variant, icon }: Properties = $props();
 
 	const iconByVariant: Record<Properties['variant'], IconName> = {

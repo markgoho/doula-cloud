@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -8,7 +9,7 @@ import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 /*
  * The `page` this screen reads comes from the route's own fixture
@@ -26,7 +27,7 @@ const practiceId = defined(fixture.params['practiceId']);
 const fixtureData = fixture.props?.data as { pairedId: string };
 const { pairedId } = fixtureData;
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const adaMatch: ClientSearchMatch = {
@@ -93,9 +94,9 @@ async function setup(answers?: Answers) {
  * the body of a POST. Returns the URL and the parsed body of one search.
  */
 function searchRequests(): { url: string; method: string; body: unknown }[] {
-	return (apiFetchWithSession.mock.calls as [string, RequestInit][])
+	return apiFetchWithSession.mock.calls
 		.filter(([url]) => url.endsWith('/search'))
-		.map(([url, init]) => ({ url, method: init.method ?? 'GET', body: JSON.parse(init.body as string) }));
+		.map(([url, init]) => ({ url, method: init?.method ?? 'GET', body: sentJson(init) }));
 }
 
 function request(callIndex = 0): { url: string; method: string; body: unknown } {

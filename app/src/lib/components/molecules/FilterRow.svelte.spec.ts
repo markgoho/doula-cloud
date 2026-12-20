@@ -2,7 +2,10 @@ import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { componentOf } from '#testing/componentOf.js';
+import type { OnChangeApply } from '#lib/changeApply.js';
 import FilterRow from './FilterRow.svelte';
+import type { Properties } from './FilterRow.types.js';
 import '#lib/styles/app.css';
 
 const pills = createRawSnippet(() => ({
@@ -35,7 +38,7 @@ interface SetupOptions {
 
 async function setup({ onChangeApply, hasMore = true, hasTyped = false, hasSearch = false, moreCount, isForcedOpen, clearHref, status }: SetupOptions = {}) {
 	const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
-	const screen = await render(FilterRow, {
+	const screen = await render(componentOf<Properties, { focusStatus: () => void }>(FilterRow), {
 		action: '/x',
 		label: 'Which Clients',
 		onSubmit,
@@ -117,7 +120,7 @@ describe('FilterRow', () => {
 	});
 
 	it('applies when a select changes, once it settles', async () => {
-		const onChangeApply = vi.fn();
+		const onChangeApply = vi.fn<OnChangeApply>();
 		await setup({ onChangeApply });
 		await page.getByRole('combobox', { name: 'Doula' }).selectOptions('a');
 		await vi.waitFor(() => expect(onChangeApply).toHaveBeenCalledWith({ replace: false, changed: ['doula'] }));
@@ -140,7 +143,7 @@ describe('FilterRow', () => {
 	});
 
 	it('stops a pending change when it is taken away', async () => {
-		const onChangeApply = vi.fn();
+		const onChangeApply = vi.fn<OnChangeApply>();
 		const { screen } = await setup({ onChangeApply });
 		await page.getByRole('combobox', { name: 'Doula' }).selectOptions('a');
 		await screen.unmount();
@@ -149,7 +152,7 @@ describe('FilterRow', () => {
 	});
 
 	it('applies a Doula chosen by stepping with the keys once the key is up', async () => {
-		const onChangeApply = vi.fn();
+		const onChangeApply = vi.fn<OnChangeApply>();
 		await setup({ onChangeApply });
 		const doula = page.getByRole('combobox', { name: 'Doula' });
 
@@ -161,7 +164,7 @@ describe('FilterRow', () => {
 	});
 
 	it('adds a history entry again after Back or Forward', async () => {
-		const onChangeApply = vi.fn();
+		const onChangeApply = vi.fn<OnChangeApply>();
 		await setup({ onChangeApply });
 		const doula = page.getByRole('combobox', { name: 'Doula' });
 
@@ -229,7 +232,7 @@ describe('FilterRow with picks and narrowing (#3613)', () => {
 
 	it('draws one narrowing control in the row, with no "Filters" button, at every width', async () => {
 		await page.viewport(320, 800);
-		await render(FilterRow, { action: '/x', label: 'Which Visits', narrow: switches, narrowControls: 1 });
+		await render(componentOf<Properties, { focusStatus: () => void }>(FilterRow), { action: '/x', label: 'Which Visits', narrow: switches, narrowControls: 1 });
 
 		await expect.element(page.getByText('Filters')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('combobox', { name: 'Due' })).toBeVisible();

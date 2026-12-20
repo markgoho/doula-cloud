@@ -5,6 +5,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import { closeOnLinkPress } from '#lib/closeOnLinkPress.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+	import type { Properties } from './MenuButton.types.js';
 
 	/*
 	 * A control that reveals a small panel beside itself: the shell's
@@ -24,35 +25,6 @@
 	 * buttons that Tab already reaches. `aria-haspopup` is left off for the
 	 * same reason.
 	 */
-	interface Properties {
-		/*
-		 * The trigger's accessible name, always real DOM text.
-		 */
-		label: string;
-		icon?: IconName;
-		iconPosition?: 'start' | 'end';
-		/*
-		 * Hide the trigger's label visually; the visual or icon carries it.
-		 */
-		iconOnly?: boolean;
-		visual?: Snippet;
-		/*
-		 * Which edge of the trigger the panel lines up with.
-		 */
-		align?: 'start' | 'end';
-		/*
-		 * Which way the panel opens. A menu at the foot of the Staff nav
-		 * has no room below it, so it opens above.
-		 */
-		direction?: 'down' | 'up';
-		/*
-		 * A button pressed in the panel shuts it, as a link does, for a menu
-		 * of acts that each do their work where the page is.
-		 */
-		closesOnButtonPress?: boolean;
-		children: Snippet;
-	}
-
 	let {
 		label,
 		icon,

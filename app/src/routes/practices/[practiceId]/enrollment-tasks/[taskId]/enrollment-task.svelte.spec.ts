@@ -4,6 +4,8 @@
  * else an Owner or Admin may make.
  */
 // jscpd:ignore-start -- the route spec header and setup every route spec repeats over its own fixture
+import { defined } from '#testing/defined.js';
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -12,12 +14,12 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asAssignedDoula, done, fixture, roster, staffPath, task, taskPath } from './page.fixture.js';
 import '#lib/styles/app.css';
-import { pageState } from '#testing/routePage.js';
+import { pageState} from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<(path: string, init?: RequestInit) => Promise<Response | undefined>>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 beforeEach(() => {
@@ -74,7 +76,7 @@ describe('the enrollment task screen', () => {
 		await expect.element(testPage.getByText('The signed form was sent. This task is done.')).toBeVisible();
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, call]) => call?.method === 'POST')!;
 		expect(path).toBe(`${taskPath}/document`);
-		expect((init.body as FormData).get('file')).toBeInstanceOf(File);
+		expect((defined(init).body as FormData).get('file')).toBeInstanceOf(File);
 		await expect.element(testPage.getByText('This task is done.', { exact: true })).toBeVisible();
 	});
 
@@ -135,7 +137,7 @@ describe('the enrollment task screen', () => {
 		await expect.element(testPage.getByText('The task is now on Anne-Marie Ochieng-Whitfield.')).toBeVisible();
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, call]) => call?.method === 'PUT')!;
 		expect(path).toBe(`${taskPath}/assignee`);
-		expect(JSON.parse(init.body)).toEqual({ staffId: 'staff-1' });
+		expect(sentJson(init)).toEqual({ staffId: 'staff-1' });
 	});
 
 	it('draws no way to move the task for the doula it is on', async () => {

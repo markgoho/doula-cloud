@@ -2,9 +2,10 @@ import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.svelte';
+import type { PracticeOption } from '#lib/components/molecules/PracticeSwitcher.types.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
-import StaffShell, { placesInBar, type StaffNavItem } from './StaffShell.svelte';
+import StaffShell from './StaffShell.svelte';
+import { placesInBar, type StaffNavItem } from './StaffShell.types.js';
 // The app's whole cascade, not the tokens alone: where a panel lands
 // turns on its border-box width, and `border-box` is reset.css's (#2151).
 import '#lib/styles/app.css';

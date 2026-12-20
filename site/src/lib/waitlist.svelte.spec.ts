@@ -90,7 +90,7 @@ describe('utmScript', () => {
 		// The script runs against location.search; evaluate its function
 		// part against a search string of the spec's own.
 		const call = utmScript.replace('(location.search);', '');
-		new Function(`${call}('?utm_campaign=booth')`)();
+		(new Function(`${call}('?utm_campaign=booth')`) as () => void)(); // Function is not callable without a cast
 		expect(inputs[2]?.value).toBe('booth');
 		expect(utmScript.endsWith('(location.search);')).toBe(true);
 	});

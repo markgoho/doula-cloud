@@ -1,13 +1,14 @@
 import '#lib/styles/app.css';
-import type { ComponentProps } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import IconCircle from './IconCircle.svelte';
+import type { Properties } from './IconCircle.types.js';
+import { componentOf } from '#testing/componentOf.js';
 
-type SetupOptions = Partial<ComponentProps<typeof IconCircle>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ icon = 'receipt', ...rest }: SetupOptions = {}) {
-	const { container } = await render(IconCircle, { icon, ...rest });
+	const { container } = await render(componentOf<Properties>(IconCircle), { icon, ...rest });
 	return { circle: container.querySelector('span.circle')! };
 }
 

@@ -3,7 +3,7 @@
  * #3540): a bar for this one birth, and three quiet acts that each open a
  * drawer. The gap in cover leads the page, with the Doulas who could take it.
  */
-import type { ComponentProps } from 'svelte';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -16,6 +16,7 @@ import { asDoula, detail as fixtureDetail, fixture, onCallPanel, session } from 
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress, openSection } from '#testing/recordAddress.svelte.js';
 import { goto } from '$app/navigation';
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -24,10 +25,11 @@ Object.assign(pageState, toPageState(fixture));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 followTheRecordAddress(goto);
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession,
 	apiBaseURL: () => ''
+// jscpd:ignore-end
 }));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -63,7 +65,7 @@ afterEach(() => {
  */
 async function setupOnCall(
 	extra: (path: string, init?: RequestInit) => Response | undefined = () => {},
-	data?: ComponentProps<typeof Page>['data']
+	data?: Data
 ) {
 	await testPage.viewport(1440, 900);
 	const respond = toApiResponder(fixture);
@@ -77,7 +79,11 @@ async function setupOnCall(
 	await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
 }
 
-const asDoulaData = () => asDoula.props!.data as ComponentProps<typeof Page>['data'];
+type Data = typeof fixtureDetail & { session: typeof session & { hasOtherOwnerOrAdmin?: boolean; hasOtherStaff?: boolean } };
+
+const sentBody = (init: RequestInit | null | undefined) => JSON.parse(bodyText(init)) as Record<string, unknown>;
+
+const asDoulaData = () => asDoula.props!.data as Data;
 
 const button = (name: string | RegExp) => testPage.getByRole('button', { name, exact: typeof name === 'string' });
 const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).getByLabelText('Doula');
@@ -86,12 +92,12 @@ const gapChange = () => button(/^Change when .+ cannot be reached, from /).first
 const putOnCall = (name: string) => button(`Add, ${name}`);
 const recordGapOpener = () => button('Add time away').last();
 
-async function setupDays(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: ComponentProps<typeof Page>['data']) {
+async function setupDays(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
 	await setupOnCall(extra, data);
 	await button('Change days').click();
 }
 
-async function setupAway(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: ComponentProps<typeof Page>['data']) {
+async function setupAway(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
 	await setupOnCall(extra, data);
 	await button('Add time away').first().click();
 }
@@ -99,7 +105,7 @@ async function setupAway(extra?: (path: string, init?: RequestInit) => Response 
 /**
  * The page as setupOnCall renders it, with the gap form opened (#2042).
  */
-async function setupGapForm(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: ComponentProps<typeof Page>['data']) {
+async function setupGapForm(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
 	await setupAway(extra, data);
 	await recordGapOpener().click();
 }
@@ -220,7 +226,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		const puts: { path: string; body: Record<string, unknown> }[] = [];
 		await setupAway((path, init) => {
 			if (init?.method === 'PUT' && path.startsWith(gapsPath)) {
-				puts.push({ path, body: JSON.parse(bodyText(init)) });
+				puts.push({ path, body: sentBody(init) });
 				return jsonResponse({ id: 'gap-1' });
 			}
 			return;
@@ -246,7 +252,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await submitGap({ staff: 'Bo Ng', from: '2026-10-20T22:00', until: '2026-10-21T08:00', reason: 'Away overnight' });
 
 		await vi.waitFor(() => expect(posted).toHaveLength(1));
-		const body = JSON.parse(bodyText(posted[0]));
+		const body = sentBody(posted[0]);
 		expect(body.staffId).toBe(defined(onCallPanel.doulas[1]).staffId);
 		expect(body.reason).toBe('Away overnight');
 		expect(body.coveringStaffId).toBeUndefined();
@@ -603,7 +609,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			const puts: { path: string; body: unknown }[] = [];
 			await setupDays((path, init) => {
 				if (path.includes('/attachments/') && init?.method === 'PUT') {
-					puts.push({ path, body: JSON.parse(bodyText(init)) });
+					puts.push({ path, body: sentBody(init) });
 					return jsonResponse({ from: '2026-10-20' });
 				}
 				return;
@@ -667,7 +673,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await button('Record this time').click();
 
 		await vi.waitFor(() => expect(posted).toHaveLength(1));
-		expect(JSON.parse(bodyText(posted[0])).staffId).toBe('staff-1');
+		expect(sentBody(posted[0]).staffId).toBe('staff-1');
 	});
 
 	it('says plainly why a birth has no window, rather than drawing an empty one', async () => {
@@ -778,7 +784,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			let isSaved = false;
 			await setupOnCall((path, init) => {
 				if (init?.method === 'PUT' && path === `${gapsPath}/gap-9`) {
-					puts.push({ path, body: JSON.parse(bodyText(init)) });
+					puts.push({ path, body: sentBody(init) });
 					isSaved = true;
 					return jsonResponse(covered);
 				}

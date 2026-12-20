@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 // jscpd:ignore-start -- the route spec header and setup every settings screen spec repeats over its own fixture
 /*
@@ -12,12 +13,12 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, billing, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const path = '/api/practices/practice-1/billing-details';
@@ -64,8 +65,8 @@ describe('the Billing details screen', () => {
 		await expect.element(testPage.getByText('Billing details saved.')).toBeVisible();
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(path);
-		expect(init.method).toBe('PUT');
-		expect(JSON.parse(init.body)).toEqual({ ...billing, phone: '585-555-0199' });
+		expect(init?.method).toBe('PUT');
+		expect(sentJson(init)).toEqual({ ...billing, phone: '585-555-0199' });
 	});
 
 	it('withdraws the confirmation when a field is edited again', async () => {

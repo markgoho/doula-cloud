@@ -1,3 +1,5 @@
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 /*
  * #3469: the Payer enrollments section of Claims.
@@ -12,7 +14,7 @@ import { payerEnrollments } from './page.fixture.js';
 import '#lib/styles/app.css';
 
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const path = '/api/practices/practice-1/billing-setup/payer-enrollments';
@@ -45,7 +47,7 @@ describe('Payer enrollments', () => {
 
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/enr-3/send-again`);
-		expect(init.method).toBe('POST');
+		expect(init?.method).toBe('POST');
 	});
 
 	it('starts the chosen payer', async () => {
@@ -57,7 +59,7 @@ describe('Payer enrollments', () => {
 
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(path);
-		expect(JSON.parse(init.body)).toEqual({ payerId: 'mmc-ny-fidelis' });
+		expect(sentJson(init)).toEqual({ payerId: 'mmc-ny-fidelis' });
 	});
 
 	it('names the missing billing details and offers no start until they are added', async () => {

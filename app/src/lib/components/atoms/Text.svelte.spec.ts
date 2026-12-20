@@ -1,13 +1,14 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Text from './Text.svelte';
+import type { Properties } from './Text.types.js';
+import { componentOf } from '#testing/componentOf.js';
 
-type SetupOptions = Partial<ComponentProps<typeof Text>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ text = 'Body copy', ...rest }: SetupOptions = {}) {
-	const { container } = await render(Text, { text, ...rest });
+	const { container } = await render(componentOf<Properties>(Text), { text, ...rest });
 	return { container };
 }
 

@@ -1,3 +1,6 @@
+import { defined } from '#testing/defined.js';
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -15,7 +18,7 @@ Object.assign(pageState, toPageState(fixture));
 
 const fixtureData = fixture.props?.data as PageProperties['data'];
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const goto = vi.hoisted(() => vi.fn());
@@ -31,7 +34,7 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 
 function savedBody<Line>() {
 	const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
-	return JSON.parse(put![1].body as string) as { lines: Line[] };
+	return sentJson(defined(put)[1]) as { lines: Line[] };
 }
 
 describe('The Superbill prepare screen (#3392)', () => {

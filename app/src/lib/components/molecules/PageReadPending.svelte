@@ -11,20 +11,7 @@
 	import PageHeader from './PageHeader.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import type { PageReadState } from '#lib/pageRead.svelte.js';
-
-	interface Properties {
-		title: string;
-		read: Exclude<PageReadState, { status: 'loaded' }>;
-		/**
-		`row` for a page of tables, `text` for one of prose and facts.
-		*/
-		skeleton: 'row' | 'text';
-		/**
-		Draws the title in a Staff nav page's heading row, so it stands where
-		the landed page's heading will.
-		*/
-		inHeaderRow?: boolean;
-	}
+	import type { Properties } from './PageReadPending.types.js';
 
 	let { title, read, skeleton, inHeaderRow = false }: Properties = $props();
 

@@ -3,7 +3,8 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import '#lib/styles/app.css';
-import LinkRows, { type LinkRow } from './LinkRows.svelte';
+import LinkRows from './LinkRows.svelte';
+import type { LinkRow } from './LinkRows.types.js';
 
 const rows: LinkRow[] = [
 	{ label: 'Timezone', value: 'Eastern time (New York)', href: '/timezone' },
