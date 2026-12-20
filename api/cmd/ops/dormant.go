@@ -17,8 +17,8 @@ import (
 const dormancyNoticeYears = 2
 
 // A Practice nobody has ever seen counts. It shows nobody's contact, so it writes no read row.
-func dormantList(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func dormantList(db *sql.DB) apierr.Endpoint[opsapi.DormantPage] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.DormantPage], r *http.Request) {
 		afterAt, afterID, ok := listCursor(w, r)
 		if !ok {
 			return
@@ -38,8 +38,8 @@ func dormantList(db *sql.DB) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, page)
-	}
+		w.JSON(http.StatusOK, page)
+	})
 }
 
 func readDormantPage(r *http.Request, tx *sql.Tx, notSeenSince time.Time, afterAt, afterID any) (opsapi.DormantPage, error) {

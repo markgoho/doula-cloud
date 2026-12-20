@@ -77,12 +77,12 @@ func scanPractice(rows *sql.Rows) (opsapi.PracticeRow, error) {
 }
 
 // Owners' contacts are shown, so the page is recorded as an owner_contact_read row in the same transaction.
-func practiceList(db *sql.DB, deleted bool) http.HandlerFunc {
+func practiceList(db *sql.DB, deleted bool) apierr.Endpoint[opsapi.PracticePage] {
 	list := "practices"
 	if deleted {
 		list = "deleted"
 	}
-	return func(w http.ResponseWriter, r *http.Request) {
+	return apierr.Respond(func(w apierr.Reply[opsapi.PracticePage], r *http.Request) {
 		afterAt, afterID, ok := listCursor(w, r)
 		if !ok {
 			return
@@ -114,8 +114,8 @@ func practiceList(db *sql.DB, deleted bool) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, page)
-	}
+		w.JSON(http.StatusOK, page)
+	})
 }
 
 func readPracticePage(r *http.Request, tx *sql.Tx, deleted bool, afterAt, afterID any) (opsapi.PracticePage, error) {

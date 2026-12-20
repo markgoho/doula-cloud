@@ -80,8 +80,8 @@ func beginGrantRead(w http.ResponseWriter, r *http.Request, db *sql.DB, practice
 	return tx, p, true
 }
 
-func foundingGrantCheckRead(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func foundingGrantCheckRead(db *sql.DB) apierr.Endpoint[opsapi.FoundingGrantCheck] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.FoundingGrantCheck], r *http.Request) {
 		practiceID, ok := practiceIDFrom(w, r)
 		if !ok {
 			return
@@ -91,8 +91,8 @@ func foundingGrantCheckRead(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		_ = tx.Rollback()
-		apierr.WriteJSON(w, http.StatusOK, p.FoundingGrantCheck)
-	}
+		w.JSON(http.StatusOK, p.FoundingGrantCheck)
+	})
 }
 
 func grantedUnder(ctx context.Context, tx *sql.Tx, actID, requestKey string) (foundingGrantActDetails, bool, error) {
@@ -106,8 +106,8 @@ func grantedUnder(ctx context.Context, tx *sql.Tx, actID, requestKey string) (fo
 	return details, details.RequestKey == requestKey, nil
 }
 
-func foundingGrantAct(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func foundingGrantAct(db *sql.DB) apierr.Endpoint[opsapi.FoundingGrantResult] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.FoundingGrantResult], r *http.Request) {
 		practiceID, ok := practiceIDFrom(w, r)
 		if !ok {
 			return
@@ -135,7 +135,7 @@ func foundingGrantAct(db *sql.DB) http.HandlerFunc {
 					return
 				}
 				if same {
-					apierr.WriteJSON(w, http.StatusOK, opsapi.FoundingGrantResult{PracticeName: p.PracticeName, StaffCount: details.StaffCount, Credits: details.Credits})
+					w.JSON(http.StatusOK, opsapi.FoundingGrantResult{PracticeName: p.PracticeName, StaffCount: details.StaffCount, Credits: details.Credits})
 					return
 				}
 			}
@@ -178,6 +178,6 @@ func foundingGrantAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, opsapi.FoundingGrantResult{PracticeName: p.PracticeName, StaffCount: p.StaffCount, Credits: p.Credits})
-	}
+		w.JSON(http.StatusOK, opsapi.FoundingGrantResult{PracticeName: p.PracticeName, StaffCount: p.StaffCount, Credits: p.Credits})
+	})
 }

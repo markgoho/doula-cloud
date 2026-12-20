@@ -38,8 +38,8 @@ func beginForTesting(w http.ResponseWriter, r *http.Request, db *sql.DB, practic
 	return tx, v, ok
 }
 
-func forTestingCheckRead(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func forTestingCheckRead(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.ForTestingView], r *http.Request) {
 		practiceID, ok := practiceIDFrom(w, r)
 		if !ok {
 			return
@@ -49,12 +49,12 @@ func forTestingCheckRead(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		dbtx.Rollback(tx)
-		apierr.WriteJSON(w, http.StatusOK, v)
-	}
+		w.JSON(http.StatusOK, v)
+	})
 }
 
-func forTestingAct(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func forTestingAct(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.ForTestingView], r *http.Request) {
 		var req forTestingRequest
 		requestKey, ok := requestKeyOf(w, r, "change")
 		if !ok || !decodeDeclared(w, r, forTestingFields, msgForTestingOtherField, &req) {
@@ -81,7 +81,7 @@ func forTestingAct(db *sql.DB) http.HandlerFunc {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgForTestingKeyReused, nil)
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, opsapi.ForTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
+			w.JSON(http.StatusOK, opsapi.ForTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -124,6 +124,6 @@ func forTestingAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, opsapi.ForTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
-	}
+		w.JSON(http.StatusOK, opsapi.ForTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
+	})
 }

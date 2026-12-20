@@ -71,8 +71,8 @@ func perCredit(totalCents int64, credits int) *int64 {
 }
 
 // GCP and Stripe are asked first, with no database connection held, so the one connection this takes is for the reads.
-func unitCost(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func unitCost(d Deps) apierr.Endpoint[opsapi.UnitCostRead] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.UnitCostRead], r *http.Request) {
 		month, lastClosed, ok := closedMonth(w, r)
 		if !ok {
 			return
@@ -91,8 +91,8 @@ func unitCost(d Deps) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, read)
-	}
+		w.JSON(http.StatusOK, read)
+	})
 }
 
 func readGCPLine(ctx context.Context, source spendSource, month time.Time) opsapi.CostLine {
@@ -252,8 +252,8 @@ func (req costLineRequest) view(by string, at time.Time) opsapi.CostLine {
 	}
 }
 
-func costLineAct(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func costLineAct(db *sql.DB) apierr.Endpoint[opsapi.CostLine] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.CostLine], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "line")
 		if !ok {
 			return
@@ -292,7 +292,7 @@ func costLineAct(db *sql.DB) http.HandlerFunc {
 				// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, prior.view(op.Name, priorAt))
+			w.JSON(http.StatusOK, prior.view(op.Name, priorAt))
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -320,6 +320,6 @@ func costLineAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, req.view(op.Name, now))
-	}
+		w.JSON(http.StatusOK, req.view(op.Name, now))
+	})
 }

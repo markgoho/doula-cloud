@@ -1,0 +1,64 @@
+package main
+
+import (
+	"flag"
+	"os"
+	"slices"
+	"testing"
+
+	"doula-cloud/api/tools/tsgen"
+)
+
+var updateOpsTypes = flag.Bool("update-ops-types", false, "write ops/src/lib/bff.generated.ts from the route table")
+
+// answersNoBody is every route that sends nothing on success. Any other route
+// has to declare what it answers with, which handle takes as its argument.
+var answersNoBody = []string{
+	"DELETE /api/session",
+	"POST /api/session/step-up",
+}
+
+func opsRoutes() (routes []tsgen.Route, bodiless []string) {
+	for _, route := range mount(Deps{}).declared {
+		if len(route.Responses) == 0 {
+			bodiless = append(bodiless, route.Method+" "+route.Path)
+			continue
+		}
+		routes = append(routes, tsgen.Route{Method: route.Method, Path: route.Path, Responses: route.Responses})
+	}
+	return routes, bodiless
+}
+
+func TestRoutes_EveryOneButTheBodilessDeclaresItsBody(t *testing.T) {
+	_, bodiless := opsRoutes()
+	slices.Sort(bodiless)
+	if !slices.Equal(bodiless, answersNoBody) {
+		t.Errorf("routes that declare no body = %v, want %v", bodiless, answersNoBody)
+	}
+}
+
+// TestResponses_AreCurrent is the drift check (ADR-0081): the module the ops
+// app reads its response types from is what the route table gives now.
+func TestResponses_AreCurrent(t *testing.T) {
+	routes, _ := opsRoutes()
+	want, err := tsgen.RenderFor("../..", routes, tsgen.Target{
+		Command:    "go test -run TestResponses_AreCurrent -update-ops-types .",
+		Where:      "api/cmd/ops/",
+		Unprefixed: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *updateOpsTypes {
+		if err := os.WriteFile(tsgen.OpsOutputPath("../.."), []byte(want), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := os.ReadFile(tsgen.OpsOutputPath("../.."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Fatal("ops/src/lib/bff.generated.ts is out of date with the route table: run `go test -run TestResponses_AreCurrent -update-ops-types .` in api/cmd/ops and commit the result")
+	}
+}

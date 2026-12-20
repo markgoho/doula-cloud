@@ -24,8 +24,8 @@ const (
 )
 
 // It shows nobody's name, so it writes no read row.
-func feedbackList(db *sql.DB, repo string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func feedbackList(db *sql.DB, repo string) apierr.Endpoint[opsapi.FeedbackPage] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.FeedbackPage], r *http.Request) {
 		filter := r.URL.Query().Get("issue")
 		if filter != "" && filter != "unopened" {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgBadIssueFilter, nil)
@@ -41,8 +41,8 @@ func feedbackList(db *sql.DB, repo string) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, page)
-	}
+		w.JSON(http.StatusOK, page)
+	})
 }
 
 func readFeedbackPage(r *http.Request, db *sql.DB, repo string, unopened bool, afterAt, afterID any) (opsapi.FeedbackPage, error) {
@@ -76,8 +76,8 @@ func readFeedbackPage(r *http.Request, db *sql.DB, repo string, unopened bool, a
 }
 
 // The read row is written in the same transaction, so a piece is never shown without its record, and never holds the content.
-func feedbackRead(db *sql.DB, repo string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func feedbackRead(db *sql.DB, repo string) apierr.Endpoint[opsapi.FeedbackPiece] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.FeedbackPiece], r *http.Request) {
 		id := r.PathValue("feedbackId")
 		if uuid.Validate(id) != nil {
 			apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, msgFeedbackNotFound, nil)
@@ -108,8 +108,8 @@ func feedbackRead(db *sql.DB, repo string) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, piece)
-	}
+		w.JSON(http.StatusOK, piece)
+	})
 }
 
 func readFeedbackPiece(r *http.Request, tx *sql.Tx, repo, id string) (opsapi.FeedbackPiece, error) {

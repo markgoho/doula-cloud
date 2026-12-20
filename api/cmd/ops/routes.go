@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"net/http"
+	"reflect"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
@@ -10,6 +11,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/csrf"
 	"doula-cloud/api/internal/legal"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/stripemode"
 )
 
@@ -40,61 +42,86 @@ func (d Deps) legalHistory() []legal.Document {
 	return shippedLegal
 }
 
-type router struct {
-	mux    *http.ServeMux
-	routes []string
+// declaredRoute is a mounted route and the bodies its handler declares it
+// answers with (ADR-0081), which is what the generated module is written from.
+type declaredRoute struct {
+	Method    string
+	Path      string
+	Responses []reflect.Type
 }
 
-func (r *router) handle(method, path string, h http.Handler) {
+type router struct {
+	mux      *http.ServeMux
+	routes   []string
+	declared []declaredRoute
+}
+
+// handle mounts only a handler that declares its body, so a route cannot be
+// added without saying what it answers with.
+func handle[T any](r *router, method, path string, e apierr.Endpoint[T]) {
 	pattern := method + " " + path
-	r.mux.Handle(pattern, h)
+	r.mux.Handle(pattern, e)
 	r.routes = append(r.routes, pattern)
+	r.declared = append(r.declared, declaredRoute{Method: method, Path: path, Responses: e.Responses()})
+}
+
+func withSession[T any](db *sql.DB, e apierr.Endpoint[T]) apierr.Endpoint[T] {
+	return e.Through(func(next http.Handler) http.Handler { return requireSession(db, next) })
+}
+
+func withStepUp[T any](db *sql.DB, action string, e apierr.Endpoint[T]) apierr.Endpoint[T] {
+	return e.Through(func(next http.Handler) http.Handler { return requireStepUp(db, action, next) })
 }
 
 // There is no signup route: an operator login is made by hand in the tenant.
 func routes(d Deps) (http.Handler, []string) {
-	r := &router{mux: http.NewServeMux()}
-	r.handle(http.MethodGet, "/api/health", health(d.DB))
-	r.handle(http.MethodPost, "/api/session", signIn(d))
-	r.handle(http.MethodGet, "/api/session", requireSession(d.DB, session()))
-	r.handle(http.MethodDelete, "/api/session", requireSession(d.DB, signOut(d.DB)))
-	r.handle(http.MethodPost, "/api/session/step-up", requireSession(d.DB, stepUp(d)))
-	r.handle(http.MethodGet, "/api/practices", requireSession(d.DB, practiceList(d.DB, false)))
-	r.handle(http.MethodGet, "/api/practices/deleted", requireSession(d.DB, practiceList(d.DB, true)))
-	r.handle(http.MethodGet, "/api/practices/dormant", requireSession(d.DB, dormantList(d.DB)))
-	r.handle(http.MethodGet, "/api/credits/monthly", requireSession(d.DB, monthlyCredits(d.DB)))
-	r.handle(http.MethodGet, "/api/costs/unit", requireSession(d.DB, unitCost(d)))
-	r.handle(http.MethodPost, "/api/costs/lines", requireStepUp(d.DB, actCostLineRecorded, costLineAct(d.DB)))
-	r.handle(http.MethodGet, "/api/system", requireSession(d.DB, systemRead(d)))
-	r.handle(http.MethodGet, "/api/operator-log", requireSession(d.DB, operatorLog(d.DB)))
-	r.handle(http.MethodGet, "/api/feedback", requireSession(d.DB, feedbackList(d.DB, d.FeedbackRepo)))
-	r.handle(http.MethodGet, "/api/feedback/{feedbackId}", requireSession(d.DB, feedbackRead(d.DB, d.FeedbackRepo)))
-	r.handle(http.MethodGet, "/api/practices/{practiceId}/refund", requireSession(d.DB, refundCheckRead(d.DB)))
-	r.handle(http.MethodPost, "/api/practices/{practiceId}/refunds", requireStepUp(d.DB, actRefund, refundAct(d)))
-	r.handle(http.MethodGet, "/api/practices/{practiceId}/founding-grant", requireSession(d.DB, foundingGrantCheckRead(d.DB)))
-	r.handle(http.MethodPost, "/api/practices/{practiceId}/founding-grants", requireSession(d.DB, foundingGrantAct(d.DB)))
-	r.handle(http.MethodGet, "/api/practices/{practiceId}/for-testing", requireSession(d.DB, forTestingCheckRead(d.DB)))
-	r.handle(http.MethodPost, "/api/practices/{practiceId}/for-testing", requireSession(d.DB, forTestingAct(d.DB)))
-	r.handle(http.MethodGet, "/api/practices/{practiceId}/deletion", requireSession(d.DB, deletionCheckRead(d.DB)))
-	r.handle(http.MethodPost, "/api/practices/{practiceId}/deletion", requireSession(d.DB, deletionAct(d.DB)))
-	r.handle(http.MethodPost, "/api/signup-allowlist", requireSession(d.DB, signupAddressAct(d.DB)))
-	r.handle(http.MethodGet, "/api/signup-gate", requireSession(d.DB, signupGateRead(d.DB)))
-	r.handle(http.MethodPost, "/api/signup-gate/openings", requireStepUp(d.DB, actSignupGateOpened, signupGateOpenAct(d.DB)))
-	r.handle(http.MethodGet, "/api/legal-versions", requireSession(d.DB, legalVersions(d.DB, d.legalHistory())))
-	r.handle(http.MethodGet, "/api/legal-versions/{document}/{version}", requireSession(d.DB, legalVersionCheckRead(d.DB, d.legalHistory())))
-	r.handle(http.MethodPost, "/api/legal-versions/{document}/{version}/publications", requireStepUp(d.DB, actLegalVersionPublished, legalPublishAct(d)))
-	r.handle(http.MethodGet, "/api/staff", requireSession(d.DB, staffLookup(d.DB)))
-	r.handle(http.MethodGet, "/api/staff/{staffId}/second-factor", requireSession(d.DB, secondFactorCheckRead(d.DB)))
-	r.handle(http.MethodPost, "/api/staff/{staffId}/second-factor-clears", requireStepUp(d.DB, actSecondFactorCleared, secondFactorClearAct(d)))
+	r := mount(d)
 	return clock.Middleware(d.Now)(csrf.Wrap(d.Origins, r.mux)), r.routes
 }
 
-func health(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func mount(d Deps) *router {
+	r := &router{mux: http.NewServeMux()}
+	handle(r, http.MethodGet, "/api/health", health(d.DB))
+	handle(r, http.MethodPost, "/api/session", signIn(d))
+	handle(r, http.MethodGet, "/api/session", withSession(d.DB, session()))
+	handle(r, http.MethodDelete, "/api/session", withSession(d.DB, signOut(d.DB)))
+	handle(r, http.MethodPost, "/api/session/step-up", withSession(d.DB, stepUp(d)))
+	handle(r, http.MethodGet, "/api/practices", withSession(d.DB, practiceList(d.DB, false)))
+	handle(r, http.MethodGet, "/api/practices/deleted", withSession(d.DB, practiceList(d.DB, true)))
+	handle(r, http.MethodGet, "/api/practices/dormant", withSession(d.DB, dormantList(d.DB)))
+	handle(r, http.MethodGet, "/api/credits/monthly", withSession(d.DB, monthlyCredits(d.DB)))
+	handle(r, http.MethodGet, "/api/costs/unit", withSession(d.DB, unitCost(d)))
+	handle(r, http.MethodPost, "/api/costs/lines", withStepUp(d.DB, actCostLineRecorded, costLineAct(d.DB)))
+	handle(r, http.MethodGet, "/api/system", withSession(d.DB, systemRead(d)))
+	handle(r, http.MethodGet, "/api/operator-log", withSession(d.DB, operatorLog(d.DB)))
+	handle(r, http.MethodGet, "/api/feedback", withSession(d.DB, feedbackList(d.DB, d.FeedbackRepo)))
+	handle(r, http.MethodGet, "/api/feedback/{feedbackId}", withSession(d.DB, feedbackRead(d.DB, d.FeedbackRepo)))
+	handle(r, http.MethodGet, "/api/practices/{practiceId}/refund", withSession(d.DB, refundCheckRead(d.DB)))
+	handle(r, http.MethodPost, "/api/practices/{practiceId}/refunds", withStepUp(d.DB, actRefund, refundAct(d)))
+	handle(r, http.MethodGet, "/api/practices/{practiceId}/founding-grant", withSession(d.DB, foundingGrantCheckRead(d.DB)))
+	handle(r, http.MethodPost, "/api/practices/{practiceId}/founding-grants", withSession(d.DB, foundingGrantAct(d.DB)))
+	handle(r, http.MethodGet, "/api/practices/{practiceId}/for-testing", withSession(d.DB, forTestingCheckRead(d.DB)))
+	handle(r, http.MethodPost, "/api/practices/{practiceId}/for-testing", withSession(d.DB, forTestingAct(d.DB)))
+	handle(r, http.MethodGet, "/api/practices/{practiceId}/deletion", withSession(d.DB, deletionCheckRead(d.DB)))
+	handle(r, http.MethodPost, "/api/practices/{practiceId}/deletion", withSession(d.DB, deletionAct(d.DB)))
+	handle(r, http.MethodPost, "/api/signup-allowlist", withSession(d.DB, signupAddressAct(d.DB)))
+	handle(r, http.MethodGet, "/api/signup-gate", withSession(d.DB, signupGateRead(d.DB)))
+	handle(r, http.MethodPost, "/api/signup-gate/openings", withStepUp(d.DB, actSignupGateOpened, signupGateOpenAct(d.DB)))
+	handle(r, http.MethodGet, "/api/legal-versions", withSession(d.DB, legalVersions(d.DB, d.legalHistory())))
+	handle(r, http.MethodGet, "/api/legal-versions/{document}/{version}", withSession(d.DB, legalVersionCheckRead(d.DB, d.legalHistory())))
+	handle(r, http.MethodPost, "/api/legal-versions/{document}/{version}/publications", withStepUp(d.DB, actLegalVersionPublished, legalPublishAct(d)))
+	handle(r, http.MethodGet, "/api/staff", withSession(d.DB, staffLookup(d.DB)))
+	handle(r, http.MethodGet, "/api/staff/{staffId}/second-factor", withSession(d.DB, secondFactorCheckRead(d.DB)))
+	handle(r, http.MethodPost, "/api/staff/{staffId}/second-factor-clears", withStepUp(d.DB, actSecondFactorCleared, secondFactorClearAct(d)))
+	return r
+}
+
+func health(db *sql.DB) apierr.Endpoint[opsapi.Health] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.Health], r *http.Request) {
 		if err := db.PingContext(r.Context()); err != nil {
 			apierr.WriteError(w, "The database cannot be reached.", http.StatusServiceUnavailable)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-	}
+		w.JSON(http.StatusOK, opsapi.Health{Status: "ok"})
+	})
 }

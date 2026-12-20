@@ -47,8 +47,8 @@ func beginDeletion(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceI
 	return tx, v, true
 }
 
-func deletionCheckRead(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func deletionCheckRead(db *sql.DB) apierr.Endpoint[opsapi.DeletionView] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.DeletionView], r *http.Request) {
 		practiceID, ok := practiceIDFrom(w, r)
 		if !ok {
 			return
@@ -58,8 +58,8 @@ func deletionCheckRead(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		dbtx.Rollback(tx)
-		apierr.WriteJSON(w, http.StatusOK, v)
-	}
+		w.JSON(http.StatusOK, v)
+	})
 }
 
 // deletionRefusal is the 409 a Practice that cannot be deleted from here earns,
@@ -76,8 +76,8 @@ func deletionRefusal(v opsapi.DeletionView) string {
 	return ""
 }
 
-func deletionAct(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func deletionAct(db *sql.DB) apierr.Endpoint[opsapi.DeletionResult] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.DeletionResult], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "deletion")
 		if !ok || !decodeDeclared(w, r, nil, msgDeletionOtherField, &struct{}{}) {
 			return
@@ -101,7 +101,7 @@ func deletionAct(db *sql.DB) http.HandlerFunc {
 		if err == nil {
 			var d deletionActDetails
 			_ = json.Unmarshal(prior, &d)
-			apierr.WriteJSON(w, http.StatusOK, opsapi.DeletionResult{PracticeName: v.PracticeName, FinalizeAt: d.FinalizeAt})
+			w.JSON(http.StatusOK, opsapi.DeletionResult{PracticeName: v.PracticeName, FinalizeAt: d.FinalizeAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -146,6 +146,6 @@ func deletionAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, opsapi.DeletionResult{PracticeName: v.PracticeName, FinalizeAt: finalizeAt})
-	}
+		w.JSON(http.StatusOK, opsapi.DeletionResult{PracticeName: v.PracticeName, FinalizeAt: finalizeAt})
+	})
 }

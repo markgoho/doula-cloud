@@ -62,8 +62,8 @@ func passedSecondFactor(provider string, acceptEmulatorFactor bool) bool {
 	return provider == factorTOTP || (acceptEmulatorFactor && provider == "phone")
 }
 
-func signIn(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func signIn(d Deps) apierr.Endpoint[opsapi.SessionView] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SessionView], r *http.Request) {
 		idToken, ok := authn.BearerToken(r)
 		if !ok {
 			apierr.Write(w, http.StatusUnauthorized, apierr.CodeUnauthorized, msgNotAnOperatorSignIn, nil)
@@ -91,8 +91,8 @@ func signIn(d Deps) http.HandlerFunc {
 			return
 		}
 		http.SetCookie(w, sessionCookie(token, int(absoluteLimit.Seconds())))
-		apierr.WriteJSON(w, http.StatusOK, view)
-	}
+		w.JSON(http.StatusOK, view)
+	})
 }
 
 var errNotListed = errors.New("identity is not on the operators list")
@@ -173,15 +173,15 @@ func signedIn(r *http.Request) operator {
 	return op
 }
 
-func session() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func session() apierr.Endpoint[opsapi.SessionView] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SessionView], r *http.Request) {
 		op := signedIn(r)
-		apierr.WriteJSON(w, http.StatusOK, opsapi.SessionView{Name: op.Name, Email: op.Email})
-	}
+		w.JSON(http.StatusOK, opsapi.SessionView{Name: op.Name, Email: op.Email})
+	})
 }
 
-func signOut(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func signOut(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		op := signedIn(r)
 		now := clock.Now(r.Context())
 		if err := endSession(r.Context(), db, op, now); err != nil {
@@ -191,7 +191,7 @@ func signOut(db *sql.DB) http.HandlerFunc {
 		}
 		http.SetCookie(w, sessionCookie("", -1))
 		w.WriteHeader(http.StatusNoContent)
-	}
+	})
 }
 
 func endSession(ctx context.Context, db *sql.DB, op operator, now time.Time) error {

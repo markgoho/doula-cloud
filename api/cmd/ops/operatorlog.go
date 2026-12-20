@@ -22,8 +22,8 @@ const (
 )
 
 // It shows names only, so it writes no read row.
-func operatorLog(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func operatorLog(db *sql.DB) apierr.Endpoint[opsapi.LogPage] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.LogPage], r *http.Request) {
 		afterAt, afterID, ok := listCursor(w, r)
 		if !ok {
 			return
@@ -43,8 +43,8 @@ func operatorLog(db *sql.DB) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, page)
-	}
+		w.JSON(http.StatusOK, page)
+	})
 }
 
 func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (opsapi.LogPage, error) {

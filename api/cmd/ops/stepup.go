@@ -36,8 +36,8 @@ type stepUpRefusal struct {
 }
 
 // A code Identity Platform refused leaves the browser with no token, so it arrives as none and is recorded as a refusal.
-func stepUp(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func stepUp(d Deps) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		op := signedIn(r)
 		now := clock.Now(r.Context())
 		if reason := stepUpRefusalReason(r, d, op); reason != "" {
@@ -57,7 +57,7 @@ func stepUp(d Deps) http.HandlerFunc {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}
+	})
 }
 
 func stepUpRefusalReason(r *http.Request, d Deps, op operator) string {

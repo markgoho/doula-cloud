@@ -58,8 +58,8 @@ func closedMonths(ctx context.Context, tx *sql.Tx, lastClosed time.Time) ([]stri
 	return months, nil
 }
 
-func monthlyCredits(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func monthlyCredits(db *sql.DB) apierr.Endpoint[opsapi.MonthlyCreditsRead] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.MonthlyCreditsRead], r *http.Request) {
 		month, lastClosed, ok := closedMonth(w, r)
 		if !ok {
 			return
@@ -78,8 +78,8 @@ func monthlyCredits(db *sql.DB) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, read)
-	}
+		w.JSON(http.StatusOK, read)
+	})
 }
 
 func readMonthlyCredits(r *http.Request, tx *sql.Tx, month, lastClosed time.Time) (opsapi.MonthlyCreditsRead, error) {

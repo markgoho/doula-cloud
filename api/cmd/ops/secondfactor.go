@@ -84,8 +84,8 @@ func writeStaffRead(w http.ResponseWriter, err error) {
 	writeInternal(w)
 }
 
-func secondFactorCheckRead(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func secondFactorCheckRead(db *sql.DB) apierr.Endpoint[opsapi.SecondFactorStaff] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SecondFactorStaff], r *http.Request) {
 		staffID, ok := staffIDFrom(w, r)
 		if !ok {
 			return
@@ -101,8 +101,8 @@ func secondFactorCheckRead(db *sql.DB) http.HandlerFunc {
 			writeStaffRead(w, err)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, staff.SecondFactorStaff)
-	}
+		w.JSON(http.StatusOK, staff.SecondFactorStaff)
+	})
 }
 
 func clearedUnder(ctx context.Context, tx *sql.Tx, staffID, requestKey string) (bool, error) {
@@ -117,8 +117,8 @@ func clearedUnder(ctx context.Context, tx *sql.Tx, staffID, requestKey string) (
 	return n > 0, nil
 }
 
-func secondFactorClearAct(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func secondFactorClearAct(d Deps) apierr.Endpoint[opsapi.SecondFactorStaff] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SecondFactorStaff], r *http.Request) {
 		staffID, ok := staffIDFrom(w, r)
 		if !ok {
 			return
@@ -156,8 +156,8 @@ func secondFactorClearAct(d Deps) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, staff.SecondFactorStaff)
-	}
+		w.JSON(http.StatusOK, staff.SecondFactorStaff)
+	})
 }
 
 func clearSecondFactor(w http.ResponseWriter, r *http.Request, d Deps, tx *sql.Tx, op operator, staffID, requestKey string, staff secondFactorStaff) bool {
