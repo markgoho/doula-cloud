@@ -40,4 +40,4 @@ Inside a worktree-isolated session the Bash tool refuses a command whose shape i
 - File content written with the Write tool, then the command run on the file (`git commit -F <file>`, `--body-file <file>`), never a heredoc.
 - A `gh api` body edit as a JSON file passed with `gh api --input <file>`, not `-f body="$(cat …)"`; `gh issue edit --body-file <file>` for an issue body.
 - A `--jq` filter of plain paths, joined when you need several (`--jq '.a + " " + .b'`, `(.n | tostring)` for a number); no `\(...)` template and no `{...}` object.
-- No `sleep N` followed by a command. Poll with separate repeated tool calls (steps 7 and 8); a loop that has to run unattended goes in a script run as `python3 <file>.py`.
+- No `sleep N` followed by a command. Poll with separate repeated tool calls about once a minute, never faster (steps 7 and 8); a loop that has to run unattended goes in a script run as `python3 <file>.py`.
