@@ -361,7 +361,7 @@ export async function loadDoulaRoster(fetcher: Fetcher, practiceId: string): Pro
 	try {
 		const response = await fetcher(staffPath(practiceId));
 		if (!response.ok) return [];
-		return doulaOptions(doulasOf((await response.json()) as Roster));
+		return doulaOptions(doulasOf(await readRoute('GET /api/practices/{practiceId}/staff', response)));
 	} catch {
 		return [];
 	}

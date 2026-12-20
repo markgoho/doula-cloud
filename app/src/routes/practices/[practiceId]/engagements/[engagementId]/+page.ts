@@ -17,7 +17,7 @@ import type { PageLoad } from './$types';
  * would.
  */
 export const load: PageLoad = ({ params, fetch }): { read: Promise<StreamedRead<EngagementSummary>> } => ({
-	read: streamRead<EngagementSummary>(
+	read: streamRead('GET /api/practices/{practiceId}/engagements/{engagementId}', 
 		engagementURL({ practiceId: params.practiceId, engagementId: params.engagementId }),
 		fetch
 	)

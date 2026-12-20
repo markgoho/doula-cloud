@@ -13,8 +13,7 @@ import {
 	onCallHref,
 	onCallViewFromParameters,
 	rosterPath,
-	type CoverageGap,
-	type Roster
+	type CoverageGap
 } from './onCall.js';
 import { firstWord } from './nonEmpty.js';
 import { readRoute, routeRequest } from './bffRoute.js';
@@ -34,7 +33,8 @@ export type PreviewBirth = OncallGapPreviewBirth;
 export type GapPreview = OncallGapPreview;
 
 const PREVIEW = 'GET /api/practices/{practiceId}/coverage-gaps/preview' as const;
-const RECORD = 'POST /api/practices/{practiceId}/coverage-gaps' as const;
+const ON_CALL = 'GET /api/practices/{practiceId}/on-call' as const;
+const RECORD ='POST /api/practices/{practiceId}/coverage-gaps' as const;
 
 export type JourneyStepSlug = 'doula' | 'when' | 'cover' | 'check';
 
@@ -175,7 +175,7 @@ export async function previewGaps(fetcher: Fetcher, practiceId: string, staffId:
 export async function loadDoulaChoices(fetcher: Fetcher, practiceId: string, today: string): Promise<CoverOption[]> {
 	const response = await fetcher(rosterPath(practiceId, { from: today, to: addDays(today, MOST_ON_CALL_DAYS - 1) }));
 	if (!response.ok) throw await refusalError(response);
-	const roster = (await response.json()) as Roster;
+	const roster = await readRoute(ON_CALL, response);
 	return roster.doulas.filter((doula) => doula.births.length > 0).map((doula) => ({ staffId: doula.staffId, name: doula.name }));
 }
 

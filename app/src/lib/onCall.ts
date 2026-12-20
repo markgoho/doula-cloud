@@ -28,9 +28,24 @@ import {
 	type RangeLimits
 } from './dayRange.js';
 import { parseRefusal, refusalError } from './formErrors.js';
-import type { OnCallSettings } from './onCallRule.js';
 import { dayIn } from './zonedTime.js';
-import type { OncallGap, OncallEngagementOnCall, OncallEngagementDoula, OncallTonight, OncallHolder, OncallWindow } from './bff.generated.js';
+import type {
+	OncallAtOnceBirth,
+	OncallEngagementDoula,
+	OncallEngagementOnCall,
+	OncallGap,
+	OncallHolder,
+	OncallNextBirth,
+	OncallNoWindowReason,
+	OncallNoWindowRow,
+	OncallRosterDoula,
+	OncallRosterOnCall,
+	OncallRosterResponse,
+	OncallRosterWindow,
+	OncallTonight,
+	OncallUnreachable,
+	OncallWindow
+} from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
@@ -51,23 +66,12 @@ export type DayRange = OncallWindow;
  * Another birth a Doula holds on the same days, and the days both are hers
  * in the range.
  */
-export interface AtOnceBirth {
-	engagementId: string;
-	clientName: string;
-	days: DayRange;
-}
+export type AtOnceBirth = OncallAtOnceBirth;
 
 /**
  * One Doula and the part of a window she is on call for.
  */
-export interface RosterOnCall {
-	staffId: string;
-	name: string;
-	from: string;
-	to: string;
-	narrowed: boolean;
-	atOnce?: AtOnceBirth[];
-}
+export type RosterOnCall = OncallRosterOnCall;
 
 /**
  * Who holds a birth tonight: the Doula whose days include today, or the one
@@ -81,38 +85,14 @@ export type Tonight = OncallTonight;
  * One birth with on-call days in the range, or with none yet because no
  * Doula is on it.
  */
-export interface RosterWindow {
-	engagementId: string;
-	clientName: string;
-	dueDate?: string | null;
-	window: DayRange;
-	ownStart?: { startRule: OnCallSettings['startRule']; startWeek?: number };
-	noDoula?: boolean;
-	onCall: RosterOnCall[];
-	gaps: CoverageGap[];
-	unstaffedDays: DayRange[];
-	uncovered: boolean;
-	tonight?: Tonight;
-}
+export type RosterWindow = OncallRosterWindow;
 
 /**
  * A birth that would have a window but cannot say when it is.
  */
-export interface NoWindowRow {
-	engagementId: string;
-	clientName: string;
-	reason: string;
-	doulas?: { staffId: string; name: string }[];
-}
+export type NoWindowRow = OncallNoWindowRow;
 
-export interface UnreachableGap {
-	gapId: string;
-	engagementId: string;
-	clientName: string;
-	startsAt: string;
-	endsAt: string;
-	isCovered: boolean;
-}
+export type UnreachableGap = OncallUnreachable;
 
 /**
  * One Doula on the Practice's roster: the births she is on call for or
@@ -120,34 +100,11 @@ export interface UnreachableGap {
  * in force. `atOnce` is absent where the reader may not hold it, a
  * contractor reading about a colleague.
  */
-export interface RosterDoula {
-	staffId: string;
-	name: string;
-	births: { engagementId: string; clientName: string; covering: boolean }[];
-	atOnce?: { days: DayRange; engagementIds: string[] }[];
-	unreachable: UnreachableGap[];
-	isOnCallTonight: boolean;
-}
+export type RosterDoula = OncallRosterDoula;
 
-export interface Roster {
-	from: string;
-	to: string;
-	today: string;
-	rule: OnCallSettings;
-	windows: RosterWindow[];
-	noWindow: NoWindowRow[];
-	doulas: RosterDoula[];
-	/**
-	The birth an empty range goes on to: the one whose on-call days start soonest after it. Absent while the range holds a birth.
-	*/
-	nextBirth?: NextBirth;
-}
+export type Roster = OncallRosterResponse;
 
-export interface NextBirth {
-	engagementId: string;
-	clientName: string;
-	from: string;
-}
+export type NextBirth = OncallNextBirth;
 
 /**
  * One Engagement's on-call panel.
@@ -398,39 +355,24 @@ export function narrowingPath(
 	return `/api/practices/${practiceId}/engagements/${engagementId}/attachments/${staffId}/on-call`;
 }
 
-/** Why a birth has no on-call days, said to the person reading the roster
- * rather than in the model's own words. Every reason the BFF can give
- * has a sentence here, and an unknown one is a plain statement rather
- * than a thrown error: a roster that refuses to render because the BFF
- * learned a new reason is worse than one that says less about one row.
+/**
+ * Why a birth has no on-call days, said to the person reading the roster
+ * rather than in the model's own words. Every reason the BFF can give has a
+ * sentence here, and the type fails the check when it gives a new one.
+ *
+ * The BFF gives `ended_before_start` after a loss and after an early live
+ * birth alike (#2220), so its sentence says what is true of both.
  */
-export function describeNoWindow(reason: string): string {
-	switch (reason) {
-		case 'no_due_date': {
-			return 'Add a due date to see on-call days.';
-		}
-		case 'no_due_date_no_doula': {
-			return 'Add a due date and a Doula.';
-		}
-		case 'nobody_attached': {
-			return 'No Doula';
-		}
-		case 'postpartum': {
-			return 'Postpartum care is not on-call work.';
-		}
-		case 'completed': {
-			return 'Care has ended.';
-		}
-		case 'ended_before_start': {
-			// The BFF gives this reason after a loss and after an early live
-			// birth alike (#2220), so it says what is true of both.
-			return 'The pregnancy ended before on call would have started.';
-		}
-		default: {
-			return 'There are no on-call days for this work.';
-		}
-	}
-}
+const NO_WINDOW_WORDS: Record<OncallNoWindowReason, string> = {
+	no_due_date: 'Add a due date to see on-call days.',
+	no_due_date_no_doula: 'Add a due date and a Doula.',
+	nobody_attached: 'No Doula',
+	postpartum: 'Postpartum care is not on-call work.',
+	completed: 'Care has ended.',
+	ended_before_start: 'The pregnancy ended before on call would have started.'
+};
+
+export const describeNoWindow = (reason: OncallNoWindowReason): string => NO_WINDOW_WORDS[reason];
 
 /**
  * The reader is "you" wherever she is named; anyone else is her name.

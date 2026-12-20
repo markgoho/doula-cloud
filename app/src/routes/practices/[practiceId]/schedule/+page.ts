@@ -1,5 +1,5 @@
 import { canNarrowToMine, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
-import { doulaOptions, doulasOf, staffPath, type Roster } from '#lib/staff.js';
+import { doulaOptions, doulasOf, staffPath } from '#lib/staff.js';
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import {
 	practiceSchedulePath,
@@ -101,7 +101,7 @@ export const load: PageLoad = async ({
 	);
 	const now = new Date();
 	const filters = resolveScheduleRead(view, session.timezone, session.staffId, now);
-	const schedule = streamRead<SchedulePage>(practiceSchedulePath(params.practiceId, filters), fetch);
+	const schedule = streamRead('GET /api/practices/{practiceId}/visits', practiceSchedulePath(params.practiceId, filters), fetch);
 	const doulaRead = isOwnerOrAdmin(session)
 		? rosterOf(params.practiceId, fetch)
 		: Promise.resolve({ doulas: [], isRosterUnavailable: false });
@@ -125,7 +125,7 @@ async function loadDoulaOptions(
 	practiceId: string,
 	fetcher: typeof globalThis.fetch
 ): Promise<{ doulas: LabeledValue[]; isRosterUnavailable: boolean }> {
-	const read = await streamRead<Roster>(staffPath(practiceId), fetcher);
+	const read = await streamRead('GET /api/practices/{practiceId}/staff', staffPath(practiceId), fetcher);
 	if (!read.isLoaded) return { doulas: [], isRosterUnavailable: true };
 	return { doulas: doulaOptions(doulasOf(read.value)), isRosterUnavailable: false };
 }

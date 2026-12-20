@@ -52,6 +52,7 @@ function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
 		engagementId: 'eng-1',
 		clientName: 'Ada Whitfield',
 		dueDate: '2026-10-30',
+		noDoula: false,
 		window: { start: '2026-10-09', end: '2026-11-13' },
 		onCall: [{ staffId: 'staff-1', name: 'Maya Primary', from: '2026-10-09', to: '2026-11-13', narrowed: false }],
 		gaps: [],
@@ -283,13 +284,9 @@ describe('the words a reader meets', () => {
 	});
 
 	it('names no baby in any reason that can follow a loss, and never says window', () => {
-		for (const reason of ['no_due_date', 'nobody_attached', 'completed', 'ended_before_start', 'something_new']) {
+		for (const reason of ['no_due_date', 'nobody_attached', 'completed', 'ended_before_start'] as const) {
 			expect(describeNoWindow(reason)).not.toMatch(/\b(baby|arrived|window)\b/i);
 		}
-	});
-
-	it('states plainly that there are no days for a reason it has not met', () => {
-		expect(describeNoWindow('something_new')).toBe('There are no on-call days for this work.');
 	});
 
 });

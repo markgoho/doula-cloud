@@ -42,6 +42,8 @@ const birth = (engagementId: string, staffId: string, from: string, to: string) 
 	engagementId,
 	clientName: engagementId,
 	window: { start: '2026-12-01', end: '2027-02-01' },
+	dueDate: '2027-02-01',
+	noDoula: false,
 	onCall: [{ staffId, name: staffId, from, to, narrowed: false }],
 	gaps: [],
 	unstaffedDays: [],

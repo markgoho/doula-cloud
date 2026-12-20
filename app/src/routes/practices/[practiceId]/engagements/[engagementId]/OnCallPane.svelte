@@ -302,8 +302,9 @@
 	);
 
 	const isNoDoulaYet = $derived(isDoulaWanted && !!onCall && onCall.doulas.length === 0);
+	const noWindowReason = $derived(isNoDoulaYet && onCall?.noWindowReason === 'no_due_date_no_doula' ? 'no_due_date' : onCall?.noWindowReason);
 	const noWindowWords = $derived(
-		describeNoWindow(isNoDoulaYet && onCall?.noWindowReason === 'no_due_date_no_doula' ? 'no_due_date' : (onCall?.noWindowReason ?? ''))
+		noWindowReason ? describeNoWindow(noWindowReason) : undefined
 	);
 	const isDueDateMissing = $derived(
 		!onCall?.window && (onCall?.noWindowReason === 'no_due_date' || onCall?.noWindowReason === 'no_due_date_no_doula')
@@ -429,7 +430,7 @@
 			onFill={isPracticeOwnerOrAdmin ? fillHole : undefined}
 		/>
 	{:else}
-		<Text text={noWindowWords} tone="muted" />
+		{#if noWindowWords}<Text text={noWindowWords} tone="muted" />{/if}
 		{#if isDueDateMissing && canGiveDueDate && onGiveDueDate}
 			<div><Button label="Add due date" variant="secondary" onClick={onGiveDueDate} /></div>
 		{/if}

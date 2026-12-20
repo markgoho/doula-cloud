@@ -10,6 +10,7 @@ function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
 		engagementId: 'eng-1',
 		clientName: 'Millie Boyd',
 		dueDate: '2027-01-05',
+		noDoula: false,
 		window: { start: '2026-12-01', end: '2027-01-19' },
 		onCall: [{ staffId: 'priya', name: 'Priya Raman', from: '2026-12-01', to: '2027-01-19', narrowed: false }],
 		gaps: [],

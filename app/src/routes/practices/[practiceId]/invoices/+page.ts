@@ -4,8 +4,7 @@ import {
 	INVOICE_GROUPS,
 	practiceInvoicesPath,
 	type InvoiceGroupPages,
-	type PracticeInvoiceGroupsData,
-	type PracticeInvoicePage
+	type PracticeInvoiceGroupsData
 } from '#lib/invoice.js';
 import { claimPaymentsPath, type ClaimPaymentsPage } from '#lib/claimPayments.js';
 import { isOwnerOrAdmin } from '#lib/roles.js';
@@ -14,7 +13,7 @@ import type { PageLoad } from './$types';
 export const _INVOICES_READ = 'app:invoices';
 
 async function readPayerPayments(path: string, fetcher: typeof globalThis.fetch): Promise<ClaimPaymentsPage | undefined> {
-	const read = await streamRead<ClaimPaymentsPage>(path, fetcher);
+	const read = await streamRead('GET /api/practices/{practiceId}/claim-payments', path, fetcher);
 	return read.isLoaded ? read.value : undefined;
 }
 
@@ -43,7 +42,7 @@ export const load: PageLoad = async ({
 		? readPayerPayments(claimPaymentsPath(params.practiceId), fetch)
 		: undefined;
 	const reads = INVOICE_GROUPS.map((group) =>
-		streamRead<PracticeInvoicePage>(practiceInvoicesPath(params.practiceId, undefined, group), fetch)
+		streamRead('GET /api/practices/{practiceId}/invoices', practiceInvoicesPath(params.practiceId, undefined, group), fetch)
 	);
 	return {
 		read: readGroups(INVOICE_GROUPS, reads, (groups: InvoiceGroupPages) => ({ groups, payerPayments }))
