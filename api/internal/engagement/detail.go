@@ -23,6 +23,7 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/portalinvite"
@@ -96,7 +97,7 @@ type Detail struct {
 	// ClientStanding is the Client record's standing (clientstanding),
 	// so the hub can say an erased Client cannot be invited and is
 	// offered no new Contract (#2990).
-	ClientStanding string `json:"clientStanding"`
+	ClientStanding clientstanding.Standing `json:"clientStanding"`
 
 	// ClientsCanPay (#270) is cardpayments.ClientsCanPay -- one column, no
 	// Stripe round-trip. A standing fact about the Practice's own billing
@@ -342,7 +343,7 @@ func readOwnFee(ctx context.Context, tx *sql.Tx, engagementID, staffID string) (
 		return nil, fmt.Errorf("engagement: read own fee: %w", err)
 	}
 	if paidCents.Valid {
-		fee.Paid = &offer.FeePaid{AmountCents: paidCents.Int64, Method: paidMethod.String, PaidOn: paidOn.String}
+		fee.Paid = &offer.FeePaid{AmountCents: paidCents.Int64, Method: payments.PaymentMethod(paidMethod.String), PaidOn: paidOn.String}
 	}
 	return &fee, nil
 }
@@ -400,8 +401,8 @@ func refuseUnreachable(w http.ResponseWriter, r *http.Request, tx *sql.Tx, pract
 // DetailHandler views one Engagement's basic detail: every Staff role
 // except a contractor Doula without an open, granted attachment on it
 // (ADR-0008). Must be mounted behind staffauth.Middleware.
-func DetailHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DetailHandler() apierr.Endpoint[Detail] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Detail], r *http.Request, c staffauth.Call) {
 		canAccess, err := c.Reader.CanAccessEngagement(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -479,8 +480,8 @@ func DetailHandler() http.Handler {
 				return
 			}
 		}
-		d.CanAttachSelf = canAttachSelf(c.Reader, c.StaffID, d.Status, clientstanding.Standing(d.ClientStanding), d.Doulas)
-		d.CanAddDoulas = clientstanding.Standing(d.ClientStanding) == clientstanding.Live
+		d.CanAttachSelf = canAttachSelf(c.Reader, c.StaffID, d.Status, d.ClientStanding, d.Doulas)
+		d.CanAddDoulas = d.ClientStanding == clientstanding.Live
 		d.YourFee, err = readOwnFee(r.Context(), c.Tx, c.EngagementID, c.StaffID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -517,6 +518,6 @@ func DetailHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, d)
+		w.JSON(http.StatusOK, d)
 	}, staffauth.EngagementID())
 }

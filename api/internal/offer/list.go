@@ -9,6 +9,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -62,9 +63,9 @@ type Summary struct {
 // FeePaid is what she reads of a Fee Payment: how much, how, and the day
 // the Practice says it paid. The recorder's note is the Practice's own.
 type FeePaid struct {
-	AmountCents int64  `json:"amountCents"`
-	Method      string `json:"method"`
-	PaidOn      string `json:"paidOn"`
+	AmountCents int64                  `json:"amountCents"`
+	Method      payments.PaymentMethod `json:"method"`
+	PaidOn      string                 `json:"paidOn"`
 }
 
 // ListResponse is the standard cursor-pagination envelope from
@@ -252,7 +253,7 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 		s.AmountCents = nullableInt64(amountCents)
 		s.Terms = nullableString(terms)
 		if paidCents.Valid {
-			s.FeePaid = &FeePaid{AmountCents: paidCents.Int64, Method: paidMethod.String, PaidOn: paidOn.String}
+			s.FeePaid = &FeePaid{AmountCents: paidCents.Int64, Method: payments.PaymentMethod(paidMethod.String), PaidOn: paidOn.String}
 		}
 		if decidedAt.Valid {
 			decided := decidedAt.Time.UTC().Format(time.RFC3339)

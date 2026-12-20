@@ -26,17 +26,14 @@
  * first change deleted thirteen of.
  */
 
+import type { EngagementAgreedFee, EngagementDetail } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
-import type { ClientStanding } from './clientStanding.js';
-import type { Tonight } from './onCall.js';
-import type { PortalAccessState, PortalInviteDelivery } from './portalInvite.js';
 
 import { NO_DOULA_YET_LABEL } from './engagementRequest.js';
 import { refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
-import type { PaymentMethod } from './invoice.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
 import { readRoute, routeRequest } from './bffRoute.js';
@@ -51,142 +48,9 @@ export interface EngagementReference {
 	engagementId: string;
 }
 
-export interface EngagementSummary {
-	engagementId: string;
-	clientId: string;
-	/** The conversation name the page's sentences use: preferred, else
-	 * given. */
-	clientName: string;
-	/** The page's title (#2004): her own Client record's title, preferred
-	 * name or else given and family names together. */
-	clientDisplayName: string;
-	status: string;
-	createdAt: string;
-	/** ADR-0015's own fact (#874): what the Practice sold, 'birth' or
-	 * 'postpartum'. Never absent -- engagements.kind is NOT NULL -- and
-	 * staff-only: `kindLabel` (engagementRequest.ts) is the one place the
-	 * two words are printed, and never on a portal route. */
-	kind: string;
-	dueDate?: string;
-	/** The target statuses this caller may move the Engagement to from
-	 * its current status (#253, ADR-0015) -- always present, empty when
-	 * her role or the current status admits no move. The hub renders
-	 * exactly these, never a hand-copied role table of its own. */
-	statusMoves: string[];
-	/** ADR-0015's birth outcome (#293) -- `live_birth`, `loss` or
-	 * `unknown`, absent until a Practice records it. Staff-only: the
-	 * portal's own Engagement read (portal.Detail) does not carry it,
-	 * and nothing in `routes/portal/` reads this field. */
-	birthOutcome?: string;
-	/** The date the pregnancy ended, `YYYY-MM-DD` (#293) -- recorded with
-	 * the outcome, and distinct from the day a Staff member typed it in.
-	 * Absent for an `unknown` outcome, and for one not yet recorded. */
-	pregnancyEndedOn?: string;
-	/** Who recorded the pair held now, and when (#3036), from the activity
-	 * row behind it. Absent when no row carries it. */
-	birthOutcomeRecordedBy?: string;
-	birthOutcomeRecordedAt?: string;
-	/** Whether a Birth Plan can be started here, and whether the Client is
-	 * shown one (#2277, #2317): the BFF's two answers to ADR-0015's rule,
-	 * so the hub holds no copy of it. */
-	offersBirthPlanToStart: boolean;
-	offersBirthPlan: boolean;
-	/** Whether a Doula on the Engagement has an agreed fee (#2492), so the
-	 * Doula fees section stands from the screen's first frame. Answered
-	 * only for an Owner or Admin; false for anyone else. */
-	hasDoulaFees: boolean;
-	/** Whether the Care Plan, the Birth Plan and the Contract each exist
-	 * (#2591), so the hub asks for the ones that do and a missing record
-	 * is never read to answer 404. */
-	hasCarePlan: boolean;
-	hasBirthPlan: boolean;
-	hasContract: boolean;
-	/** Whether each of these exists on the Engagement (#2755), so the sections'
-	 * order is settled on first paint, empty ones last, before their own reads
-	 * land. `hasOffers` is answered only for an Owner or an Admin. */
-	hasVisits: boolean;
-	hasMessages: boolean;
-	hasInvoices: boolean;
-	hasOffers: boolean;
-	/** The on-call days as two calendar days in the Practice's zone, both
-	 * inclusive; absent where the Engagement has none. */
-	onCallWindow?: { from: string; to: string };
-	/** Who holds the birth for the rest of the Practice's today (#2755), so the
-	 * header says "Nobody on call tonight" on first paint. Absent where today
-	 * is outside the birth's days. */
-	tonight?: Tonight;
-	/** The Note typed on the Request that started this Engagement (#2597):
-	 * what was written, by whom, and when. Answered only for an Owner or
-	 * an Admin, and absent when no note was written. */
-	startNote?: { text: string; writtenBy: string; writtenAt: string };
-	/** The Client's portal-invite state (#255), using the same
-	 * derivation the Clients list's own ClientListItem.portalInviteStatus
-	 * carries -- absent when she has never been invited. */
-	clientPortalInviteStatus?: PortalAccessState;
-	/** The latest send of a live invitation, present only while
-	 * clientPortalInviteStatus is `invited`. */
-	clientPortalInviteDelivery?: PortalInviteDelivery;
-	/** Mirrors ClientListItem.emailSuppressed (#785, ADR-0029): whether
-	 * the Client's address is currently suppressed. */
-	clientEmailSuppressed?: boolean;
-	/** Whether the Client has an email address on file at all -- absent
-	 * on an older cached response, which reads as "has one" (the
-	 * pre-#255 assumption). A Client with none cannot be invited to the
-	 * portal at all. */
-	clientHasEmail?: boolean;
-	/** The Client record's standing (#2990): an erased one is offered no
-	 * new Contract. Absent on an older cached response, which reads live. */
-	clientStanding?: ClientStanding;
-	/** Whether Clients can pay this Practice at all (#270), sourced from
-	 * practices.stripe_connect_card_payments_status being 'active'. A
-	 * standing fact InvoiceSection reads before ever showing the Create
-	 * Invoice form -- absent on an older cached response, which reads as
-	 * "can pay" so a stale cache never manufactures a block that isn't
-	 * real. */
-	clientsCanPay?: boolean;
-	/** Who is on this Engagement (#1598): each Doula who holds an open,
-	 * granted Attachment on it, in the order they were attached. Always
-	 * present, and empty where nobody is on it yet. */
-	doulas: AttachedDoula[];
-	/** Whether the BFF would put this reader on the Engagement now
-	 * (#1598): she is a Doula whom no Offer has to attach (an employee, or
-	 * a holder of Owner or Admin under each Employment type, #1625), the
-	 * Engagement has not completed, and she is not on it. The hub draws
-	 * "Put me on this work" off this and holds no copy of the rule,
-	 * the arrangement `statusMoves` has with the status endpoint. */
-	canAttachSelf: boolean;
-	/** Whether the Client's standing admits a new Doula (#3112): false once
-	 * she is erased, and the hub then offers no way to put anyone on. */
-	canAddDoulas: boolean;
-	/** The reader's own agreed fee on this Engagement (#2003): the fee an
-	 * accepted Offer copied onto her Attachment, and the Practice's day she
-	 * accepted it. Absent when she holds none -- an employee, an Owner, and
-	 * anyone not on the Engagement. ADR-0008 gives a contractor this and
-	 * never the Practice's price. */
-	yourFee?: AgreedFee;
-	/** The names of the Doulas whose Attachments ended with the work, newest
-	 * first (#2755): served on a completed Engagement alone, where `doulas`
-	 * is empty because completion ends every Attachment. Absent otherwise. */
-	pastDoulas?: string[];
-}
+export type EngagementSummary = EngagementDetail;
 
-/**
-A Doula's own agreed fee. Mirrors the Go BFF's engagement.AgreedFee.
-*/
-export interface AgreedFee {
-	amountCents: number;
-	/** The Offer's terms she accepted with the fee (#2269), absent when
-	 * the Offer had none. */
-	terms?: string;
-	/**
-	`YYYY-MM-DD`, the Practice's calendar day (ADR-0036).
-	*/
-	acceptedOn: string;
-	/** The Fee Payment standing against this fee (#2755), the same three
-	 * fields her Offers inbox carries as `feePaid`. Absent until one is
-	 * recorded, and once it is reversed. Her own fee's alone. */
-	paid?: { amountCents: number; method: PaymentMethod; paidOn: string };
-}
+export type AgreedFee = EngagementAgreedFee;
 
 /** The fee under "Your fee" (#2003): the amount, the day she accepted the
  * Offer under it, so she can tell which Offer it was from the Contract's

@@ -3,8 +3,10 @@ import { apiFetch } from '#lib/api.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { refuseRead } from '#lib/errorPage.js';
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
-import { engagementURL, type EngagementSummary } from '#lib/engagementDetail.js';
-import { readJson } from './readJson.js';
+import type { EngagementSummary } from '#lib/engagementDetail.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
+
+const READ = 'GET /api/practices/{practiceId}/engagements/{engagementId}' as const;
 
 interface EngagementLoadEvent {
 	params: { practiceId: string; engagementId: string };
@@ -26,11 +28,8 @@ export async function load({
 	url,
 	fetch
 }: EngagementLoadEvent): Promise<EngagementSummary> {
-	const response = await apiFetch(
-		engagementURL({ practiceId: params.practiceId, engagementId: params.engagementId }),
-		{},
-		fetch
-	);
+	const [path] = routeRequest(READ, params);
+	const response = await apiFetch(path, {}, fetch);
 
 	if (response.status === 401) {
 		redirect(303, staffLoginAfterRefusal(`${url.pathname}${url.search}`));
@@ -40,5 +39,5 @@ export async function load({
 		error(response.status, await apiErrorMessage(response));
 	}
 
-	return readJson(response);
+	return readRoute(READ, response);
 }

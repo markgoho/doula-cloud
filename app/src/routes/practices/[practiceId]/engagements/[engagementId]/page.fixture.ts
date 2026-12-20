@@ -35,6 +35,7 @@
  * and since #2002 reads one information line in place of the Invoice
  * list, which no other session draws, so she is `asContractor` below.
  */
+import type { EngagementDetail } from '#lib/bff.generated.js';
 import type { Contract } from '#lib/contract.js';
 import type { DoulaFee } from '#lib/doulaFee.js';
 import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
@@ -188,9 +189,13 @@ export const onCallPanel: EngagementOnCall = {
 	]
 };
 
-export const detail = {
+export const detail: EngagementDetail = {
 	engagementId: 'engagement-1',
 	clientId: 'client-1',
+	clientEmailSuppressed: false,
+	clientHasEmail: true,
+	clientStanding: 'live',
+	clientsCanPay: true,
 	// #2004: the conversation name the page's sentences use, and the
 	// title, her record's own: she has no preferred name, so given and
 	// family names together.

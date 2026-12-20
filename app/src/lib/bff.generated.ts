@@ -829,6 +829,59 @@ export interface ContractsVoidRequestsAwaitingResponse {
 	total: number;
 }
 
+export interface EngagementAgreedFee {
+	amountCents: number;
+	terms?: string;
+	acceptedOn: string;
+	paid?: OfferFeePaid;
+}
+
+export interface EngagementAttachedDoula {
+	staffId: string;
+	name: string;
+	openVisits: number;
+}
+
+export interface EngagementDetail {
+	engagementId: string;
+	clientId: string;
+	clientName: string;
+	clientDisplayName: string;
+	status: string;
+	createdAt: string;
+	kind: string;
+	dueDate?: string;
+	birthOutcome?: string;
+	pregnancyEndedOn?: string;
+	birthOutcomeRecordedBy?: string;
+	birthOutcomeRecordedAt?: string;
+	offersBirthPlanToStart: boolean;
+	offersBirthPlan: boolean;
+	statusMoves: string[];
+	clientPortalInviteStatus?: PortalinviteState;
+	clientPortalInviteDelivery?: PortalinviteDelivery;
+	clientEmailSuppressed: boolean;
+	clientHasEmail: boolean;
+	clientStanding: ClientstandingStanding;
+	clientsCanPay: boolean;
+	doulas: EngagementAttachedDoula[];
+	pastDoulas?: string[];
+	canAttachSelf: boolean;
+	canAddDoulas: boolean;
+	yourFee?: EngagementAgreedFee;
+	hasDoulaFees: boolean;
+	hasCarePlan: boolean;
+	hasBirthPlan: boolean;
+	hasContract: boolean;
+	hasVisits: boolean;
+	hasMessages: boolean;
+	hasInvoices: boolean;
+	hasOffers: boolean;
+	onCallWindow?: EngagementOnCallWindow;
+	tonight?: OncallTonight;
+	startNote?: EngagementStartNote;
+}
+
 export interface EngagementEligibilityOutcome {
 	outcome: EngagementEligibilityStatus;
 	reason?: string;
@@ -841,6 +894,11 @@ export interface EngagementEligibilityOutcome {
 }
 
 export type EngagementEligibilityStatus = 'covered' | 'not_covered' | 'plan_not_enrolled' | 'failed' | 'refused';
+
+export interface EngagementOnCallWindow {
+	from: string;
+	to: string;
+}
 
 export type EngagementPayerKind = 'private_pay' | 'medicaid_ffs' | 'medicaid_managed_care' | 'tricare' | 'commercial';
 
@@ -877,6 +935,12 @@ export interface EngagementPayerPeriod {
 }
 
 export type EngagementPayerSex = 'F' | 'M' | 'U';
+
+export interface EngagementStartNote {
+	text: string;
+	writtenBy: string;
+	writtenAt: string;
+}
 
 export type EngagementkindKind = 'birth' | 'postpartum';
 
@@ -1007,6 +1071,12 @@ export interface MessageAwaitingReplyResponse {
 	items: MessageAwaitingReplyItem[];
 	nextCursor?: string;
 	hasMore: boolean;
+}
+
+export interface OfferFeePaid {
+	amountCents: number;
+	method: PaymentMethod;
+	paidOn: string;
 }
 
 export interface OfferNoDoula {
@@ -1985,6 +2055,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagement-request-doulas': EngagementrequestDoulasResponse;
 	'GET /api/practices/{practiceId}/engagement-requests': EngagementrequestListResponse;
 	'GET /api/practices/{practiceId}/engagement-requests/{requestId}': EngagementrequestDetailResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}': EngagementDetail;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/visits': ClaimVisitsResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}': ClaimView;
