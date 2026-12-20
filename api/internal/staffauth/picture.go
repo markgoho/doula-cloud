@@ -55,9 +55,9 @@ type PictureResponse struct {
 	PictureVersion string `json:"pictureVersion"`
 }
 
-// PictureRef is one Practice member's picture as the Practice session
+// PictureReference is one Practice member's picture as the Practice session
 // carries it: who, and the version their picture is at.
-type PictureRef struct {
+type PictureReference struct {
 	StaffID string `json:"staffId"`
 	Version string `json:"version"`
 }
@@ -317,7 +317,7 @@ func ServePicture(w http.ResponseWriter, r *http.Request, store objectstore.Obje
 // practicePictures lists the pictures of the Practice's Members, so the app
 // draws each from the Practice session it already reads, with no request of
 // its own per person.
-func practicePictures(ctx context.Context, tx *sql.Tx, practiceID string) ([]PictureRef, error) {
+func practicePictures(ctx context.Context, tx *sql.Tx, practiceID string) ([]PictureReference, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT s.id::text, s.picture_version::text
 		   FROM practice_memberships pm
@@ -332,9 +332,9 @@ func practicePictures(ctx context.Context, tx *sql.Tx, practiceID string) ([]Pic
 	}
 	defer func() { _ = rows.Close() }()
 
-	var refs []PictureRef
+	var refs []PictureReference
 	for rows.Next() {
-		var ref PictureRef
+		var ref PictureReference
 		if err := rows.Scan(&ref.StaffID, &ref.Version); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("staffauth: scan picture: %w", err)

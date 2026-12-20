@@ -23,6 +23,7 @@ Status: accepted, 2026-12-20. Built on [#3790](https://github.com/markgoho/doula
 ## What it does not check
 
 - **A route that declares no body.** Most of the app's BFF routes still build their handler from `http.Handler`, so they have no entry in the route table and the app reads them as a cast. Moving one is the handler constructor's signature and its `w.JSON` calls ([#3815](https://github.com/markgoho/doula-cloud/issues/3815) lists the remaining app sites).
+- **`ops/`.** The operator's app at ops.doula.cloud reads its routes as casts: the DTOs sit in `package main` under `api/cmd/ops`, which the generator cannot import ([#3818](https://github.com/markgoho/doula-cloud/issues/3818)).
 - **A field the app does not read, and a hand-written interface that is not an alias.** A read that names its own interface is still a cast. The rule from here: a response body is typed from `bff.generated.ts`, and a screen reads a route by its name (`readRoute('GET /api/...', response)`), so the type is the route's.
 
 ## The route declares its body (2026-12-20, #3808)

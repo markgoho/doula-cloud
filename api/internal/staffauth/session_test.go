@@ -105,7 +105,7 @@ func TestSessionHandler_MultiplePracticesWithLastUsed(t *testing.T) {
 	// Membership carries its own employment type.
 	want := map[string]string{e.Practice.ID: employeeType, practiceB.ID: contractorType}
 	for _, m := range out.Memberships {
-		if m.EmploymentType != want[m.PracticeID] {
+		if string(m.EmploymentType) != want[m.PracticeID] {
 			t.Fatalf("employmentType at %q = %q, want %q", m.PracticeID, m.EmploymentType, want[m.PracticeID])
 		}
 	}

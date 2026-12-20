@@ -74,8 +74,8 @@ type waitingRow struct {
 // use for a count of what other Doulas left. A read, so nothing is written and
 // the audit trail has nothing to record. Must be mounted behind
 // staffauth.Middleware.
-func WaitingVisitsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func WaitingVisitsHandler() apierr.Endpoint[WaitingVisitsResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[WaitingVisitsResponse], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		now := clock.Now(ctx)
 		page, ok := pagecursor.FetchKeyed(w, r, MsgInvalidCursor, orderSoonest, waitingPageSize,
@@ -116,7 +116,7 @@ func WaitingVisitsHandler() http.Handler {
 		}
 		resp.DatedCount = dated
 		resp.Total = dated + resp.UndatedCount
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }
 

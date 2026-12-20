@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -56,8 +57,8 @@ func validKind(kind string) bool {
 // set is a valid state -- so a consumer sees an explicit null rather
 // than having to infer absence from a missing map key or a zero amount.
 type Rate struct {
-	Kind        string `json:"kind"`
-	AmountCents *int64 `json:"amountCents"`
+	Kind        engagementkind.Kind `json:"kind"`
+	AmountCents *int64              `json:"amountCents"`
 }
 
 // RatesResponse is GetRatesHandler's body: always both Engagement kinds,
@@ -68,8 +69,8 @@ type RatesResponse struct {
 
 // GetRatesHandler lets any Staff member at the current Practice read its
 // rate card. Must be mounted behind staffauth.Middleware.
-func GetRatesHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetRatesHandler() apierr.Endpoint[RatesResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[RatesResponse], r *http.Request, c staffauth.Call) {
 		set, err := fetchRates(r, c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -79,14 +80,14 @@ func GetRatesHandler() http.Handler {
 
 		out := make([]Rate, 0, len(kinds))
 		for _, k := range kinds {
-			rate := Rate{Kind: string(k)}
+			rate := Rate{Kind: k}
 			if amount, found := set[string(k)]; found {
 				rate.AmountCents = &amount
 			}
 			out = append(out, rate)
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, RatesResponse{Rates: out})
+		w.JSON(http.StatusOK, RatesResponse{Rates: out})
 	})
 }
 
@@ -186,8 +187,8 @@ func readRate(r *http.Request, tx *sql.Tx, practiceID, kind string) (sql.NullInt
 // calls staffauth.RequireOwnerOrAdmin, because a Doula is refused by the
 // gate before this runs. Widening or narrowing this route means editing
 // its ir.ExemptGated role list in mount.go.
-func PutRateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutRateHandler() apierr.Endpoint[Rate] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Rate], r *http.Request, c staffauth.Call) {
 		kind := r.PathValue("kind")
 		if !validKind(kind) {
 			apierr.WriteError(w, "kind must be birth or postpartum", http.StatusBadRequest)
@@ -245,7 +246,7 @@ func PutRateHandler() http.Handler {
 		}
 
 		amountCents := req.AmountCents
-		apierr.WriteJSON(w, http.StatusOK, Rate{Kind: kind, AmountCents: &amountCents})
+		w.JSON(http.StatusOK, Rate{Kind: engagementkind.Kind(kind), AmountCents: &amountCents})
 	})
 }
 
@@ -266,8 +267,8 @@ func PutRateHandler() http.Handler {
 // Contract, not a pointer to the rate card. A new Contract of this kind
 // is refused the way it is for a Practice that never set one
 // (contracts.noRateSetMsg, #967, #1885).
-func DeleteRateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DeleteRateHandler() apierr.Endpoint[Rate] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Rate], r *http.Request, c staffauth.Call) {
 		kind := r.PathValue("kind")
 		if !validKind(kind) {
 			apierr.WriteError(w, "Choose the birth rate or the postpartum rate.", http.StatusBadRequest)
@@ -297,6 +298,6 @@ func DeleteRateHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, Rate{Kind: kind})
+		w.JSON(http.StatusOK, Rate{Kind: engagementkind.Kind(kind)})
 	})
 }

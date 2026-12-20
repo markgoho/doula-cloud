@@ -142,12 +142,13 @@ func suppressionState(t *testing.T, db *testdb.DB, address string) (found bool, 
 // deferred message must not silently stop a Practice's mail.
 func TestPostBounceWebhookHandler_Outcomes(t *testing.T) {
 	cases := []struct {
-		name                         string
-		event, severity, reason      string
-		alreadyComplained            bool
-		wantStatus                   string
-		wantSuppressed               bool
-		wantCause, wantSuppressEvent string
+		name                    string
+		event, severity, reason string
+		alreadyComplained       bool
+		wantStatus              string
+		wantSuppressed          bool
+		wantSuppressEvent       string
+		wantCause               mailsuppress.Cause
 	}{
 		{
 			name: "a hard bounce", event: eventFailed, severity: severityPerm, reason: "bounce",
@@ -189,7 +190,7 @@ func TestPostBounceWebhookHandler_Outcomes(t *testing.T) {
 			if found != c.wantSuppressed {
 				t.Fatalf("suppression found = %v, want %v", found, c.wantSuppressed)
 			}
-			if cause != c.wantCause {
+			if mailsuppress.Cause(cause) != c.wantCause {
 				t.Errorf("cause = %q, want %q", cause, c.wantCause)
 			}
 			if c.wantSuppressEvent != "" && eventID != c.wantSuppressEvent {

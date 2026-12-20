@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/billingmode"
 	"doula-cloud/api/internal/cardpayments"
 )
 
@@ -105,7 +106,7 @@ type PracticeSessionResponse struct {
 	// ClientsCanPay for the same first-frame reason (#2200): Stripe not
 	// being connected stops nobody paying a Practice that bills by hand,
 	// so the Invoices list says so only where card payment is the rail.
-	BillingMode string `json:"billingMode,omitempty"`
+	BillingMode billingmode.BillingMode `json:"billingMode,omitempty"`
 	// Timezone is practices.timezone, the IANA zone the Practice keeps its
 	// calendar days in (ADR-0036). It rides here so a screen that shows a
 	// Visit's day reads it in the Practice's zone from the first frame
@@ -117,7 +118,7 @@ type PracticeSessionResponse struct {
 	// /api/practices/{practiceId}/staff/{staffId}/picture?v=<version>
 	// wherever its Avatar draws them, so it needs the versions once per
 	// Practice and not a read per row.
-	Pictures []PictureRef `json:"pictures,omitempty"`
+	Pictures []PictureReference `json:"pictures,omitempty"`
 }
 
 // hasClientsQuery names practice_id itself rather than leaving the
@@ -142,13 +143,14 @@ const practiceQuery = `SELECT name, ` + cardpayments.ClientsCanPayExpr + `, COAL
 // roles, which employment type. Moved from routes_practice.go by #836 --
 // the handler already used nothing but this package's own exports
 // (Tx, PracticeID, ReaderFrom), so it belongs here rather than in main.
-func PracticeSessionHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func PracticeSessionHandler() apierr.Endpoint[PracticeSessionResponse] {
+	return HandlerOf(func(w apierr.Reply[PracticeSessionResponse], r *http.Request, c Call) {
 		tx, practiceID, staffID, reader := c.Tx, c.PracticeID, c.StaffID, c.Reader
 
 		var name string
 		var clientsCanPay bool
-		var billingMode, timezone string
+		var billingMode billingmode.BillingMode
+		var timezone string
 		if err := tx.QueryRowContext(r.Context(), practiceQuery, practiceID).Scan(&name, &clientsCanPay, &billingMode, &timezone); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -195,6 +197,6 @@ func PracticeSessionHandler() http.Handler {
 			Timezone:             timezone,
 			Pictures:             pictures,
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }

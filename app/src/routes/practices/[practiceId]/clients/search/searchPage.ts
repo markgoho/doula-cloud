@@ -1,11 +1,11 @@
 import type { ClientSearchFields, ClientSearchResult } from '#lib/client.js';
 import { refusalError } from '#lib/formErrors.js';
 import type { Fetcher } from '#lib/fetcher.js';
-import { readJson } from '#lib/readJson.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 
-export interface SearchPage extends ClientSearchResult {
-	nextCursor?: string;
-}
+export type SearchPage = ClientSearchResult;
+
+const SEARCH = 'POST /api/practices/{practiceId}/clients/search' as const;
 
 /**
  * One page of Find a Client's results. A POST with the boxes in its body,
@@ -18,13 +18,14 @@ export async function searchPage(
 	fields: ClientSearchFields,
 	cursor?: string
 ): Promise<SearchPage> {
-	const response = await fetcher(`/api/practices/${practiceId}/clients/search`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(cursor ? { ...fields, cursor } : fields)
-	});
+	const response = await fetcher(
+		...routeRequest(SEARCH, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(cursor ? { ...fields, cursor } : fields)
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(SEARCH, response);
 }

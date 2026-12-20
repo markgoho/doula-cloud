@@ -18,7 +18,8 @@ import {
 	loadWorkStateHistory,
 	removeMember,
 	revokeInvitation,
-	updateMembership
+	updateMembership,
+	type VisitAssignee
 } from './staff.js';
 import { jsonResponse as response } from './testResponse.js';
 
@@ -412,13 +413,13 @@ describe('doulaOptions', () => {
  * 400. These four cover the Engagement-scoped read that replaced it and
  * the three derivations the two pickers share.
  */
-const nameableEmployee = {
+const nameableEmployee: VisitAssignee = {
 	staffId: 'staff-1',
 	name: 'Bess Nakamura-Oduya',
 	employmentType: 'employee',
 	nameable: true
 };
-const unattachedContractor = {
+const unattachedContractor: VisitAssignee = {
 	staffId: 'staff-2',
 	name: 'Maya Oyelaran-Fitzgerald',
 	employmentType: 'contractor',
@@ -456,7 +457,7 @@ describe('loadVisitAssignees', () => {
 // Offer -- the people the BFF names nameable, less the ones already on
 // it, with her own row first and marked.
 describe('attachableDoulaOptions', () => {
-	const caller = { staffId: 'staff-3', name: 'Renata Alvarez', employmentType: 'employee', nameable: true };
+	const caller: VisitAssignee = { staffId: 'staff-3', name: 'Renata Alvarez', employmentType: 'employee', nameable: true };
 
 	it('offers who can be put on, the caller first, and leaves out a contractor and anyone already on it', () => {
 		expect(
@@ -585,7 +586,7 @@ describe('assigneeBlock', () => {
 	// says she cannot be named, rather than being thrown away over a word.
 	it('still blocks, in plainer words, on a reason it does not recognize', () => {
 		expect(
-			assigneeBlock([{ ...unattachedContractor, reason: 'some_future_rule' }], 'staff-2')
+			assigneeBlock([{ ...unattachedContractor, reason: 'some_future_rule' as VisitAssignee['reason'] }], 'staff-2')
 		).toBe('Maya Oyelaran-Fitzgerald cannot be named on a Visit for this work yet.');
 	});
 });

@@ -7,6 +7,8 @@
   "gitignore": true,
   "ignorePattern": [
     "\\bimport (?:type )?(?:[^;'\"]*? from )?'[^']*';",
+    "\\b(?:return )?(?:staffauth|clientauth)\\.HandlerOf\\(func\\(w apierr\\.Reply\\[[^\\]]*\\], r \\*http\\.Request, c (?:staffauth|clientauth)\\.Call\\) \\{",
+    "\\bfunc HandlerOf\\[T any\\]\\(fn func\\(w apierr\\.Reply\\[T\\], r \\*http\\.Request, c Call\\), opts \\.\\.\\.Option\\) apierr\\.Endpoint\\[T\\] \\{",
     "\\bvi\\.mock\\('[^']+', \\(\\) => import\\('#testing/[^']+'\\)\\);"
   ],
   "ignore": [

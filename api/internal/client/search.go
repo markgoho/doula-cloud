@@ -16,6 +16,8 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/engagementkind"
+	"doula-cloud/api/internal/engagementstatus"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -48,10 +50,10 @@ type SearchRequest struct {
 
 // LatestCare is the care a search result last had: the newest open one, else the newest finished one.
 type LatestCare struct {
-	Kind       string     `json:"kind"`
-	State      string     `json:"state"`
-	EndedAt    *time.Time `json:"endedAt,omitempty"`
-	DoulaNames []string   `json:"doulaNames"`
+	Kind       engagementkind.Kind     `json:"kind"`
+	State      engagementstatus.Status `json:"state"`
+	EndedAt    *time.Time              `json:"endedAt,omitempty"`
+	DoulaNames []string                `json:"doulaNames"`
 }
 
 // SearchMatch is one search result and why it is one. It carries the names
@@ -71,8 +73,8 @@ type SearchMatch struct {
 	// CareDoulaNames is every Doula who held any of her care, the latest care's first, each once; it is set only when she has more than one piece of care.
 	CareDoulaNames []string `json:"careDoulaNames,omitempty"`
 	// WaitingRequestKinds is the kind of each request for care that waits for approval, as the Clients list's own PendingRequestKinds reads it.
-	WaitingRequestKinds []string   `json:"waitingRequestKinds,omitempty"`
-	ErasedAt            *time.Time `json:"erasedAt,omitempty"`
+	WaitingRequestKinds []engagementkind.Kind `json:"waitingRequestKinds,omitempty"`
+	ErasedAt            *time.Time            `json:"erasedAt,omitempty"`
 }
 
 // SearchResponse is the best searchLimit matches and how many more matched.
@@ -403,7 +405,7 @@ func loadSearchMatches(ctx context.Context, tx *sql.Tx, ranked []searchCandidate
 }
 
 func careComesFirst(a, b *EngagementSummary) bool {
-	aOpen, bOpen := a.Status != statusCompleted, b.Status != statusCompleted
+	aOpen, bOpen := a.Status != engagementstatus.Completed, b.Status != engagementstatus.Completed
 	if aOpen != bOpen {
 		return aOpen
 	}
@@ -465,7 +467,7 @@ func engagementDoulaNames(ctx context.Context, tx *sql.Tx, e *EngagementSummary)
 		         WHERE ea.engagement_id = $1
 		           AND CASE WHEN $2 = 'completed'
 		                    THEN ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed'
-		                    ELSE ea.state = 'granted' END)`, e.EngagementID, e.Status,
+		                    ELSE ea.state = 'granted' END)`, e.EngagementID, string(e.Status),
 	).Scan(&doulas); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: read care doulas: %w", err)
@@ -477,7 +479,7 @@ func engagementDoulaNames(ctx context.Context, tx *sql.Tx, e *EngagementSummary)
 	return names, nil
 }
 
-func waitingRequestKinds(ctx context.Context, tx *sql.Tx, clientID string) ([]string, error) {
+func waitingRequestKinds(ctx context.Context, tx *sql.Tx, clientID string) ([]engagementkind.Kind, error) {
 	var kinds sql.NullString
 	if err := tx.QueryRowContext(ctx,
 		`SELECT string_agg(r.kind::text, ',' ORDER BY r.kind) FROM engagement_requests r WHERE r.client_id = $1 AND r.state = 'pending'`, clientID,
@@ -488,7 +490,9 @@ func waitingRequestKinds(ctx context.Context, tx *sql.Tx, clientID string) ([]st
 	if !kinds.Valid {
 		return nil, nil
 	}
-	return strings.Split(kinds.String, ","), nil
+	var waiting []engagementkind.Kind
+	for kind := range strings.SplitSeq(kinds.String, ",") {
+		waiting = append(waiting, engagementkind.Kind(kind))
+	}
+	return waiting, nil
 }
-
-const statusCompleted = "completed"

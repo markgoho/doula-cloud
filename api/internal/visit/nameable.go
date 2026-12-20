@@ -11,23 +11,26 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// The reasons a Staff member cannot be named on a Visit at one
-// Engagement, as stable machine-readable tokens. The screen turns each
+// NameableReason is why a Staff member cannot be named on a Visit at one
+// Engagement, as a stable machine-readable token. The screen turns each
 // into words of its own (app/src/lib/staff.ts): no English crosses this
 // boundary, so the wording can change without the contract changing
 // (docs/api-design.md section 2).
+type NameableReason string
+
+// The reasons.
 const (
 	// ReasonNotAtPractice: she holds no Membership at this Practice at all.
-	ReasonNotAtPractice = "not_at_practice"
+	ReasonNotAtPractice NameableReason = "not_at_practice"
 	// ReasonNotADoula: she is a Staff member here, but her Membership does
 	// not carry the Doula role.
-	ReasonNotADoula = "not_a_doula"
+	ReasonNotADoula NameableReason = "not_a_doula"
 	// ReasonContractorWithoutAcceptedOffer: she is a contractor who holds
 	// neither Owner nor Admin, with no open, granted attachment to this
 	// Engagement. GLOSSARY.md's Attachment entry: that contractor is put on
 	// a birth by her own acceptance of an Offer and by nothing else, so
 	// sending her one is what changes this.
-	ReasonContractorWithoutAcceptedOffer = "contractor_without_accepted_offer"
+	ReasonContractorWithoutAcceptedOffer NameableReason = "contractor_without_accepted_offer"
 )
 
 // grantedAttachmentPredicate is "she agreed to be on this birth", written
@@ -64,7 +67,7 @@ const grantedAttachmentPredicate = `state = 'granted'`
 // Deliberately not given the caller's own identity: naming yourself is a
 // different act with a different rule (see resolveAssignee in roles.go, and
 // listVisitAssignees below).
-func decideNameable(m attachment.Membership, attached bool) string {
+func decideNameable(m attachment.Membership, attached bool) NameableReason {
 	switch m.WhyNotAttachable() {
 	case attachment.NotAtPractice:
 		return ReasonNotAtPractice
@@ -83,15 +86,14 @@ func decideNameable(m attachment.Membership, attached bool) string {
 // refusalMessage is the sentence the write answers each reason with,
 // unchanged from what it wrote before decideNameable existed -- the
 // refusals are the contract, and this ticket moved none of them.
-func refusalMessage(reason string) string {
-	switch reason {
-	case ReasonNotAtPractice:
-		return "staff member not found at this practice"
-	case ReasonNotADoula:
-		return "staff member does not hold the Doula role at this practice"
-	default:
-		return "that contractor has not accepted an offer on this work"
-	}
+func refusalMessage(reason NameableReason) string {
+	return refusalMessages[reason]
+}
+
+var refusalMessages = map[NameableReason]string{
+	ReasonNotAtPractice:                  "staff member not found at this practice",
+	ReasonNotADoula:                      "staff member does not hold the Doula role at this practice",
+	ReasonContractorWithoutAcceptedOffer: "that contractor has not accepted an offer on this work",
 }
 
 // Assignee is one row of the Visit pickers on the Engagement page:
@@ -104,11 +106,11 @@ func refusalMessage(reason string) string {
 // comes back named, marked, and with the reason the screen turns into the
 // act that changes it (#911).
 type Assignee struct {
-	StaffID        string `json:"staffId"`
-	Name           string `json:"name"`
-	EmploymentType string `json:"employmentType"`
-	Nameable       bool   `json:"nameable"`
-	Reason         string `json:"reason,omitempty"`
+	StaffID        string                   `json:"staffId"`
+	Name           string                   `json:"name"`
+	EmploymentType staffauth.EmploymentType `json:"employmentType"`
+	Nameable       bool                     `json:"nameable"`
+	Reason         NameableReason           `json:"reason,omitempty"`
 }
 
 // AssigneesResponse is a bounded list, so it carries no cursor: a
@@ -136,8 +138,8 @@ type AssigneesResponse struct {
 // the same write whatever this answered (requireEligibleAssignee), which
 // is why both halves compute the answer from decideNameable rather than
 // from two independent queries.
-func AssigneesHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func AssigneesHandler() apierr.Endpoint[AssigneesResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[AssigneesResponse], r *http.Request, c staffauth.Call) {
 		list, err := listVisitAssignees(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -145,7 +147,7 @@ func AssigneesHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, AssigneesResponse{Items: list})
+		w.JSON(http.StatusOK, AssigneesResponse{Items: list})
 	}, staffauth.Engagement())
 }
 
@@ -213,7 +215,7 @@ func listVisitAssignees(
 		} else {
 			// Every row the query returns is a Member who holds the Doula
 			// role.
-			member := attachment.Membership{Exists: true, IsDoula: true, IsOwnerOrAdmin: isOwnerOrAdmin, EmploymentType: row.EmploymentType}
+			member := attachment.Membership{Exists: true, IsDoula: true, IsOwnerOrAdmin: isOwnerOrAdmin, EmploymentType: string(row.EmploymentType)}
 			row.Reason = decideNameable(member, attached[row.StaffID])
 			row.Nameable = row.Reason == ""
 		}

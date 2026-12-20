@@ -11,8 +11,11 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import type { LabeledValue } from './roles.js';
 import { soleOf } from './nonEmpty.js';
-import type { StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
+import type { VisitAssignee as VisitAssigneeRow, VisitNameableReason, StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
 import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+
+const ASSIGNEES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/visit-assignees' as const;
 
 /** One row of the Members table -- mirrors the Go BFF's staff roster
  * response (api/internal/staffauth). */
@@ -391,15 +394,12 @@ export function doulaOptions(
  * token, never a sentence -- the wording below is this module's, so it
  * can change without the contract changing.
  */
-export interface VisitAssignee extends Doula {
-	nameable: boolean;
-	reason?: string;
-}
+export type VisitAssignee = VisitAssigneeRow;
 
 /** The BFF's token for the one reason a Doula on the roster cannot be
  * named on this Engagement: she is a contractor and has not accepted an
  * Offer here. Named once, so no screen spells the token out. */
-export const CONTRACTOR_WITHOUT_ACCEPTED_OFFER = 'contractor_without_accepted_offer';
+export const CONTRACTOR_WITHOUT_ACCEPTED_OFFER = 'contractor_without_accepted_offer' satisfies VisitNameableReason;
 
 /** What follows a person's name when she cannot be named -- the reason
  * and the act that changes it, in one sentence (GOV.UK's error-message
@@ -555,13 +555,11 @@ export async function loadVisitAssignees(
 	practiceId: string,
 	engagementId: string
 ): Promise<VisitAssignee[]> {
-	const response = await fetcher(
-		`/api/practices/${practiceId}/engagements/${engagementId}/visit-assignees`
-	);
+	const response = await fetcher(...routeRequest(ASSIGNEES, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response), { cause: response.status });
 	}
-	const body: { items: VisitAssignee[] } = await readJson(response);
+	const body = await readRoute(ASSIGNEES, response);
 	return body.items;
 }
 

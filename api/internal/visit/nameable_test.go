@@ -55,7 +55,7 @@ func TestVisitAssignees_MarksWhoMayBeNamedOnThisEngagement(t *testing.T) {
 		label    string
 		staffID  string
 		nameable bool
-		reason   string
+		reason   visit.NameableReason
 	}{
 		{"an employee Doula", employee.ID, true, ""},
 		{"a contractor with no attachment", unattached.ID, false, visit.ReasonContractorWithoutAcceptedOffer},

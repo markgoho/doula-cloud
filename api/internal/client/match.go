@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/engagementkind"
+	"doula-cloud/api/internal/engagementstatus"
 )
 
 // EngagementSummary is one row of a matched Client's Engagement history --
@@ -21,11 +23,11 @@ import (
 // #2143: it is half of what tells two Clients with one name apart --
 // when each was last cared for.
 type EngagementSummary struct {
-	EngagementID string     `json:"engagementId"`
-	Kind         string     `json:"kind"`
-	Status       string     `json:"status"`
-	CreatedAt    time.Time  `json:"createdAt"`
-	EndedAt      *time.Time `json:"endedAt,omitempty"`
+	EngagementID string                  `json:"engagementId"`
+	Kind         engagementkind.Kind     `json:"kind"`
+	Status       engagementstatus.Status `json:"status"`
+	CreatedAt    time.Time               `json:"createdAt"`
+	EndedAt      *time.Time              `json:"endedAt,omitempty"`
 }
 
 // Match is one Client the collision predicate found: her record, when it was

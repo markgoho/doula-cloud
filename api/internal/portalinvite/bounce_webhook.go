@@ -105,7 +105,7 @@ func PostBounceWebhookHandler(db *sql.DB, signingKey string) http.Handler {
 		}
 
 		var report outbox.Transition
-		var suppressionCause string
+		var suppressionCause mailsuppress.Cause
 		switch {
 		case payload.EventData.Event == "failed" && payload.EventData.Severity == "permanent":
 			report = outbox.TransitionBounce

@@ -22,15 +22,17 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import { intakeSections, intakeStepList, type IntakeSection, type IntakeStep } from './intakeJourney.js';
 import { PageRead } from './pageRead.svelte.js';
 import { pageReadWords } from './readWords.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+
+const SESSION = 'GET /api/practices/{practiceId}/session' as const;
 
 async function loadPracticeName(fetcher: Fetcher, practiceId: string): Promise<string> {
-	const response = await fetcher(`/api/practices/${practiceId}/session`);
+	const response = await fetcher(...routeRequest(SESSION, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: { practiceName: string } = await readJson(response);
-	return body.practiceName;
+	const session = await readRoute(SESSION, response);
+	return session.practiceName;
 }
 
 interface PracticeShape {

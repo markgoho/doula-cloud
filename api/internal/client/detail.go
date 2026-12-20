@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/clientstanding"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -22,18 +23,18 @@ import (
 // block must name who asked, for every Staff role that can read this page,
 // not just the Owner/Admin roles that may list /staff.
 type RequestSummary struct {
-	RequestID       string     `json:"requestId"`
-	Kind            string     `json:"kind"`
-	DueDate         *string    `json:"dueDate,omitempty"`
-	State           string     `json:"state"`
-	RequestedBy     string     `json:"requestedBy"`
-	RequestedByName string     `json:"requestedByName"`
-	RequestedAt     time.Time  `json:"requestedAt"`
-	DecidedBy       *string    `json:"decidedBy,omitempty"`
-	DecidedByName   *string    `json:"decidedByName,omitempty"`
-	DecidedAt       *time.Time `json:"decidedAt,omitempty"`
-	Reason          *string    `json:"reason,omitempty"`
-	EngagementID    *string    `json:"engagementId,omitempty"`
+	RequestID       string              `json:"requestId"`
+	Kind            engagementkind.Kind `json:"kind"`
+	DueDate         *string             `json:"dueDate,omitempty"`
+	State           string              `json:"state"`
+	RequestedBy     string              `json:"requestedBy"`
+	RequestedByName string              `json:"requestedByName"`
+	RequestedAt     time.Time           `json:"requestedAt"`
+	DecidedBy       *string             `json:"decidedBy,omitempty"`
+	DecidedByName   *string             `json:"decidedByName,omitempty"`
+	DecidedAt       *time.Time          `json:"decidedAt,omitempty"`
+	Reason          *string             `json:"reason,omitempty"`
+	EngagementID    *string             `json:"engagementId,omitempty"`
 	// DoulaStaffID and DoulaName are the Doula the asker chose, as
 	// engagementrequest.DetailResponse carries them: absent for "No Doula
 	// yet", and DoulaName is activity.DepartedStaffName where her staff row

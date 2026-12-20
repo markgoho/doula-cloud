@@ -19,9 +19,9 @@ func TestListHandler_ShowsThisPracticesSuppressedAddresses(t *testing.T) {
 
 	got := reqtest.Expect[struct {
 		Suppressions []struct {
-			Address   string `json:"address"`
-			Cause     string `json:"cause"`
-			Clearable bool   `json:"clearable"`
+			Address   string             `json:"address"`
+			Cause     mailsuppress.Cause `json:"cause"`
+			Clearable bool               `json:"clearable"`
 		} `json:"suppressions"`
 	}](t, http.MethodGet, e.listURL(), http.StatusOK, e.SignedIn)
 
@@ -71,7 +71,7 @@ func TestClearHandler_Refusals(t *testing.T) {
 	cases := []struct {
 		name       string
 		staff      fixture.StaffOption
-		cause      string
+		cause      mailsuppress.Cause
 		otherOwns  bool
 		deleteErr  error
 		want       int

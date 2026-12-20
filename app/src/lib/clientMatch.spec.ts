@@ -37,7 +37,7 @@ describe('matchedOn', () => {
 	});
 });
 
-function engagement(status: string, endedAt?: string): EngagementSummary {
+function engagement(status: EngagementSummary['status'], endedAt?: string): EngagementSummary {
 	return {
 		engagementId: `e-${status}-${endedAt ?? 'none'}`,
 		kind: 'birth',

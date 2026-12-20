@@ -2,14 +2,15 @@ import { redirect, error } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { apiFetch, isMFARequired, isTermsAgreementRequired } from '#lib/api.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
+import { decideLanding } from '#lib/landing.js';
 import { PRACTICE_SESSION_DEPENDENCY, noteSessionRead, practiceDetour, sessionHeldFor } from '#lib/practiceSession.js';
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
 import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
 import type { LayoutLoad } from './$types';
-import { readJson } from '#lib/readJson.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
+import type { StaffauthDueVersion } from '#lib/bff.generated.js';
 
 /**
  * What one Practice is to the signed-in Staff member: her roles and
@@ -86,12 +87,11 @@ export interface PracticeSession {
  * the date it took effect, `change` the line from its own record that
  * says what changed.
  */
-export interface DueVersion {
-	document: 'terms' | 'privacy';
-	name: string;
-	version: string;
-	change: string;
-}
+export type DueVersion = StaffauthDueVersion;
+
+const SESSION = 'GET /api/practices/{practiceId}/session' as const;
+const STAFF_SESSION = 'GET /api/staff/session' as const;
+const [STAFF_SESSION_PATH] = routeRequest(STAFF_SESSION, {});
 
 const agreementPath = (practiceId: string) => resolve('/practices/[practiceId]/agreement', { practiceId });
 
@@ -154,7 +154,8 @@ export const load: LayoutLoad = async ({
 	const { pathname, search } = untrack(() => ({ pathname: url.pathname, search: url.search }));
 	let response: Response;
 	try {
-		response = await apiFetch(`/api/practices/${params.practiceId}/session`, {}, fetch);
+		const [path] = routeRequest(SESSION, { practiceId: params.practiceId });
+		response = await apiFetch(path, {}, fetch);
 	} catch (error_) {
 		const held = sessionHeldFor<PracticeSession>(params.practiceId);
 		if (held === undefined) throw error_;
@@ -182,24 +183,7 @@ export const load: LayoutLoad = async ({
 		return { session: kept, sessionRefused: true };
 	}
 
-	const body: {
-		staffId: string;
-		practiceName: string;
-		roles: string[];
-		isContractor: boolean;
-		pendingDeletion: boolean;
-		secondFactor: boolean;
-		agreementDue?: DueVersion[];
-		hasClients: boolean;
-		hasOtherDoulas: boolean;
-		hasMultipleDoulas: boolean;
-		hasOtherStaff: boolean;
-		hasOtherOwnerOrAdmin: boolean;
-		clientsCanPay: boolean;
-		billingMode?: BillingMode;
-		timezone: string;
-		pictures?: { staffId: string; version: string }[];
-	} = await readJson(response);
+	const body = await readRoute(SESSION, response);
 
 	const detour = practiceDetour(params.practiceId, pathname, body);
 	if (detour !== undefined) redirect(303, detour);
@@ -238,10 +222,9 @@ async function sessionFromMembership(
 	practiceId: string,
 	fetcher: typeof globalThis.fetch
 ): Promise<PracticeSession | undefined> {
-	const staffResponse = await apiFetch('/api/staff/session', {}, fetcher);
+	const staffResponse = await apiFetch(STAFF_SESSION_PATH, {}, fetcher);
 	if (!staffResponse.ok) return undefined;
-	const staff: Omit<SessionInfo, 'memberships'> & { memberships: (Membership & { timezone: string })[] } =
-		await readJson(staffResponse);
+	const staff = await readRoute(STAFF_SESSION, staffResponse);
 	const membership = staff.memberships.find((each) => each.practiceId === practiceId);
 	if (membership === undefined) return undefined;
 	return {
@@ -261,15 +244,14 @@ async function sessionFromMembership(
  * belongs, or to `/no-practice` once there is nowhere left.
  */
 async function redirectAwayFromStalePractice(returnTo: string, fetcher: typeof globalThis.fetch): Promise<never> {
-	const staffResponse = await apiFetch('/api/staff/session', {}, fetcher);
+	const staffResponse = await apiFetch(STAFF_SESSION_PATH, {}, fetcher);
 
 	if (staffResponse.status === 401) {
 		redirect(303, staffLoginAfterRefusal(returnTo));
 	}
 
 	if (staffResponse.ok) {
-		const session: SessionInfo = await readJson(staffResponse);
-		const landing = decideLanding(session);
+		const landing = decideLanding(await readRoute(STAFF_SESSION, staffResponse));
 		if (landing.type === 'redirect') {
 			redirect(303, resolve('/practices/[practiceId]', { practiceId: landing.practiceId }));
 		} else if (landing.type === 'picker') {

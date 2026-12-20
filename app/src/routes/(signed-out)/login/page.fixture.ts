@@ -19,9 +19,9 @@ export const session: SessionInfo = {
 			practiceId: 'practice-1',
 			practiceName: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
 			roles: ['owner'],
-			employmentType: 'employee'
+			employmentType: 'employee', timezone: 'America/New_York'
 		},
-		{ practiceId: 'practice-2', practiceName: 'Anne-Marie Ochieng-Whitfield Doula Care', roles: ['doula'], employmentType: 'contractor' }
+		{ practiceId: 'practice-2', practiceName: 'Anne-Marie Ochieng-Whitfield Doula Care', roles: ['doula'], employmentType: 'contractor', timezone: 'America/New_York' }
 	],
 	// jscpd:ignore-start -- a signed-in session body, restated by each screen that probes /api/staff/session
 	lastPracticeId: undefined,

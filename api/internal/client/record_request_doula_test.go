@@ -6,6 +6,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -25,7 +26,7 @@ func TestDetailHandler_AWaitingRequestNamesTheDoulaAskedForAndAnotherNamesNobody
 	seedRequestNamingADoula(t, c.DB, c.PracticeID, named, c.OwnerID, c.EmployeeID, kindBirth)
 	seedPendingRequest(t, c.DB, c.PracticeID, named, c.OwnerID, kindPostpartum)
 
-	byKind := map[string]client.RequestSummary{}
+	byKind := map[engagementkind.Kind]client.RequestSummary{}
 	for _, req := range c.detailOf(t, c.OwnerUID, named).Requests.Waiting {
 		byKind[req.Kind] = req
 	}
@@ -49,7 +50,7 @@ func TestDetailHandler_AWaitingRequestCarriesTheDueDateItWasAskedWith(t *testing
 	}
 	seedPendingRequest(t, c.DB, c.PracticeID, id, c.OwnerID, kindPostpartum)
 
-	byKind := map[string]client.RequestSummary{}
+	byKind := map[engagementkind.Kind]client.RequestSummary{}
 	for _, req := range c.detailOf(t, c.OwnerUID, id).Requests.Waiting {
 		byKind[req.Kind] = req
 	}

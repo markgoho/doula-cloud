@@ -6,35 +6,27 @@
 import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { scheduleHref } from './visitSchedule.js';
-import { readJson } from './readJson.js';
+import type { VisitWaitingEngagement, VisitWaitingVisitsResponse } from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
 An Engagement holding Visits with no date that wait for a new Doula.
 */
-export interface WaitingEngagement {
-	engagementId: string;
-	clientName: string;
-	undatedCount: number;
-}
+export type WaitingEngagement = VisitWaitingEngagement;
 
-export interface WaitingVisits {
-	total: number;
-	datedCount: number;
-	undatedCount: number;
-	/**
-	The last of the dated ones, so a link can name days that hold them all.
-	*/
-	latestScheduledAt?: string;
-	items: WaitingEngagement[];
-	hasMore: boolean;
-}
+/**
+`latestScheduledAt` is the last of the dated ones, so a link can name days that hold them all.
+*/
+export type WaitingVisits = VisitWaitingVisitsResponse;
+
+const READ = 'GET /api/practices/{practiceId}/visits/waiting' as const;
 
 export async function loadWaitingVisits(fetcher: Fetcher, practiceId: string): Promise<WaitingVisits> {
-	const response = await fetcher(`/api/practices/${practiceId}/visits/waiting`);
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(READ, response);
 }
 
 /**

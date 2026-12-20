@@ -15,6 +15,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { SessionInfo } from '#lib/landing.js';
+import { session as accountSession } from '../../../../../(person)/account/page.fixture.js';
 import type { RouteFixture, RouteVariant } from '../../../../../routeFixture.js';
 import Page from './+page.svelte';
 
@@ -45,21 +46,11 @@ export const roster = {
 };
 
 export const session: SessionInfo = {
-	memberships: [
-		{ practiceId: 'practice-1', practiceName: 'Riverside Doula Collective', roles: ['owner'], employmentType: 'employee' }
-	],
-	lastPracticeId: 'practice-1',
-	staffId: 'staff-1',
-	name: 'Anne-Marie Ochieng-Whitfield',
-	firstName: 'Anne-Marie',
-	lastName: 'Ochieng-Whitfield',
+	...accountSession,
 	email: 'anne-marie.ochieng-whitfield@riverside-doula-collective.example.org',
-	workState: 'NY',
-	workStateReportedAt: '2026-01-01T00:00:00Z',
 	npi: '',
 	certification: '',
-	secondFactor: true,
-	soleOwner: false
+	secondFactor: true
 };
 
 /*

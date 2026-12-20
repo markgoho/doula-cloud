@@ -31,7 +31,7 @@ type BounceClearer interface {
 // Item is one suppressed address as Staff see it.
 type Item struct {
 	Address   string
-	Cause     string
+	Cause     Cause
 	CreatedAt time.Time
 }
 
@@ -49,7 +49,7 @@ type Item struct {
 func Clear(ctx context.Context, tx *sql.Tx, clearer BounceClearer, address, staffID string) error {
 	normalized := Normalize(address)
 
-	var cause string
+	var cause Cause
 	err := tx.QueryRowContext(ctx,
 		`SELECT cause FROM email_suppressions WHERE address = $1 AND cleared_at IS NULL`,
 		normalized,
