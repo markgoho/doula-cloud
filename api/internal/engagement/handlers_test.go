@@ -182,13 +182,13 @@ func TestDetailHandler_ClientPortalState(t *testing.T) {
 	if d := detailOf(engagementFor(noEmail)); d.ClientHasEmail {
 		t.Fatal("no-email detail hasEmail = true, want false")
 	}
-	if d := detailOf(neverInvited); d.ClientStanding != string(clientstanding.Live) {
+	if d := detailOf(neverInvited); d.ClientStanding != clientstanding.Live {
 		t.Fatalf("live Client's clientStanding = %q, want live", d.ClientStanding)
 	}
 	erasedClient := fixture.Client(t, e.DB, e.Practice)
 	erasedEngagement := engagementFor(erasedClient)
 	fixture.EraseClient(t, e.DB, erasedClient.ID)
-	if d := detailOf(erasedEngagement); d.ClientStanding != string(clientstanding.Erased) {
+	if d := detailOf(erasedEngagement); d.ClientStanding != clientstanding.Erased {
 		t.Fatalf("erased Client's clientStanding = %q, want erased", d.ClientStanding)
 	}
 }

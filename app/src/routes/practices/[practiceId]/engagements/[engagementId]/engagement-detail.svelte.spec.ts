@@ -26,7 +26,7 @@ import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
 import { OUTCOME_KEPT_ON_COMPLETED } from '#lib/engagementDetail.js';
 import type { Rate } from '#lib/rates.js';
 import { CONTRACTOR_WITHOUT_ACCEPTED_OFFER, type VisitAssignee } from '#lib/staff.js';
-import type { PortalAccessState, PortalInviteDelivery } from '#lib/portalInvite.js';
+import type { EngagementDetail } from '#lib/bff.generated.js';
 import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.types.js';
 import { goto } from '$app/navigation';
 import { pageState } from '#testing/routePage.js';
@@ -57,42 +57,7 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // with a no-op unsubscribe.
 vi.mock('#lib/pushRefresh.js', () => ({ subscribeToThreadPushMessages: vi.fn(() => vi.fn()) }));
 
-interface Detail {
-	engagementId: string;
-	clientId: string;
-	clientName: string;
-	clientDisplayName: string;
-	status: string;
-	createdAt: string;
-	kind: string;
-	dueDate?: string;
-	statusMoves: string[];
-	birthOutcome?: string;
-	pregnancyEndedOn?: string;
-	offersBirthPlanToStart: boolean;
-	offersBirthPlan: boolean;
-	clientPortalInviteStatus?: PortalAccessState;
-	clientPortalInviteDelivery?: PortalInviteDelivery;
-	clientEmailSuppressed?: boolean;
-	clientHasEmail?: boolean;
-	clientStanding?: 'live' | 'erased';
-	doulas: { staffId: string; name: string; openVisits: number }[];
-	canAttachSelf: boolean;
-	canAddDoulas: boolean;
-	yourFee?: { amountCents: number; acceptedOn: string; terms?: string };
-	hasDoulaFees: boolean;
-	hasCarePlan: boolean;
-	hasBirthPlan: boolean;
-	hasContract: boolean;
-	hasVisits: boolean;
-	hasMessages: boolean;
-	hasInvoices: boolean;
-	hasOffers: boolean;
-	onCallWindow?: { from: string; to: string };
-	tonight?: { holders: { staffId: string; name: string; coveringFor?: string }[]; isNobody: boolean };
-	startNote?: { text: string; writtenBy: string; writtenAt: string };
-}
-
+type Detail = EngagementDetail;
 // The Engagement is handed in as `data` rather than stubbed out of a
 // fetch: it comes from +page.ts's load now (#695), and that load has its
 // own spec. What remains mocked is the seven sections that still fill in
