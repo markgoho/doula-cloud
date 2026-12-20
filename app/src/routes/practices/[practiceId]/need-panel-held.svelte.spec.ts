@@ -9,12 +9,12 @@ import { fixture as engagementFixture } from './engagements/[engagementId]/page.
 import { pageState } from '#testing/routePage.js';
 import CoverGap from './CoverGap.svelte';
 import MessagesPanel from './MessagesPanel.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState({ ...engagementFixture, url: 'https://example.test/practices/practice-1' }));
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const respond = toApiResponder(engagementFixture);
 const nothingYet = () => new Promise<Response>(() => {});

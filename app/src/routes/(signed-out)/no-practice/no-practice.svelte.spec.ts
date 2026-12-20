@@ -5,6 +5,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toApiResponder } from '../../routeFixture.js';
 import { fixture } from './page.fixture.js';
+import { apiFetch } from '#testing/apiMock.js';
 
 /*
  * #745: the screen for a live session that resolves to no Practice --
@@ -16,8 +17,7 @@ import { fixture } from './page.fixture.js';
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
 
-const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetch, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('#lib/pushRegistration.js', () => ({ unregisterPushSubscription: vi.fn() }));
 
 const signOutOfSession = vi.hoisted(() => vi.fn());

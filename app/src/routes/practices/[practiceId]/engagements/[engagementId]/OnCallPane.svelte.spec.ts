@@ -16,7 +16,7 @@ import { onCallPanel, session } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { componentOf } from '#testing/componentOf.js';
 
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession: vi.fn(), apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 

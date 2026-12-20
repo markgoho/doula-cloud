@@ -6,7 +6,8 @@ import { gotoWithOutcome } from '#lib/outcome.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
 import { fixture, session } from './page.fixture.js';
-import { pageState } from '#testing/routePage.js';
+import { goto, pageState, refreshAll } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * #619's address, and #618's sign out everywhere (#2045). The `page` this route reads and the answer its
@@ -16,15 +17,9 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const goto = vi.hoisted(() => vi.fn());
-const refreshAll = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, refreshAll }));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession,
-	apiFetch: vi.fn()
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // Push unregister is #618's own borrowing of signOut.ts's bounded
 // best-effort pattern -- mocked rather than exercised, the same as the

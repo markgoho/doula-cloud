@@ -1,5 +1,4 @@
 import { sentJson } from '#testing/sentRequests.js';
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -34,6 +33,7 @@ import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { followTheRecordAddress, openSection as openRecordSection } from '#testing/recordAddress.svelte.js';
 import { inReaderZone } from '#lib/testZone.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 /*
@@ -50,10 +50,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 
 followTheRecordAddress(goto);
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // A real service-worker push subscription would fail in headless Chromium
 // -- the summary this spec covers doesn't depend on it, so it's stood in

@@ -10,10 +10,11 @@ import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { data, fixture, schedulePage } from './page.fixture.js';
 import type { SchedulePageData } from './+page.js';
 import { defined } from '#testing/defined.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { goto, invalidate } from '$app/navigation';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -21,8 +22,7 @@ Object.assign(pageState, toPageState(fixture));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
 const loadVisitRequests = vi.hoisted(() => vi.fn());
 vi.mock('#lib/staffVisitRequest.js', async (original) => ({ ...(await original<typeof import('#lib/staffVisitRequest.js')>()), loadVisitRequests }));

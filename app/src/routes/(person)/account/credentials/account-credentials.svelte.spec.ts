@@ -6,6 +6,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { loadAccountSession, resetAccountSession } from '../../session.svelte.js';
 import { session } from '../page.fixture.js';
 import Page from './+page.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 // jscpd:ignore-end
 
 /*
@@ -14,8 +15,7 @@ import Page from './+page.svelte';
  * what it saved there.
  */
 // jscpd:ignore-start -- the imports and module mocks the account question specs repeat: vi.mock is hoisted per file, so it cannot be shared
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const gotoWithOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome, takeOutcome: vi.fn() }));

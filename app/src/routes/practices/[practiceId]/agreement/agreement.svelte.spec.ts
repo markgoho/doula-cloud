@@ -6,14 +6,13 @@ import { toPageState, type RouteFixture } from '../../../routeFixture.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { bothDue, fixture, privacyOnly, termsDue, withoutSecondFactor } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiFetch, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const signOutOfSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));

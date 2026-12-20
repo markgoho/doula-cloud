@@ -18,6 +18,7 @@ import { toPageState } from '../../../routeFixture.js';
 import { fixture, roster } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -33,14 +34,7 @@ Object.assign(pageState, toPageState(fixture));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-// The real `apiErrorMessage` reads a refusal's `{code, message}` envelope
-// (docs/api-design.md section 7); it is imported from the leaf module it
-// lives in so the whole of `api.ts`, and Firebase with it, stays out.
-vi.mock('#lib/api.js', async () => ({
-	apiFetchWithSession,
-	...(await vi.importActual<typeof import('#lib/apiErrorMessage.js')>('#lib/apiErrorMessage.js'))
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 function textResponse(message: string): Response {
 	return jsonResponse({ code: 'FAILED_PRECONDITION', message }, 403);

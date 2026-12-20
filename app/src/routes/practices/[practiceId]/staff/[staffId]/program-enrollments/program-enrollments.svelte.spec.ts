@@ -12,14 +12,14 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../../routeFixture.js';
 import { asOwnerWithNothingRecorded, empty, fixture, record } from './page.fixture.js';
 import '#lib/styles/app.css';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // The doula's tasks read their own endpoint and have their own spec (EnrollmentTasks.svelte.spec.ts).
 vi.mock('../../../enrollment-tasks/EnrollmentTasks.svelte', () => ({ default: () => {} }));

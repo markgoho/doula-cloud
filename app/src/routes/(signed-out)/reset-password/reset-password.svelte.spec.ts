@@ -14,7 +14,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // SvelteKit's router is not running in a component spec, so the history
 // push on success (#1813) is asserted as the call it is.

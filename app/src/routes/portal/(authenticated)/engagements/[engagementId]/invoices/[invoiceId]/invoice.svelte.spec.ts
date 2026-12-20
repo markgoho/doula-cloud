@@ -21,6 +21,7 @@ import { BANK_PAYMENT_BOUNCED_MESSAGE } from '#lib/clientRegister.js';
 // root layout. See invoices.svelte.spec.ts's identical import.
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * One Client-portal Invoice (#1564, #1020). Each branch is the fixture's
@@ -34,10 +35,7 @@ Object.assign(pageState, toPageState(fixture));
 const replaceState = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ replaceState }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const stripeDouble = vi.hoisted(() => {
 	const element = { on: vi.fn(), mount: vi.fn() };

@@ -11,6 +11,7 @@ import { engagementLabel } from '#lib/clientRegister.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 /*
@@ -21,10 +22,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 const invalidate = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock('$app/navigation', () => ({ invalidate }));
 

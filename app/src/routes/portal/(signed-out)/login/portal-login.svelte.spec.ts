@@ -8,6 +8,7 @@ import type { PortalSessionInfo } from '#lib/portalLanding.js';
 import { afterSessionEnded, fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { apiFetch } from '#testing/apiMock.js';
 
 /*
  * The screen reads its own URL for #757's `sessionEnded` flag, through
@@ -29,29 +30,7 @@ Object.assign(pageState, toPageState(fixture));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-/*
- * This screen calls `probeSession` directly rather than
- * `apiFetchWithSession` (#lib/api.js's own doc comment on why), so the
- * mock is one level lower, on `apiFetch`, with `probeSession` mirrored
- * here to close over it -- the same mirroring `route-continuum.svelte.
- * spec.ts` does for this route. That is what lets `toApiResponder(fixture)`
- * answer this route's fetch the same way it answers every other route's.
- */
-const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
-vi.mock('#lib/api.js', () => ({
-	apiBaseURL: () => '',
-	apiFetch,
-	apiFetchWithSession: vi.fn(),
-	probeSession: async <Session,>(path: string): Promise<Session | undefined> => {
-		try {
-			const response = await apiFetch(path);
-			if (!response.ok) return undefined;
-			return (await response.json()) as Session;
-		} catch {
-			return undefined;
-		}
-	}
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 beforeEach(() => {
 	goto.mockReset();

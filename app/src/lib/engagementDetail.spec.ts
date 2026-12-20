@@ -45,9 +45,7 @@ import {
 	type Visit
 } from './engagementDetail.js';
 
-vi.mock('./api.js', () => ({
-	apiFetchWithSession: vi.fn()
-}));
+vi.mock('./api.js', () => import('#testing/apiMock.js'));
 
 const reference: EngagementReference = { practiceId: 'practice-1', engagementId: 'engagement-1' };
 const base = '/api/practices/practice-1/engagements/engagement-1';

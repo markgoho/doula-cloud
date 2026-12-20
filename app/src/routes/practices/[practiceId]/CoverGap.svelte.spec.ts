@@ -5,9 +5,9 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import { session } from './engagements/[engagementId]/page.fixture.js';
 import CoverGap from './CoverGap.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-const { apiFetchWithSession } = vi.hoisted(() => ({ apiFetchWithSession: vi.fn() }));
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const HOUR = 60 * 60 * 1000;
 

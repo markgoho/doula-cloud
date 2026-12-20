@@ -8,16 +8,16 @@ import '#lib/styles/app.css';
 import { toPageState } from '../../../routeFixture.js';
 import type { ContractGroupsData } from '#lib/contract.js';
 import { contractorItems, data, doulas, fixture, groupsOf, items, longBook, pageOf, queue, withheldItems } from './page.fixture.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
 import { goto } from '$app/navigation';
 import Page from './ContractsScreen.svelte';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 vi.mock('$app/navigation', () => ({
 	invalidate: vi.fn(),

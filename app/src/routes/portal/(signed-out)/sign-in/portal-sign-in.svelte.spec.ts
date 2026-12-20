@@ -6,6 +6,7 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, linkNotComplete } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * #610: a browser holds exactly one DoulaCloud session, so redeeming a
@@ -16,8 +17,7 @@ import { goto, pageState } from '#testing/routePage.js';
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 /*
  * The token arrives in the link, so this route reads it off `page.url` --

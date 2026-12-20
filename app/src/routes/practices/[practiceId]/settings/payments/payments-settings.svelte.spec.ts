@@ -15,6 +15,7 @@ import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 const firstPollDelay = defined(CONNECT_STATUS_POLL_DELAYS_MS[0]);
 const secondPollDelay = defined(CONNECT_STATUS_POLL_DELAYS_MS[1]);
@@ -37,10 +38,7 @@ function returnedFromStripe(parameter: 'return' | 'refresh') {
 	pageState.url = new URL(`${fixture.url}?connect=${parameter}`);
 }
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 

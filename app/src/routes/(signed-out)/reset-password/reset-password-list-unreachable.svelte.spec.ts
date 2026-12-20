@@ -15,7 +15,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // The browser mocker cannot fail an import itself, so the list fails the
 // moment it is read, which reaches the screen the same way.
 vi.mock('#lib/commonPasswords.js', () => ({

@@ -13,6 +13,7 @@ import { asAdmin as employmentAsAdmin, fixture as employmentFixture } from './em
 import { roster } from '../page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -25,11 +26,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', async () => ({
-	apiFetchWithSession,
-	...(await vi.importActual<typeof import('#lib/apiErrorMessage.js')>('#lib/apiErrorMessage.js'))
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const owner = defined(roster.members[0]);
 
@@ -52,7 +49,7 @@ async function setup({ fixture, variant, saveResponse, rosterResponse }: Options
 // The body of the one PATCH sent, parsed.
 function savedMembership(): unknown {
 	const call = apiFetchWithSession.mock.calls.find((each: unknown[]) => (each[1] as RequestInit | undefined)?.method === 'PATCH');
-	return call ? JSON.parse(bodyText(call[1] as RequestInit)) : undefined;
+	return call ? JSON.parse(bodyText(call[1])) : undefined;
 }
 
 beforeEach(() => {

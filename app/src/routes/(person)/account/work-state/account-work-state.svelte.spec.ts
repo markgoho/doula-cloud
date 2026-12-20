@@ -5,14 +5,14 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { loadAccountSession, resetAccountSession } from '../../session.svelte.js';
 import { session } from '../page.fixture.js';
 import Page from './+page.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * The work state (#437), on its own question page since #2044: the
  * Change on Your account's "Where you work" row. A save goes back to
  * the summary and says what it saved there.
  */
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const gotoWithOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome, takeOutcome: vi.fn() }));

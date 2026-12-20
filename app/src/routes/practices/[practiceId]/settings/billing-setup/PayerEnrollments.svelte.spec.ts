@@ -1,5 +1,4 @@
 import { sentJson } from '#testing/sentRequests.js';
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 /*
  * #3469: the Payer enrollments section of Claims.
@@ -12,10 +11,10 @@ import type { PayerEnrollments as Overview } from '#lib/payerEnrollments.js';
 import PayerEnrollments from './PayerEnrollments.svelte';
 import { payerEnrollments } from './page.fixture.js';
 import '#lib/styles/app.css';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const path = '/api/practices/practice-1/billing-setup/payer-enrollments';
 

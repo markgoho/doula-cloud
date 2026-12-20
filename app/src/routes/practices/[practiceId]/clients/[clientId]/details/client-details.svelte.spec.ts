@@ -27,8 +27,9 @@ import { fixture as sectionFixture } from './sections/[sectionIndex]/page.fixtur
 import { fixture as checkFixture } from './check/page.fixture.js';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { takeChangeFocus } from '#lib/changeFocus.js';
-import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * A Client's details journey (#1610): each page starts from the value
@@ -44,8 +45,7 @@ vi.mock('$app/navigation', async () => ({
 	beforeNavigate: vi.fn()
 }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const base = `/practices/${practiceId}/clients/${clientId}/details`;
 const recordHref = `/practices/${practiceId}/clients/${clientId}`;

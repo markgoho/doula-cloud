@@ -18,13 +18,11 @@ import Page from './+page.svelte';
 import { practiceSession, toApiResponder, toPageState, type RouteVariant } from '../../../../routeFixture.js';
 import { fixture, noClientYet, nonOwner } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 /*
  * What the screen says it is -- the one fact both sessions are asked for.

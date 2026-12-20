@@ -1,4 +1,3 @@
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -7,10 +6,10 @@ import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
 import SuperbillSection from './SuperbillSection.svelte';
 import { options } from './superbills/[superbillId]/page.fixture.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-start -- the spec's own mocks of the API and navigation, which a spec file must declare itself
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 
 const goto = vi.hoisted(() => vi.fn());
