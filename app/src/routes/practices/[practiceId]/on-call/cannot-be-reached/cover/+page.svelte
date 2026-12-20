@@ -75,7 +75,7 @@
 			draft.update({ skipsCover: isSkipped });
 			if (isSkipped) void goto(journey.href('check'), { replaceState: true });
 		} catch (error) {
-			failure = errorsFromCause(error)[0]!.message;
+			failure = errorsFromCause(error)[0].message;
 		}
 	}
 	void read();
@@ -85,7 +85,7 @@
 		const missing = writable.filter((birth) => coverFor(birth, draft.answers.cover) === undefined);
 		errors = missing.map((birth) => ({
 			message: coverRequired(birth.clientName),
-			targetId: radioFieldId(nameId(birth.engagementId), birth.coverOptions[0]!.staffId)
+			targetId: radioFieldId(nameId(birth.engagementId), birth.coverOptions[0]?.staffId ?? NOBODY_YET)
 		}));
 		if (errors.length === 0) void goto(journey.nextAfter('cover'));
 	}

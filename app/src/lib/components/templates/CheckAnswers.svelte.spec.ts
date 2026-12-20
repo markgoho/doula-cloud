@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- the same imports as QuestionPage; each template spec stays self-contained
 import { defined } from '#testing/defined.js';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
@@ -7,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
 import CheckAnswers, { type AnswerSection } from './CheckAnswers.svelte';
-// jscpd:ignore-end
 
 function textSnippet(text: string) {
 	return createRawSnippet(() => ({ render: () => `<p>${text}</p>` }));
@@ -182,7 +180,6 @@ describe('CheckAnswers.svelte', () => {
 		const order = [...column.querySelectorAll(':scope a, :scope nav, :scope h1')]
 			.filter((node) => node.tagName !== 'A' || node.textContent.trim() === 'Back')
 			.map((node) => node.tagName);
-// jscpd:ignore-start -- the same back-link case as QuestionPage; each template spec stays self-contained
 		expect(order.slice(0, 3)).toEqual(['A', 'NAV', 'H1']);
 	});
 
@@ -192,7 +189,6 @@ describe('CheckAnswers.svelte', () => {
 		const links = [...container.querySelectorAll(':scope .column a')];
 		expect(defined(links[0]).textContent.trim()).toBe('Back');
 	});
-// jscpd:ignore-end
 
 	it('renders the error summary above the h1, and nothing there without one', async () => {
 		const { container } = await setup({ errorSummary: textSnippet('There is a problem') });

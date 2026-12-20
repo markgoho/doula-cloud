@@ -247,7 +247,7 @@
 	const requestError = $derived(visitRequest && 'error' in visitRequest ? visitRequest.error : '');
 	const who = $derived({
 		name: contact.name,
-		firstName: contact.isPerson ? contact.name.split(' ', 1)[0]! : contact.name,
+		firstName: contact.isPerson ? contact.name.split(' ', 1).join('') : contact.name,
 		isPerson: contact.isPerson,
 		picture: contact.picture
 	});

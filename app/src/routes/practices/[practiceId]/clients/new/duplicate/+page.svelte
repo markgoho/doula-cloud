@@ -135,7 +135,7 @@
 				// first control in it, not the group itself. The same words
 				// appear against the group through `answerError`.
 				answerError = 'Choose whether this is the same person';
-				return [{ message: answerError, targetId: `${ANSWER_NAME}-${options[0]!.value}` }];
+				return [{ message: answerError, targetId: `${ANSWER_NAME}-${intakeDraft.matches[0]?.id ?? DIFFERENT_PERSON}` }];
 			}
 			answerError = undefined;
 			if (answer === DIFFERENT_PERSON) {

@@ -3,7 +3,6 @@
  * opens on the name the session already holds, says where Clients see it
  * and what does not move before the press, and sends the new one.
  */
-// jscpd:ignore-start -- the same imports as the timezone settings spec; each spec stays self-contained
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +12,6 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
-// jscpd:ignore-end
 import { pageState } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));

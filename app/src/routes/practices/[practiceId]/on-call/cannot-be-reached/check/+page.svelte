@@ -12,7 +12,6 @@
 	import {
 		coverAnswer,
 		coverFor,
-		firstName,
 		isAsked,
 		isWritable,
 		nobodyElseOn,
@@ -31,6 +30,7 @@
 	import CheckAnswers, { type AnswerSection } from '#lib/components/templates/CheckAnswers.svelte';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { errorsFromCause, RefusalError } from '#lib/formErrors.js';
+	import { firstWord } from '#lib/nonEmpty.js';
 	import { ON_CALL_READ } from '#lib/onCall.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { instantFromWall } from '#lib/zonedTime.js';
@@ -67,7 +67,7 @@
 				void goto(journey.href('cover'), { replaceState: true });
 			}
 		} catch (error) {
-			failure = errorsFromCause(error)[0]!.message;
+			failure = errorsFromCause(error)[0].message;
 		}
 	}
 	void read();
@@ -125,7 +125,7 @@
 					reason: draft.answers.reason.trim() || undefined,
 					births: chosen.map((entry) => ({ engagementId: entry.birth.engagementId, coveringStaffId: entry.cover || undefined }))
 				});
-				const subject = journey.isAboutReader ? 'you' : firstName(draft.answers.staffName);
+				const subject = journey.isAboutReader ? 'you' : firstWord(draft.answers.staffName);
 				const message = recordedMessage(subject, gaps.length, gaps.filter((gap) => !gap.coveringStaffId).length, journey.isTold);
 				await gotoWithOutcome(journey.rosterHref, message, [ON_CALL_READ]);
 				draft.clear();

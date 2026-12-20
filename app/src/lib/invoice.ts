@@ -15,6 +15,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
+import type { NonEmpty } from './nonEmpty.js';
 import { readJson } from './readJson.js';
 
 export interface Invoice {
@@ -577,10 +578,12 @@ export const paymentMethodLabels: Readonly<Record<PaymentMethod, string>> = {
 
 /** The same four methods as RadioGroup options, in the order both forms
  * list them. */
-export const paymentMethodOptions = (Object.keys(paymentMethodLabels) as PaymentMethod[]).map((value) => ({
-	value,
-	label: paymentMethodLabels[value]
-}));
+const paymentMethodOption = (value: PaymentMethod) => ({ value, label: paymentMethodLabels[value] });
+const [firstPaymentMethod, ...otherPaymentMethods] = Object.keys(paymentMethodLabels) as NonEmpty<PaymentMethod>;
+export const paymentMethodOptions: NonEmpty<{ value: PaymentMethod; label: string }> = [
+	paymentMethodOption(firstPaymentMethod),
+	...otherPaymentMethods.map((method) => paymentMethodOption(method))
+];
 
 /**
 One payments row -- a manually recorded Payment (as returned by

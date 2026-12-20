@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- the same imports as the Practice settings specs; each spec stays self-contained
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +5,6 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
-// jscpd:ignore-end
 import { fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 

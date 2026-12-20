@@ -574,6 +574,14 @@ describe('refusalError and errorsFromCause', () => {
 		]);
 	});
 
+	it('degrades to the one untargeted message when the details are empty', async () => {
+		const cause = await refusalError(
+			jsonResponse({ code: 'CONFLICT', message: 'already merged', details: {} }, 409)
+		);
+
+		expect(errorsFromCause(cause)).toEqual([{ message: 'already merged' }]);
+	});
+
 	it("shows a 5xx's own message, matching what apiErrorMessage did at these call sites", async () => {
 		const cause = await refusalError(
 			jsonResponse({ code: 'INTERNAL_ERROR', message: 'mailgun refused' }, 502)

@@ -162,7 +162,7 @@ export function formatActivityDay(value: string, timeZone: string, now: Date = n
 	if (daysAgo <= 0) return 'today';
 	if (daysAgo === 1) return 'yesterday';
 	const at = partsIn(date, timeZone);
-	if (daysAgo < 7) return LONG_WEEKDAYS[at.weekday]!; // partsIn only yields the short weekdays LONG_WEEKDAYS keys
+	if (daysAgo < 7) return LONG_WEEKDAYS[at.weekday]!; // #3797: partsIn only yields the short weekdays LONG_WEEKDAYS keys
 	return at.year === partsIn(now, timeZone).year ? `${at.month} ${at.day}` : `${at.month} ${at.day}, ${at.year}`;
 }
 

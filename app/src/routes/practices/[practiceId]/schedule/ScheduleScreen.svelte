@@ -26,6 +26,7 @@
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { shortDay } from '#lib/onCallBar.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import { firstWord, soleOf } from '#lib/nonEmpty.js';
 	import { canNarrowToMine, doulaFilterOptions, hasDoulaChoice, isDoula, isDoulaFilterOffered, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, weekDays, weekOf, whenWords } from '#lib/scheduleMonth.js';
@@ -265,7 +266,7 @@
 	const days = $derived(byDay.keys().toArray().toSorted((a, b) => a.localeCompare(b)));
 	const isCurrentMonth = $derived(!isWeek && shownRange === currentMonth);
 
-	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : (doulas.length === 1 ? doulas[0]!.value : undefined));
+	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : soleOf(doulas)?.value);
 	const hasManyDoulas = $derived(
 		hasDoulaChoice(session) || schedule.items.some((visit) => visit.isOffEngagement || visit.staffId !== onlyDoulaId)
 	);
@@ -282,10 +283,9 @@
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: visit.engagementId });
 	const visitHref = (visit: ScheduledVisit) => `${engagementHref(visit)}#visit-${visit.visitId}`;
 	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
-	const firstName = (name: string) => name.trim().split(/\s+/, 1)[0]!;
 	const tailOf = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
-		return visit.isOffEngagement ? '' : firstName(visit.staffName);
+		return visit.isOffEngagement ? '' : firstWord(visit.staffName);
 	};
 	const statusOf = (visit: ScheduledVisit) => [clockOf(visit), tailOf(visit)].filter(Boolean).join(', ');
 	const badgeOf = (visit: ScheduledVisit) => (visit.isOffEngagement ? { label: NEEDS_A_DOULA, variant: 'warning' as const } : undefined);

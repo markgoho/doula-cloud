@@ -172,10 +172,10 @@
 	 * one string shown twice rather than two strings kept in step.
 	 */
 	const summaryErrors = $derived<FormError[]>([
-		...FIELD_ORDER.filter((field) => fieldErrors[field]).map((field) => ({
-			message: fieldErrors[field]!,
-			targetId: targetByField[field]
-		})),
+		...FIELD_ORDER.flatMap((field) => {
+			const message = fieldErrors[field];
+			return message ? [{ message, targetId: targetByField[field] }] : [];
+		}),
 		// No target: a refused save is about the submission, not about a box
 		// on the page.
 		...(submitError ? [{ message: submitError }] : [])

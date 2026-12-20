@@ -1,4 +1,3 @@
-import { defined } from '#testing/defined.js';
 /*
  * The gap in cover a record leads with: the days or hours nobody holds the
  * birth, as the days a drawer of available Doulas is opened for and the time
@@ -43,9 +42,9 @@ export function gapCover(onCall: EngagementOnCall, timeZone: string, today: stri
 	const out = onCall.gaps
 		.filter((gap) => !gap.coveringStaffName && now < new Date(gap.endsAt) && dayIn(new Date(gap.startsAt), timeZone) <= today)
 		.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
-	if (out.length > 0) {
-		const first = defined(out[0]);
-		const last = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt))[0]!; // out is not empty
+	const [first] = out;
+	if (first) {
+		const [last = first] = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt));
 		const isInForce = new Date(first.startsAt) <= now;
 		const ends = clockOrDay(last.endsAt, timeZone, today, now);
 		const when = isInForce

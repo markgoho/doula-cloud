@@ -3,6 +3,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { addDays } from '#lib/dayRange.js';
+	import { soleOf } from '#lib/nonEmpty.js';
 	import { formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { instantFromWall } from '#lib/zonedTime.js';
 	import { reasonHint } from '#lib/cannotBeReached.js';
@@ -139,7 +140,7 @@
 		resetNarrowing();
 		onCallSavedMessage = '';
 		onCallDaysError = '';
-		daysFor = onCall?.doulas.length === 1 ? onCall.doulas[0]!.staffId : undefined;
+		daysFor = soleOf(onCall?.doulas ?? [])?.staffId;
 		isDaysOpen = true;
 	}
 
@@ -188,8 +189,7 @@
 	function openNewGap() {
 		clearGapFields();
 		isGapFormOpen = true;
-		if (!isPracticeOwnerOrAdmin) gapStaffId = callerStaffId;
-		else if (gapStaffOptions.length === 1) gapStaffId = gapStaffOptions[0]!.value;
+		gapStaffId = isPracticeOwnerOrAdmin ? (soleOf(gapStaffOptions)?.value ?? gapStaffId) : callerStaffId;
 	}
 
 	function changeGap(gap: CoverageGap) {

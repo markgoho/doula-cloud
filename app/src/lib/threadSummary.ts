@@ -54,8 +54,9 @@ export function firstShownMessage(messages: readonly Message[], minimum: number)
  */
 export function unansweredSince(messages: readonly Message[]): string | undefined {
 	let since: string | undefined;
-	for (let index = messages.length - 1; index >= 0 && messages[index]!.senderType === 'client'; index -= 1) {
-		since = messages[index]!.createdAt;
+	for (const message of messages.toReversed()) {
+		if (message.senderType !== 'client') break;
+		since = message.createdAt;
 	}
 	return since;
 }

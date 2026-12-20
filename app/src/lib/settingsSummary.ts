@@ -270,16 +270,18 @@ export async function loadSettingsSummary(
 	onValue?: (key: SettingKey, value: SettingValue | 'unavailable') => void
 ): Promise<SettingsSummary> {
 	const reads = settingReads(fetcher, practiceId);
-	const shown = shownSettings(session).filter((key) => reads[key] !== undefined);
+	const queue = shownSettings(session).flatMap((key) => {
+		const load = reads[key];
+		return load === undefined ? [] : [{ key, load }];
+	});
 	const summary: SettingsSummary = {};
-	const queue = [...shown];
 	async function worker() {
-		for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
-			const value = await read(reads[key]!);
-			summary[key] = value;
-			onValue?.(key, value);
+		for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
+			const value = await read(item.load);
+			summary[item.key] = value;
+			onValue?.(item.key, value);
 		}
 	}
-	await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, shown.length) }, worker));
+	await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, queue.length) }, worker));
 	return summary;
 }

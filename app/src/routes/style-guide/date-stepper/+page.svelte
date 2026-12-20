@@ -8,7 +8,7 @@
 	function step(event: MouseEvent, direction: 'earlier' | 'later') {
 		event.preventDefault();
 		steps = Math.min(months.length - 1, Math.max(0, steps + (direction === 'later' ? 1 : -1)));
-		dates = months[steps]!;
+		dates = months[steps] ?? dates;
 	}
 </script>
 

@@ -207,7 +207,7 @@
 			}
 
 			const assertion = TotpMultiFactorGenerator.assertionForSignIn(
-				mfaResolver!.hints[0]!.uid, // a resolver always carries a hint
+				mfaResolver!.hints[0]!.uid, // #3797: a resolver always carries a hint
 				totpCode
 			);
 			const credential = await mfaResolver!.resolveSignIn(assertion);

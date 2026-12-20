@@ -122,9 +122,7 @@
 	const mfaSubmission = new FormSubmission();
 	// A refusal that names no field: the network, or the DELETE itself.
 	const mfaServiceError = $derived(
-		mfaSubmission.errors.length > 0 && !mfaSubmission.errors[0]!.targetId
-			? mfaSubmission.errors[0]!.message
-			: undefined
+		mfaSubmission.errors[0]?.targetId ? undefined : mfaSubmission.errors[0]?.message
 	);
 
 	// #615: whether she is the only Owner of some Practice, which is the
@@ -665,8 +663,8 @@
 		failed. Nothing here can produce a field-targeted refusal -- there
 		is no field -- so the guard is only that a refusal exists at all.
 	-->
-	{#if savedCodesSubmission.errors.length > 0}
-		<Notice variant="error" message={savedCodesSubmission.errors[0]!.message} />
+	{#if savedCodesSubmission.errors[0]}
+		<Notice variant="error" message={savedCodesSubmission.errors[0].message} />
 	{/if}
 {/snippet}
 

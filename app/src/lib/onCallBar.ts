@@ -1,4 +1,5 @@
 import { addDays } from '#lib/dayRange.js';
+import { soleOf } from '#lib/nonEmpty.js';
 import { dayIn } from '#lib/zonedTime.js';
 import type { CoverageGap, DayRange } from '#lib/onCall.js';
 
@@ -112,6 +113,7 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 			if (open?.key === key) {
 				open.segment.end = day;
 			} else {
+				const onlyStaffId = soleOf(staffIds);
 				const segment: BarSegment = {
 					kind,
 					start: day,
@@ -120,7 +122,7 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 					names: holders.values().toArray(),
 					hueId: kind === 'doula' ? (options.clientHueId ?? staffIds[0]) : undefined,
 					gapIds: awayGapIds,
-					coveringFor: staffIds.length === 1 ? coveringFor.get(staffIds[0]!) : undefined // length is 1
+					coveringFor: onlyStaffId === undefined ? undefined : coveringFor.get(onlyStaffId)
 				};
 				segments.push(segment);
 				open = { segment, key };
@@ -213,5 +215,5 @@ export function segmentWords(segment: BarSegment, options: WordsOptions): Segmen
 		const ends = segment.end < options.to ? ` to ${shortDay(segment.end)}` : '';
 		return { label: `On call${ends}`, text: `On call${covering}, ${days}` };
 	}
-	return { label: firstName(segment.names[0]!), text: `${who} on call${covering}, ${days}` }; // a Doula segment names someone
+	return { label: firstName(segment.names[0]!), text: `${who} on call${covering}, ${days}` }; // #3797: a Doula segment names someone
 }

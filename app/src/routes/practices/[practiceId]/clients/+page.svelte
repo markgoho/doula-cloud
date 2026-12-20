@@ -426,8 +426,9 @@
 
 	// Choosing another list drops what that list could never match.
 	const inCare = { needs: false, care: '' as const };
+	const FIRST_PILL = 'Current';
 	const pills = $derived([
-		{ label: 'Current', isCurrent: !isShowingNeeds && isInCare, href: appliedAsPath(inCare) },
+		{ label: FIRST_PILL, isCurrent: !isShowingNeeds && isInCare, href: appliedAsPath(inCare) },
 		{ label: 'Needs you', isCurrent: isShowingNeeds, href: appliedAsPath({ ...inCare, needs: true }) },
 		{
 			label: 'No work yet',
@@ -655,7 +656,7 @@
 		if (isNarrowed || needs || care) {
 			return !needs && !care && showMine && isOnMineByDefault && !shown.showOwing && !shown.showNoContract && shown.doula === ''
 				? undefined
-				: { label: showFilterLabel(pills[0]!.label, 'Clients'), href: clientsPath({}) };
+				: { label: showFilterLabel(FIRST_PILL, 'Clients'), href: clientsPath({}) };
 		}
 		return hasAnyClient ? { label: 'Show Clients with no work yet', href: clientsPath({ care: 'nowork' }) } : undefined;
 	});
@@ -763,10 +764,10 @@
 					{#if isExportDrawn}{@render downloadControl()}{/if}
 				</div>
 				<div class="groups" aria-busy={isBusy}>
-					{#each runs as run (`${run.group}-${run.clients[0]!.clientId}`)}
-						<section class="group" aria-labelledby={isOneList ? undefined : `group-${run.clients[0]!.clientId}`} aria-label={isOneList ? listName : undefined}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+					{#each runs as run (`${run.group}-${run.clients[0].clientId}`)}
+						<section class="group" aria-labelledby={isOneList ? undefined : `group-${run.clients[0].clientId}`} aria-label={isOneList ? listName : undefined}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 							{#if !isOneList}
-								<Heading level={2} variant="section" id="group-{run.clients[0]!.clientId}" text={run.heading} />
+								<Heading level={2} variant="section" id="group-{run.clients[0].clientId}" text={run.heading} />
 							{/if}
 							<ul class="cards">
 								{#each run.clients as client (client.clientId)}

@@ -8,19 +8,24 @@ import { signedInOperator, openSection } from './operator';
  * progress, and reads an earlier month when one is chosen.
  */
 
+function monthParts(month: string): [number, number] {
+	const [year = NaN, number = NaN] = month.split('-', 2).map(Number);
+	return [year, number];
+}
+
 function monthName(month: string): string {
-	const [year, number] = month.split('-', 2).map(Number) as [number, number]; // month is YYYY-MM
+	const [year, number] = monthParts(month);
 	return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 }
 
 function monthBefore(month: string): string {
-	const [year, number] = month.split('-', 2).map(Number) as [number, number]; // month is YYYY-MM
+	const [year, number] = monthParts(month);
 	const before = new Date(Date.UTC(year, number - 2, 1));
 	return `${before.getUTCFullYear()}-${String(before.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 function monthAfter(month: string): string {
-	const [year, number] = month.split('-', 2).map(Number) as [number, number]; // month is YYYY-MM
+	const [year, number] = monthParts(month);
 	const after = new Date(Date.UTC(year, number, 1));
 	return `${after.getUTCFullYear()}-${String(after.getUTCMonth() + 1).padStart(2, '0')}`;
 }

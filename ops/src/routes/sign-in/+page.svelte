@@ -99,7 +99,7 @@
 				const assertion =
 					step === 'emulator'
 						? emulatorAssertion(verificationId, digits)
-						: TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0]!.uid, digits); // the challenge step is reached only after a hint was listed
+						: TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0]!.uid, digits); // #3797: the challenge step is reached only after a hint was listed
 				return await finish(await resolver!.resolveSignIn(assertion));
 			} catch (error) {
 				return [codeRefusal(error, codeId)];

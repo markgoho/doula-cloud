@@ -3,6 +3,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import { dueParts } from './client.js';
 import { formatCalendarDayNear, formatNextVisit, weeksAlong } from './dates.js';
 import { formatMoney } from './money.js';
+import type { NonEmpty } from './nonEmpty.js';
 import { YOU } from './roles.js';
 
 /**
@@ -21,7 +22,7 @@ export const CARE_GROUP_HEADINGS: Record<CareGroup, string> = {
 export interface CareRun {
 	group: CareGroup;
 	heading: string;
-	clients: ClientListItem[];
+	clients: NonEmpty<ClientListItem>;
 }
 
 export function careRuns(clients: readonly ClientListItem[]): CareRun[] {

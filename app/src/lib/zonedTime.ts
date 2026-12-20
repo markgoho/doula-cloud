@@ -55,7 +55,7 @@ function formatterIn(timeZone: string): Intl.DateTimeFormat {
 type WallParts = Record<'weekday' | 'month' | 'day' | 'year' | 'hour' | 'minute' | 'second', string>;
 
 function partsOfWall(at: Date, timeZone: string): WallParts {
-	// formatterIn asks for every one of these parts, so each is filled below.
+	// #3797: formatterIn asks for every one of these parts, so each is filled below.
 	const parts = {} as WallParts;
 	const loose: Record<string, string> = parts;
 	for (const part of formatterIn(timeZone).formatToParts(at)) loose[part.type] = part.value;

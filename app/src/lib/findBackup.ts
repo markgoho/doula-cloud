@@ -36,7 +36,7 @@ export function backupBirths(births: readonly BirthWithBar[], hole: { start: str
 				clientName: birth.clientName,
 				dueDate: birth.dueDate,
 				start: first.start,
-				end: away.at(-1)!.end
+				end: away.at(-1)!.end // #3797: away holds first
 			}
 		];
 	});

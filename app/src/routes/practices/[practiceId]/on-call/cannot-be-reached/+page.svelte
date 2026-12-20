@@ -46,7 +46,7 @@
 				void goto(journey.href('when'), { replaceState: true });
 			}
 		} catch (error) {
-			failure = errorsFromCause(error)[0]!.message;
+			failure = errorsFromCause(error)[0].message;
 		}
 	}
 	void read();

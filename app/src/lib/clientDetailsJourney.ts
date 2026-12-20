@@ -28,7 +28,7 @@ import { isLive } from './clientStanding.js';
 import type { ClientFactKey } from './clientOutcomes.js';
 import type { FieldValue, IntakeAnswers } from './intakeDraft.svelte.js';
 import type { Answer, AnswerSection } from './components/templates/CheckAnswers.types.js';
-import { answerSections, fieldValueText } from './intakeAnswers.js';
+import { fieldValueText, structuralAnswers } from './intakeAnswers.js';
 import {
 	CHANGE_QUERY,
 	DETAILS_STEPS,
@@ -218,7 +218,7 @@ export function runAnswerSections(
 		(step) =>
 			asked.includes(step.slug) && askedQuestions(record, step).some((question) => !isBlank(answers[question.key]))
 	);
-	const structural = answerSections(answers, [], basePath, steps)[0]!.answers.map((row) =>
+	const structural = structuralAnswers(answers, basePath, steps).map((row) =>
 		row.changes === 'name' && isPreferredNameAskedAlone(record)
 			? { ...row, label: 'Preferred name', value: answers.preferredName.trim(), changes: 'preferred name' }
 			: row
