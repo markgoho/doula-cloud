@@ -5,25 +5,28 @@ import (
 	"strconv"
 )
 
+// IssueState is where the GitHub issue of a piece stands.
+type IssueState string
+
 // The four states the issue of a piece can be in, as ops's Feedback list
 // reports them. A piece's own row says only whether the issue exists
 // (issue_number); the rest comes from its open job in
 // feedback_issue_outbox.
 const (
 	// IssueOpened: the issue exists and the piece carries its number.
-	IssueOpened = "opened"
+	IssueOpened IssueState = "opened"
 	// IssuePending: the open job is queued and has not failed.
-	IssuePending = "pending"
+	IssuePending IssueState = "pending"
 	// IssueRetrying: the open job has failed at least once and will be
 	// tried again (outbox.BackoffSchedule).
-	IssueRetrying = "retrying"
+	IssueRetrying IssueState = "retrying"
 	// IssueDeadLettered: the open job stopped. Nothing tries it again.
-	IssueDeadLettered = "dead_lettered"
+	IssueDeadLettered IssueState = "dead_lettered"
 )
 
 // IssueStatus is what ops shows about a piece's GitHub issue.
 type IssueStatus struct {
-	State string `json:"state"`
+	State IssueState `json:"state"`
 	// Number and URL are set once the issue exists. URL is absent where
 	// no repository is configured (GITHUB_FEEDBACK_REPO).
 	Number *int    `json:"number,omitempty"`

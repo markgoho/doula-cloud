@@ -1,4 +1,6 @@
 import type { FormError } from './authRefusal.ts';
+import type { BffRoutes } from './bff.generated.ts';
+import { readRoute } from './bffRoute.ts';
 import { refusalMessage, SERVICE_PROBLEM } from './session.ts';
 import { STEP_UP_CODE_FIELD } from './stepUp.ts';
 import { readJson } from './readJson.js';
@@ -76,11 +78,42 @@ export function actKey(): string {
 	return crypto.randomUUID();
 }
 
-export function postAct(path: string, key: string, body: unknown = {}, fetcher: typeof fetch = fetch): Promise<Response> {
+/**
+ * Sends an act to a route, the request `routeRequest` makes for it, under its key.
+ */
+export function postAct(
+	[path, init]: [path: string, init: RequestInit],
+	key: string,
+	body: unknown = {},
+	fetcher: typeof fetch = fetch
+): Promise<Response> {
 	return fetcher(path, {
-		method: 'POST',
-		credentials: 'include',
+		...init,
 		headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
 		body: JSON.stringify(body)
 	});
+}
+
+/**
+ * What a route behind a session answered: the body it declares, or why it refused.
+ */
+export async function answer<R extends keyof BffRoutes>(
+	route: R,
+	response: Response,
+	fieldOf: Record<string, string> = {}
+): Promise<Outcome<BffRoutes[R]>> {
+	if (response.ok) return { kind: 'ok', value: await readRoute(route, response) };
+	return refusal(response, fieldOf);
+}
+
+/**
+ * What an act behind a fresh code answered: the body it declares, why it refused, or that the code is spent.
+ */
+export async function stepUpAnswer<R extends keyof BffRoutes>(
+	route: R,
+	response: Response,
+	fieldOf: Record<string, string> = {}
+): Promise<StepUpOutcome<BffRoutes[R]>> {
+	if (response.ok) return { kind: 'ok', value: await readRoute(route, response) };
+	return stepUpRefusal(response, fieldOf);
 }

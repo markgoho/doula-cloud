@@ -1,39 +1,17 @@
-import { refusal, type Outcome } from './act.ts';
+import { answer, type Outcome } from './act.ts';
+import type { StripeView, SystemView, UndeliveredEvents, WebhookRefusals } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 import { sentAt } from './feedback.ts';
-import { readJson } from './readJson.js';
 
 type Instant = string;
 
-export type Refusals = { signature: number; livemode: number; body: number; payload: number; other: number; failed: number };
+export type Refusals = WebhookRefusals;
 
-export type System = {
-	stripe: {
-		mode: 'test' | 'live' | '';
-		platformAccountId: string | null;
-		undelivered: { count: number; atLeast: boolean } | null;
-	};
-	webhooks: { route: string; lastArrivalAt: Instant | null; refusals: Refusals }[];
-	eventTypes: { route: string; type: string; lastArrivalAt: Instant | null }[];
-	outboxes: {
-		name: string;
-		pending: number;
-		sent: number;
-		skipped: number;
-		deadLettered: number;
-		bounced: number;
-		complained: number;
-		oldestDueAt: Instant | null;
-	}[];
-	signup: {
-		gate: { openedAt: Instant | null; openedBy: string | null };
-		allowlist: { total: number; items: { address: string; forTesting: boolean; addedAt: Instant; addedBy: string | null }[] };
-	};
-};
+export type System = SystemView;
 
 export async function readSystem(fetcher: typeof fetch = fetch): Promise<Outcome<System>> {
-	const response = await fetcher('/api/system', { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/system';
+	return answer(route, await fetcher(...routeRequest(route)));
 }
 
 const ROUTE_LABELS: Record<string, string> = {
@@ -48,7 +26,7 @@ export function routeLabel(route: string): string {
 	return ROUTE_LABELS[route] ?? route;
 }
 
-export function modeLabel(mode: System['stripe']['mode']): string {
+export function modeLabel(mode: StripeView['mode']): string {
 	if (mode === 'test') return 'Test mode';
 	if (mode === 'live') return 'Live mode';
 	return 'No Stripe key is set';
@@ -92,7 +70,7 @@ export function refusalBreakdown(refusals: Refusals): string {
 		.join(', ');
 }
 
-export function undeliveredLabel(undelivered: NonNullable<System['stripe']['undelivered']>): string {
+export function undeliveredLabel(undelivered: UndeliveredEvents): string {
 	if (undelivered.atLeast) return `${undelivered.count} or more`;
 	return count(undelivered.count, 'event', 'events');
 }

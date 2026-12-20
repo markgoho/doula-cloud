@@ -19,12 +19,6 @@ import (
 )
 
 const (
-	costKindPlatform = "platform"
-	costKindOverhead = "overhead"
-
-	costSourceMeasured = "measured"
-	costSourceEntered  = "entered"
-
 	gcpVendor = "GCP"
 
 	maxVendorLength = 80
@@ -45,9 +39,9 @@ const (
 
 // What Stedi charged, once entered, takes the place of the estimated Stedi line, which stays beside it as the estimate.
 func enteredOverEstimate(lines []opsapi.CostLine) []opsapi.CostLine {
-	estimate := slices.IndexFunc(lines, func(l opsapi.CostLine) bool { return l.Vendor == stediVendor && l.Source == costSourceEstimated })
+	estimate := slices.IndexFunc(lines, func(l opsapi.CostLine) bool { return l.Vendor == stediVendor && l.Source == opsapi.CostSourceEstimated })
 	entered := slices.IndexFunc(lines, func(l opsapi.CostLine) bool {
-		return strings.EqualFold(l.Vendor, stediVendor) && l.Source == costSourceEntered
+		return strings.EqualFold(l.Vendor, stediVendor) && l.Source == opsapi.CostSourceEntered
 	})
 	if estimate < 0 || entered < 0 {
 		return lines
@@ -96,7 +90,7 @@ func unitCost(d Deps) apierr.Endpoint[opsapi.UnitCostRead] {
 }
 
 func readGCPLine(ctx context.Context, source spendSource, month time.Time) opsapi.CostLine {
-	line := opsapi.CostLine{Vendor: gcpVendor, Kind: costKindPlatform, Source: costSourceMeasured}
+	line := opsapi.CostLine{Vendor: gcpVendor, Kind: opsapi.CostKindPlatform, Source: opsapi.CostSourceMeasured}
 	if source == nil {
 		return line
 	}
@@ -146,13 +140,13 @@ func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, 
 	read.Lines = enteredOverEstimate(append(read.Lines, entered...))
 
 	for _, line := range read.Lines {
-		if line.Kind == costKindPlatform && line.AmountCents == nil {
+		if line.Kind == opsapi.CostKindPlatform && line.AmountCents == nil {
 			read.Totals.PlatformComplete = false
 		}
 		if line.AmountCents == nil {
 			continue
 		}
-		if line.Kind == costKindPlatform {
+		if line.Kind == opsapi.CostKindPlatform {
 			read.Totals.PlatformCents += *line.AmountCents
 		} else {
 			read.Totals.OverheadCents += *line.AmountCents
@@ -184,7 +178,7 @@ func enteredLines(ctx context.Context, tx *sql.Tx, month time.Time) ([]opsapi.Co
 	defer func() { _ = rows.Close() }()
 	lines := []opsapi.CostLine{}
 	for rows.Next() {
-		line := opsapi.CostLine{Source: costSourceEntered}
+		line := opsapi.CostLine{Source: opsapi.CostSourceEntered}
 		var cents int64
 		var by string
 		var at time.Time
@@ -205,11 +199,11 @@ func enteredLines(ctx context.Context, tx *sql.Tx, month time.Time) ([]opsapi.Co
 var costLineFields = map[string]bool{"month": true, "vendor": true, "kind": true, "amountCents": true, "note": true}
 
 type costLineRequest struct {
-	Month       string `json:"month"`
-	Vendor      string `json:"vendor"`
-	Kind        string `json:"kind"`
-	AmountCents int64  `json:"amountCents"`
-	Note        string `json:"note"`
+	Month       string          `json:"month"`
+	Vendor      string          `json:"vendor"`
+	Kind        opsapi.CostKind `json:"kind"`
+	AmountCents int64           `json:"amountCents"`
+	Note        string          `json:"note"`
 }
 
 type costLineActDetails struct {
@@ -232,7 +226,7 @@ func (req *costLineRequest) refusals(lastClosed time.Time) map[string]string {
 	if parsed, err := time.ParseInLocation(monthLayout, req.Month, businessZone); err != nil || parsed.After(lastClosed) {
 		refused["month"] = msgMonthNotClosed
 	}
-	if req.Kind != costKindPlatform && req.Kind != costKindOverhead {
+	if req.Kind != opsapi.CostKindPlatform && req.Kind != opsapi.CostKindOverhead {
 		refused["kind"] = msgCostKind
 	}
 	if req.AmountCents < 0 || req.AmountCents > maxCostLineCents {
@@ -244,16 +238,15 @@ func (req *costLineRequest) refusals(lastClosed time.Time) map[string]string {
 	return refused
 }
 
-func (req costLineRequest) view(by string, at time.Time) opsapi.CostLine {
-	cents := req.AmountCents
-	return opsapi.CostLine{
-		Month: req.Month, Vendor: req.Vendor, Kind: req.Kind, Source: costSourceEntered, AmountCents: &cents,
-		Note: req.Note, EnteredBy: &by, EnteredAt: &at,
+func (req costLineRequest) view(by string, at time.Time) opsapi.EnteredCostLine {
+	return opsapi.EnteredCostLine{
+		Month: req.Month, Vendor: req.Vendor, Kind: req.Kind, Source: opsapi.CostSourceEntered, AmountCents: req.AmountCents,
+		Note: req.Note, EnteredBy: by, EnteredAt: at,
 	}
 }
 
-func costLineAct(db *sql.DB) apierr.Endpoint[opsapi.CostLine] {
-	return apierr.Respond(func(w apierr.Reply[opsapi.CostLine], r *http.Request) {
+func costLineAct(db *sql.DB) apierr.Endpoint[opsapi.EnteredCostLine] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.EnteredCostLine], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "line")
 		if !ok {
 			return
@@ -302,7 +295,7 @@ func costLineAct(db *sql.DB) apierr.Endpoint[opsapi.CostLine] {
 		}
 
 		actID, err := recordAct(r.Context(), tx, op, actCostLineRecorded, nil,
-			costLineActDetails{RequestKey: requestKey, Month: req.Month, Vendor: req.Vendor, Kind: req.Kind, AmountCents: req.AmountCents}, op.StepUpAt, now)
+			costLineActDetails{RequestKey: requestKey, Month: req.Month, Vendor: req.Vendor, Kind: string(req.Kind), AmountCents: req.AmountCents}, op.StepUpAt, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)

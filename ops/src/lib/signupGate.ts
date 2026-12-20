@@ -1,18 +1,17 @@
-import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
-import { readJson } from './readJson.js';
+import { answer, postAct, stepUpAnswer, type Outcome, type StepUpOutcome } from './act.ts';
+import type { SignupGateState } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
-export type SignupGate = { openedAt: string | null };
+export type SignupGate = SignupGateState;
 
 type Fetch = typeof fetch;
 
 export async function readSignupGate(fetcher: Fetch = fetch): Promise<Outcome<SignupGate>> {
-	const response = await fetcher('/api/signup-gate', { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/signup-gate';
+	return answer(route, await fetcher(...routeRequest(route)));
 }
 
 export async function sendSignupGateOpening(key: string, fetcher: Fetch = fetch): Promise<StepUpOutcome<SignupGate>> {
-	const response = await postAct('/api/signup-gate/openings', key, {}, fetcher);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return stepUpRefusal(response);
+	const route = 'POST /api/signup-gate/openings';
+	return stepUpAnswer(route, await postAct(routeRequest(route), key, {}, fetcher));
 }

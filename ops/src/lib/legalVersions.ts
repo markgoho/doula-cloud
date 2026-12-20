@@ -1,25 +1,8 @@
-import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
-import { readJson } from './readJson.js';
+import { answer, postAct, stepUpAnswer, type Outcome, type StepUpOutcome } from './act.ts';
+import type { LegalPublication, LegalVersion, LegalVersionCheck } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
-export type LegalVersion = {
-	document: string;
-	documentName: string;
-	version: string;
-	change: string;
-	material: boolean;
-	publishedAt: string | null;
-};
-
-export type LegalVersionCheck = LegalVersion & { owners: number };
-
-export type LegalPublication = {
-	document: string;
-	documentName: string;
-	version: string;
-	material: boolean;
-	publishedAt: string;
-	queued: number;
-};
+export type { LegalPublication, LegalVersion, LegalVersionCheck } from './bff.generated.ts';
 
 export type LegalVersionGroups = {
 	inEffect: LegalVersion[];
@@ -63,16 +46,9 @@ export function owners(isMaterial: boolean, count: number): string {
 }
 
 export async function readLegalVersions(fetcher: Fetch = fetch): Promise<Outcome<LegalVersion[]>> {
-	const response = await fetcher('/api/legal-versions', { credentials: 'include' });
-	if (response.ok) {
-		const list: { items: LegalVersion[] } = await readJson(response);
-		return { kind: 'ok', value: list.items };
-	}
-	return refusal(response);
-}
-
-function versionPath(document: string, version: string): string {
-	return `/api/legal-versions/${encodeURIComponent(document)}/${encodeURIComponent(version)}`;
+	const route = 'GET /api/legal-versions';
+	const list = await answer(route, await fetcher(...routeRequest(route)));
+	return list.kind === 'ok' ? { kind: 'ok', value: list.value.items } : list;
 }
 
 export async function readLegalVersionCheck(
@@ -80,9 +56,8 @@ export async function readLegalVersionCheck(
 	version: string,
 	fetcher: Fetch = fetch
 ): Promise<Outcome<LegalVersionCheck>> {
-	const response = await fetcher(versionPath(document, version), { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/legal-versions/{document}/{version}';
+	return answer(route, await fetcher(...routeRequest(route, { document, version })));
 }
 
 export async function sendLegalPublication(
@@ -91,7 +66,6 @@ export async function sendLegalPublication(
 	key: string,
 	fetcher: Fetch = fetch
 ): Promise<StepUpOutcome<LegalPublication>> {
-	const response = await postAct(`${versionPath(document, version)}/publications`, key, {}, fetcher);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return stepUpRefusal(response);
+	const route = 'POST /api/legal-versions/{document}/{version}/publications';
+	return stepUpAnswer(route, await postAct(routeRequest(route, { document, version }), key, {}, fetcher));
 }

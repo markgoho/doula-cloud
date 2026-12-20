@@ -12,8 +12,6 @@ import (
 )
 
 const (
-	costSourceEstimated = "estimated"
-
 	stripeVendor         = "Stripe"
 	stripePurchaseVendor = "Stripe, Credit purchases"
 	stediVendor          = "Stedi"
@@ -105,24 +103,24 @@ func estimatedLines(practices []opsapi.PracticeCost, platformEmails int) ([]opsa
 		sum.StediCents += p.StediCents
 		sum.EmailCents += p.EmailCents
 	}
-	line := func(vendor, source, note string, cents int64) opsapi.CostLine {
-		return opsapi.CostLine{Vendor: vendor, Kind: costKindPlatform, Source: source, AmountCents: &cents, Note: note}
+	line := func(vendor string, source opsapi.CostSource, note string, cents int64) opsapi.CostLine {
+		return opsapi.CostLine{Vendor: vendor, Kind: opsapi.CostKindPlatform, Source: source, AmountCents: &cents, Note: note}
 	}
-	feeSource := costSourceMeasured
+	feeSource := opsapi.CostSourceMeasured
 	if sum.StripeFeeEstimatedCredits > 0 {
-		feeSource = costSourceEstimated
+		feeSource = opsapi.CostSourceEstimated
 	}
 	lines := []opsapi.CostLine{
 		line(stripePurchaseVendor, feeSource, "", sum.StripeFeeCents),
-		line(stediVendor, costSourceEstimated, fmt.Sprintf("%d checks, %d claims, %d ERAs", sum.EligibilityChecks, sum.ClaimSubmissions, sum.ERAs), sum.StediCents),
-		line(emailVendor, costSourceEstimated, fmt.Sprintf("%d emails", sum.EmailsSent), sum.EmailCents),
-		line(platformEmailVendor, costSourceEstimated, fmt.Sprintf("%d emails", platformEmails), emailCents(platformEmails)),
+		line(stediVendor, opsapi.CostSourceEstimated, fmt.Sprintf("%d checks, %d claims, %d ERAs", sum.EligibilityChecks, sum.ClaimSubmissions, sum.ERAs), sum.StediCents),
+		line(emailVendor, opsapi.CostSourceEstimated, fmt.Sprintf("%d emails", sum.EmailsSent), sum.EmailCents),
+		line(platformEmailVendor, opsapi.CostSourceEstimated, fmt.Sprintf("%d emails", platformEmails), emailCents(platformEmails)),
 	}
 	return lines, sum.StripeFeeCents + sum.StediCents + sum.EmailCents
 }
 
 func readStripeFeeLine(ctx context.Context, source stripeFeeSource, month time.Time) opsapi.CostLine {
-	line := opsapi.CostLine{Vendor: stripeVendor, Kind: costKindPlatform, Source: costSourceMeasured}
+	line := opsapi.CostLine{Vendor: stripeVendor, Kind: opsapi.CostKindPlatform, Source: opsapi.CostSourceMeasured}
 	if source == nil {
 		return line
 	}

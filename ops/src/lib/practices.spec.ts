@@ -173,6 +173,14 @@ describe('practiceFacts', () => {
 		});
 		expect(deleted).toContainEqual({ label: 'Deletion', icon: 'calendar-x', value: 'Deleted October 15, 2026', tone: undefined });
 	});
+
+	it('says a deleted Practice is deleted when the BFF names no date', () => {
+		const asked = { requestedAt: '2026-09-15T10:00:00Z', finalizesAt: '2026-10-15T10:00:00Z' };
+		// eslint-disable-next-line unicorn/no-null -- the BFF answers null for a deletion date it has not recorded
+		const facts = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'deleted', deletedAt: null } });
+
+		expect(facts).toContainEqual({ label: 'Deletion', icon: 'calendar-x', value: 'Deleted', tone: undefined });
+	});
 });
 
 describe('practiceRowStatus and practiceBadge', () => {

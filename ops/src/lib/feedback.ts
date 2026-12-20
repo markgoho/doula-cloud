@@ -1,43 +1,12 @@
+
 import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
-import { refusal, type Outcome } from './act.ts';
-import { readJson } from './readJson.js';
+import { answer, type Outcome } from './act.ts';
+import type { FeedbackPage, FeedbackPiece, IssueStatus } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
 type Instant = string;
 
-export type IssueStatus = {
-	state: 'opened' | 'pending' | 'retrying' | 'dead_lettered';
-	number?: number;
-	url?: string;
-	attempts: number;
-	lastError?: string;
-	deadLetterReason?: 'retries_exhausted' | 'own_data';
-};
-
-export type FeedbackSummary = {
-	id: string;
-	kind: string;
-	routeId: string;
-	sentAt: Instant;
-	issue: IssueStatus;
-};
-
-export type FeedbackPiece = {
-	id: string;
-	kind: string;
-	text: string;
-	pageUrl: string;
-	routeId: string;
-	appBuild: string;
-	screenWidth: number;
-	browser: string;
-	sentAt: Instant;
-	role: string;
-	practiceName?: string;
-	sender: { kind: 'staff' | 'client'; name: string; email: string };
-	issue: IssueStatus;
-};
-
-export type FeedbackPage = { items: FeedbackSummary[]; nextCursor?: string; hasMore: boolean };
+export type { FeedbackPage, FeedbackPiece, FeedbackSummary, IssueStatus } from './bff.generated.ts';
 
 export type FeedbackList = 'all' | 'unopened';
 
@@ -152,13 +121,12 @@ export async function readFeedback(
 	if (list === 'unopened') query.set('issue', 'unopened');
 	if (cursor) query.set('cursor', cursor);
 	const search = query.toString();
-	const response = await fetcher(search ? `/api/feedback?${search}` : '/api/feedback', { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/feedback';
+	const [path, init] = routeRequest(route);
+	return answer(route, await fetcher(search ? `${path}?${search}` : path, init));
 }
 
-export async function readFeedbackPiece(id: string, fetcher: typeof fetch = fetch): Promise<Outcome<FeedbackPiece>> {
-	const response = await fetcher(`/api/feedback/${encodeURIComponent(id)}`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+export async function readFeedbackPiece(feedbackId: string, fetcher: typeof fetch = fetch): Promise<Outcome<FeedbackPiece>> {
+	const route = 'GET /api/feedback/{feedbackId}';
+	return answer(route, await fetcher(...routeRequest(route, { feedbackId })));
 }

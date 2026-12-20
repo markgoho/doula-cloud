@@ -22,7 +22,7 @@ Status: accepted, 2026-12-20. Built on [#3790](https://github.com/markgoho/doula
 
 ## What it does not check
 
-- **A route that declares no body.** Most routes still build their handler from `http.Handler`, so they have no entry in the route table and the app reads them as a cast. Moving one is the handler constructor's signature and its `w.JSON` calls ([#3815](https://github.com/markgoho/doula-cloud/issues/3815) lists the remaining app sites).
+- **A route that declares no body.** Most of the app's BFF routes still build their handler from `http.Handler`, so they have no entry in the route table and the app reads them as a cast. Moving one is the handler constructor's signature and its `w.JSON` calls ([#3815](https://github.com/markgoho/doula-cloud/issues/3815) lists the remaining app sites).
 - **A field the app does not read, and a hand-written interface that is not an alias.** A read that names its own interface is still a cast. The rule from here: a response body is typed from `bff.generated.ts`, and a screen reads a route by its name (`readRoute('GET /api/...', response)`), so the type is the route's.
 
 ## The route declares its body (2026-12-20, #3808)
@@ -39,6 +39,16 @@ Before this, the list of types the app read was a second list beside the routes.
 - **Rejected: parsing `WriteJSON` calls from source.** A handler that builds its value through a variable or a helper is invisible to it, which is the case that needs checking.
 - **Rejected: `WriteJSON[T any]` for everything now.** About 150 handlers and the helpers below them would move in one change, with no test that can tell a route's type from the type the helper happens to hold. The declaration is per route, adopted as a screen's read moves, and the table shows which routes have not.
 - **The drift test moved to `api/`.** `routes()` is in `package main`, which the generator cannot import, so `TestResponses_AreCurrent` builds the table itself and `tools/tsgen/cmd/tsgen` is gone.
+
+## doula-ops reads its bodies the same way (2026-12-20, #3818)
+
+`doula-ops` (ADR-0062) is its own service with its own route table, so it has its own module, `ops/src/lib/bff.generated.ts`, and its own drift test, `TestResponses_AreCurrent` in `api/cmd/ops` (`go test -run TestResponses_AreCurrent -update-ops-types .` there writes it).
+
+- **Its bodies are in `api/internal/opsapi`.** `cmd/ops` is `package main`, which the generator cannot import. Requests, act details and diffs stay beside their handlers; only what a route encodes moved. A method on a moved type became a function.
+- **No route is mounted without its type.** `handle` in `cmd/ops/routes.go` takes an `apierr.Endpoint[T]`, every handler is built with `apierr.Respond[T]`, and `withSession` and `withStepUp` carry the declaration through `requireSession` and `requireStepUp` with `Endpoint.Through`. The two 204 routes are `apierr.NoBody` and named in a test; any other route without a body fails it.
+- **Types are named bare.** One package feeds the module, so `tsgen.Target.Unprefixed` drops the package name from a type (`PracticeRow`, not `OpsapiPracticeRow`); two types that meet under a name are still refused.
+- **The app reads by route name.** `ops/src/lib/bffRoute.ts` is `routeRequest` and `readRoute`, as the app's is, and `act.ts`'s `answer` and `stepUpAnswer` turn a response into an `Outcome` of the route's body. `postAct` takes the request `routeRequest` made, so the verb and the path are the route's.
+- **What it found:** the Practice list's deletion standing, a cost line's kind and source and a Feedback issue's state were unions in the app and plain strings in Go (now named string types); a Practice's deletion dates and its founding grant's date are always sent but were nullable in Go (the grant's was a pointer to a zero time when the column was null); the answer to entering a cost line was a `CostLine` whose month was sometimes there (now `EnteredCostLine`); a Practice cost fixture lacked four fields the BFF sends. A log row's `details` is free JSON per action and stays `unknown` in the generated type; the screen reads it by the action.
 
 ## What the first move found
 

@@ -1,13 +1,8 @@
-import { postAct, refusal, type Outcome } from './act.ts';
-import { readJson } from './readJson.js';
+import { answer, postAct, type Outcome } from './act.ts';
+import type { FoundingGrantCheck, FoundingGrantResult } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
-export type FoundingGrantCheck = {
-	practiceName: string;
-	staffCount: number;
-	credits: number;
-	grantedCredits: number | null;
-};
-export type FoundingGrantResult = { practiceName: string; staffCount: number; credits: number };
+export type { FoundingGrantCheck, FoundingGrantResult } from './bff.generated.ts';
 
 type Fetch = typeof fetch;
 
@@ -16,13 +11,11 @@ export function credits(count: number): string {
 }
 
 export async function readFoundingGrantCheck(practiceId: string, fetcher: Fetch = fetch): Promise<Outcome<FoundingGrantCheck>> {
-	const response = await fetcher(`/api/practices/${practiceId}/founding-grant`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/practices/{practiceId}/founding-grant';
+	return answer(route, await fetcher(...routeRequest(route, { practiceId })));
 }
 
 export async function sendFoundingGrant(practiceId: string, key: string, fetcher: Fetch = fetch): Promise<Outcome<FoundingGrantResult>> {
-	const response = await postAct(`/api/practices/${practiceId}/founding-grants`, key, {}, fetcher);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'POST /api/practices/{practiceId}/founding-grants';
+	return answer(route, await postAct(routeRequest(route, { practiceId }), key, {}, fetcher));
 }
