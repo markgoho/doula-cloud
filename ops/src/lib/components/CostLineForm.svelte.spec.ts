@@ -53,7 +53,7 @@ describe('CostLineForm', () => {
 		await expect.element(page.getByText('Platform', { exact: true })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Back to Unit cost' })).toHaveAttribute('href', '/costs?month=2026-10');
 		expect(freshIdToken).toHaveBeenCalledWith('mark@example.com', 'pw', '123456');
-		const [path, init] = fetcher.mock.calls[1];
+		const [path, init] = fetcher.mock.calls.at(1) ?? [];
 		expect(path).toBe('/api/costs/lines');
 		expect(init?.body).toBe('{"month":"2026-10","vendor":"Example Mail","kind":"platform","amountCents":123450,"note":"Invoice 41"}');
 	});

@@ -13,6 +13,7 @@ import { detail as baseDetail, fixture, session, typical } from './page.fixture.
 import { goto } from '$app/navigation';
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress } from '#testing/recordAddress.svelte.js';
+import { defined } from '#testing/defined.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -38,7 +39,7 @@ type Respond = (path: string) => Response | undefined;
 
 const longOffers: Offer[] = Array.from({ length: 6 }, (_, index) => ({
 	offerId: `offer-${index}`,
-	state: (['offered', 'accepted', 'declined', 'withdrawn', 'superseded', 'expired'] as const)[index],
+	state: defined((['offered', 'accepted', 'declined', 'withdrawn', 'superseded', 'expired'] as const)[index]),
 	clientFirstInitial: 'M',
 	clientArea: 'Brighton',
 	dueDate: '2027-03-01',

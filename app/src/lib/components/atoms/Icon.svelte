@@ -22,7 +22,7 @@
 
 	const NO_FILL: readonly IconName[] = ['dots-three'];
 
-	const innerMarkup = $derived(iconModules[`./Icon/generated/${name}.ts`][NO_FILL.includes(name) ? 'regular' : weight]);
+	const innerMarkup = $derived(iconModules[`./Icon/generated/${name}.ts`]![NO_FILL.includes(name) ? 'regular' : weight]); // every IconName has a generated module
 </script>
 
 <svg

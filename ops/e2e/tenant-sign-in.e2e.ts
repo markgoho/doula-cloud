@@ -21,7 +21,7 @@ import { OPS_TENANT_ID, SEEDED_OPERATOR, seedOperatorRow } from '../../app/e2e/s
 type Tokens = { idToken: string; localId: string; mfaPendingCredential?: string; mfaInfo?: unknown[] };
 
 function claimsOf(idToken: string): { firebase: Record<string, unknown> } {
-	return JSON.parse(Buffer.from(idToken.split('.', 3)[1], 'base64url').toString('utf8'));
+	return JSON.parse(Buffer.from(idToken.split('.', 3).slice(1, 2).join(''), 'base64url').toString('utf8'));
 }
 
 async function signInWithPassword(
@@ -103,7 +103,7 @@ test('doula-ops mints a session from an operator token that passed the emulator 
 	expect(await response.json()).toEqual({ name: 'Spec Operator', email: expect.stringContaining('@doula-cloud.invalid') });
 	// The cookie is Secure, which an API request context over http keeps
 	// to itself, so it is sent back by hand.
-	const cookie = (response.headers()['set-cookie'] ?? '').split(';', 1)[0];
+	const cookie = (response.headers()['set-cookie'] ?? '').split(';', 1).join('');
 	const session = await request.get(`${OPS_URL}/api/session`, { headers: { Cookie: cookie } });
 	expect(session.status()).toBe(200);
 });
@@ -158,7 +158,7 @@ async function operatorSession(request: APIRequestContext): Promise<{ idToken: s
 	const enrolled = await enrollPhoneFactor(request, signedIn.idToken, randomPhoneNumber(), OPS_TENANT_ID);
 	const response = await exchange(request, enrolled.idToken);
 	expect(response.status()).toBe(200);
-	return { idToken: enrolled.idToken, cookie: (response.headers()['set-cookie'] ?? '').split(';', 1)[0] };
+	return { idToken: enrolled.idToken, cookie: (response.headers()['set-cookie'] ?? '').split(';', 1).join('') };
 }
 
 test("#2471: doula-ops steps a session up on a sign-in just now by the session's own operator", async ({

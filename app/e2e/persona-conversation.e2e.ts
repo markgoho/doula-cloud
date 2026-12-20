@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 // Exercises AnthropicPersonaConversation against a fake MessagesClient --
 // #821 forbids a spec from calling a live model, so nothing here ever
 // reaches the network. Named *.e2e.ts, not a Vitest spec, because
@@ -54,7 +55,7 @@ test('judge() sends the compact act record and parses the four-outcome judgment'
 
 	expect(judgment).toEqual({ outcome: 'completed with friction', narrated: 'I had to guess.' });
 	expect(client.requests).toHaveLength(1);
-	const sent = JSON.stringify(client.requests[0].messages);
+	const sent = JSON.stringify(defined(client.requests[0]).messages);
 	expect(sent).toContain('Submitted the invite form');
 	expect(sent).toContain('POST /invitations -> 201 created');
 });
@@ -86,8 +87,8 @@ test('narrateWait() returns a plain-text line, not JSON', async () => {
 	// appending to, so by the time the call resolves it already carries
 	// the assistant reply too -- the user prompt that was actually sent
 	// is the one just before it.
-	expect(client.requests[0].messages.at(-2)).toMatchObject({ role: 'user' });
-	expect(JSON.stringify(client.requests[0].messages)).toContain('3910');
+	expect(defined(client.requests[0]).messages.at(-2)).toMatchObject({ role: 'user' });
+	expect(JSON.stringify(defined(client.requests[0]).messages)).toContain('3910');
 });
 
 test('record() appends to history without ever calling the client', async () => {
@@ -100,7 +101,7 @@ test('record() appends to history without ever calling the client', async () => 
 	// The next judge() call resends the full history, so the recorded
 	// entry is now part of what she carries into her next judgment.
 	await conversation.judge({ id: '1.2', act: 'Opened a Client', result: 'The Client rendered.' });
-	const sent = JSON.stringify(client.requests[0].messages);
+	const sent = JSON.stringify(defined(client.requests[0]).messages);
 	expect(sent).toContain('Opened the roster');
 });
 

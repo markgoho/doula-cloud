@@ -8,6 +8,7 @@ import Page from './+page.svelte';
 import { goto, pageState } from '#testing/routePage.js';
 import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { clients, fixture } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -23,7 +24,7 @@ vi.mock('$app/navigation', async () => ({
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
-const { practiceId } = fixture.params;
+const practiceId = defined(fixture.params.practiceId);
 const csv = (count: string, name = 'clients-2026-11-14.csv') =>
 	new Response('Client\n', { headers: { 'Content-Disposition': `attachment; filename="${name}"`, 'Client-Count': count } });
 

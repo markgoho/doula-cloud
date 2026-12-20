@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 import { expect, test, type Page } from '@playwright/test';
 import { enterPractice } from './auth';
 import { seedPortalClient } from './portalClient';
@@ -56,7 +57,7 @@ for (const { name, width, height } of CONTINUUM) {
 		expect(hrefs.length).toBeGreaterThanOrEqual(5);
 
 		const [firstHref, ...otherHrefs] = hrefs;
-		await page.goto(firstHref);
+		await page.goto(defined(firstHref));
 		const expected = await headingOrigin(page);
 		for (const href of otherHrefs) {
 			await page.goto(href);

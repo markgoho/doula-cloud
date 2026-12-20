@@ -71,8 +71,8 @@ function listed(words: string[]): string {
  * How a figure made of several lines was come by: "Measured", "Measured and entered", or "Measured, estimated and entered".
  */
 export function sourceLabel(sources: Iterable<CostSource>): string {
-	const [first, ...rest] = [...new Set(sources)].map((source) => SOURCE_LABELS[source]);
-	return listed([first, ...rest.map((label) => label.toLowerCase())]);
+	const labels = [...new Set(sources)].map((source) => SOURCE_LABELS[source]);
+	return listed(labels.map((label, index) => (index === 0 ? label : label.toLowerCase())));
 }
 
 /**
@@ -123,7 +123,7 @@ const AMOUNT = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/;
 export function amountCents(input: string): number | undefined {
 	const match = AMOUNT.exec(input.trim());
 	if (!match) return undefined;
-	const dollars = Number(match[1].replaceAll(',', ''));
+	const dollars = Number(match.at(1)?.replaceAll(',', ''));
 	const cents = Number((match.at(2) ?? '').padEnd(2, '0'));
 	return dollars * 100 + cents;
 }

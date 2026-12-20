@@ -7,6 +7,7 @@ import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../routeFixture.js';
 import { afterSessionEnded, fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 /*
  * The screen reads its own URL for #757's `sessionEnded` flag, through
@@ -151,7 +152,8 @@ describe('Staff login -- the way back from a lost authenticator app (#694)', () 
 	});
 });
 
-const [firstMembership, secondMembership] = session.memberships;
+const firstMembership = defined(session.memberships[0]);
+const secondMembership = defined(session.memberships[1]);
 
 describe('Staff login -- on-load session probe (#283)', () => {
 	it('redirects a signed-in visitor to her only Practice, without showing the form', async () => {

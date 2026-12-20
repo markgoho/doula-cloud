@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 /*
  * The on-call roster as the continuum check sees it (#1093, #2748).
  *
@@ -41,13 +42,13 @@ const doulaNames = [
 const staffIdOf = (index: number) => `staff-${index + 1}`;
 
 function onCall(index: number, from: string, to: string, extra: Partial<RosterOnCall> = {}): RosterOnCall {
-	return { staffId: staffIdOf(index), name: doulaNames[index], from, to, narrowed: false, ...extra };
+	return { staffId: staffIdOf(index), name: defined(doulaNames[index]), from, to, narrowed: false, ...extra };
 }
 
 function gap(overrides: Partial<CoverageGap> & Pick<CoverageGap, 'id' | 'engagementId'>): CoverageGap {
 	return {
 		staffId: staffIdOf(0),
-		staffName: doulaNames[0],
+		staffName: defined(doulaNames[0]),
 		startsAt: '2026-11-14T23:00:00Z',
 		endsAt: '2026-11-15T14:00:00Z',
 		...overrides
@@ -56,7 +57,7 @@ function gap(overrides: Partial<CoverageGap> & Pick<CoverageGap, 'id' | 'engagem
 
 const holder = (index: number, coveringFor?: number) => ({
 	staffId: staffIdOf(index),
-	name: doulaNames[index],
+	name: defined(doulaNames[index]),
 	coveringFor: coveringFor === undefined ? undefined : doulaNames[coveringFor]
 });
 
@@ -175,7 +176,7 @@ const doulas: RosterDoula[] = doulaNames.map((name, index) => ({
 	isOnCallTonight: false
 }));
 doulas[0] = {
-	...doulas[0],
+	...defined(doulas[0]),
 	births: [
 		{ engagementId: 'eng-1', clientName: 'Anne-Marie Ochieng-Whitfield', covering: false },
 		{ engagementId: 'eng-2', clientName: 'Bea Okafor', covering: false }
@@ -193,7 +194,7 @@ doulas[0] = {
 	],
 	isOnCallTonight: true
 };
-doulas[2] = { ...doulas[2], births: [{ engagementId: 'eng-2', clientName: 'Bea Okafor', covering: true }] };
+doulas[2] = { ...defined(doulas[2]), births: [{ engagementId: 'eng-2', clientName: 'Bea Okafor', covering: true }] };
 
 export const roster: Roster = {
 	from: TODAY,
@@ -202,7 +203,7 @@ export const roster: Roster = {
 	rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 },
 	windows,
 	noWindow: [
-		{ engagementId: 'eng-no-due', clientName: 'Dot Nakamura', reason: 'no_due_date', doulas: [{ staffId: staffIdOf(3), name: doulaNames[3] }] },
+		{ engagementId: 'eng-no-due', clientName: 'Dot Nakamura', reason: 'no_due_date', doulas: [{ staffId: staffIdOf(3), name: defined(doulaNames[3]) }] },
 		{
 			engagementId: 'eng-no-due-no-doula',
 			clientName: 'Wilhelmina Featherstonehaugh-Pemberton',
@@ -357,7 +358,7 @@ export const asContractor: RouteVariant<RouteParameters> = {
  * One Doula, who is also the Owner: every bar is the Client's hue and a day
  * away with no backup offers "Find a backup".
  */
-const soloDoula = doulas[0];
+const soloDoula = defined(doulas[0]);
 export const asSoloOwner: RouteVariant<RouteParameters> = {
 	name: 'The on-call roster, as the only Doula',
 	pageData: { session: { ...practiceSession(['owner', 'doula']).session, hasMultipleDoulas: false } },

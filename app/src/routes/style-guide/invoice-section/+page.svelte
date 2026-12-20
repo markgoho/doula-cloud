@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { defined } from '#testing/defined.js';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
 
@@ -66,7 +67,7 @@
 	 */
 	const refundedInvoices: Invoice[] = [
 		{
-			...invoices[0],
+			...defined(invoices[0]),
 			id: 'in_3',
 			reference: 'INV-0003',
 			billingMode: 'by_hand',
@@ -79,7 +80,7 @@
 			refundedCents: 387_550,
 			refundableCents: 37_450
 		},
-		{ ...invoices[0], id: 'in_4', activePaymentId: 'pay_4', activePaymentKind: 'stripe', refundableCents: 425_000 }
+		{ ...defined(invoices[0]), id: 'in_4', activePaymentId: 'pay_4', activePaymentKind: 'stripe', refundableCents: 425_000 }
 	];
 
 	/*
@@ -191,7 +192,7 @@
 	<section>
 		<h2>An Owner, while a payment is on its way</h2>
 		<InvoiceSection
-			invoices={[{ ...invoices[1], id: 'in_9', daysOverdue: 0, billingMode: 'stripe', paymentProcessing: true }]}
+			invoices={[{ ...defined(invoices[1]), id: 'in_9', daysOverdue: 0, billingMode: 'stripe', paymentProcessing: true }]}
 			contractStatus="signed"
 			clientsCanPay={true}
 			hasClientEmail={true}

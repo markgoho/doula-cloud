@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 /*
  * Pictures for a few of the demo Practice's Staff (#3671), drawn here and
  * belonging to no one: a color field with a plain head and shoulders in a
@@ -24,7 +25,7 @@ const CRC_TABLE = Array.from({ length: 256 }, (_unused, n) => {
 
 function crc32(bytes: Buffer): number {
 	let c = ALL_BITS;
-	for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & BYTE] ^ (c >>> 8);
+	for (const byte of bytes) c = defined(CRC_TABLE[(c ^ byte) & BYTE]) ^ (c >>> 8);
 	return (c ^ ALL_BITS) >>> 0;
 }
 

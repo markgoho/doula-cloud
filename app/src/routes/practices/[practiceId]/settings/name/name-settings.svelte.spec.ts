@@ -3,6 +3,8 @@
  * opens on the name the session already holds, says where Clients see it
  * and what does not move before the press, and sends the new one.
  */
+// jscpd:ignore-start -- the same imports as the timezone settings spec; each spec stays self-contained
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -11,6 +13,7 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
+// jscpd:ignore-end
 import { pageState } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -74,7 +77,7 @@ describe('the Practice name screen', () => {
 		await expect
 			.element(testPage.getByText(/Practice name changed to/))
 			.not.toBeInTheDocument();
-		const [path, init] = apiFetchWithSession.mock.calls[0];
+		const [path, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(path).toBe('/api/practices/practice-1/name');
 		expect(init.method).toBe('PUT');
 		expect(JSON.parse(init.body)).toEqual({ name: 'Willow Birth Services' });

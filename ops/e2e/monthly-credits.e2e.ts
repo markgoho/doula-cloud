@@ -9,18 +9,18 @@ import { signedInOperator, openSection } from './operator';
  */
 
 function monthName(month: string): string {
-	const [year, number] = month.split('-').map(Number);
+	const [year, number] = month.split('-', 2).map(Number) as [number, number]; // month is YYYY-MM
 	return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 }
 
 function monthBefore(month: string): string {
-	const [year, number] = month.split('-').map(Number);
+	const [year, number] = month.split('-', 2).map(Number) as [number, number]; // month is YYYY-MM
 	const before = new Date(Date.UTC(year, number - 2, 1));
 	return `${before.getUTCFullYear()}-${String(before.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 function monthAfter(month: string): string {
-	const [year, number] = month.split('-').map(Number);
+	const [year, number] = month.split('-', 2).map(Number) as [number, number]; // month is YYYY-MM
 	const after = new Date(Date.UTC(year, number, 1));
 	return `${after.getUTCFullYear()}-${String(after.getUTCMonth() + 1).padStart(2, '0')}`;
 }

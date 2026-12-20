@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -24,7 +25,7 @@ async function setup({ methodError, noteError }: { methodError?: string; noteErr
 describe('PaymentMethodFields', () => {
 	it('asks the method under the legend it is given, and hands the choice on', async () => {
 		const { onMethodChange } = await setup();
-		const first = paymentMethodOptions[0];
+		const first = defined(paymentMethodOptions[0]);
 
 		await page.getByRole('radio', { name: first.label }).click();
 

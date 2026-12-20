@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import type { ComponentProps } from 'svelte';
 import { page as browserPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -142,7 +143,7 @@ describe('FeedbackForm', () => {
 		await browserPage.getByRole('button', { name: 'Send feedback' }).click();
 
 		await expect.poll(() => onSend.mock.calls.length).toBe(1);
-		expect(onSend.mock.calls[0][0].page.route).toEqual({ id: '' });
+		expect(defined(onSend.mock.calls[0])[0].page.route).toEqual({ id: '' });
 	});
 
 	it('calls onSent and clears the draft once the send succeeds', async () => {

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { actionTitle, titledActions } from './activityEntry.js';
+import { defined } from '#testing/defined.js';
 
 /*
  * #3624's drift guard for activity titles, read from the write side: every
@@ -20,8 +21,8 @@ const TYPED_ACTION = /^\s*(?:const\s+)?Action[A-Za-z0-9]+\s+(EngagementAction|Me
 const CLIENT_EVENT = /^\s*event[A-Za-z]+\s+eventType\s*=\s*"([a-z0-9_]+)"/gm;
 
 function writeSideActions(): string[] {
-	const typed = actionsGo.matchAll(TYPED_ACTION).map((match) => match[2]);
-	const clientEvents = clientEventsGo.matchAll(CLIENT_EVENT).map((match) => match[1]);
+	const typed = actionsGo.matchAll(TYPED_ACTION).map((match) => defined(match[2]));
+	const clientEvents = clientEventsGo.matchAll(CLIENT_EVENT).map((match) => defined(match[1]));
 	return [...new Set([...typed, ...clientEvents])].toSorted((a, b) => a.localeCompare(b));
 }
 

@@ -29,6 +29,7 @@ import type { PortalAccessState, PortalInviteDelivery } from '#lib/portalInvite.
 import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.svelte';
 import { goto } from '$app/navigation';
 import { pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 import { followTheRecordAddress, openSection as openRecordSection } from '#testing/recordAddress.svelte.js';
 import { inReaderZone } from '#lib/testZone.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -280,7 +281,7 @@ function changeButton(changes: string): HTMLButtonElement | undefined {
 	if (changes === 'care') {
 		return document.querySelector<HTMLButtonElement>('#kind-of-care input[type="radio"]:not(:checked)') ?? undefined;
 	}
-	const { panel, act } = HEADER_ACTS[changes];
+	const { panel, act } = defined(HEADER_ACTS[changes]);
 	const roots =
 		changes === 'due date'
 			? [...document.querySelectorAll(panel)]
@@ -770,7 +771,7 @@ describe('the status-move controls (#253)', () => {
 		await openChange('care phase');
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0].body).toEqual({ status: 'active' });
+		expect(defined(requests[0]).body).toEqual({ status: 'active' });
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 		// #1998: the save closes the row's form and says what changed, in
 		// the focus the pressed button had.
@@ -844,7 +845,7 @@ describe('the status-move controls (#253)', () => {
 		await expect.poll(() => requests).toHaveLength(1);
 		// #2270: completion ends every Attachment, so On call is read again.
 		await vi.waitFor(() => expect(callsTo('/on-call').length).toBeGreaterThan(onCallReads));
-		expect(requests[0].body).toEqual({
+		expect(defined(requests[0]).body).toEqual({
 			status: 'completed',
 			endingReason: 'care_complete',
 			endingNote: 'Baby arrived safely.'
@@ -1299,8 +1300,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await moveVisitTo(1, '2027-04-01', '09:00');
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0].path).toContain('/visits/visit-2/schedule');
-		expect(requests[0].body).toEqual({ scheduledAt: '2027-04-01T13:00:00.000Z' });
+		expect(defined(requests[0]).path).toContain('/visits/visit-2/schedule');
+		expect(defined(requests[0]).body).toEqual({ scheduledAt: '2027-04-01T13:00:00.000Z' });
 		// #1999: a save returns to the rows, and says what it did.
 		await expect.element(testPage.getByText('Visit saved: Thu Apr 1, 2027, 9:00am.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Move the Visit', exact: true })).not.toBeInTheDocument();
@@ -1318,8 +1319,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0].path).toContain('/visits/visit-1/schedule');
-		expect(requests[0].body).toEqual({});
+		expect(defined(requests[0]).path).toContain('/visits/visit-1/schedule');
+		expect(defined(requests[0]).body).toEqual({});
 	});
 
 	it('closes a change that changed nothing without sending anything', async () => {
@@ -1429,8 +1430,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0].path).toContain('/visits');
-		expect(requests[0].body).toEqual({
+		expect(defined(requests[0]).path).toContain('/visits');
+		expect(defined(requests[0]).body).toEqual({
 			scheduledAt: '2027-05-20T14:15:00.000Z',
 			staffId: 'staff-2'
 		});
@@ -1541,8 +1542,8 @@ describe('the Visits section notes control (#251)', () => {
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
-		expect(requests[0].path).toContain('/visits/visit-2/notes');
-		expect(requests[0].body).toEqual({ notes: 'First check-in went well.' });
+		expect(defined(requests[0]).path).toContain('/visits/visit-2/notes');
+		expect(defined(requests[0]).body).toEqual({ notes: 'First check-in went well.' });
 	});
 });
 
@@ -1921,7 +1922,7 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		await openSection('Contract');
 
 		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect.element(testPage.getByText(fixtureContract.values.price)).toBeVisible();
+		await expect.element(testPage.getByText(defined(fixtureContract.values.price))).toBeVisible();
 		expect(testPage.getByRole('textbox', { name: 'Scope of service' }).elements()).toHaveLength(0);
 		await expect.element(testPage.getByText('Read the Contract text')).toBeVisible();
 	});
@@ -3940,7 +3941,7 @@ describe('putting a Doula on the Engagement (#2230)', () => {
 	});
 
 	it('keeps the one press for a reader who is the only Doula she could put on', async () => {
-		await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: [roster[0], roster[2]] });
+		await setupPutOn(nobodyOnIt, ['owner', 'doula'], { assignees: [defined(roster[0]), defined(roster[2])] });
 		await openChange('Doula');
 
 		await expect.element(putMeOnIt()).toBeVisible();

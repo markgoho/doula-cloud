@@ -166,7 +166,7 @@
 		const isRecord = path.includes('/engagements/');
 		const marked = items.map((item) => ({
 			...item,
-			current: isRecord ? item.label === 'Clients' : (item.current ?? path.startsWith(item.href.split('?', 1)[0]))
+			current: isRecord ? item.label === 'Clients' : (item.current ?? path.startsWith(item.href.split('?', 1).join('')))
 		}));
 		/*
 		 * #2183 (TB-G10): a Practice with no Client yet is offered only the

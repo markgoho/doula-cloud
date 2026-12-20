@@ -45,7 +45,7 @@ describe('answerErrors', () => {
 			{ message: 'Choose the Owner who asked for the refund', targetId: REQUESTED_BY_FIELD },
 			{ message: 'Enter the date the request arrived', targetId: REQUESTED_ON_TARGET }
 		]);
-		expect(answerErrors({ ...answers, credits: 'two' })[0].targetId).toBe(CREDITS_FIELD);
+		expect(answerErrors({ ...answers, credits: 'two' })[0]?.targetId).toBe(CREDITS_FIELD);
 	});
 });
 

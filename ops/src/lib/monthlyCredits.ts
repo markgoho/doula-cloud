@@ -19,8 +19,8 @@ export type MonthlyCredits = {
 };
 
 export function monthName(month: Month): string {
-	const [year, number] = month.split('-').map(Number);
-	return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString('en-US', {
+	const [year, number] = month.split('-', 2);
+	return new Date(Date.UTC(Number(year), Number(number) - 1, 1)).toLocaleDateString('en-US', {
 		timeZone: 'UTC',
 		month: 'long',
 		year: 'numeric'

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientDetail, RecordActivityEntry, RecordEngagement } from '#lib/clientDetail.js';
 import { detail } from './clientRecord.fixture.js';
+import { defined } from '#testing/defined.js';
 import { sectionOfHash } from './clientSectionAddress.js';
 import {
 	activityFactLists,
@@ -139,7 +140,8 @@ describe('an invite that was not delivered', () => {
 });
 
 describe('a request card', () => {
-	const [named, unnamed] = detail.requests!.waiting;
+	const named = defined(detail.requests!.waiting[0]);
+	const unnamed = defined(detail.requests!.waiting[1]);
 	const otherReader = 'staff-9';
 	const labels = (request: typeof named) => requestRows(request, zone, otherReader).map((r) => r.label);
 

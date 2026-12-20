@@ -19,9 +19,10 @@ function checkedActions(): string[] {
 		.filter((name) => name.endsWith('.sql'))
 		.toSorted(byText);
 	for (const file of files) {
-		const up = readFileSync(path.join(migrations, file), 'utf8').split('-- +goose Down', 1)[0];
+		const up = String(readFileSync(path.join(migrations, file), 'utf8').split('-- +goose Down', 1)[0]);
 		for (const match of up.matchAll(/CHECK \(action IN \(([^)]*)\)\)/g)) {
-			actions = match[1].split(',').map((quoted) => quoted.trim().replaceAll("'", ''));
+			actions = String(match[1])
+				.split(',').map((quoted) => quoted.trim().replaceAll("'", ''));
 		}
 	}
 	return actions;

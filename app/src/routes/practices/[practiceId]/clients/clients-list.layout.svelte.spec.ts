@@ -8,6 +8,7 @@ import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../../routeFixture.js';
 import { clients, fixture, seedLikeClients, typical } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -40,7 +41,7 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 // jscpd:ignore-end
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
-const { practiceId } = fixture.params;
+const practiceId = defined(fixture.params.practiceId);
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -110,7 +111,7 @@ describe('the cards at every width', () => {
 
 	it('wrap a long name inside the card', async () => {
 		await renderListScreen(320, () => jsonResponse({ items: clients, hasMore: false }));
-		const link = testPage.getByRole('link', { name: clients[0].name, exact: true }).element();
+		const link = testPage.getByRole('link', { name: defined(clients[0]).name, exact: true }).element();
 
 		expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(link.closest('li')!.getBoundingClientRect().right);
 	});

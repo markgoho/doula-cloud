@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -429,7 +430,7 @@ describe('coming back from a payment method that left the page (#2225)', () => {
 		await setupInvoice(payable, returnedUrl);
 
 		await vi.waitFor(() => expect(replaceState).toHaveBeenCalledTimes(1));
-		expect(String(replaceState.mock.calls[0][0])).toBe(fixture.url);
+		expect(String(defined(replaceState.mock.calls[0])[0])).toBe(fixture.url);
 	});
 
 	it('reads the real outcome from Stripe by the secret, never from redirect_status', async () => {

@@ -13,6 +13,7 @@ import { expectOneFramedHeading } from '#lib/components/templates/pageFrame.test
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, requests } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 
 /*
@@ -34,7 +35,8 @@ const { practiceId } = fixture.params;
 // Both Requests come from the fixture (#596): the birth ask carries a
 // due date, the postpartum one does not, which is the difference the
 // "Not given" test below is about.
-const [birthRequest, postpartumRequest] = requests;
+const birthRequest = defined(requests[0]);
+const postpartumRequest = defined(requests[1]);
 
 beforeEach(async () => {
 	apiFetchWithSession.mockReset();

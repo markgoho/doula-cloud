@@ -32,7 +32,7 @@ export type PortalLanding =
  */
 export function decidePortalLanding(session: Pick<PortalSessionInfo, 'engagements'>): PortalLanding {
 	if (session.engagements.length === 1) {
-		return { type: 'redirect', engagementId: session.engagements[0].engagementId };
+		return { type: 'redirect', engagementId: session.engagements[0]!.engagementId }; // length is 1
 	}
 
 	return { type: 'picker', engagements: session.engagements };

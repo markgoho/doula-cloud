@@ -195,7 +195,7 @@ describe('intake for everyone else', () => {
 		await expect
 			.poll(() => landing.href)
 			.toBe(`/practices/${practiceId}/clients/client-9/engagement-requests/new`);
-		const sent = JSON.parse(apiFetchWithSession.mock.calls[0][1].body as string) as Record<string, unknown>;
+		const sent = JSON.parse(apiFetchWithSession.mock.calls[0]?.[1].body as string) as Record<string, unknown>;
 		expect(sent).toMatchObject({ givenName: 'Yar', familyName: 'Pell', email: 'yar@example.com' });
 		expect(sent).not.toHaveProperty('searchedName');
 	});

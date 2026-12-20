@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 import { expect, type APIRequestContext, type APIResponse, type Page, type Route } from '@playwright/test';
 import { EMULATOR_URL, enrollPhoneFactor, readVerificationCode } from './mfa';
 
@@ -149,7 +150,8 @@ function relabelSecondFactor(idToken: string): string {
  * An emulator ID token's payload, decoded.
  */
 function claimsOf(idToken: string): { firebase?: Record<string, unknown>; [claim: string]: unknown } {
-	return JSON.parse(Buffer.from(idToken.split('.', 3)[1], 'base64url').toString('utf8'));
+	const payload = defined(idToken.split('.', 3)[1]);
+	return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
 }
 
 /**

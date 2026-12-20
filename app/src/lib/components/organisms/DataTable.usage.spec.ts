@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -67,7 +68,7 @@ Every `<DataTable ... />` usage in a file, as its attribute text.
 function dataTableUsages(raw: string): string[] {
 	return raw
 		.matchAll(/<DataTable\b([\s\S]*?)\/>/g)
-		.map((match) => match[1])
+		.map((match) => defined(match[1]))
 		.toArray();
 }
 

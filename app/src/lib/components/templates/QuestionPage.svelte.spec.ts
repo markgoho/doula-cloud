@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
@@ -98,7 +99,7 @@ describe('QuestionPage.svelte', () => {
 		const { container } = await setup();
 
 		const links = [...container.querySelectorAll(':scope .column a')];
-		expect(links[0]?.textContent?.trim()).toBe('Back');
+		expect(defined(links[0]).textContent.trim()).toBe('Back');
 		expect(links[0]).toHaveAttribute('href', '/clients/new/name');
 	});
 

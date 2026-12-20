@@ -125,7 +125,7 @@ describe('StaffShell, wide', () => {
 	});
 
 	it('names the Practice as plain text when there is one', async () => {
-		await setup({ practices: [PRACTICES[0]] });
+		await setup({ practices: PRACTICES.slice(0, 1) });
 
 		await expect.element(page.getByText('Riverside Doula Collective').first()).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Riverside Doula Collective' })).not.toBeInTheDocument();

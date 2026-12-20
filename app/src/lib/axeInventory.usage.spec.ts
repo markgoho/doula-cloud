@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { defined } from '#testing/defined.js';
 import { NOT_SCANNED, SCANNED_ELSEWHERE } from '../../e2e/axeInventory';
 import { globFiles } from './globFiles';
 
@@ -45,7 +46,7 @@ const routes = globFiles('src/routes/**/+page.svelte', { cwd: appRoot }).map((fi
  */
 const keys = inventorySource
 	.matchAll(/\bkey: '([^']+)'/g)
-	.map((match) => match[1])
+	.map((match) => defined(match[1]))
 	.filter((key) => key !== '*' && !key.includes('(held '))
 	.toArray();
 

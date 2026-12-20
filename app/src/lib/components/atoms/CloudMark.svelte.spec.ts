@@ -3,6 +3,14 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import CloudMark from './CloudMark.svelte';
+import { defined } from '#testing/defined.js';
+import { pixelOf as pixelOfRgb } from '#testing/variantTints.js';
+
+// The real, browser-resolved sRGB of a CSS color, whatever syntax
+// getComputedStyle hands back, as the space-separated channels.
+function pixelOf(cssColor: string): string {
+	return pixelOfRgb(cssColor).join(' ');
+}
 
 interface SetupOptions {
 	size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -17,20 +25,10 @@ async function setup({ size, label }: SetupOptions = {}) {
 	 * They are found in document order, which is paint order: the inner
 	 * arch, then the outer line over it.
 	 */
-	const [arch, outline] = container.querySelectorAll('path');
-	return { svg: container.querySelector('svg')!, paths: container.querySelectorAll('path'), arch, outline };
-}
-
-// The real, browser-resolved sRGB of a CSS color, whatever syntax
-// getComputedStyle hands back (the same canvas read Badge's spec uses).
-function pixelOf(cssColor: string): string {
-	const canvas = document.createElement('canvas');
-	canvas.width = 1;
-	canvas.height = 1;
-	const context = canvas.getContext('2d')!;
-	context.fillStyle = cssColor;
-	context.fillRect(0, 0, 1, 1);
-	return context.getImageData(0, 0, 1, 1).data.slice(0, 3).join(' ');
+	const paths = container.querySelectorAll('path');
+	const arch = defined(paths[0]);
+	const outline = defined(paths[1]);
+	return { svg: container.querySelector('svg')!, paths, arch, outline };
 }
 
 function strokeOf(path: Element): string {

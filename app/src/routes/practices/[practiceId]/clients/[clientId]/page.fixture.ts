@@ -132,8 +132,8 @@ export const withNoCare: RouteVariant = {
 		})
 };
 
-const typicalClient = TYPICAL_CLIENTS[0];
-const typicalOwner = TYPICAL_STAFF[0];
+const typicalClient = nth(TYPICAL_CLIENTS, 0);
+const typicalOwner = nth(TYPICAL_STAFF, 0);
 const typicalDoula = nth(TYPICAL_DOULAS, 2);
 
 export const typicalDetail: ClientDetail = {

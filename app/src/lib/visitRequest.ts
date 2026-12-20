@@ -9,6 +9,7 @@
  * connection reads as `CONNECTION_PROBLEM`, and the caller keeps what was typed.
  */
 
+import { dayParts } from './dayParts.js';
 import type { Fetcher } from './fetcher.js';
 import { CONNECTION_PROBLEM, refusalError } from './formErrors.js';
 import { IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from './idempotencyKey.js';
@@ -118,7 +119,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: '
 A calendar day, `YYYY-MM-DD`, as "Fri Dec 18". It has no zone, so the reader's cannot move it.
 */
 export function dayLabel(day: string): string {
-	const [year, month, date] = day.split('-', 3).map(Number);
+	const [year, month, date] = dayParts(day);
 	const noon = new Date(Date.UTC(year, month - 1, date, 12));
 	const parts = Object.fromEntries(DAY_FORMAT.formatToParts(noon).map((part) => [part.type, part.value] as const));
 	return `${parts.weekday} ${parts.month} ${parts.day}`;
@@ -155,7 +156,7 @@ export function daysSaid(days: readonly string[]): string {
 		if (run && dayNumber(day) - dayNumber(run.at(-1)!) === 1) run.push(day);
 		else runs.push([day]);
 	}
-	return orList(runs.flatMap((run) => (run.length < 3 ? run.map((day) => dayLabel(day)) : [`${dayLabel(run[0])} to ${dayLabel(run.at(-1)!)}`])));
+	return orList(runs.flatMap((run) => (run.length < 3 ? run.map((day) => dayLabel(day)) : [`${dayLabel(run[0]!)} to ${dayLabel(run.at(-1)!)}`])));
 }
 
 /**

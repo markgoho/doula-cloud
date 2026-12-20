@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 // The sandbox mailbox: where a persona's email actually goes (#764,
 // under map #759).
 //
@@ -57,7 +58,7 @@ function normalize(address: string): string {
 // inbox is keyed on.
 function bareAddress(to: string): string {
 	const angled = /<([^>]+)>/.exec(to);
-	return normalize(angled ? angled[1] : to);
+	return normalize(angled ? defined(angled[1]) : to);
 }
 
 function escapeHTML(value: string): string {
@@ -236,7 +237,7 @@ async function route(request: Request): Promise<Response> {
 
 	const inbox = /^\/inbox\/([^/]+)(?:\/([^/]+))?$/.exec(pathname);
 	if (inbox) {
-		const address = decodeURIComponent(inbox[1]);
+		const address = decodeURIComponent(defined(inbox[1]));
 		return inbox[2] ? messagePage(address, inbox[2]) : inboxPage(address);
 	}
 

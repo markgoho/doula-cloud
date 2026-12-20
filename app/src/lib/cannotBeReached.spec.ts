@@ -124,7 +124,7 @@ describe('the reads and the write', () => {
 
 		expect(got.births).toHaveLength(1);
 		expect(fetcher).toHaveBeenCalledWith(coverageGapPreviewPath('p1', 's1', new Date('2026-11-14T23:00:00Z'), new Date('2026-11-15T14:00:00Z')));
-		expect(String(fetcher.mock.calls[0][0])).toContain('startsAt=2026-11-14T23%3A00%3A00.000Z');
+		expect(String(fetcher.mock.calls[0]?.[0])).toContain('startsAt=2026-11-14T23%3A00%3A00.000Z');
 	});
 
 	it('throws what the BFF refused', async () => {
@@ -146,7 +146,7 @@ describe('the reads and the write', () => {
 		);
 
 		expect(await loadDoulaChoices(fetcher, 'p1', '2026-11-14')).toEqual([{ staffId: 's1', name: 'A' }]);
-		expect(String(fetcher.mock.calls[0][0])).toContain('from=2026-11-14&to=2027-02-13');
+		expect(String(fetcher.mock.calls[0]?.[0])).toContain('from=2026-11-14&to=2027-02-13');
 	});
 
 	it('posts the births and returns the gaps written', async () => {
@@ -160,7 +160,7 @@ describe('the reads and the write', () => {
 		});
 
 		expect(gaps).toEqual([{ id: 'g1' }]);
-		expect(fetcher.mock.calls[0][0]).toBe('/api/practices/p1/coverage-gaps');
-		expect(fetcher.mock.calls[0][1]).toMatchObject({ method: 'POST' });
+		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/p1/coverage-gaps');
+		expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ method: 'POST' });
 	});
 });

@@ -6,6 +6,8 @@
  * the Practice's.
  */
 
+import { dayParts } from './dayParts.js';
+
 /**
  * The zone this browser is in, as an IANA name.
  */
@@ -50,9 +52,13 @@ function formatterIn(timeZone: string): Intl.DateTimeFormat {
 	return formatter;
 }
 
-function partsOfWall(at: Date, timeZone: string): Record<string, string> {
-	const parts: Record<string, string> = {};
-	for (const part of formatterIn(timeZone).formatToParts(at)) parts[part.type] = part.value;
+type WallParts = Record<'weekday' | 'month' | 'day' | 'year' | 'hour' | 'minute' | 'second', string>;
+
+function partsOfWall(at: Date, timeZone: string): WallParts {
+	// formatterIn asks for every one of these parts, so each is filled below.
+	const parts = {} as WallParts;
+	const loose: Record<string, string> = parts;
+	for (const part of formatterIn(timeZone).formatToParts(at)) loose[part.type] = part.value;
 	return parts;
 }
 
@@ -106,7 +112,7 @@ export function dayIn(at: Date, timeZone: string): string {
  * that start, not by adding a fixed 24 hours to the day before.
  */
 export function startOfDayIn(day: string, timeZone: string): Date {
-	const [year, month, date] = day.split('-').map(Number);
+	const [year, month, date] = dayParts(day);
 	const wall = Date.UTC(year, month - 1, date);
 	let start = wall - offsetIn(new Date(wall), timeZone);
 	start = wall - offsetIn(new Date(start), timeZone);

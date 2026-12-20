@@ -1,3 +1,4 @@
+import { defined } from './defined.js';
 
 export type Rgb = [number, number, number];
 export type Theme = 'light' | 'dark';
@@ -12,13 +13,15 @@ export function pixelOf(cssColor: string): Rgb {
 	const context = canvas.getContext('2d')!;
 	context.fillStyle = cssColor;
 	context.fillRect(0, 0, 1, 1);
-	const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
-	return [r, g, b];
+	const { data } = context.getImageData(0, 0, 1, 1);
+	return [defined(data[0]), defined(data[1]), defined(data[2])];
 }
 
 // A gray pixel has no hue, so this returns NaN rather than an arbitrary 0.
 function hueOf([r, g, b]: Rgb): number {
-	const [rn, gn, bn] = [r, g, b].map((channel) => channel / 255);
+	const rn = r / 255;
+	const gn = g / 255;
+	const bn = b / 255;
 	const max = Math.max(rn, gn, bn);
 	const min = Math.min(rn, gn, bn);
 	const delta = max - min;
@@ -43,8 +46,8 @@ function pairwiseHueGaps(hues: Map<string, number>) {
 	const gaps: { a: string; b: string; gap: number }[] = [];
 	for (let index = 0; index < entries.length; index++) {
 		for (let other = index + 1; other < entries.length; other++) {
-			const [a, hueA] = entries[index];
-			const [b, hueB] = entries[other];
+			const [a, hueA] = defined(entries[index]);
+			const [b, hueB] = defined(entries[other]);
 			gaps.push({ a, b, gap: circularHueDistance(hueA, hueB) });
 		}
 	}
@@ -52,15 +55,18 @@ function pairwiseHueGaps(hues: Map<string, number>) {
 }
 
 // WCAG 2.x relative luminance and contrast ratio, defined on gamma-encoded sRGB.
+function linear(channel: number): number {
+	const encoded = channel / 255;
+	return encoded <= 0.04045 ? encoded / 12.92 : ((encoded + 0.055) / 1.055) ** 2.4;
+}
+
 function luminance([r, g, b]: Rgb): number {
-	const [rl, gl, bl] = [r, g, b]
-		.map((channel) => channel / 255)
-		.map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
-	return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
 export function contrast(a: Rgb, b: Rgb): number {
-	const [high, low] = [luminance(a), luminance(b)].toSorted((x, y) => y - x);
+	const high = Math.max(luminance(a), luminance(b));
+	const low = Math.min(luminance(a), luminance(b));
 	return (high + 0.05) / (low + 0.05);
 }
 

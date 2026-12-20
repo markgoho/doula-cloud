@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { defined } from '#testing/defined.js';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';
 	import type { DoulaFee } from '#lib/doulaFee.js';
 
@@ -36,7 +37,7 @@
 		...(index % 2 === 0 ? paid : unpaid),
 		attachmentId: `att_six_${index}`,
 		staffId: `staff_six_${index}`,
-		doulaName: ['Lena Vasquez', 'Alexandra Montgomery-Vasquez', 'Fern Okada', 'Yolanda Prieto', 'Trish Halvorsen', 'Kimiko Nakashima'][index]
+		doulaName: defined(['Lena Vasquez', 'Alexandra Montgomery-Vasquez', 'Fern Okada', 'Yolanda Prieto', 'Trish Halvorsen', 'Kimiko Nakashima'][index])
 	}));
 </script>
 

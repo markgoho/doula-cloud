@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { loadedValue } from '#lib/testStreamedRead.js';
@@ -79,7 +80,7 @@ describe('schedule/+page.ts load', () => {
 
 		const result = await loadedValue<SchedulePageData>(await load(loadEvent()));
 
-		const [[path]] = scheduleCalls(fetchMock);
+		const [path] = defined(scheduleCalls(fetchMock)[0]);
 		const parameters = new URL(`https://x.test${path}`).searchParams;
 		expect(parameters.get('from')).toBe('2026-12-01T05:00:00.000Z');
 		expect(parameters.get('to')).toBe('2027-01-01T05:00:00.000Z');
@@ -93,7 +94,7 @@ describe('schedule/+page.ts load', () => {
 
 		const result = await loadedValue<SchedulePageData>(await load(loadEvent('?month=2027-01&doula=staff-1&type=birth')));
 
-		const [[path]] = scheduleCalls(fetchMock);
+		const [path] = defined(scheduleCalls(fetchMock)[0]);
 		const parameters = new URL(`https://x.test${path}`).searchParams;
 		expect(parameters.get('from')).toBe('2027-01-01T05:00:00.000Z');
 		expect(parameters.get('staffId')).toBe('staff-1');
@@ -106,7 +107,7 @@ describe('schedule/+page.ts load', () => {
 
 		const result = await loadedValue<SchedulePageData>(await load(loadEvent('?view=week&week=2026-12-30')));
 
-		const [[path]] = scheduleCalls(fetchMock);
+		const [path] = defined(scheduleCalls(fetchMock)[0]);
 		const parameters = new URL(`https://x.test${path}`).searchParams;
 		expect(parameters.get('from')).toBe('2026-12-27T05:00:00.000Z');
 		expect(parameters.get('to')).toBe('2027-01-03T05:00:00.000Z');

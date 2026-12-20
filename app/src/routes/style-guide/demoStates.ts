@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 /*
  * The discovery rule for a component demo's states (#1638, ADR-0025): a
  * style-guide page has no control of its own.
@@ -31,9 +32,9 @@
 function stateNames(source: string): string[] {
 	const declared = source
 		.matchAll(/\blet\s+(\w+)\s*(?::[^=]+)?=\s*\$state\b/g)
-		.map(([, name]) => name);
+		.map(([, name]) => defined(name));
 	const destructured = /\blet\s*\{([^}]*)\}[^;]*?=\s*\$props\(/.exec(source)?.[1] ?? '';
-	const properties = destructured.matchAll(/(?:^|,)\s*(\w+)/g).map(([, name]) => name);
+	const properties = destructured.matchAll(/(?:^|,)\s*(\w+)/g).map(([, name]) => defined(name));
 	return [...declared, ...properties];
 }
 
@@ -66,7 +67,7 @@ function handlerBody(source: string, expression: string): string {
 	if (!constant) return '';
 	const assigned = source.slice(constant.index + constant[0].length);
 	const block = /^[^;{]*=>\s*\{/.exec(assigned);
-	return block ? insideBraces(assigned, block[0].length - 1) : assigned.split(';', 1)[0];
+	return block ? insideBraces(assigned, block[0].length - 1) : assigned.split(';', 1).join('');
 }
 
 /**

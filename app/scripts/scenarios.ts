@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 // The named starting states `bun run seed:scenario <name>` builds (#2686):
 // each one a state a walk once built by hand through the UI. Every write
 // goes through the BFF or the Auth emulator (seedThroughBff.ts), so the
@@ -506,18 +507,18 @@ async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 		const isUnstaffed = index === 5 || index === 17;
 		const client = {
 			givenName: given,
-			familyName: BUSY_FAMILY[index],
+			familyName: defined(BUSY_FAMILY[index]),
 			kind: 'birth' as const,
 			dueInDays: -12 + Math.round(index * 2.4)
 		};
-		const options = isUnstaffed ? {} : { doulaStaffId: doulas[index % doulas.length].staffId };
+		const options = isUnstaffed ? {} : { doulaStaffId: defined(doulas[index % doulas.length]).staffId };
 		try {
 			await addClient(request, renata, today, client, options);
 		} catch (error) {
 			const text = String((error as Error).message);
 			const resumed = /answered 409: (\{.*\})/s.exec(text);
 			if (!resumed) throw error;
-			const [match] = (JSON.parse(resumed[1]) as { matches: { id: string; engagements: unknown[] }[] }).matches;
+			const match = defined((JSON.parse(defined(resumed[1])) as { matches: { id: string; engagements: unknown[] }[] }).matches[0]);
 			if (match.engagements.length > 0) continue;
 			await send(request, 'POST', `/api/practices/${renata.practiceId}/clients/${match.id}/engagement-requests`, renata.owner, {
 				kind: 'birth',
@@ -533,17 +534,17 @@ async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 		return found.engagementId;
 	};
 	const away = async (index: number, fromDay: number, toDay: number, covering?: number) => {
-		const doula = doulas[index % doulas.length];
-		const engagementPath = `/api/practices/${renata.practiceId}/engagements/${engagementOf(BUSY_GIVEN[index])}`;
+		const doula = defined(doulas[index % doulas.length]);
+		const engagementPath = `/api/practices/${renata.practiceId}/engagements/${engagementOf(defined(BUSY_GIVEN[index]))}`;
 		if (covering !== undefined) {
-			await send(request, 'PUT', `${engagementPath}/attachments/${doulas[covering % doulas.length].staffId}`, renata.owner);
+			await send(request, 'PUT', `${engagementPath}/attachments/${defined(doulas[covering % doulas.length]).staffId}`, renata.owner);
 		}
 		await send(request, 'POST', `${engagementPath}/coverage-gaps`, renata.owner, {
 			staffId: doula.staffId,
 			startsAt: instantAfter(today, fromDay, 14),
 			endsAt: instantAfter(today, toDay, 14),
 			reason: 'Away',
-			...(covering !== undefined && { coveringStaffId: doulas[covering % doulas.length].staffId })
+			...(covering !== undefined && { coveringStaffId: defined(doulas[covering % doulas.length]).staffId })
 		});
 	};
 	await away(2, 4, 6);
@@ -585,7 +586,7 @@ async function onCallOneDoula(request: APIRequestContext): Promise<ScenarioResul
 			)
 		);
 	}
-	await send(request, 'POST', `/api/practices/${maya.practiceId}/engagements/${engagements[1].engagementId}/coverage-gaps`, maya.owner, {
+	await send(request, 'POST', `/api/practices/${maya.practiceId}/engagements/${defined(engagements[1]).engagementId}/coverage-gaps`, maya.owner, {
 		staffId: maya.staffId,
 		startsAt: instantAfter(today, 9, 14),
 		endsAt: instantAfter(today, 11, 14),
@@ -785,7 +786,7 @@ async function visitRequestsManyDoulas(request: APIRequestContext): Promise<Scen
 		renata.owner
 	);
 	const doulas = members.filter((member) => member.roles.includes('doula') && member.employmentType === 'employee');
-	await askForVisits(request, renata, today, REQUESTS_ASKED, (index) => doulas[index % doulas.length].staffId);
+	await askForVisits(request, renata, today, REQUESTS_ASKED, (index) => defined(doulas[index % doulas.length]).staffId);
 	return {
 		signInUrl: STAFF_SIGN_IN,
 		startUrl: `${practiceUrl(renata.practiceId)}/schedule`,

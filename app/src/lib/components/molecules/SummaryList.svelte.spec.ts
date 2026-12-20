@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
@@ -112,7 +113,7 @@ describe('SummaryList.svelte', () => {
 
 		await expect.element(page.getByText('Kept, not collected')).toBeVisible();
 		await expect.element(page.getByText('never drawn beside a Change')).not.toBeInTheDocument();
-		expect(container.querySelectorAll(':scope .row')[1].querySelector(':scope .action')).toBeNull();
+		expect(defined(container.querySelectorAll(':scope .row')[1]).querySelector(':scope .action')).toBeNull();
 		expect(page.getByRole('link', { name: 'Change' }).elements()).toHaveLength(1);
 	});
 

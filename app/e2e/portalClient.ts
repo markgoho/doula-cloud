@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { sessionCookieFrom, signIn } from './auth';
@@ -124,7 +125,7 @@ async function followNthMagicLink(page: Page, request: APIRequestContext, email:
 		})
 		.toBeGreaterThanOrEqual(nth);
 	const links = signInMails(await readMailbox(request, email));
-	await page.goto(`${MAILBOX_URL}/inbox/${encodeURIComponent(email)}/${links[nth - 1].id}`);
+	await page.goto(`${MAILBOX_URL}/inbox/${encodeURIComponent(email)}/${defined(links[nth - 1]).id}`);
 	await page.getByRole('link', { name: /\/portal\/sign-in\?token=/ }).click();
 }
 

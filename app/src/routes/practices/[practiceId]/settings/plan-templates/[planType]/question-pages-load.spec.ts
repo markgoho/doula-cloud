@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import { defined } from '#testing/defined.js';
 import { loadEvent } from '#testing/loadEvent.js';
 import { load } from './+layout.js';
 
 vi.mock('$app/paths', () => ({
 	resolve: (route: string, parameters: Record<string, string>) =>
-		route.replaceAll(/\[(\w+)\]/g, (_match, key: string) => parameters[key])
+		route.replaceAll(/\[(\w+)\]/g, (_match, key: string) => defined(parameters[key]))
 }));
 
 /*

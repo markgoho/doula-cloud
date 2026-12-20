@@ -45,6 +45,7 @@ import {
 	sweep
 } from './continuum.js';
 import { toDemos, type PageModule } from './drag-surface/dragSurface.js';
+import { defined } from '#testing/defined.js';
 
 const pageModules = import.meta.glob<PageModule>('./*/+page.svelte', { eager: true });
 
@@ -316,7 +317,7 @@ describe('the sweep, over a disclosure that loads on open (#1126)', () => {
 	 * document, and `open` is the property the instrument writes.
 	 */
 	it('leaves nothing closed behind it when it mounts a subject', async () => {
-		const demo = pageModules['./details/+page.svelte'];
+		const demo = defined(pageModules['./details/+page.svelte']);
 		const { frame, remove } = await mountInFrame(demo.default);
 		try {
 			expect(frame.querySelectorAll('details').length).toBeGreaterThan(0);

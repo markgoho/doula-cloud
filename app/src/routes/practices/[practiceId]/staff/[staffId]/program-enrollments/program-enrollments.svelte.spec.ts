@@ -12,6 +12,7 @@ import { toPageState } from '../../../../../routeFixture.js';
 import { asOwnerWithNothingRecorded, empty, fixture, record } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -62,7 +63,7 @@ describe('Program enrollments', () => {
 		await testPage.getByLabelText('Group NPI').fill('1234567893');
 		await testPage.getByRole('button', { name: 'Save enrollment' }).click();
 
-		const [sentPath, init] = apiFetchWithSession.mock.calls[1];
+		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/program-enrollments/medicaid-ny`);
 		expect(init.method).toBe('PUT');
 		expect(JSON.parse(init.body)).toEqual({
@@ -105,7 +106,7 @@ describe('Program enrollments', () => {
 		await testPage.getByLabelText('Date signed').fill('2027-02-01');
 		await testPage.getByRole('button', { name: 'Save date' }).click();
 
-		const [sentPath, init] = apiFetchWithSession.mock.calls[1];
+		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/certification-statement`);
 		expect(JSON.parse(init.body)).toEqual({ signedOn: '2027-02-01' });
 		await expect.element(testPage.getByText('Due again Feb 1, 2028.')).toBeVisible();

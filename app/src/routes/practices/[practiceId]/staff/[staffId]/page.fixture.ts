@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 /*
  * One Staff member's page, as the continuum check sees it (#2041).
  *
@@ -147,7 +148,8 @@ export function respond(path: string): Response {
 	return jsonResponse(roster);
 }
 
-const [owner, contractor] = roster.members;
+const owner = defined(roster.members[0]);
+const contractor = defined(roster.members[1]);
 
 export const asContractor: RouteVariant = {
 	name: "A Staff member's page, for a contractor with no roles yet",

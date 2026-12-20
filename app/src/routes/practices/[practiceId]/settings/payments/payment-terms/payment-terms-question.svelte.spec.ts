@@ -14,6 +14,7 @@ import Page from './+page.svelte';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../../routeFixture.js';
 import { asDoula, fixture } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
@@ -74,7 +75,7 @@ describe('the payment terms question (#2046)', () => {
 
 		await expect.poll(() => landing.href).toBe('/practices/practice-1/settings/payments');
 		expect(landing.message).toBe('Payment terms saved. The next invoice raised is due 15 days after it is raised.');
-		const body = bodyText(puts()[0][1] as RequestInit);
+		const body = bodyText(defined(puts()[0])[1] as RequestInit);
 		expect(JSON.parse(body)).toEqual({ netDays: 15 });
 	});
 

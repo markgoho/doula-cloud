@@ -27,6 +27,7 @@ import { fixture as checkFixture } from './check/page.fixture.js';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { takeChangeFocus } from '#lib/changeFocus.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 /*
  * A Client's details journey (#1610): each page starts from the value
@@ -107,7 +108,7 @@ function setupFor(fixture: RouteFixture, Page: Component) {
 The body of the nth request the page made, decoded.
 */
 function sentBody(call = 0): Record<string, unknown> {
-	return JSON.parse(apiFetchWithSession.mock.calls[call][1].body as string) as Record<string, unknown>;
+	return JSON.parse(defined(apiFetchWithSession.mock.calls[call])[1].body as string) as Record<string, unknown>;
 }
 
 /**
@@ -533,8 +534,8 @@ describe('the check page', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
-		expect(apiFetchWithSession.mock.calls[0][0]).toBe(`/api/practices/${practiceId}/clients/${clientId}`);
-		expect(apiFetchWithSession.mock.calls[0][1].method).toBe('PUT');
+		expect(defined(apiFetchWithSession.mock.calls[0])[0]).toBe(`/api/practices/${practiceId}/clients/${clientId}`);
+		expect(defined(apiFetchWithSession.mock.calls[0])[1].method).toBe('PUT');
 		expect(sent()).toMatchObject({
 			givenName: record.givenName,
 			email: record.email,

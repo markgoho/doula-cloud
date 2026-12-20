@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -24,7 +25,7 @@ function layerOrderIn(relativePath: string): string[] {
 	if (statement === null) {
 		return [];
 	}
-	return statement[1].split(',').map((name) => name.trim());
+	return defined(statement[1]).split(',').map((name) => name.trim());
 }
 
 describe('the cascade layer order', () => {

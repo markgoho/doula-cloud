@@ -35,7 +35,7 @@ describe('Enrollment tasks', () => {
 	});
 
 	it('lists a doula’s own tasks from her own endpoint, without naming her', async () => {
-		await setup([enrollmentTasks[0]], 'staff-2');
+		await setup(enrollmentTasks.slice(0, 1), 'staff-2');
 
 		await expect.element(testPage.getByRole('heading', { name: 'Your enrollment tasks' })).toBeVisible();
 		await expect.element(testPage.getByText(/Needs a signed form since Jan 6, 2027/)).toBeVisible();

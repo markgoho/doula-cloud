@@ -1,3 +1,5 @@
+import { dayParts } from '../src/lib/dayParts';
+import { defined } from '../src/testing/defined';
 import { randomUUID } from 'node:crypto';
 import {
 	expect,
@@ -152,7 +154,7 @@ async function readyPractice(
 }
 
 function daysBefore(day: string, days: number): Date {
-	const [year, month, date] = day.split('-').map(Number);
+	const [year, month, date] = dayParts(day);
 	return new Date(Date.UTC(year, month - 1, date - days));
 }
 
@@ -682,7 +684,7 @@ async function payerPaysInPart({ filed }: Filed, request: APIRequestContext) {
 					},
 				],
 				Lines: [
-					{ ControlNumber: filed.Lines[0].ControlNumber, PaidCents: paid },
+					{ ControlNumber: defined(filed.Lines[0]).ControlNumber, PaidCents: paid },
 				],
 			},
 		],
@@ -704,7 +706,10 @@ test('a payer turns a Claim down, pays another in part, and the Owner corrects o
 	seedKeptVisit(engagementId, staffId, 4, 50);
 	seedKeptVisit(engagementId, staffId, 5, 55);
 	await recordPayerByApi(request, seeded);
-	const [visitC, visitB, visitA] = keptVisitIdsOf(engagementId);
+	const visitIds = keptVisitIdsOf(engagementId);
+	const visitC = defined(visitIds[0]);
+	const visitB = defined(visitIds[1]);
+	const visitA = defined(visitIds[2]);
 	const claimUrl = (claim: Filed) =>
 		`/practices/${practiceId}/engagements/${engagementId}/claims/${claim.claimId}`;
 
@@ -810,7 +815,7 @@ test("an erased Client's held records are shown, and the Owner finishes deleting
 
 	const withVisit = { ...seeded, staffHeaders: owner, visitDay };
 	await recordPayerByApi(request, withVisit);
-	const [visitId] = keptVisitIdsOf(engagementId);
+	const visitId = defined(keptVisitIdsOf(engagementId)[0]);
 	const claim = await draftAndFile(request, withVisit, visitId);
 	await payerAnswers(request, claim, 'accepted');
 	await scriptClearinghouse(request, 'RetrieveRemittance', {
@@ -825,7 +830,7 @@ test("an erased Client's held records are shown, and the Owner finishes deleting
 				PaidCents: claim.filed.TotalChargeCents,
 				Lines: [
 					{
-						ControlNumber: claim.filed.Lines[0].ControlNumber,
+						ControlNumber: defined(claim.filed.Lines[0]).ControlNumber,
 						PaidCents: claim.filed.TotalChargeCents,
 					},
 				],

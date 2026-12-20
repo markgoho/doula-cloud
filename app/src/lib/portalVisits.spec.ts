@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse } from './testResponse.js';
@@ -50,7 +51,7 @@ describe('portalVisitColumns', () => {
 	});
 
 	it('carries the raw instant underneath the display string', () => {
-		const when = portalVisitColumns('America/New_York')[0];
+		const when = defined(portalVisitColumns('America/New_York')[0]);
 
 		expect(when.datetimeAccessor!(visit())).toBe('2027-02-18T19:00:00Z');
 		expect(when.accessor(visit())).not.toBe('2027-02-18T19:00:00Z');
@@ -61,14 +62,14 @@ describe('portalVisitColumns', () => {
 	// what). That rule is about the Practice's roster acts; who is coming
 	// to her home is a fact about her care, and this column says so.
 	it('names the Doula who is coming, not the Practice', () => {
-		const who = portalVisitColumns('America/New_York')[1];
+		const who = defined(portalVisitColumns('America/New_York')[1]);
 
 		expect(who.accessor(visit({ doulaName: 'Maya Okonkwo' }))).toBe('Maya Okonkwo');
 	});
 
 	// #2596: a booked Visit whose Doula was taken off arrives with no name.
 	it('says it is to be confirmed where the Doula was taken off', () => {
-		expect(portalVisitColumns('America/New_York')[1].accessor(visit({ doulaName: '' }))).toBe('To be confirmed');
+		expect(defined(portalVisitColumns('America/New_York')[1]).accessor(visit({ doulaName: '' }))).toBe('To be confirmed');
 	});
 });
 
@@ -129,7 +130,7 @@ describe('portalZoneNote', () => {
 	});
 
 	it("reads a Visit in the Practice's zone, not the Client's", () => {
-		const [when] = portalVisitColumns('America/New_York');
+		const when = defined(portalVisitColumns('America/New_York')[0]);
 		// 19:00Z is 2:00pm Eastern, 4:00am the next day in Tokyo.
 		expect(when.accessor(visit({ scheduledAt: '2027-02-18T19:00:00Z' }))).toBe('Thu Feb 18, 2:00pm');
 	});

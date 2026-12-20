@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -702,7 +703,9 @@ describe('recovery codes for a sole Owner (#615)', () => {
  */
 describe('the account fixture, as the sweep mounts it', () => {
 	it('draws the Recovery codes section on the second-factor variant mounted after the base', async () => {
-		const [base, withSecondFactor] = toSweptFixtures(fixture);
+		const swept = toSweptFixtures(fixture);
+		const base = defined(swept[0]);
+		const withSecondFactor = defined(swept[1]);
 		for (const subject of [base, withSecondFactor]) {
 			subject.beforeMount?.();
 			apiFetchWithSession.mockImplementation(toApiResponder(subject));

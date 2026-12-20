@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -142,7 +143,7 @@ describe('recording a payment', () => {
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
 
-		const [path, init] = apiFetchWithSession.mock.calls[0];
+		const [path, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(path).toBe(`/api/practices/${practiceId}/invoices/inv-1/payments`);
 		expect(init.method).toBe('POST');
 		await expect.element(testPage.getByText(/Payment of \$4,500\.00 recorded: check, received /)).toBeVisible();

@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 /*
  * #3469: the Payer enrollments section of Claims.
  */
@@ -42,7 +43,7 @@ describe('Payer enrollments', () => {
 		await expect.element(testPage.getByText(/does not match the tax ID the state has on file/)).toBeVisible();
 		await testPage.getByRole('button', { name: 'Send Claims again' }).click();
 
-		const [sentPath, init] = apiFetchWithSession.mock.calls[1];
+		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/enr-3/send-again`);
 		expect(init.method).toBe('POST');
 	});
@@ -54,7 +55,7 @@ describe('Payer enrollments', () => {
 		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
 
-		const [sentPath, init] = apiFetchWithSession.mock.calls[1];
+		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(path);
 		expect(JSON.parse(init.body)).toEqual({ payerId: 'mmc-ny-fidelis' });
 	});

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { defined } from '#testing/defined.js';
 
 const appSource = fileURLToPath(new URL('..', import.meta.url));
 const opsSource = path.resolve(appSource, '../../ops/src');
@@ -49,7 +50,7 @@ describe('no page frame centers its column in the window', () => {
 		const offenders = sources.flatMap(({ file, lines, raw }) => {
 			const rawLines = raw.split('\n');
 			return lines.flatMap((line, index) =>
-				CENTERING.test(line) && !rawLines[index].includes('centering:ignore:')
+				CENTERING.test(line) && !defined(rawLines[index]).includes('centering:ignore:')
 					? [`${file}:${index + 1}: ${line.trim()}`]
 					: []
 			);

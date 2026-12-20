@@ -2,6 +2,7 @@ import '#lib/styles/app.css';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
+import { defined } from '#testing/defined.js';
 import { render } from 'vitest-browser-svelte';
 import ListRow from './ListRow.svelte';
 
@@ -65,7 +66,7 @@ describe('ListRow.svelte', () => {
 		const [, other] = page.getByRole('link').elements();
 
 		expect(chosen).not.toBe('rgba(0, 0, 0, 0)');
-		expect(getComputedStyle(other).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		expect(getComputedStyle(defined(other)).backgroundColor).toBe('rgba(0, 0, 0, 0)');
 	});
 
 	it('draws an overdue amount in red', async () => {

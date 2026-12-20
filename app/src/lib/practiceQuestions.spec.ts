@@ -19,15 +19,14 @@ interface Row {
 
 const ids = (rows: readonly Row[]) => rows.map((row) => row.id);
 
-const rows: Row[] = [
-	{ id: 'a', type: 'short_text', label: 'A', order: 0 },
-	{ id: 'b', type: 'short_text', label: 'B', order: 1 },
-	{ id: 'c', type: 'short_text', label: 'C', order: 2 }
-];
+const rowA: Row = { id: 'a', type: 'short_text', label: 'A', order: 0 };
+const rowB: Row = { id: 'b', type: 'short_text', label: 'B', order: 1 };
+const rowC: Row = { id: 'c', type: 'short_text', label: 'C', order: 2 };
+const rows: Row[] = [rowA, rowB, rowC];
 
 describe('questionPosition and activeQuestionCount', () => {
 	it('counts places from 1, among the questions still asked', () => {
-		const withArchived: Row[] = [rows[0], { ...rows[1], archived: true }, rows[2]];
+		const withArchived: Row[] = [rowA, { ...rowB, archived: true }, rowC];
 
 		expect(questionPosition(rows, 'c')).toBe(3);
 		expect(questionPosition(withArchived, 'c')).toBe(2);
@@ -54,7 +53,7 @@ describe('placeQuestion', () => {
 	});
 
 	it('counts places among the questions still asked and leaves an archived one where it is', () => {
-		const withArchived: Row[] = [rows[0], { ...rows[1], archived: true }, rows[2]];
+		const withArchived: Row[] = [rowA, { ...rowB, archived: true }, rowC];
 
 		expect(ids(placeQuestion(withArchived, 'c', 1))).toEqual(['c', 'a', 'b']);
 		expect(ids(placeQuestion(withArchived, 'a', 2))).toEqual(['b', 'c', 'a']);
@@ -63,7 +62,7 @@ describe('placeQuestion', () => {
 
 describe('withQuestion', () => {
 	it('replaces the question with the same id, in its place', () => {
-		const changed = withQuestion(rows, { ...rows[1], label: 'Changed' });
+		const changed = withQuestion(rows, { ...rowB, label: 'Changed' });
 
 		expect(changed.map((row) => row.label)).toEqual(['A', 'Changed', 'C']);
 	});

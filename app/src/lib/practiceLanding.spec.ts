@@ -142,7 +142,7 @@ function fetcherFor(overrides: Record<string, Response> = {}) {
 		const key = Object.keys(answers).find((name) =>
 			name === 'connect' ? path.includes('/payments/connect') : path.includes(`/${name}`)
 		);
-		return Promise.resolve(answers[key!]);
+		return Promise.resolve(answers[key ?? ''] as Response);
 	});
 }
 

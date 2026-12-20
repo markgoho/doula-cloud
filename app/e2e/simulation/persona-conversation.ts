@@ -148,7 +148,7 @@ function narrateWaitPrompt(timingMs: number): string {
 
 function extractJSON(text: string): string {
 	const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
-	return (fenced ? fenced[1] : text).trim();
+	return (fenced?.[1] ?? text).trim();
 }
 
 function parseJudgment(response: string): PersonaJudgment {

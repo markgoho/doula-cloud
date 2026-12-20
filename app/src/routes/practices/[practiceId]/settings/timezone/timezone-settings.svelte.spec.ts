@@ -5,6 +5,7 @@
  * Practice actually holds, say what changing it does to work already
  * recorded, and send the choice.
  */
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -88,7 +89,7 @@ describe('the Timezone screen', () => {
 				'Timezone saved. Visits now fall on the day it is in Mountain time (Denver), including Visits already recorded.'
 			);
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toHaveFocus();
-		const [path, init] = apiFetchWithSession.mock.calls[1];
+		const [path, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(path).toBe(timezonePath);
 		expect(init.method).toBe('PUT');
 		expect(JSON.parse(init.body)).toEqual({ timezone: 'America/Denver' });

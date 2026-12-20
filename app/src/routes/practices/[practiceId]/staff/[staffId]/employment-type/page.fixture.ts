@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 /*
  * The employment type question, as the continuum check sees it (#2041).
  *
@@ -15,7 +16,7 @@ import { fixture as rosterFixture, roster } from '../../page.fixture.js';
 import Page from './+page.svelte';
 
 const { session } = rosterFixture.pageData as { session: Record<string, unknown> };
-const [owner] = roster.members;
+const owner = defined(roster.members[0]);
 
 export const asAdmin: RouteVariant = {
 	name: 'The employment type question, as an Admin who cannot change it',

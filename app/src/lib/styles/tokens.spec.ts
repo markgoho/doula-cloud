@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { defined } from '#testing/defined.js';
 
 /*
  * The contrast gate for `tokens.css` -- wayfinder #417.
@@ -28,7 +29,7 @@ function block(selector: string): Map<string, string> {
 	const body = source.slice(start + selector.length + 2, source.indexOf('}', start));
 	const declarations = new Map<string, string>();
 	for (const [, name, value] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-		declarations.set(name, value.trim().replaceAll(/\s+/g, ' '));
+		declarations.set(defined(name), defined(value).trim().replaceAll(/\s+/g, ' '));
 	}
 	return declarations;
 }
@@ -42,7 +43,7 @@ function colorScheme(selector: string): string {
 	const body = source.slice(start, source.indexOf('}', start));
 	const match = /\bcolor-scheme\s*:\s*([\w ]+?)\s*;/.exec(body);
 	if (!match) throw new Error(`No color-scheme declared in ${selector}`);
-	return match[1];
+	return defined(match[1]);
 }
 
 function parseOklch(value: string): Oklch {
@@ -77,12 +78,12 @@ function toSrgb({ l, c, h }: Oklch): [number, number, number] {
 function luminance(value: string): number {
 	const [r, g, b] = toSrgb(parseOklch(value)).map((channel) =>
 		channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-	);
+	) as [number, number, number];
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 function contrast(a: string, b: string): number {
-	const [high, low] = [luminance(a), luminance(b)].toSorted((x, y) => y - x);
+	const [high, low] = [luminance(a), luminance(b)].toSorted((x, y) => y - x) as [number, number];
 	return (high + 0.05) / (low + 0.05);
 }
 
@@ -99,7 +100,7 @@ const root = block(':root');
 // A color token is `light-dark(<light>, <dark>)`: the two halves, in order.
 function halves(value: string): [string, string] | undefined {
 	const match = /^light-dark\((oklch\([^)]*\)), (oklch\([^)]*\))\)$/.exec(value);
-	return match ? [match[1], match[2]] : undefined;
+	return match ? [defined(match[1]), defined(match[2])] : undefined;
 }
 
 function half(index: 0 | 1): Map<string, string> {
@@ -422,7 +423,7 @@ describe('the type scale is one ratio from a 16px floor', () => {
 		expect(parseFluidStep(name).floor).toBe(TYPE_FLOOR);
 	});
 
-	it.each(stepsAboveBody.slice(1).map((name, index) => [name, stepsAboveBody[index]] as const))(
+	it.each(stepsAboveBody.slice(1).map((name, index) => [name, defined(stepsAboveBody[index])] as const))(
 		'%s has a floor 1.25 times %s',
 		(name, below) => {
 			expect(parseFluidStep(name).floor, `${name} floor`).toBeCloseTo(

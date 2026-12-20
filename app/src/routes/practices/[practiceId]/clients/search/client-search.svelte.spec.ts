@@ -7,6 +7,7 @@ import Page from './+page.svelte';
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 
 /*
@@ -19,7 +20,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const { practiceId } = fixture.params;
+const practiceId = defined(fixture.params['practiceId']);
 // The load's own `data.pairedId` -- what `+page.ts` hands the route as a
 // prop, not `page.data`.
 const fixtureData = fixture.props?.data as { pairedId: string };
@@ -98,7 +99,7 @@ function searchRequests(): { url: string; method: string; body: unknown }[] {
 }
 
 function request(callIndex = 0): { url: string; method: string; body: unknown } {
-	return searchRequests()[callIndex];
+	return defined(searchRequests()[callIndex]);
 }
 
 async function searchWithNoSignal(): Promise<void> {

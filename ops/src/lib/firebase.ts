@@ -76,7 +76,9 @@ export async function freshIdToken(email: string, password: string, code: string
 	} catch (error) {
 		if ((error as { code?: unknown }).code !== 'auth/multi-factor-auth-required') throw error;
 		const resolver = getMultiFactorResolver(auth, error as MultiFactorError);
-		credential = await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(resolver.hints[0].uid, code));
+		const hint = resolver.hints.at(0);
+		if (!hint) throw error;
+		credential = await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code));
 	}
 	try {
 		return await credential.user.getIdToken();

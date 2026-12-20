@@ -16,6 +16,7 @@ import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, roster } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -47,8 +48,10 @@ function textResponse(message: string): Response {
 
 const { members } = roster;
 const invitations = roster.invitations.items;
-const [ownerMember, contractorMember] = members;
-const [liveInvitation, lapsedInvitation] = invitations;
+const ownerMember = defined(members[0]);
+const contractorMember = defined(members[1]);
+const liveInvitation = defined(invitations[0]);
+const lapsedInvitation = defined(invitations[1]);
 
 interface MockOptions {
 	roster?: { members: typeof members; invitations: typeof invitations };

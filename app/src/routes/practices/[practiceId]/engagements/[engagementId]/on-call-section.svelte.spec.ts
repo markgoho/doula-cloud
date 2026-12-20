@@ -18,6 +18,8 @@ import { asDoula, detail as fixtureDetail, fixture, onCallPanel, session } from 
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress, openSection } from '#testing/recordAddress.svelte.js';
 import { goto } from '$app/navigation';
+// jscpd:ignore-start -- the same mock setup as the record layout spec; each spec stays self-contained
+import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -29,6 +31,7 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession,
 	apiBaseURL: () => ''
+// jscpd:ignore-end
 }));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -236,8 +239,8 @@ describe('the on-call section on a birth (#1093)', () => {
 		await testPage.getByRole('button', { name: 'Save this time' }).click();
 
 		await vi.waitFor(() => expect(puts).toHaveLength(1));
-		expect(puts[0].path).toBe(`${gapsPath}/gap-1`);
-		expect(puts[0].body.coveringStaffId).toBe('staff-2');
+		expect(defined(puts[0]).path).toBe(`${gapsPath}/gap-1`);
+		expect(defined(puts[0]).body.coveringStaffId).toBe('staff-2');
 		await expect.element(testPage.getByText(/cannot be reached is changed\./)).toBeVisible();
 	});
 
@@ -248,7 +251,7 @@ describe('the on-call section on a birth (#1093)', () => {
 
 		await vi.waitFor(() => expect(posted).toHaveLength(1));
 		const body = JSON.parse(bodyText(posted[0]));
-		expect(body.staffId).toBe(onCallPanel.doulas[1].staffId);
+		expect(body.staffId).toBe(defined(onCallPanel.doulas[1]).staffId);
 		expect(body.reason).toBe('Away overnight');
 		expect(body.coveringStaffId).toBeUndefined();
 		await expect.element(testPage.getByText('The time Bo Ng cannot be reached is recorded.')).toBeVisible();
@@ -338,7 +341,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await submitGap({ from: '2026-10-20T22:00', until: '2026-10-21T08:00' });
 
 			await vi.waitFor(() => expect(posted).toHaveLength(1));
-			expect(JSON.parse(posted[0].body as string)).toMatchObject({ staffId: onCallPanel.doulas[0].staffId });
+			expect(JSON.parse(defined(posted[0]).body as string)).toMatchObject({ staffId: defined(onCallPanel.doulas[0]).staffId });
 		});
 
 		it('tells a Doula who cannot put another Doula on the birth, in the form', async () => {
@@ -615,8 +618,8 @@ describe('the on-call section on a birth (#1093)', () => {
 			await button('Save on-call days').click();
 
 			await vi.waitFor(() => expect(puts).toHaveLength(1));
-			expect(puts[0].path).toContain('/attachments/staff-2/on-call');
-			expect(puts[0].body).toEqual({ from: '2026-10-20', to: undefined });
+			expect(defined(puts[0]).path).toContain('/attachments/staff-2/on-call');
+			expect(defined(puts[0]).body).toEqual({ from: '2026-10-20', to: undefined });
 			await expect.element(testPage.getByText('The on-call days for Bo Ng are saved.')).toBeVisible();
 			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
 		});
@@ -797,7 +800,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			await putOnCall('Cora Lin').click();
 
 			await vi.waitFor(() => expect(puts).toHaveLength(1));
-			expect(puts[0].body).toMatchObject({ staffId: 'staff-1', coveringStaffId: 'staff-3', reason: 'Away' });
+			expect(defined(puts[0]).body).toMatchObject({ staffId: 'staff-1', coveringStaffId: 'staff-3', reason: 'Away' });
 			await expect.element(testPage.getByText(/Cora Lin covers for Priya Raman until /)).toBeVisible();
 			expect(testPage.getByRole('heading', { name: 'Nobody on call' }).query()).toBeNull();
 		});

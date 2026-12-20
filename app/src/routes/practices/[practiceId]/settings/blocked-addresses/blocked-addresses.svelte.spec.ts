@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -30,7 +31,8 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 // these tests see.
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
-const [bounced, complained] = suppressions;
+const bounced = defined(suppressions[0]);
+const complained = defined(suppressions[1]);
 
 interface MockOptions {
 	rows?: typeof suppressions;

@@ -6,6 +6,7 @@ import { inReaderZone } from '#lib/testZone.js';
 import type { RootLanding } from './+page.js';
 import Page from './+page.svelte';
 import { data as staffPickerData, fixture, portalPickerData, signedOut } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 
 const SIGNED_OUT = signedOut.props.data;
 
@@ -77,7 +78,7 @@ describe('/+page.svelte, the door this device used last', () => {
 		await setup({ data: SIGNED_OUT });
 
 		const doors = testPage.getByRole('link', { name: /sign in$/ }).all();
-		expect(doors[0].element().textContent).toContain('Staff sign in');
+		expect(defined(doors[0]).element().textContent).toContain('Staff sign in');
 	});
 
 	it('remembers the door a visitor takes', async () => {
@@ -188,7 +189,8 @@ describe('/+page.svelte', () => {
 		// #2027: a door per Practice, the name as the link and the roles
 		// as its description -- `PracticeChooser.svelte.spec.ts` covers
 		// the door itself.
-		const [firstMembership, secondMembership] = staffPickerData.memberships;
+		const firstMembership = defined(staffPickerData.memberships[0]);
+		const secondMembership = defined(staffPickerData.memberships[1]);
 		const link = testPage.getByRole('link', { name: firstMembership.practiceName });
 		await expect.element(link).toBeVisible();
 		expect(link.element()).toHaveAttribute('href', `/practices/${firstMembership.practiceId}`);
@@ -210,7 +212,8 @@ describe('/+page.svelte', () => {
 	it("offers a signed-in Client-portal visitor's several Engagements as doors, across Practices and statuses", async () => {
 		await setup({ data: portalPickerData });
 
-		const [ongoing, ended] = portalPickerData.engagements;
+		const ongoing = defined(portalPickerData.engagements[0]);
+		const ended = defined(portalPickerData.engagements[1]);
 		// engagementWhen (#3586): the due date she knows, or when the
 		// Engagement began where the BFF sends none, is what tells two
 		// Engagements at one Practice apart -- see clientRegister.spec.ts

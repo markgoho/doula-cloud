@@ -173,14 +173,14 @@ function inBlocks(lines: ReturnType<typeof styleLines>): { line: number; text: s
 	return lines.map(({ line, text }) => {
 		/* The block a one-line rule belongs to is the one it opens, not the
 		   one left standing after its own closing brace. */
-		let block = depth > 0 ? open[depth - 1] : 0;
+		let block = depth > 0 ? (open[depth - 1] ?? 0) : 0;
 		let hasOpened = false;
 		for (const character of text) {
 			if (character === '{') {
 				open[depth] = ++next;
 				depth += 1;
 				if (!hasOpened) {
-					block = open[depth - 1];
+					block = open[depth - 1] ?? 0;
 					hasOpened = true;
 				}
 			} else if (character === '}' && depth > 0) {

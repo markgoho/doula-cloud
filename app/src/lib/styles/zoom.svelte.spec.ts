@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tokensCss from './tokens.css?raw';
 import './tokens.css';
+import { defined } from '#testing/defined.js';
 
 /*
  * Zoom reachability -- #545.
@@ -43,7 +44,7 @@ import './tokens.css';
 const RAMP_STEP = /(--[\w-]+):\s*clamp\([\d.]+rem, [\d.]+rem \+ [\d.]+cqi, [\d.]+rem\);/g;
 const ANY_FLUID = /(--[\w-]+):\s*clamp\([^;]*cqi[^;]*\);/g;
 
-const fluidSteps = tokensCss.matchAll(RAMP_STEP).map(([, name]) => name).toArray();
+const fluidSteps = tokensCss.matchAll(RAMP_STEP).map(([, name]) => defined(name)).toArray();
 
 /*
  * `--page-gutter` is the one fluid value that is not on the ramp:
@@ -90,7 +91,7 @@ describe('every fluid step answers browser zoom', () => {
 		   vacuous, and a new fluid value written in some other shape would
 		   silently escape the check rather than being excused by name. */
 		expect(fluidSteps.length).toBeGreaterThan(10);
-		const everyFluidValue = tokensCss.matchAll(ANY_FLUID).map(([, name]) => name).toArray();
+		const everyFluidValue = tokensCss.matchAll(ANY_FLUID).map(([, name]) => defined(name)).toArray();
 		expect(everyFluidValue.filter((name) => !fluidSteps.includes(name))).toStrictEqual(OFF_RAMP);
 	});
 

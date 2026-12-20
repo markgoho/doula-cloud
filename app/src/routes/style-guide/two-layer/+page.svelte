@@ -19,6 +19,7 @@
 </script>
 
 <script lang="ts">
+	import { defined } from '#testing/defined.js';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -89,7 +90,7 @@
 	let { shown = 'chosen' }: Properties = $props();
 
 	let selectedId = $state<string | undefined>();
-	const chosenId = $derived(shown === 'nothingChosen' ? undefined : (selectedId ?? invoices[0].id));
+	const chosenId = $derived(shown === 'nothingChosen' ? undefined : (selectedId ?? defined(invoices[0]).id));
 	const chosen = $derived(invoices.find((entry) => entry.id === chosenId));
 
 	function choose(event: MouseEvent, id: string) {

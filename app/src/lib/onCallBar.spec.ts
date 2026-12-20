@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 import { axisLabels, barSegments, dayShare, isHole, segmentSpan, segmentWords, spanWords, type BarSource } from './onCallBar.js';
 
@@ -16,7 +17,7 @@ describe('barSegments', () => {
 	});
 
 	it('colors by the Client when one is given', () => {
-		expect(barSegments(base, { ...options, clientHueId: 'casey' })[0].hueId).toBe('casey');
+		expect(barSegments(base, { ...options, clientHueId: 'casey' })[0]?.hueId).toBe('casey');
 	});
 
 	it('splits where one Doula hands to another', () => {
@@ -91,8 +92,8 @@ describe('barSegments', () => {
 	it('keeps two Doulas on the same days as one segment', () => {
 		const segments = barSegments({ ...base, doulas: [maya, { ...maya, staffId: 'rowan', name: 'Rowan Petrosyan' }] }, options);
 		expect(segments).toHaveLength(1);
-		expect(segments[0].names).toEqual(['Maya Okonkwo', 'Rowan Petrosyan']);
-		expect(segments[0].coveringFor).toBeUndefined();
+		expect(segments[0]?.names).toEqual(['Maya Okonkwo', 'Rowan Petrosyan']);
+		expect(segments[0]?.coveringFor).toBeUndefined();
 	});
 
 	it('draws nothing outside the days the birth is on call', () => {
@@ -136,7 +137,7 @@ describe('where a segment sits', () => {
 	it('labels every week from the first day, with Today for today', () => {
 		const labels = axisLabels('2026-12-15', '2027-01-18', '2026-12-15');
 		expect(labels.map((label) => label.label)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
-		expect(labels[1].left).toBeCloseTo(20);
+		expect(labels[1]?.left).toBeCloseTo(20);
 	});
 
 	it('labels every second week past five weeks, and every fourth past ten', () => {
@@ -152,7 +153,7 @@ describe('the words of a segment', () => {
 	});
 
 	it('names a Doula by first name on the drawing and in full in the text', () => {
-		const [segment] = barSegments(base, options);
+		const segment = defined(barSegments(base, options)[0]);
 		expect(segmentWords(segment, words)).toEqual({
 			label: 'Maya',
 			text: 'Maya Okonkwo on call, Dec 15 to Jan 18'
@@ -161,8 +162,8 @@ describe('the words of a segment', () => {
 
 	it('says On call to a day for one Doula, with no end where it runs to the edge', () => {
 		const [open, closed] = [
-			barSegments(base, options)[0],
-			barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-30' }] }, options)[0]
+			defined(barSegments(base, options)[0]),
+			defined(barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-30' }] }, options)[0])
 		];
 		expect(segmentWords(open, { ...words, isSolo: true }).label).toBe('On call');
 		expect(segmentWords(closed, { ...words, isSolo: true })).toEqual({
@@ -172,7 +173,7 @@ describe('the words of a segment', () => {
 	});
 
 	it('says who covers', () => {
-		const [, cover] = barSegments(
+		const cover = defined(barSegments(
 			{
 				...base,
 				gaps: [
@@ -180,19 +181,19 @@ describe('the words of a segment', () => {
 				]
 			},
 			options
-		);
+		)[1]);
 		expect(segmentWords(cover, words).text).toBe('Joss Adeyemi on call, covering, Jan 10');
 		expect(segmentWords(cover, { ...words, isSolo: true }).text).toBe('On call, covering, Jan 10');
 	});
 
 	it('calls a hole Nobody, and a Doula away with no backup Away when she is the only one', () => {
-		const [, away] = barSegments(
+		const away = defined(barSegments(
 			{ ...base, gaps: [{ id: 'g', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-11T05:00:00Z' }] },
 			options
-		);
+		)[1]);
 		expect(segmentWords(away, { ...words, isSolo: true })).toEqual({ label: 'Away', text: 'Away, no backup, Jan 10' });
 		expect(segmentWords(away, words)).toEqual({ label: 'Nobody', text: 'Nobody on call, Jan 10' });
-		const [, nobody] = barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-23' }] }, options);
+		const nobody = defined(barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-23' }] }, options)[1]);
 		expect(segmentWords(nobody, words)).toEqual({ label: 'Nobody', text: 'Nobody on call, Dec 24 to Jan 18' });
 	});
 });

@@ -12,6 +12,7 @@ import { asAdmin as rolesAsAdmin, fixture as rolesFixture } from './roles/page.f
 import { asAdmin as employmentAsAdmin, fixture as employmentFixture } from './employment-type/page.fixture.js';
 import { roster } from '../page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -30,7 +31,7 @@ vi.mock('#lib/api.js', async () => ({
 	...(await vi.importActual<typeof import('#lib/apiErrorMessage.js')>('#lib/apiErrorMessage.js'))
 }));
 
-const [owner] = roster.members;
+const owner = defined(roster.members[0]);
 
 interface Options {
 	fixture: RouteFixture;

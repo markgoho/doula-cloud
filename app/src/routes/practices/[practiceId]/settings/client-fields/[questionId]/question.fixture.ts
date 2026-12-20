@@ -8,11 +8,12 @@
  * a Doula, who may not change the fields, a third.
  */
 import { jsonResponse } from '#lib/testResponse.js';
+import { defined } from '#testing/defined.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
 import { template } from '../page.fixture.js';
 import Page from './+page.svelte';
 
-export const changedField = template.fields[1];
+export const changedField = defined(template.fields[1]);
 
 export const asNewField: RouteVariant = {
 	name: 'A Client field, not yet saved',

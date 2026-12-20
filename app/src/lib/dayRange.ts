@@ -8,6 +8,7 @@
  * (ADR-0036). Generic over the presets a screen offers: a view names its
  * preset as a number of days counted from today, or `THIS_WEEK`.
  */
+import { dayParts } from './dayParts.js';
 import { formatCalendarWeekdayDay } from './dates.js';
 import { dayIn } from './zonedTime.js';
 
@@ -61,7 +62,7 @@ function dayOfUtc(date: Date): string {
  * long when daylight saving ends and 23 when it starts, so counting hours
  * from a midnight lands a day off. */
 export function addDays(day: string, days: number): string {
-	const [year, month, date] = day.split('-').map(Number);
+	const [year, month, date] = dayParts(day);
 	return dayOfUtc(new Date(Date.UTC(year, month - 1, date + days)));
 }
 
@@ -76,8 +77,8 @@ export function isCalendarDay(value: string): boolean {
 How many calendar days a range holds, both ends included.
 */
 export function daysIn(days: Days): number {
-	const [fromYear, fromMonth, fromDay] = days.from.split('-').map(Number);
-	const [toYear, toMonth, toDay] = days.to.split('-').map(Number);
+	const [fromYear, fromMonth, fromDay] = dayParts(days.from);
+	const [toYear, toMonth, toDay] = dayParts(days.to);
 	return Math.round((Date.UTC(toYear, toMonth - 1, toDay) - Date.UTC(fromYear, fromMonth - 1, fromDay)) / DAY_MS) + 1;
 }
 
@@ -113,7 +114,7 @@ The days a preset reads on a given today: that day and the ones after it, or for
 */
 export function presetDays(preset: number, today: string): Days {
 	if (preset !== THIS_WEEK) return { from: today, to: addDays(today, preset - 1) };
-	const [year, month, date] = today.split('-').map(Number);
+	const [year, month, date] = dayParts(today);
 	const from = addDays(today, -((new Date(Date.UTC(year, month - 1, date)).getUTCDay() + 6) % 7));
 	return { from, to: addDays(from, 6) };
 }

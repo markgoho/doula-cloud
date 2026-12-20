@@ -446,7 +446,7 @@ function unnameableClause(reason: string | undefined, name: string): string {
  * record, or the whole of it when it is one word. `split` always gives
  * back at least one element, so `[0]` is always there. */
 function firstName(name: string): string {
-	return name.trim().split(/\s+/, 1)[0];
+	return name.trim().split(/\s+/, 1).join('');
 }
 
 /** The short marker carried in the option's own text. Text, not color and
@@ -554,8 +554,8 @@ export interface NewVisitAssignee {
 export function newVisitAssignee(assignees: readonly VisitAssignee[] | undefined, callerStaffId: string): NewVisitAssignee {
 	if (assignees === undefined) return { options: [], isAsked: false, standing: '' };
 	const options = visitAssigneeOptions(assignees, { callerStaffId });
-	const isAsked = options.length !== 1 || !!assigneeBlock(assignees, options[0].value);
-	if (!isAsked) return { options, isAsked, standing: options[0].value };
+	const isAsked = options.length !== 1 || !!assigneeBlock(assignees, options[0]!.value); // one option here
+	if (!isAsked) return { options, isAsked, standing: options[0]!.value }; // isAsked is false only for one option
 	return { options, isAsked, standing: assignees.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : '' };
 }
 

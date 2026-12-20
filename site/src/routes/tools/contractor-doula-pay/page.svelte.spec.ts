@@ -39,7 +39,7 @@ describe('/tools/contractor-doula-pay (#3091)', () => {
 		expect(forms).toHaveLength(1);
 		const calculator = document.querySelector('#fee');
 		expect(calculator?.closest('form')).toBeNull();
-		expect(calculator?.compareDocumentPosition(forms[0]) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
+		expect(calculator?.compareDocumentPosition(forms[0]!) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
 		expect(forms[0]?.getAttribute('action')).toBe(WAITLIST_FORM_ACTION);
 	});
 });

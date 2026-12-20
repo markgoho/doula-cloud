@@ -34,12 +34,14 @@ const goSource = readFileSync(
 function goHistory(variable: string, source = goSource): LegalVersion[] {
 	const block = new RegExp(String.raw`^var ${variable} = Document\{\n([\s\S]*?)^\}`, 'm').exec(source);
 	if (!block) throw new Error(`api/internal/legal/legal.go declares no ${variable}`);
-	return block[1]
+	return (block[1] ?? '')
 		.matchAll(
 			/\{Effective: "([^"]+)", Material: (true|false), Change: "([^"]+)"(?:, CreditPriceCents: (\d+))?(?:, PriceRise: "([^"]+)")?\}/g
 		)
 		.map((match) => {
-			const [, effective, material, change] = match;
+			const effective = match.at(1) ?? '';
+			const material = match.at(2);
+			const change = match.at(3) ?? '';
 			const creditPriceCents = match.at(4);
 			const priceRise = match.at(5);
 			return {
@@ -101,6 +103,12 @@ const HISTORY: LegalDocument = {
 	]
 };
 
+function versionAt(legalDocument: LegalDocument, index: number): LegalVersion {
+	const version = legalDocument.versions.at(index);
+	if (version === undefined) throw new Error(`no version at ${index}`);
+	return version;
+}
+
 describe('versionInForce', () => {
 	it('is the newest version that has started, not the newest version', () => {
 		expect(versionInForce(HISTORY, new Date('2026-10-20T12:00:00Z')).effective).toBe('2026-10-03');
@@ -127,15 +135,15 @@ describe('versionInForce', () => {
 
 describe('laterVersions', () => {
 	it('is every version after the one given, oldest first, whatever the date', () => {
-		expect(laterVersions(HISTORY, HISTORY.versions[1]).map(({ effective }) => effective)).toEqual(['2026-11-01']);
-		expect(laterVersions(HISTORY, HISTORY.versions[2])).toEqual([]);
+		expect(laterVersions(HISTORY, versionAt(HISTORY, 1)).map(({ effective }) => effective)).toEqual(['2026-11-01']);
+		expect(laterVersions(HISTORY, versionAt(HISTORY, 2))).toEqual([]);
 	});
 });
 
 describe('versionPath', () => {
 	// The BFF's email links this address (api/internal/legalnotice).
 	it('is the document address and the date the version takes effect', () => {
-		expect(versionPath(HISTORY, HISTORY.versions[2])).toBe('/terms/2026-11-01');
+		expect(versionPath(HISTORY, versionAt(HISTORY, 2))).toBe('/terms/2026-11-01');
 	});
 });
 
@@ -152,7 +160,7 @@ describe('creditPrice', () => {
 	});
 
 	it('refuses a version that states no price, such as one of the Privacy Policy', () => {
-		expect(() => creditPrice(PRIVACY.versions[0])).toThrow('the version of 2026-09-29 states no price of a Credit');
+		expect(() => creditPrice(versionAt(PRIVACY, 0))).toThrow('the version of 2026-09-29 states no price of a Credit');
 	});
 });
 
@@ -169,6 +177,6 @@ describe('creditPriceForCopy', () => {
 	});
 
 	it('refuses a version that states no price', () => {
-		expect(() => creditPriceForCopy(PRIVACY.versions[0])).toThrow('states no price of a Credit');
+		expect(() => creditPriceForCopy(versionAt(PRIVACY, 0))).toThrow('states no price of a Credit');
 	});
 });

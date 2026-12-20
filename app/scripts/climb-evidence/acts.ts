@@ -9,8 +9,9 @@ import { signIn } from '../../e2e/auth';
 import { API_URL } from '../../e2e/ports';
 import { send, signInWithPassword } from '../seedThroughBff';
 
-const [baseUrl, outputDirectory, only] = process.argv.slice(2);
-if (!baseUrl || !outputDirectory) throw new Error('usage: bun acts.ts <base URL> <output dir> [only]');
+const [argumentBaseUrl, outputDirectory, only] = process.argv.slice(2);
+if (!argumentBaseUrl || !outputDirectory) throw new Error('usage: bun acts.ts <base URL> <output dir> [only]');
+const baseUrl: string = argumentBaseUrl;
 await Bun.$`mkdir -p ${outputDirectory}/shots`;
 
 function textOf(value: unknown): string {
@@ -101,7 +102,7 @@ async function reachOf(email: string): Promise<Reach> {
 				*/
 			}
 		}
-		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1)[0], engagements, clientIds };
+		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1).join(''), engagements, clientIds };
 	} finally {
 		await context.dispose();
 	}
@@ -233,7 +234,7 @@ async function focused(page: Page) {
 		const labelledby = element.getAttribute('aria-labelledby');
 		if (labelledby) name = labelledby.split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).join(' ');
 		if (!name) name = element.getAttribute('aria-label') ?? '';
-		if (!name && 'labels' in element && (element as HTMLInputElement).labels?.length) name = text((element as HTMLInputElement).labels![0]);
+		if (!name && 'labels' in element && (element as HTMLInputElement).labels?.length) name = text((element as HTMLInputElement).labels![0]!); // labels.length is truthy above
 		if (!name) name = text(element).slice(0, 80);
 		const box = element.getBoundingClientRect();
 		return {
@@ -1045,7 +1046,7 @@ async function clientsListRun(s: Session) {
 	log.afterEachBack = backs;
 	log.atTheEnd = {
 		url: s.page.url(),
-		backOnTheList: s.page.url().split(/[?#]/, 1)[0].endsWith('/clients'),
+		backOnTheList: s.page.url().split(/[?#]/, 1).join('').endsWith('/clients'),
 		sameAddressAsAfterApply: s.page.url() === listUrl,
 		urlFilter: new URL(s.page.url()).search,
 		appliedTags: await appliedTags(),

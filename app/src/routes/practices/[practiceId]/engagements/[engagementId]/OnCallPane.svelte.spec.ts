@@ -12,6 +12,7 @@ import '#lib/styles/app.css';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import OnCallPane from './OnCallPane.svelte';
 import { onCallPanel, session } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession: vi.fn(), apiBaseURL: () => '' }));
 
@@ -28,6 +29,8 @@ const comingUp: EngagementOnCall = {
 	gaps: [],
 	doulas: onCallPanel.doulas.map((doula) => ({ ...doula, onCallFrom: '2027-02-10', onCallTo: '2027-03-10' }))
 };
+
+const firstDoula = defined(comingUp.doulas[0]);
 
 const noDueDate: EngagementOnCall = {
 	noWindowReason: 'no_due_date',
@@ -106,7 +109,7 @@ describe('one birth as a bar', () => {
 	});
 
 	it('holds a hole back from the press of a reader who cannot fill it', async () => {
-		const onCall = { ...comingUp, doulas: [{ ...comingUp.doulas[0], onCallTo: '2027-02-20' }] };
+		const onCall = { ...comingUp, doulas: [{ ...firstDoula, onCallTo: '2027-02-20' }] };
 		const asDoula = { ...session, roles: ['doula'] } as Properties['session'];
 		await render(OnCallPane, properties({ onCall, session: asDoula }));
 
@@ -114,7 +117,7 @@ describe('one birth as a bar', () => {
 	});
 
 	it('opens the drawer of available Doulas from a hole, for an Owner', async () => {
-		const onCall = { ...comingUp, doulas: [{ ...comingUp.doulas[0], onCallTo: '2027-02-20' }] };
+		const onCall = { ...comingUp, doulas: [{ ...firstDoula, onCallTo: '2027-02-20' }] };
 		await render(OnCallPane, properties({ onCall }));
 
 		await testPage.getByRole('button', { name: /Nobody on call/ }).first().click();
@@ -125,7 +128,7 @@ describe('one birth as a bar', () => {
 
 describe('Change days', () => {
 	it('goes straight to the form for one Doula, and Cancel closes the drawer', async () => {
-		const onCall = { ...comingUp, doulas: [comingUp.doulas[0]] };
+		const onCall = { ...comingUp, doulas: [firstDoula] };
 		await render(OnCallPane, properties({ onCall }));
 
 		await testPage.getByRole('button', { name: 'Change days' }).click();

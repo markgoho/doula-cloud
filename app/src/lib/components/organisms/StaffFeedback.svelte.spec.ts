@@ -73,7 +73,8 @@ describe('StaffFeedback', () => {
 		await sendNotWorkingFeedback(openDrawer);
 
 		await expect.poll(() => onSend.mock.calls.length).toBe(1);
-		expect(onSend.mock.calls[0][0]).toMatchObject({ kind: 'not_working', text: '' });
+		const [sent] = onSend.mock.calls;
+		expect(sent?.[0]).toMatchObject({ kind: 'not_working', text: '' });
 
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 		const message =

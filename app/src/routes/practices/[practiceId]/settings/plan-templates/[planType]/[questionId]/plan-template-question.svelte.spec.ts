@@ -13,7 +13,10 @@ import Page from './+page.svelte';
 import { toApiResponder, toPageState, type RouteFixture } from '../../../../../../routeFixture.js';
 import { careTemplate } from '../../page.fixture.js';
 import { asNewQuestion, changedQuestion, fixture } from './question.fixture.js';
+import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
+
+const firstField = defined(careTemplate.fields[0]);
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
@@ -94,7 +97,7 @@ describe('a Plan Template question (#2193)', () => {
 		await expect.poll(() => landing.href).toBe('/practices/practice-1/settings/plan-templates');
 		expect(landing.message).toBe(savedMessage);
 		expect(sentFields()).toEqual([
-			{ ...careTemplate.fields[0], order: 0 },
+			{ ...firstField, order: 0 },
 			{ ...changedQuestion, label: 'Who is with you?', options: ['Partner', 'Mother'], order: 1 }
 		]);
 	});
@@ -109,7 +112,7 @@ describe('a Plan Template question (#2193)', () => {
 		await expect.poll(() => landing.href).toBeDefined();
 		expect(sentFields().map((field) => [field.id, field.order])).toEqual([
 			[changedQuestion.id, 0],
-			[careTemplate.fields[0].id, 1]
+			[firstField.id, 1]
 		]);
 	});
 
@@ -159,7 +162,7 @@ describe('a Plan Template question (#2193)', () => {
 
 		await expect.poll(() => landing.href).toBe('/practices/practice-1/settings/plan-templates');
 		expect(landing.message).toBe(`"${changedQuestion.label}" removed`);
-		expect(sentFields().map((field) => field.id)).toEqual([careTemplate.fields[0].id]);
+		expect(sentFields().map((field) => field.id)).toEqual([firstField.id]);
 	});
 });
 

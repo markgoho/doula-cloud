@@ -1,5 +1,6 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
+import { defined } from '#testing/defined.js';
 import { render } from 'vitest-browser-svelte';
 import PlanInstanceView from './PlanInstanceView.svelte';
 import type { Answers, Field, Masthead } from '#lib/planInstance.js';
@@ -200,7 +201,8 @@ describe('PlanInstanceView.svelte', () => {
 
 		it('shares one name across the parts, so opening one closes the other', async () => {
 			await renderFolded(partFields, { location: 'Hospital', epidural: 'No' });
-			const [first, second] = [...document.querySelectorAll('details')];
+			const first = defined(document.querySelector('details'));
+			const second = defined(document.querySelectorAll('details')[1]);
 			expect(first.name).not.toBe('');
 			expect(first.name).toBe(second.name);
 

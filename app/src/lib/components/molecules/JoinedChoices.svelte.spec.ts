@@ -61,7 +61,7 @@ describe('JoinedChoices', () => {
 
 	it('rounds the part in each corner of a row that wrapped, wherever the wrap fell', async () => {
 		await page.viewport(320, 800);
-		const long = ['Medicaid Managed Care plan', 'Commercial insurance', 'Private pay by the Client'];
+		const long: [string, string, string] = ['Medicaid Managed Care plan', 'Commercial insurance', 'Private pay by the Client'];
 		await render(JoinedLinks, { label: 'Wrapped', labels: long, chosen: long[0], isRow: true });
 
 		await expect.poll(() => radii(long[0])).toEqual([true, true, false, false]);
@@ -71,7 +71,7 @@ describe('JoinedChoices', () => {
 
 	it('keeps a row that is too wide for its place inside the box, at 320px', async () => {
 		await page.viewport(320, 800);
-		const long = ['Medicaid Managed Care plan', 'Commercial insurance', 'Private pay by the Client'];
+		const long: [string, string, string] = ['Medicaid Managed Care plan', 'Commercial insurance', 'Private pay by the Client'];
 		await render(JoinedLinks, { label: 'Wrap', labels: long, chosen: long[0], isRow: true });
 
 		const box = page.getByRole('group', { name: 'Wrap' }).element().getBoundingClientRect();

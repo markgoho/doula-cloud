@@ -95,7 +95,7 @@ export function rosterHrefFor(
 }
 
 export function firstName(fullName: string): string {
-	return fullName.trim().split(/\s+/, 1)[0];
+	return fullName.trim().split(/\s+/, 1).join('');
 }
 
 export function whenQuestion(isOwnerView: boolean, doulaName: string): string {

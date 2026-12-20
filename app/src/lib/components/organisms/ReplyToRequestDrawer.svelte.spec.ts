@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -29,7 +30,7 @@ async function setup() {
 	return { onSent, onMovedOn };
 }
 
-const sentBody = (call: number) => JSON.parse(apiFetchWithSession.mock.calls[call][1].body as string) as Record<string, unknown>;
+const sentBody = (call: number) => JSON.parse(defined(apiFetchWithSession.mock.calls[call])[1].body as string) as Record<string, unknown>;
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
