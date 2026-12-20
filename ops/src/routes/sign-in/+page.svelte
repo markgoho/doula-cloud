@@ -7,15 +7,14 @@
 		getMultiFactorResolver,
 		signInWithEmailAndPassword,
 		signOut,
-		TotpMultiFactorGenerator,
 		type MultiFactorError,
-		type MultiFactorResolver,
 		type UserCredential
 	} from 'firebase/auth';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { emulatorAssertion, getOperatorAuth, sendEmulatorCode } from '#lib/firebase.js';
 	import { codeListURL, isPhoneHint } from '#lib/phoneFactor.js';
+	import { answerChallenge as answerWithTotp, challengeOf, type MfaChallenge } from '#lib/mfaChallenge.js';
 	import { exchangeToken } from '#lib/session.js';
 	import {
 		codeFieldError,
@@ -37,11 +36,9 @@
 	let email = $state('');
 	let password = $state('');
 	let code = $state('');
-	let step = $state<'credentials' | 'challenge' | 'emulator'>('credentials');
+	let flow = $state.raw<{ step: 'credentials' } | { step: 'challenge'; challenge: MfaChallenge } | { step: 'emulator'; challenge: MfaChallenge; verificationId: string }>({ step: 'credentials' });
 	let errors = $state<FormError[]>([]);
 	let isSubmitting = $state(false);
-	let resolver: MultiFactorResolver | undefined;
-	let verificationId = '';
 
 	const errorFor = (field: string) => errors.find((error) => error.targetId === field)?.message;
 
@@ -77,30 +74,24 @@
 				return await finish(await signInWithEmailAndPassword(getOperatorAuth(), email.trim(), password));
 			} catch (error) {
 				if (!isSecondFactorRequired(error)) return [credentialRefusal(error, passwordId)];
-				resolver = getMultiFactorResolver(getOperatorAuth(), error as MultiFactorError);
-				if (emulatorCodes && resolver.hints.slice(0, 1).some((hint) => isPhoneHint(hint))) {
-					verificationId = await sendEmulatorCode(resolver);
-					step = 'emulator';
+				const challenge = challengeOf(getMultiFactorResolver(getOperatorAuth(), error as MultiFactorError));
+				if (emulatorCodes && isPhoneHint(challenge.hint)) {
+					flow = { step: 'emulator', challenge, verificationId: await sendEmulatorCode(challenge.resolver) };
 					return [];
 				}
-				step = 'challenge';
+				flow = { step: 'challenge', challenge };
 				return [];
 			}
 		});
 	}
 
-	function answerChallenge(event: SubmitEvent) {
+	function answer(event: SubmitEvent, resolveWith: (digits: string) => Promise<UserCredential>) {
 		event.preventDefault();
 		void submit(async () => {
 			const empty = codeFieldError(code, codeId);
 			if (empty) return [empty];
 			try {
-				const digits = code.replaceAll(/\s/g, '');
-				const assertion =
-					step === 'emulator'
-						? emulatorAssertion(verificationId, digits)
-						: TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0]!.uid, digits); // #3797: the challenge step is reached only after a hint was listed
-				return await finish(await resolver!.resolveSignIn(assertion));
+				return await finish(await resolveWith(code.replaceAll(/\s/g, '')));
 			} catch (error) {
 				return [codeRefusal(error, codeId)];
 			}
@@ -112,7 +103,7 @@
 
 <ErrorSummary {errors} />
 
-{#if step === 'credentials'}
+{#if flow.step === 'credentials'}
 	<Heading level={1} text="Sign in" />
 	<p class="sub">For DoulaCloud's own operator logins.</p>
 	<form novalidate onsubmit={signIn}>
@@ -146,11 +137,12 @@
 			<Button label="Sign in" type="submit" loading={isSubmitting} />
 		</stack-l>
 	</form>
-{:else if step === 'emulator'}
+{:else if flow.step === 'emulator'}
+	{@const emulator = flow}
 	<Heading level={1} text="Enter the code from the Auth emulator" />
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve, svelte/no-restricted-html-elements -- the Auth emulator's list, outside ops; Link would open a new tab and add words to the link -->
 	<p>The emulator texts nothing. <a href={emulatorCodes}>Open its list of codes</a> and use the newest.</p>
-	<form novalidate onsubmit={answerChallenge}>
+	<form novalidate onsubmit={(event) => answer(event, (digits) => emulator.challenge.resolver.resolveSignIn(emulatorAssertion(emulator.verificationId, digits)))}>
 		<stack-l>
 			<LabeledField id={codeId} label="Emulator code" error={errorFor(codeId)}>
 				{#snippet children({ id, describedBy, invalid })}
@@ -169,8 +161,9 @@
 		</stack-l>
 	</form>
 {:else}
+	{@const challenge = flow.challenge}
 	<Heading level={1} text="Enter the code from your authenticator app" />
-	<form novalidate onsubmit={answerChallenge}>
+	<form novalidate onsubmit={(event) => answer(event, (digits) => answerWithTotp(challenge, digits))}>
 		<stack-l>
 			<LabeledField id={codeId} label="Authenticator app code" hint="The 6-digit code your app shows for DoulaCloud operations." error={errorFor(codeId)}>
 				{#snippet children({ id, describedBy, invalid })}

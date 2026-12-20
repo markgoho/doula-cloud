@@ -5,7 +5,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import Hub from './+page.svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
-import { createdAt, detail, fixture, practiceName, visits } from './page.fixture.js';
+import { askableDays, createdAt, detail, fixture, practiceName, visits } from './page.fixture.js';
 import { isEngagementReadNew, noteEngagementRead } from '#lib/portalEngagementRead.js';
 import { engagementLabel } from '#lib/clientRegister.js';
 import { pageState } from '#testing/routePage.js';
@@ -40,6 +40,7 @@ function mockFetch(body: unknown, activityItems: unknown[] = [], visitItems: unk
 	apiFetchWithSession.mockImplementation((path: string) => {
 		if (path.includes('/activity')) return Promise.resolve(jsonResponse({ items: activityItems, hasMore: false }));
 		if (path.includes('/visits')) return Promise.resolve(jsonResponse({ items: visitItems, hasMore: false }));
+		if (path.includes('/visit-request')) return Promise.resolve(jsonResponse({ canAsk: false, askableDays }));
 		return Promise.resolve(jsonResponse(body));
 	});
 }
@@ -51,6 +52,7 @@ function mockRefusedList(failingPath: '/activity' | '/visits', refusal: string) 
 	apiFetchWithSession.mockImplementation((path: string) => {
 		if (path.includes(failingPath))
 			return Promise.resolve({ ok: false, text: () => Promise.resolve(refusal) } as Response);
+		if (path.includes('/visit-request')) return Promise.resolve(jsonResponse({ canAsk: false, askableDays }));
 		if (path.includes('/activity') || path.includes('/visits'))
 			return Promise.resolve(jsonResponse({ items: [], hasMore: false }));
 		return Promise.resolve(jsonResponse(detail));

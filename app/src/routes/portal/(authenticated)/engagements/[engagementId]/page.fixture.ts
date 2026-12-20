@@ -12,6 +12,7 @@
  * drawing has it -- so this fixture's hostile URL is measured on this
  * screen once more, and the line it sits in wraps anywhere.
  */
+import type { NonEmpty } from '#lib/nonEmpty.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
@@ -123,10 +124,8 @@ export const activity = [
  * #3686: the Visit request at its longest, a waiting one with three days, both times
  * and a note that is one unbroken run, and the fourteen days it was asked from.
  */
-export const askableDays = Array.from({ length: 14 }, (_, index) => {
-	const day = new Date(Date.UTC(2026, 11, 17 + index, 12));
-	return day.toISOString().slice(0, 10);
-});
+const askableDay = (index: number) => new Date(Date.UTC(2026, 11, 17 + index, 12)).toISOString().slice(0, 10);
+export const askableDays: NonEmpty<string> = [askableDay(0), ...Array.from({ length: 13 }, (_, index) => askableDay(index + 1))];
 
 export const visitRequest = {
 	request: {

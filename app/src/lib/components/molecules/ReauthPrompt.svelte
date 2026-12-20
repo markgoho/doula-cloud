@@ -29,12 +29,11 @@
 		getMultiFactorResolver,
 		signInWithEmailAndPassword,
 		signOut,
-		TotpMultiFactorGenerator,
 		type MultiFactorError,
-		type MultiFactorResolver,
 		type User
 	} from 'firebase/auth';
 	import { getFirebaseAuth } from '#lib/firebase.js';
+	import { answerChallenge, challengeOf, type MfaChallenge } from '#lib/mfaChallenge.js';
 	import { errorsFromCause, isMultiFactorAuthRequired, passwordReauthRefusal, totpCodeRefusal } from '#lib/formErrors.js';
 	import type { FormError, FormSubmission } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -98,18 +97,15 @@
 
 	const passwordId = $derived(`${idPrefix}-password`);
 	const codeId = $derived(`${idPrefix}-code`);
-	let step = $state<'password' | 'code'>('password');
+	/*
+	 * The code step carries the in-progress re-authentication Identity
+	 * Platform is waiting on, so that step cannot exist without it.
+	 */
+	let flow = $state.raw<{ step: 'password' } | { step: 'code'; challenge: MfaChallenge }>({ step: 'password' });
 	let password = $state('');
 	let code = $state('');
 
-	const buttonLabel = $derived(step === 'password' ? 'Continue' : confirmLabel);
-
-	/*
-	 * The in-progress re-authentication Identity Platform is waiting on,
-	 * kept across the two steps without being `$state` -- the code step
-	 * reads it once, to resolve, and the markup never does.
-	 */
-	let resolver: MultiFactorResolver | undefined;
+	const buttonLabel = $derived(flow.step === 'password' ? 'Continue' : confirmLabel);
 
 	/*
 	 * #167's shared-device rule: a live client-side Identity Platform
@@ -148,7 +144,7 @@
 			await signOut(getFirebaseAuth());
 			// The resolver is single-use, so a refusal cannot be retried
 			// from the code step -- she starts the step-up over.
-			step = 'password';
+			flow = { step: 'password' };
 			password = '';
 			code = '';
 		}
@@ -169,9 +165,9 @@
 					// Expected, and not a refusal: Identity Platform challenges
 					// the second factor on every sign-in once one is enrolled,
 					// and everyone this prompt is shown to has one.
-					resolver = getMultiFactorResolver(getFirebaseAuth(), error_ as MultiFactorError);
+					const challenge = challengeOf(getMultiFactorResolver(getFirebaseAuth(), error_ as MultiFactorError));
 					code = '';
-					step = 'code';
+					flow = { step: 'code', challenge };
 					return;
 				}
 				throw error_;
@@ -179,31 +175,34 @@
 		}, (refusal) => (Array.isArray(refusal) ? refusal : [passwordReauthRefusal(refusal, passwordId)]));
 	}
 
-	async function handleCodeSubmit(event?: SubmitEvent): Promise<void> {
+	async function handleCodeSubmit(challenge: MfaChallenge, event?: SubmitEvent): Promise<void> {
 		event?.preventDefault();
 		await submission.run(async () => {
 			if (code.trim() === '') {
 				return [{ message: 'Enter the 6-digit code from your authenticator app', targetId: codeId }];
 			}
 
-			const assertion = TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0]!.uid, code); // #3797: a resolver always carries a hint
-			const credential = await resolver!.resolveSignIn(assertion);
+			const credential = await answerChallenge(challenge, code);
 			return await handOff(credential.user);
 		}, (refusal) => (Array.isArray(refusal) ? refusal : [totpCodeRefusal(refusal, codeId)]));
+	}
+
+	function handleSubmit(event?: SubmitEvent): Promise<void> {
+		return flow.step === 'password' ? handlePasswordSubmit(event) : handleCodeSubmit(flow.challenge, event);
 	}
 
 	function handleCancel(): void {
 		submission.errors = [];
 		password = '';
 		code = '';
-		step = 'password';
+		flow = { step: 'password' };
 		void signOut(getFirebaseAuth());
 		onCancel?.();
 	}
 </script>
 
 {#snippet fields()}
-	{#if step === 'password'}
+	{#if flow.step === 'password'}
 		<Text text={prompt} />
 		<PasswordField id={passwordId} value={password} onInput={(value) => (password = value)} error={submission.errorFor(passwordId)} />
 	{:else}
@@ -229,7 +228,7 @@
 {/snippet}
 
 <!-- `novalidate` lives on StackedForm: the page refuses the submit, not the browser (#467). -->
-<StackedForm onSubmit={step === 'password' ? handlePasswordSubmit : handleCodeSubmit}>
+<StackedForm onSubmit={handleSubmit}>
 	{@render fields()}
 	<Button
 		type="submit"

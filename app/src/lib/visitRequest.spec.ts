@@ -75,9 +75,14 @@ describe('how a day is said', () => {
 
 describe('the requests it sends', () => {
 	it('reads her state', async () => {
-		const fetcher = vi.fn().mockResolvedValue(reply(200, { canAsk: true, askableDays: [] }));
-		await expect(loadVisitRequest(fetcher, 'e1')).resolves.toEqual({ canAsk: true, askableDays: [] });
+		const fetcher = vi.fn().mockResolvedValue(reply(200, { canAsk: true, askableDays: ['2026-12-17'] }));
+		await expect(loadVisitRequest(fetcher, 'e1')).resolves.toEqual({ canAsk: true, askableDays: ['2026-12-17'], request: undefined });
 		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/e1/visit-request');
+	});
+
+	it('refuses a read that lists no day to ask for', async () => {
+		const fetcher = vi.fn().mockResolvedValue(reply(200, { canAsk: true, askableDays: [] }));
+		await expect(loadVisitRequest(fetcher, 'e1')).rejects.toThrow('no day to ask for');
 	});
 
 	it('refuses a read that is refused', async () => {

@@ -42,7 +42,7 @@
 	import type { Panel } from '#lib/components/molecules/RecordPanels.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -54,7 +54,7 @@
 		kind: string;
 	}
 
-	const visitColumns = [
+	const visitColumns: DataTableColumns<Visit> = [
 		{ label: 'Date', accessor: (visit: Visit) => visit.date },
 		{ label: 'Doula', accessor: (visit: Visit) => visit.doula },
 		{ label: 'Kind', accessor: (visit: Visit) => visit.kind }

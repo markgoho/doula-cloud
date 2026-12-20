@@ -14,18 +14,9 @@
 	 * has to change for callers this does not concern.
 	 */
 	export type DataTableView = 'table' | 'record';
-</script>
 
-<script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import { headingOrder, type ColumnOrder } from '#lib/headingOrder.js';
-	import { rowPress, rowTarget } from '#lib/rowTarget.js';
-	import Button from '../atoms/Button.svelte';
-	import Details from '../atoms/Details.svelte';
-	import Link from '../atoms/Link.svelte';
-	import Notice from '../atoms/Notice.svelte';
-	import EmptyState, { type EmptyStateAction } from '../molecules/EmptyState.svelte';
-	import SummaryList, { type SummaryListRow } from '../molecules/SummaryList.svelte';
+	import type { NonEmpty } from '#lib/nonEmpty.js';
 
 	interface Column<T> {
 		label: string;
@@ -169,6 +160,19 @@
 		besideTitle?: boolean;
 	}
 
+	export type DataTableColumns<T> = NonEmpty<Column<T>>;
+</script>
+
+<script lang="ts" generics="T">
+	import { headingOrder, type ColumnOrder } from '#lib/headingOrder.js';
+	import { rowPress, rowTarget } from '#lib/rowTarget.js';
+	import Button from '../atoms/Button.svelte';
+	import Details from '../atoms/Details.svelte';
+	import Link from '../atoms/Link.svelte';
+	import Notice from '../atoms/Notice.svelte';
+	import EmptyState, { type EmptyStateAction } from '../molecules/EmptyState.svelte';
+	import SummaryList, { type SummaryListRow } from '../molecules/SummaryList.svelte';
+
 	interface RowActions<T> {
 		label: string;
 		/**
@@ -187,7 +191,7 @@
 	}
 
 	interface Properties<T> {
-		columns: Column<T>[];
+		columns: DataTableColumns<T>;
 		rows: T[];
 		/**
 		 * Turns each row into a destination, reached from the FIRST
@@ -754,8 +758,7 @@
 					{#if beside.length > 0 || isActionAtHead}
 						<div class="record-head">
 							<div class="record-head-lead">
-								<!-- #3797: a table with rows has a column -->
-								<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
+								<div class="record-title">{@render cell(columns[0], 0, row, 'record')}</div>
 								{#each beside as field (field.label)}
 									<span>{@render recordWord(field)}{@render cell(field.column, field.columnIndex, row, 'record')}</span>
 								{/each}
@@ -765,8 +768,7 @@
 							{/if}
 						</div>
 					{:else}
-						<!-- #3797: a table with rows has a column -->
-						<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
+						<div class="record-title">{@render cell(columns[0], 0, row, 'record')}</div>
 					{/if}
 					{#if below.length > 0 && isCompact}
 						<!-- The first field is the line under the title; the rest share

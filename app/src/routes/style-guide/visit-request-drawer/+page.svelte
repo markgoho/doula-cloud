@@ -10,10 +10,12 @@
 
 <script lang="ts">
 	import VisitRequestDrawer from '#lib/components/organisms/VisitRequestDrawer.svelte';
+	import type { NonEmpty } from '#lib/nonEmpty.js';
 
 	let { isChanging = false }: Properties = $props();
 
-	const askableDays = Array.from({ length: 14 }, (_, index) => new Date(Date.UTC(2026, 11, 17 + index, 12)).toISOString().slice(0, 10));
+	const askableDay = (index: number) => new Date(Date.UTC(2026, 11, 17 + index, 12)).toISOString().slice(0, 10);
+	const askableDays: NonEmpty<string> = [askableDay(0), ...Array.from({ length: 13 }, (_, index) => askableDay(index + 1))];
 	const request = {
 		id: 'request',
 		days: askableDays.slice(2, 4),

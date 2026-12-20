@@ -4,14 +4,10 @@ import type { Fetcher } from '#lib/fetcher.js';
 import type { BarSegment } from '#lib/onCallBar.js';
 import { backupBirths, sendBackupOffers, type BackupBirth } from './findBackup.js';
 
-const segment = (kind: BarSegment['kind'], start: string, end: string): BarSegment => ({
-	kind,
-	start,
-	end,
-	staffIds: [],
-	names: [],
-	gapIds: []
-});
+const segment = (kind: BarSegment['kind'], start: string, end: string): BarSegment =>
+	kind === 'doula'
+		? { kind, start, end, holders: [{ staffId: 'maya', name: 'Maya Okonkwo' }], gapIds: [] }
+		: { kind, start, end, holders: [], gapIds: [] };
 
 describe('backupBirths', () => {
 	const births = [
@@ -19,13 +15,20 @@ describe('backupBirths', () => {
 		{ engagementId: 'b', clientName: 'Tessa Moreau', dueDate: '2027-01-29', segments: [segment('away', '2027-01-10', '2027-01-10')] },
 		{ engagementId: 'c', clientName: 'Casey Estrada', dueDate: '2026-12-16', segments: [segment('doula', '2026-12-15', '2026-12-30')] },
 		{ engagementId: 'd', clientName: 'Away On Another Day', dueDate: '2027-02-01', segments: [segment('away', '2027-01-20', '2027-01-21')] },
-		{ engagementId: 'e', clientName: 'No Due Date', segments: [segment('away', '2027-01-10', '2027-01-11')] }
+		{ engagementId: 'e', clientName: 'No Due Date', segments: [segment('away', '2027-01-10', '2027-01-11')] },
+		{
+			engagementId: 'f',
+			clientName: 'Away Twice',
+			dueDate: '2027-02-10',
+			segments: [segment('away', '2027-01-10', '2027-01-10'), segment('doula', '2027-01-10', '2027-01-10'), segment('away', '2027-01-11', '2027-01-11')]
+		}
 	];
 
 	it('lists each birth with a day away that touches the days pressed, with its own days away', () => {
 		expect(backupBirths(births, { start: '2027-01-10', end: '2027-01-11' })).toEqual([
 			{ engagementId: 'a', clientName: 'Millie Boyd', dueDate: '2027-01-04', start: '2027-01-10', end: '2027-01-11' },
-			{ engagementId: 'b', clientName: 'Tessa Moreau', dueDate: '2027-01-29', start: '2027-01-10', end: '2027-01-10' }
+			{ engagementId: 'b', clientName: 'Tessa Moreau', dueDate: '2027-01-29', start: '2027-01-10', end: '2027-01-10' },
+			{ engagementId: 'f', clientName: 'Away Twice', dueDate: '2027-02-10', start: '2027-01-10', end: '2027-01-11' }
 		]);
 	});
 

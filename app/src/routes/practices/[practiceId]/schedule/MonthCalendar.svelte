@@ -97,8 +97,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			<!-- #3797: a week has seven days -->
-			{#each weeks as week (week[0]!.day)}
+			{#each weeks as week (week[0].day)}
 				<tr>
 					{#each week as { day, isInMonth } (day)}
 						{@const held = isInMonth ? (byDay.get(day) ?? []) : []}

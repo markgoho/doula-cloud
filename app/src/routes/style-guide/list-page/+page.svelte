@@ -19,7 +19,7 @@
 
 <script lang="ts">
 	import ListPage from '#lib/components/templates/ListPage.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 
@@ -29,7 +29,7 @@
 		roles: string;
 	}
 
-	const columns = [
+	const columns: DataTableColumns<StaffRow> = [
 		{ label: 'Name', accessor: (row: StaffRow) => row.name },
 		{ label: 'Email address', accessor: (row: StaffRow) => row.email },
 		{ label: 'Roles', accessor: (row: StaffRow) => row.roles }

@@ -13,7 +13,7 @@ describe('barSegments', () => {
 	it('is one segment for one Doula on call the whole way', () => {
 		const segments = barSegments(base, options);
 		expect(segments).toHaveLength(1);
-		expect(segments[0]).toMatchObject({ kind: 'doula', start: '2026-12-15', end: '2027-01-18', staffIds: ['maya'], hueId: 'maya' });
+		expect(segments[0]).toMatchObject({ kind: 'doula', start: '2026-12-15', end: '2027-01-18', holders: [{ staffId: 'maya', name: 'Maya Okonkwo' }], hueId: 'maya' });
 	});
 
 	it('colors by the Client when one is given', () => {
@@ -31,7 +31,7 @@ describe('barSegments', () => {
 			},
 			options
 		);
-		expect(segments.map((segment) => [segment.names[0], segment.start, segment.end])).toEqual([
+		expect(segments.map((segment) => [segment.holders[0]?.name, segment.start, segment.end])).toEqual([
 			['Priya Raman', '2026-12-15', '2026-12-31'],
 			['Bethany Kroll', '2027-01-01', '2027-01-18']
 		]);
@@ -75,7 +75,7 @@ describe('barSegments', () => {
 			},
 			options
 		);
-		expect(segments[1]).toMatchObject({ kind: 'doula', names: ['Joss Adeyemi'], coveringFor: 'maya', start: '2027-01-10', end: '2027-01-10' });
+		expect(segments[1]).toMatchObject({ kind: 'doula', holders: [{ staffId: 'joss', name: 'Joss Adeyemi' }], coveringFor: 'maya', start: '2027-01-10', end: '2027-01-10' });
 	});
 
 	it('keeps a cover whose name did not arrive as a segment with no name', () => {
@@ -86,13 +86,13 @@ describe('barSegments', () => {
 			},
 			options
 		);
-		expect(segments[1]).toMatchObject({ kind: 'doula', names: [''], coveringFor: 'maya' });
+		expect(segments[1]).toMatchObject({ kind: 'doula', holders: [{ staffId: 'joss', name: '' }], coveringFor: 'maya' });
 	});
 
 	it('keeps two Doulas on the same days as one segment', () => {
 		const segments = barSegments({ ...base, doulas: [maya, { ...maya, staffId: 'rowan', name: 'Rowan Petrosyan' }] }, options);
 		expect(segments).toHaveLength(1);
-		expect(segments[0]?.names).toEqual(['Maya Okonkwo', 'Rowan Petrosyan']);
+		expect(segments[0]?.holders.map((holder) => holder.name)).toEqual(['Maya Okonkwo', 'Rowan Petrosyan']);
 		expect(segments[0]?.coveringFor).toBeUndefined();
 	});
 

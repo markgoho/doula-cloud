@@ -72,7 +72,7 @@ describe('the bar of one birth', () => {
 	it('draws a segment for each Doula, in the Client\'s hue where one hue is passed', () => {
 		const segments = barSegmentsOf(onCall(), ZONE, '2026-12-16', 'client-1');
 
-		expect(segments.map((segment) => segment.names)).toEqual([['Priya Raman'], ['Bethany Kroll']]);
+		expect(segments.map((segment) => segment.holders.map((holder) => holder.name))).toEqual([['Priya Raman'], ['Bethany Kroll']]);
 		expect(segments.every((segment) => segment.hueId === 'client-1')).toBe(true);
 	});
 });
