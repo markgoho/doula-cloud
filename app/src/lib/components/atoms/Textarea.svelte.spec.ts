@@ -1,15 +1,16 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Textarea from './Textarea.svelte';
+import type { Properties } from './Textarea.types.js';
+import { componentOf } from '#testing/componentOf.js';
 import LabeledTextarea from './harness/LabeledTextarea.svelte';
 
-type SetupOptions = Partial<Omit<ComponentProps<typeof Textarea>, 'onInput'>>;
+type SetupOptions = Partial<Omit<Properties, 'onInput'>>;
 
 async function setup({ value = '', ...rest }: SetupOptions = {}) {
 	const onInput = vi.fn();
-	await render(Textarea, { value, onInput, ...rest });
+	await render(componentOf<Properties>(Textarea), { value, onInput, ...rest });
 	return { onInput };
 }
 

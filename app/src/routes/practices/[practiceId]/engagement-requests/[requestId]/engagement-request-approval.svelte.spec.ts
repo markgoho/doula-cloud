@@ -20,12 +20,14 @@ import { goto, pageState } from '#testing/routePage.js';
  * module scope, so the later write is seen. Same installation, through
  * the same `toPageState`, as `route-continuum.svelte.spec.ts`.
  */
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn());
+// jscpd:ignore-end
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const { practiceId, requestId } = fixture.params;

@@ -5,7 +5,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState} from '#testing/routePage.js';
 import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { clients, fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
@@ -21,7 +21,7 @@ vi.mock('$app/navigation', async () => ({
 	afterNavigate: vi.fn()
 }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<(path: string, init?: RequestInit) => Promise<Response | undefined>>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const practiceId = defined(fixture.params.practiceId);

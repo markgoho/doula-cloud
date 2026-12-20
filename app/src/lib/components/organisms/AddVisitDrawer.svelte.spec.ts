@@ -4,9 +4,10 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 import AddVisitDrawer from './AddVisitDrawer.svelte';
-import { defined } from '#testing/defined.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
+import { sentJson } from '#testing/sentRequests.js';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
 
 const clients = {
@@ -77,7 +78,7 @@ describe('AddVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'] }));
-		expect(JSON.parse(defined(apiFetchWithSession.mock.calls[0]?.[1]).body)).toEqual({});
+		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({});
 	});
 
 	describe('searching past ten', () => {

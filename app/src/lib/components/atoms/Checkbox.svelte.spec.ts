@@ -1,14 +1,15 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Checkbox from './Checkbox.svelte';
+import type { Properties } from './Checkbox.types.js';
+import { componentOf } from '#testing/componentOf.js';
 
-type SetupOptions = Partial<Omit<ComponentProps<typeof Checkbox>, 'onChange'>>;
+type SetupOptions = Partial<Omit<Properties, 'onChange'>>;
 
 async function setup({ checked = false, ...rest }: SetupOptions = {}) {
 	const onChange = vi.fn();
-	await render(Checkbox, { checked, onChange, ...rest });
+	await render(componentOf<Properties>(Checkbox), { checked, onChange, ...rest });
 	return { onChange };
 }
 

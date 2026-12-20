@@ -1,4 +1,5 @@
 // jscpd:ignore-start -- the route spec's own imports, mocks of the page state, the API and navigation, which a spec file must declare itself
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -15,7 +16,7 @@ Object.assign(pageState, toPageState(fixture));
 
 const fixtureData = fixture.props?.data as PageProperties['data'];
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const gotoWithOutcome = vi.hoisted(() => vi.fn());

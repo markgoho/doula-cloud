@@ -1,3 +1,5 @@
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -26,7 +28,7 @@ import { OUTCOME_KEPT_ON_COMPLETED } from '#lib/engagementDetail.js';
 import type { Rate } from '#lib/rates.js';
 import { CONTRACTOR_WITHOUT_ACCEPTED_OFFER, type VisitAssignee } from '#lib/staff.js';
 import type { PortalAccessState, PortalInviteDelivery } from '#lib/portalInvite.js';
-import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.svelte';
+import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.types.js';
 import { goto } from '$app/navigation';
 import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
@@ -48,7 +50,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 
 followTheRecordAddress(goto);
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession
 }));
@@ -762,7 +764,7 @@ describe('the status-move controls (#253)', () => {
 		await renderWithFixtureResponder(
 			(path, init) => {
 				if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
-				requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
+				requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
 				return Promise.resolve(jsonResponse({ status: 'active', statusMoves: ['completed'] }));
 			},
 			{ ...fixtureDetail, status: 'completed', statusMoves: ['active'] }
@@ -832,7 +834,7 @@ describe('the status-move controls (#253)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'PATCH' || !path.endsWith('/status')) return;
-			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
 			return Promise.resolve(jsonResponse({ status: 'completed', statusMoves: ['active'] }));
 		});
 
@@ -1292,7 +1294,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		const requests: { path: string; method?: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (!init?.method || init.method === 'GET') return;
-			requests.push({ path, method: init.method, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
+			requests.push({ path, method: init.method, body: typeof init.body === 'string' ? sentJson(init) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-2', scheduledAt: '2027-04-01T09:00:00Z' }));
 		});
 
@@ -1311,7 +1313,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'PATCH') return;
-			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-1' }));
 		});
 
@@ -1419,7 +1421,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'POST' || !path.endsWith('/visits')) return;
-			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-3', staffId: 'staff-1' }, 201));
 		});
 
@@ -1532,7 +1534,7 @@ describe('the Visits section notes control (#251)', () => {
 		const requests: { path: string; body: unknown }[] = [];
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'PATCH' || !path.endsWith('/notes')) return;
-			requests.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined });
+			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
 			return Promise.resolve(jsonResponse({ visitId: 'visit-2', notes: 'First check-in went well.' }));
 		});
 
@@ -1963,7 +1965,7 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract saved.' })).toHaveFocus();
 		expect(testPage.getByRole('button', { name: 'Save Contract' }).elements()).toHaveLength(0);
-		const put = apiFetchWithSession.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'PUT');
+		const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
 		const sent = JSON.parse((put![1] as RequestInit).body as string) as { values: Record<string, string> };
 		expect(sent.values.scope_of_service).toBe('Two visits');
 		expect(sent.values).not.toHaveProperty('price');
@@ -2682,11 +2684,11 @@ async function setupPlans(
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const answerId = /\/plans\/care_plan\/answers\/([^/]+)$/.exec(path)?.[1];
 		if (onPutAnswer && answerId && init?.method === 'PUT') {
-			return Promise.resolve(onPutAnswer(decodeURIComponent(answerId), JSON.parse(init.body as string)));
+			return Promise.resolve(onPutAnswer(decodeURIComponent(answerId), sentJson(init) as { answer: unknown }));
 		}
 		const planType = /\/plans\/(care_plan|birth_plan)$/.exec(path)?.[1] as 'care_plan' | 'birth_plan' | undefined;
 		if (onPut && planType && init?.method === 'PUT') {
-			return Promise.resolve(onPut(planType, JSON.parse(init.body as string)));
+			return Promise.resolve(onPut(planType, sentJson(init) as { answers: Record<string, unknown> }));
 		}
 		if (onPost && planType && init?.method === 'POST') return Promise.resolve(onPost(planType));
 		if (planType) {
@@ -4320,7 +4322,7 @@ const contractorReader = sessionFor(['doula'], 'staff-9', true);
 
 function invoiceListReads(): unknown[] {
 	return apiFetchWithSession.mock.calls.filter(
-		([path, init]) => String(path).endsWith('/contract/invoices') && (init as RequestInit | undefined)?.method !== 'POST'
+		([path, init]) => String(path).endsWith('/contract/invoices') && init?.method !== 'POST'
 	);
 }
 
@@ -4448,7 +4450,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
 
 		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		const post = apiFetchWithSession.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'POST');
+		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
 		expect(JSON.parse(bodyText(post![1] as RequestInit))).toMatchObject({ amountCents: 123_456 });
 		await expect.element(testPage.getByText('$2,984.56', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('$1,515.44', { exact: true })).toBeVisible();

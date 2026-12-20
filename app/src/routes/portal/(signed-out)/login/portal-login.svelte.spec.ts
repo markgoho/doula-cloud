@@ -37,7 +37,7 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
  * spec.ts` does for this route. That is what lets `toApiResponder(fixture)`
  * answer this route's fetch the same way it answers every other route's.
  */
-const apiFetch = vi.hoisted(() => vi.fn());
+const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
 vi.mock('#lib/api.js', () => ({
 	apiBaseURL: () => '',
 	apiFetch,

@@ -4,7 +4,8 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { mountInFrame, overflowReport, sweep } from '../../../routes/style-guide/continuum.js';
-import SummaryList, { type SummaryListRow } from './SummaryList.svelte';
+import SummaryList from './SummaryList.svelte';
+import type { SummaryListRow } from './SummaryList.types.js';
 // The continuum and cap tests below measure --measure, the container
 // query and the real webfont, all of which come from the app's global
 // stylesheet -- the same import DataTable.svelte.spec.ts uses.

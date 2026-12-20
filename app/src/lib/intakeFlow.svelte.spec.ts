@@ -78,7 +78,7 @@ describe('IntakeFlow', () => {
 
 		await flow.load(fetcher, 'p1');
 
-		expect(flow.read.state).toEqual({ status: 'failed', message: expect.any(String) });
+		expect(flow.read.state).toEqual({ status: 'failed', message: expect.any(String) as string });
 	});
 
 	it('says what refused it when the Practice name cannot be read', async () => {

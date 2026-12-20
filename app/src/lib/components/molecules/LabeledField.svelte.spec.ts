@@ -1,10 +1,12 @@
-import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
-import LabeledField, { type ControlProperties } from './LabeledField.svelte';
+import { componentOf } from '#testing/componentOf.js';
+import LabeledField from './LabeledField.svelte';
+import type { Properties as LabeledFieldProperties } from './LabeledField.types.js';
+import type { ControlProperties } from './LabeledField.types.js';
 import InlineCheckbox from './harness/InlineCheckbox.svelte';
 
 function inputSnippet() {
@@ -23,10 +25,10 @@ function inputSnippet() {
 	}));
 }
 
-type SetupOptions = Partial<Omit<ComponentProps<typeof LabeledField>, 'children'>>;
+type SetupOptions = Partial<Omit<LabeledFieldProperties, 'children'>>;
 
 async function setup({ label = 'Client name', ...rest }: SetupOptions = {}) {
-	return render(LabeledField, { label, children: inputSnippet(), ...rest });
+	return render(componentOf<LabeledFieldProperties>(LabeledField), { label, children: inputSnippet(), ...rest });
 }
 
 describe('LabeledField.svelte', () => {

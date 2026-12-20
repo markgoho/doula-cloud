@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { createRawSnippet } from 'svelte';
 import { loadEvent } from '#testing/loadEvent.js';
 import { page as testPage } from 'vitest/browser';
@@ -12,7 +13,7 @@ import Layout from './+layout.svelte';
 import { load as doorLoad } from './+page.js';
 import NamePage from './name/+page.svelte';
 import { practiceId, seedIntake } from './intakeFixture.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 /*
  * The layout every intake question sits in (#1609): it puts the
@@ -20,12 +21,14 @@ import { goto, pageState } from '#testing/routePage.js';
  * opened intake so the name question's Back can go there. What the
  * questions themselves do is `intake-sequence.svelte.spec.ts`'s.
  */
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
+// jscpd:ignore-end
 
 interface SetupOptions {
 	isContractor?: boolean;
@@ -195,7 +198,7 @@ describe('intake for everyone else', () => {
 		await expect
 			.poll(() => landing.href)
 			.toBe(`/practices/${practiceId}/clients/client-9/engagement-requests/new`);
-		const sent = JSON.parse(apiFetchWithSession.mock.calls[0]?.[1].body as string) as Record<string, unknown>;
+		const sent = sentJson(apiFetchWithSession.mock.calls[0]?.[1]) as Record<string, unknown>;
 		expect(sent).toMatchObject({ givenName: 'Yar', familyName: 'Pell', email: 'yar@example.com' });
 		expect(sent).not.toHaveProperty('searchedName');
 	});

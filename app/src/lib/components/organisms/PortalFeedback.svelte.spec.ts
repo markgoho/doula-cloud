@@ -1,20 +1,21 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { KEPT_TEXT, REFUSED_TEXT, sendNotWorkingFeedback, sendRefusedFeedback } from '#testing/feedbackDrawer.js';
+import { componentOf } from '#testing/componentOf.js';
 import PortalFeedback from './PortalFeedback.svelte';
+import type { Properties } from './PortalFeedback.types.js';
 
 const mounted: { feedback?: { open: () => void } } = {};
 
-type SetupOptions = Partial<ComponentProps<typeof PortalFeedback>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({
 	email = 'alex.rivera@example.com',
-	onSend = vi.fn().mockResolvedValue(undefined),
+	onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined),
 	...rest
 }: SetupOptions = {}) {
-	const screen = await render(PortalFeedback, { email, onSend, ...rest });
+	const screen = await render(componentOf<Properties, { open: () => void }>(PortalFeedback), { email, onSend, ...rest });
 	mounted.feedback = screen.component;
 	return screen;
 }
@@ -85,6 +86,7 @@ describe('PortalFeedback', () => {
 			.toBeVisible();
 	});
 
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 	it('omits the role line when there is no single Practice', async () => {
 		await setup();
 
@@ -95,8 +97,9 @@ describe('PortalFeedback', () => {
 	});
 
 	it('calls onSend with the form input, closes the drawer, and shows a focused Notice naming the sender', async () => {
-		const onSend = vi.fn().mockResolvedValue(undefined);
+		const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
 		const { container } = await setup({ email: 'alex.rivera@example.com', onSend });
+// jscpd:ignore-end
 
 		await sendNotWorkingFeedback(openDrawer);
 
@@ -121,7 +124,7 @@ describe('PortalFeedback', () => {
 	// empty, and "will email you at ." is a broken sentence rather than a
 	// graceful degradation.
 	it('drops the "will email you at" clause when no sign-in address is known', async () => {
-		const onSend = vi.fn().mockResolvedValue(undefined);
+		const onSend = vi.fn<Properties['onSend']>().mockResolvedValue(undefined);
 		await setup({ email: '', onSend });
 
 		await sendNotWorkingFeedback(openDrawer);

@@ -1,3 +1,5 @@
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +8,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
 import { fixture } from './page.fixture.js';
+// jscpd:ignore-end
 import { pageState } from '#testing/routePage.js';
 
 // The `page` this screen reads comes from the route's own fixture, through
@@ -17,10 +20,10 @@ vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '' }));
 
 // SvelteKit's router is not running in a component spec, so the history
 // push on success (#1813) is asserted as the call it is.
-const pushState = vi.hoisted(() => vi.fn());
+const pushState = vi.hoisted(() => vi.fn<(url: string, state: object) => void>());
 vi.mock('$app/navigation', () => ({ pushState }));
 
-const globalFetch = vi.hoisted(() => vi.fn());
+const globalFetch = vi.hoisted(() => vi.fn<typeof fetch>());
 
 beforeEach(() => {
 	vi.stubGlobal('fetch', globalFetch);
@@ -227,7 +230,7 @@ describe('the password rule on the reset screen (#1538)', () => {
 		expect(globalFetch).toHaveBeenCalledTimes(1);
 		const [url, init] = defined(globalFetch.mock.calls[0]);
 		expect(url).toBe('/api/staff/password-reset');
-		expect(JSON.parse(init.body)).toEqual({
+		expect(sentJson(init)).toEqual({
 			token: new URL(fixture.url).searchParams.get('token'),
 			newPassword: long
 		});

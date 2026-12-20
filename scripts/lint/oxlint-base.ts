@@ -160,22 +160,6 @@ const bugRules = [
   ...unsafeRules,
 ];
 
-/*
- * Bun reads an import from a `.svelte` file as an error type, which the
- * no-unsafe-* rules treat as `any`. A spec that renders a component, or reads
- * a type or value from one, reports it everywhere it is used; the same
- * `any` makes strict-boolean-expressions report a mock's untyped result.
- */
-export const svelteImportOverride = {
-  files: ['**/*.svelte.spec.ts'],
-  rules: Object.fromEntries(
-    [...unsafeRules, 'typescript/strict-boolean-expressions'].map((rule) => [
-      rule,
-      'off',
-    ])
-  ),
-};
-
 export const testRules = Object.fromEntries(
   [
     'valid-expect',

@@ -1,11 +1,14 @@
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
+// jscpd:ignore-end
 import { fixture, invitation, returningInvitation } from './page.fixture.js';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 
 /*
@@ -26,7 +29,7 @@ function urlWithToken(token: string): URL {
 	return url;
 }
 
-const gotoWithOutcome = vi.hoisted(() => vi.fn());
+const gotoWithOutcome = vi.hoisted(() => vi.fn<(href: string, message: string, invalidate?: string[]) => Promise<void>>());
 vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome }));
 
 const createUserWithEmailAndPassword = vi.hoisted(() => vi.fn());
@@ -40,7 +43,7 @@ vi.mock('firebase/auth', () => ({
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
 
 const apiFetch = vi.hoisted(() => vi.fn());
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({
 	apiFetch,
 	apiFetchWithSession,
@@ -94,7 +97,7 @@ interface SetupOptions {
 	signInThrows?: boolean;
 }
 
-const globalFetch = vi.fn();
+const globalFetch = vi.fn<typeof fetch>();
 vi.stubGlobal('fetch', globalFetch);
 
 async function setup({
@@ -142,7 +145,7 @@ const stateField = () => testPage.getByRole('combobox', { name: 'Which state do 
 const heading = () => testPage.getByRole('heading', { level: 1 });
 
 function acceptBody(call = 0): Record<string, string> {
-	return JSON.parse(defined(globalFetch.mock.calls[call])[1].body as string) as Record<string, string>;
+	return sentJson(defined(globalFetch.mock.calls[call])[1]) as Record<string, string>;
 }
 
 async function answerAsNewPerson() {
@@ -287,7 +290,7 @@ describe('a person who is new here', () => {
 		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalled());
 		expect(createUserWithEmailAndPassword).toHaveBeenCalledWith({}, invitation.address, PASSWORD);
 		expect(defined(globalFetch.mock.calls[0])[0]).toBe('/api/staff/accept-invite');
-		expect(defined(globalFetch.mock.calls[0])[1].headers).toMatchObject({ Authorization: 'Bearer id-token' });
+		expect(defined(globalFetch.mock.calls[0])[1]?.headers).toMatchObject({ Authorization: 'Bearer id-token' });
 		expect(acceptBody()).toEqual({ inviteToken, firstName: 'Priya', lastName: 'Sharma', workState: 'NJ' });
 	});
 
@@ -524,7 +527,7 @@ describe('accepting over a live portal session (#816)', () => {
 		await testPage.getByRole('button', { name: 'Continue and sign out' }).click();
 
 		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalled());
-		expect(defined(globalFetch.mock.calls[1])[1].headers).toMatchObject({ 'X-Confirmed': 'true' });
+		expect(defined(globalFetch.mock.calls[1])[1]?.headers).toMatchObject({ 'X-Confirmed': 'true' });
 		expect(createUserWithEmailAndPassword).toHaveBeenCalledTimes(1);
 	});
 

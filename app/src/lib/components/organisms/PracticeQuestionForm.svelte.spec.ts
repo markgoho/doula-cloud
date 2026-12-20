@@ -7,7 +7,8 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { FieldType } from '#lib/planTemplate.js';
-import PracticeQuestionForm, { practiceQuestionIds } from './PracticeQuestionForm.svelte';
+import PracticeQuestionForm from './PracticeQuestionForm.svelte';
+import { practiceQuestionIds } from './practiceQuestionIds.js';
 
 interface SetupOptions {
 	type?: FieldType;

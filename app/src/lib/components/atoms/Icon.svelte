@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { IconName } from './Icon/manifest.js';
+	import type { Properties } from './Icon.types.js';
 
 	// Self-hosted per issue #96 -- eagerly bundles the generated icon
 	// modules produced by `bun run sync-icons`, keyed by file path.
@@ -7,16 +8,6 @@
 		'./Icon/generated/*.ts',
 		{ eager: true }
 	);
-
-	interface Properties {
-		name: IconName;
-		size?: number;
-		label?: string;
-		/**
-		`fill` is for the current place and for a status; everything at rest is `regular` (#3627). `dots-three` has no fill worth drawing (Phosphor's is a solid bar), so it stays `regular`.
-		*/
-		weight?: 'regular' | 'fill';
-	}
 
 	let { name, size = 24, label, weight = 'regular' }: Properties = $props();
 

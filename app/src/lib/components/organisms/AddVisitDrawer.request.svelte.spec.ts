@@ -1,3 +1,6 @@
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import type { ApiFetchWithSession } from '#testing/routePage.js';
+import { sentJson } from '#testing/sentRequests.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -6,7 +9,7 @@ import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 // jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 import AddVisitDrawer from './AddVisitDrawer.svelte';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
 
 const request: StaffVisitRequest = {
@@ -17,6 +20,7 @@ const request: StaffVisitRequest = {
 	days: ['2026-12-15', '2026-12-18', '2026-12-21'],
 // jscpd:ignore-end
 	timesOfDay: ['morning', 'evening'],
+// jscpd:ignore-end
 	note: 'Could we go over the birth plan again?',
 	requestedAt: '2026-12-14T15:00:00Z',
 	doulas: []
@@ -40,7 +44,7 @@ async function setup(asked: StaffVisitRequest = request) {
 	return { onAdded, onRequestMovedOn };
 }
 
-const bodyOfFirstCall = () => JSON.parse(apiFetchWithSession.mock.calls[0]?.[1].body as string) as Record<string, unknown>;
+const bodyOfFirstCall = () => sentJson(apiFetchWithSession.mock.calls[0]?.[1]) as Record<string, unknown>;
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -91,7 +95,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		await page.getByLabelText('Time', { exact: true }).fill('09:00');
 		await page.getByRole('button', { name: 'Add Visit' }).click();
 
-		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ scheduledAt: expect.stringContaining('2026-12-21') })));
+		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ scheduledAt: expect.stringContaining('2026-12-21') as string })));
 	});
 
 	it('opens on Another day when every day asked has passed', async () => {
@@ -119,7 +123,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		await page.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledOnce());
-		expect(JSON.parse(apiFetchWithSession.mock.calls[1]?.[1].body as string)).not.toHaveProperty('visitRequestId');
+		expect(sentJson(apiFetchWithSession.mock.calls[1]?.[1])).not.toHaveProperty('visitRequestId');
 	});
 
 	it('shows any other refusal as it is', async () => {

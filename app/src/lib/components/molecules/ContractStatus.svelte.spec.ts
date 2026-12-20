@@ -1,18 +1,24 @@
 import { page } from 'vitest/browser';
-import { createRawSnippet, type ComponentProps } from 'svelte';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import ContractStatus, { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE } from './ContractStatus.svelte';
+import { componentOf } from '#testing/componentOf.js';
+import ContractStatus from './ContractStatus.svelte';
+import {
+	PREVIOUS_CONTRACT_PDF_NOTICE,
+	VOID_CONSEQUENCE,
+	type Properties as ContractStatusProperties
+} from './ContractStatus.types.js';
 import type { VoidRequestSummary } from '#lib/contract.js';
 
-type Properties = Partial<Omit<ComponentProps<typeof ContractStatus>, 'timeZone' | 'clientName'>>;
+type Properties = Partial<Omit<ContractStatusProperties, 'timeZone' | 'clientName'>>;
 
 const YEAR = new Date().getUTCFullYear();
 const SENT = { at: `${YEAR}-08-22T15:00:00Z`, by: 'Renata Alvarez' };
 const SIGNED = { at: `${YEAR}-08-24T15:00:00Z`, by: 'Camille Boyd' };
 
 async function setup({ status = 'draft', hasSignedPdf = false, ...rest }: Properties = {}) {
-	return render(ContractStatus, {
+	return render(componentOf<ContractStatusProperties>(ContractStatus), {
 		timeZone: 'America/New_York',
 		clientName: 'Camille Boyd',
 		status,

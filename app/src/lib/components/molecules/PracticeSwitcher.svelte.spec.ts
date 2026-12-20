@@ -1,7 +1,8 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import PracticeSwitcher, { type PracticeOption } from './PracticeSwitcher.svelte';
+import PracticeSwitcher from './PracticeSwitcher.svelte';
+import type { PracticeOption } from './PracticeSwitcher.types.js';
 
 const RIVERSIDE: PracticeOption = {
 	practiceId: 'p1',

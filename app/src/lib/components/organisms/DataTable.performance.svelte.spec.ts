@@ -100,9 +100,9 @@ function countedRows(count: number) {
 	const source = caseload(count);
 	let gets = 0;
 	const rows = new Proxy(source, {
-		get(target, property, receiver) {
+		get(target, property) {
 			gets++;
-			return Reflect.get(target, property, receiver);
+			return target[property as keyof typeof target];
 		}
 	});
 	return { rows, reads: () => gets };

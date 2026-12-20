@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import type { IconName } from './Icon/manifest.js';
+	import type { Properties } from './IconCircle.types.js';
 
 	/*
 	 * A filled icon in a circle, where a row or a panel's header has no
@@ -10,12 +11,6 @@
 	 * carrier, so the words beside it say what it is, and the circle is
 	 * hidden from a screen reader.
 	 */
-	interface Properties {
-		icon: IconName;
-		tone?: 'neutral' | 'attention' | 'overdue';
-		size?: 'md' | 'lg';
-	}
-
 	let { icon, tone = 'neutral', size = 'md' }: Properties = $props();
 </script>
 

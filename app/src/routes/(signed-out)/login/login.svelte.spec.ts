@@ -6,7 +6,7 @@ import { expectFieldError } from '#lib/components/molecules/LabeledField.testing
 import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../routeFixture.js';
 import { afterSessionEnded, fixture, session } from './page.fixture.js';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 
 /*
@@ -52,8 +52,9 @@ vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
  * spec.ts` does for this route. That is what lets `toApiResponder(fixture)`
  * answer this route's fetch the same way it answers every other route's.
  */
-const apiFetch = vi.hoisted(() => vi.fn());
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({
 	apiBaseURL: () => '',
 	apiFetchWithSession,
@@ -70,6 +71,7 @@ vi.mock('#lib/api.js', () => ({
 
 beforeEach(() => {
 	for (const mock of [
+// jscpd:ignore-end
 		goto,
 		apiFetch,
 		apiFetchWithSession,

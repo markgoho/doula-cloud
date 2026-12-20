@@ -3,6 +3,8 @@
  * 18's refused saves, 20a and 20b's saved words, item 2's "Coming up" from the
  * read's `upcoming`, item 14's acts in the entry's left column).
  */
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { createRawSnippet } from 'svelte';
 import { page as testPage, userEvent } from 'vitest/browser';
@@ -27,7 +29,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession,
 	apiBaseURL: () => ''
@@ -292,7 +294,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
-		expect(JSON.parse(init.body)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z' });
+		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z' });
 		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
 		expect(refreshStatusAfterScheduling).toHaveBeenCalledWith('2026-12-29T15:00:00.000Z');
 		await vi.waitFor(() => expect(loadActivity).toHaveBeenCalled());
@@ -316,7 +318,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
-		expect(JSON.parse(defined(apiFetchWithSession.mock.calls[0])[1].body)).toEqual({});
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({});
 		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toBeVisible();
 	});
 
@@ -360,7 +362,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
-		expect(JSON.parse(defined(apiFetchWithSession.mock.calls[0])[1].body)).toEqual({});
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({});
 		expect(loadVisits).toHaveBeenCalled();
 		expect(refreshWhoIsOn).toHaveBeenCalled();
 		expect(loadOnCall).toHaveBeenCalled();
@@ -465,7 +467,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/timing');
-		expect(JSON.parse(init.body)).toEqual({ startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
+		expect(sentJson(init)).toEqual({ startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
 	});
 
 	it('shows a recorded start and duration, and clears the duration when emptied', async () => {
@@ -478,7 +480,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(1));
-		expect(defined(apiFetchWithSession.mock.calls[0])[1].body).toBe('{"durationMinutes":null}');
+		expect(defined(defined(apiFetchWithSession.mock.calls[0])[1]).body).toBe('{"durationMinutes":null}');
 	});
 
 	it('refuses a duration that is not whole minutes from 1 to 1440 without sending it', async () => {

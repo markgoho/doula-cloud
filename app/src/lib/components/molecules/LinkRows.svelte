@@ -1,12 +1,6 @@
 <script module lang="ts">
-	export interface LinkRow {
-		label: string;
-		value: string;
-		/**
-		 * Where the row goes. A row without one is a fact, not a link.
-		 */
-		href?: string;
-	}
+	export type { LinkRow } from './LinkRows.types.js';
+	import type { LinkRow } from './LinkRows.types.js';
 </script>
 
 <script lang="ts" generics="Row extends LinkRow">

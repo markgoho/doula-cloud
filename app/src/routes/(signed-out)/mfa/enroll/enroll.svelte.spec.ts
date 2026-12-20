@@ -6,7 +6,7 @@ import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/Labele
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
-import { goto, pageState } from '#testing/routePage.js';
+import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 /*
  * TOTP enrollment (#606): step one re-authenticates and opens an
@@ -48,13 +48,15 @@ vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
 const toDataURL = vi.hoisted(() => vi.fn());
 vi.mock('qrcode', () => ({ default: { toDataURL }, toDataURL }));
 
-const apiFetch = vi.hoisted(() => vi.fn());
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({
 	apiBaseURL: () => '',
 	apiFetchWithSession,
 	probeSession: async <Session,>(path: string): Promise<Session | undefined> => {
 		try {
+// jscpd:ignore-end
 			const response = await apiFetch(path);
 			if (!response.ok) return undefined;
 			return (await response.json()) as Session;

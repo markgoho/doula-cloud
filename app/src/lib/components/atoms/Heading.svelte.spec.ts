@@ -1,13 +1,14 @@
-import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Heading from './Heading.svelte';
+import type { Properties } from './Heading.types.js';
+import { componentOf } from '#testing/componentOf.js';
 
-type SetupOptions = Partial<ComponentProps<typeof Heading>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ level = 1, text = 'Page title', ...rest }: SetupOptions = {}) {
-	const { container } = await render(Heading, { level, text, ...rest });
+	const { container } = await render(componentOf<Properties>(Heading), { level, text, ...rest });
 	return { container };
 }
 

@@ -1,4 +1,5 @@
 // jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -9,7 +10,7 @@ import Page from './ScheduleScreen.svelte';
 import { toPageState } from '../../../routeFixture.js';
 // jscpd:ignore-end
 import { data, fixture } from './page.fixture.js';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { goto, invalidate } from '$app/navigation';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
@@ -22,7 +23,7 @@ Object.assign(pageState, toPageState(fixture));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
 const loadVisitRequests = vi.hoisted(() => vi.fn());
@@ -118,8 +119,8 @@ describe('Visit requests on the Schedule (#3687)', () => {
 		await drawer.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls.length + vi.mocked(invalidate).mock.calls.length).toBeGreaterThan(0));
-		const [, init] = apiFetchWithSession.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === 'POST')!;
-		expect(JSON.parse(init.body as string)).toMatchObject({ visitRequestId: 'r1' });
+		const [, init] = apiFetchWithSession.mock.calls.find(([, call]) => call?.method === 'POST')!;
+		expect(sentJson(init)).toMatchObject({ visitRequestId: 'r1' });
 		await expect.element(section()).not.toBeInTheDocument();
 	});
 
@@ -137,7 +138,7 @@ describe('Visit requests on the Schedule (#3687)', () => {
 
 		await expect.element(testPage.getByText('Reply sent, request closed')).toBeVisible();
 		await expect.element(section()).not.toBeInTheDocument();
-		expect(JSON.parse(defined(apiFetchWithSession.mock.calls[0])[1].body as string)).toEqual({ body: 'Friday works.', closesVisitRequestId: 'r1' });
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({ body: 'Friday works.', closesVisitRequestId: 'r1' });
 	});
 
 	it('say so and go when someone answered first, keeping the reply typed', async () => {

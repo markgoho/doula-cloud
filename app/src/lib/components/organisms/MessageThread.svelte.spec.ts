@@ -11,7 +11,8 @@ import {
 	MAX_ATTACHMENT_BYTES,
 	MESSAGE_OR_FILE
 } from '../../messageAttachment.js';
-import MessageThread, { type Message } from './MessageThread.svelte';
+import MessageThread from './MessageThread.svelte';
+import type { Message } from './MessageThread.types.js';
 
 const messages: Message[] = [
 	{

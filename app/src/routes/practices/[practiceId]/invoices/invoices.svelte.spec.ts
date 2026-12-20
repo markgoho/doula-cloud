@@ -1,23 +1,26 @@
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PracticeInvoiceGroupsData } from '#lib/invoice.js';
+// jscpd:ignore-end
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './InvoicesScreen.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { practiceSession } from '../../../routeFixture.js';
 import { closed, data, fixture, groupsOf, late, owed, pageOf, paid } from './page.fixture.js';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const { practiceId } = fixture.params;
@@ -145,7 +148,7 @@ describe('recording a payment', () => {
 
 		const [path, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(path).toBe(`/api/practices/${practiceId}/invoices/inv-1/payments`);
-		expect(init.method).toBe('POST');
+		expect(init?.method).toBe('POST');
 		await expect.element(testPage.getByText(/Payment of \$4,500\.00 recorded: check, received /)).toBeVisible();
 		expect(onRetry).toHaveBeenCalledOnce();
 	});
@@ -184,7 +187,7 @@ describe('the search', () => {
 		await testPage.getByRole('searchbox').fill('$4,500');
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
-		const bodies = apiFetchWithSession.mock.calls.map(([path, init]) => ({ path, ...JSON.parse(init.body) }));
+		const bodies = apiFetchWithSession.mock.calls.map(([path, init]) => ({ path, ...(sentJson(init) as { view: string; search: string }) }));
 		expect(bodies.map((body) => body.view)).toEqual(['overdue', 'owed', 'paid', 'closed']);
 		expect(bodies.every((body) => body.path === `/api/practices/${practiceId}/invoices/list` && body.search === '$4,500')).toBe(true);
 		await expect.element(testPage.getByRole('link', { name: /Anne-Marie/ }).first()).toBeVisible();

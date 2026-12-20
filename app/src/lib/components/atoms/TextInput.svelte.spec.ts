@@ -1,5 +1,4 @@
 import { defined } from '#testing/defined.js';
-import type { ComponentProps } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -12,7 +11,9 @@ import { render } from 'vitest-browser-svelte';
  * tokens -- one entry point, so the layer order is the app's own.
  */
 import '#lib/styles/app.css';
-import TextInput, { type InputWidth } from './TextInput.svelte';
+import TextInput from './TextInput.svelte';
+import type { InputWidth, Properties } from './TextInput.types.js';
+import { componentOf } from '#testing/componentOf.js';
 /*
  * The other two controls a form puts in the same column. Imported here
  * rather than asserted from each atom's own file because the claim is
@@ -24,11 +25,11 @@ import Textarea from './Textarea.svelte';
 // The paragraph a field sits under, for the measure case (#2158).
 import Text from './Text.svelte';
 
-type SetupOptions = Partial<Omit<ComponentProps<typeof TextInput>, 'onInput'>>;
+type SetupOptions = Partial<Omit<Properties, 'onInput'>>;
 
 async function setup({ value = '', ...rest }: SetupOptions = {}) {
 	const onInput = vi.fn();
-	const rendered = await render(TextInput, { value, onInput, ...rest });
+	const rendered = await render(componentOf<Properties>(TextInput), { value, onInput, ...rest });
 	return { onInput, ...rendered };
 }
 

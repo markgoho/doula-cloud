@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -9,8 +10,8 @@ import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { data, fixture, schedulePage } from './page.fixture.js';
 import type { SchedulePageData } from './+page.js';
 import { defined } from '#testing/defined.js';
-import { pageState } from '#testing/routePage.js';
-import { bodyText, jsonResponse } from '#lib/testResponse.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { goto, invalidate } from '$app/navigation';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 
@@ -20,7 +21,7 @@ Object.assign(pageState, toPageState(fixture));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), beforeNavigate: vi.fn(), afterNavigate: vi.fn() }));
 const loadVisitRequests = vi.hoisted(() => vi.fn());
@@ -82,8 +83,8 @@ const manyVisits = (count: number) =>
 	}));
 
 function sent(method: string) {
-	const [url, init] = apiFetchWithSession.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === method)!;
-	return { url, body: JSON.parse(bodyText(init as RequestInit)) as unknown };
+	const [url, init] = apiFetchWithSession.mock.calls.find(([, call]) => call?.method === method)!;
+	return { url, body: sentJson(init) };
 }
 
 async function chooseQuinn() {
@@ -571,7 +572,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 		await expect.element(testPage.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Enter the time of the Visit' })).toBeVisible();
-		expect(apiFetchWithSession.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
+		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
 	});
 
 	it("saves with the Engagement's own write, for the Doula chosen, in the Practice's zone, and moves to its month", async () => {

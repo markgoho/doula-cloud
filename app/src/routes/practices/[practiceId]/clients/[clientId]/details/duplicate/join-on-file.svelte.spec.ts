@@ -1,3 +1,4 @@
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -177,7 +178,7 @@ describe('the join page', () => {
 
 		await vi.waitFor(() => expect(landing).toEqual({ href: `${recordHref}#details`, message: 'The two records are joined.' }));
 		const merge = apiFetchWithSession.mock.calls.find(([url]) => String(url).endsWith('/merge'))!;
-		expect(JSON.parse(merge[1].body as string).otherClientId).toBe(otherId);
+		expect(sentJson(merge[1])).toMatchObject({ otherClientId: otherId });
 	});
 
 	it('keeps both records when they are different people, joining nothing', async () => {

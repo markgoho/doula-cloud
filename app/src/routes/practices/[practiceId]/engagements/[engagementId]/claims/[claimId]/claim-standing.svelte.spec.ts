@@ -1,4 +1,6 @@
 // jscpd:ignore-start -- the route spec's imports, which a spec file must declare itself
+import { sentJson } from '#testing/sentRequests.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -18,7 +20,7 @@ Object.assign(pageState, toPageState(fixture));
 
 const fixtureData = fixture.props?.data as PageProperties['data'];
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 // jscpd:ignore-end
 
@@ -104,7 +106,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'PUT')!;
 		expect(path).toMatch(/\/claims\/claim-1\/lines\/line-1$/);
-		expect(JSON.parse(init.body as string)).toMatchObject({ units: 2, placeOfService: '12', diagnosisCode: 'Z32.2', modifiers: [] });
+		expect(sentJson(init)).toMatchObject({ units: 2, placeOfService: '12', diagnosisCode: 'Z32.2', modifiers: [] });
 	});
 
 	it('says why a line was refused', async () => {
@@ -148,7 +150,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
 		expect(path).toMatch(/\/claims\/claim-1\/void$/);
-		expect(JSON.parse(init.body as string)).toEqual({ reason: 'Filed against the wrong Client' });
+		expect(sentJson(init)).toEqual({ reason: 'Filed against the wrong Client' });
 		await expect.element(page.getByRole('heading', { name: 'Withdrawn' })).toBeVisible();
 		await expect.element(page.getByText('Withdraw this Claim')).not.toBeInTheDocument();
 	});

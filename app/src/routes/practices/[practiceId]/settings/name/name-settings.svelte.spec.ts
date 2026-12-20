@@ -3,6 +3,8 @@
  * opens on the name the session already holds, says where Clients see it
  * and what does not move before the press, and sends the new one.
  */
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,15 +14,16 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const invalidateAll = vi.hoisted(() => vi.fn());
+// jscpd:ignore-end
 vi.mock('$app/navigation', () => ({ invalidateAll }));
 
 const control = () => testPage.getByRole('textbox', { name: 'Practice name' });
@@ -77,8 +80,8 @@ describe('the Practice name screen', () => {
 			.not.toBeInTheDocument();
 		const [path, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(path).toBe('/api/practices/practice-1/name');
-		expect(init.method).toBe('PUT');
-		expect(JSON.parse(init.body)).toEqual({ name: 'Willow Birth Services' });
+		expect(init?.method).toBe('PUT');
+		expect(sentJson(init)).toEqual({ name: 'Willow Birth Services' });
 		expect(invalidateAll).toHaveBeenCalledOnce();
 	});
 

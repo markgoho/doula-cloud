@@ -3,6 +3,7 @@
  * Certification Statement date; an Owner or Admin does it for her.
  */
 // jscpd:ignore-start -- the route spec header and setup every route spec repeats over its own fixture
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -11,13 +12,13 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../../routeFixture.js';
 import { asOwnerWithNothingRecorded, empty, fixture, record } from './page.fixture.js';
 import '#lib/styles/app.css';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 // The doula's tasks read their own endpoint and have their own spec (EnrollmentTasks.svelte.spec.ts).
@@ -65,8 +66,8 @@ describe('Program enrollments', () => {
 
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/program-enrollments/medicaid-ny`);
-		expect(init.method).toBe('PUT');
-		expect(JSON.parse(init.body)).toEqual({
+		expect(init?.method).toBe('PUT');
+		expect(sentJson(init)).toEqual({
 			providerId: 'NY-1',
 			status: 'active',
 			effectiveFrom: '2027-01-02',
@@ -108,7 +109,7 @@ describe('Program enrollments', () => {
 
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/certification-statement`);
-		expect(JSON.parse(init.body)).toEqual({ signedOn: '2027-02-01' });
+		expect(sentJson(init)).toEqual({ signedOn: '2027-02-01' });
 		await expect.element(testPage.getByText('Due again Feb 1, 2028.')).toBeVisible();
 	});
 

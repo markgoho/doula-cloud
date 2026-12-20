@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { CONFORMANCE_COMMITMENT } from '../../../routes/style-guide/continuum.js';
-import PortalShell, { nameParts, type PortalNavItem } from './PortalShell.svelte';
+import PortalShell from './PortalShell.svelte';
+import { nameParts, type PortalNavItem } from './PortalShell.types.js';
 import '#lib/styles/app.css';
 
 const NAV_ITEMS: PortalNavItem[] = [

@@ -2,7 +2,8 @@ import type { ComponentProps } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import StepRail, { type JourneyStep } from './StepRail.svelte';
+import StepRail from './StepRail.svelte';
+import type { JourneyStep } from './StepRail.types.js';
 
 const steps: JourneyStep[] = [
 	{

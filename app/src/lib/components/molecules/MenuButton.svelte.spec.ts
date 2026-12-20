@@ -1,15 +1,17 @@
-import { createRawSnippet, type ComponentProps } from 'svelte';
+import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { componentOf } from '#testing/componentOf.js';
 import MenuButton from './MenuButton.svelte';
+import type { Properties } from './MenuButton.types.js';
 
 interface SetupOptions {
 	label?: string;
 	align?: 'start' | 'end';
 	iconOnly?: boolean;
 	closesOnButtonPress?: boolean;
-	children?: ComponentProps<typeof MenuButton>['children'];
+	children?: Properties['children'];
 }
 
 async function setup({
@@ -19,7 +21,7 @@ async function setup({
 	closesOnButtonPress,
 	children = createRawSnippet(() => ({ render: () => '<p>panel content</p>' }))
 }: SetupOptions = {}) {
-	await render(MenuButton, {
+	await render(componentOf<Properties>(MenuButton), {
 		label,
 		align,
 		iconOnly,

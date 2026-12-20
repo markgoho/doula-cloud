@@ -1,14 +1,15 @@
-import type { ComponentProps } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Button from './Button.svelte';
+import type { Properties } from './Button.types.js';
+import { componentOf } from '#testing/componentOf.js';
 
-type SetupOptions = Partial<ComponentProps<typeof Button>>;
+type SetupOptions = Partial<Properties>;
 
 async function setup({ label = 'Save', ...rest }: SetupOptions = {}) {
 	const onClick = vi.fn();
-	const { container, rerender } = await render(Button, { label, onClick, ...rest });
+	const { container, rerender } = await render(componentOf<Properties>(Button), { label, onClick, ...rest });
 	return { onClick, container, rerender };
 }
 

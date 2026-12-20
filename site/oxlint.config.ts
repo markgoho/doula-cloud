@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import unicorn from 'eslint-plugin-unicorn';
-import { oxlintBase, svelteImportOverride, testRules, unicornName } from '../scripts/lint/oxlint-base.ts';
+import { oxlintBase, testRules, unicornName } from '../scripts/lint/oxlint-base.ts';
 
 /*
  * The first of site/'s two lint passes (#3779, docs/testing/gates.md): `bun
@@ -21,7 +21,6 @@ export default {
 		'@stylistic/quotes': ['error', 'single', { avoidEscape: true, allowTemplateLiterals: 'always' }]
 	},
 	overrides: [
-		svelteImportOverride,
 		{ files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'], rules: tsFileRules },
 		{
 			files: ['**/*.spec.ts', '**/*.test.ts'],

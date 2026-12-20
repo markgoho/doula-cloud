@@ -6,6 +6,8 @@
  * recorded, and send the choice.
  */
 import { defined } from '#testing/defined.js';
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
+import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -14,20 +16,23 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture } from './page.fixture.js';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
+// jscpd:ignore-end
 // only exists once the tokens are loaded -- the real app loads them in the
 // root layout. See FormPage.svelte.spec.ts's identical import.
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import '#lib/styles/app.css';
-import { pageState } from '#testing/routePage.js';
+import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession
 }));
 
 const timezonePath = '/api/practices/practice-1/timezone';
+// jscpd:ignore-end
 
 const control = () =>
 	testPage.getByRole('combobox', { name: 'What timezone does this Practice work in?' });
@@ -91,8 +96,8 @@ describe('the Timezone screen', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toHaveFocus();
 		const [path, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(path).toBe(timezonePath);
-		expect(init.method).toBe('PUT');
-		expect(JSON.parse(init.body)).toEqual({ timezone: 'America/Denver' });
+		expect(defined(init).method).toBe('PUT');
+		expect(sentJson(init)).toEqual({ timezone: 'America/Denver' });
 	});
 
 	it("shows the BFF's field-level sentence, not its caller-facing summary", async () => {

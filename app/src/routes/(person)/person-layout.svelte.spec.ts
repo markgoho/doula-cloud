@@ -1,3 +1,5 @@
+import type { ApiFetchWithSession } from '#testing/routePage.js';
+import { sentJson } from '#testing/sentRequests.js';
 import { createRawSnippet } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,7 +14,7 @@ import { resetAccountSession } from './session.svelte.js';
 // where it swallows a click meant for the hamburger.
 import '#lib/styles/tokens.css';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession,
@@ -209,7 +211,7 @@ describe('the Feedback drawer (#1527, #3025)', () => {
 		const [, init] = apiFetchWithSession.mock.calls.find(
 			(call: unknown[]) => call[0] === '/api/staff/feedback'
 		) as [string, RequestInit];
-		expect(JSON.parse(init.body as string)).toMatchObject({ kind: 'something_else' });
-		expect(JSON.parse(init.body as string).practiceId).toBeUndefined();
+		expect(sentJson(init)).toMatchObject({ kind: 'something_else' });
+		expect(sentJson(init)).not.toHaveProperty('practiceId');
 	});
 });

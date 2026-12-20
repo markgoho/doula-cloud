@@ -1,10 +1,15 @@
+import { jsonResponse } from '#lib/testResponse.js';
+// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { defined } from '#testing/defined.js';
+import type { ApiFetchWithSession } from '#testing/routePage.js';
+import { sentJson } from '#testing/sentRequests.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import VisitRequestDrawer from './VisitRequestDrawer.svelte';
+// jscpd:ignore-end
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
+const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
 
 const askableDays = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
@@ -30,11 +35,7 @@ describe('VisitRequestDrawer', () => {
 	});
 
 	it('says an untargeted refusal in an alert and leaves the form as it was', async () => {
-		apiFetchWithSession.mockResolvedValue({
-			ok: false,
-			status: 429,
-			text: () => Promise.resolve(JSON.stringify({ code: 'RESOURCE_EXHAUSTED', message: 'Too many requests' }))
-		});
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ code: 'RESOURCE_EXHAUSTED', message: 'Too many requests' }, 429));
 		const { onSaved } = await setup();
 		await page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').first().click();
 		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
@@ -44,23 +45,19 @@ describe('VisitRequestDrawer', () => {
 
 	it('sends the days, the time and the note, then reports the request', async () => {
 		const saved = { id: 'r1', days: ['2026-12-30'], timesOfDay: ['evening'], note: 'Hi', requestedAt: '2026-12-17T15:00:00Z' };
-		apiFetchWithSession.mockResolvedValue({ ok: true, status: 201, json: () => Promise.resolve(saved) });
+		apiFetchWithSession.mockResolvedValue(jsonResponse(saved, 201));
 		const { onSaved } = await setup();
 		await page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').first().click();
 		await page.getByRole('checkbox', { name: 'Evening' }).click();
 		await page.getByLabelText('Note (optional)').fill(' Hi ');
 		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
 		await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
-		const body = JSON.parse(String(defined(apiFetchWithSession.mock.calls[0])[1].body));
+		const body = sentJson(defined(apiFetchWithSession.mock.calls[0])[1]);
 		expect(body).toEqual({ days: ['2026-12-30'], timesOfDay: ['evening'], note: 'Hi' });
 	});
 
 	it('hands a request answered meanwhile to the screen', async () => {
-		apiFetchWithSession.mockResolvedValue({
-			ok: false,
-			status: 409,
-			text: () => Promise.resolve(JSON.stringify({ code: 'CONFLICT', message: 'One already waits' }))
-		});
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ code: 'CONFLICT', message: 'One already waits' }, 409));
 		const { onMovedOn } = await setup();
 		await page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').first().click();
 		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
