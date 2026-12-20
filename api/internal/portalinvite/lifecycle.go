@@ -28,6 +28,20 @@ const (
 	StateExpired  State = "expired"
 )
 
+// Delivery is what the latest send of a live invitation did, the
+// portal_invite_outbox status.
+type Delivery string
+
+// The outbox statuses a Delivery takes.
+const (
+	DeliveryPending      Delivery = "pending"
+	DeliverySent         Delivery = "sent"
+	DeliverySkipped      Delivery = "skipped"
+	DeliveryBounced      Delivery = "bounced"
+	DeliveryDeadLettered Delivery = "dead_lettered"
+	DeliveryComplained   Delivery = "complained"
+)
+
 // Transition is one declared move of a client_portal_users row. Every
 // writer of the row names the Transition it makes and passes From() as
 // its own WHERE guard, so "which rows may this move leave" is answered
@@ -106,7 +120,7 @@ type Access struct {
 	// Delivery is the latest portal_invite_outbox row's status ("pending",
 	// "sent", "bounced", "dead_lettered", "complained"), set only when
 	// State is StateInvited; "" otherwise, or when nothing was queued.
-	Delivery string
+	Delivery Delivery
 }
 
 // Derive is the one derivation of Access, fed by HerAccessColumns. nil
@@ -122,7 +136,7 @@ func Derive(stored sql.NullString, expiresAt sql.NullTime, delivery sql.NullStri
 	}
 	a := &Access{State: state}
 	if state == StateInvited && delivery.Valid {
-		a.Delivery = delivery.String
+		a.Delivery = Delivery(delivery.String)
 	}
 	return a
 }
@@ -130,7 +144,7 @@ func Derive(stored sql.NullString, expiresAt sql.NullTime, delivery sql.NullStri
 // Fields is a as the two wire fields every Staff-facing DTO carries
 // (portalInviteStatus, portalInviteDelivery): the state, and the
 // delivery only while it means something. Both nil when a is.
-func (a *Access) Fields() (state *State, delivery *string) {
+func (a *Access) Fields() (state *State, delivery *Delivery) {
 	if a == nil {
 		return nil, nil
 	}
@@ -163,7 +177,7 @@ func (a *Access) CanReachPortal() bool {
 	case StateAccepted:
 		return true
 	case StateInvited:
-		return a.Delivery != "bounced" && a.Delivery != "dead_lettered"
+		return a.Delivery != DeliveryBounced && a.Delivery != DeliveryDeadLettered
 	case StateRefused, StateRevoked, StateUnlinked, StateExpired:
 		// No live invitation she can accept, and no login: she cannot.
 	}

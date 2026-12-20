@@ -25,7 +25,7 @@ func careGroups(t *testing.T, srvURL, session, practiceID, query string) (ids, g
 	t.Helper()
 	for _, item := range readClients(t, srvURL, session, practiceID, query).Items {
 		ids = append(ids, item.ClientID)
-		groups = append(groups, item.CareGroup)
+		groups = append(groups, string(item.CareGroup))
 	}
 	return ids, groups
 }
@@ -144,7 +144,7 @@ func TestListHandler_NamesWhatNeedsSomeoneOnACardAndFiltersByIt(t *testing.T) {
 	byID := map[string]string{}
 	var visitAt *time.Time
 	for _, item := range readClients(t, srv.URL, session, practiceID, "").Items {
-		byID[item.ClientID] = item.Attention
+		byID[item.ClientID] = string(item.Attention)
 		if item.ClientID == visit {
 			visitAt = item.NextVisitAt
 		}

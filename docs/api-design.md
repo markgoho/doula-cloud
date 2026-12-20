@@ -26,6 +26,7 @@ Once an API contract is live, downstream consumers (the Svelte app, third-party 
    * Versioning introduces duplicate routing, fragmented test suites, and branching in core business logic.
    * Design endpoints defensively upfront so version bumps remain a rare last resort.
 5. **One JSON Package**: The API encodes and decodes with `encoding/json/v2` (#2730); `api/.golangci.yml` refuses an import of `encoding/json`. Under v2 a nil slice or map encodes as `[]` or `{}`, `omitempty` keeps a `0` or `false`, so a bool or number that should vanish when zero takes `omitzero`, and keys match case-sensitively: a tag on a third party's payload must be the provider's key to the letter, or the field silently stays at its zero value. `apierr.DecodeJSON` refuses a duplicate key, invalid UTF-8 and trailing data. A key whose case differs from the tag is an unknown member and is ignored.
+6. **The App's Types Come From the DTO** ([ADR-0081](adr/0081-the-apps-response-types-are-generated-from-the-go-types-the-bff-encodes.md)): a response the app reads is added to `tsgen.Responses()` (`api/tools/tsgen/registry.go`), and `go run ./tools/tsgen/cmd/tsgen` in `api/` writes `app/src/lib/bff.generated.ts`. `TestResponses_AreCurrent` fails when the file is stale. A field with a closed set of values takes a named string type with typed constants, so the app gets the union; a plain `string` reaches the app as `string`. A type that encodes itself with `MarshalJSON` is refused by the generator.
 
 ```go
 // Good: Clear DTO isolated from DB row structures
@@ -243,6 +244,7 @@ When adding or modifying an HTTP endpoint in `api/`:
 | **DTO Decoupling** | Handler accepts and returns dedicated DTO structs, not database models. |
 | **JSON Tags** | All DTO struct fields have explicit `json:"camelCase"` tags. |
 | **Contract Stability**| Edits to existing responses are purely additive (no deletions/renames). |
+| **App Types** | A response the app reads is in `tsgen.Responses()` and `app/src/lib/bff.generated.ts` is regenerated (ADR-0081). |
 | **Idempotency** | Non-idempotent mutating `POST` actions accept `Idempotency-Key`. |
 | **Pagination** | Lists use cursor pagination with a standard `PaginatedResponse[T]` envelope. |
 | **Lean Payloads** | Expensive relations are opt-in via `?include=`. |

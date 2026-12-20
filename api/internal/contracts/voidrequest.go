@@ -245,9 +245,9 @@ func queueVoidAnswer(ctx context.Context, c staffauth.Call, kind staffnotice.Kin
 // Must be mounted through idempotency.Router.ExemptGated.
 func PostVoidRequestHandler() http.Handler {
 	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
-		if Status(ct.Status) != StatusSigned {
+		if ct.Status != StatusSigned {
 			apierr.WriteError(w,
-				statusClause(Status(ct.Status))+", so you cannot ask for it to be voided. Only a signed Contract can be voided.",
+				statusClause(ct.Status)+", so you cannot ask for it to be voided. Only a signed Contract can be voided.",
 				http.StatusConflict)
 			return
 		}

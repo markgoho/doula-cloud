@@ -20,6 +20,7 @@ const byHand: Invoice = {
 	refundableCents: 30_000,
 	reversible: false,
 	daysOverdue: 0,
+	paymentProcessing: false,
 	billingMode: 'by_hand',
 	activePaymentId: 'payment-1',
 	activePaymentKind: 'manual'

@@ -26,6 +26,17 @@ const (
 	paymentKindRefund   = paymentstanding.KindRefund
 )
 
+// ActivePaymentKind is the kind of the Payment covering an Invoice, as
+// InvoiceView reports it: a card Payment Stripe collected, or one recorded
+// by hand.
+type ActivePaymentKind string
+
+// The two kinds of Payment that can cover an Invoice.
+const (
+	ActivePaymentStripe ActivePaymentKind = "stripe"
+	ActivePaymentManual ActivePaymentKind = "manual"
+)
+
 // MsgInvoiceNotPaidForRefund refuses a Refund against an Invoice that is
 // not 'paid' (#1009): nothing was settled, so nothing can go back.
 // Separate from MsgInvoiceNotPaid, whose wording names reversing.
@@ -220,7 +231,7 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 			InvoiceID:       invoiceID,
 			Kind:            paymentKindRefund,
 			AmountCents:     -req.AmountCents,
-			Method:          method.String,
+			Method:          PaymentMethod(method.String),
 			TargetPaymentID: &paymentID,
 			PaidAt:          refundedAt,
 			CreatedAt:       createdAt,

@@ -33,7 +33,7 @@ type MergeFieldValues map[string]string
 // has been filled in so far.
 type ContractResponse struct {
 	EngagementID string           `json:"engagementId"`
-	Status       string           `json:"status"`
+	Status       Status           `json:"status"`
 	Prose        string           `json:"prose"`
 	MergeFields  []string         `json:"mergeFields"`
 	Values       MergeFieldValues `json:"values"`
@@ -97,7 +97,7 @@ type ContractResponse struct {
 	CanRemindOn string `json:"canRemindOn,omitempty"`
 	// RemindWithheld says why Remind is not offered (#2981), one of the
 	// withheld reasons, when a Sent Contract cannot be reminded.
-	RemindWithheld string `json:"remindWithheld,omitempty"`
+	RemindWithheld RemindWithheld `json:"remindWithheld,omitempty"`
 	// ID and Earlier are a Staff read's: the current Contract's id, which
 	// the Contracts list's row anchors to, and the voided Contracts it
 	// replaced (#2958), newest first.
@@ -159,7 +159,7 @@ func writeContractFor(w http.ResponseWriter, r *http.Request, tx *sql.Tx, staff 
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if out.Status == string(StatusSent) {
+		if out.Status == StatusSent {
 			var rule remindRule
 			rule, err = remindStateOf(r.Context(), tx, staff.PracticeID, out.EngagementID)
 			out.CanRemind, out.CanRemindOn, out.RemindWithheld = rule.Can, rule.On, rule.Why
@@ -368,7 +368,7 @@ func PostContractHandler() http.Handler {
 
 		out := ContractResponse{
 			EngagementID: c.EngagementID,
-			Status:       string(StatusDraft),
+			Status:       StatusDraft,
 			Prose:        prose,
 			MergeFields:  mergeFields,
 			Values:       withResolvedPrice(mergeFields, values, amountCents),
@@ -413,7 +413,7 @@ func GetContractHandler() http.Handler {
 // idempotency.Router.ExemptGated.
 func PutContractHandler() http.Handler {
 	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
-		if ok, refusal := TransitionEdit.Check(Status(ct.Status)); !ok {
+		if ok, refusal := TransitionEdit.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
@@ -577,7 +577,7 @@ func requireContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagem
 type contractRow struct {
 	ID              string
 	Prose           string
-	Status          string
+	Status          Status
 	Values          MergeFieldValues
 	AmountCents     int64
 	AmountChangedAt *time.Time

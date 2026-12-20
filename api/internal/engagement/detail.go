@@ -88,10 +88,10 @@ type Detail struct {
 	// even be invited) rather than only as feedback after a Send.
 	// ClientPortalInviteDelivery is the latest send of a live invitation,
 	// present only while ClientPortalInviteStatus is "invited".
-	ClientPortalInviteStatus   *portalinvite.State `json:"clientPortalInviteStatus,omitempty"`
-	ClientPortalInviteDelivery *string             `json:"clientPortalInviteDelivery,omitempty"`
-	ClientEmailSuppressed      bool                `json:"clientEmailSuppressed"`
-	ClientHasEmail             bool                `json:"clientHasEmail"`
+	ClientPortalInviteStatus   *portalinvite.State    `json:"clientPortalInviteStatus,omitempty"`
+	ClientPortalInviteDelivery *portalinvite.Delivery `json:"clientPortalInviteDelivery,omitempty"`
+	ClientEmailSuppressed      bool                   `json:"clientEmailSuppressed"`
+	ClientHasEmail             bool                   `json:"clientHasEmail"`
 
 	// ClientStanding is the Client record's standing (clientstanding),
 	// so the hub can say an erased Client cannot be invited and is

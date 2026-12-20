@@ -414,7 +414,7 @@ func TestEngagementContract_SaysWhatBecameOfTheLatestReminder(t *testing.T) {
 			e.seedNotice(e.Engagement.ID, kindReminder, tc.status, remindedNov20.Add(-24*time.Hour))
 
 			got := e.contract().Reminded
-			if got == nil || got.Delivery != tc.delivery || got.By != e.Staff.Name || !got.At.Equal(remindedNov20.Add(-24*time.Hour)) {
+			if got == nil || string(got.Delivery) != tc.delivery || got.By != e.Staff.Name || !got.At.Equal(remindedNov20.Add(-24*time.Hour)) {
 				t.Fatalf("reminded = %+v, want %s by %s", got, tc.delivery, e.Staff.Name)
 			}
 			if on := e.list("?view=sent").Items[0].RemindedOn; on != tc.listedOn {
@@ -527,7 +527,7 @@ func TestRemindIsWithheldForTheReasonTheEndpointRefusesFor(t *testing.T) {
 			page := e.contract()
 			out := apierrtest.Expect(t, http.MethodPost, e.remind(), http.StatusConflict, e.SignedIn)
 
-			if item.CanRemind || page.CanRemind || item.RemindWithheld != tc.withheld || page.RemindWithheld != tc.withheld {
+			if item.CanRemind || page.CanRemind || string(item.RemindWithheld) != tc.withheld || string(page.RemindWithheld) != tc.withheld {
 				t.Fatalf("list = %v %q, Engagement = %v %q, want withheld %q", item.CanRemind, item.RemindWithheld, page.CanRemind, page.RemindWithheld, tc.withheld)
 			}
 			if out.Message != tc.message {

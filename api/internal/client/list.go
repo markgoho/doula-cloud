@@ -48,8 +48,8 @@ type ListItem struct {
 	// did (portal_invite_outbox.status), present only while
 	// PortalInviteStatus is "invited" -- the two are separate fields
 	// because they are two tables' vocabularies.
-	PortalInviteStatus   *portalinvite.State `json:"portalInviteStatus,omitempty"`
-	PortalInviteDelivery *string             `json:"portalInviteDelivery,omitempty"`
+	PortalInviteStatus   *portalinvite.State    `json:"portalInviteStatus,omitempty"`
+	PortalInviteDelivery *portalinvite.Delivery `json:"portalInviteDelivery,omitempty"`
 
 	// EmailSuppressed is whether this Client's address currently sits on
 	// email_suppressions with no cleared_at (#785, ADR-0029). It is what
@@ -97,12 +97,12 @@ type ListItem struct {
 	// CareGroup is where this Client's care stands, which the list is ordered
 	// by (dueSortJoin): the page draws one heading for each run of rows that
 	// share it. See careGroupOf for the five values.
-	CareGroup string `json:"careGroup"`
+	CareGroup CareGroup `json:"careGroup"`
 
 	// Attention is the one thing most needing someone on this Client, or empty
 	// (list_card.go): "gap", "no-doula", "reply", "request", "overdue" or
 	// "unsigned". "overdue" is money, so a contractor Doula is never given it.
-	Attention string `json:"attention,omitempty"`
+	Attention Attention `json:"attention,omitempty"`
 
 	// NextVisitAt is the soonest Visit still to come on any of her open
 	// Engagements the reader may open, absent when none is booked.
@@ -344,7 +344,7 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 	if !ok {
 		return listFilters{}, false
 	}
-	if req.Care != "" && req.Care != carePast && req.Care != careNoWork {
+	if req.Care != "" && req.Care != string(carePast) && req.Care != careNoWork {
 		apierr.WriteError(w, msgInvalidCare, http.StatusBadRequest)
 		return listFilters{}, false
 	}

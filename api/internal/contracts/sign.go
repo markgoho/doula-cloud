@@ -62,7 +62,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) http.Handler {
 		if !ok {
 			return
 		}
-		if ok, refusal := TransitionSign.Check(Status(ct.Status)); !ok {
+		if ok, refusal := TransitionSign.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
@@ -114,7 +114,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) http.Handler {
 
 		out := ContractResponse{
 			EngagementID:    c.EngagementID,
-			Status:          string(StatusSigned),
+			Status:          StatusSigned,
 			Prose:           ct.Prose,
 			MergeFields:     extractMergeFields(ct.Prose),
 			Values:          values.nonEmpty(),

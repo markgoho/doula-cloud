@@ -117,8 +117,8 @@ func exportCare(kind string) string {
 	return "Birth"
 }
 
-func exportBilled(mode string) string {
-	if mode == string(BillingModeStripe) {
+func exportBilled(mode BillingMode) string {
+	if mode == BillingModeStripe {
 		return "Stripe"
 	}
 	return "By hand"

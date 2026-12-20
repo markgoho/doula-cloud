@@ -586,16 +586,17 @@ export const asDoula: RouteVariant<RouteParameters> = {
  * (Overdue, with no Paid day), one paid (a Paid day), and one void.
  */
 export const contractorInvoices: ContractorInvoice[] = [
-	{ id: 'invoice-late', status: 'open', raisedOn: '2026-08-01', dueOn: '2026-08-31', daysOverdue: 12 },
+	{ id: 'invoice-late', status: 'open', raisedOn: '2026-08-01', dueOn: '2026-08-31', daysOverdue: 12, paymentProcessing: false },
 	{
 		id: 'invoice-paid',
 		status: 'paid',
 		raisedOn: '2026-07-01',
 		dueOn: '2026-07-31',
 		paidOn: '2026-07-20',
-		daysOverdue: 0
+		daysOverdue: 0,
+		paymentProcessing: false
 	},
-	{ id: 'invoice-void', status: 'void', raisedOn: '2026-06-01', dueOn: '2026-07-01', daysOverdue: 0 }
+	{ id: 'invoice-void', status: 'void', raisedOn: '2026-06-01', dueOn: '2026-07-01', daysOverdue: 0, paymentProcessing: false }
 ];
 
 /*
@@ -802,7 +803,8 @@ const typicalInvoices: Invoice[] = [
 		reversible: false,
 		// Late, as one of six in the demo Practice's book is: the widest status
 		// a row draws, and the row that arrives open (#3034).
-		daysOverdue: 9
+		daysOverdue: 9,
+		paymentProcessing: false
 	},
 	{
 		id: 'invoice-deposit',
@@ -821,7 +823,8 @@ const typicalInvoices: Invoice[] = [
 		refundedCents: 15_000,
 		refundableCents: 45_000,
 		reversible: false,
-		daysOverdue: 0
+		daysOverdue: 0,
+		paymentProcessing: false
 	},
 	// #2241: a by-hand Payment reads its method and its recorder's note.
 	{
@@ -843,7 +846,8 @@ const typicalInvoices: Invoice[] = [
 		refundedCents: 0,
 		refundableCents: 25_000,
 		reversible: true,
-		daysOverdue: 0
+		daysOverdue: 0,
+		paymentProcessing: false
 	}
 ];
 const typicalRoster = TYPICAL_STAFF.map((member) => ({

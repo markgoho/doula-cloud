@@ -38,7 +38,7 @@ type ContractListItem struct {
 	ClientID       string `json:"clientId"`
 	ClientName     string `json:"clientName"`
 	EngagementKind string `json:"engagementKind"`
-	Status         string `json:"status"`
+	Status         Status `json:"status"`
 	// SteppedOn is the Practice-zone day of the Contract's current step:
 	// made for a Draft, sent for a Sent one, signed, or voided.
 	SteppedOn string `json:"steppedOn"`
@@ -57,10 +57,10 @@ type ContractListItem struct {
 	CanRemind   bool   `json:"canRemind,omitempty"`
 	CanRemindOn string `json:"canRemindOn,omitempty"`
 	// RemindWithheld says why a Sent Contract cannot be reminded (#2981).
-	RemindWithheld string `json:"remindWithheld,omitempty"`
-	SentByName     string `json:"sentByName,omitempty"`
-	MadeByName     string `json:"madeByName,omitempty"`
-	VoidedByName   string `json:"voidedByName,omitempty"`
+	RemindWithheld RemindWithheld `json:"remindWithheld,omitempty"`
+	SentByName     string         `json:"sentByName,omitempty"`
+	MadeByName     string         `json:"madeByName,omitempty"`
+	VoidedByName   string         `json:"voidedByName,omitempty"`
 	// SteppedByID is the Staff member the Who column names for the current
 	// step: who made a Draft, sent a Sent or Signed Contract, or voided it.
 	SteppedByID string `json:"steppedById,omitempty"`
@@ -342,7 +342,7 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 		item.SteppedOn = item.steppedAt.In(zone).Format(dayLayout)
 		if sentAt.Valid {
 			item.sentOn = sentAt.Time.In(zone).Format(dayLayout)
-			if item.Status == string(StatusSent) {
+			if item.Status == StatusSent {
 				days := practiceDaysBetween(sentAt.Time, now, zone)
 				item.DaysWaiting = &days
 				if openedAt.Valid {
@@ -387,7 +387,7 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 func setRemindability(ctx context.Context, tx *sql.Tx, items []ContractListItem, zone *time.Location) error {
 	var targets []remindTarget
 	for _, item := range items {
-		if item.Status == string(StatusSent) {
+		if item.Status == StatusSent {
 			targets = append(targets, remindTarget{ContractID: item.ContractID, ClientID: item.ClientID})
 		}
 	}
@@ -397,7 +397,7 @@ func setRemindability(ctx context.Context, tx *sql.Tx, items []ContractListItem,
 		return err
 	}
 	for i := range items {
-		if items[i].Status == string(StatusSent) {
+		if items[i].Status == StatusSent {
 			rule := rules[items[i].ContractID]
 			items[i].CanRemind, items[i].CanRemindOn, items[i].RemindWithheld = rule.Can, rule.On, rule.Why
 		}

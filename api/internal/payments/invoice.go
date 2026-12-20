@@ -67,9 +67,9 @@ type InvoiceView struct {
 	// YYYY-MM-DD form: the day CreatedAt falls on in the Practice's zone,
 	// so an Owner and a contractor on one Engagement read the same Raised
 	// day for the same Invoice, whatever zone each reads it in.
-	RaisedOn    string `json:"raisedOn"`
-	Reference   string `json:"reference"`
-	BillingMode string `json:"billingMode"`
+	RaisedOn    string      `json:"raisedOn"`
+	Reference   string      `json:"reference"`
+	BillingMode BillingMode `json:"billingMode"`
 	// ActivePaymentID (#945) is the one Payment currently covering this
 	// Invoice, if any -- nil unless the Invoice is 'paid' by a row nothing
 	// has reversed. What the two acts that name a specific Payment need in
@@ -85,14 +85,14 @@ type InvoiceView struct {
 	// question (a method for a by-hand one; a warning that Stripe keeps
 	// its fee for a card one), and a Stripe-backed Invoice can carry
 	// either, so the rail alone cannot tell a screen which to ask.
-	ActivePaymentKind string `json:"activePaymentKind,omitempty"`
+	ActivePaymentKind ActivePaymentKind `json:"activePaymentKind,omitempty"`
 	// ActivePaymentMethod and ActivePaymentNote (#2241) are how a by-hand
 	// Payment was made and what its recorder wrote, set only when
 	// ActivePaymentKind is "manual", so the Invoice can answer "how was
 	// this paid?". Never on a contractor's row (contractorInvoiceRows) nor
 	// the Client's, which carries the method and never the note (#981).
-	ActivePaymentMethod string `json:"activePaymentMethod,omitempty"`
-	ActivePaymentNote   string `json:"activePaymentNote,omitempty"`
+	ActivePaymentMethod PaymentMethod `json:"activePaymentMethod,omitempty"`
+	ActivePaymentNote   string        `json:"activePaymentNote,omitempty"`
 	// RefundedCents (#1009) is how much of this Invoice has gone back to
 	// the Client, as a positive number -- 0 when none has. The Invoice's
 	// own status says nothing about it and deliberately never will: a
@@ -423,9 +423,9 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 // money. The screen needs the rail, because the first Invoice a Practice
 // raises is also where its billing mode is set.
 type RaisedInvoice struct {
-	ID          string `json:"id"`
-	Status      string `json:"status"`
-	BillingMode string `json:"billingMode"`
+	ID          string      `json:"id"`
+	Status      string      `json:"status"`
+	BillingMode BillingMode `json:"billingMode"`
 }
 
 // createInvoice raises an Invoice in either billing mode (#3424): open
@@ -463,7 +463,7 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 		Currency:    "usd",
 		CreatedAt:   createdAt,
 		Reference:   reference,
-		BillingMode: string(mode),
+		BillingMode: mode,
 
 		MedicaidOverrideActivityID: overrideActivityID,
 	}, nil
@@ -670,13 +670,13 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 		it.DaysOverdue = overdue.Days(it.Status, it.PaymentProcessing, dueAt, days.now, days.zone)
 		if activePaymentID.Valid {
 			it.ActivePaymentID = &activePaymentID.String
-			it.ActivePaymentKind = activePaymentKind.String
+			it.ActivePaymentKind = ActivePaymentKind(activePaymentKind.String)
 		}
 		if activePaymentKind.String == paymentKindManual {
-			it.ActivePaymentMethod = activePaymentMethod.String
+			it.ActivePaymentMethod = PaymentMethod(activePaymentMethod.String)
 			it.ActivePaymentNote = activePaymentNote.String
 		}
-		it.RefundableCents, it.Reversible = paymentActsOpen(invoicestatus.Status(it.Status), railOf(it.BillingMode), activePaymentKind.String,
+		it.RefundableCents, it.Reversible = paymentActsOpen(invoicestatus.Status(it.Status), it.BillingMode, activePaymentKind.String,
 			paymentstanding.Standing(activePaymentStanding.String), activePaymentAmount.Int64-it.RefundedCents)
 		items = append(items, it)
 	}

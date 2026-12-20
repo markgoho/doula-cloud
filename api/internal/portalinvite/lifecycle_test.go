@@ -120,7 +120,7 @@ func TestDerive(t *testing.T) {
 		stored   portalinvite.State
 		expires  sql.NullTime
 		want     portalinvite.State
-		delivery string
+		delivery portalinvite.Delivery
 	}{
 		{"a live invitation", portalinvite.StateInvited, at(time.Hour), portalinvite.StateInvited, testOutboxStatusSent},
 		{"an invitation at its expiry", portalinvite.StateInvited, at(0), portalinvite.StateExpired, ""},

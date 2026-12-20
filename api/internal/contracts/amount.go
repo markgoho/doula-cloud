@@ -59,7 +59,7 @@ func PutContractAmountHandler() http.Handler {
 		if !ok {
 			return
 		}
-		if ok, refusal := TransitionOverrideAmount.Check(Status(ct.Status)); !ok {
+		if ok, refusal := TransitionOverrideAmount.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}

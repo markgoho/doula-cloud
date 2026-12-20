@@ -53,7 +53,7 @@ const (
 // her again.
 func PostRemindContractHandler(pusher push.Pusher) http.Handler {
 	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
-		if ok, refusal := TransitionRemind.Check(Status(ct.Status)); !ok {
+		if ok, refusal := TransitionRemind.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}

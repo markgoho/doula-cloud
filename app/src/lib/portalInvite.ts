@@ -11,16 +11,18 @@
  * EngagementSummary fields -- satisfies PortalInviteSubject.
  */
 
+import type { PortalinviteDelivery, PortalinviteState } from './bff.generated.js';
+
 /** A Client's portal access, as portalinvite.Derive names it
  * (api/internal/portalinvite/lifecycle.go). `expired` is never stored: it
  * is an invitation past its expiry, worked out on the server from the
  * clock. Absent means she has never been invited. */
-export type PortalAccessState = 'invited' | 'refused' | 'accepted' | 'expired' | 'revoked' | 'unlinked';
+export type PortalAccessState = PortalinviteState;
 
 /** What the latest send of a live invitation did -- portal_invite_outbox's
  * own status, present only while the state is `invited`. A separate
  * field because it is a separate table's vocabulary. */
-export type PortalInviteDelivery = 'pending' | 'sent' | 'skipped' | 'bounced' | 'dead_lettered' | 'complained';
+export type PortalInviteDelivery = PortalinviteDelivery;
 
 /**
 The two deliveries that failed: a re-invite, or an unblock, is the answer to each.

@@ -86,6 +86,7 @@ const invoiceOpen: Invoice = {
 	refundableCents: 0,
 	reversible: false,
 	daysOverdue: 0,
+	paymentProcessing: false,
 	billingMode: 'stripe'
 };
 
@@ -104,6 +105,7 @@ const invoicePaid: Invoice = {
 	refundableCents: 0,
 	reversible: false,
 	daysOverdue: 0,
+	paymentProcessing: false,
 	billingMode: 'stripe'
 };
 
@@ -136,6 +138,7 @@ const invoicePaidByHand: Invoice = {
 	refundableCents: 25_000,
 	reversible: true,
 	daysOverdue: 0,
+	paymentProcessing: false,
 	billingMode: 'by_hand',
 	activePaymentId: 'payment-1',
 	activePaymentKind: 'manual'
@@ -279,7 +282,7 @@ describe('InvoiceSection.svelte', () => {
 	// word a contractor and the Practice-wide list read for this Invoice,
 	// and still offers the Payment it is waiting on.
 	it('reads Overdue once the BFF counts an open Invoice late', async () => {
-		await setup({ invoices: [{ ...invoiceOpen, daysOverdue: 12 }], isOwnerOrAdmin: true });
+		await setup({ invoices: [{ ...invoiceOpen, daysOverdue: 12, paymentProcessing: false }], isOwnerOrAdmin: true });
 
 		await expect.element(invoiceFact('Overdue')).toBeVisible();
 		await expect.element(invoiceFact('Owed')).not.toBeInTheDocument();
@@ -461,7 +464,7 @@ describe('InvoiceSection.svelte', () => {
 	it('draws the reason Create Invoice is unavailable under the figures, never inside the Left to bill cell', async () => {
 		await setup({
 			contractStatus: 'voided',
-			owed: { owedCents: 0, overdueCents: 0 }
+			owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 }
 		});
 
 		const notice = page.getByText(/This Contract is voided/);
@@ -1484,7 +1487,8 @@ const contractorLate: ContractorInvoice = {
 	status: 'open',
 	raisedOn: '2026-08-01',
 	dueOn: '2026-08-31',
-	daysOverdue: 12
+	daysOverdue: 12,
+	paymentProcessing: false
 };
 
 const contractorPaid: ContractorInvoice = {
@@ -1493,7 +1497,8 @@ const contractorPaid: ContractorInvoice = {
 	raisedOn: '2026-07-01',
 	dueOn: '2026-07-31',
 	paidOn: '2026-07-20',
-	daysOverdue: 0
+	daysOverdue: 0,
+	paymentProcessing: false
 };
 
 describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
@@ -1803,7 +1808,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await setup({
 			invoices: [invoiceOpen],
 			billing: partBilled,
-			owed: { owedCents: 15_000, overdueCents: 0, nextDueOn: '2026-01-31' }
+			owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0, nextDueOn: '2026-01-31' }
 		});
 
 		const terms = page.getByRole('term');
@@ -1820,14 +1825,14 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await setup({
 			invoices: [invoiceOpen],
 			billing: partBilled,
-			owed: { owedCents: 15_000, overdueCents: 15_000, oldestOverdueOn: '2026-01-31' }
+			owed: { owedCents: 15_000, overdueCents: 15_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2026-01-31' }
 		});
 
 		await expect.element(page.getByText(/\$150\.00 overdue since Jan 31/)).toBeVisible();
 	});
 
 	it('names the overdue sum alone when no overdue day is known', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 15_000, overdueCents: 15_000 } });
+		await setup({ billing: partBilled, owed: { owedCents: 15_000, overdueCents: 15_000, openCount: 1, overdueCount: 1 } });
 
 		const overdue = page.getByText(/\$150\.00 overdue/);
 		await expect.element(overdue).toBeVisible();
@@ -1835,14 +1840,14 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	});
 
 	it('puts Create Invoice in the summary row, beside the figures', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 
 		await expect.element(page.getByRole('definition').filter({ hasText: '$3,000.00' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
 	});
 
 	it('names its opener for what it changes, puts focus on the form heading and Cancel returns focus to the opener', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 		const opener = page.getByRole('button', { name: 'Change when this Invoice is due and how much it bills' });
 		await opener.click();
 
@@ -1860,7 +1865,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	});
 
 	it('closes the amount and due questions on Escape and returns focus to the opener', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 		const opener = page.getByRole('button', { name: /^Change when this Invoice is due/ });
 		await opener.click();
 		await expect.element(page.getByLabelText('Amount to bill (USD)')).toBeVisible();
@@ -1872,7 +1877,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	});
 
 	it('does not move the figures when the questions open', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 		const figure = page.getByRole('term').filter({ hasText: 'Left to bill' });
 		const before = figure.element().getBoundingClientRect().top;
 
@@ -1888,7 +1893,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	});
 
 	it('makes Create Invoice the one primary when nothing is owed, and Record payment the one primary when something is', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0 } });
+		await setup({ billing: partBilled, owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 } });
 		expect(document.querySelectorAll('button.primary')).toHaveLength(1);
 		expect(page.getByRole('button', { name: 'Create Invoice' }).element().classList.contains('primary')).toBe(true);
 	});
@@ -1898,7 +1903,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 			invoices: [invoiceOpen],
 			isOwnerOrAdmin: true,
 			billing: partBilled,
-			owed: { owedCents: 15_000, overdueCents: 0, nextDueOn: '2026-01-31' }
+			owed: { owedCents: 15_000, overdueCents: 0, openCount: 1, overdueCount: 0, nextDueOn: '2026-01-31' }
 		});
 
 		expect(page.getByRole('button', { name: 'Create Invoice' }).element().classList.contains('secondary')).toBe(true);
@@ -1909,7 +1914,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 	it('draws no Create Invoice in the cell for a Contract with nothing left to bill', async () => {
 		await setup({
 			billing: { priceCents: 15_000, billedCents: 15_000, unbilledCents: 0 },
-			owed: { owedCents: 0, overdueCents: 0 }
+			owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 }
 		});
 
 		await expect.element(page.getByRole('term').filter({ hasText: 'Left to bill' })).toBeVisible();
@@ -2203,7 +2208,7 @@ describe('InvoiceSection.svelte when everything is billed (#2829)', () => {
 	it('says so and offers no Create Invoice', async () => {
 		await setup({
 			billing: { priceCents: 15_000, billedCents: 15_000, unbilledCents: 0 },
-			owed: { owedCents: 0, overdueCents: 0 }
+			owed: { owedCents: 0, overdueCents: 0, openCount: 1, overdueCount: 0 }
 		});
 
 		// The figures say it; no Notice says it again (#2755).
