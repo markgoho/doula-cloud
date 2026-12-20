@@ -4,7 +4,6 @@
  * read's `upcoming`, item 14's acts in the entry's left column).
  */
 import { sentJson } from '#testing/sentRequests.js';
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { createRawSnippet } from 'svelte';
 import { page as testPage, userEvent } from 'vitest/browser';
@@ -25,15 +24,12 @@ import CarePlanPane from './CarePlanPane.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession,
-	apiBaseURL: () => ''
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 // jscpd:ignore-end

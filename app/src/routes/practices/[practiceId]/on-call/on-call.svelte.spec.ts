@@ -26,7 +26,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 const takeOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ takeOutcome, gotoWithOutcome: vi.fn() }));
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession: vi.fn() }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),

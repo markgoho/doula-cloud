@@ -18,6 +18,7 @@ import { practiceSession, toPageState } from '../../../../routeFixture.js';
 import { fixture, template } from './page.fixture.js';
 import { clientFieldsSavedMessage } from './clientFieldPages.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -27,10 +28,7 @@ vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
 const takeOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ takeOutcome, gotoWithOutcome: vi.fn() }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const activeFields = template.fields.filter((field) => !field.archived);
 const archivedField = template.fields.find((field) => field.archived)!;
@@ -158,7 +156,7 @@ describe('client fields settings screen: the archived questions (#461, #2193)', 
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Practice questions saved' })).toBeVisible();
 		const put = apiFetchWithSession.mock.calls.find((call: unknown[]) => (call[1] as RequestInit | undefined)?.method === 'PUT');
-		const sent = (JSON.parse(bodyText(put![1] as RequestInit)) as { fields: Field[] }).fields;
+		const sent = (JSON.parse(bodyText(put![1])) as { fields: Field[] }).fields;
 		expect(sent.find((field) => field.id === archivedField.id)?.archived).toBe(false);
 		expect(testPage.getByRole('heading', { name: 'Archived questions' }).query()).toBeNull();
 		expect(changeLinks().elements()).toHaveLength(template.fields.length);

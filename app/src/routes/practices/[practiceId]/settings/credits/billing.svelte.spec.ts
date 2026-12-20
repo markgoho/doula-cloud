@@ -11,6 +11,7 @@ import Page from './CreditsScreen.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { data, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -26,10 +27,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // apiFetchWithSession is mocked only for the ledger's own reads (the
 // "Load more" failure test below) -- this screen reads no role of its

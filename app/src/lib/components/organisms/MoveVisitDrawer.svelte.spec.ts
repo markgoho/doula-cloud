@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import MoveVisitDrawer from './MoveVisitDrawer.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const scheduled = { visitId: 'v1', engagementId: 'e1', scheduledAt: '2026-12-17T19:30:00Z' };
 const unscheduled = { visitId: 'v2', engagementId: 'e1' };

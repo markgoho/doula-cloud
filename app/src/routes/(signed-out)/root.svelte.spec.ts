@@ -7,12 +7,11 @@ import type { RootLanding } from './+page.js';
 import Page from './+page.svelte';
 import { data as staffPickerData, fixture, portalPickerData, signedOut } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
+import { goto, refreshAll } from '#testing/routePage.js';
 
 const SIGNED_OUT = signedOut.props.data;
 
-const goto = vi.hoisted(() => vi.fn());
-const refreshAll = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, refreshAll }));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 const signOutOfSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/signOut.js', async (importOriginal) => ({

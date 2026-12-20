@@ -8,6 +8,8 @@ import { inReaderZone } from '#lib/testZone.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
+import { goto, refreshAll } from '#testing/routePage.js';
 
 // The nav marks the current section off the pathname, so the URL moves per
 // test the way the route parameters do. `data` stands in for
@@ -33,17 +35,12 @@ const pageState = vi.hoisted(() => ({
 }));
 vi.mock('$app/state', () => ({ page: pageState }));
 
-const goto = vi.hoisted(() => vi.fn());
-const refreshAll = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, refreshAll }));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 const signOutOfSession = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
 vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
 
-const apiFetch = vi.hoisted(() => vi.fn());
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-const apiBaseURL = vi.hoisted(() => vi.fn(() => ''));
-vi.mock('#lib/api.js', () => ({ apiFetch, apiFetchWithSession, apiBaseURL }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // Push registration moved up here from the hub page, so a Client who lands
 // straight on her Contract is registered too. Mocked rather than exercised:

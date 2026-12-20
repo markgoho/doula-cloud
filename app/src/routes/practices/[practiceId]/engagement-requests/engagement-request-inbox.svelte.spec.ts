@@ -15,6 +15,7 @@ import { toPageState } from '../../../routeFixture.js';
 import { fixture, requests } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * The `page` this route reads comes from its own fixture (#596), so the
@@ -27,8 +28,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const { practiceId } = fixture.params;
 

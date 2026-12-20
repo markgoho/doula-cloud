@@ -9,6 +9,7 @@ import Page from './+page.svelte';
 // root layout. See invoices.svelte.spec.ts's identical import.
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * NH-G5 (#212): the portal Contract view reads `clientRegister.ts` for its
@@ -20,10 +21,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 function jsonResponse(body: unknown) {
 	return { ok: true, json: () => Promise.resolve(body) } as Response;

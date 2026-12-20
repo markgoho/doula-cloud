@@ -13,15 +13,12 @@ import { resetAccountSession } from '../session.svelte.js';
 import { fixture, session, soleOwnerSession } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession,
-	apiBaseURL: () => ''
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 /*
  * #606's removal flow, faking the Firebase SDK surface the same way

@@ -107,7 +107,7 @@
  * ever loaded -- through their own fixture, which names its `Page` import
  * directly.
  */
-import type { ApiFetchWithSession } from '#testing/routePage.js';
+import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 import type { Component } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -191,26 +191,7 @@ vi.mock('$app/navigation', () => ({
  * `undefined` at the call site, which fails as a confusing TypeError
  * rather than as an honest missing fixture.
  */
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
-vi.mock('#lib/api.js', () => ({
-	apiFetch,
-	apiFetchWithSession,
-	apiBaseURL: () => 'https://api.example.test',
-	// `/` and both login screens call this directly (#lib/api.js's own
-	// doc comment) rather than through apiFetchWithSession -- mirrored
-	// here rather than re-exported from the real module, since the real
-	// one closes over the real apiFetch, not this file's mock.
-	probeSession: async <Session>(path: string): Promise<Session | undefined> => {
-		try {
-			const response = await apiFetch(path);
-			if (!response.ok) return undefined;
-			return (await response.json()) as Session;
-		} catch {
-			return undefined;
-		}
-	},
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMockOrigin.js'));
 
 /*
  * Keys only -- no `eager`, so nothing here is imported. See the note above

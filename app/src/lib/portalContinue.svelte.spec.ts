@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { landInPortal, postContinue } from './portalContinue.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('./api.js', () => ({ apiFetchWithSession, apiBaseURL: () => 'https://api.example.test' }));
+vi.mock('./api.js', () => import('#testing/apiMockOrigin.js'));
 
 beforeEach(() => {
 	goto.mockReset();

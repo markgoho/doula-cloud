@@ -6,6 +6,7 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, linkNotComplete } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
 
 /*
  * #610 on the invitation: ADR-0026 makes it the first magic link, so
@@ -16,9 +17,7 @@ import { goto, pageState } from '#testing/routePage.js';
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', apiFetch, apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // The invitation token arrives in the link, so this route reads it off
 // `page.url` -- installed from the fixture's own URL rather than a second

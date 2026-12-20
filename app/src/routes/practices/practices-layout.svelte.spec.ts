@@ -8,6 +8,7 @@ import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
 import '#lib/styles/app.css';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // Mutable rather than a fixed literal: the layout skips the push
 // unregister on a screen with no Practice in its route, and the nav marks
@@ -44,9 +45,7 @@ vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
 // One read left in the component itself: `/api/staff/session` for the
 // person behind the avatar menu and the Memberships behind the Practice
 // switcher.
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetch, apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const ONE_MEMBERSHIP = [
 	{ practiceId: 'practice-1', practiceName: 'Riverside Doula Collective', roles: ['owner'], employmentType: 'employee' }

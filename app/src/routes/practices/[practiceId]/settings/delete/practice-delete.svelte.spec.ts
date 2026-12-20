@@ -9,11 +9,11 @@ import { fixture, ownerWithoutSecondFactor } from './page.fixture.js';
 // real app loads them in the root layout.
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => 'https://api.example.test' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMockOrigin.js'));
 
 async function setup(subject: RouteFixture = fixture) {
 	Object.assign(pageState, toPageState(subject));

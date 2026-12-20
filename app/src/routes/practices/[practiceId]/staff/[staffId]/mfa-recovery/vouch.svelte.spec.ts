@@ -8,6 +8,7 @@ import { fixture, ownerSession, roster, session } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
+import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
 
 /*
  * The `page` this route reads comes from its own fixture (#596), so the
@@ -17,12 +18,7 @@ import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionF
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetch = vi.hoisted(() => vi.fn());
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetch,
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 /*
  * The Identity Platform SDK, faked the same way the account screen's and

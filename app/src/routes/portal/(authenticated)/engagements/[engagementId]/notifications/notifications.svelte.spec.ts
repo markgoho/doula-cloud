@@ -5,6 +5,7 @@ import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * The `page` this route reads comes from its own fixture (#596), so what
@@ -19,8 +20,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 // registerPushSubscription/unregisterPushSubscription/isPushPermissionGranted
 // touch the real Service Worker/PushManager/Notification browser APIs

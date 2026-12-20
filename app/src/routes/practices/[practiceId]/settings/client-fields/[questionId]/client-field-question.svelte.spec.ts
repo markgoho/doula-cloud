@@ -19,13 +19,13 @@ import { clientFieldsSavedMessage } from '../clientFieldPages.js';
 import { asDoula, asNewField, changedField, fixture } from './question.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: () => {} }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const listHref = '/practices/practice-1/settings/client-fields';
 
@@ -54,7 +54,7 @@ function sentFields(): Field[] {
 		// jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render
 		(call: unknown[]) => (call[1] as RequestInit | undefined)?.method === 'PUT'
 	);
-	return (JSON.parse(bodyText(put![1] as RequestInit)) as { fields: Field[] }).fields;
+	return (JSON.parse(bodyText(put![1])) as { fields: Field[] }).fields;
 }
 
 function saveButton() {

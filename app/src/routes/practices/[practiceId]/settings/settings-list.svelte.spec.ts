@@ -7,12 +7,12 @@ import { asDoula, fixture, ownerWithoutSecondFactor, pageUrl, respond } from './
 import { pageState } from '#testing/routePage.js';
 import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
 import Page from './SettingsShell.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 // jscpd:ignore-start -- the module mocks every route spec installs
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // jscpd:ignore-end
 
 const navigation = vi.hoisted(() => ({

@@ -7,7 +7,7 @@ import { asDoula, fixture, withoutSecondFactor } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 async function setup(variant: Partial<typeof fixture> = {}) {
 	Object.assign(pageState, toPageState({ ...fixture, ...variant }));

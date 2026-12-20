@@ -6,6 +6,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * #619's request half, on its own question page since #2045: the Change
@@ -15,8 +16,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const gotoWithOutcome = vi.hoisted(() => vi.fn());
 vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome, takeOutcome: vi.fn() }));

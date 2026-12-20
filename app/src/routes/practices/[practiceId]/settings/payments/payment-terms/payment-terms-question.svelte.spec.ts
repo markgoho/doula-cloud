@@ -15,13 +15,13 @@ import { toApiResponder, toPageState, type RouteFixture } from '../../../../../r
 import { asDoula, fixture } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const termsPath = '/api/practices/practice-1/payments/payment-terms';
 

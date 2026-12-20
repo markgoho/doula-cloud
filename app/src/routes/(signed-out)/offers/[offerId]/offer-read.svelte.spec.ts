@@ -4,6 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import { expectFieldError } from '#lib/components/molecules/LabeledField.testing.js';
 import Page from './+page.svelte';
 import { fixture } from './page.fixture.js';
+import { apiFetch } from '#testing/apiMock.js';
+import { pageState } from '#testing/routePage.js';
 
 /*
  * The pre-account Offer read's own refusal path (#1107).
@@ -21,16 +23,10 @@ import { fixture } from './page.fixture.js';
  * case starts from the fixture's own URL, so this spec and the continuum
  * sweep describe one screen.
  */
-const realPage = vi.hoisted(() => ({
-	params: {} as Record<string, string>,
-	url: new URL('https://example.test/'),
-	data: {} as Record<string, unknown>
-}));
-vi.mock('$app/state', () => ({ page: realPage }));
+vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
 
-const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetch }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const offerBody = {
 	offerId: 'offer-1',
@@ -66,8 +62,8 @@ interface SetupOptions {
 }
 
 async function setup({ url = fixture.url, responses = [jsonOK(offerBody)] }: SetupOptions = {}) {
-	realPage.url = new URL(url);
-	realPage.params = { offerId: 'offer-1' };
+	pageState.url = new URL(url);
+	pageState.params ={ offerId: 'offer-1' };
 	const calls: string[] = [];
 	let index = 0;
 	apiFetch.mockImplementation((path: string) => {

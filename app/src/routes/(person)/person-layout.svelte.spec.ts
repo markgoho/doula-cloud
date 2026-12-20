@@ -1,4 +1,3 @@
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { createRawSnippet } from 'svelte';
 import { page as testPage } from 'vitest/browser';
@@ -13,13 +12,9 @@ import { resetAccountSession } from './session.svelte.js';
 // computes to none, and an unfocused skip link sits over the top bar --
 // where it swallows a click meant for the hamburger.
 import '#lib/styles/tokens.css';
+import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession,
-	apiFetch
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));

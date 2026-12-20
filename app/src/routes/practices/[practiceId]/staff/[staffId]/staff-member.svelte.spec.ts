@@ -15,6 +15,7 @@ import { asContractor, fixture, respond } from './page.fixture.js';
 import { roster } from '../page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -28,13 +29,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-// The real `apiErrorMessage`, from its leaf module, for the reason the
-// roster's own spec gives.
-vi.mock('#lib/api.js', async () => ({
-	apiFetchWithSession,
-	...(await vi.importActual<typeof import('#lib/apiErrorMessage.js')>('#lib/apiErrorMessage.js'))
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 function refusal(message: string, status = 409): Response {
 	return jsonResponse({ code: 'FAILED_PRECONDITION', message }, status);

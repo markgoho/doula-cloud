@@ -9,7 +9,8 @@ import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * The `page` this screen reads comes from the route's own fixture
@@ -27,8 +28,7 @@ const practiceId = defined(fixture.params['practiceId']);
 const fixtureData = fixture.props?.data as { pairedId: string };
 const { pairedId } = fixtureData;
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const adaMatch: ClientSearchMatch = {
 	matched: ['name'],

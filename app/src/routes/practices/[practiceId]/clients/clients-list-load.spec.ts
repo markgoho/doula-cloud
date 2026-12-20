@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { loadEvent } from '#testing/loadEvent.js';
 import { load, type ClientsListGate } from './+page.js';
+import { apiFetch } from '#testing/apiMock.js';
 
 // Only the row count matters to this load, so a row is its id and its work.
 const withWork = { clientId: 'client-1', hasWork: true };
 const withoutWork = { clientId: 'client-2', hasWork: false };
 
-const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetch }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const practiceId = 'practice-1';
 

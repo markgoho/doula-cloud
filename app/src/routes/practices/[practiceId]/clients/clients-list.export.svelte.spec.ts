@@ -9,6 +9,7 @@ import { goto, pageState} from '#testing/routePage.js';
 import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { clients, fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -21,8 +22,7 @@ vi.mock('$app/navigation', async () => ({
 	afterNavigate: vi.fn()
 }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<(path: string, init?: RequestInit) => Promise<Response | undefined>>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const practiceId = defined(fixture.params.practiceId);
 const csv = (count: string, name = 'clients-2026-11-14.csv') =>

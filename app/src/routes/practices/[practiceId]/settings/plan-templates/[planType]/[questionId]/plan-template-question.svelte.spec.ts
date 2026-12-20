@@ -15,6 +15,7 @@ import { careTemplate } from '../../page.fixture.js';
 import { asNewQuestion, changedQuestion, fixture } from './question.fixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 const firstField = defined(careTemplate.fields[0]);
 
@@ -23,8 +24,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto, replaceState: vi.fn(), afterNavigate: () => {} }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const templatePath = '/api/practices/practice-1/plan-templates/care_plan';
 const savedMessage = 'Care Plan questions saved';
@@ -54,7 +54,7 @@ function sentFields(): Field[] {
 	const put = apiFetchWithSession.mock.calls.find(
 		(call: unknown[]) => call[0] === templatePath && (call[1] as RequestInit | undefined)?.method === 'PUT'
 	);
-	return (JSON.parse(bodyText(put![1] as RequestInit)) as { fields: Field[] }).fields;
+	return (JSON.parse(bodyText(put![1])) as { fields: Field[] }).fields;
 }
 
 function saveButton() {

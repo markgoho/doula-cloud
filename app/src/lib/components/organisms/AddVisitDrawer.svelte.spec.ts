@@ -4,11 +4,10 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 import AddVisitDrawer from './AddVisitDrawer.svelte';
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { sentJson } from '#testing/sentRequests.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const clients = {
 	items: [

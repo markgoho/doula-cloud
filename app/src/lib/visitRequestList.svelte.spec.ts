@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VisitRequestList } from './visitRequestList.svelte.js';
 
 const loadVisitRequests = vi.hoisted(() => vi.fn());
-vi.mock('./api.js', () => ({ apiFetchWithSession: vi.fn() }));
+vi.mock('./api.js', () => import('#testing/apiMock.js'));
 vi.mock('./staffVisitRequest.js', () => ({ loadVisitRequests }));
 
 const first = { id: 'r1' };

@@ -8,20 +8,20 @@ import type { GapPreview } from '#lib/cannotBeReached.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { captureLanding } from '#lib/testOutcome.js';
 import { practiceSession, toPageState } from '../../../../routeFixture.js';
-import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import Check from './check/+page.svelte';
 import Cover from './cover/+page.svelte';
 import Layout from './+layout.svelte';
 import Which from './+page.svelte';
 import When from './when/+page.svelte';
 import { ownerSession, practiceId, preview, roster, seedDraft } from './journeyFixture.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-start -- the three mocks every route spec that fetches opens with, each a one-line module replacement `vi.mock` hoists
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // jscpd:ignore-end
 
 const base = `/practices/${practiceId}/on-call/cannot-be-reached`;

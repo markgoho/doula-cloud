@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { fixture } from './page.fixture.js';
+import { pageState } from '#testing/routePage.js';
 
 /*
  * #619's spend half. This route reads the token off `page.url` through
@@ -12,14 +13,9 @@ import { fixture } from './page.fixture.js';
  * URL is what each case varies, starting from the fixture's own, so this
  * spec and the continuum sweep describe one screen.
  */
-const realPage = vi.hoisted(() => ({
-	params: {} as Record<string, string>,
-	url: new URL('https://example.test/'),
-	data: {} as Record<string, unknown>
-}));
-vi.mock('$app/state', () => ({ page: realPage }));
+vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => 'https://api.example.test' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMockOrigin.js'));
 
 interface SetupOptions {
 	/**
@@ -39,7 +35,7 @@ const confirmed = {
 } as Response;
 
 async function setup({ url = fixture.url, spend = confirmed }: SetupOptions = {}) {
-	realPage.url = new URL(url);
+	pageState.url = new URL(url);
 	const fetchSpy = vi.fn(() =>
 		spend instanceof Error ? Promise.reject(spend) : Promise.resolve(spend as Response)
 	);

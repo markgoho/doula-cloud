@@ -9,6 +9,7 @@ import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../../routeFixture.js';
 import { clients, fixture, seedLikeClients, typical } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -37,9 +38,8 @@ vi.mock('$app/navigation', () => ({
 	afterNavigate: vi.fn()
 }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
 // jscpd:ignore-end
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const practiceId = defined(fixture.params.practiceId);
 

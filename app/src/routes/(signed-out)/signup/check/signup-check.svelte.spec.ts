@@ -25,7 +25,7 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
-vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', apiFetch: vi.fn() }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const globalFetch = vi.hoisted(() => vi.fn());
 

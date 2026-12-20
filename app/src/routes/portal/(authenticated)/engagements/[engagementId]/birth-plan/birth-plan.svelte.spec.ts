@@ -10,6 +10,7 @@ import Page from './+page.svelte';
 // root layout. See invoices.svelte.spec.ts's identical import.
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * #311: a Birth Plan is offered only where the Engagement's kind calls
@@ -21,10 +22,7 @@ import { pageState } from '#testing/routePage.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 interface SetupOptions {
 	offersBirthPlan?: boolean;

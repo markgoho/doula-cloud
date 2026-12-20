@@ -9,9 +9,9 @@ import { jsonResponse } from '#lib/testResponse.js';
 import EnrollmentTasks from './EnrollmentTasks.svelte';
 import { enrollmentTasks } from '../settings/billing-setup/page.fixture.js';
 import '#lib/styles/app.css';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();

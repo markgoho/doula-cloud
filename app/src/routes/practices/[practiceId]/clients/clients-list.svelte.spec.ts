@@ -14,6 +14,7 @@ import type { ListReturn } from '#lib/listReturn.js';
 import { toApiResponder, toPageState } from '../../../routeFixture.js';
 import { clients, fixture, typical } from './page.fixture.js';
 import { heldClientsName } from '#lib/clientsReturn.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -56,8 +57,7 @@ vi.mock('$app/navigation', async () => ({
 	}
 }));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // The Name field is drawn by the list's length, which this file's fixtures are short of.
 const searchGate = vi.hoisted(() => ({ isHeldOpen: true }));
 vi.mock('#lib/listSearch.js', async (importOriginal) => {

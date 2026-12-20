@@ -18,10 +18,11 @@ import {
 	practiceName,
 	tonightRoster
 } from './page.fixture.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
 
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, which is the
 // only place that calls this in the real app -- without it every layout
@@ -54,13 +55,8 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 // jscpd:ignore-start -- the module mocks every route spec installs for #lib/api.js
-const apiFetch = vi.hoisted(() => vi.fn());
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 vi.mock('./CoverGap.svelte', () => import('#testing/CoverGapStub.svelte'));
-vi.mock('#lib/api.js', () => ({
-	apiFetch,
-	apiFetchWithSession
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // jscpd:ignore-end
 
 const registerPushSubscription = vi.hoisted(() => vi.fn());
