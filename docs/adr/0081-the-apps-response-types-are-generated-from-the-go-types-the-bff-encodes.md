@@ -22,9 +22,9 @@ Status: accepted, 2026-12-20. Built on [#3790](https://github.com/markgoho/doula
 
 ## What it does not check
 
-- **Which type a handler encodes.** Handlers write `apierr.WriteJSON(w, status, v any)`, so the registry says what a route returns by convention, not by the compiler. A handler that starts returning another struct passes the drift test. Typing the writer by route is the redesign that closes this, filed as its own issue.
+- **Which type a handler encodes.** Handlers write `apierr.WriteJSON(w, status, v any)`, so the registry says what a route returns by convention, not by the compiler. A handler that starts returning another struct passes the drift test. Typing the writer by route is the redesign that closes this, [#3808](https://github.com/markgoho/doula-cloud/issues/3808).
 - **A field the app does not read, and a hand-written interface that is not an alias.** A read that names its own interface is still a cast. The rule from here: a response body is typed from `bff.generated.ts`, and a new DTO a screen reads is added to `Responses()` in the PR that adds the read.
-- **`ops/`.** Its DTOs live in `package main` under `api/cmd/ops`, which no package can import, so they need the types moved before the registry can name them. Filed with the remaining `app/` sites.
+- **`ops/`.** Its DTOs live in `package main` under `api/cmd/ops`, which no package can import, so they need the types moved before the registry can name them. Also in [#3808](https://github.com/markgoho/doula-cloud/issues/3808).
 
 ## What the first move found
 
