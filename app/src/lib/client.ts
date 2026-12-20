@@ -6,133 +6,24 @@
  */
 
 import type { Fetcher } from './fetcher.js';
-import type { PortalAccessState, PortalInviteDelivery } from './portalInvite.js';
 
 import type { ClientRecord, EngagementSummary } from './clientDetail.js';
 import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { ANY_DUE, dueWhen, isDueApplied, type ClientsDue } from './clientsDue.js';
 import { readJson } from './readJson.js';
+import type {
+	ClientAttention,
+	ClientCareGroup,
+	ClientListResponse,
+	ClientOpenEngagement
+} from './bff.generated.js';
 
-/** One row of the Clients list, Client-shaped: one row per Client, never
- * one per Client+Engagement pair (ADR-0017) -- mirrors the Go BFF's
- * client.ListItem (api/internal/client/list.go). */
-export interface ClientListItem {
-	clientId: string;
-	name: string;
-	email: string;
-	hasWork: boolean;
-	portalInviteStatus?: PortalAccessState;
-	portalInviteDelivery?: PortalInviteDelivery;
-	/** Whether this Client's address is suppressed right now (#785,
-	 * ADR-0029) -- a bounce or a spam complaint that has not been lifted
-	 * on **Blocked email addresses** (#744). A failed invite reads
-	 * differently depending on it: while it is true, a re-invite is
-	 * refused before Mailgun is asked, so the row must ask for the
-	 * unblock instead. Absent on an older cached response, which reads as
-	 * "not suppressed" -- the same wording that stood before #785. */
-	emailSuppressed?: boolean;
-	/** The kind ('birth', 'postpartum') of each of this Client's pending
-	 * Engagement Requests -- empty/absent when she has none. Can hold both
-	 * at once (ADR-0017: at most one pending Request per kind, not per
-	 * Client). What the list row (#499) shows to surface a pending ask. */
-	pendingRequestKinds?: string[];
-	/** One line per open (non-`completed`) Engagement this Client holds --
-	 * #264 (RA-G6). Empty/absent for a Client with none. Mirrors the Go
-	 * BFF's client.ListItem.OpenEngagements. */
-	openEngagements?: OpenEngagement[];
-	/** What this Client owes in all (#2874): the sum, in cents, and the
-	 * number of her open Invoices with no payment on its way, across every
-	 * open Engagement. "Most owed first" orders by the sum. Both are 0 for a
-	 * Client who owes nothing and absent for a contractor Doula, who is never
-	 * told money. Mirrors the Go BFF's client.ListItem.OwedCents and
-	 * OwedInvoiceCount. */
-	owedCents?: number;
-	owedInvoiceCount?: number;
-	/** How many whole Practice days late the oldest of those Invoices is, 0
-	 * when none is late; absent for a contractor Doula. "Most overdue first"
-	 * orders by that Invoice's due instant. Mirrors the Go BFF's
-	 * client.ListItem.OldestOverdueDays. */
-	oldestOverdueDays?: number;
-	/** Where her care stands, which the list is ordered by: one heading for
-	 * each run of rows that share it. Mirrors the Go BFF's client.ListItem.CareGroup. */
-	careGroup: CareGroup;
-	/** The one thing most needing someone on her, absent when nothing does.
-	 * `overdue` is money, so a contractor Doula is never given it. */
-	attention?: Attention;
-	/**
-	 * The soonest Visit still to come, an instant; absent when none is booked.
-	 */
-	nextVisitAt?: string;
-}
-
-export type CareGroup = 'onCall' | 'dueLater' | 'ongoing' | 'notYet' | 'past';
-export type Attention = 'gap' | 'no-doula' | 'reply' | 'request' | 'overdue' | 'unsigned';
-
-/** One rollup line of ClientListItem.openEngagements -- mirrors the Go
- * BFF's client.OpenEngagement. Which of the money-shaped fields
- * (invoiceStatus/invoiceAmountCents, feeCents) are present is decided
- * server-side by the caller's role (ADR-0006/ADR-0008): this type does
- * not encode that gating itself, it only describes what a role that CAN
- * see a given field receives. */
-export interface OpenEngagement {
-	engagementId: string;
-	/** 'birth' or 'postpartum' -- the words that name the line's link to
-	 * its Engagement (#1511). */
-	kind: string;
-	engagementStatus: string;
-	/**
-	 * When the birth is due, as `YYYY-MM-DD`. Absent when none is on file.
-	 */
-	dueDate?: string;
-	/** ADR-0015's birth outcome -- `live_birth`, `loss` or `unknown` -- and the
-	 * day the pregnancy ended, `YYYY-MM-DD` (migration 00093). Each is absent
-	 * until recorded; `unknown` may carry no date. Not money, so every role
-	 * receives them. */
-	birthOutcome?: string;
-	pregnancyEndedOn?: string;
-	/**
-	 * Absent when no Contract has been created yet for this Engagement.
-	 */
-	contractStatus?: string;
-	/** Each Doula on the Engagement, by surname (#2232). Absent when no
-	 * Doula holds an open, granted attachment on it -- rendered as an
-	 * explicit state (`NO_DOULA_YET_LABEL`). */
-	doulaNames?: string[];
-	doulaIds?: string[];
-	/** Owner, Admin, or an employed Doula (ADR-0008's money row as
-	 * amended by #282) -- absent for a contractor Doula, even one
-	 * attached to this Engagement. */
-	invoiceStatus?: string;
-	invoiceAmountCents?: number;
-	/** How many whole Practice days that Invoice is past its due day, and 0
-	 * when it is not late (#2130): the count every Staff read of an Invoice
-	 * carries (`Invoice.daysOverdue`, #2122), present wherever
-	 * `invoiceStatus` is. */
-	daysOverdue?: number;
-	/** Whether a payment on that Invoice is on its way (#2225) -- a bank
-	 * debit, for days -- present wherever `invoiceStatus` is. */
-	paymentProcessing?: boolean;
-	/** How much of that Invoice has gone back to the Client (#2849), present
-	 * wherever `invoiceStatus` is. */
-	refundedCents?: number;
-	/** The reader's own agreed fee (ADR-0008) -- present only when she is
-	 * a contractor Doula attached to this Engagement. */
-	feeCents?: number;
-}
-
-/** One page of the Clients list -- the cursor-pagination envelope from
- * docs/api-design.md section 4, mirroring client.ListResponse (#446). */
-export interface ClientListPage {
-	items: ClientListItem[];
-	nextCursor?: string;
-	hasMore: boolean;
-	/**
-	 * How many Clients the narrowing matches in all (#2867), on the first page
-	 * only; a page that lacks it says no total.
-	 */
-	clientCount?: number;
-}
+export type { ClientListItem } from './bff.generated.js';
+export type OpenEngagement = ClientOpenEngagement;
+export type CareGroup = ClientCareGroup;
+export type Attention = ClientAttention;
+export type ClientListPage = ClientListResponse;
 
 function clientsPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/clients`;

@@ -13,11 +13,19 @@ import (
 	"doula-cloud/api/internal/practicetimezone"
 )
 
+// ReminderDelivery is what became of a reminder's mail, as the Engagement
+// says it.
+type ReminderDelivery string
+
+// RemindWithheld is why a reminder is not offered, as the list and the
+// Engagement carry it.
+type RemindWithheld string
+
 // A reminder's delivery, as the Engagement says it.
 const (
-	deliveryQueued       = "queued"
-	deliverySent         = "sent"
-	deliveryNotDelivered = "not_delivered"
+	deliveryQueued       ReminderDelivery = "queued"
+	deliverySent         ReminderDelivery = "sent"
+	deliveryNotDelivered ReminderDelivery = "not_delivered"
 )
 
 // ContractReminder is the latest reminder a Staff member asked for, read
@@ -25,15 +33,15 @@ const (
 // and what became of the mail. The Activity entry records the act; the row
 // is what knows whether it arrived.
 type ContractReminder struct {
-	At       time.Time `json:"at"`
-	By       string    `json:"by,omitempty"`
-	Delivery string    `json:"delivery"`
+	At       time.Time        `json:"at"`
+	By       string           `json:"by,omitempty"`
+	Delivery ReminderDelivery `json:"delivery"`
 }
 
 // deliveryOf maps an outbox status to what a reader is told. A skipped
 // row is one the Contract moved past before it went out; she was not
 // emailed, so it reads as not delivered.
-func deliveryOf(status string) string {
+func deliveryOf(status string) ReminderDelivery {
 	switch status {
 	case "pending":
 		return deliveryQueued
@@ -115,12 +123,12 @@ func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, si
 // them in remindWithheld. The screen words each one; the endpoint refuses
 // with the sentence in remindRule.Refusal.
 const (
-	withheldEmailedToday = "emailed_today"
-	withheldOnItsWay     = "on_its_way"
-	withheldNotInvited   = "not_invited"
-	withheldInviteLost   = "invite_lost"
-	withheldNoAccess     = "no_access"
-	withheldMerged       = "merged"
+	withheldEmailedToday RemindWithheld = "emailed_today"
+	withheldOnItsWay     RemindWithheld = "on_its_way"
+	withheldNotInvited   RemindWithheld = "not_invited"
+	withheldInviteLost   RemindWithheld = "invite_lost"
+	withheldNoAccess     RemindWithheld = "no_access"
+	withheldMerged       RemindWithheld = "merged"
 )
 
 // msgRemindOnItsWay is the refusal while an earlier reminder for this
@@ -134,7 +142,7 @@ const msgRemindOnItsWay = "A reminder for this Contract is already on its way."
 type remindRule struct {
 	Can     bool
 	On      string
-	Why     string
+	Why     RemindWithheld
 	Refusal string
 }
 
@@ -194,7 +202,10 @@ const clientsReachQuery = `SELECT c.id::text, c.standing::text, ` + portalinvite
 	  WHERE c.id::text = ANY($1)`
 
 // reach is whether a reminder can reach a Client at all and, when not, why.
-type reach struct{ withheld, refusal string }
+type reach struct {
+	withheld RemindWithheld
+	refusal  string
+}
 
 // clientsReach reads, for each of clientIDs, whether a reminder can reach
 // her: she must be a live record, and the portal must be open to her.

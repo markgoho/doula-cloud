@@ -11,11 +11,28 @@ import (
 // The care groups a Client falls into, in the order the list runs
 // (dueSortJoin's keys). The page draws one heading for each run.
 const (
-	careOnCall  = "onCall"
-	careLater   = "dueLater"
-	careOngoing = "ongoing"
-	careNotYet  = "notYet"
-	carePast    = "past"
+	careOnCall  CareGroup = "onCall"
+	careLater   CareGroup = "dueLater"
+	careOngoing CareGroup = "ongoing"
+	careNotYet  CareGroup = "notYet"
+	carePast    CareGroup = "past"
+)
+
+// CareGroup is where a Client's care stands, as ListItem carries it.
+type CareGroup string
+
+// Attention is the one thing most needing someone on a Client, as ListItem
+// carries it; empty when nothing does.
+type Attention string
+
+// The values Attention takes when something does.
+const (
+	AttentionGap      Attention = "gap"
+	AttentionNoDoula  Attention = "no-doula"
+	AttentionReply    Attention = "reply"
+	AttentionRequest  Attention = "request"
+	AttentionOverdue  Attention = "overdue"
+	AttentionUnsigned Attention = "unsigned"
 )
 
 const msgInvalidCare = "The care must be empty, past or nowork."
@@ -59,7 +76,7 @@ const (
 // and a birth with no due date are "ongoing": she is in care, and nothing
 // says she is due later. With no open Engagement she is "notYet" while a
 // Request waits or no work has begun, and "past" once her care has ended.
-func careGroupOf(sortAt time.Time, today time.Time, startWeek int) string {
+func careGroupOf(sortAt time.Time, today time.Time, startWeek int) CareGroup {
 	year := sortAt.Year()
 	switch {
 	case year == keyBirthUndated:
@@ -83,7 +100,7 @@ func careGroupOf(sortAt time.Time, today time.Time, startWeek int) string {
 // Request waiting. Owing and lacking a Contract narrow whichever it is.
 func scopeFor(req ListRequest) string {
 	switch {
-	case req.Care == carePast:
+	case req.Care == string(carePast):
 		return scopePast
 	case req.Care == careNoWork:
 		return scopeNoWork
@@ -191,20 +208,20 @@ func cardFactsQuery(idCount int) string {
 // in the order a Practice would act on them: cover for a birth, then a
 // Client nobody holds, then a Message to answer, then a Request to decide,
 // then money late, then a Contract unsigned.
-func attentionOf(reply, gap, noDoula, request, overdue, unsigned bool) string {
+func attentionOf(reply, gap, noDoula, request, overdue, unsigned bool) Attention {
 	switch {
 	case gap:
-		return "gap"
+		return AttentionGap
 	case noDoula:
-		return "no-doula"
+		return AttentionNoDoula
 	case reply:
-		return "reply"
+		return AttentionReply
 	case request:
-		return "request"
+		return AttentionRequest
 	case overdue:
-		return "overdue"
+		return AttentionOverdue
 	case unsigned:
-		return "unsigned"
+		return AttentionUnsigned
 	}
 	return ""
 }
@@ -235,7 +252,7 @@ func attachCardFacts(ctx context.Context, tx *sql.Tx, practiceID string, list []
 	}
 	defer func() { _ = rows.Close() }()
 	type facts struct {
-		attention string
+		attention Attention
 		nextVisit *time.Time
 	}
 	byClient := map[string]facts{}

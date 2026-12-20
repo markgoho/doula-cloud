@@ -108,14 +108,14 @@ type PaymentView struct {
 	// "refund" for a row this package's handlers return -- so a caller
 	// never has to infer a Refund from the sign of AmountCents, which it
 	// shares with a reversal.
-	Kind            string    `json:"kind"`
-	AmountCents     int64     `json:"amountCents"`
-	Method          string    `json:"method,omitempty"`
-	Note            *string   `json:"note,omitempty"`
-	TargetPaymentID *string   `json:"targetPaymentId,omitempty"`
-	Reason          *string   `json:"reason,omitempty"`
-	PaidAt          time.Time `json:"paidAt"`
-	CreatedAt       time.Time `json:"createdAt"`
+	Kind            string        `json:"kind"`
+	AmountCents     int64         `json:"amountCents"`
+	Method          PaymentMethod `json:"method,omitempty"`
+	Note            *string       `json:"note,omitempty"`
+	TargetPaymentID *string       `json:"targetPaymentId,omitempty"`
+	Reason          *string       `json:"reason,omitempty"`
+	PaidAt          time.Time     `json:"paidAt"`
+	CreatedAt       time.Time     `json:"createdAt"`
 }
 
 // resolveInvoiceForPractice locks :invoiceId's row FOR UPDATE within
@@ -327,7 +327,7 @@ func PostManualPaymentHandler(client Client) http.Handler {
 			InvoiceID:   invoiceID,
 			Kind:        paymentKindManual,
 			AmountCents: amountCents,
-			Method:      string(req.Method),
+			Method:      req.Method,
 			PaidAt:      paidOn,
 			CreatedAt:   createdAt,
 		}

@@ -6,24 +6,7 @@ import { PORTAL_ENGAGEMENT_DEPENDENCY, noteEngagementRead } from '#lib/portalEng
 import { portalLoginAfterRefusal } from '#lib/sessionEnded.js';
 import type { LayoutLoad } from './$types';
 import { readJson } from '#lib/readJson.js';
-
-export interface EngagementIdentity {
-	practiceName: string;
-	/** The IANA zone the Practice works in; every portal page reads it as
-	 * `page.data.practiceTimezone`. */
-	practiceTimezone: string;
-	clientName: string;
-	/** When the Engagement began (#310) -- the authenticated chrome's own
-	 * way back to the portal root needs it to build the same
-	 * `engagementLabel` the root list and the choosers use. */
-	createdAt: string;
-	/** portal.Detail's own resolved answer to ADR-0015's suppression
-	 * question (#311) -- never the Engagement's kind itself, which
-	 * GLOSSARY.md gives no Client word and which this DTO never carries.
-	 * Every portal surface that offers, links to or announces a Birth
-	 * Plan reads this one field. */
-	offersBirthPlan: boolean;
-}
+import type { PortalDetail } from '#lib/bff.generated.js';
 
 /**
  * Loads through SvelteKit's `load`, not the app's usual onMount-fetch,
@@ -40,7 +23,7 @@ export interface EngagementIdentity {
  * own switcher label (#310). Through the `fetch` that `load` is passed, as
  * SvelteKit asks.
  */
-export const load: LayoutLoad = async ({ params, url, untrack, fetch, depends }): Promise<EngagementIdentity> => {
+export const load: LayoutLoad = async ({ params, url, untrack, fetch, depends }): Promise<PortalDetail> => {
 	depends(PORTAL_ENGAGEMENT_DEPENDENCY);
 	const response = await apiFetch(`/api/portal/engagements/${params.engagementId}`, {}, fetch);
 

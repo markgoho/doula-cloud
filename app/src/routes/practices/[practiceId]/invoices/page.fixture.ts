@@ -27,6 +27,7 @@ export const late: PracticeInvoice = {
 	billingMode: 'by_hand',
 	dueOn: '2026-08-31',
 	daysOverdue: 56,
+	paymentProcessing: false,
 	refundedCents: 0
 };
 
@@ -67,6 +68,7 @@ export const paid: PracticeInvoice = {
 	billingMode: 'stripe',
 	dueOn: '2026-07-31',
 	daysOverdue: 0,
+	paymentProcessing: false,
 	activePaymentKind: 'stripe',
 	refundedCents: 125_050
 };
@@ -87,6 +89,7 @@ export const closed: PracticeInvoice = {
 	billingMode: 'by_hand',
 	dueOn: '2026-06-30',
 	daysOverdue: 0,
+	paymentProcessing: false,
 	refundedCents: 0
 };
 
@@ -167,6 +170,7 @@ export const typical: RouteVariant<RouteParameters> = {
 					billingMode: isByHand ? 'by_hand' : 'stripe',
 					dueOn: `2026-09-${String(15 + index * 2).padStart(2, '0')}`,
 					daysOverdue: isOverdue ? 36 : 0,
+					paymentProcessing: false,
 					refundedCents: 0
 				};
 			});

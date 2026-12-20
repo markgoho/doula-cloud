@@ -6,7 +6,7 @@ const NOW = new Date('2026-12-15T15:00:00Z');
 const ZONE = 'America/New_York';
 
 function client(overrides: Partial<ClientListItem> = {}): ClientListItem {
-	return { clientId: 'c-1', name: 'Millie Boyd', email: 'm@example.test', hasWork: true, careGroup: 'ongoing', ...overrides };
+	return { clientId: 'c-1', name: 'Millie Boyd', email: 'm@example.test', hasWork: true, emailSuppressed: false, careGroup: 'ongoing', ...overrides };
 }
 
 describe('careRuns', () => {

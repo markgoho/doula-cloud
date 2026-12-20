@@ -36,6 +36,7 @@
 			refundableCents: 0,
 			reversible: false,
 			daysOverdue: 0,
+			paymentProcessing: false,
 			billingMode: 'stripe'
 		},
 		{
@@ -54,6 +55,7 @@
 			// #2122: past its due day, so the Owner's row reads Overdue, as
 			// the contractor's rows below do for theirs.
 			daysOverdue: 12,
+			paymentProcessing: false,
 			billingMode: 'by_hand'
 		}
 	];
@@ -89,9 +91,9 @@
 	 * with a payment on its way (#2225), the longest status words.
 	 */
 	const contractorInvoices: ContractorInvoice[] = [
-		{ id: 'in_5', status: 'open', raisedOn: '2027-09-14', dueOn: '2027-10-14', daysOverdue: 12 },
-		{ id: 'in_6', status: 'paid', raisedOn: '2027-11-30', dueOn: '2027-12-30', paidOn: '2027-12-28', daysOverdue: 0 },
-		{ id: 'in_7', status: 'void', raisedOn: '2027-12-31', dueOn: '2028-01-30', daysOverdue: 0 },
+		{ id: 'in_5', status: 'open', raisedOn: '2027-09-14', dueOn: '2027-10-14', daysOverdue: 12, paymentProcessing: false },
+		{ id: 'in_6', status: 'paid', raisedOn: '2027-11-30', dueOn: '2027-12-30', paidOn: '2027-12-28', daysOverdue: 0, paymentProcessing: false },
+		{ id: 'in_7', status: 'void', raisedOn: '2027-12-31', dueOn: '2028-01-30', daysOverdue: 0, paymentProcessing: false },
 		{ id: 'in_8', status: 'open', raisedOn: '2028-01-04', dueOn: '2028-02-03', daysOverdue: 0, paymentProcessing: true }
 	];
 
@@ -142,7 +144,7 @@
 		<InvoiceSection
 			{invoices}
 			{billing}
-			owed={{ owedCents: 425_000, overdueCents: 425_000, oldestOverdueOn: '2027-10-14' }}
+			owed={{ owedCents: 425_000, overdueCents: 425_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2027-10-14' }}
 			contractStatus="signed"
 			clientsCanPay={true}
 			hasClientEmail={true}

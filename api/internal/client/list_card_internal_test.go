@@ -17,7 +17,7 @@ func TestCareGroupOf_OpensOnCallAtThePracticesStartWeek(t *testing.T) {
 	for name, c := range map[string]struct {
 		sortAt    time.Time
 		startWeek int
-		want      string
+		want      CareGroup
 	}{
 		"due in 21 days opens at week 37":      {day("2027-01-06"), 37, careOnCall},
 		"due in 22 days is a day before":       {day("2027-01-07"), 37, careLater},
@@ -44,14 +44,14 @@ func TestScopeFor_PastAndNoWorkWinThenEveryoneThenCurrent(t *testing.T) {
 		want string
 	}{
 		"default":         {ListRequest{}, scopeCurrent},
-		"past":            {ListRequest{Care: carePast}, scopePast},
-		"past and all":    {ListRequest{Care: carePast, All: true}, scopePast},
+		"past":            {ListRequest{Care: string(carePast)}, scopePast},
+		"past and all":    {ListRequest{Care: string(carePast), All: true}, scopePast},
 		"no work":         {ListRequest{Care: careNoWork}, scopeNoWork},
 		"no work and all": {ListRequest{Care: careNoWork, All: true}, scopeNoWork},
 		"all":             {ListRequest{All: true}, scopeEveryone},
 		"owes narrows":    {ListRequest{Owes: true}, scopeCurrent},
 		"no contract":     {ListRequest{NoContract: true}, scopeCurrent},
-		"past and owes":   {ListRequest{Care: carePast, Owes: true}, scopePast},
+		"past and owes":   {ListRequest{Care: string(carePast), Owes: true}, scopePast},
 		"all and owes":    {ListRequest{All: true, Owes: true}, scopeEveryone},
 		"needs is scoped": {ListRequest{Needs: true}, scopeCurrent},
 	} {

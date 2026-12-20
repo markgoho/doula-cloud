@@ -86,7 +86,7 @@ type sendPushPayload struct {
 // mounted through idempotency.Router.ExemptGated.
 func PostSendContractHandler(pusher push.Pusher) http.Handler {
 	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
-		if ok, refusal := TransitionSend.Check(Status(ct.Status)); !ok {
+		if ok, refusal := TransitionSend.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
@@ -127,7 +127,7 @@ func PostSendContractHandler(pusher push.Pusher) http.Handler {
 
 		out := ContractResponse{
 			EngagementID:    c.EngagementID,
-			Status:          string(StatusSent),
+			Status:          StatusSent,
 			Prose:           ct.Prose,
 			MergeFields:     mergeFields,
 			Values:          values.nonEmpty(),

@@ -82,7 +82,7 @@ func markOpenRequestsVoided(ctx context.Context, c staffauth.Call, contractID st
 // idempotency.Router.ExemptGated.
 func PostVoidContractHandler() http.Handler {
 	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
-		if ok, refusal := TransitionVoid.Check(Status(ct.Status)); !ok {
+		if ok, refusal := TransitionVoid.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
@@ -115,7 +115,7 @@ func PostVoidContractHandler() http.Handler {
 		mergeFields := extractMergeFields(ct.Prose)
 		out := ContractResponse{
 			EngagementID:    c.EngagementID,
-			Status:          string(StatusVoided),
+			Status:          StatusVoided,
 			Prose:           ct.Prose,
 			MergeFields:     mergeFields,
 			Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents),

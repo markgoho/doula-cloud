@@ -111,7 +111,7 @@ func ids(out contracts.ListResponse) []string {
 func statuses(out contracts.ListResponse) []string {
 	got := make([]string, 0, len(out.Items))
 	for _, item := range out.Items {
-		got = append(got, item.Status)
+		got = append(got, string(item.Status))
 	}
 	sort.Strings(got)
 	return got
@@ -575,8 +575,8 @@ func TestListContracts_SteppedOnIsTheDayOfTheCurrentStep(t *testing.T) {
 	want := map[string]string{statusDraft: "2026-10-02", statusSent: "2026-10-02", statusSigned: "2026-10-05", statusVoided: "2026-10-08"}
 
 	for _, item := range e.list("?view=" + viewAll).Items {
-		if item.SteppedOn != want[item.Status] {
-			t.Errorf("%s steppedOn = %q, want %q", item.Status, item.SteppedOn, want[item.Status])
+		if item.SteppedOn != want[string(item.Status)] {
+			t.Errorf("%s steppedOn = %q, want %q", string(item.Status), item.SteppedOn, want[string(item.Status)])
 		}
 	}
 }

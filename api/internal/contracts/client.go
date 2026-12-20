@@ -116,7 +116,7 @@ func ClientGetContractHandler() http.Handler {
 // is preloaded; the first wins and a repeat answers the same.
 func ClientPostOpenContractHandler() http.Handler {
 	return clientContractHandler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call, ct contractRow) {
-		if ok, refusal := TransitionOpen.Check(Status(ct.Status)); !ok {
+		if ok, refusal := TransitionOpen.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}

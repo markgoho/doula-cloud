@@ -185,6 +185,9 @@ func TestGetPracticeInvoicesHandler_ByHandPaidOnIsTheTypedDay(t *testing.T) {
 	if out.Items[0].PaidOn == nil || *out.Items[0].PaidOn != dayOct25 {
 		t.Fatalf("paidOn = %v, want 2026-10-25", out.Items[0].PaidOn)
 	}
+	if out.Items[0].ActivePaymentKind != payments.ActivePaymentManual || out.Items[0].ActivePaymentMethod != payments.PaymentMethodCheck {
+		t.Fatalf("paid with %q %q, want a check recorded by hand", out.Items[0].ActivePaymentKind, out.Items[0].ActivePaymentMethod)
+	}
 }
 
 // seedOpenInvoices seeds n open Invoices against one Contract at the

@@ -73,8 +73,13 @@ type PracticeInvoiceView struct {
 	DaysOverdue int `json:"daysOverdue"`
 	// Reference and BillingMode are #271's additions -- see InvoiceView's
 	// own doc comment; the same two facts, on the Practice-wide row.
-	Reference   string `json:"reference"`
-	BillingMode string `json:"billingMode"`
+	Reference   string      `json:"reference"`
+	BillingMode BillingMode `json:"billingMode"`
+	// ActivePaymentKind and ActivePaymentMethod are InvoiceView's own: how
+	// the Invoice was paid, which the row says beside the day it was paid.
+	// The method is set only for a Payment recorded by hand.
+	ActivePaymentKind   ActivePaymentKind `json:"activePaymentKind,omitempty"`
+	ActivePaymentMethod PaymentMethod     `json:"activePaymentMethod,omitempty"`
 	// PaymentProcessing is InvoiceView's own (#2225).
 	PaymentProcessing bool `json:"paymentProcessing"`
 	// RefundedCents (#1009, #2746) is InvoiceView's own: how much of this
@@ -373,7 +378,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 // or Stripe's instant (#1965, invoicePaidOn).
 const practiceInvoiceColumns = `SELECT i.id, e.id, cl.id, i.contract_id, cl.given_name, cl.preferred_name, cl.family_name, e.kind,
 		CASE WHEN e.kind = 'birth' AND e.pregnancy_ended_on IS NULL THEN to_char(e.due_date, 'YYYY-MM-DD') END,
-		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
+		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ap.method, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
@@ -594,9 +599,9 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		var preferredName, familyName sql.NullString
 		var paidAt sql.NullTime
 		var dueAt time.Time
-		var activePaymentKind, dueDate sql.NullString
+		var activePaymentKind, activePaymentMethod, dueDate sql.NullString
 		if err := rows.Scan(&it.ID, &it.EngagementID, &it.ClientID, &it.ContractID, &givenName, &preferredName, &familyName, &it.EngagementKind, &dueDate,
-			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentKind, &it.RefundedCents, &it.PaymentProcessing); err != nil {
+			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentKind, &activePaymentMethod, &it.RefundedCents, &it.PaymentProcessing); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("payments: scan practice invoice row: %w", err)
 		}
@@ -605,6 +610,10 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 			it.EngagementDueDate = &dueDate.String
 		}
 		it.PaidOn = invoicePaidOn(paidAt, activePaymentKind.String == paymentKindManual, days.zone)
+		it.ActivePaymentKind = ActivePaymentKind(activePaymentKind.String)
+		if activePaymentKind.String == paymentKindManual {
+			it.ActivePaymentMethod = PaymentMethod(activePaymentMethod.String)
+		}
 		it.dueAt = dueAt
 		it.DueOn = practiceDay(dueAt, days.zone)
 		it.RaisedOn = practiceDay(it.CreatedAt, days.zone)

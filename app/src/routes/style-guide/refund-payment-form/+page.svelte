@@ -22,6 +22,7 @@
 		refundableCents: 387_550,
 		reversible: false,
 		daysOverdue: 0,
+		paymentProcessing: false,
 		billingMode: 'by_hand',
 		activePaymentId: 'pay_1',
 		activePaymentKind: 'manual'

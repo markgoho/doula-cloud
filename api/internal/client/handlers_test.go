@@ -824,7 +824,7 @@ func TestListHandler_PortalInviteStatusVariants(t *testing.T) {
 		}
 		gotDelivery := ""
 		if item.PortalInviteDelivery != nil {
-			gotDelivery = *item.PortalInviteDelivery
+			gotDelivery = string(*item.PortalInviteDelivery)
 		}
 		if gotDelivery != tc.delivery {
 			t.Errorf("%s delivery = %q, want %q", tc.name, gotDelivery, tc.delivery)

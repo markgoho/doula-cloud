@@ -37,6 +37,7 @@ export const clients: ClientListItem[] = [
 		name: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
 		email: 'anne-marie.ochieng-whitfield@example.test',
 		hasWork: true,
+		emailSuppressed: false,
 		portalInviteStatus: 'invited',
 		portalInviteDelivery: 'sent',
 		pendingRequestKinds: ['birth'],
@@ -120,6 +121,7 @@ export const clients: ClientListItem[] = [
 		name: 'Anne-Marie Ochieng-Whitfield',
 		email: 'persephone@example.test',
 		hasWork: false,
+		emailSuppressed: false,
 		pendingRequestKinds: []
 	},
 	/*
@@ -160,6 +162,7 @@ export const clients: ClientListItem[] = [
 		name: 'Wilhelmina Featherstonehaugh-Abernathy-Villiers',
 		email: 'wilhelmina.featherstonehaugh-abernathy@example.test',
 		hasWork: true,
+		emailSuppressed: false,
 		pendingRequestKinds: [],
 		openEngagements: [
 			{
@@ -249,6 +252,7 @@ const typicalClients: ClientListItem[] = TYPICAL_CLIENTS.slice(0, 8).map((person
 		name: person.name,
 		email: person.email,
 		hasWork: !isNew,
+		emailSuppressed: false,
 		portalInviteStatus: isNew ? undefined : (index % 4 === 1 ? 'invited' : 'accepted'),
 		portalInviteDelivery: !isNew && index % 4 === 1 ? 'sent' : undefined,
 		pendingRequestKinds: index === 5 ? ['birth'] : [],

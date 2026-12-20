@@ -8,7 +8,6 @@
  */
 import { dayParts } from './dayParts.js';
 import type { Fetcher } from './fetcher.js';
-import type { Stamp } from './stamp.js';
 
 import { DATE_MERGE_FIELDS, MERGE_FIELDS } from './contractTemplate.js';
 import { dueParts, type DueParts } from './client.js';
@@ -17,120 +16,25 @@ import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { SentDays } from './sentPeriod.js';
 import { readJson } from './readJson.js';
+import type {
+	ContractListItem as BffContractListItem,
+	ContractReminder as BffContractReminder,
+	ContractResponse as BffContractResponse,
+	ContractsEarlierContract,
+	ContractsListResponse,
+	ContractsRemindWithheld,
+	ContractsReminderDelivery,
+	ContractsVoidRequestSummary
+} from './bff.generated.js';
 
-export type ReminderDelivery = 'queued' | 'sent' | 'not_delivered';
-
-/**
- * Why the BFF will not email a reminder for a Sent Contract (#2981).
- */
-export type RemindWithheld =
-	| 'emailed_today'
-	| 'on_its_way'
-	| 'not_invited'
-	| 'invite_lost'
-	| 'no_access'
-	| 'merged';
-
-export interface ContractReminder {
-	at: string;
-	by?: string;
-	delivery: ReminderDelivery;
-}
-
-export interface Contract {
-	engagementId: string;
-	status: string;
-	prose: string;
-	mergeFields: string[];
-	values: Record<string, string>;
-	/** When amountCents last moved after creation -- an Owner/Admin
-	 * override, or a rate-driven reprice (#968) -- so a reader can see
-	 * the price changed and when without hunting the activity ledger for
-	 * it. Absent while the Contract still carries its as-created amount,
-	 * and always absent for a contractor (the Go BFF withholds it the
-	 * same way it withholds the "price" merge field value itself). */
-	amountChangedAt?: string;
-	/** Every void request against this Contract, newest first, regardless
-	 * of who asked or who is reading (#971) -- unlike `values`, a
-	 * request's reason and outcome carry no price, so nothing here needs
-	 * ADR-0008's contractor redaction. Absent for a Contract nobody has
-	 * ever asked to void, the common case. */
-	voidRequests?: VoidRequestSummary[];
-	/** Whether a signed PDF exists for this Engagement (#1119) -- the one
-	 * fact a screen gates its download control on, and the same fact the
-	 * signed-PDF endpoints key on, so the control and the route behind it
-	 * cannot disagree. Not a reading of `status`: a voided Contract whose
-	 * PDF was deliberately preserved (#299) reports `true`, and a Draft
-	 * or an unsigned Sent Contract reports `false`. Always present -- the
-	 * Go BFF sends it on every Contract-shaped response. */
-	hasSignedPdf: boolean;
-	/** When this Contract was made and by whom (#2755), the Draft step's own
-	 * stamp, from the Contract row's own `created_at` and `created_by`. `by`
-	 * is `''` where no maker is recorded. Present on every Staff read, and
-	 * absent on a Client-portal read. A Contract redrafted after a void is a
-	 * new row with its own. */
-	drafted?: Stamp;
-	/** When the Contract was sent and by whom, from the Activity ledger's
-	 * own record of the send (#2104). Absent for a Draft, and on a
-	 * Client-portal read. */
-	sent?: Stamp;
-	/** When the Contract was signed and the full legal name typed to sign
-	 * it (#2104). A voided Contract keeps it. */
-	signed?: Stamp;
-	/**
-	When the Client first opened it. Staff read only.
-	*/
-	openedAt?: string;
-	/** The latest reminder a Staff member asked for about this Sent
-	 * Contract, who asked, and whether the mail is on its way, sent or
-	 * never arrived (#2951, #2978). Absent until one has been asked for,
-	 * and on a Client-portal read. */
-	reminded?: ContractReminder;
-	/** Whether the BFF would email the Client a reminder now, and when it
-	 * would not, the Practice-zone day it would (#2978). A Staff read of a
-	 * Sent Contract; the same rule the reminder endpoint enforces. */
-	canRemind?: boolean;
-	canRemindOn?: string;
-	remindWithheld?: RemindWithheld;
-	/** The current Contract's id, which a list row's `#contract-<id>`
-	 * anchor names. Absent on a Client-portal read (#2958). */
-	id?: string;
-	/**
-	The voided Contracts this one replaced, newest first (#2958).
-	*/
-	earlier?: EarlierContract[];
-}
-
-/** A voided Contract the Engagement's current one replaced: the day, who
- * voided it, and the granted request's asker and reason where there was
- * one. Mirrors the Go BFF's EarlierContract. */
-export interface EarlierContract {
-	id: string;
-	voidedAt: string;
-	voidedBy?: string;
-	voidedByErasure?: boolean;
-	requestedBy?: string;
-	reason?: string;
-}
-
-/** One void request against a Contract (#971): who asked, when, why, and
- * -- once an Owner or an Admin has decided -- whether it was granted (a
- * void, via the existing Void endpoint) or declined with a reason of its
- * own. `status` is `'open'` while nobody has decided yet, `'voided'`
- * once granted, `'declined'` once refused; the two outcomes are how the
- * person who asked tells which happened. Mirrors the Go BFF's
- * VoidRequestSummary (api/internal/contracts/voidrequest.go). */
-export interface VoidRequestSummary {
-	id: string;
-	requestedBy: string;
-	requestedByName: string;
-	reason: string;
-	status: string;
-	declineReason?: string;
-	decidedBy?: string;
-	decidedAt?: string;
-	createdAt: string;
-}
+export type ReminderDelivery = ContractsReminderDelivery;
+export type RemindWithheld = ContractsRemindWithheld;
+export type ContractReminder = BffContractReminder;
+export type Contract = BffContractResponse;
+export type EarlierContract = ContractsEarlierContract;
+export type VoidRequestSummary = ContractsVoidRequestSummary;
+export type ContractListItem = BffContractListItem;
+export type ContractsPage = ContractsListResponse;
 
 /** The "price" merge field key is reserved: the Go BFF resolves it from
  * the Practice's rate card at creation time and never accepts it back
@@ -480,62 +384,6 @@ export function setMergeFieldValue(
 export type ContractsView = 'not-signed' | 'draft' | 'sent' | 'signed' | 'voided' | 'all';
 export type ContractOrder = '' | 'oldest' | 'newest' | 'client';
 
-export interface ContractListItem {
-	contractId: string;
-	engagementId: string;
-	clientId: string;
-	clientName: string;
-	engagementKind: 'birth' | 'postpartum';
-	status: 'draft' | 'sent' | 'signed' | 'voided';
-	steppedOn: string;
-	daysWaiting?: number;
-	/**
-	The Practice-zone day the Client first opened it.
-	*/
-	openedOn?: string;
-	/**
-	The Practice-zone day a Staff member last reminded the Client of a Sent Contract (#2951). A reminder that never arrived is not counted (#2978).
-	*/
-	remindedOn?: string;
-	/**
-	Whether the BFF would email the Client a reminder now, the same rule its reminder endpoint enforces (#2978).
-	*/
-	canRemind?: boolean;
-	/**
-	On a Sent Contract that cannot be reminded now, the Practice-zone day it can (#2978).
-	*/
-	canRemindOn?: string;
-	/**
-	On a Sent Contract that cannot be reminded now, why not (#2981).
-	*/
-	remindWithheld?: RemindWithheld;
-	sentByName?: string;
-	madeByName?: string;
-	voidedByName?: string;
-	/**
-	The Staff member the Who column names for the current step.
-	*/
-	steppedById?: string;
-	/**
-	True for a Contract voided by its Client's erasure, which no Staff member voided (#2997).
-	*/
-	voidedByErasure?: boolean;
-	dueDate?: string;
-	pregnancyEndedOn?: string;
-	birthOutcome?: string;
-	doulaNames?: string[];
-	doulaIds?: string[];
-	amountCents?: number;
-	hasSignedPdf: boolean;
-	voidRequested: boolean;
-}
-
-export interface ContractsPage {
-	items: ContractListItem[];
-	nextCursor?: string;
-	hasMore: boolean;
-	total: number;
-}
 
 export interface ContractsQuery {
 	view: ContractsView;

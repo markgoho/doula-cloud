@@ -98,7 +98,7 @@ func writeContractsCSV(items []ContractListItem) []byte {
 			requested = "yes"
 		}
 		_ = cw.Write([]string{
-			it.ClientName, exportCare(it.EngagementKind), exportStatus(it.Status), it.SteppedOn, it.sentOn, waiting,
+			it.ClientName, exportCare(it.EngagementKind), exportStatus(string(it.Status)), it.SteppedOn, it.sentOn, waiting,
 			exportWho(it), strings.Join(it.DoulaNames, "; "), fee, requested,
 		})
 	}
@@ -121,13 +121,15 @@ func exportStatus(status string) string {
 func exportWho(it ContractListItem) string {
 	verb, name := "Sent", it.SentByName
 	switch it.Status {
-	case string(StatusDraft):
+	case StatusDraft:
 		verb, name = "Made", it.MadeByName
-	case string(StatusVoided):
+	case StatusVoided:
 		if it.VoidedByErasure {
 			return "Voided because the Client was erased"
 		}
 		verb, name = "Voided", it.VoidedByName
+	case StatusSent, StatusSigned:
+		// the sender is the default
 	}
 	if name == "" {
 		return ""

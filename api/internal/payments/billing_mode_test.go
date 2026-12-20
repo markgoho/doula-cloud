@@ -44,7 +44,7 @@ func TestGetBillingModeHandler_UnsetReturnsNoValue(t *testing.T) {
 func TestGetBillingModeHandler_AnyStaffCanRead(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Doula()), withBillingMode(payments.BillingModeByHand))
 
-	if out := e.billingMode(); out.BillingMode == nil || *out.BillingMode != string(payments.BillingModeByHand) {
+	if out := e.billingMode(); out.BillingMode == nil || *out.BillingMode != payments.BillingModeByHand {
 		t.Fatalf("billingMode = %v, want %q", out.BillingMode, payments.BillingModeByHand)
 	}
 }
@@ -77,7 +77,7 @@ func TestPutBillingModeHandler_SameModeRecordsNothing(t *testing.T) {
 	out := reqtest.Expect[payments.BillingModeView](t, http.MethodPut, e.PracticeURL(billingModePath), http.StatusOK,
 		e.SignedIn, reqtest.JSON(payments.PutBillingModeRequest{BillingMode: string(payments.BillingModeStripe)}))
 
-	if out.BillingMode == nil || *out.BillingMode != string(payments.BillingModeStripe) {
+	if out.BillingMode == nil || *out.BillingMode != payments.BillingModeStripe {
 		t.Fatalf("billingMode = %v, want %q", out.BillingMode, payments.BillingModeStripe)
 	}
 	if got := e.billingModeChangedRows(); got != 0 {

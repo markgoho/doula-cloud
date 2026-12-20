@@ -103,10 +103,10 @@ type DetailResponse struct {
 	// same FetchPortalInviteState (#255). The Clients list stopped showing
 	// them on #2022, so her hub is where a Practice reads whether she was
 	// invited and whether her address is blocked (#785).
-	PortalInviteStatus   *portalinvite.State `json:"portalInviteStatus,omitempty"`
-	PortalInviteDelivery *string             `json:"portalInviteDelivery,omitempty"`
-	PortalInvite         *PortalInviteDates  `json:"portalInvite,omitempty"`
-	EmailSuppressed      bool                `json:"emailSuppressed,omitzero"`
+	PortalInviteStatus   *portalinvite.State    `json:"portalInviteStatus,omitempty"`
+	PortalInviteDelivery *portalinvite.Delivery `json:"portalInviteDelivery,omitempty"`
+	PortalInvite         *PortalInviteDates     `json:"portalInvite,omitempty"`
+	EmailSuppressed      bool                   `json:"emailSuppressed,omitzero"`
 	// ConsultationRequests are the requests that were added as this Client
 	// (#3177), each a link to the request's own page where the message and
 	// who added it are read. Owner and Admin only, because that page is:

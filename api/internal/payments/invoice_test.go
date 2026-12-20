@@ -322,7 +322,7 @@ func TestPostInvoiceHandler_ContractorWithGrantedAttachmentSucceeds(t *testing.T
 	if err := json.Unmarshal(body, &raised); err != nil {
 		t.Fatalf("decode raised invoice: %v", err)
 	}
-	if raised.ID == "" || raised.BillingMode != byHand {
+	if raised.ID == "" || string(raised.BillingMode) != byHand {
 		t.Fatalf("raised = %+v, want an id and billingMode %q", raised, byHand)
 	}
 }
@@ -560,7 +560,7 @@ func TestPostInvoiceHandler_ByHandInvoiceCreatedOpenNoStripeCall(t *testing.T) {
 	if out.Status != invoiceStatusOpen {
 		t.Fatalf("invoice.status = %q, want %q", out.Status, invoiceStatusOpen)
 	}
-	if out.BillingMode != string(payments.BillingModeByHand) {
+	if out.BillingMode != payments.BillingModeByHand {
 		t.Fatalf("invoice.billingMode = %q, want %q", out.BillingMode, payments.BillingModeByHand)
 	}
 	if out.Reference != firstInvoiceReference {
@@ -616,7 +616,7 @@ func TestPostInvoiceHandler_ByHandInvoiceIgnoresLaterBillingModeRequest(t *testi
 	// by_hand -- it must be ignored, and this Invoice raised by hand too.
 	out := e.raiseWithMode(engagementID, string(payments.BillingModeStripe))
 
-	if out.BillingMode != string(payments.BillingModeByHand) {
+	if out.BillingMode != payments.BillingModeByHand {
 		t.Fatalf("invoice.billingMode = %q, want %q (the already-established mode)", out.BillingMode, payments.BillingModeByHand)
 	}
 	if calls := e.StripeCalls(); len(calls) != 0 {
@@ -647,7 +647,7 @@ func TestGetInvoicesHandler_ByHandInvoiceReportsByHandBillingMode(t *testing.T) 
 	if len(out.Items) != 1 {
 		t.Fatalf("items = %d, want 1", len(out.Items))
 	}
-	if out.Items[0].BillingMode != string(payments.BillingModeByHand) {
+	if out.Items[0].BillingMode != payments.BillingModeByHand {
 		t.Fatalf("billingMode = %q, want %q", out.Items[0].BillingMode, payments.BillingModeByHand)
 	}
 }
@@ -695,7 +695,7 @@ func TestPostInvoiceHandler_RaisesLocallyInEitherModeWithNoStripeCall(t *testing
 			first := e.raiseFor(engagementID, 5000)
 			second := e.raiseFor(engagementID, 5000)
 
-			if first.ContractID != contractID || first.Status != invoiceStatusOpen || first.BillingMode != string(mode) {
+			if first.ContractID != contractID || first.Status != invoiceStatusOpen || first.BillingMode != mode {
 				t.Fatalf("invoice = %+v, want an open %s Invoice of contract %s", first, mode, contractID)
 			}
 			if first.Reference != firstInvoiceReference || second.Reference != "INV-0002" {

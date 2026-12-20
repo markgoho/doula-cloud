@@ -17,171 +17,36 @@ import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { readJson } from './readJson.js';
+import type {
+	PaymentMethod as BffPaymentMethod,
+	PaymentsActivePaymentKind,
+	PaymentsBillingMode,
+	PaymentsBillingModeView,
+	PaymentsContractorInvoicesResponse,
+	PaymentsListInvoicesResponse,
+	PaymentsContractBilling,
+	PaymentsContractorInvoiceView,
+	PaymentsInvoiceView,
+	PaymentsMedicaidBlock,
+	PaymentsOwedSummary,
+	PaymentTermsResponse,
+	PaymentView,
+	PaymentsPracticeInvoiceView,
+	PaymentsPracticeInvoicesResponse
+} from './bff.generated.js';
 
-export interface Invoice {
-	id: string;
-	contractId: string;
-	status: string;
-	amountCents: number;
-	currency: string;
-	createdAt: string;
-	/** The day this Invoice was paid (#1965), `YYYY-MM-DD`, absent while it
-	 * is not paid: the day the recorder typed for a by-hand Payment, or the
-	 * day a card Payment came in, in the Practice's own timezone. A
-	 * calendar day, so it prints through `formatCalendarDay`. */
-	paidOn?: string;
-	/** A human-readable identifier (#271) -- a by-hand Invoice's own
-	 * per-Practice sequence, or Stripe's own `number` -- so a check "for
-	 * invoice ___" can be matched against it on paper. */
-	reference: string;
-	/** Which rail this Invoice was raised on (#271) -- fixed at creation,
-	 * independent of the Practice's current billingMode. */
-	billingMode: BillingMode;
-	/** The day this Invoice falls due (#768, #1965), `YYYY-MM-DD`, in the
-	 * Practice's own timezone. Fixed when the Invoice was raised: the day
-	 * the person raising it chose, or by default the one the Practice's
-	 * payment terms of that moment gave (#2828), so changing the terms or
-	 * the Engagement's due date later never moves an Invoice already
-	 * billed. */
-	dueOn: string;
-	/** The day this Invoice was raised (#2146), `YYYY-MM-DD`, in the
-	 * Practice's own timezone: the same day a contractor's row carries as
-	 * `ContractorInvoice.raisedOn`, so every Staff reader of one Invoice
-	 * reads one Sent day. */
-	raisedOn: string;
-	/** The Payment currently covering this Invoice (#945), if any --
-	 * present only while status is 'paid' via a Payment nothing has
-	 * reversed. What reversePayment's and refundPayment's own paymentId
-	 * argument needs. Since #1009 a card Payment Stripe collected appears
-	 * here too, because a Refund can reach one. */
-	activePaymentId?: string;
-	/** That Payment's kind (#1009), present whenever activePaymentId is:
-	 * 'stripe' for a card Payment Stripe collected, 'manual' for one
-	 * recorded by hand. A Stripe-backed Invoice can carry either, so the
-	 * rail alone cannot say which questions a Refund must ask. */
-	activePaymentKind?: ActivePaymentKind;
-	/** How a by-hand Payment was made, and what its recorder wrote
-	 * (#2241): present only when activePaymentKind is 'manual'. */
-	activePaymentMethod?: PaymentMethod;
-	activePaymentNote?: string;
-	/** How much of this Invoice has been returned to the Client (#1009),
-	 * as a positive number -- 0 when nothing has. The status stays 'paid'
-	 * after a Refund, exactly as Stripe's own does, so this is the only
-	 * field that says money went back. */
-	refundedCents: number;
-	/** How much may still be returned against activePaymentId, and 0 when
-	 * nothing may: the BFF asks the same Invoice transition and Payment act
-	 * its refund route asks, so "Refund payment" is offered exactly when the
-	 * route would take it, and the form caps the amount here. */
-	refundableCents: number;
-	/** Whether activePaymentId may be reversed, by the same declarations
-	 * its reverse route asks (a by-hand Payment on a by-hand Invoice that
-	 * no money has gone back against). */
-	reversible: boolean;
-	/** How many whole days in the Practice's own timezone this Invoice is
-	 * past `dueOn` (#1965, #2122), and 0 when it is not overdue or not
-	 * open. The BFF counts it once, by one rule, for every Staff list that
-	 * carries an Invoice, so one Invoice reads Overdue on every Staff
-	 * screen or on none. */
-	daysOverdue: number;
-	/** True while a payment on this open Invoice is on its way (#2225) --
-	 * a bank payment, for days. The status stays 'open', as Stripe keeps
-	 * it. The BFF always sends it; a fixture that leaves it out reads as
-	 * nothing on its way. */
-	paymentProcessing?: boolean;
-}
-
-/** One Invoice as a contractor Doula reads it on her own Engagement
- * (#2094, ADR-0008's amendment of 2026-10-26): its days and its status,
- * and no money at all. A type of its own, not `Invoice` with fields left
- * out, because the BFF sends her a struct with no money field
- * (`payments.ContractorInvoiceView`), and this type must not claim one. */
-export interface ContractorInvoice {
-	id: string;
-	status: string;
-	/** The day the Invoice was raised, `YYYY-MM-DD`, in the Practice's own
-	 * timezone. */
-	raisedOn: string;
-	dueOn: string;
-	paidOn?: string;
-	/** The count `Invoice.daysOverdue` carries, copied by the BFF rather
-	 * than counted again. */
-	daysOverdue: number;
-	/** `Invoice.paymentProcessing`: a status, never an amount, so hers to
-	 * read (#2225). */
-	paymentProcessing?: boolean;
-}
-
-/** The two kinds of Payment that can cover an Invoice -- see
- * Invoice.activePaymentKind. */
-export type ActivePaymentKind = 'stripe' | 'manual';
-
-/** A Practice's choice of billing rail (#271): Stripe-hosted Invoicing,
- * or an Invoice the Practice raises and collects by hand. */
-export type BillingMode = 'stripe' | 'by_hand';
-
-/** One row of the Practice-wide Invoice list (#265) -- the same Invoice,
- * plus who it is for and the Engagement it is a way in to. It extends
- * `Invoice` rather than replacing it because the wire shape really is a
- * superset here; the BFF keeps its own PracticeInvoiceView a separate
- * struct only because Go has no such extension, and neither list should
- * be able to quietly grow the other's fields. `clientName` is her
- * preferred name, the one every screen uses.
- *
- * Less refundableCents and reversible: that list offers no act on a
- * Payment. Its refundedCents (#2746) is the Engagement's own figure, so
- * the rows that say refunded add up to the book's refundedCents. */
-export interface PracticeInvoice extends Omit<Invoice, 'refundableCents' | 'reversible'> {
-	engagementId: string;
-	clientName: string;
-	engagementKind: 'birth' | 'postpartum';
-	clientId: string;
-	/**
-	The due day of a birth under way; a postpartum Engagement has none.
-	*/
-	engagementDueDate?: string;
-}
-
-/** A page of the Practice-wide Invoice list, with the whole book's
- * totals alongside -- outstanding (billed and not yet collected) and
- * paid. The totals are of every Invoice at the Practice, never of the
- * page, so they do not change as the reader pages. Mirrors the Go BFF's
- * PracticeInvoicesResponse (api/internal/payments/practice_invoices.go). */
-export interface PracticeInvoicePage {
-	items: PracticeInvoice[];
-	nextCursor?: string;
-	hasMore: boolean;
-	outstandingCents: number;
-	outstandingCount: number;
-	/**
-	 * Every Invoice in the book, whatever its status (#2746).
-	 */
-	invoiceCount: number;
-	/**
-	 * What was billed (#2871): the Invoices sent that still stand, open, paid
-	 * or written off; never a void one.
-	 */
-	billedCents: number;
-	billedCount: number;
-	/** Every 'paid' Invoice's full amount -- settled bills. A refunded
-	 * Invoice stays 'paid', so it still counts here in full; what went
-	 * back is refundedCents beside it. */
-	paidCents: number;
-	/**
-	Every Refund across the book (#1009), as a positive number.
-	*/
-	refundedCents: number;
-	/** The part of the outstanding book that is past its due date (#768)
-	 * -- a narrowing of the two figures above, never a book beside them,
-	 * so an overdue Invoice is counted in both. Whole-book, like every
-	 * total here. */
-	overdueCents: number;
-	overdueCount: number;
-	/**
-	The stored fact the Practice session carries (#2311).
-	*/
-	clientsCanPay: boolean;
-}
+export type Invoice = PaymentsInvoiceView;
+export type ContractorInvoice = PaymentsContractorInvoiceView;
+export type ActivePaymentKind = PaymentsActivePaymentKind;
+export type BillingMode = PaymentsBillingMode;
+export type PracticeInvoice = PaymentsPracticeInvoiceView;
+export type PracticeInvoicePage = PaymentsPracticeInvoicesResponse;
+export type OwedSummary = PaymentsOwedSummary;
+export type ContractBilling = PaymentsContractBilling;
+export type MedicaidBlock = PaymentsMedicaidBlock;
+export type Payment = PaymentView;
+export type PaymentTerms = PaymentTermsResponse;
+export type PaymentMethod = BffPaymentMethod;
 
 /** Which Invoices the Practice-wide list shows (#2746): the whole book,
  * the unpaid ones, or the overdue part of those. One choice, since overdue
@@ -340,26 +205,8 @@ export async function loadInvoices(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: { items: Invoice[]; contractBilling?: ContractBilling; owed?: OwedSummary } = await readJson(response);
+	const body: PaymentsListInvoicesResponse = await readJson(response);
 	return { invoices: body.items, billing: body.contractBilling, owed: body.owed };
-}
-
-/** What every open Invoice of the Engagement adds up to (#2755), over all of
- * them and not the first page. Absent from a contractor's read. */
-export interface OwedSummary {
-	owedCents: number;
-	overdueCents: number;
-	nextDueOn?: string;
-	oldestOverdueOn?: string;
-}
-
-/** How much of the current Contract's price its Invoices have billed
- * (#2829): every Invoice that is not void counts, a written-off one
- * included, and `unbilledCents` is what an Invoice raised now may bill. */
-export interface ContractBilling {
-	priceCents: number;
-	billedCents: number;
-	unbilledCents: number;
 }
 
 /** `billing` after an Invoice for `amountCents` is raised, so the section
@@ -387,13 +234,7 @@ export async function loadContractorInvoices(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: {
-		items: ContractorInvoice[];
-		hasUnbilled: boolean;
-		openCount: number;
-		overdueCount: number;
-		nextDueOn?: string;
-	} = await readJson(response);
+	const body: PaymentsContractorInvoicesResponse = await readJson(response);
 	return {
 		invoices: body.items,
 		hasUnbilled: body.hasUnbilled,
@@ -489,21 +330,6 @@ export async function createInvoice(
 	return readJson(response);
 }
 
-/**
-What a Medicaid Payer does to raising an Invoice here (#3478).
-*/
-export interface MedicaidBlock {
-	blocked: boolean;
-	program?: string;
-	/** Whether the reader may state that an Invoice is for a service the
-	 * program does not cover: an Owner only. */
-	canOverride: boolean;
-	/**
-	The program's list of services it does not cover.
-	*/
-	notCovered: string[];
-}
-
 export const MEDICAID_REFUSAL =
 	"Medicaid pays for this Client's care, so no Invoice can be raised for it. Medicaid-covered care costs the Client nothing.";
 export const MEDICAID_OWNER_ONLY =
@@ -537,7 +363,7 @@ export async function loadBillingMode(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: { billingMode?: BillingMode } = await readJson(response);
+	const body: PaymentsBillingModeView = await readJson(response);
 	return body.billingMode;
 }
 
@@ -561,10 +387,6 @@ export async function setBillingMode(
 	return body.billingMode;
 }
 
-/** The closed set of ways a manually recorded Payment (#271) arrived.
- * "other" requires a note -- see RecordPaymentInput. */
-export type PaymentMethod = 'check' | 'bank_transfer' | 'cash' | 'other';
-
 /** Each PaymentMethod's label, in the words a Staff member reads -- one
  * table for the two forms that ask for one (recording a Payment, and
  * returning one by hand, #1009), so a fifth method cannot reach one form
@@ -586,28 +408,6 @@ export const paymentMethodOptions: NonEmpty<{ value: PaymentMethod; label: strin
 ];
 
 /**
-One payments row -- a manually recorded Payment (as returned by
-recordPayment), its reversal (#945, as returned by reversePayment), or a
-Refund of it (#1009, as returned by refundPayment). targetPaymentId is
-set on a reversal and on a Refund; reason only on a reversal; method and
-note on a manually recorded Payment and on a Refund the Practice sent
-back herself.
-*/
-export interface Payment {
-	id: string;
-	invoiceId: string;
-	/** The row's own kind, so a Refund is never inferred from a negative
-	 * amount, which it shares with a reversal. */
-	kind: 'manual' | 'reversal' | 'refund';
-	amountCents: number;
-	method?: PaymentMethod;
-	note?: string;
-	targetPaymentId?: string;
-	reason?: string;
-	paidAt: string;
-	createdAt: string;
-}
-
 /** What recordPayment sends: the method, an optional note (required by
  * the backend when method is "other"), and the date the recorder says
  * the money arrived ("YYYY-MM-DD"). The amount is never supplied -- it
@@ -825,7 +625,7 @@ export function paymentRecordedMessage(amountCents: number, method: PaymentMetho
 /** What an Invoice row needs to say where it stands: its stored status
  * and the BFF's count of days late. `Invoice`, `ContractorInvoice` and
  * `PracticeInvoice` all carry both. */
-export type InvoiceStanding = Pick<Invoice, 'status' | 'daysOverdue' | 'paymentProcessing'>;
+export type InvoiceStanding = Pick<Invoice, 'status' | 'daysOverdue'> & Partial<Pick<Invoice, 'paymentProcessing'>>;
 
 /**
 What every Staff screen reads while a payment settles (#2225).
@@ -990,14 +790,6 @@ export function invoiceMoneyState(
 export function invoiceOrderPhrase(name: string): string | undefined {
 	const named = INVOICE_ORDER_NAMES.find((order) => order === name);
 	return named && INVOICE_ORDERS[named].words;
-}
-
-/** A Practice's payment terms (#768): how many days after an Invoice is
- * raised it falls due. `isDefault` is true when the Practice has never
- * set any of its own and is running on DoulaCloud's 30 days. */
-export interface PaymentTerms {
-	netDays: number;
-	isDefault: boolean;
 }
 
 function paymentTermsPath(practiceId: string): string {

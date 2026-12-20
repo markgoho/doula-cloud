@@ -182,7 +182,7 @@ func (s listSort) cursorKeys(item ContractListItem) []string {
 	}
 	at := pagecursor.TimeKey(item.steppedAt)
 	if s.draftsLast {
-		return []string{strconv.FormatBool(item.Status == string(StatusDraft)), at}
+		return []string{strconv.FormatBool(item.Status == StatusDraft), at}
 	}
 	return []string{at}
 }
