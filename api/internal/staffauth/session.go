@@ -15,10 +15,10 @@ import (
 // Membership is one Practice a Staff member belongs to, the roles
 // they hold there, and their employment type there (#2266).
 type Membership struct {
-	PracticeID     string   `json:"practiceId"`
-	PracticeName   string   `json:"practiceName"`
-	Roles          []string `json:"roles"`
-	EmploymentType string   `json:"employmentType"`
+	PracticeID     string         `json:"practiceId"`
+	PracticeName   string         `json:"practiceName"`
+	Roles          []string       `json:"roles"`
+	EmploymentType EmploymentType `json:"employmentType"`
 	// The Practice's IANA zone (ADR-0036), so a page under the Practice can
 	// still read its days when the Practice's own session read is refused
 	// (#3226).
@@ -93,8 +93,8 @@ type SessionResponse struct {
 // their Practice memberships. It runs before any Practice is chosen, so
 // -- like SignupHandler -- it only ever sets app.current_identity_uid,
 // never app.current_practice_id.
-func SessionHandler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func SessionHandler(db *sql.DB) apierr.Endpoint[SessionResponse] {
+	return apierr.Respond(func(w apierr.Reply[SessionResponse], r *http.Request) {
 		tx, uid, secondFactor, ok := authn.Begin(w, r, db, authn.TierStaff)
 		if !ok {
 			return
@@ -119,7 +119,7 @@ func SessionHandler(db *sql.DB) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }
 

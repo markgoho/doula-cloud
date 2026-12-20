@@ -60,7 +60,8 @@ func TestRecordTwiceReplacesTheCause(t *testing.T) {
 		t.Fatalf("second Record: %v", err)
 	}
 
-	var cause, eventID string
+	var cause mailsuppress.Cause
+	var eventID string
 	if err := db.Admin.QueryRowContext(t.Context(),
 		`SELECT cause, mailgun_event_id FROM email_suppressions WHERE address = $1`, testAddress,
 	).Scan(&cause, &eventID); err != nil {

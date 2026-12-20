@@ -9,40 +9,32 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import type { EngagementkindKind, PracticerateRate, PracticerateRatesResponse } from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /** An Engagement's kind, matching GLOSSARY.md's Engagement entry -- "birth"
  * or "postpartum, what the Practice sold". */
-export type EngagementKind = 'birth' | 'postpartum';
+export type EngagementKind = EngagementkindKind;
 
 /** One kind's rate. amountCents is null when the Practice has not set a
  * rate for this kind yet -- a valid state (#966's AC), not an error. */
-export interface Rate {
-	kind: EngagementKind;
-	amountCents: number | null;
-}
+export type Rate = PracticerateRate;
 
-export interface RatesResponse {
-	rates: Rate[];
-}
+export type RatesResponse = PracticerateRatesResponse;
 
-function ratesPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/rates`;
-}
-
-function ratePath(practiceId: string, kind: EngagementKind): string {
-	return `/api/practices/${practiceId}/rates/${kind}`;
-}
+const READ = 'GET /api/practices/{practiceId}/rates' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/rates/{kind}' as const;
+const REMOVE = 'DELETE /api/practices/{practiceId}/rates/{kind}' as const;
 
 /** Loads a Practice's rate card -- always both kinds, whether or not each
  * has a rate set. Throws with the response body text on a non-2xx
  * response, mirroring contractTemplate.ts's loadContractTemplate. */
 export async function loadRates(fetcher: Fetcher, practiceId: string): Promise<RatesResponse> {
-	const response = await fetcher(ratesPath(practiceId));
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(READ, response);
 }
 
 /** Sets or changes one kind's rate. Only an Owner or Admin's session
@@ -56,15 +48,16 @@ export async function saveRate(
 	kind: EngagementKind,
 	amountCents: number
 ): Promise<Rate> {
-	const response = await fetcher(ratePath(practiceId, kind), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ amountCents })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId, kind }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ amountCents })
+		})
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(SAVE, response);
 }
 
 /** Removes one kind's rate, so the kind has no rate again (#2080) --
@@ -72,11 +65,11 @@ export async function saveRate(
  * the same Owner-or-Admin gate as saveRate, records who removed it, and
  * treats removing an unset rate as a no-op. */
 export async function removeRate(fetcher: Fetcher, practiceId: string, kind: EngagementKind): Promise<Rate> {
-	const response = await fetcher(ratePath(practiceId, kind), { method: 'DELETE' });
+	const response = await fetcher(...routeRequest(REMOVE, { practiceId, kind }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(REMOVE, response);
 }
 
 /** Parses a dollars-and-cents string typed into a form field into the

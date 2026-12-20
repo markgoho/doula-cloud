@@ -12,7 +12,7 @@ import type { ClientStanding } from './clientStanding.js';
 import type { PortalAccessState, PortalInviteDelivery } from './portalInvite.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import type { ClientMergePreview, ClientMergeFact, ClientMergeQuestion, ClientRecord as BffClientRecord } from './bff.generated.js';
+import type { ClientEngagementSummary, ClientMergePreview, ClientMergeFact, ClientMergeQuestion, ClientRecord as BffClientRecord } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
@@ -36,13 +36,7 @@ export interface ResolvedField {
  * client.EngagementSummary. `endedAt` is the instant a completed one was
  * completed (#2143), absent while it is open and absent for a completed
  * one the ledger holds no completion for. */
-export interface EngagementSummary {
-	engagementId: string;
-	kind: string;
-	status: string;
-	createdAt: string;
-	endedAt?: string;
-}
+export type EngagementSummary = ClientEngagementSummary;
 
 /**
 One Doula on an Engagement -- mirrors client.EngagementDoula.

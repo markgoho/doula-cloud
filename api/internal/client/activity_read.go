@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientfieldtemplate"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -42,12 +43,12 @@ const questionNoLongerAsked = "A question this Practice no longer asks"
 
 // RecordActivityRequest is the request half of an Activity entry.
 type RecordActivityRequest struct {
-	RequestID     string  `json:"requestId"`
-	Kind          string  `json:"kind"`
-	State         string  `json:"state"`
-	DecidedByName *string `json:"decidedByName,omitempty"`
-	Reason        *string `json:"reason,omitempty"`
-	EngagementID  *string `json:"engagementId,omitempty"`
+	RequestID     string              `json:"requestId"`
+	Kind          engagementkind.Kind `json:"kind"`
+	State         string              `json:"state"`
+	DecidedByName *string             `json:"decidedByName,omitempty"`
+	Reason        *string             `json:"reason,omitempty"`
+	EngagementID  *string             `json:"engagementId,omitempty"`
 }
 
 // RecordActivityEntry is one line of a Client's Activity: which facts changed, never their values.

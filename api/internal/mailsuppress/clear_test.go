@@ -56,7 +56,7 @@ func TestClear_LiftsABounceLocallyAndAtMailgun(t *testing.T) {
 func TestClear_Refusals(t *testing.T) {
 	cases := []struct {
 		name       string
-		cause      string
+		cause      mailsuppress.Cause
 		deleteErr  error
 		wantErr    error
 		wantActive bool

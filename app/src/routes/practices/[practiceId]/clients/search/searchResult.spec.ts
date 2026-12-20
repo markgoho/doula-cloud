@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientSearchMatch } from '#lib/client.js';
+import type { ClientLatestCare } from '#lib/bff.generated.js';
 import { addedMoreLine, matchFacts, moreLine } from './searchResult.js';
 
 const eastern = 'America/New_York';
@@ -19,7 +20,7 @@ function match(overrides: Partial<ClientSearchMatch> = {}): ClientSearchMatch {
 	};
 }
 
-const two = [
+const two: ClientSearchMatch['engagements'] = [
 	{ engagementId: 'e1', kind: 'birth', status: 'completed', createdAt: '2024-09-12T15:00:00Z' },
 	{ engagementId: 'e2', kind: 'postpartum', status: 'completed', createdAt: '2024-10-12T15:00:00Z' }
 ];
@@ -28,7 +29,7 @@ const valueOf = (facts: { label: string; value: string }[], label: string) => fa
 const careOf = (overrides: Partial<ClientSearchMatch>) => valueOf(matchFacts(match(overrides), eastern), 'Care');
 
 describe('matchFacts', () => {
-	const birth = { kind: 'birth', state: 'active', doulaNames: ['Priya Raman'] };
+	const birth: ClientLatestCare = { kind: 'birth', state: 'active', doulaNames: ['Priya Raman'] };
 
 	it.each([
 		[{ matched: ['name'] }, 'name'],
@@ -51,7 +52,7 @@ describe('matchFacts', () => {
 	});
 
 	it('says active care with its Doula', () => {
-		const one = [{ engagementId: 'e1', kind: 'birth', status: 'active', createdAt: '2024-09-12T15:00:00Z' }];
+		const one: ClientSearchMatch['engagements'] = [{ engagementId: 'e1', kind: 'birth', status: 'active', createdAt: '2024-09-12T15:00:00Z' }];
 		const facts = matchFacts(match({ engagements: one, latestCare: birth }), eastern);
 		expect(valueOf(facts, 'Care')).toBe('Birth, active');
 		expect(valueOf(facts, 'Doula')).toBe('Priya Raman');
@@ -62,7 +63,7 @@ describe('matchFacts', () => {
 	});
 
 	it('says ended care and when', () => {
-		const ended = { kind: 'postpartum', state: 'completed', endedAt: '2025-08-20T15:00:00Z', doulaNames: ['Bethany Kroll', 'Dee Lane'] };
+		const ended: ClientLatestCare = { kind: 'postpartum', state: 'completed', endedAt: '2025-08-20T15:00:00Z', doulaNames: ['Bethany Kroll', 'Dee Lane'] };
 		const facts = matchFacts(match({ latestCare: ended }), eastern);
 		expect(valueOf(facts, 'Care')).toBe('Postpartum, ended Aug 2025');
 		expect(valueOf(facts, 'Doulas')).toBe('Bethany Kroll, Dee Lane');

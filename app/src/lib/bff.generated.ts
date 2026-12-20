@@ -42,6 +42,8 @@ export interface BillingPurchaseResponse {
 	checkoutUrl: string;
 }
 
+export type BillingmodeBillingMode = 'stripe' | 'by_hand';
+
 export type BillingneedsDateKind = 'certification_statement' | 'revalidation';
 
 export interface BillingneedsDueDate {
@@ -358,8 +360,8 @@ export interface ClientEngagementDoula {
 
 export interface ClientEngagementSummary {
 	engagementId: string;
-	kind: string;
-	status: string;
+	kind: EngagementkindKind;
+	status: EngagementstatusStatus;
 	createdAt: string;
 	endedAt?: string;
 }
@@ -407,8 +409,8 @@ export interface ClientHold {
 }
 
 export interface ClientLatestCare {
-	kind: string;
-	state: string;
+	kind: EngagementkindKind;
+	state: EngagementstatusStatus;
 	endedAt?: string;
 	doulaNames: string[];
 }
@@ -563,8 +565,8 @@ export interface ClientRecordCan {
 
 export interface ClientRecordEngagement {
 	engagementId: string;
-	kind: string;
-	status: string;
+	kind: EngagementkindKind;
+	status: EngagementstatusStatus;
 	createdAt: string;
 	endedAt?: string;
 	dueDate?: string;
@@ -587,7 +589,7 @@ export interface ClientRecordRequests {
 
 export interface ClientRequestSummary {
 	requestId: string;
-	kind: string;
+	kind: EngagementkindKind;
 	dueDate?: string;
 	state: string;
 	requestedBy: string;
@@ -624,7 +626,7 @@ export interface ClientSearchMatch {
 	matchedLegalName: boolean;
 	latestCare?: ClientLatestCare;
 	careDoulaNames?: string[];
-	waitingRequestKinds?: string[];
+	waitingRequestKinds?: EngagementkindKind[];
 	erasedAt?: string;
 }
 
@@ -823,13 +825,15 @@ export type EngagementkindKind = 'birth' | 'postpartum';
 
 export type EngagementstatusStatus = 'intake' | 'active' | 'completed';
 
+export type MailsuppressCause = 'bounce' | 'complaint';
+
 export interface MailsuppressListResponse {
 	suppressions: MailsuppressSuppressionDTO[];
 }
 
 export interface MailsuppressSuppressionDTO {
 	address: string;
-	cause: string;
+	cause: MailsuppressCause;
 	createdAt: string;
 	clearable: boolean;
 }
@@ -1036,10 +1040,8 @@ export interface PaymentView {
 
 export type PaymentsActivePaymentKind = 'stripe' | 'manual';
 
-export type PaymentsBillingMode = 'stripe' | 'by_hand';
-
 export interface PaymentsBillingModeView {
-	billingMode?: PaymentsBillingMode;
+	billingMode?: BillingmodeBillingMode;
 }
 
 export interface PaymentsConnectResponse {
@@ -1096,7 +1098,7 @@ export interface PaymentsInvoiceView {
 	dueOn: string;
 	raisedOn: string;
 	reference: string;
-	billingMode: PaymentsBillingMode;
+	billingMode: BillingmodeBillingMode;
 	activePaymentId?: string;
 	activePaymentKind?: PaymentsActivePaymentKind;
 	activePaymentMethod?: PaymentMethod;
@@ -1150,7 +1152,7 @@ export interface PaymentsPracticeInvoiceView {
 	raisedOn: string;
 	daysOverdue: number;
 	reference: string;
-	billingMode: PaymentsBillingMode;
+	billingMode: BillingmodeBillingMode;
 	activePaymentKind?: PaymentsActivePaymentKind;
 	activePaymentMethod?: PaymentMethod;
 	paymentProcessing: boolean;
@@ -1176,11 +1178,11 @@ export interface PaymentsPracticeInvoicesResponse {
 export interface PaymentsRaisedInvoice {
 	id: string;
 	status: string;
-	billingMode: PaymentsBillingMode;
+	billingMode: BillingmodeBillingMode;
 }
 
 export interface PaymentsSavedBillingMode {
-	billingMode: PaymentsBillingMode;
+	billingMode: BillingmodeBillingMode;
 }
 
 export interface PlansClientGlance {
@@ -1236,6 +1238,15 @@ export interface PracticedeletionStatusResponse {
 
 export interface PracticenameResponse {
 	name: string;
+}
+
+export interface PracticerateRate {
+	kind: EngagementkindKind;
+	amountCents: number | null;
+}
+
+export interface PracticerateRatesResponse {
+	rates: PracticerateRate[];
 }
 
 export interface PracticetimezoneResponse {
@@ -1328,6 +1339,13 @@ export interface StaffauthComingVersionsResponse {
 
 export type StaffauthDocumentName = 'terms' | 'privacy';
 
+export interface StaffauthDueVersion {
+	document: StaffauthDocumentName;
+	name: string;
+	version: string;
+	change: string;
+}
+
 export type StaffauthEmploymentType = 'employee' | 'contractor';
 
 export interface StaffauthInvitationPage {
@@ -1352,6 +1370,39 @@ export interface StaffauthMFAImpactResponse {
 	withoutSecondFactor: number;
 }
 
+export interface StaffauthMembership {
+	practiceId: string;
+	practiceName: string;
+	roles: string[];
+	employmentType: StaffauthEmploymentType;
+	timezone: string;
+}
+
+export interface StaffauthPictureReference {
+	staffId: string;
+	version: string;
+}
+
+export interface StaffauthPracticeSessionResponse {
+	practiceId: string;
+	staffId: string;
+	practiceName: string;
+	roles: string[];
+	isContractor: boolean;
+	pendingDeletion: boolean;
+	secondFactor: boolean;
+	agreementDue?: StaffauthDueVersion[];
+	hasClients: boolean;
+	hasOtherDoulas: boolean;
+	hasMultipleDoulas: boolean;
+	hasOtherStaff: boolean;
+	hasOtherOwnerOrAdmin: boolean;
+	clientsCanPay: boolean;
+	billingMode?: BillingmodeBillingMode;
+	timezone: string;
+	pictures?: StaffauthPictureReference[];
+}
+
 export interface StaffauthRoster {
 	members: StaffauthStaffSummary[];
 	invitations: StaffauthInvitationPage;
@@ -1359,6 +1410,23 @@ export interface StaffauthRoster {
 
 export interface StaffauthRotateSavedCodesResponse {
 	codes: string[];
+}
+
+export interface StaffauthSessionResponse {
+	staffId: string;
+	name: string;
+	firstName: string;
+	lastName: string;
+	email: string;
+	workState: string;
+	workStateReportedAt: string;
+	npi: string;
+	certification: string;
+	pictureVersion?: string;
+	lastPracticeId?: string;
+	memberships: StaffauthMembership[];
+	secondFactor: boolean;
+	soleOwner: boolean;
 }
 
 export interface StaffauthStaffSummary {
@@ -1499,6 +1567,20 @@ export interface SuperbillSummary {
 	totalCents: number;
 }
 
+export interface VisitAssignee {
+	staffId: string;
+	name: string;
+	employmentType: StaffauthEmploymentType;
+	nameable: boolean;
+	reason?: VisitNameableReason;
+}
+
+export interface VisitAssigneesResponse {
+	items: VisitAssignee[];
+}
+
+export type VisitNameableReason = 'not_at_practice' | 'not_a_doula' | 'contractor_without_accepted_offer';
+
 export interface VisitPracticeScheduleResponse {
 	items: VisitScheduledVisit[];
 	nextCursor?: string;
@@ -1516,6 +1598,22 @@ export interface VisitScheduledVisit {
 	scheduledAt: string;
 	isOffEngagement: boolean;
 	type: string;
+}
+
+export interface VisitWaitingEngagement {
+	engagementId: string;
+	clientName: string;
+	undatedCount: number;
+}
+
+export interface VisitWaitingVisitsResponse {
+	total: number;
+	datedCount: number;
+	undatedCount: number;
+	latestScheduledAt?: string;
+	items: VisitWaitingEngagement[];
+	nextCursor?: string;
+	hasMore: boolean;
 }
 
 export type WebsiteMode = 'own' | 'hosted' | 'undeclared';
@@ -1536,6 +1634,7 @@ export interface WebsiteResponse {
 }
 
 export interface BffRoutes {
+	'DELETE /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
 	'GET /api/legal/coming': StaffauthComingVersionsResponse;
 	'GET /api/portal/engagements/{engagementId}': PortalDetail;
 	'GET /api/practices/{practiceId}/billing': BillingBalanceResponse;
@@ -1570,6 +1669,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills': SuperbillListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': SuperbillDraftView;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check': SuperbillPreviewResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/visit-assignees': VisitAssigneesResponse;
 	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}': PayerenrollmentTask;
 	'GET /api/practices/{practiceId}/invoices': PaymentsPracticeInvoicesResponse;
 	'GET /api/practices/{practiceId}/mfa-required/impact': StaffauthMFAImpactResponse;
@@ -1578,14 +1678,18 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/payments/billing-mode': PaymentsBillingModeView;
 	'GET /api/practices/{practiceId}/payments/connect': PaymentsConnectStatusResponse;
 	'GET /api/practices/{practiceId}/payments/payment-terms': PaymentTermsResponse;
+	'GET /api/practices/{practiceId}/rates': PracticerateRatesResponse;
 	'GET /api/practices/{practiceId}/request-link': RequestlinkResponse;
+	'GET /api/practices/{practiceId}/session': StaffauthPracticeSessionResponse;
 	'GET /api/practices/{practiceId}/staff': StaffauthRoster;
 	'GET /api/practices/{practiceId}/staff/{staffId}/enrollment-tasks': PayerenrollmentTask[];
 	'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments': ProgramenrollmentRecord;
 	'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history': StaffauthWorkStateHistory;
 	'GET /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
 	'GET /api/practices/{practiceId}/visits': VisitPracticeScheduleResponse;
+	'GET /api/practices/{practiceId}/visits/waiting': VisitWaitingVisitsResponse;
 	'GET /api/practices/{practiceId}/website': WebsiteResponse;
+	'GET /api/staff/session': StaffauthSessionResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractResponse;
 	'POST /api/practices/{practiceId}/billing-setup/agreement': ClaimsagreementStatus;
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
@@ -1641,6 +1745,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/on-call-settings': OncallSettingsResponse;
 	'PUT /api/practices/{practiceId}/payments/billing-mode': PaymentsSavedBillingMode;
 	'PUT /api/practices/{practiceId}/payments/payment-terms': PaymentTermsResponse;
+	'PUT /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
 	'PUT /api/practices/{practiceId}/request-link': RequestlinkResponse;
 	'PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement': ProgramenrollmentRecord;
 	'PUT /api/practices/{practiceId}/staff/{staffId}/program-enrollments/{payerId}': ProgramenrollmentRecord;

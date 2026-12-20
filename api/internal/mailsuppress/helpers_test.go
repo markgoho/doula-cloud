@@ -64,7 +64,7 @@ func minePractice(t *testing.T, db *testdb.DB) fixture.PracticeRecord {
 }
 
 // suppress records a suppression of cause for address.
-func suppress(t *testing.T, db *testdb.DB, address, cause string) {
+func suppress(t *testing.T, db *testdb.DB, address string, cause mailsuppress.Cause) {
 	t.Helper()
 	if err := mailsuppress.Record(t.Context(), db.App, address, cause, "evt-1"); err != nil {
 		t.Fatalf("Record %s: %v", cause, err)

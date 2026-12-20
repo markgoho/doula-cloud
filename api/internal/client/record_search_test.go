@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -367,7 +368,7 @@ func TestSearchHandler_NamesEveryDoulaWhoHeldAnyOfHerCareAndTheWorkThatWaits(t *
 	if names := byID[clientID].CareDoulaNames; !slices.Equal(names, want) {
 		t.Fatalf("care Doulas = %v, want %v: the latest care's first, each once", names, want)
 	}
-	if kinds := byID[clientID].WaitingRequestKinds; !slices.Equal(kinds, []string{kindBirth}) {
+	if kinds := byID[clientID].WaitingRequestKinds; !slices.Equal(kinds, []engagementkind.Kind{kindBirth}) {
 		t.Fatalf("waiting requests = %v, want the pending birth request", kinds)
 	}
 	if one := byID[single]; one.CareDoulaNames != nil || one.WaitingRequestKinds != nil {

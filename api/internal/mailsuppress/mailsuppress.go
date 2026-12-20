@@ -28,13 +28,17 @@ import (
 	"doula-cloud/api/internal/mail"
 )
 
-// Cause is why an address was suppressed. Only CauseBounce is ever
-// clearable (ADR-0029): a complaint means someone marked the shared
-// domain's mail as spam, and a re-send risks a second complaint against
-// every Practice's reputation, not just that one address's.
+// Cause is why an address was suppressed, the cause column of
+// email_suppressions. Only CauseBounce is ever clearable (ADR-0029): a
+// complaint means someone marked the shared domain's mail as spam, and a
+// re-send risks a second complaint against every Practice's reputation,
+// not just that one address's.
+type Cause string
+
+// The two values of Cause.
 const (
-	CauseBounce    = "bounce"
-	CauseComplaint = "complaint"
+	CauseBounce    Cause = "bounce"
+	CauseComplaint Cause = "complaint"
 )
 
 // Normalize is how an address is stored and compared. Mailgun reports
@@ -79,7 +83,7 @@ func Active(ctx context.Context, q Querier, address string) (bool, error) {
 // new cause and event id replace the old ones, because the reason it is
 // suppressed now is the new event, not the one somebody already dealt
 // with.
-func Record(ctx context.Context, e Execer, address, cause, mailgunEventID string) error {
+func Record(ctx context.Context, e Execer, address string, cause Cause, mailgunEventID string) error {
 	if _, err := e.ExecContext(ctx,
 		`INSERT INTO email_suppressions (address, cause, mailgun_event_id)
 		 VALUES ($1, $2, $3)

@@ -10,21 +10,18 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/billingmode"
 	"doula-cloud/api/internal/staffauth"
 )
 
-// BillingMode is a Practice's choice of billing rail (#271): Stripe-hosted
-// Invoicing, or an Invoice the Practice raises and collects by hand.
-// Never inferred from an absent Stripe Connect account -- a Practice that
-// has never connected Stripe and a Practice that has deliberately chosen
-// to bill by hand are different facts, and the grilling session that
-// scoped this ticket rejected assuming one from the other.
-type BillingMode string
+// BillingMode is a Practice's choice of billing rail (#271); the type lives
+// in billingmode so the Practice session can carry it.
+type BillingMode = billingmode.BillingMode
 
 // The two values BillingMode takes.
 const (
-	BillingModeStripe BillingMode = "stripe"
-	BillingModeByHand BillingMode = "by_hand"
+	BillingModeStripe = billingmode.Stripe
+	BillingModeByHand = billingmode.ByHand
 )
 
 // actionBillingModeChanged records a change to practices.billing_mode --

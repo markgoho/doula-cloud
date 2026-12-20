@@ -78,7 +78,7 @@ func (e *env) amountOf(kind string) *int64 {
 	e.T.Helper()
 	rates := e.rates().Rates
 	for _, rate := range rates {
-		if rate.Kind == kind {
+		if string(rate.Kind) == kind {
 			return rate.AmountCents
 		}
 	}

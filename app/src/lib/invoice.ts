@@ -20,7 +20,7 @@ import { readJson } from './readJson.js';
 import type {
 	PaymentMethod as BffPaymentMethod,
 	PaymentsActivePaymentKind,
-	PaymentsBillingMode,
+	BillingmodeBillingMode,
 	PaymentsBillingModeView,
 	PaymentsContractorInvoicesResponse,
 	PaymentsListInvoicesResponse,
@@ -43,7 +43,7 @@ export type RaisedInvoice = PaymentsRaisedInvoice;
 export type InvoiceTransition = PaymentsInvoiceTransitionView;
 export type ContractorInvoice = PaymentsContractorInvoiceView;
 export type ActivePaymentKind = PaymentsActivePaymentKind;
-export type BillingMode = PaymentsBillingMode;
+export type BillingMode = BillingmodeBillingMode;
 export type PracticeInvoice = PaymentsPracticeInvoiceView;
 export type PracticeInvoicePage = PaymentsPracticeInvoicesResponse;
 export type OwedSummary = PaymentsOwedSummary;

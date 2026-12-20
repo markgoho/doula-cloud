@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blankClientFields, type ClientEditFields, type CollisionMatch } from '#lib/client.js';
 import { RefusalError } from '#lib/formErrors.js';
 import { matchedFacts } from './matchedFacts.js';
+import type { ClientEngagementSummary } from '#lib/bff.generated.js';
 import type { ClientDetail } from '#lib/clientDetail.js';
 import { fullName } from '#lib/personName.js';
 import { answerPairs, identityOfDetail, identityOfMatch, joinResult, recordWords } from './readableChanges.js';
@@ -45,7 +46,7 @@ describe('recordWords', () => {
 
 describe('identityOfDetail and identityOfMatch', () => {
 	it('reads a record detail with each Doula once', () => {
-		const engagement = { engagementId: 'e', kind: 'birth', status: 'active', createdAt: '2026-01-01T00:00:00Z' };
+		const engagement: ClientEngagementSummary = { engagementId: 'e', kind: 'birth', status: 'active', createdAt: '2026-01-01T00:00:00Z' };
 		const detail: Pick<ClientDetail, 'givenName' | 'familyName' | 'preferredName' | 'createdAt' | 'engagements'> = {
 			...blank,
 			createdAt: '2026-07-10T15:00:00Z',

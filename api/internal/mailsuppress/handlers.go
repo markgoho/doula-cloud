@@ -16,7 +16,7 @@ import (
 // about the suppression, not a label.
 type SuppressionDTO struct {
 	Address   string    `json:"address"`
-	Cause     string    `json:"cause"`
+	Cause     Cause     `json:"cause"`
 	CreatedAt time.Time `json:"createdAt"`
 	Clearable bool      `json:"clearable"`
 }
