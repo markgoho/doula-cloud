@@ -26,8 +26,7 @@ const recordActivityPageSize = 30
 const (
 	factGivenName   = "givenName"
 	factDateOfBirth = "dateOfBirth"
-	fromJoined      = "joined"
-	fromKept        = "kept"
+	fromJoined      = string(MergeFromJoined)
 )
 
 const requestEntryPrefix = "r:"

@@ -17,7 +17,7 @@ import (
 // birth with her narrowing, and every gap in the window that has not
 // been cleared.
 type EngagementOnCall struct {
-	Window         *Window           `json:"window"`
+	Window         *Window           `json:"window,omitempty"`
 	NoWindowReason NoWindowReason    `json:"noWindowReason,omitempty"`
 	Rule           RuleView          `json:"rule"`
 	Doulas         []EngagementDoula `json:"doulas"`

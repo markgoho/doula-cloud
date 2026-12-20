@@ -11,41 +11,22 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import type { LabeledValue } from './roles.js';
 import { soleOf } from './nonEmpty.js';
+import type { StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /** One row of the Members table -- mirrors the Go BFF's staff roster
  * response (api/internal/staffauth). */
-export interface StaffSummary {
-	staffId: string;
-	name: string;
-	email: string;
-	roles: string[];
-	employmentType: 'employee' | 'contractor';
-	workState: string;
-	workStateReportedAt: string;
-	hasNpi: boolean;
-}
+export type StaffSummary = StaffauthStaffSummary;
 
 /**
 One row of the Pending invitations table.
 */
-export interface InvitationSummary {
-	invitationId: string;
-	address: string;
-	roles: string[];
-	employmentType: 'employee' | 'contractor';
-	expiresAt: string;
-	expired: boolean;
-	deliveryFailed: boolean;
-}
+export type InvitationSummary = StaffauthInvitationSummary;
 
 /** The whole roster the endpoint answers on every page: the bounded
  * Members list in full, plus one page of Invitations (#446) -- only the
  * Invitations half grows, so it carries the cursor. */
-export interface Roster {
-	members: StaffSummary[];
-	invitations: CursorPage<InvitationSummary>;
-}
+export type Roster = StaffauthRoster;
 
 export function staffPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/staff`;
@@ -73,19 +54,12 @@ export async function loadStaff(
 /** One entry of a Member's "Works from" history (#459): a first
  * assertion (no `previousWorkState`, migration 00043 leaves it NULL) or a
  * move from one state to another. */
-export interface WorkStateChange {
-	eventId: string;
-	previousWorkState?: string;
-	workState: string;
-	createdAt: string;
-}
+export type WorkStateChange = StaffauthWorkStateChange;
 
 /** One page of a Member's work-state history, plus the date her
  * Membership began -- the line #459's screen needs to mark an assertion
  * made before she joined this Practice. */
-export interface WorkStateHistory extends CursorPage<WorkStateChange> {
-	memberSince: string;
-}
+export type WorkStateHistory = StaffauthWorkStateHistory;
 
 /**
  * One page of one Member's history of some kind, from the endpoint

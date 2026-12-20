@@ -6,6 +6,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import type { RequestlinkResponse, RequestlinkState } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
@@ -13,38 +14,9 @@ import { readJson } from './readJson.js';
 The other three are the page's own state: only a probe that fetched the
 page says `live`.
 */
-export type RequestLinkState = 'off' | 'pending' | 'live' | 'failed';
+export type RequestLinkState = RequestlinkState;
 
-export interface RequestLink {
-	enabled: boolean;
-	state: RequestLinkState;
-	/**
-	RFC 3339, or empty when no probe has run.
-	*/
-	pageCheckedAt: string;
-	/**
-	Why the last probe failed, in a few words. Empty when it did not.
-	*/
-	pageCheckDetail: string;
-	/**
-	The public address, set only while the page is live.
-	*/
-	linkUrl: string;
-	/**
-	The anchor to paste onto a website, set only while the page is live.
-	*/
-	snippet: string;
-	/**
-	Who last turned it on or off, and when (RFC 3339). Empty when nobody has.
-	*/
-	updatedBy: string;
-	/**
-	A Practice marked for testing has no request page on the site, so the
-	link never goes live and carries no address (#3401).
-	*/
-	forTesting: boolean;
-	updatedAt: string;
-}
+export type RequestLink = RequestlinkResponse;
 
 function requestLinkPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/request-link`;

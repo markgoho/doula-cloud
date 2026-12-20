@@ -29,13 +29,16 @@ import (
 	"unicode/utf8"
 )
 
+// Mode is how a Practice answers where Clients find it online.
+type Mode string
+
 // The two answers a Practice can give. There is no third stored value:
 // a Practice that has not answered has no row (00045), so "undeclared"
 // is a shape the API reports and not a mode the database holds.
 const (
-	ModeOwn        = "own"
-	ModeHosted     = "hosted"
-	ModeUndeclared = "undeclared"
+	ModeOwn        Mode = "own"
+	ModeHosted     Mode = "hosted"
+	ModeUndeclared Mode = "undeclared"
 )
 
 // MaxFactLength is the character budget on each of the two facts a
@@ -80,7 +83,7 @@ const (
 // to write her cancellation policy a second time. Which fields are
 // required is decided by mode -- see Validate.
 type Request struct {
-	Mode               string `json:"mode"`
+	Mode               Mode   `json:"mode"`
 	OwnURL             string `json:"ownUrl"`
 	ServiceDescription string `json:"serviceDescription"`
 	CancellationPolicy string `json:"cancellationPolicy"`
@@ -98,7 +101,7 @@ type Request struct {
 // say that?" for a Practice with more than one Owner. Both are empty
 // when nobody has answered.
 type Response struct {
-	Mode               string `json:"mode"`
+	Mode               Mode   `json:"mode"`
 	OwnURL             string `json:"ownUrl"`
 	ServiceDescription string `json:"serviceDescription"`
 	CancellationPolicy string `json:"cancellationPolicy"`
@@ -116,7 +119,7 @@ type Response struct {
 	// and nothing ever reported, which is why the screen says "not
 	// confirmed yet" rather than nothing at all: absence of a report is
 	// never a pass.
-	PageState string `json:"pageState"`
+	PageState PageState `json:"pageState"`
 	// PageCheckedAt is when a probe last ran, RFC 3339, or empty when
 	// none has.
 	PageCheckedAt string `json:"pageCheckedAt"`
@@ -130,17 +133,22 @@ type Response struct {
 	PageURL string `json:"pageUrl"`
 }
 
-// The values PageState takes, matching 00049's practice_page_state.
+// PageState is a hosted page's confirmation state.
+type PageState string
+
+// The values PageState takes, matching 00049's practice_page_state, and
+// none at all for a Practice on her own website.
 const (
-	PageStatePending = "pending"
-	PageStateLive    = "live"
-	PageStateFailed  = "failed"
+	PageStateNone    PageState = ""
+	PageStatePending PageState = "pending"
+	PageStateLive    PageState = "live"
+	PageStateFailed  PageState = "failed"
 )
 
 // Validated is a Request that has been through Validate: trimmed,
 // normalized, and known to satisfy the mode it declares.
 type Validated struct {
-	Mode               string
+	Mode               Mode
 	OwnURL             string
 	ServiceDescription string
 	CancellationPolicy string
@@ -159,7 +167,7 @@ func Validate(req Request) (Validated, map[string]string) {
 	details := map[string]string{}
 
 	v := Validated{
-		Mode:               strings.TrimSpace(req.Mode),
+		Mode:               Mode(strings.TrimSpace(string(req.Mode))),
 		ServiceDescription: strings.TrimSpace(req.ServiceDescription),
 		CancellationPolicy: strings.TrimSpace(req.CancellationPolicy),
 	}
@@ -175,6 +183,7 @@ func Validate(req Request) (Validated, map[string]string) {
 		details["cancellationPolicy"] = MsgTooLong
 	}
 
+	//nolint:exhaustive // ModeUndeclared is a shape the API reports; any other value is refused by the default
 	switch v.Mode {
 	case ModeOwn:
 		normalized, ok := NormalizeURL(req.OwnURL)

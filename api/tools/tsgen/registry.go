@@ -6,9 +6,16 @@ import (
 
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/contracts"
+	"doula-cloud/api/internal/mailsuppress"
+	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/portal"
+	"doula-cloud/api/internal/practicedeletion"
+	"doula-cloud/api/internal/practicename"
+	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/website"
 )
 
 // ModulePath is the Go module the types live in.
@@ -51,5 +58,30 @@ func Responses() []reflect.Type {
 		reflect.TypeFor[client.ErasureResponse](),
 		reflect.TypeFor[client.Hold](),
 		reflect.TypeFor[staffauth.ComingVersionsResponse](),
+
+		reflect.TypeFor[practicetimezone.Response](),
+		reflect.TypeFor[practicename.Response](),
+		reflect.TypeFor[practicedeletion.StatusResponse](),
+		reflect.TypeFor[practicedeletion.InitiateResponse](),
+		reflect.TypeFor[website.Response](),
+		reflect.TypeFor[requestlink.Response](),
+		reflect.TypeFor[staffauth.MFAImpactResponse](),
+		reflect.TypeFor[oncall.Settings](),
+		reflect.TypeFor[oncall.SettingsResponse](),
+		reflect.TypeFor[oncall.Effect](),
+		reflect.TypeFor[oncall.EngagementOnCall](),
+		reflect.TypeFor[oncall.Gap](),
+		reflect.TypeFor[staffauth.Roster](),
+		reflect.TypeFor[staffauth.WorkStateHistory](),
+		reflect.TypeFor[staffauth.RotateSavedCodesResponse](),
+		reflect.TypeFor[mailsuppress.ListResponse](),
+		reflect.TypeFor[client.MergePreview](),
+		reflect.TypeFor[client.CountResponse](),
+		reflect.TypeFor[client.DoulaCountsResponse](),
+		reflect.TypeFor[client.CreateResponse](),
+		reflect.TypeFor[client.EditConflictResponse](),
+		reflect.TypeFor[client.SearchResponse](),
+		reflect.TypeFor[client.MergeResponse](),
+		reflect.TypeFor[client.Record](),
 	}
 }

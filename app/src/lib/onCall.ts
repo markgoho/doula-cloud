@@ -30,6 +30,7 @@ import {
 import { parseRefusal, refusalError } from './formErrors.js';
 import type { OnCallSettings } from './onCallRule.js';
 import { dayIn } from './zonedTime.js';
+import type { OncallGap, OncallEngagementOnCall, OncallEngagementDoula, OncallTonight, OncallHolder, OncallWindow } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
@@ -39,25 +40,12 @@ export const ON_CALL_READ = 'app:on-call';
 
 /** One live coverage gap, as the roster and the Engagement panel show
  * it. Mirrors the Go BFF's oncall.Gap. The roster sends no `reason`. */
-export interface CoverageGap {
-	id: string;
-	engagementId: string;
-	staffId: string;
-	staffName: string;
-	startsAt: string;
-	endsAt: string;
-	reason?: string;
-	coveringStaffId?: string;
-	coveringStaffName?: string;
-}
+export type CoverageGap = OncallGap;
 
 /**
  * Two calendar days, both inclusive.
  */
-export interface DayRange {
-	start: string;
-	end: string;
-}
+export type DayRange = OncallWindow;
 
 /**
  * Another birth a Doula holds on the same days, and the days both are hers
@@ -85,16 +73,9 @@ export interface RosterOnCall {
  * Who holds a birth tonight: the Doula whose days include today, or the one
  * covering her gap.
  */
-export interface TonightHolder {
-	staffId: string;
-	name: string;
-	coveringFor?: string;
-}
+export type TonightHolder = OncallHolder;
 
-export interface Tonight {
-	holders: TonightHolder[];
-	isNobody: boolean;
-}
+export type Tonight = OncallTonight;
 
 /**
  * One birth with on-call days in the range, or with none yet because no
@@ -171,32 +152,11 @@ export interface NextBirth {
 /**
  * One Engagement's on-call panel.
  */
-export interface EngagementOnCall {
-	window?: DayRange;
-	noWindowReason?: string;
-	rule: OnCallSettings & { overridden: boolean };
-	doulas: EngagementDoula[];
-	gaps: CoverageGap[];
-	/**
-	 * Who holds the birth tonight, read again after a gap is saved (#2755).
-	 */
-	tonight?: Tonight;
-}
+export type EngagementOnCall = OncallEngagementOnCall;
 
 /** One Doula on a birth, with her narrowing and the days it leaves her
  * on call for. */
-export interface EngagementDoula {
-	staffId: string;
-	name: string;
-	from?: string;
-	to?: string;
-	onCallFrom?: string;
-	onCallTo?: string;
-	/**
-	 * How many other births she holds tonight, on call or covering a gap.
-	 */
-	otherBirthsTonight: number;
-}
+export type EngagementDoula = OncallEngagementDoula;
 
 export const TONIGHT_DAYS = 1;
 export const SHORT_ON_CALL_DAYS = 7;

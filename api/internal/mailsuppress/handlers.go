@@ -10,19 +10,20 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// suppressionDTO is one row of the Practice's suppressed-address list.
+// SuppressionDTO is one row of the Practice's suppressed-address list.
 // Cause is carried rather than a ready-made sentence because it also
 // decides whether the row offers a Clear at all, and that is a fact
 // about the suppression, not a label.
-type suppressionDTO struct {
+type SuppressionDTO struct {
 	Address   string    `json:"address"`
 	Cause     string    `json:"cause"`
 	CreatedAt time.Time `json:"createdAt"`
 	Clearable bool      `json:"clearable"`
 }
 
-type listResponse struct {
-	Suppressions []suppressionDTO `json:"suppressions"`
+// ListResponse is ListHandler's body.
+type ListResponse struct {
+	Suppressions []SuppressionDTO `json:"suppressions"`
 }
 
 // ListHandler answers GET /api/practices/{practiceId}/email-suppressions.
@@ -41,9 +42,9 @@ func ListHandler() http.Handler {
 			return
 		}
 
-		resp := listResponse{Suppressions: make([]suppressionDTO, 0, len(items))}
+		resp := ListResponse{Suppressions: make([]SuppressionDTO, 0, len(items))}
 		for _, it := range items {
-			resp.Suppressions = append(resp.Suppressions, suppressionDTO{
+			resp.Suppressions = append(resp.Suppressions, SuppressionDTO{
 				Address:   it.Address,
 				Cause:     it.Cause,
 				CreatedAt: it.CreatedAt,

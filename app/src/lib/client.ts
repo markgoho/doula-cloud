@@ -7,17 +7,12 @@
 
 import type { Fetcher } from './fetcher.js';
 
-import type { ClientRecord, EngagementSummary } from './clientDetail.js';
+import type { ClientRecord } from './clientDetail.js';
 import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { ANY_DUE, dueWhen, isDueApplied, type ClientsDue } from './clientsDue.js';
 import { readJson } from './readJson.js';
-import type {
-	ClientAttention,
-	ClientCareGroup,
-	ClientListResponse,
-	ClientOpenEngagement
-} from './bff.generated.js';
+import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientCreateResponse, ClientDoulaCountsResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
 
 export type { ClientListItem } from './bff.generated.js';
 export type OpenEngagement = ClientOpenEngagement;
@@ -191,9 +186,7 @@ export async function hasAnyClient(fetcher: Fetcher, practiceId: string): Promis
  * Clients she is attached to, as the list tells her. Throws as
  * `loadClients` does.
  */
-export interface ClientCount {
-	records: number;
-}
+export type ClientCount = ClientCountResponse;
 
 export async function loadClientCount(fetcher: Fetcher, practiceId: string): Promise<ClientCount> {
 	const response = await fetcher(`${clientsPath(practiceId)}/count`);
@@ -209,10 +202,7 @@ export async function loadClientCount(fetcher: Fetcher, practiceId: string): Pro
  * the "Only my Clients" switch. A Doula with none is absent from `doulas`.
  * Throws as `loadClients` does.
  */
-export interface DoulaCounts {
-	mine: number;
-	doulas: Record<string, number>;
-}
+export type DoulaCounts = ClientDoulaCountsResponse;
 
 export async function loadDoulaCounts(fetcher: Fetcher, practiceId: string): Promise<DoulaCounts> {
 	const response = await fetcher(`${clientsPath(practiceId)}/doula-counts`);
@@ -351,10 +341,7 @@ function noClientsMessage(narrowing: {
  * one name apart (#2143, `matchHistory` in `clientMatch.ts`). Declared
  * before `ClientCreateFields`/`ClientEditFields` since both result types
  * below reference it. */
-export interface ClientMatch extends ClientRecord {
-	createdAt: string;
-	engagements: EngagementSummary[];
-}
+export type ClientMatch = BffClientMatch;
 
 /** One Match the edit path's collision predicate turned up (ADR-0017's
  * amendment, #814) -- mirrors the Go BFF's client.CollisionMatch.
@@ -365,12 +352,7 @@ export interface ClientMatch extends ClientRecord {
  * offers no merge.
  * Direction is decided server-side, never assumed from which record is
  * open for editing. */
-export interface CollisionMatch extends ClientMatch {
-	wouldSurvive: boolean;
-	/** Every Doula who held any of the match's care, the latest care's
-	 * first; absent for a contractor Doula, who may not search Clients. */
-	careDoulaNames?: string[];
-}
+export type CollisionMatch = ClientCollisionMatch;
 
 /** The fields intake collects -- every structural column but `id`, which
  * the endpoint mints, plus the Practice-defined layer. Widened on #466:
@@ -431,7 +413,7 @@ export async function createClient(
 		})
 	});
 	if (response.status === 409) {
-		const body: { matches: ClientMatch[] } = await readJson(response);
+		const body: ClientCreateResponse = await readJson(response);
 		return { conflict: true, matches: body.matches };
 	}
 	if (!response.ok) {
@@ -454,34 +436,18 @@ export interface ClientSearchFields {
 
 /** The care a search result says she last had -- mirrors client.LatestCare
  * (#2754): the open one if she has any, otherwise the newest finished one. */
-export interface ClientLatestCare {
-	kind: string;
-	state: string;
-	endedAt?: string;
-	doulaNames: string[];
-}
+export type ClientLatestCare = BffClientLatestCare;
 
 /** One search result -- mirrors client.SearchMatch (#2754). `matched` names
  * each box that matched in full; `partialName` is set when only some Name
  * words were found; `matchedLegalName` when the Name matched on the given
  * and family name alone; `erasedAt` for an erased Client, who stays a
  * result. */
-export interface ClientSearchMatch extends Pick<ClientMatch, 'id' | 'givenName' | 'familyName' | 'preferredName' | 'createdAt' | 'engagements'> {
-	matched: ('name' | 'dateOfBirth' | 'email' | 'phone')[];
-	partialName?: boolean;
-	matchedLegalName?: boolean;
-	latestCare?: ClientLatestCare;
-	careDoulaNames?: string[];
-	waitingRequestKinds?: string[];
-	erasedAt?: string;
-}
+export type ClientSearchMatch = BffClientSearchMatch;
 
 /** The search's body -- mirrors client.SearchResponse: the best 20 and how
  * many more matched. */
-export interface ClientSearchResult {
-	matches: ClientSearchMatch[];
-	moreCount: number;
-}
+export type ClientSearchResult = ClientSearchResponse;
 
 /** Runs the search that fronts intake -- the only door to it (ADR-0017).
  * A POST with the fields in its body, though it writes nothing (#1829): a
@@ -609,7 +575,7 @@ export async function mergeClient(
 	clientId: string,
 	fields: ClientEditFields,
 	otherClientId: string
-): Promise<ClientRecord> {
+): Promise<ClientMergeResponse> {
 	const response = await fetcher(`${clientPath(practiceId, clientId)}/merge`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },

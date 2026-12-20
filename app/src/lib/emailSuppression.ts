@@ -20,25 +20,13 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import type { MailsuppressListResponse, MailsuppressSuppressionDTO } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
  * One blocked address -- mirrors the Go BFF's mailsuppress.suppressionDTO.
  */
-export interface EmailSuppression {
-	address: string;
-	/** `'bounce'` or `'complaint'`. Carried raw rather than as a ready-made
-	 * sentence because it is a fact about the block, not a label: the
-	 * screen words it, and the BFF words `clearable` from it. */
-	cause: string;
-	/**
-	 * RFC3339 -- when the block was recorded.
-	 */
-	createdAt: string;
-	/** True only for a bounce. The screen offers no action without it, and
-	 * the endpoint refuses one anyway. */
-	clearable: boolean;
-}
+export type EmailSuppression = MailsuppressSuppressionDTO;
 
 function suppressionsPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/email-suppressions`;
@@ -58,8 +46,8 @@ export async function loadEmailSuppressions(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: { suppressions?: EmailSuppression[] } = await readJson(response);
-	return body.suppressions ?? [];
+	const body: MailsuppressListResponse = await readJson(response);
+	return body.suppressions;
 }
 
 /**

@@ -12,11 +12,10 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
+import type { PracticetimezoneResponse } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
-export interface PracticeTimezone {
-	timezone: string;
-}
+export type PracticeTimezone = PracticetimezoneResponse;
 
 function timezonePath(practiceId: string): string {
 	return `/api/practices/${practiceId}/timezone`;

@@ -71,11 +71,20 @@ func collidesWith(ctx context.Context, tx *sql.Tx, practiceID string, typed Reco
 	return false, nil
 }
 
+// MergeOrigin names which of the two records a merged value comes from.
+type MergeOrigin string
+
+// The two records a merge folds: the one that is joined into the other, and the one that is kept.
+const (
+	MergeFromJoined MergeOrigin = "joined"
+	MergeFromKept   MergeOrigin = "kept"
+)
+
 // MergeFact is one fact of the record a merge leaves, and which record it comes from.
 type MergeFact struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
-	From  string `json:"from,omitempty"`
+	Key   string      `json:"key"`
+	Value string      `json:"value"`
+	From  MergeOrigin `json:"from,omitempty"`
 }
 
 // MergeQuestion is one Practice question of the record a merge leaves.
@@ -83,7 +92,7 @@ type MergeQuestion struct {
 	FieldID string         `json:"fieldId"`
 	Label   string         `json:"label"`
 	Value   jsontext.Value `json:"value"`
-	From    string         `json:"from,omitempty"`
+	From    MergeOrigin    `json:"from,omitempty"`
 }
 
 // MergePreview is what a merge would do, read without doing it.
@@ -189,15 +198,15 @@ func mergedFacts(plan mergePlan) []MergeFact {
 	return out
 }
 
-func originOf(merged, joined, kept string) string {
+func originOf(merged, joined, kept string) MergeOrigin {
 	merged = strings.TrimSpace(merged)
 	switch {
 	case merged == "":
 		return ""
 	case merged == strings.TrimSpace(kept):
-		return fromKept
+		return MergeFromKept
 	case merged == strings.TrimSpace(joined):
-		return fromJoined
+		return MergeFromJoined
 	}
 	// coverage:ignore reason: the merged value is always one of the two inputs, since the merge folds them; the empty answer keeps a future third source honest
 	return ""

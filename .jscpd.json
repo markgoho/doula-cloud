@@ -13,7 +13,8 @@
     "**/node_modules/**",
     "api/internal/pdffont/fonts/**",
     "api/db/migrations/**",
-    "app/src/lib/components/atoms/Icon/generated/**"
+    "app/src/lib/components/atoms/Icon/generated/**",
+    "app/src/lib/bff.generated.ts"
   ],
   "silent": true
 }

@@ -16,15 +16,18 @@ import (
 	"doula-cloud/api/internal/website"
 )
 
+// State is what a Practice's request link reads as.
+type State string
+
 // The states a Practice's request link reads as. StateOff is the answer
 // for a link that is off and for a Practice in its deletion window; the
 // other three are the page states 00049 defines, and only an affirmative
 // probe says StateLive.
 const (
-	StateOff     = "off"
-	StatePending = "pending"
-	StateLive    = "live"
-	StateFailed  = "failed"
+	StateOff     State = "off"
+	StatePending State = "pending"
+	StateLive    State = "live"
+	StateFailed  State = "failed"
 )
 
 // LinkText is the words of the anchor a Practice pastes. It is her call to
@@ -49,8 +52,8 @@ type Request struct {
 // State is StateLive, so a screen cannot offer an address nothing has
 // confirmed.
 type Response struct {
-	Enabled bool   `json:"enabled"`
-	State   string `json:"state"`
+	Enabled bool  `json:"enabled"`
+	State   State `json:"state"`
 	// PageCheckedAt is when a probe last ran, RFC 3339, or empty.
 	PageCheckedAt string `json:"pageCheckedAt"`
 	// PageCheckDetail is why the last probe failed, in a few words.
@@ -110,7 +113,7 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 	resp := Response{State: StateOff, ForTesting: forTesting}
 	if enabled.Bool && isActive {
 		resp.Enabled = true
-		resp.State = pageState.String
+		resp.State = State(pageState.String)
 		resp.PageCheckedAt = website.FormatUpdatedAt(checkedAt.Time, checkedAt.Valid)
 		resp.PageCheckDetail = checkDetail.String
 		if resp.State == StateLive && !forTesting {

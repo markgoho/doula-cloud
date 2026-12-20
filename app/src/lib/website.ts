@@ -12,56 +12,14 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import type { WebsiteMode as BffWebsiteMode, WebsitePageState, WebsiteResponse } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /** `undeclared` is a Practice that has not answered yet. It is a shape
  * the API reports, never one the app sends. */
-export type WebsiteMode = 'undeclared' | 'own' | 'hosted';
+export type WebsiteMode = BffWebsiteMode;
 
-export interface PracticeWebsite {
-	mode: WebsiteMode;
-	/**
-	Her own website or social profile, normalized by the server.
-	*/
-	ownUrl: string;
-	/**
-	What she offers, in her words -- one of the two facts only she has.
-	*/
-	serviceDescription: string;
-	/**
-	Her cancellation or refund position -- the other one.
-	*/
-	cancellationPolicy: string;
-	/**
-	The name of whoever last wrote the answer, or empty if nobody has.
-	*/
-	updatedBy: string;
-	/**
-	RFC 3339, or empty if nobody has answered.
-	*/
-	updatedAt: string;
-	/**
-	Whether the page we publish for her has been confirmed to load
-	(#443). Empty for a Practice on her own website, who has no page
-	here.
-	*/
-	pageState: PageState;
-	/**
-	When a probe last looked, RFC 3339, or empty if none has.
-	*/
-	pageCheckedAt: string;
-	/**
-	Why the last probe failed, in a few words for her to read. Empty
-	when it did not fail.
-	*/
-	pageCheckDetail: string;
-	/**
-	The public address of the page published for her, or empty when she
-	is on her own website. The same URL Stripe is handed, so showing it
-	to her shows her what Stripe will look at.
-	*/
-	pageUrl: string;
-}
+export type PracticeWebsite = WebsiteResponse;
 
 /**
  * Whether her published page is actually there (#443).
@@ -75,7 +33,7 @@ export interface PracticeWebsite {
  * Empty string is a Practice on her own website: there is no page of
  * ours to be in any state at all.
  */
-export type PageState = '' | 'pending' | 'live' | 'failed';
+export type PageState = WebsitePageState;
 
 /**
 What the app may send: the two real answers, never `undeclared`.

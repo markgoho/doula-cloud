@@ -12,32 +12,13 @@ import type { ClientStanding } from './clientStanding.js';
 import type { PortalAccessState, PortalInviteDelivery } from './portalInvite.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import type { ClientMergePreview, ClientMergeFact, ClientMergeQuestion, ClientRecord as BffClientRecord } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
 A Client's structural core, Record-shaped -- mirrors client.Record.
 */
-export interface ClientRecord {
-	id: string;
-	givenName: string;
-	familyName: string;
-	preferredName: string;
-	email: string;
-	phone: string;
-	addressLine1: string;
-	addressLine2: string;
-	addressLocality: string;
-	addressRegion: string;
-	addressPostalCode: string;
-	dateOfBirth: string;
-	/** Her Practice-defined values, raw -- mirrors client.Record's
-	 * FieldValues. This screen reads it only to echo it back unedited on
-	 * a save (#495): EditHandler's PUT replaces field_values wholesale
-	 * (client/db.go's updateClient), so a save that sent nothing here
-	 * would silently wipe her Practice-defined values. Untyped because
-	 * this layer never interprets it, only carries it. */
-	fieldValues?: unknown;
-}
+export type ClientRecord = BffClientRecord;
 
 /** One Practice-defined field, resolved live against the current Client
  * Field Template -- mirrors client.ResolvedField. `value` is absent for
@@ -178,40 +159,15 @@ export interface RecordActivityPage {
 /**
 One fact of the record a merge leaves -- mirrors client.MergeFact.
 */
-export interface MergeFact {
-	key: string;
-	value: string;
-	from?: 'joined' | 'kept';
-}
+export type MergeFact = ClientMergeFact;
 
 /** One Practice question on the record a merge leaves -- mirrors
  * client.MergeQuestion. */
-export interface MergeQuestion {
-	fieldId: string;
-	label: string;
-	value?: unknown;
-	from?: 'joined' | 'kept';
-}
+export type MergeQuestion = ClientMergeQuestion;
 
 /** What a merge would do, read without doing it -- mirrors
  * client.MergePreview (#2754). */
-export interface MergePreview {
-	keptClientId: string;
-	joinedClientId: string;
-	openRecordIsKept: boolean;
-	facts: MergeFact[];
-	questions: MergeQuestion[];
-	moves: {
-		engagements: number;
-		engagementRequests: number;
-		consultationRequests: number;
-		portalAccounts: number;
-		revokedInvitations: number;
-		notes: number;
-	};
-	waitingInviteRevoked: boolean;
-	pendingRequestKind?: string;
-}
+export type MergePreview = ClientMergePreview;
 
 /** One engagement_requests row -- mirrors client.RequestSummary.
  * `decidedBy`/`decidedByName` are absent while the Request is pending. */

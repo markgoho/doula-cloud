@@ -26,11 +26,14 @@ const (
 	searchScanCap = 10000
 )
 
+// SearchBox names a box of Find a Client, as a match reports which boxes it matched in full.
+type SearchBox string
+
 const (
-	boxName        = "name"
-	boxDateOfBirth = factDateOfBirth
-	boxEmail       = "email"
-	boxPhone       = "phone"
+	boxName        SearchBox = "name"
+	boxDateOfBirth SearchBox = "dateOfBirth"
+	boxEmail       SearchBox = "email"
+	boxPhone       SearchBox = "phone"
 )
 
 // SearchRequest is the four boxes of Find a Client, in a body so none of it reaches a URL log (#1829).
@@ -61,7 +64,7 @@ type SearchMatch struct {
 	PreferredName    string              `json:"preferredName"`
 	CreatedAt        time.Time           `json:"createdAt"`
 	Engagements      []EngagementSummary `json:"engagements"`
-	Matched          []string            `json:"matched"`
+	Matched          []SearchBox         `json:"matched"`
 	PartialName      bool                `json:"partialName,omitempty"`
 	MatchedLegalName bool                `json:"matchedLegalName,omitempty"`
 	LatestCare       *LatestCare         `json:"latestCare,omitempty"`
@@ -131,7 +134,7 @@ type searchCandidate struct {
 	dob, email, phone                          string
 	erasedAt                                   sql.NullTime
 	foldedGiven, foldedFamily, foldedPreferred string
-	matched                                    []string
+	matched                                    []SearchBox
 	partialName, legalName, full               bool
 	wordsFound                                 int
 }
@@ -256,7 +259,7 @@ func decodeSearchCursor(cursor string) (searchPosition, error) {
 }
 
 func (c *searchCandidate) score(words []string, dob, email, phoneWanted string) {
-	c.matched = []string{}
+	c.matched = []SearchBox{}
 	if len(words) > 0 {
 		found, legal := 0, 0
 		for _, word := range words {

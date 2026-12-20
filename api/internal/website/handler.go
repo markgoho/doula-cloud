@@ -125,7 +125,7 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 	resp.OwnURL = ownURL.String
 	resp.ServiceDescription = description.String
 	resp.CancellationPolicy = policy.String
-	resp.PageState = pageState.String
+	resp.PageState = PageState(pageState.String)
 	resp.PageCheckDetail = checkDetail.String
 	resp.PageCheckedAt = FormatUpdatedAt(checkedAt.Time, checkedAt.Valid)
 	// Only while the page is the answer. A Practice who switched to her
@@ -191,7 +191,7 @@ func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, v V
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Response{}, false, fmt.Errorf("website: read previous mode: %w", err)
 	}
-	siteIsStale := v.Mode == ModeHosted || previousMode.String == ModeHosted
+	siteIsStale := v.Mode == ModeHosted || Mode(previousMode.String) == ModeHosted
 
 	if v.Mode == ModeHosted {
 		if err := EnsureSlug(ctx, tx, practiceID); err != nil {

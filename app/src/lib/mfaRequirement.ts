@@ -17,22 +17,10 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalMessage } from './formErrors.js';
+import type { StaffauthMFAImpactResponse } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
-export interface MfaRequirementImpact {
-	/**
-	 * The effective value: the switch is on, or this Practice has sent an
-	 * eligibility check or claim.
-	 */
-	required: boolean;
-	/** True when this Practice has sent an eligibility check or claim, which
-	 * makes two-factor authentication mandatory with no switch to turn off. */
-	billing: boolean;
-	/** How many Staff at this Practice -- all of them, not only those the
-	 * switch would newly bar -- currently hold no enrolled second
-	 * factor. */
-	withoutSecondFactor: number;
-}
+export type MfaRequirementImpact = StaffauthMFAImpactResponse;
 
 function impactPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/mfa-required/impact`;

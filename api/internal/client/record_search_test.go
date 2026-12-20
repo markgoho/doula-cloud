@@ -89,13 +89,13 @@ func TestSearchHandler_RanksEveryWordFirstThenMoreBoxesThenName(t *testing.T) {
 	if want := []string{both, nameOnly, partial, other}; !slices.Equal(ids(got.Matches), want) {
 		t.Fatalf("order = %v, want %v: every box and word first, then more boxes, then more Name words found, then name", ids(got.Matches), want)
 	}
-	if !slices.Equal(got.Matches[0].Matched, []string{orderName, factDOB}) || !got.Matches[0].MatchedLegalName {
+	if !slices.Equal(got.Matches[0].Matched, []client.SearchBox{orderName, factDOB}) || !got.Matches[0].MatchedLegalName {
 		t.Fatalf("first = %+v, want both boxes and the legal name", got.Matches[0])
 	}
-	if !slices.Equal(got.Matches[1].Matched, []string{orderName}) || got.Matches[1].PartialName {
+	if !slices.Equal(got.Matches[1].Matched, []client.SearchBox{orderName}) || got.Matches[1].PartialName {
 		t.Fatalf("second = %+v, want the name only, in full", got.Matches[1])
 	}
-	if !slices.Equal(got.Matches[2].Matched, []string{factDOB}) || !got.Matches[2].PartialName {
+	if !slices.Equal(got.Matches[2].Matched, []client.SearchBox{factDOB}) || !got.Matches[2].PartialName {
 		t.Fatalf("third = %+v, want the date of birth and part of the name", got.Matches[2])
 	}
 	if got.Matches[3].Matched == nil || len(got.Matches[3].Matched) != 0 || !got.Matches[3].PartialName {
@@ -241,7 +241,7 @@ func TestSearchHandler_PhoneIsFoundInAnyShapeItWasStoredOrTyped(t *testing.T) {
 		"555 0100":         local,
 	} {
 		got := c.search(t, srv.URL, session, client.SearchRequest{Phone: typed})
-		if len(got.Matches) != 1 || got.Matches[0].ID != want || !slices.Equal(got.Matches[0].Matched, []string{factPhone}) {
+		if len(got.Matches) != 1 || got.Matches[0].ID != want || !slices.Equal(got.Matches[0].Matched, []client.SearchBox{factPhone}) {
 			t.Errorf("phone %q: matches = %+v, want only %s on the phone", typed, got.Matches, want)
 		}
 	}
