@@ -2,6 +2,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import DataTable from './DataTable.svelte';
+import type { NonEmpty } from '#lib/nonEmpty.js';
 
 /*
  * What one row is allowed to cost -- wayfinder #418, ADR-0020.
@@ -44,7 +45,7 @@ interface SetupOptions {
 	rows?: number;
 }
 
-const columns = [
+const columns: NonEmpty<{ label: string; accessor: (row: Row) => string }> = [
 	{ label: 'Name', accessor: (row: Row) => row.name },
 	{ label: 'Status', accessor: (row: Row) => row.status },
 	{ label: 'Due', accessor: (row: Row) => row.due },
@@ -113,11 +114,8 @@ function countedRows(count: number) {
  * value -- the shape this gate exists to catch: a sort, a lookup, an
  * `indexOf` done once per row instead of once per render.
  */
-function columnsReadingTheWholeList(rows: Row[]) {
-	return [
-		{ label: 'Name', accessor: (row: Row) => (rows.indexOf(row), row.name) },
-		...columns.slice(1)
-	];
+function columnsReadingTheWholeList(rows: Row[]): NonEmpty<(typeof columns)[number]> {
+	return [{ label: 'Name', accessor: (row: Row) => (rows.indexOf(row), row.name) }, ...columns.slice(1)];
 }
 
 /**

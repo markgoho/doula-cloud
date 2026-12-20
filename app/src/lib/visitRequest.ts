@@ -10,10 +10,10 @@
  */
 
 import { dayParts } from './dayParts.js';
+import { nonEmptyOf, type NonEmpty } from './nonEmpty.js';
 import type { Fetcher } from './fetcher.js';
 import { CONNECTION_PROBLEM, refusalError } from './formErrors.js';
 import { IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from './idempotencyKey.js';
-import type { NonEmpty } from './nonEmpty.js';
 
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening';
 
@@ -38,7 +38,7 @@ export interface VisitRequest {
 export interface VisitRequestState {
 	request?: VisitRequest;
 	canAsk: boolean;
-	askableDays: string[];
+	askableDays: NonEmpty<string>;
 }
 
 export interface VisitRequestInput {
@@ -62,8 +62,10 @@ const requestPath = (engagementId: string) => `/api/portal/engagements/${engagem
 export async function loadVisitRequest(fetcher: Fetcher, engagementId: string): Promise<VisitRequestState> {
 	const response = await fetcher(requestPath(engagementId));
 	if (!response.ok) throw await refusalError(response);
-	const state = (await response.json()) as VisitRequestState & { request?: VisitRequest | undefined };
-	return { ...state, request: state.request ?? undefined };
+	const state = (await response.json()) as Omit<VisitRequestState, 'askableDays'> & { askableDays: string[]; request?: VisitRequest | undefined };
+	const askableDays = nonEmptyOf(state.askableDays);
+	if (askableDays === undefined) throw new Error('The Visit request listed no day to ask for');
+	return { ...state, askableDays, request: state.request ?? undefined };
 }
 
 /*

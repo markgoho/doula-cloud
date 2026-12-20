@@ -1,5 +1,5 @@
 <script lang="ts">
-	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns, type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { formatSignedQuantity } from '#lib/billing.js';
@@ -9,7 +9,7 @@
 		status: string;
 	}
 
-	const columns = [
+	const columns: DataTableColumns<Client> = [
 		{ label: 'Name', accessor: (client: Client) => client.name },
 		{ label: 'Status', accessor: (client: Client) => client.status }
 	];
@@ -30,7 +30,7 @@
 		quantity: number;
 	}
 
-	const creditColumns = [
+	const creditColumns: DataTableColumns<CreditRow> = [
 		{ label: 'Origin', accessor: (row: CreditRow) => row.origin },
 		{
 			label: 'Quantity',
@@ -63,7 +63,7 @@
 		client: string;
 	}
 
-	const occurrenceColumns = [
+	const occurrenceColumns: DataTableColumns<Occurrence> = [
 		{
 			label: 'When',
 			accessor: (row: Occurrence) => row.display,
@@ -114,7 +114,7 @@
 		worksFrom: string;
 	}
 
-	const memberColumns = [
+	const memberColumns: DataTableColumns<Member> = [
 		{ label: 'Name', accessor: (member: Member) => member.name },
 		{ label: 'Email address', accessor: (member: Member) => member.email },
 		{ label: 'Roles', accessor: (member: Member) => member.roles },
@@ -155,7 +155,7 @@
 		what: string;
 	}
 
-	const historyColumns = [
+	const historyColumns: DataTableColumns<HistoryRow> = [
 		{ label: 'When', accessor: (row: HistoryRow) => row.when },
 		{ label: 'Who', accessor: (row: HistoryRow) => row.who },
 		{ label: 'What', accessor: (row: HistoryRow) => row.what }
@@ -177,7 +177,7 @@
 		notes: string;
 	}
 
-	const visitColumns = [
+	const visitColumns: DataTableColumns<VisitRow> = [
 		{ label: 'Date', accessor: (row: VisitRow) => row.date },
 		{ label: 'Type', accessor: (row: VisitRow) => row.type },
 		{ label: 'Doula', accessor: (row: VisitRow) => row.doula },
@@ -223,7 +223,7 @@
 		noteHref?: string;
 	}
 
-	const stateColumns = [
+	const stateColumns: DataTableColumns<StateRow> = [
 		{ label: 'Client', accessor: (row: StateRow) => row.client },
 		{
 			label: 'Open Engagements',

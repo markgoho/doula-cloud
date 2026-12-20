@@ -43,7 +43,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
-	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns, type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
@@ -97,7 +97,7 @@
 		return suppression.cause;
 	}
 
-	const columns = [
+	const columns: DataTableColumns<EmailSuppression> = [
 		{ label: 'Address', accessor: (row: EmailSuppression) => row.address },
 		{ label: 'Why it stopped', accessor: causeText },
 		{

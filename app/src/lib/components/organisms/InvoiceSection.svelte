@@ -103,7 +103,7 @@
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import MedicaidInvoiceBlock from '#lib/components/organisms/MedicaidInvoiceBlock.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
-	import DataTable, { type DataTableView } from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns, type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import { landOnRow } from '#lib/landOnRow.js';
 
 	let {
@@ -668,7 +668,7 @@
 	 * she raises another, then where it stands, when it is due and when it
 	 * was paid. No column holds money, because her rows hold none.
 	 */
-	const contractorInvoiceColumns = $derived([
+	const contractorInvoiceColumns = $derived<DataTableColumns<ContractorInvoice>>([
 		{
 			label: 'Sent',
 			accessor: (invoice: ContractorInvoice) => formatCalendarDayNear(invoice.raisedOn, practiceTimezone),

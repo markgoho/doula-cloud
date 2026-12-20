@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
 
-	const columns = [
+	const columns: DataTableColumns<{ name: string; status: string }> = [
 		{ label: 'Name', accessor: (row: { name: string; status: string }) => row.name },
 		{ label: 'Status', accessor: (row: { name: string; status: string }) => row.status }
 	];

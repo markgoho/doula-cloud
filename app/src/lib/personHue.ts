@@ -1,3 +1,5 @@
+import { wrapAt } from '#lib/nonEmpty.js';
+
 export const PERSON_HUES = ['teal', 'blue', 'green', 'violet', 'olive'] as const;
 
 export type PersonHue = (typeof PERSON_HUES)[number];
@@ -12,5 +14,5 @@ export function hueOfPerson(id: string): PersonHue {
 		hash ^= byte;
 		hash = Math.imul(hash, FNV_PRIME);
 	}
-	return PERSON_HUES[(hash >>> 0) % PERSON_HUES.length]!; // #3797: the modulus keeps the index inside the list
+	return wrapAt(PERSON_HUES, hash >>> 0);
 }

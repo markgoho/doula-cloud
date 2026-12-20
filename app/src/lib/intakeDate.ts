@@ -22,6 +22,8 @@
  * errs the only way that is ever right today.
  */
 
+import { groupsOf } from '#lib/regexGroups.js';
+
 /** The three boxes, exactly as typed. Strings rather than numbers: a
  * half-typed `0` is a real intermediate state, and a control that
  * silently turns `07` into `7` under the cursor is the formatting
@@ -40,9 +42,9 @@ export const EMPTY_DATE_PARTS: DateParts = { month: '', day: '', year: '' };
  * string -- comes back as three empty boxes rather than throwing: this
  * reads a value, it does not police one. */
 export function splitDate(value: string): DateParts {
-	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+	const match = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/.exec(value.trim());
 	if (match === null) return { ...EMPTY_DATE_PARTS };
-	return { month: match[2]!, day: match[3]!, year: match[1]! }; // #3797: the pattern has all three groups
+	return groupsOf(match, 'month', 'day', 'year');
 }
 
 /** Which box a refusal belongs to, so the error summary's `#id` link

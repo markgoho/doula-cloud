@@ -41,14 +41,16 @@
  * is handled the same way a heading is: always its own line.
  */
 
-const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
-const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})\s*$/;
+import { groupsOf } from './regexGroups.js';
+
+const FENCE_RE = /^ {0,3}(?<fence>`{3,}|~{3,})/;
+const FENCE_CLOSE_RE = /^ {0,3}(?<fence>`{3,}|~{3,})\s*$/;
 const HEADING_RE = /^ {0,3}#{1,6}(?:\s|$)/;
 const THEMATIC_BREAK_RE = /^ {0,3}(?:-\s*){3,}$|^ {0,3}(?:\*\s*){3,}$|^ {0,3}(?:_\s*){3,}$/;
 const LINK_REF_DEF_RE = /^\[[^\]]+\]:\s*\S/;
 const ALERT_MARKER_RE = /^\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i;
-const BLOCKQUOTE_RE = /^ {0,3}>( ?)(.*)$/;
-const LIST_ITEM_RE = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(.*)$/;
+const BLOCKQUOTE_RE = /^ {0,3}>(?<space> ?)(?<text>.*)$/;
+const LIST_ITEM_RE = /^(?<indent>\s*)(?<marker>[-*+]|\d{1,9}[.)])(?<spacing>\s+)(?<tail>.*)$/;
 const TABLE_DELIMITER_RE = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/;
 
 function isBlank(line: string): boolean {
@@ -56,26 +58,18 @@ function isBlank(line: string): boolean {
 }
 
 function leadingSpaces(line: string): number {
-	// A `*` quantifier always matches (zero repetitions is enough), so this
-	// exec can never return null -- asserted rather than `?? 0`-guarded, so
-	// coverage never has to reach a branch the regex cannot take.
-	return /^ */.exec(line)![0].length;
+	return line.length - line.replace(/^ +/, '').length;
 }
 
 function lineAt(lines: readonly string[], index: number): string {
-	// #3797: every caller bounds `index` by `lines.length` before it asks.
+	// #3799: every caller bounds `index` by `lines.length` before it asks; a line cursor would carry that in its type.
 	return lines[index]!;
-}
-
-function group(match: RegExpExecArray, number: number): string {
-	// Every group in this file's patterns takes part in any match.
-	return match[number]!;
 }
 
 function isFenceClose(line: string, fenceChar: string, fenceLength: number): boolean {
 	const match = FENCE_CLOSE_RE.exec(line);
 	if (match === null) return false;
-	const fence = group(match, 1);
+	const { fence } = groupsOf(match, 'fence');
 	return fence.startsWith(fenceChar) && fence.length >= fenceLength;
 }
 
@@ -126,7 +120,7 @@ function collectBlockquoteInner(
 	while (index < lines.length) {
 		const match = BLOCKQUOTE_RE.exec(lineAt(lines, index));
 		if (!match) break;
-		inner.push(group(match, 2));
+		inner.push(groupsOf(match, 'text').text);
 		index++;
 	}
 	return { inner, nextIndex: index };
@@ -229,8 +223,9 @@ function unwrapLines(lines: readonly string[]): string[] {
 
 		const fenceMatch = FENCE_RE.exec(line);
 		if (fenceMatch) {
-			const fenceChar = group(fenceMatch, 1).charAt(0);
-			const fenceLength = group(fenceMatch, 1).length;
+			const { fence } = groupsOf(fenceMatch, 'fence');
+			const fenceChar = fence.charAt(0);
+			const fenceLength = fence.length;
 			const { fenceLines, nextIndex } = scanFence(lines, index + 1, fenceChar, fenceLength);
 			out.push(line, ...fenceLines);
 			index = nextIndex;
@@ -270,10 +265,7 @@ function unwrapLines(lines: readonly string[]): string[] {
 
 		const itemMatch = LIST_ITEM_RE.exec(line);
 		if (itemMatch) {
-			const indent = group(itemMatch, 1);
-			const marker = group(itemMatch, 2);
-			const spacing = group(itemMatch, 3);
-			const tail = group(itemMatch, 4);
+			const { indent, marker, spacing, tail } = groupsOf(itemMatch, 'indent', 'marker', 'spacing', 'tail');
 			const contentColumn = indent.length + marker.length + spacing.length;
 			const { inner: rest, nextIndex } = collectListItemInner(lines, index + 1, contentColumn);
 			const inner = [tail, ...rest];

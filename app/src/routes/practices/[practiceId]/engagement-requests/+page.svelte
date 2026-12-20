@@ -32,7 +32,7 @@
 		type PendingRequestItem
 	} from '#lib/engagementRequest.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
@@ -45,7 +45,7 @@
 	// The first page's read; the pages after it are `requests`' own.
 	const firstPage = new PageRead();
 
-	const columns = [
+	const columns: DataTableColumns<PendingRequestItem> = [
 		{ label: 'Client', accessor: (request: PendingRequestItem) => request.clientName },
 		{ label: 'Kind of work', accessor: (request: PendingRequestItem) => kindLabel(request.kind) },
 		{

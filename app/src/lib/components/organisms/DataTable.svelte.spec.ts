@@ -3,9 +3,10 @@ import type { CDPSession } from '@vitest/browser-playwright';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
-import DataTable, { type DataTableView } from './DataTable.svelte';
+import DataTable, { type DataTableColumns, type DataTableView } from './DataTable.svelte';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
 import { defined } from '#testing/defined.js';
+import { nonEmptyOf } from '#lib/nonEmpty.js';
 // The record-view switch depends on the frame (a <stack-l>) actually
 // being display:block -- that default lives in primitives.css, same as
 // RecordDetail.svelte.spec.ts's own <container-l> dependency.
@@ -30,7 +31,7 @@ function removeActionSnippet(onRemove: (row: Row) => void) {
 	});
 }
 
-const columns = [
+const columns: DataTableColumns<Row> = [
 	{ label: 'Name', accessor: (row: Row) => row.name },
 	{ label: 'Status', accessor: (row: Row) => row.status }
 ];
@@ -186,7 +187,7 @@ async function setup({
 }: SetupOptions = {}) {
 	await page.viewport(...WIDE);
 	const { container } = await render(DataTable<Row>, {
-		columns: columnsOption,
+		columns: defined(nonEmptyOf(columnsOption)),
 		rows: rowsOption,
 		rowHref,
 		rowLinkLabel,
@@ -368,8 +369,9 @@ describe('DataTable.svelte', () => {
 		await expect.element(page.getByRole('columnheader', { name: 'Name' })).toBeVisible();
 		const statusBefore = page.getByRole('columnheader', { name: 'Status' }).element().getBoundingClientRect();
 
+		const firstTwo = defined(nonEmptyOf(oneLine.slice(0, 2)));
 		await render(DataTable<Row>, {
-			columns: oneLine.slice(0, 2),
+			columns: firstTwo,
 			rows,
 			emptyMessage: '',
 			columnWidths: 'one-line',

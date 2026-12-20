@@ -21,7 +21,7 @@
 <script lang="ts">
 	import OverviewHub from '#lib/components/templates/OverviewHub.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 
@@ -31,7 +31,7 @@
 		status: string;
 	}
 
-	const offerColumns = [
+	const offerColumns: DataTableColumns<Offer> = [
 		{ label: 'Client', accessor: (offer: Offer) => offer.client },
 		{ label: 'Received', accessor: (offer: Offer) => offer.received },
 		{ label: 'Status', accessor: (offer: Offer) => offer.status }

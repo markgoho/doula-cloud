@@ -12,7 +12,7 @@
  */
 
 import { dayParts } from './dayParts.js';
-import { dayIn, partsIn } from './zonedTime.js';
+import { dayIn, partsIn, weekdayNameIn } from './zonedTime.js';
 
 /*
  * Every screen that prints a date prints it through this file (#1958):
@@ -146,7 +146,7 @@ export function formatActivityTimestamp(value: string, timeZone: string, now: Da
 	}
 	if (diffMs < 2 * DAY_MS) return `Yesterday, ${formatClock(date, timeZone)}`;
 	if (diffMs < WEEK_MS) {
-		return `${LONG_WEEKDAYS[partsIn(date, timeZone).weekday]}, ${formatClock(date, timeZone)}`;
+		return `${weekdayNameIn(date, timeZone)}, ${formatClock(date, timeZone)}`;
 	}
 	return formatInstantWithClock(value, timeZone);
 }
@@ -162,7 +162,7 @@ export function formatActivityDay(value: string, timeZone: string, now: Date = n
 	if (daysAgo <= 0) return 'today';
 	if (daysAgo === 1) return 'yesterday';
 	const at = partsIn(date, timeZone);
-	if (daysAgo < 7) return LONG_WEEKDAYS[at.weekday]!; // #3797: partsIn only yields the short weekdays LONG_WEEKDAYS keys
+	if (daysAgo < 7) return weekdayNameIn(date, timeZone);
 	return at.year === partsIn(now, timeZone).year ? `${at.month} ${at.day}` : `${at.month} ${at.day}, ${at.year}`;
 }
 
@@ -360,16 +360,6 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const WEEK_MS = 7 * DAY_MS;
-
-const LONG_WEEKDAYS: Record<string, string> = {
-	Sun: 'Sunday',
-	Mon: 'Monday',
-	Tue: 'Tuesday',
-	Wed: 'Wednesday',
-	Thu: 'Thursday',
-	Fri: 'Friday',
-	Sat: 'Saturday'
-};
 
 /** "Aug 18, 2026" -- the absolute calendar day every formatter here prints,
  * written once, as `timeZone` reads `date`. Short month, then day, then

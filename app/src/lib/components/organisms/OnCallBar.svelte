@@ -72,7 +72,7 @@
 		if (isOnHole) room = Math.max(room, HIT_TARGET) - (verb ? PLUS : 0);
 		room -= SIDES;
 		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
-		const own = isOnHole || isSolo ? [] : [segment.names[0]!];
+		const own = isSolo || isHole(segment) ? [] : [segment.holders[0].name];
 		return fitLabel([...own, verb ?? said], room, font);
 	}
 	const wordsOptions = $derived({ isSolo, to });

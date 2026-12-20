@@ -2,6 +2,12 @@ import { dayParts } from './dayParts.js';
 import { scheduledVisitParts } from './dates.js';
 import { addDays } from './dayRange.js';
 import { dayIn } from './zonedTime.js';
+import type { NonEmpty } from './nonEmpty.js';
+
+export interface CalendarDay {
+	day: string;
+	isInMonth: boolean;
+}
 
 const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const DAYS_IN_WEEK = 7;
@@ -42,7 +48,7 @@ export function monthDays(month: string): { from: string; to: string } {
 The weeks a month calendar draws, Sunday first: every day of the month, and
 the days of the months either side that fill the first and last week.
 */
-export function monthWeeks(month: string): { day: string; isInMonth: boolean }[][] {
+export function monthWeeks(month: string): NonEmpty<CalendarDay>[] {
 	const { from, to } = monthDays(month);
 	const [year, number] = dayParts(month);
 	const lead = new Date(Date.UTC(year, number - 1, 1)).getUTCDay();
@@ -50,11 +56,11 @@ export function monthWeeks(month: string): { day: string; isInMonth: boolean }[]
 	const last = new Date(Date.UTC(year, number - 1, lastDay)).getUTCDay();
 	const first = addDays(from, -lead);
 	const count = lead + lastDay + (DAYS_IN_WEEK - 1 - last);
-	const days = Array.from({ length: count }, (_, index) => {
-		const day = addDays(first, index);
-		return { day, isInMonth: monthOfDay(day) === month };
+	const calendarDay = (day: string): CalendarDay => ({ day, isInMonth: monthOfDay(day) === month });
+	return Array.from({ length: count / DAYS_IN_WEEK }, (_, week) => {
+		const start = addDays(first, week * DAYS_IN_WEEK);
+		return [calendarDay(start), ...Array.from({ length: DAYS_IN_WEEK - 1 }, (_slot, offset) => calendarDay(addDays(start, offset + 1)))];
 	});
-	return Array.from({ length: count / DAYS_IN_WEEK }, (_, week) => days.slice(week * DAYS_IN_WEEK, (week + 1) * DAYS_IN_WEEK));
 }
 
 function noonOf(day: string): Date {

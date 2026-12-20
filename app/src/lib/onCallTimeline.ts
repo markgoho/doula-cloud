@@ -90,8 +90,8 @@ function birthItems(row: RosterWindow, roster: Roster, timeZone: string, today: 
 	);
 	const held = segments.filter((each) => each.kind === 'doula');
 	for (const segment of held) {
-		for (const [index, staffId] of segment.staffIds.entries()) {
-			names.set(staffId, segment.names[index]!); // #3797: names run parallel to staffIds
+		for (const { staffId, name } of segment.holders) {
+			names.set(staffId, name);
 			add(staffId, {
 				key: `${row.engagementId}:${segment.start}`,
 				kind: 'birth',

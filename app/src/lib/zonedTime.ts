@@ -52,11 +52,24 @@ function formatterIn(timeZone: string): Intl.DateTimeFormat {
 	return formatter;
 }
 
-type WallParts = Record<'weekday' | 'month' | 'day' | 'year' | 'hour' | 'minute' | 'second', string>;
+const weekdayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * The full weekday name `at` shows in `timeZone`: "Tuesday".
+ */
+export function weekdayNameIn(at: Date, timeZone: string): string {
+	let formatter = weekdayFormatters.get(timeZone);
+	if (!formatter) {
+		formatter = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' });
+		weekdayFormatters.set(timeZone, formatter);
+	}
+	return formatter.format(at);
+}
+
+type WallParts =Record<'weekday' | 'month' | 'day' | 'year' | 'hour' | 'minute' | 'second', string>;
 
 function partsOfWall(at: Date, timeZone: string): WallParts {
-	// #3797: formatterIn asks for every one of these parts, so each is filled below.
-	const parts = {} as WallParts;
+	const parts: WallParts = { weekday: '', month: '', day: '', year: '', hour: '', minute: '', second: '' };
 	const loose: Record<string, string> = parts;
 	for (const part of formatterIn(timeZone).formatToParts(at)) loose[part.type] = part.value;
 	return parts;

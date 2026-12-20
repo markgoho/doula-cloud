@@ -22,7 +22,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import DataTable from '#lib/components/organisms/DataTable.svelte';
+	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
 
 	const section = new SectionState<Grid | undefined>(undefined);
 	const grid = $derived(section.value);
@@ -38,7 +38,7 @@
 		return cell.status === 'none' || cell.ready ? cellSummary(cell) : `${STATUS_LABELS[cell.status]}. ${cellSummary(cell)}`;
 	};
 
-	const columns = $derived([
+	const columns = $derived<DataTableColumns<GridRow>>([
 		{ label: 'Doula', accessor: (row: GridRow) => row.name },
 		...(grid?.columns ?? []).map((program) => ({
 			label: program.name,

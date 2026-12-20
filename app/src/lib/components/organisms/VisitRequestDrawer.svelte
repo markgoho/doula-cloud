@@ -12,6 +12,7 @@
 	import { tick, untrack } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
+	import type { ReadonlyNonEmpty } from '#lib/nonEmpty.js';
 	import {
 		PICK_A_DAY,
 		RequestMovedOn,
@@ -44,7 +45,7 @@
 		/**
 		The Practice's today and the 13 days after, as the BFF sent them.
 		*/
-		askableDays: readonly string[];
+		askableDays: ReadonlyNonEmpty<string>;
 		/**
 		Who picks the day and time: her Doula, or the Practice where none is on her care yet.
 		*/
@@ -71,7 +72,7 @@
 	let note = $state('');
 	const submission = new FormSubmission();
 
-	const firstDayId = $derived(checkboxFieldId(dayName, askableDays[0]!)); // #3797: a request that can be asked has days
+	const firstDayId = $derived(checkboxFieldId(dayName, askableDays[0]));
 	const fieldIds = $derived({ days: firstDayId, timesOfDay: checkboxFieldId(timeName, 'morning'), note: noteId });
 	const dayOptions = $derived(askableDays.map((day) => dayOption(day)));
 	const untargeted = $derived(submission.errors.filter((entry) => entry.targetId === undefined));

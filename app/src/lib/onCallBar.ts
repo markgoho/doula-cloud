@@ -1,5 +1,5 @@
 import { addDays } from '#lib/dayRange.js';
-import { soleOf } from '#lib/nonEmpty.js';
+import { soleOf, type NonEmpty } from '#lib/nonEmpty.js';
 import { dayIn } from '#lib/zonedTime.js';
 import type { CoverageGap, DayRange } from '#lib/onCall.js';
 
@@ -26,12 +26,14 @@ export interface BarSource {
 
 export type BarSegmentKind = 'doula' | 'nobody' | 'away';
 
-export interface BarSegment {
-	kind: BarSegmentKind;
+export interface SegmentHolder {
+	staffId: string;
+	name: string;
+}
+
+interface SegmentBase {
 	start: string;
 	end: string;
-	staffIds: string[];
-	names: string[];
 	/**
 	The id whose hue colors the segment: the Doula's, or the Client's when one Doula holds every birth.
 	*/
@@ -42,6 +44,25 @@ export interface BarSegment {
 	gapIds: string[];
 	coveringFor?: string;
 }
+
+export interface DoulaSegment extends SegmentBase {
+	kind: 'doula';
+	holders: NonEmpty<SegmentHolder>;
+}
+
+interface NobodySegment extends SegmentBase {
+	kind: 'nobody';
+	holders: [];
+}
+
+interface AwaySegment extends SegmentBase {
+	kind: 'away';
+	holders: [];
+}
+
+export type HoleSegment = NobodySegment | AwaySegment;
+
+export type BarSegment = DoulaSegment | HoleSegment;
 
 export interface BarOptions {
 	today: string;
@@ -106,24 +127,22 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 		} else {
 			const { holders, awayGapIds, coveringFor } = holdersOn(day, source.doulas, gaps);
 			const staffIds = holders.keys().toArray();
-			let kind: BarSegmentKind = 'nobody';
-			if (staffIds.length > 0) kind = 'doula';
-			else if (awayGapIds.length > 0) kind = 'away';
-			const key = `${kind}:${dayKey(staffIds)}:${dayKey(awayGapIds)}`;
+			const [firstHolder, ...otherHolders] = holders.entries().map(([staffId, name]) => ({ staffId, name }));
+			const holeKind = awayGapIds.length > 0 ? 'away' : 'nobody';
+			const key = `${firstHolder ? 'doula' : holeKind}:${dayKey(staffIds)}:${dayKey(awayGapIds)}`;
 			if (open?.key === key) {
 				open.segment.end = day;
 			} else {
 				const onlyStaffId = soleOf(staffIds);
-				const segment: BarSegment = {
-					kind,
+				const shared = {
 					start: day,
 					end: day,
-					staffIds,
-					names: holders.values().toArray(),
-					hueId: kind === 'doula' ? (options.clientHueId ?? staffIds[0]) : undefined,
 					gapIds: awayGapIds,
 					coveringFor: onlyStaffId === undefined ? undefined : coveringFor.get(onlyStaffId)
 				};
+				const segment: BarSegment = firstHolder
+					? { ...shared, kind: 'doula', holders: [firstHolder, ...otherHolders], hueId: options.clientHueId ?? firstHolder.staffId }
+					: { ...shared, kind: holeKind, holders: [] };
 				segments.push(segment);
 				open = { segment, key };
 			}
@@ -132,7 +151,7 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 	return segments;
 }
 
-export const isHole = (segment: BarSegment) => segment.kind !== 'doula';
+export const isHole = (segment: BarSegment): segment is HoleSegment => segment.kind !== 'doula';
 
 const DAY_MS = 86_400_000;
 
@@ -209,11 +228,11 @@ export function segmentWords(segment: BarSegment, options: WordsOptions): Segmen
 			? { label: 'Away', text: `Away, no backup, ${days}` }
 			: { label: 'Nobody', text: `Nobody on call, ${days}` };
 	}
-	const who = segment.names.join(' and ');
+	const who = segment.holders.map((holder) => holder.name).join(' and ');
 	const covering = segment.coveringFor ? ', covering' : '';
 	if (options.isSolo) {
 		const ends = segment.end < options.to ? ` to ${shortDay(segment.end)}` : '';
 		return { label: `On call${ends}`, text: `On call${covering}, ${days}` };
 	}
-	return { label: firstName(segment.names[0]!), text: `${who} on call${covering}, ${days}` }; // #3797: a Doula segment names someone
+	return { label: firstName(segment.holders[0].name), text: `${who} on call${covering}, ${days}` };
 }

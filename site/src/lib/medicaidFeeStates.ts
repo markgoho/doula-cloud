@@ -1,5 +1,5 @@
 import { CALCULATOR_STATE_SLUGS } from '#lib/medicaidCalculatorStates.js';
-import { STATE_COPY, type StateCopy } from '#lib/medicaidFeeCopy.js';
+import { STATE_COPY, type ServiceCopy, type StateCopy } from '#lib/medicaidFeeCopy.js';
 import { checkStates, type FeeService, type StateFees } from '#lib/medicaidFees.js';
 import { codeOf, countLimit, medicaidPayer, rateOn, type Payer } from '#lib/payerRates.js';
 import type { SearchPageSource } from '#lib/searchPage.js';
@@ -18,10 +18,13 @@ function source(url: string, title: string, checked: string): SearchPageSource {
 	return { url: parsed.href, title, checked };
 }
 
-// joinFees has already checked that the file and the copy name the same services.
-function service(copy: StateCopy, payer: Payer, today: string, id: string): FeeService {
-	const shared = payer.services.find((candidate) => candidate.id === id)!; // #3797: the id came from payer.services
-	const words = copy.services![id]!; // #3797: joinFees matched the ids
+interface ServicePair {
+	shared: Payer['services'][number];
+	words: ServiceCopy;
+}
+
+function service(payer: Payer, today: string, { shared, words }: ServicePair): FeeService {
+	const id = shared.id;
 	const cents: Record<string, number> = {};
 	for (const region of payer.regions) {
 		const rate = rateOn(shared, region, today);
@@ -34,6 +37,10 @@ export function joinFees(copy: StateCopy, payer: Payer | undefined, today: strin
 	if (payer === undefined) throw new Error(`Medicaid fees: ${copy.code} is not in the rates file.`);
 	const ids = payer.services.map((candidate) => candidate.id);
 	const named = Object.keys(copy.services ?? {});
+	const pairs = payer.services.flatMap((shared) => {
+		const words = copy.services?.[shared.id];
+		return words === undefined ? [] : [{ shared, words }];
+	});
 	if (ids.join(',') !== named.join(',')) throw new Error(`Medicaid fees: ${copy.code} lists ${named.join(', ')} and the rates file ${ids.join(', ')}.`);
 	const pool = payer.pools.at(0);
 	return {
@@ -42,7 +49,7 @@ export function joinFees(copy: StateCopy, payer: Payer | undefined, today: strin
 		intro: copy.intro,
 		notice: copy.notice,
 		regions: copy.regions,
-		services: ids.map((id) => service(copy, payer, today, id)),
+		services: pairs.map((pair) => service(payer, today, pair)),
 		pools: pool === undefined ? undefined : [{ ids: pool.serviceIds, max: pool.max, units: copy.poolUnits as string }],
 		hasCalculator: copy.hasCalculator,
 		maximumLabel: copy.maximumLabel,

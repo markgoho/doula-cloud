@@ -4,15 +4,14 @@
 		getMultiFactorResolver,
 		signInWithEmailAndPassword,
 		signOut,
-		TotpMultiFactorGenerator,
 		type MultiFactorError,
-		type MultiFactorResolver,
 		type UserCredential
 	} from 'firebase/auth';
 	import { goto, preloadCode } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
+	import { answerChallenge, challengeOf, type MfaChallenge } from '#lib/mfaChallenge.js';
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
 	import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
 	import { didSessionEnd } from '#lib/sessionEnded.js';
@@ -68,7 +67,7 @@
 	// #610 adds a third: the exchange was refused because this browser
 	// holds a live Client-portal session, and she has to say she is
 	// willing to lose it before one is minted here.
-	let step = $state<'credentials' | 'challenge' | 'confirm-sign-out'>('credentials');
+	let flow = $state.raw<{ step: 'credentials' } | { step: 'challenge'; challenge: MfaChallenge } | { step: 'confirm-sign-out' }>({ step: 'credentials' });
 	const submission = new FormSubmission();
 	let picker = $state<Membership[] | undefined>();
 
@@ -82,13 +81,6 @@
 	 * one variable for both sign-in steps, since either can produce it.
 	 */
 	let pendingIdToken = '';
-
-	/*
-	 * The in-progress sign-in Identity Platform is waiting to finish, kept
-	 * across the two steps without being `$state` -- the challenge step
-	 * reads it once, to resolve, and the markup never does.
-	 */
-	let mfaResolver: MultiFactorResolver | undefined;
 
 	/*
 	 * #694: she has just spent a recovery code, which cleared her
@@ -176,8 +168,7 @@
 					// one. `resolver.hints[0].uid` is the enrollment's id: TOTP is
 					// the only second factor this product ever offers, so there
 					// is exactly one hint and no picker to show.
-					mfaResolver = getMultiFactorResolver(getFirebaseAuth(), error_ as MultiFactorError);
-					step = 'challenge';
+					flow = { step: 'challenge', challenge: challengeOf(getMultiFactorResolver(getFirebaseAuth(), error_ as MultiFactorError)) };
 					return;
 				}
 				throw error_;
@@ -198,19 +189,15 @@
 
 	// #606's own AC: a wrong or expired code here fails as a sign-in
 	// failure, not an app error -- `totpCodeRefusal`, and the password is
-	// never asked for again, since `mfaResolver` already proved it.
-	async function handleChallengeSubmit(event: SubmitEvent) {
+	// never asked for again, since the challenge already proved it.
+	async function handleChallengeSubmit(challenge: MfaChallenge, event: SubmitEvent) {
 		event.preventDefault();
 		await submission.run(async () => {
 			if (totpCode.trim() === '') {
 				return [{ message: 'Enter the 6-digit code from your authenticator app', targetId: codeId }];
 			}
 
-			const assertion = TotpMultiFactorGenerator.assertionForSignIn(
-				mfaResolver!.hints[0]!.uid, // #3797: a resolver always carries a hint
-				totpCode
-			);
-			const credential = await mfaResolver!.resolveSignIn(assertion);
+			const credential = await answerChallenge(challenge, totpCode);
 			return await finishSignIn(credential);
 		}, (refusal) => (Array.isArray(refusal) ? refusal : [totpCodeRefusal(refusal, codeId)]));
 	}
@@ -237,7 +224,7 @@
 		pendingIdToken = '';
 		password = '';
 		totpCode = '';
-		step = 'credentials';
+		flow = { step: 'credentials' };
 		await signOut(getFirebaseAuth());
 	}
 
@@ -291,7 +278,7 @@
 				// through once she presses again, so the SDK stays signed in
 				// and this ID token is kept for that second press.
 				signOutWarning = refusal.message;
-				step = 'confirm-sign-out';
+				flow = { step: 'confirm-sign-out' };
 				return undefined;
 			}
 			await signOut(getFirebaseAuth());
@@ -366,7 +353,7 @@
 				href: resolve('/practices/[practiceId]', { practiceId: membership.practiceId })
 			}))}
 		/>
-	{:else if step === 'credentials'}
+	{:else if flow.step === 'credentials'}
 		<!--
 			#757: the notice sits above the form and never in place of it --
 			signing in again is the whole answer to it, so the fields she
@@ -417,7 +404,7 @@
 		<!-- #2025: the other door, named as the signed-out landing names it. A
 		     group of its own: it is not another way into this account. -->
 		<Link href={resolve('/portal/(signed-out)/login')} label="Client sign in" />
-	{:else if step === 'confirm-sign-out'}
+	{:else if flow.step === 'confirm-sign-out'}
 		<!--
 			#610: the warning goes on the button that acts, not on a screen
 			of its own. Her password is already accepted, so there is no form
@@ -435,13 +422,14 @@
 			onCancel={handleCancelSignOut}
 		/>
 	{:else}
+		{@const challenge = flow.challenge}
 		<!--
 			#606: Identity Platform accepted the password and is waiting on
 			the second factor it already knows this identity has enrolled.
 			No email or password field here -- both are already proven, and
 			asking again would be asking a question that is already settled.
 		-->
-		<StackedForm onSubmit={handleChallengeSubmit}>
+		<StackedForm onSubmit={(event) => handleChallengeSubmit(challenge, event)}>
 			<TotpCodeField id={codeId} value={totpCode} onInput={(value) => (totpCode = value)} error={submission.errorFor(codeId)} />
 			<Button type="submit" label="Continue" loading={submission.isSubmitting} />
 		</StackedForm>
