@@ -3,7 +3,6 @@
  * opens on the name the session already holds, says where Clients see it
  * and what does not move before the press, and sends the new one.
  */
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
@@ -14,16 +13,15 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const invalidateAll = vi.hoisted(() => vi.fn());
-// jscpd:ignore-end
 vi.mock('$app/navigation', () => ({ invalidateAll }));
 
 const control = () => testPage.getByRole('textbox', { name: 'Practice name' });

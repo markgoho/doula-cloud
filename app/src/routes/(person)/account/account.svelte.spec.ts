@@ -12,6 +12,7 @@ import Page from './+page.svelte';
 import { resetAccountSession } from '../session.svelte.js';
 import { fixture, session, soleOwnerSession } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -29,17 +30,8 @@ vi.mock('#lib/api.js', () => ({
  */
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
-const signOut = vi.hoisted(() => vi.fn());
-const getMultiFactorResolver = vi.hoisted(() => vi.fn());
-const assertionForSignIn = vi.hoisted(() => vi.fn());
-vi.mock('firebase/auth', () => ({
-	signInWithEmailAndPassword,
-	signOut,
-	getMultiFactorResolver,
-	TotpMultiFactorGenerator: { assertionForSignIn }
-}));
-vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
+vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
 
 const globalFetch = vi.hoisted(() => vi.fn());
 

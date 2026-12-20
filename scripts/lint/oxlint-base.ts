@@ -160,17 +160,22 @@ const bugRules = [
   ...unsafeRules,
 ];
 
-export const testRules = Object.fromEntries(
-  [
-    'valid-expect',
-    'expect-expect',
-    'no-conditional-expect',
-    'require-to-throw-message',
-    'valid-title',
-    'no-disabled-tests',
-    'no-commented-out-tests',
-  ].map((rule) => [`vitest/${rule}`, 'error'])
-) as Rules;
+export const testRules = {
+  ...Object.fromEntries(
+    [
+      'valid-expect',
+      'no-conditional-expect',
+      'require-to-throw-message',
+      'valid-title',
+      'no-disabled-tests',
+      'no-commented-out-tests',
+    ].map((rule) => [`vitest/${rule}`, 'error'])
+  ),
+  'vitest/expect-expect': [
+    'error',
+    { assertFunctionNames: ['expect', 'expect*'] },
+  ],
+} as Rules;
 
 export type Rules = Record<string, unknown>;
 

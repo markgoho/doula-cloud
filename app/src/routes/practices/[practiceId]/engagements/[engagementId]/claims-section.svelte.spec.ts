@@ -1,6 +1,4 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { sentJson } from '#testing/sentRequests.js';
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,15 +6,12 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimSummary, ClaimVisitOption } from './claims/claim.js';
-// jscpd:ignore-end
 import ClaimsSection from './ClaimsSection.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-// jscpd:ignore-start -- the spec's own mock of the API, which a spec file must declare itself
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 const goto = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/navigation', () => ({ goto }));
-// jscpd:ignore-end
 
 const draft: ClaimSummary = { claimId: 'claim-1', version: 1, status: 'draft', lineCount: 2, createdAt: '2027-03-20T16:00:00Z', firstServiceDate: '2027-03-05', lastServiceDate: '2027-03-06', expectedCents: 16_874, statusState: 'not_sent', statusLabel: 'Not sent' };
 const sent: ClaimSummary = { claimId: 'claim-0', version: 1, status: 'frozen', lineCount: 1, createdAt: '2027-03-01T16:00:00Z', firstServiceDate: '2027-02-20', lastServiceDate: '2027-02-20', statusState: 'with_payer', statusLabel: 'With New York Medicaid', statusSince: 'Mar 1, 2027' };

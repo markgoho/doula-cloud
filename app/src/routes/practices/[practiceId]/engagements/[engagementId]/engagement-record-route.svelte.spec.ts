@@ -1,18 +1,16 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './EngagementScreen.svelte';
-// jscpd:ignore-end
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../routeFixture.js';
 import { detail as fixtureDetail, fixture, session } from './page.fixture.js';
 import { goto } from '$app/navigation';
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress, openSection } from '#testing/recordAddress.svelte.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 // jscpd:ignore-start -- the sibling Engagement specs' mock preamble: vi.mock is hoisted per file, so each spec writes its own
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -21,8 +19,7 @@ Object.assign(pageState, toPageState(fixture));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 followTheRecordAddress(goto);
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // jscpd:ignore-end
 vi.mock('#lib/pushRefresh.js', () => ({ subscribeToThreadPushMessages: vi.fn(() => vi.fn()) }));
 

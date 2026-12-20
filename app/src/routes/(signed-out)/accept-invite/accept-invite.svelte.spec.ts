@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,10 +5,11 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
-// jscpd:ignore-end
 import { fixture, invitation, returningInvitation } from './page.fixture.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
+import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 import { defined } from '#testing/defined.js';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from '#testing/firebaseMock.js';
 
 /*
  * The `page` this screen reads comes from the route's own fixture (#596),
@@ -32,23 +32,10 @@ function urlWithToken(token: string): URL {
 const gotoWithOutcome = vi.hoisted(() => vi.fn<(href: string, message: string, invalidate?: string[]) => Promise<void>>());
 vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome }));
 
-const createUserWithEmailAndPassword = vi.hoisted(() => vi.fn());
-const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
-const signOut = vi.hoisted(() => vi.fn());
-vi.mock('firebase/auth', () => ({
-	createUserWithEmailAndPassword,
-	signInWithEmailAndPassword,
-	signOut
-}));
-vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
+vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
 
-const apiFetch = vi.hoisted(() => vi.fn());
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({
-	apiFetch,
-	apiFetchWithSession,
-	apiBaseURL: () => ''
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const PASSWORD = 'correct horse battery';
 

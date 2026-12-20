@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
@@ -6,22 +5,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PracticeInvoiceGroupsData } from '#lib/invoice.js';
-// jscpd:ignore-end
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './InvoicesScreen.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { practiceSession } from '../../../routeFixture.js';
 import { closed, data, fixture, groupsOf, late, owed, pageOf, paid } from './page.fixture.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const { practiceId } = fixture.params;
 // jscpd:ignore-end

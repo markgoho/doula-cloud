@@ -15,8 +15,9 @@ import { captureLanding } from '#lib/testOutcome.js';
 import { expectFocusedRefusal } from '#lib/testRefusal.js';
 import { expectNeedsConnection } from '#lib/testReadFailure.js';
 import { agencyRoster, detail as baseDetail, fixture, ownDoula, soloRoster, teamRoster } from './page.fixture.js';
-import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * The Client this Request is about, and the `page` it reads, both come
@@ -26,15 +27,12 @@ import { defined } from '#testing/defined.js';
  * filled from the fixture once the imports have run. Same installation,
  * through the same `toPageState`, as `route-continuum.svelte.spec.ts`.
  */
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-// jscpd:ignore-end
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const { practiceId, clientId } = fixture.params;
 const clientDetailHref = `/practices/${practiceId}/clients/${clientId}`;

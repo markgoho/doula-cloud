@@ -1,5 +1,3 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,9 +6,9 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 // jscpd:ignore-start -- specs of one shape: the same drawer or request, arranged and read the same way
 import AddVisitDrawer from './AddVisitDrawer.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession, apiBaseURL: () => '' }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const request: StaffVisitRequest = {
 	id: 'r1',
@@ -20,7 +18,6 @@ const request: StaffVisitRequest = {
 	days: ['2026-12-15', '2026-12-18', '2026-12-21'],
 // jscpd:ignore-end
 	timesOfDay: ['morning', 'evening'],
-// jscpd:ignore-end
 	note: 'Could we go over the birth plan again?',
 	requestedAt: '2026-12-14T15:00:00Z',
 	doulas: []

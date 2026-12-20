@@ -6,7 +6,9 @@ import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/Labele
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
-import { goto, pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
+import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
+import { signInWithEmailAndPassword, signOut, generateSecret, assertionForEnrollment, multiFactor as multiFactorFunction } from '#testing/firebaseMock.js';
 
 /*
  * TOTP enrollment (#606): step one re-authenticates and opens an
@@ -30,41 +32,15 @@ const codeId = 'mfa-enroll-code';
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const signInWithEmailAndPassword = vi.hoisted(() => vi.fn());
-const signOut = vi.hoisted(() => vi.fn());
-const multiFactorFunction = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
 const enroll = vi.hoisted(() => vi.fn());
-const generateSecret = vi.hoisted(() => vi.fn());
-const assertionForEnrollment = vi.hoisted(() => vi.fn());
-vi.mock('firebase/auth', () => ({
-	signInWithEmailAndPassword,
-	signOut,
-	multiFactor: multiFactorFunction,
-	TotpMultiFactorGenerator: { generateSecret, assertionForEnrollment }
-}));
-vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
+vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
 
 const toDataURL = vi.hoisted(() => vi.fn());
 vi.mock('qrcode', () => ({ default: { toDataURL }, toDataURL }));
 
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
-const apiFetch = vi.hoisted(() => vi.fn<(path: string) => Promise<Response>>());
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({
-	apiBaseURL: () => '',
-	apiFetchWithSession,
-	probeSession: async <Session,>(path: string): Promise<Session | undefined> => {
-		try {
-// jscpd:ignore-end
-			const response = await apiFetch(path);
-			if (!response.ok) return undefined;
-			return (await response.json()) as Session;
-		} catch {
-			return undefined;
-		}
-	}
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const globalFetch = vi.hoisted(() => vi.fn());
 vi.stubGlobal('fetch', globalFetch);

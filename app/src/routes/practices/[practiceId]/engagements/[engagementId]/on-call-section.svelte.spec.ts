@@ -3,7 +3,6 @@
  * #3540): a bar for this one birth, and three quiet acts that each open a
  * drawer. The gap in cover leads the page, with the Doulas who could take it.
  */
-import type { ApiFetchWithSession } from '#testing/routePage.js';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -16,8 +15,8 @@ import { asDoula, detail as fixtureDetail, fixture, onCallPanel, session } from 
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress, openSection } from '#testing/recordAddress.svelte.js';
 import { goto } from '$app/navigation';
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { defined } from '#testing/defined.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -25,12 +24,7 @@ Object.assign(pageState, toPageState(fixture));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 followTheRecordAddress(goto);
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({
-	apiFetchWithSession,
-	apiBaseURL: () => ''
-// jscpd:ignore-end
-}));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 

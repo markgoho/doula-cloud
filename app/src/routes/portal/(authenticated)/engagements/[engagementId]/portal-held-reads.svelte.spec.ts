@@ -6,12 +6,13 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { forgetHeldReads, heldReadState, holdScope } from '#lib/heldReads.svelte.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { contract, fixture as contractFixture } from './contract/page.fixture.js';
 import { fixture as messagesFixture } from './messages/page.fixture.js';
 import Contract from './contract/+page.svelte';
 import Messages from './messages/+page.svelte';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
  * What the portal holds in memory for a page already visited (#3610,
@@ -19,12 +20,9 @@ import Messages from './messages/+page.svelte';
  * a save or a refresh does to it. The Contract and Messages stand for the
  * rest: every portal page holds through the same `PageRead`.
  */
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 vi.mock('$app/state', () => import('#testing/routePage.js'));
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
-// jscpd:ignore-end
 
 type Answer = { resolve: (response: Response) => void };
 

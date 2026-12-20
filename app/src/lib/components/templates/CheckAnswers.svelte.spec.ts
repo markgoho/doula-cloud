@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { defined } from '#testing/defined.js';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
@@ -6,7 +5,6 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
-// jscpd:ignore-end
 import CheckAnswers from './CheckAnswers.svelte';
 import type { AnswerSection } from './CheckAnswers.types.js';
 

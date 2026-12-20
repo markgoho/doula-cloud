@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
@@ -7,7 +6,6 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 // Same reason the Staff roster's own spec gives: DataTable's frame needs
-// jscpd:ignore-end
 // stack-l's display:block default to be a container-query context, and
 // ListPage's <center-l max="none"> only lifts the default var(--measure)
 // cap through the custom element's own attribute handling.
@@ -15,7 +13,8 @@ import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture, suppressions } from './page.fixture.js';
-import { pageState, type ApiFetchWithSession } from '#testing/routePage.js';
+import { pageState } from '#testing/routePage.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -27,12 +26,11 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const apiFetchWithSession = vi.hoisted(() => vi.fn<ApiFetchWithSession>());
 // Only apiFetchWithSession: this route reads refusals through
 // #lib/emailSuppression.js, which imports the real apiErrorMessage
 // directly rather than through api.js, so the BFF's own sentence is what
 // these tests see.
-vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const bounced = defined(suppressions[0]);
 const complained = defined(suppressions[1]);

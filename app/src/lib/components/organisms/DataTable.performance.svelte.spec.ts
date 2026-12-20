@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import DataTable from './DataTable.svelte';
 import type { NonEmpty } from '#lib/nonEmpty.js';
+import { nameAndStatusColumns, type Column } from '#testing/caseloadColumns.js';
 
 /*
  * What one row is allowed to cost -- wayfinder #418, ADR-0020.
@@ -45,9 +46,8 @@ interface SetupOptions {
 	rows?: number;
 }
 
-const columns: NonEmpty<{ label: string; accessor: (row: Row) => string }> = [
-	{ label: 'Name', accessor: (row: Row) => row.name },
-	{ label: 'Status', accessor: (row: Row) => row.status },
+const columns: NonEmpty<Column<Row>> = [
+	...nameAndStatusColumns<Row>(),
 	{ label: 'Due', accessor: (row: Row) => row.due },
 	{ label: 'Owner', accessor: (row: Row) => row.owner }
 ];

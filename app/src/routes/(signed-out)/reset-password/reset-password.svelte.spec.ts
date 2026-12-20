@@ -1,4 +1,3 @@
-// jscpd:ignore-start -- the import and mock preamble that specs of this kind share
 import { sentJson } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
@@ -8,7 +7,6 @@ import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
 import { fixture } from './page.fixture.js';
-// jscpd:ignore-end
 import { pageState } from '#testing/routePage.js';
 
 // The `page` this screen reads comes from the route's own fixture, through

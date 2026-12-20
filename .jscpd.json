@@ -5,6 +5,10 @@
   "reporters": ["json"],
   "output": ".jscpd-report",
   "gitignore": true,
+  "ignorePattern": [
+    "\\bimport (?:type )?(?:[^;'\"]*? from )?'[^']*';",
+    "\\bvi\\.mock\\('[^']+', \\(\\) => import\\('#testing/[^']+'\\)\\);"
+  ],
   "ignore": [
     "**/node_modules/**",
     "api/internal/pdffont/fonts/**",
