@@ -85,7 +85,6 @@ func GetHandler() apierr.Endpoint[Response] {
 // The screen says so before the press; a Practice that needs its old
 // Visits typed in the old zone needs the per-Visit time model parked on
 // #330, not a second column here.
-// jscpd:ignore-start -- the opening every Handler of its kind shares
 //
 // Must be mounted behind staffauth.Middleware.
 func PutHandler() apierr.Endpoint[Response] {
@@ -97,7 +96,6 @@ func PutHandler() apierr.Endpoint[Response] {
 			return
 		}
 		if _, err := ianazone.Parse(req.Timezone); err != nil {
-			// jscpd:ignore-end
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
 				fmt.Sprintf("timezone %q is not an IANA zone name", req.Timezone),
 				map[string]string{fieldTimezone: ianazone.MsgNotRecognized})
@@ -112,24 +110,23 @@ func PutHandler() apierr.Endpoint[Response] {
 			return
 		}
 
-		if before != after {
-			// jscpd:ignore-start -- the opening every Handler of its kind shares
-			if err := write(r.Context(), tx, practiceID, c.StaffID, before, after); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-				return
-			}
+		if err := write(r.Context(), tx, practiceID, c.StaffID, before, after); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
 		}
 
 		w.JSON(http.StatusOK, Response{Timezone: after})
-		// jscpd:ignore-end
 	})
 }
 
 // write persists the zone and records who changed it and when -- one
 // write path, so the row and its Activity entry can never disagree about
-// what happened.
+// what happened. Saving the zone the Practice already has writes nothing.
 func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID, before, after string) error {
+	if before == after {
+		return nil
+	}
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE practices SET timezone = $1 WHERE id = $2`, after, practiceID,
 	); err != nil {
