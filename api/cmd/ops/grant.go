@@ -22,12 +22,6 @@ const (
 	msgRosterChanged  = "This Practice's Staff changed while the grant was being given, so nothing has changed. Check the grant again."
 )
 
-type foundingGrantActDetails struct {
-	StaffCount int    `json:"staffCount"`
-	Credits    int    `json:"credits"`
-	RequestKey string `json:"requestKey"`
-}
-
 type foundingGrantDiff struct {
 	StaffCount int `json:"staffCount"`
 	Credits    int `json:"credits"`
@@ -95,13 +89,13 @@ func foundingGrantCheckRead(db *sql.DB) apierr.Endpoint[opsapi.FoundingGrantChec
 	})
 }
 
-func grantedUnder(ctx context.Context, tx *sql.Tx, actID, requestKey string) (foundingGrantActDetails, bool, error) {
+func grantedUnder(ctx context.Context, tx *sql.Tx, actID, requestKey string) (opsapi.FoundingGrantDetails, bool, error) {
 	var raw []byte
 	if err := tx.QueryRowContext(ctx, `SELECT details FROM operator_acts WHERE id = $1`, actID).Scan(&raw); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return foundingGrantActDetails{}, false, fmt.Errorf("read grant act: %w", err)
+		return opsapi.FoundingGrantDetails{}, false, fmt.Errorf("read grant act: %w", err)
 	}
-	var details foundingGrantActDetails
+	var details opsapi.FoundingGrantDetails
 	_ = json.Unmarshal(raw, &details)
 	return details, details.RequestKey == requestKey, nil
 }
@@ -149,8 +143,8 @@ func foundingGrantAct(db *sql.DB) apierr.Endpoint[opsapi.FoundingGrantResult] {
 
 		op := signedIn(r)
 		now := clock.Now(r.Context())
-		actID, err := recordAct(r.Context(), tx, op, actFoundingGrant, practiceSubject(practiceID),
-			foundingGrantActDetails{StaffCount: p.StaffCount, Credits: p.Credits, RequestKey: requestKey}, nil, now)
+		actID, err := recordAct(r.Context(), tx, op, practiceSubject(practiceID),
+			opsapi.FoundingGrantDetails{StaffCount: p.StaffCount, Credits: p.Credits, RequestKey: requestKey}, nil, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)

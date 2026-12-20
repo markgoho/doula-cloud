@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/testdb"
 )
@@ -99,7 +100,7 @@ func TestDeletion_StartsTheSameWindowAnOwnersDeletionOpens(t *testing.T) {
 	if !requestedAt.Equal(s.now) || !finalizesAt.Equal(finalizeAt) || byStaff != nil {
 		t.Errorf("requested %s finalizes %s by staff %v, want %s, %s and no Staff", requestedAt, finalizesAt, byStaff, s.now, finalizeAt)
 	}
-	act := s.requireAct("practice_deletion_requested", wantAct{subjectKind: subjectPractice, subjectID: s.practiceID, at: s.now})
+	act := s.requireAct("practice_deletion_requested", wantAct{subjectKind: string(opsapi.SubjectPractice), subjectID: s.practiceID, at: s.now})
 	if act.ID != byAct {
 		t.Errorf("the Practice names act %s, want %s", byAct, act.ID)
 	}

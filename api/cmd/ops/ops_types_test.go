@@ -3,9 +3,11 @@ package main
 import (
 	"flag"
 	"os"
+	"reflect"
 	"slices"
 	"testing"
 
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/tools/tsgen"
 )
 
@@ -37,6 +39,16 @@ func TestRoutes_EveryOneButTheBodilessDeclaresItsBody(t *testing.T) {
 	}
 }
 
+// logUnion is the operator log's row as one variant per act, each with the
+// details type the act writes.
+func logUnion() tsgen.Union {
+	union := tsgen.Union{Of: reflect.TypeFor[opsapi.LogRow](), Tag: "action", Payload: "details"}
+	for _, details := range opsapi.ActVariants() {
+		union.Variants = append(union.Variants, tsgen.Variant{Tag: string(details.Action()), Payload: reflect.TypeOf(details)})
+	}
+	return union
+}
+
 // TestResponses_AreCurrent is the drift check (ADR-0081): the module the ops
 // app reads its response types from is what the route table gives now.
 func TestResponses_AreCurrent(t *testing.T) {
@@ -45,6 +57,7 @@ func TestResponses_AreCurrent(t *testing.T) {
 		Command:    "go test -run TestResponses_AreCurrent -update-ops-types .",
 		Where:      "api/cmd/ops/",
 		Unprefixed: true,
+		Unions:     []tsgen.Union{logUnion()},
 	})
 	if err != nil {
 		t.Fatal(err)

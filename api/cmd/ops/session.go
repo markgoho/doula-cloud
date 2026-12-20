@@ -124,7 +124,7 @@ func mintSession(ctx context.Context, db *sql.DB, identity Identity, token strin
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
-	if _, err := recordAct(ctx, tx, operator{ID: operatorID}, actSignIn, nil, nil, nil, now); err != nil {
+	if _, err := recordAct(ctx, tx, operator{ID: operatorID}, nil, opsapi.SignInDetails{}, nil, now); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
@@ -205,7 +205,7 @@ func endSession(ctx context.Context, db *sql.DB, op operator, now time.Time) err
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return fmt.Errorf("end operator session: %w", err)
 	}
-	if _, err := recordAct(ctx, tx, op, actSignOut, nil, nil, nil, now); err != nil {
+	if _, err := recordAct(ctx, tx, op, nil, opsapi.SignOutDetails{}, nil, now); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return fmt.Errorf("end operator session: %w", err)
 	}

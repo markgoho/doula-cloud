@@ -24,11 +24,6 @@ const standingActive = "active"
 
 const msgBadCursor = "This page of the list cannot be found. Start from the first page."
 
-type ownerContactRead struct {
-	List        string   `json:"list"`
-	PracticeIDs []string `json:"practiceIds"`
-}
-
 func listCursor(w http.ResponseWriter, r *http.Request) (afterAt, afterID any, ok bool) {
 	raw := r.URL.Query().Get("cursor")
 	if raw == "" {
@@ -86,9 +81,9 @@ func scanPractice(rows *sql.Rows) (opsapi.PracticeRow, error) {
 
 // Owners' contacts are shown, so the page is recorded as an owner_contact_read row in the same transaction.
 func practiceList(db *sql.DB, deleted bool) apierr.Endpoint[opsapi.PracticePage] {
-	list := "practices"
+	list := opsapi.ContactListPractices
 	if deleted {
-		list = "deleted"
+		list = opsapi.ContactListDeleted
 	}
 	return apierr.Respond(func(w apierr.Reply[opsapi.PracticePage], r *http.Request) {
 		afterAt, afterID, ok := listCursor(w, r)
@@ -110,11 +105,11 @@ func practiceList(db *sql.DB, deleted bool) apierr.Endpoint[opsapi.PracticePage]
 			return
 		}
 
-		read := ownerContactRead{List: list, PracticeIDs: []string{}}
+		read := opsapi.OwnerContactReadDetails{List: list, PracticeIDs: []string{}}
 		for _, p := range page.Items {
 			read.PracticeIDs = append(read.PracticeIDs, p.ID)
 		}
-		if !recordRead(w, r, tx, actOwnerContactRead, nil, read) {
+		if !recordRead(w, r, tx, nil, read) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}

@@ -99,7 +99,7 @@ func TestFoundingGrant_GivesTheRosterSizedGrantAndRecordsWhoGaveIt(t *testing.T)
 	}
 
 	act := s.requireAct("founding_grant", wantAct{
-		subjectKind: "practice", subjectID: s.practiceID, at: s.now,
+		subjectKind: string(opsapi.SubjectPractice), subjectID: s.practiceID, at: s.now,
 		details: `{"credits": 12, "requestKey": "grant-key-1", "staffCount": 4}`,
 	})
 	actID := act.ID

@@ -38,7 +38,7 @@
 			{#each log.state.items as row (row.id)}
 				<li>
 					<stack-l>
-						<Heading level={2} variant="card" text={ACTION_LABELS[row.action] ?? row.action} />
+						<Heading level={2} variant="card" text={ACTION_LABELS[row.action]} />
 						<SummaryList isCompact rows={facts(row)} />
 						{#if row.subject?.kind === 'feedback'}
 							<Link href={resolve('/feedback/[feedbackId]', { feedbackId: row.subject.id })} label="Open the piece of Feedback" />

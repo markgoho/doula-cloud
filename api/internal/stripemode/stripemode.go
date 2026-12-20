@@ -14,10 +14,11 @@ import (
 // STRIPE_API_KEY is configured.
 type Mode string
 
-// The two modes a Stripe key can be in.
+// The two modes a Stripe key can be in, and Unset for no key at all.
 const (
-	Test Mode = "test"
-	Live Mode = "live"
+	Unset Mode = ""
+	Test  Mode = "test"
+	Live  Mode = "live"
 )
 
 // The variables Load reads.

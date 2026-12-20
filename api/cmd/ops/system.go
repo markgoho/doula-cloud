@@ -57,7 +57,7 @@ func systemRead(d Deps) apierr.Endpoint[opsapi.SystemView] {
 }
 
 func readStripe(ctx context.Context, client billing.StripeClient, mode stripemode.Mode, since time.Time) opsapi.StripeView {
-	view := opsapi.StripeView{Mode: string(mode)}
+	view := opsapi.StripeView{Mode: mode}
 	if id, err := client.PlatformAccountID(ctx); err != nil {
 		log.Printf("doula-ops: system: platform account: %v", err)
 	} else {

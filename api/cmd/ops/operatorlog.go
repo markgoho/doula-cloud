@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json/v2"
+	"encoding/json/jsontext"
 	"fmt"
 	"net/http"
 	"time"
@@ -15,11 +15,6 @@ import (
 )
 
 const operatorLogPageSize = 50
-
-const (
-	subjectPractice = "practice"
-	subjectStaff    = "staff"
-)
 
 // It shows names only, so it writes no read row.
 func operatorLog(db *sql.DB) apierr.Endpoint[opsapi.LogPage] {
@@ -64,17 +59,21 @@ func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (opsapi.
 	for rows.Next() {
 		var row opsapi.LogRow
 		var kind, subjectID sql.NullString
-		if err := rows.Scan(&row.ID, &row.At, &row.Operator, &row.Action, &kind, &subjectID, &row.Details); err != nil {
+		var raw jsontext.Value
+		if err := rows.Scan(&row.ID, &row.At, &row.Operator, &row.Action, &kind, &subjectID, &raw); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
 			return opsapi.LogPage{}, fmt.Errorf("scan operator log: %w", err)
 		}
-		if kind.Valid {
-			row.Subject = &opsapi.LogSubject{Kind: kind.String, ID: subjectID.String}
+		details, err := opsapi.DecodeDetails(row.Action, raw)
+		if err != nil {
+			return opsapi.LogPage{}, fmt.Errorf("read operator log: %w", err)
 		}
-		if row.Action == "refund" {
-			var d refundActDetails
-			_ = json.Unmarshal(row.Details, &d)
-			row.RequestedBy = &opsapi.LogOwner{ID: d.RequestedByStaffID}
+		row.Details = details
+		if kind.Valid {
+			row.Subject = &opsapi.LogSubject{Kind: opsapi.SubjectKind(kind.String), ID: subjectID.String}
+		}
+		if refund, ok := details.(opsapi.RefundDetails); ok {
+			row.RequestedBy = &opsapi.LogOwner{ID: refund.RequestedByStaffID}
 		}
 		page.Items = append(page.Items, row)
 	}
@@ -86,7 +85,10 @@ func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (opsapi.
 	return page, nil
 }
 
-type nameKey struct{ kind, id string }
+type nameKey struct {
+	kind opsapi.SubjectKind
+	id   string
+}
 
 type subjectName struct {
 	name    *string
@@ -96,10 +98,10 @@ type subjectName struct {
 func nameSubjects(ctx context.Context, tx *sql.Tx, items []opsapi.LogRow) error {
 	practiceIDs, staffIDs := []string{}, []string{}
 	for _, row := range items {
-		if row.Subject != nil && row.Subject.Kind == subjectPractice {
+		if row.Subject != nil && row.Subject.Kind == opsapi.SubjectPractice {
 			practiceIDs = append(practiceIDs, row.Subject.ID)
 		}
-		if row.Subject != nil && row.Subject.Kind == subjectStaff {
+		if row.Subject != nil && row.Subject.Kind == opsapi.SubjectStaff {
 			staffIDs = append(staffIDs, row.Subject.ID)
 		}
 		if row.RequestedBy != nil {
@@ -133,7 +135,7 @@ func nameSubjects(ctx context.Context, tx *sql.Tx, items []opsapi.LogRow) error 
 			row.Subject.Name, row.Subject.Deleted = n.name, n.deleted
 		}
 		if row.RequestedBy != nil {
-			row.RequestedBy.Name = names[nameKey{subjectStaff, row.RequestedBy.ID}].name
+			row.RequestedBy.Name = names[nameKey{opsapi.SubjectStaff, row.RequestedBy.ID}].name
 		}
 	}
 	return nil

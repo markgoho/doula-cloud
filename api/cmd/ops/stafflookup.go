@@ -19,11 +19,6 @@ const (
 	msgCorrectLookup   = "Correct the answer marked below."
 )
 
-type staffLookupRead struct {
-	Email    string   `json:"email"`
-	StaffIDs []string `json:"staffIds"`
-}
-
 func findStaff(ctx context.Context, tx *sql.Tx, email string) ([]opsapi.FoundStaff, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT staff_id, staff_name, staff_email, practice_name FROM ops_find_staff($1)`, email)
 	if err != nil {
@@ -82,11 +77,11 @@ func staffLookup(db *sql.DB) apierr.Endpoint[opsapi.StaffLookupResult] {
 			return
 		}
 		if len(found) > 0 {
-			read := staffLookupRead{Email: email, StaffIDs: []string{}}
+			read := opsapi.StaffLookupDetails{Email: email, StaffIDs: []string{}}
 			for _, s := range found {
 				read.StaffIDs = append(read.StaffIDs, s.StaffID)
 			}
-			if !recordRead(w, r, tx, actStaffLookup, nil, read) {
+			if !recordRead(w, r, tx, nil, read) {
 				// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 				return
 			}

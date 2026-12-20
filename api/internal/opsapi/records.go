@@ -1,7 +1,6 @@
 package opsapi
 
 import (
-	"encoding/json/jsontext"
 	"time"
 
 	"doula-cloud/api/internal/billing"
@@ -22,10 +21,18 @@ type FeedbackPage struct {
 	HasMore    bool              `json:"hasMore"`
 }
 
+// SenderKind is whether a Feedback piece came from a Staff member or a Client.
+type SenderKind string
+
+const (
+	SenderStaff  SenderKind = "staff"
+	SenderClient SenderKind = "client"
+)
+
 type FeedbackSender struct {
-	Kind  string `json:"kind"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	Kind  SenderKind `json:"kind"`
+	Name  string     `json:"name"`
+	Email string     `json:"email"`
 }
 
 type FeedbackPiece struct {
@@ -46,10 +53,10 @@ type FeedbackPiece struct {
 
 // Name is null for a Feedback piece, and for a Staff member no longer on file.
 type LogSubject struct {
-	Kind    string  `json:"kind"`
-	ID      string  `json:"id"`
-	Name    *string `json:"name"`
-	Deleted bool    `json:"deleted"`
+	Kind    SubjectKind `json:"kind"`
+	ID      string      `json:"id"`
+	Name    *string     `json:"name"`
+	Deleted bool        `json:"deleted"`
 }
 
 type LogOwner struct {
@@ -58,13 +65,13 @@ type LogOwner struct {
 }
 
 type LogRow struct {
-	ID          string         `json:"id"`
-	At          time.Time      `json:"at"`
-	Operator    string         `json:"operator"`
-	Action      string         `json:"action"`
-	Subject     *LogSubject    `json:"subject"`
-	Details     jsontext.Value `json:"details"`
-	RequestedBy *LogOwner      `json:"requestedBy,omitempty"`
+	ID          string      `json:"id"`
+	At          time.Time   `json:"at"`
+	Operator    string      `json:"operator"`
+	Action      LogAction   `json:"action"`
+	Subject     *LogSubject `json:"subject"`
+	Details     ActDetails  `json:"details"`
+	RequestedBy *LogOwner   `json:"requestedBy,omitempty"`
 }
 
 type LogPage struct {

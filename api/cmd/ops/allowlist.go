@@ -30,12 +30,6 @@ type signupAddressRequest struct {
 	ForTesting bool   `json:"forTesting"`
 }
 
-type signupAddressActDetails struct {
-	Address    string `json:"address"`
-	ForTesting bool   `json:"forTesting"`
-	RequestKey string `json:"requestKey"`
-}
-
 func signupAddressAct(db *sql.DB) apierr.Endpoint[opsapi.SignupAddressResult] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.SignupAddressResult], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "address")
@@ -68,7 +62,7 @@ func signupAddressAct(db *sql.DB) apierr.Endpoint[opsapi.SignupAddressResult] {
 			  WHERE operator_id = $1 AND action = 'signup_address_added' AND details->>'requestKey' = $2`,
 			op.ID, requestKey).Scan(&priorDetails, &priorAt)
 		if err == nil {
-			var prior signupAddressActDetails
+			var prior opsapi.SignupAddressAddedDetails
 			_ = json.Unmarshal(priorDetails, &prior)
 			if prior.Address != address || prior.ForTesting != req.ForTesting {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgSignupKeyReused, nil)
@@ -97,8 +91,8 @@ func signupAddressAct(db *sql.DB) apierr.Endpoint[opsapi.SignupAddressResult] {
 		}
 
 		now := clock.Now(r.Context())
-		actID, err := recordAct(r.Context(), tx, op, actSignupAddressAdded, nil,
-			signupAddressActDetails{Address: address, ForTesting: req.ForTesting, RequestKey: requestKey}, nil, now)
+		actID, err := recordAct(r.Context(), tx, op, nil,
+			opsapi.SignupAddressAddedDetails{Address: address, ForTesting: req.ForTesting, RequestKey: requestKey}, nil, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)

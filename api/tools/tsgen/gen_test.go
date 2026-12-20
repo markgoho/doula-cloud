@@ -164,6 +164,82 @@ func TestRender_RefusesARouteThatDeclaresTwoBodies(t *testing.T) {
 	}
 }
 
+func shapeUnion(variants ...tsgen.Variant) tsgen.Union {
+	return tsgen.Union{Of: reflect.TypeFor[tsgenfixture.Shape](), Tag: "kind", Payload: "body", Variants: variants}
+}
+
+func renderShape(union tsgen.Union) (string, error) {
+	generator := tsgen.Generator{ModulePath: tsgen.ModulePath, Root: moduleRoot, Unions: []tsgen.Union{union}}
+	out, err := generator.Generate(reflect.TypeFor[tsgenfixture.Shape]())
+	if err != nil {
+		return "", fmt.Errorf("generate: %w", err)
+	}
+	return out, nil
+}
+
+func TestGenerate_RendersAUnionOfVariantsToNarrowOnItsTag(t *testing.T) {
+	got, err := renderShape(shapeUnion(
+		tsgen.Variant{Tag: "circle", Payload: reflect.TypeFor[tsgenfixture.Circle]()},
+		tsgen.Variant{Tag: "big_dot", Payload: reflect.TypeFor[tsgenfixture.Dot]()},
+		tsgen.Variant{Tag: "nothing"},
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `
+export type TsgenfixtureShape = TsgenfixtureShapeCircle | TsgenfixtureShapeBigDot | TsgenfixtureShapeNothing;
+
+export interface TsgenfixtureShapeBigDot {
+	id: string;
+	note?: string;
+	kind: 'big_dot';
+	body: Record<string, never>;
+}
+
+export interface TsgenfixtureShapeCircle {
+	id: string;
+	note?: string;
+	kind: 'circle';
+	body: TsgenfixtureCircle;
+}
+
+export interface TsgenfixtureShapeNothing {
+	id: string;
+	note?: string;
+	kind: 'nothing';
+	body: Record<string, never>;
+}
+`
+	if !strings.Contains(got, want) {
+		t.Errorf("generated:\n%s\nwant it to contain:\n%s", got, want)
+	}
+	if !strings.Contains(got, "export interface TsgenfixtureCircle {") || !strings.Contains(got, "export type TsgenfixtureMood = ") {
+		t.Errorf("a variant's payload is not declared:\n%s", got)
+	}
+}
+
+func TestGenerate_RefusesAUnionItCannotBuild(t *testing.T) {
+	circle := tsgen.Variant{Tag: "circle", Payload: reflect.TypeFor[tsgenfixture.Circle]()}
+	shape := reflect.TypeFor[tsgenfixture.Shape]()
+	for name, c := range map[string]struct {
+		union tsgen.Union
+		want  string
+	}{
+		"a tag the struct lacks":       {tsgen.Union{Of: shape, Tag: "type", Payload: "body", Variants: []tsgen.Variant{circle}}, `no field "type"`},
+		"a payload the struct lacks":   {tsgen.Union{Of: shape, Tag: "kind", Payload: "data", Variants: []tsgen.Variant{circle}}, `no field "data"`},
+		"a tag used twice":             {shapeUnion(circle, circle), "twice"},
+		"a payload it cannot read":     {shapeUnion(tsgen.Variant{Tag: "bad", Payload: reflect.TypeFor[tsgenfixture.WithChannel]()}), "cannot carry"},
+		"two variants named one thing": {shapeUnion(tsgen.Variant{Tag: "a_b"}, tsgen.Variant{Tag: "a__b"}), "already declared"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := renderShape(c.union)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one naming %q", err, c.want)
+			}
+		})
+	}
+}
+
 func TestRender_NamesTheRouteWhoseBodyItCannotRead(t *testing.T) {
 	_, err := tsgen.Render(moduleRoot, []tsgen.Route{
 		{Method: http.MethodGet, Path: "/api/broken", Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.WithChannel]()}},

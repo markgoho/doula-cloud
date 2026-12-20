@@ -33,13 +33,6 @@ const (
 
 var shippedLegal = []legal.Document{legal.Terms, legal.Privacy}
 
-type legalActDetails struct {
-	RequestKey string `json:"requestKey"`
-	Document   string `json:"document"`
-	Version    string `json:"version"`
-	Material   bool   `json:"material"`
-}
-
 type publicationRow struct {
 	material    bool
 	publishedAt time.Time
@@ -195,7 +188,7 @@ func legalPublishAct(d Deps) apierr.Endpoint[opsapi.LegalPublication] {
 			}
 		}
 
-		tx, ok := beginSpentAct(w, r, d.DB, op, actLegalVersionPublished, requestKey)
+		tx, ok := beginSpentAct(w, r, d.DB, op, opsapi.ActLegalVersionPublished, requestKey)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -230,8 +223,8 @@ func legalPublishAct(d Deps) apierr.Endpoint[opsapi.LegalPublication] {
 			return
 		}
 
-		actID, err := recordAct(r.Context(), tx, op, actLegalVersionPublished, nil,
-			legalActDetails{RequestKey: requestKey, Document: document, Version: version.Effective, Material: version.Material}, op.StepUpAt, now)
+		actID, err := recordAct(r.Context(), tx, op, nil,
+			opsapi.LegalVersionPublishedDetails{RequestKey: requestKey, Document: document, Version: version.Effective, Material: version.Material}, op.StepUpAt, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)

@@ -206,14 +206,6 @@ type costLineRequest struct {
 	Note        string          `json:"note"`
 }
 
-type costLineActDetails struct {
-	RequestKey  string `json:"requestKey"`
-	Month       string `json:"month"`
-	Vendor      string `json:"vendor"`
-	Kind        string `json:"kind"`
-	AmountCents int64  `json:"amountCents"`
-}
-
 // A refused field is named in details, so the form points at it.
 func (req *costLineRequest) refusals(lastClosed time.Time) map[string]string {
 	refused := map[string]string{}
@@ -262,7 +254,7 @@ func costLineAct(db *sql.DB) apierr.Endpoint[opsapi.EnteredCostLine] {
 		}
 
 		op := signedIn(r)
-		tx, ok := beginSpentAct(w, r, db, op, actCostLineRecorded, requestKey)
+		tx, ok := beginSpentAct(w, r, db, op, opsapi.ActCostLineRecorded, requestKey)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -275,7 +267,7 @@ func costLineAct(db *sql.DB) apierr.Endpoint[opsapi.EnteredCostLine] {
 			`SELECT to_char(l.month, 'YYYY-MM'), l.vendor, l.kind, l.amount_cents, l.note, l.created_at
 			   FROM operator_cost_lines l JOIN operator_acts a ON a.id = l.operator_act_id
 			  WHERE a.operator_id = $1 AND a.action = $2 AND a.details->>'requestKey' = $3`,
-			op.ID, actCostLineRecorded, requestKey).Scan(&prior.Month, &prior.Vendor, &prior.Kind, &prior.AmountCents, &prior.Note, &priorAt)
+			op.ID, opsapi.ActCostLineRecorded, requestKey).Scan(&prior.Month, &prior.Vendor, &prior.Kind, &prior.AmountCents, &prior.Note, &priorAt)
 		if err == nil {
 			if prior != req {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgCostKeyReused, nil)
@@ -294,8 +286,8 @@ func costLineAct(db *sql.DB) apierr.Endpoint[opsapi.EnteredCostLine] {
 			return
 		}
 
-		actID, err := recordAct(r.Context(), tx, op, actCostLineRecorded, nil,
-			costLineActDetails{RequestKey: requestKey, Month: req.Month, Vendor: req.Vendor, Kind: string(req.Kind), AmountCents: req.AmountCents}, op.StepUpAt, now)
+		actID, err := recordAct(r.Context(), tx, op, nil,
+			opsapi.CostLineRecordedDetails{RequestKey: requestKey, Month: req.Month, Vendor: req.Vendor, Kind: req.Kind, AmountCents: req.AmountCents}, op.StepUpAt, now)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)

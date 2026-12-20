@@ -104,3 +104,21 @@ type Box[T any] struct {
 type WithBox struct {
 	B Box[int] `json:"b"`
 }
+
+// Shape is a union's struct: Kind says which of its variants a value is, and
+// Body is what that variant carries.
+type Shape struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+	Body any    `json:"body"`
+	Note string `json:"note,omitempty"`
+}
+
+// Circle is a Shape's body.
+type Circle struct {
+	Radius int  `json:"radius"`
+	Mood   Mood `json:"mood"`
+}
+
+// Dot is a Shape's body with nothing in it.
+type Dot struct{}

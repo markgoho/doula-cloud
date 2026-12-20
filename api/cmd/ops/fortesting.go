@@ -25,10 +25,6 @@ type forTestingRequest struct {
 	ForTesting bool `json:"forTesting"`
 }
 
-type forTestingActDetails struct {
-	RequestKey string `json:"requestKey"`
-}
-
 // beginForTesting opens the transaction and reads the Practice's mark,
 // answering 404 or 500 itself when it cannot; the caller rolls back.
 func beginForTesting(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, opsapi.ForTestingView, bool) {
@@ -71,13 +67,13 @@ func forTestingAct(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
 		defer dbtx.Rollback(tx)
 
 		op := signedIn(r)
-		var priorAction string
+		var priorAction opsapi.LogAction
 		err := tx.QueryRowContext(r.Context(),
 			`SELECT action FROM operator_acts
 			  WHERE operator_id = $1 AND subject_id = $2 AND action IN ($3, $4) AND details->>'requestKey' = $5`,
-			op.ID, practiceID, actMarkedForTesting, actUnmarkedForTesting, requestKey).Scan(&priorAction)
+			op.ID, practiceID, opsapi.ActMarkedForTesting, opsapi.ActUnmarkedForTesting, requestKey).Scan(&priorAction)
 		if err == nil {
-			if (priorAction == actMarkedForTesting) != req.ForTesting {
+			if (priorAction == opsapi.ActMarkedForTesting) != req.ForTesting {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgForTestingKeyReused, nil)
 				return
 			}
@@ -99,11 +95,11 @@ func forTestingAct(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
 			return
 		}
 
-		action := actUnmarkedForTesting
+		var details opsapi.ActDetails = opsapi.UnmarkedForTestingDetails{RequestKey: requestKey}
 		if req.ForTesting {
-			action = actMarkedForTesting
+			details = opsapi.MarkedForTestingDetails{RequestKey: requestKey}
 		}
-		if _, err := recordAct(r.Context(), tx, op, action, practiceSubject(practiceID), forTestingActDetails{RequestKey: requestKey}, nil, clock.Now(r.Context())); err != nil {
+		if _, err := recordAct(r.Context(), tx, op, practiceSubject(practiceID), details, nil, clock.Now(r.Context())); err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
 			return

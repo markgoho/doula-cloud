@@ -69,7 +69,7 @@ func withSession[T any](db *sql.DB, e apierr.Endpoint[T]) apierr.Endpoint[T] {
 	return e.Through(func(next http.Handler) http.Handler { return requireSession(db, next) })
 }
 
-func withStepUp[T any](db *sql.DB, action string, e apierr.Endpoint[T]) apierr.Endpoint[T] {
+func withStepUp[T any](db *sql.DB, action opsapi.LogAction, e apierr.Endpoint[T]) apierr.Endpoint[T] {
 	return e.Through(func(next http.Handler) http.Handler { return requireStepUp(db, action, next) })
 }
 
@@ -91,13 +91,13 @@ func mount(d Deps) *router {
 	handle(r, http.MethodGet, "/api/practices/dormant", withSession(d.DB, dormantList(d.DB)))
 	handle(r, http.MethodGet, "/api/credits/monthly", withSession(d.DB, monthlyCredits(d.DB)))
 	handle(r, http.MethodGet, "/api/costs/unit", withSession(d.DB, unitCost(d)))
-	handle(r, http.MethodPost, "/api/costs/lines", withStepUp(d.DB, actCostLineRecorded, costLineAct(d.DB)))
+	handle(r, http.MethodPost, "/api/costs/lines", withStepUp(d.DB, opsapi.ActCostLineRecorded, costLineAct(d.DB)))
 	handle(r, http.MethodGet, "/api/system", withSession(d.DB, systemRead(d)))
 	handle(r, http.MethodGet, "/api/operator-log", withSession(d.DB, operatorLog(d.DB)))
 	handle(r, http.MethodGet, "/api/feedback", withSession(d.DB, feedbackList(d.DB, d.FeedbackRepo)))
 	handle(r, http.MethodGet, "/api/feedback/{feedbackId}", withSession(d.DB, feedbackRead(d.DB, d.FeedbackRepo)))
 	handle(r, http.MethodGet, "/api/practices/{practiceId}/refund", withSession(d.DB, refundCheckRead(d.DB)))
-	handle(r, http.MethodPost, "/api/practices/{practiceId}/refunds", withStepUp(d.DB, actRefund, refundAct(d)))
+	handle(r, http.MethodPost, "/api/practices/{practiceId}/refunds", withStepUp(d.DB, opsapi.ActRefund, refundAct(d)))
 	handle(r, http.MethodGet, "/api/practices/{practiceId}/founding-grant", withSession(d.DB, foundingGrantCheckRead(d.DB)))
 	handle(r, http.MethodPost, "/api/practices/{practiceId}/founding-grants", withSession(d.DB, foundingGrantAct(d.DB)))
 	handle(r, http.MethodGet, "/api/practices/{practiceId}/for-testing", withSession(d.DB, forTestingCheckRead(d.DB)))
@@ -106,13 +106,13 @@ func mount(d Deps) *router {
 	handle(r, http.MethodPost, "/api/practices/{practiceId}/deletion", withSession(d.DB, deletionAct(d.DB)))
 	handle(r, http.MethodPost, "/api/signup-allowlist", withSession(d.DB, signupAddressAct(d.DB)))
 	handle(r, http.MethodGet, "/api/signup-gate", withSession(d.DB, signupGateRead(d.DB)))
-	handle(r, http.MethodPost, "/api/signup-gate/openings", withStepUp(d.DB, actSignupGateOpened, signupGateOpenAct(d.DB)))
+	handle(r, http.MethodPost, "/api/signup-gate/openings", withStepUp(d.DB, opsapi.ActSignupGateOpened, signupGateOpenAct(d.DB)))
 	handle(r, http.MethodGet, "/api/legal-versions", withSession(d.DB, legalVersions(d.DB, d.legalHistory())))
 	handle(r, http.MethodGet, "/api/legal-versions/{document}/{version}", withSession(d.DB, legalVersionCheckRead(d.DB, d.legalHistory())))
-	handle(r, http.MethodPost, "/api/legal-versions/{document}/{version}/publications", withStepUp(d.DB, actLegalVersionPublished, legalPublishAct(d)))
+	handle(r, http.MethodPost, "/api/legal-versions/{document}/{version}/publications", withStepUp(d.DB, opsapi.ActLegalVersionPublished, legalPublishAct(d)))
 	handle(r, http.MethodGet, "/api/staff", withSession(d.DB, staffLookup(d.DB)))
 	handle(r, http.MethodGet, "/api/staff/{staffId}/second-factor", withSession(d.DB, secondFactorCheckRead(d.DB)))
-	handle(r, http.MethodPost, "/api/staff/{staffId}/second-factor-clears", withStepUp(d.DB, actSecondFactorCleared, secondFactorClearAct(d)))
+	handle(r, http.MethodPost, "/api/staff/{staffId}/second-factor-clears", withStepUp(d.DB, opsapi.ActSecondFactorCleared, secondFactorClearAct(d)))
 	return r
 }
 

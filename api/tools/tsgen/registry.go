@@ -42,6 +42,7 @@ func Render(root string, routes []Route) (string, error) {
 // Target is the module a set of routes is written to: what writes it again, and
 // whether its type names drop their package's.
 type Target struct {
+	Unions     []Union
 	Command    string
 	Where      string
 	Unprefixed bool
@@ -53,7 +54,7 @@ func RenderFor(root string, routes []Route, target Target) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	generator := Generator{ModulePath: ModulePath, Root: root, Command: target.Command, Where: target.Where, Unprefixed: target.Unprefixed}
+	generator := Generator{ModulePath: ModulePath, Root: root, Command: target.Command, Where: target.Where, Unprefixed: target.Unprefixed, Unions: target.Unions}
 	return generator.GenerateRoutes(declared)
 }
 

@@ -1,5 +1,5 @@
 import { answer, type Outcome } from './act.ts';
-import type { LogPage, LogRow, LogSubject } from './bff.generated.ts';
+import type { ContactList, LogPage, LogRow, LogSubject, StepUpRefusalReason, SubjectKind } from './bff.generated.ts';
 import { cursorQuery, routeRequest } from './bffRoute.ts';
 import { credits } from './foundingGrant.ts';
 import { longDate, newYorkDay } from './dates.ts';
@@ -8,8 +8,7 @@ import { monthName } from './monthlyCredits.ts';
 
 export type { LogPage, LogRow, LogSubject } from './bff.generated.ts';
 
-// A new action in operator_acts' CHECK needs its words here.
-export const ACTION_LABELS: Record<string, string> = {
+export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	sign_in: 'Signed in',
 	sign_out: 'Signed out',
 	step_up_refused: 'Authenticator code refused',
@@ -30,7 +29,7 @@ export const ACTION_LABELS: Record<string, string> = {
 
 const LEGAL_DOCUMENTS: Record<string, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
 
-const REFUSAL_REASONS: Record<string, string> = {
+const REFUSAL_REASONS: Record<StepUpRefusalReason, string> = {
 	no_sign_in: 'No sign-in came with the code',
 	not_verified: 'The sign-in could not be verified',
 	other_operator: "The sign-in was another operator's",
@@ -38,61 +37,69 @@ const REFUSAL_REASONS: Record<string, string> = {
 	stale_sign_in: 'The sign-in was more than 5 minutes old'
 };
 
-const CONTACT_LISTS: Record<string, string> = { practices: 'The Practices list', deleted: 'The Deleted Practices list' };
+const CONTACT_LISTS: Record<ContactList, string> = { practices: 'The Practices list', deleted: 'The Deleted Practices list' };
+
+const SUBJECT_LABELS: Record<SubjectKind, string> = { practice: 'Practice', staff: 'Staff member', feedback: 'Feedback' };
 
 function count(n: number, one: string, many: string): string {
 	return `${n} ${n === 1 ? one : many}`;
 }
 
-function refundDetail(row: LogRow): string {
-	const d = row.details as { requestedByStaffId: string; requestedOn: string; credits: number; amountCents: number; taxCents: number };
+function refundDetail(row: Extract<LogRow, { action: 'refund' }>): string {
+	const d = row.details;
 	const owner = row.requestedBy?.name ?? `a Staff member no longer on file (${d.requestedByStaffId})`;
 	return `${credits(d.credits)}, ${money(d.amountCents)} back, ${money(d.taxCents)} of it tax. Asked for by ${owner} on ${longDate(d.requestedOn)}`;
 }
 
 export function logDetail(row: LogRow): string | undefined {
-	const details = row.details as Record<string, unknown>;
 	switch (row.action) {
 		case 'step_up_refused': {
-			const reason = String(details.reason);
-			return REFUSAL_REASONS[reason] ?? reason;
+			return REFUSAL_REASONS[row.details.reason];
 		}
 		case 'refund': {
 			return refundDetail(row);
 		}
 		case 'founding_grant': {
-			const d = row.details as { staffCount: number; credits: number };
-			return `${credits(d.credits)} for ${d.staffCount} Staff`;
+			return `${credits(row.details.credits)} for ${row.details.staffCount} Staff`;
 		}
 		case 'legal_version_published': {
-			const d = row.details as { document: string; version: string; material: boolean };
+			const d = row.details;
 			const takes = d.document === 'terms' ? 'take' : 'takes';
 			return `${LEGAL_DOCUMENTS[d.document]} that ${takes} effect ${longDate(d.version)}, ${d.material ? 'material' : 'not material'}`;
 		}
 		case 'signup_address_added': {
-			return details.forTesting === true ? `${String(details.address)}, for a test Practice` : String(details.address);
+			const d = row.details;
+			return d.forTesting ? `${d.address}, for a test Practice` : d.address;
 		}
 		case 'owner_contact_read': {
-			const d = row.details as { list: string; practiceIds: string[] };
-			return `${CONTACT_LISTS[d.list] ?? d.list}, ${count(d.practiceIds.length, 'Practice', 'Practices')}`;
+			const d = row.details;
+			return `${CONTACT_LISTS[d.list]}, ${count(d.practiceIds.length, 'Practice', 'Practices')}`;
 		}
 		case 'practice_deletion_requested': {
-			return `Deletes on ${newYorkDay(String(details.finalizeAt))} unless an Owner restores it`;
+			return `Deletes on ${newYorkDay(row.details.finalizeAt)} unless an Owner restores it`;
 		}
 		case 'cost_line_recorded': {
-			const d = row.details as { vendor: string; kind: string; month: string; amountCents: number };
+			const d = row.details;
 			return `${d.vendor}, ${d.kind === 'overhead' ? 'Overhead' : 'Platform'}, ${money(d.amountCents)} for ${monthName(d.month)}`;
 		}
 		case 'staff_lookup': {
-			const d = row.details as { email: string; staffIds: string[] };
+			const d = row.details;
 			return `${d.email}, ${count(d.staffIds.length, 'Staff member', 'Staff members')}`;
 		}
+		case 'sign_in':
+		case 'sign_out':
+		case 'second_factor_cleared':
+		case 'feedback_read':
+		case 'signup_gate_opened':
+		case 'practice_marked_for_testing':
+		case 'practice_unmarked_for_testing': {
+			return undefined;
+		}
 	}
-	return undefined;
 }
 
 export function subjectFact(subject: LogSubject): { label: string; value: string } {
-	const label = subject.kind === 'practice' ? 'Practice' : 'Staff member';
+	const label = SUBJECT_LABELS[subject.kind];
 	if (subject.name === null) return { label, value: `No longer on file (${subject.id})` };
 	return { label, value: subject.deleted ? `${subject.name} (deleted)` : subject.name };
 }
