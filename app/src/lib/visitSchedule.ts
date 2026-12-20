@@ -20,50 +20,29 @@
  * another.
  */
 import type { Fetcher } from './fetcher.js';
-import type { CursorPage } from './paginatedList.svelte.js';
+import type { VisitPracticeScheduleResponse, VisitScheduledVisit } from './bff.generated.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { visitTypeLabel } from './engagementDetail.js';
 import { addDays, isCalendarDay, rangeErrors, type RangeErrors } from './dayRange.js';
 import { isMonth, monthAt, monthDays, weekOf } from './scheduleMonth.js';
 import { dayIn, startOfDayIn } from './zonedTime.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 export { addDays, ENTER_FROM_DAY, ENTER_TO_DAY, isCalendarDay, TO_BEFORE_FROM } from './dayRange.js';
 
-/** One row of the Practice-wide schedule -- mirrors the Go BFF's
- * ScheduledVisit (api/internal/visit/practice_list.go). `scheduledAt` is
- * always present: the endpoint's own predicate excludes a Visit with no
- * scheduled instant, which is why this is not optional the way an
- * Engagement page's Visit row is. */
-export interface ScheduledVisit {
-	visitId: string;
-	engagementId: string;
-	clientName: string;
-	staffId: string;
-	staffName: string;
-	scheduledAt: string;
-	/**
-	A booked Visit whose Doula was taken off its Engagement (#2596).
-	*/
-	isOffEngagement: boolean;
-	/**
-	prenatal, birth or postpartum: the BFF's one derivation (ADR-0036).
-	*/
-	type: string;
-}
+/** One row of the Practice-wide schedule (api/internal/visit/practice_list.go).
+ * `scheduledAt` is always present: the endpoint's own predicate excludes a
+ * Visit with no scheduled instant. */
+export type ScheduledVisit = VisitScheduledVisit;
 
 /**
  * One page of the schedule. `visitCount` (#2867) is how many Visits the
- * month and Doula chosen hold in all, on the first page only; a page that
- * lacks it says no total.
+ * month and Doula chosen hold in all, on the first page only;
+ * `offEngagementCount` (#2863) is how many wait for a new Doula.
  */
-export interface SchedulePage extends CursorPage<ScheduledVisit> {
-	visitCount?: number;
-	/**
-	How many Visits under the same other narrowings wait for a new Doula (#2863): on the first page of a read not already narrowed to them, for an Owner or Admin.
-	*/
-	offEngagementCount?: number;
-}
+export type SchedulePage = VisitPracticeScheduleResponse;
+
+const SCHEDULE = 'GET /api/practices/{practiceId}/visits' as const;
 
 /**
 What the Schedule's read depends on, so a write or a "Try again" reads it again.
@@ -273,5 +252,5 @@ export async function loadPracticeSchedule(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(SCHEDULE, response);
 }

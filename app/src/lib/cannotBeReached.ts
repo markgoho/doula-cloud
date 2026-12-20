@@ -17,7 +17,8 @@ import {
 	type Roster
 } from './onCall.js';
 import { firstWord } from './nonEmpty.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+import type { OncallGapPreview, OncallGapPreviewBirth, OncallStaffReference } from './bff.generated.js';
 
 /**
 The answer "Nobody on call" for a birth's cover, in a draft and a radio group.
@@ -28,23 +29,12 @@ export const BIRTHS_CHANGED = 'The births on call changed since you checked. Che
 export const NOT_ON_CALL_THEN = 'You are not on call for any birth then.';
 export const NOTHING_TO_RECORD = 'There is nothing more to record.';
 
-export interface CoverOption {
-	staffId: string;
-	name: string;
-}
+export type CoverOption = OncallStaffReference;
+export type PreviewBirth = OncallGapPreviewBirth;
+export type GapPreview = OncallGapPreview;
 
-export interface PreviewBirth {
-	engagementId: string;
-	clientName: string;
-	startsAt: string;
-	endsAt: string;
-	coverOptions: CoverOption[];
-	existingGap?: CoverageGap;
-}
-
-export interface GapPreview {
-	births: PreviewBirth[];
-}
+const PREVIEW = 'GET /api/practices/{practiceId}/coverage-gaps/preview' as const;
+const RECORD = 'POST /api/practices/{practiceId}/coverage-gaps' as const;
 
 export type JourneyStepSlug = 'doula' | 'when' | 'cover' | 'check';
 
@@ -169,13 +159,13 @@ export function coverFor(birth: PreviewBirth, answers: Partial<Record<string, st
 
 export function coverageGapPreviewPath(practiceId: string, staffId: string, startsAt: Date, endsAt: Date): string {
 	const parameters = new URLSearchParams({ staffId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() });
-	return `/api/practices/${practiceId}/coverage-gaps/preview?${parameters.toString()}`;
+	return `${routeRequest(PREVIEW, { practiceId })[0]}?${parameters.toString()}`;
 }
 
 export async function previewGaps(fetcher: Fetcher, practiceId: string, staffId: string, startsAt: Date, endsAt: Date): Promise<GapPreview> {
 	const response = await fetcher(coverageGapPreviewPath(practiceId, staffId, startsAt, endsAt));
 	if (!response.ok) throw await refusalError(response);
-	return readJson(response);
+	return readRoute(PREVIEW, response);
 }
 
 /**
@@ -198,11 +188,10 @@ export interface RecordGapsRequest {
 }
 
 export async function recordGaps(fetcher: Fetcher, practiceId: string, body: RecordGapsRequest): Promise<CoverageGap[]> {
-	const response = await fetcher(`/api/practices/${practiceId}/coverage-gaps`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body)
-	});
+	const response = await fetcher(
+		...routeRequest(RECORD, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+	);
 	if (!response.ok) throw await refusalError(response);
-	return ((await response.json()) as { gaps: CoverageGap[] }).gaps;
+	const recorded = await readRoute(RECORD, response);
+	return recorded.gaps;
 }

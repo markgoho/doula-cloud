@@ -15,7 +15,7 @@ import (
 type Cell struct {
 	PayerID string `json:"payerId"`
 	// Status is her enrollment's status, "none" before she records one.
-	Status string `json:"status"`
+	Status CellStatus `json:"status"`
 	Readiness
 }
 
@@ -145,10 +145,10 @@ func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error)
 		for _, col := range grid.Columns {
 			payer, _ := f.Payer(col.PayerID)
 			e := d.enrollments[col.PayerID]
-			cell := Cell{PayerID: col.PayerID, Status: statusNone,
+			cell := Cell{PayerID: col.PayerID, Status: CellNone,
 				Readiness: evaluate(f, payer, facts{enrollment: e, signedOn: d.signedOn, practiceNPI: npi}, on)}
 			if e != nil {
-				cell.Status = e.Status
+				cell.Status = CellStatus(e.Status)
 			}
 			row.Cells = append(row.Cells, cell)
 		}
@@ -159,14 +159,14 @@ func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error)
 
 // GridHandler answers the doulas-by-programs grid. Owner and Admin,
 // declared at the mount.
-func GridHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GridHandler() apierr.Endpoint[Grid] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Grid], r *http.Request, c staffauth.Call) {
 		grid, err := BuildGrid(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			fail(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, grid)
+		w.JSON(http.StatusOK, grid)
 	})
 }

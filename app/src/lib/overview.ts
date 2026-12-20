@@ -1,5 +1,4 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
-import { apiErrorMessage } from './apiErrorMessage.js';
 import { loadPracticeContracts, type ContractListItem } from './contract.js';
 import { formatCalendarDayNear, formatCalendarWeekdayDay, formatScheduledVisit, weeksAlong } from './dates.js';
 import type { NoDoulaItem } from './practiceLanding.js';
@@ -15,8 +14,7 @@ import type { BackupBirth } from './findBackup.js';
 import type { BillingNeeds } from './billingNeeds.js';
 import { dateLine, rejectionLine, taskLine } from './billingNeeds.js';
 import { addDays } from './dayRange.js';
-import { practiceSchedulePath, type ScheduledVisit, type SchedulePage } from './visitSchedule.js';
-import { readJson } from './readJson.js';
+import { loadPracticeSchedule, type ScheduledVisit } from './visitSchedule.js';
 
 export type NeedTone = 'neutral' | 'attention' | 'overdue';
 
@@ -421,11 +419,12 @@ export async function loadNextVisits(
 	staffId: string | undefined
 ): Promise<ScheduledVisit[]> {
 	const today = dayIn(now, timeZone);
-	const path = practiceSchedulePath(practiceId, { range: today.slice(0, 7), from: today, to: addDays(today, NEXT_VISIT_DAYS - 1), timeZone, staffId });
-	const response = await fetcher(path);
-	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
-	}
-	const page: SchedulePage = await readJson(response);
+	const page = await loadPracticeSchedule(fetcher, practiceId, {
+		range: today.slice(0, 7),
+		from: today,
+		to: addDays(today, NEXT_VISIT_DAYS - 1),
+		timeZone,
+		staffId
+	});
 	return page.items;
 }

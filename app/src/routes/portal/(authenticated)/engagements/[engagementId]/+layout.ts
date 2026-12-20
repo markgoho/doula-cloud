@@ -5,8 +5,10 @@ import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { PORTAL_ENGAGEMENT_DEPENDENCY, noteEngagementRead } from '#lib/portalEngagementRead.js';
 import { portalLoginAfterRefusal } from '#lib/sessionEnded.js';
 import type { LayoutLoad } from './$types';
-import { readJson } from '#lib/readJson.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 import type { PortalDetail } from '#lib/bff.generated.js';
+
+const READ = 'GET /api/portal/engagements/{engagementId}' as const;
 
 /**
  * Loads through SvelteKit's `load`, not the app's usual onMount-fetch,
@@ -25,7 +27,8 @@ import type { PortalDetail } from '#lib/bff.generated.js';
  */
 export const load: LayoutLoad = async ({ params, url, untrack, fetch, depends }): Promise<PortalDetail> => {
 	depends(PORTAL_ENGAGEMENT_DEPENDENCY);
-	const response = await apiFetch(`/api/portal/engagements/${params.engagementId}`, {}, fetch);
+	const [path, init = {}] = routeRequest(READ, { engagementId: params.engagementId });
+	const response = await apiFetch(path, init, fetch);
 
 	if (response.status === 401) {
 		forgetHeldReads();
@@ -38,5 +41,5 @@ export const load: LayoutLoad = async ({ params, url, untrack, fetch, depends })
 
 	noteEngagementRead();
 	holdScope(`portal ${params.engagementId}`);
-	return readJson(response);
+	return readRoute(READ, response);
 };

@@ -21,11 +21,27 @@ import (
 // private pay too; PayerPrivatePay is recorded only to say a Payer ended and
 // the Client pays herself from a date.
 const (
-	PayerPrivatePay         = "private_pay"
-	PayerMedicaidFFS        = "medicaid_ffs"
-	PayerMedicaidManaged    = "medicaid_managed_care"
-	PayerTricare            = "tricare"
-	PayerCommercial         = "commercial"
+	PayerPrivatePay      PayerKind = "private_pay"
+	PayerMedicaidFFS     PayerKind = "medicaid_ffs"
+	PayerMedicaidManaged PayerKind = "medicaid_managed_care"
+	PayerTricare         PayerKind = "tricare"
+	PayerCommercial      PayerKind = "commercial"
+)
+
+// PayerKind is who pays for a stretch of an Engagement's care.
+type PayerKind string
+
+// PayerSex is the sex a payer records for the Client: F, M or U for unknown.
+type PayerSex string
+
+// The sexes a payer records.
+const (
+	SexFemale  PayerSex = "F"
+	SexMale    PayerSex = "M"
+	SexUnknown PayerSex = "U"
+)
+
+const (
 	maxMemberIDLength       = 64
 	fieldPayerKind          = "kind"
 	fieldPayerJurisdiction  = "jurisdiction"
@@ -56,16 +72,16 @@ const (
 // Engagement, never into an Activity diff in the clear. Confirmed is true
 // only once an Eligibility check has confirmed it (#3467).
 type PayerPeriod struct {
-	ID            string `json:"id"`
-	Kind          string `json:"kind"`
-	Jurisdiction  string `json:"jurisdiction,omitempty"`
-	Plan          string `json:"plan,omitempty"`
-	PlanName      string `json:"planName,omitempty"`
-	MemberID      string `json:"memberId,omitempty"`
-	Sex           string `json:"sex,omitempty"`
-	EffectiveFrom string `json:"effectiveFrom"`
-	EffectiveTo   string `json:"effectiveTo,omitempty"`
-	Confirmed     bool   `json:"confirmed"`
+	ID            string    `json:"id"`
+	Kind          PayerKind `json:"kind"`
+	Jurisdiction  string    `json:"jurisdiction,omitempty"`
+	Plan          string    `json:"plan,omitempty"`
+	PlanName      string    `json:"planName,omitempty"`
+	MemberID      string    `json:"memberId,omitempty"`
+	Sex           PayerSex  `json:"sex,omitempty"`
+	EffectiveFrom string    `json:"effectiveFrom"`
+	EffectiveTo   string    `json:"effectiveTo,omitempty"`
+	Confirmed     bool      `json:"confirmed"`
 	// ConfirmedAt is when the check that confirmed it ran, RFC 3339.
 	ConfirmedAt string `json:"confirmedAt,omitempty"`
 	// LastCheck is the newest Eligibility check's outcome, or the reason one
@@ -77,12 +93,12 @@ type PayerPeriod struct {
 // already has one open-ended Payer in force on the day before, it is closed
 // that day and this one replaces it.
 type PayerRequest struct {
-	Kind          string `json:"kind"`
-	Jurisdiction  string `json:"jurisdiction"`
-	Plan          string `json:"plan"`
-	MemberID      string `json:"memberId"`
-	Sex           string `json:"sex"`
-	EffectiveFrom string `json:"effectiveFrom"`
+	Kind          PayerKind `json:"kind"`
+	Jurisdiction  string    `json:"jurisdiction"`
+	Plan          string    `json:"plan"`
+	MemberID      string    `json:"memberId"`
+	Sex           string    `json:"sex"`
+	EffectiveFrom string    `json:"effectiveFrom"`
 }
 
 // PayerEndRequest names the last day a Payer covers.
@@ -106,12 +122,12 @@ type PayerOfferResponse struct {
 // PayerOffer is what a new Engagement may copy from the last one: who pays
 // and the member ID, with the sex the payer records beside it.
 type PayerOffer struct {
-	Kind         string `json:"kind"`
-	Jurisdiction string `json:"jurisdiction,omitempty"`
-	Plan         string `json:"plan,omitempty"`
-	PlanName     string `json:"planName,omitempty"`
-	MemberID     string `json:"memberId"`
-	Sex          string `json:"sex,omitempty"`
+	Kind         PayerKind `json:"kind"`
+	Jurisdiction string    `json:"jurisdiction,omitempty"`
+	Plan         string    `json:"plan,omitempty"`
+	PlanName     string    `json:"planName,omitempty"`
+	MemberID     string    `json:"memberId"`
+	Sex          PayerSex  `json:"sex,omitempty"`
 }
 
 const payerColumns = `p.id, p.kind, p.jurisdiction, p.plan, p.member_id, p.sex,
@@ -126,7 +142,7 @@ func scanPayerPeriod(row payerScanner) (PayerPeriod, error) {
 	if err := row.Scan(&p.ID, &p.Kind, &jurisdiction, &plan, &memberID, &sex, &p.EffectiveFrom, &to, &p.Confirmed, &confirmedAt); err != nil {
 		return PayerPeriod{}, fmt.Errorf("engagement: scan payer period: %w", err)
 	}
-	p.Jurisdiction, p.Plan, p.MemberID, p.Sex, p.EffectiveTo = jurisdiction.String, plan.String, memberID.String, sex.String, to.String
+	p.Jurisdiction, p.Plan, p.MemberID, p.Sex, p.EffectiveTo = jurisdiction.String, plan.String, memberID.String, PayerSex(sex.String), to.String
 	p.ConfirmedAt = confirmedAt.String
 	p.PlanName = payerPlanName(p.Plan)
 	return p, nil
@@ -151,7 +167,7 @@ func payerLabel(kind, plan string) string {
 	if name := payerPlanName(plan); name != "" {
 		return name
 	}
-	switch kind {
+	switch PayerKind(kind) {
 	case PayerMedicaidFFS:
 		return "Medicaid"
 	case PayerMedicaidManaged:
@@ -160,21 +176,22 @@ func payerLabel(kind, plan string) string {
 		return "TRICARE"
 	case PayerCommercial:
 		return "Commercial insurance"
+	case PayerPrivatePay:
 	}
 	return "Private pay"
 }
 
 // ListPayerHandler lists an Engagement's Payer periods for anyone who can
 // reach the Engagement (a contractor Doula only while attached, ADR-0008).
-func ListPayerHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListPayerHandler() apierr.Endpoint[PayerListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PayerListResponse], r *http.Request, c staffauth.Call) {
 		items, err := listPayerPeriods(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, PayerListResponse{Items: items})
+		w.JSON(http.StatusOK, PayerListResponse{Items: items})
 	}, staffauth.EngagementReach("Engagement not found"))
 }
 
@@ -223,8 +240,8 @@ func listPayerPeriods(ctx context.Context, tx *sql.Tx, engagementID string) ([]P
 // payer_recorded or payer_changed is sealed under the Client's key. After a
 // Medicaid, Managed Care or TRICARE Payer is written the Eligibility check
 // is asked for (requestEligibilityCheck, #3467).
-func RecordPayerHandler(e *Eligibility) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RecordPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PayerPeriod], r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot record who pays for this work") {
 			return
 		}
@@ -295,14 +312,14 @@ func RecordPayerHandler(e *Eligibility) http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusCreated, period)
+		w.JSON(http.StatusCreated, period)
 	}, staffauth.Engagement())
 }
 
 // EndPayerHandler gives an open-ended Payer its last day (#3466), under the
 // same gate and the same standing rule as recording one.
-func EndPayerHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func EndPayerHandler() apierr.Endpoint[PayerPeriod] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PayerPeriod], r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot end who pays for this work") {
 			return
 		}
@@ -339,15 +356,15 @@ func EndPayerHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, period)
+		w.JSON(http.StatusOK, period)
 	}, staffauth.Engagement(), staffauth.PathID("payer period", "periodId"))
 }
 
 // PayerOfferHandler offers the last Payer the same Client had on another
 // Engagement, so a returning Client's member ID is not retyped. It copies
 // nothing: the Staff member records it, or does not.
-func PayerOfferHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PayerOfferHandler() apierr.Endpoint[PayerOfferResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PayerOfferResponse], r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot record who pays for this work") {
 			return
 		}
@@ -363,7 +380,7 @@ func PayerOfferHandler() http.Handler {
 			  LIMIT 1`, c.EngagementID,
 		).Scan(&offer.Kind, &jurisdiction, &plan, &offer.MemberID, &sex)
 		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteJSON(w, http.StatusOK, PayerOfferResponse{})
+			w.JSON(http.StatusOK, PayerOfferResponse{})
 			return
 		}
 		if err != nil {
@@ -371,9 +388,9 @@ func PayerOfferHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		offer.Jurisdiction, offer.Plan, offer.Sex = jurisdiction.String, plan.String, sex.String
+		offer.Jurisdiction, offer.Plan, offer.Sex = jurisdiction.String, plan.String, PayerSex(sex.String)
 		offer.PlanName = payerPlanName(offer.Plan)
-		apierr.WriteJSON(w, http.StatusOK, PayerOfferResponse{Offer: &offer})
+		w.JSON(http.StatusOK, PayerOfferResponse{Offer: &offer})
 	}, staffauth.Engagement())
 }
 
@@ -453,7 +470,7 @@ func payerDiff(p PayerPeriod) map[string]any {
 // record, or the field refusals that say why not.
 func validatePayerRequest(req PayerRequest) (PayerPeriod, time.Time, map[string]string) {
 	details := map[string]string{}
-	p := PayerPeriod{Kind: strings.TrimSpace(req.Kind)}
+	p := PayerPeriod{Kind: PayerKind(strings.TrimSpace(string(req.Kind)))}
 	from, err := time.Parse(time.DateOnly, strings.TrimSpace(req.EffectiveFrom))
 	if err != nil {
 		details[fieldPayerEffectiveFrom] = MsgPayerDateNeeded
@@ -483,8 +500,8 @@ func validatePayerRequest(req PayerRequest) (PayerPeriod, time.Time, map[string]
 	case len(p.MemberID) > maxMemberIDLength || strings.IndexFunc(p.MemberID, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-' }) >= 0:
 		details[fieldPayerMemberID] = MsgPayerMemberIDInvalid
 	}
-	p.Sex = strings.TrimSpace(req.Sex)
-	if p.Sex != "F" && p.Sex != "M" && p.Sex != "U" {
+	p.Sex = PayerSex(strings.TrimSpace(req.Sex))
+	if p.Sex != SexFemale && p.Sex != SexMale && p.Sex != SexUnknown {
 		details[fieldPayerSex] = MsgPayerSexNeeded
 	}
 	return p, from, details

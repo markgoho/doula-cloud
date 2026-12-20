@@ -213,8 +213,8 @@ func decodeScheduleCursor(order string) func(string) (scheduleAfter, error) {
 // for the audit trail to record -- the writes that put a scheduled
 // instant on a Visit (#250) and assign it a Doula stay where they are, on
 // the Engagement page, and record themselves there.
-func PracticeScheduleHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PracticeScheduleHandler() apierr.Endpoint[PracticeScheduleResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PracticeScheduleResponse], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
 		if query.Has("q") || query.Has("search") {
 			apierr.WriteError(w, MsgSearchInBody, http.StatusBadRequest)
@@ -250,8 +250,8 @@ func PracticeScheduleHandler() http.Handler {
 // cursor and contractor rule, narrowed to the Visits whose Client's name
 // matches the search. It writes nothing. Must be mounted behind
 // staffauth.Middleware.
-func ScheduleListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ScheduleListHandler() apierr.Endpoint[PracticeScheduleResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PracticeScheduleResponse], r *http.Request, c staffauth.Call) {
 		var req ScheduleListRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -266,7 +266,7 @@ func ScheduleListHandler() http.Handler {
 
 // serveSchedule answers the schedule for a filter either entry point has
 // already read and checked.
-func serveSchedule(w http.ResponseWriter, r *http.Request, c staffauth.Call, filter scheduleFilter, cursor string) {
+func serveSchedule(w apierr.Reply[PracticeScheduleResponse], r *http.Request, c staffauth.Call, filter scheduleFilter, cursor string) {
 	ctx := r.Context()
 	page, ok := pagecursor.FetchKeyedFrom(w, cursor, MsgInvalidCursor, filter.order, filter.pageSize,
 		decodeScheduleCursor(filter.order),
@@ -306,7 +306,7 @@ func serveSchedule(w http.ResponseWriter, r *http.Request, c staffauth.Call, fil
 			resp.OffEngagementCount = &offCount
 		}
 	}
-	apierr.WriteJSON(w, http.StatusOK, resp)
+	w.JSON(http.StatusOK, resp)
 }
 
 // parseScheduleFilter reads the narrowing inputs off the query string,

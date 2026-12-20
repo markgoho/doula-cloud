@@ -66,7 +66,7 @@ type Record struct {
 // PutRequest is the whole body of a save: it replaces the enrollment.
 type PutRequest struct {
 	ProviderID      string `json:"providerId"`
-	Status          string `json:"status"`
+	Status          Status `json:"status"`
 	EffectiveFrom   string `json:"effectiveFrom"`
 	RevalidationDue string `json:"revalidationDue"`
 	GroupNPI        string `json:"groupNpi"`
@@ -80,7 +80,7 @@ type CertificationRequest struct {
 
 type enrollmentDiff struct {
 	PayerID string   `json:"payerId"`
-	Status  string   `json:"status"`
+	Status  Status   `json:"status"`
 	Changed []string `json:"changed"`
 }
 
@@ -153,8 +153,8 @@ func record(ctx context.Context, tx *sql.Tx, f payerrates.File, practiceID, staf
 
 // GetHandler answers one doula's Program enrollments. The doula herself, an
 // Owner or an Admin; declared AnyStaff at the mount, so the rule is here.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[Record] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
 		if !authorize(w, c) {
 			return
 		}
@@ -174,7 +174,7 @@ func GetHandler() http.Handler {
 			fail(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, rec)
+		w.JSON(http.StatusOK, rec)
 	}, staffauth.PathID("staff", "staffId"))
 }
 
@@ -242,7 +242,7 @@ func changedFields(old *Enrollment, req PutRequest) []string {
 		was, now string
 	}{
 		{fieldProviderID, old.ProviderID, req.ProviderID},
-		{fieldStatus, old.Status, req.Status},
+		{fieldStatus, string(old.Status), string(req.Status)},
 		{fieldEffectiveFrom, old.EffectiveFrom, req.EffectiveFrom},
 		{fieldRevalidationDue, old.RevalidationDue, req.RevalidationDue},
 		{fieldGroupNPI, old.GroupNPI, req.GroupNPI},
@@ -278,8 +278,8 @@ func recordAct(ctx context.Context, tx *sql.Tx, practiceID, actorID, subjectStaf
 // PutHandler records one Program enrollment, replacing what was there. The
 // doula herself, an Owner or an Admin. Saving what is already stored
 // records nothing.
-func PutHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutHandler() apierr.Endpoint[Record] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
 		if !authorize(w, c) {
 			return
 		}
@@ -313,7 +313,7 @@ func PutHandler() http.Handler {
 			fail(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, rec)
+		w.JSON(http.StatusOK, rec)
 	}, staffauth.PathID("staff", "staffId"), staffauth.PathValue("payerId", validPayerID, func(string) string { return msgUnknownProgram }))
 }
 
@@ -359,8 +359,8 @@ func save(ctx context.Context, c staffauth.Call, m member, payerID string, req P
 // Certification Statement, replacing the one before; an empty date clears
 // it. The doula herself, an Owner or an Admin. Saving what is already
 // stored records nothing.
-func PutCertificationHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutCertificationHandler() apierr.Endpoint[Record] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
 		if !authorize(w, c) {
 			return
 		}
@@ -394,7 +394,7 @@ func PutCertificationHandler() http.Handler {
 			fail(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, rec)
+		w.JSON(http.StatusOK, rec)
 	}, staffauth.PathID("staff", "staffId"))
 }
 

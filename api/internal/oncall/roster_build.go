@@ -96,7 +96,7 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 		resp.NextBirth = nextBirthAfter(engagements, q)
 	}
 	for _, n := range noWindow {
-		if q.coverNeeded || (q.staffID != "" && !slices.ContainsFunc(n.Doulas, func(s StaffRef) bool { return s.StaffID == q.staffID })) {
+		if q.coverNeeded || (q.staffID != "" && !slices.ContainsFunc(n.Doulas, func(s StaffReference) bool { return s.StaffID == q.staffID })) {
 			continue
 		}
 		resp.NoWindow = append(resp.NoWindow, n)
@@ -136,10 +136,10 @@ func nextBirthAfter(engagements []engagementOnCall, q rosterQuery) *NextBirth {
 	return next
 }
 
-func staffRefs(doulas []attachedDoula) []StaffRef {
-	out := []StaffRef{}
+func staffRefs(doulas []attachedDoula) []StaffReference {
+	out := []StaffReference{}
 	for _, d := range doulas {
-		out = append(out, StaffRef{StaffID: d.staffID, Name: d.name})
+		out = append(out, StaffReference{StaffID: d.staffID, Name: d.name})
 	}
 	return out
 }
