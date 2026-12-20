@@ -38,6 +38,18 @@ func TestRespond_SendsTheDeclaredBody(t *testing.T) {
 	}
 }
 
+func TestTyped_HandsTheFunctionAWriterTypedToT(t *testing.T) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		apierr.Typed(func(w apierr.Reply[thing], _ *http.Request, c string) {
+			w.JSON(http.StatusOK, thing{Name: c})
+		})(w, r, "b")
+	})
+	rec := serve(h)
+	if strings.TrimSpace(rec.Body.String()) != `{"name":"b"}` {
+		t.Errorf("got %q", rec.Body.String())
+	}
+}
+
 func TestWriteJSON_RefusesABodyTheRouteDoesNotDeclare(t *testing.T) {
 	h := apierr.Bind[thing](http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		apierr.WriteJSON(w, http.StatusOK, other{Size: 1})
