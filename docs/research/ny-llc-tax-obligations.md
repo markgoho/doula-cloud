@@ -193,7 +193,7 @@ Charging a New York Practice $X means either the Practice pays $X plus 8%-ish sa
 — [NY Department of State, *Biennial Statements for Business Corporations and Limited Liability Companies*](https://dos.ny.gov/biennial-statements-business-corporations-and-limited-liability-companies).
 
 - **Fee: $9.** Filed online through the [e-Statement Filing Service](https://filing.dos.ny.gov/eBiennialWeb/), which needs the exact entity name and the DOS ID number.
-- **Due month: the anniversary month of formation**, every second year. For an LLC formed in October 2026, the first statement is due in **October 2028** — two years after formation, not one, which is exactly why it is easy to forget.
+- **Due month: the anniversary month of formation**, every second year. Elephantine LLC was formed 22 September 2026, so the first statement is due in **September 2028** — two years after formation, not one, which is exactly why it is easy to forget.
 - **The reminder is conditional.** The Department "will send an email notice at the beginning of the calendar month in which the Biennial Statement is due" — *if an email address has been provided*. Provide one at formation, and do not rely on it.
 - **Missing it does not dissolve the LLC**, but the entity shows as **past due** in DOS records, and "any Certificate of Status or status letter obtained from the New York Department of State will reflect that the corporation or LLC is past due" — which is the document a bank, an insurer or an enterprise customer asks for.
 
@@ -201,7 +201,7 @@ Charging a New York Practice $X means either the Practice pays $X plus 8%-ish sa
 
 ## 7. The calendar
 
-Built on the map's assumptions: **Articles of Organization filed October 2026**, calendar tax year, launch and first revenue January 2027, no employees. Change the formation month and the publication deadline and the biennial statement move with it; nothing else does.
+Built on the map's assumptions: Articles of Organization filed October 2026, calendar tax year, launch and first revenue January 2027, no employees. **The Articles were actually filed 22 September 2026**, so the publication deadline and the biennial statement below use September; nothing else moves. Actuals added 20 December 2026 ([#388](https://github.com/markgoho/doula-cloud/issues/388)).
 
 Every date below shifts to the next business day when it lands on a Saturday, Sunday or legal holiday — that rule is stated in the IT-204-LL instructions, Form 1040-ES and the IT-2105 instructions alike. Weekend landings in the first two years are called out inline.
 
@@ -209,11 +209,11 @@ Every date below shifts to the next business day when it lands on a Saturday, Su
 
 | Date | What | Who | Cost |
 | --- | --- | --- | --- |
-| **October 2026** | Articles of Organization | NY Department of State | $200 |
-| October 2026 | EIN — not required by the IRS at this stage, but required by the bank and by Stripe | IRS | free |
-| **by ~mid-December 2026** | Apply for a **Certificate of Authority** — at least **20 days** before the first taxable sale. For a January 2027 launch, applying by **15 December 2026** leaves no margin; earlier is better, since the certificate arrives by post | NY Tax Department | free |
-| **within 120 days of formation — by ~early February 2027** | LLC Law §206 publication: two Monroe County newspapers, six consecutive weeks. Six weeks of running time inside a 120-day window means starting by **December 2026**, not February | county-designated newspapers | ~$250–650 (map) |
-| after publication | Certificate of Publication | NY Department of State | $50 |
+| **22 September 2026** (done) | Articles of Organization | NY Department of State | $200 |
+| 23 September 2026 (done) | EIN — not required by the IRS at this stage, but required by the bank and by Stripe | IRS | free |
+| **by ~mid-December 2026** (done: validated **29 November 2026**) | Apply for a **Certificate of Authority** — at least **20 days** before the first taxable sale. For a January 2027 launch, applying by **15 December 2026** leaves no margin; earlier is better, since the certificate arrives by post | NY Tax Department | free |
+| **within 120 days of formation — by 20 January 2027** | LLC Law §206 publication: two Monroe County newspapers, six consecutive weeks | county-designated newspapers | ~$250–650 (map) |
+| after publication (submitted 10 December 2026) | Certificate of Publication | NY Department of State | $50 |
 
 ### Recurring, in order of first occurrence
 
@@ -221,7 +221,7 @@ Every date below shifts to the next business day when it lands on a Saturday, Su
 | --- | --- | --- | --- | --- |
 | **Fri 15 Jan 2027** | Q4-2026 federal + NY estimated tax | 1040-ES / IT-2105 | as computed | **Conditional.** Only if 2026 produced enough net self-employment income to cross $1,000 federal or $300 New York. In a formation-only year, expect nil |
 | **Mon 15 Mar 2027** | **LLC filing fee, tax year 2026** | **IT-204-LL** | **$25** | **Almost certainly due.** 2026 deductions alone trigger it. No extension exists |
-| Sat 20 Mar 2027 → **Mon 22 Mar 2027** | Sales tax, quarter 1 Dec 2026 – 28 Feb 2027 | ST-100 | tax collected | First return if registered in December. **File even if zero.** $50 minimum late penalty |
+| Sat 20 Mar 2027 → **Mon 22 Mar 2027** | Sales tax, quarter 1 Dec 2026 – 28 Feb 2027 | ST-100 | tax collected | **The first return.** On 20 December 2026 Sales Tax Web File reported no return due, so none was owed for September–November 2026. **File even if zero.** $50 minimum late penalty |
 | **Thu 15 Apr 2027** | 2026 personal returns carrying the LLC's 2026 activity | 1040 + Sch. C + Sch. SE; IT-201 | as computed | |
 | Thu 15 Apr 2027 | Q1-2027 federal + NY estimated tax | 1040-ES / IT-2105 | as computed | First payment that is realistically due, once January revenue starts |
 | Tue 15 Jun 2027 | Q2-2027 estimated tax | 1040-ES / IT-2105 | | |
@@ -233,7 +233,7 @@ Every date below shifts to the next business day when it lands on a Saturday, Su
 | **Wed 15 Mar 2028** | LLC filing fee, tax year 2027 | IT-204-LL | $25 | |
 | Mon 20 Mar 2028 | Sales tax, 1 Dec 2027 – 29 Feb 2028 | ST-100 | | |
 | Sat 15 Apr 2028 → **next business day** | 2027 personal returns; Q1-2028 estimated tax | 1040 + Sch. C/SE; IT-201; 1040-ES / IT-2105 | | Check the exact day nearer the time: Emancipation Day (16 April, a District of Columbia holiday) can push the federal deadline past the following Monday |
-| **October 2028** | **First Biennial Statement** | DOS e-Statement | **$9** | Anniversary month of formation, every two years. Email reminder only if an address is on file |
+| **September 2028** | **First Biennial Statement** | DOS e-Statement | **$9** | Anniversary month of formation, every two years. Email reminder only if an address is on file |
 
 ### The steady-state year, once it is running
 
