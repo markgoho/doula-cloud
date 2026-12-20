@@ -56,8 +56,8 @@ func findStaff(ctx context.Context, tx *sql.Tx, email string) ([]opsapi.FoundSta
 }
 
 // It shows her contact, so it is recorded as a staff_lookup row in the same transaction.
-func staffLookup(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func staffLookup(db *sql.DB) apierr.Endpoint[opsapi.StaffLookupResult] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.StaffLookupResult], r *http.Request) {
 		email := strings.TrimSpace(r.URL.Query().Get("email"))
 		if email == "" {
 			apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgCorrectLookup, map[string]string{"email": msgLookupEmail})
@@ -95,6 +95,6 @@ func staffLookup(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, opsapi.StaffLookupResult{Staff: found})
-	}
+		w.JSON(http.StatusOK, opsapi.StaffLookupResult{Staff: found})
+	})
 }

@@ -36,8 +36,8 @@ type signupAddressActDetails struct {
 	RequestKey string `json:"requestKey"`
 }
 
-func signupAddressAct(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func signupAddressAct(db *sql.DB) apierr.Endpoint[opsapi.SignupAddressResult] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SignupAddressResult], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "address")
 		if !ok {
 			return
@@ -74,7 +74,7 @@ func signupAddressAct(db *sql.DB) http.HandlerFunc {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgSignupKeyReused, nil)
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, opsapi.SignupAddressResult{Address: address, ForTesting: prior.ForTesting, AddedAt: priorAt})
+			w.JSON(http.StatusOK, opsapi.SignupAddressResult{Address: address, ForTesting: prior.ForTesting, AddedAt: priorAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -120,6 +120,6 @@ func signupAddressAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, opsapi.SignupAddressResult{Address: address, ForTesting: req.ForTesting, AddedAt: now})
-	}
+		w.JSON(http.StatusOK, opsapi.SignupAddressResult{Address: address, ForTesting: req.ForTesting, AddedAt: now})
+	})
 }

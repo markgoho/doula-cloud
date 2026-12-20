@@ -77,8 +77,8 @@ func publicationsOf(ctx context.Context, q querier) (map[string]publicationRow, 
 	return published, nil
 }
 
-func legalVersions(db *sql.DB, docs []legal.Document) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func legalVersions(db *sql.DB, docs []legal.Document) apierr.Endpoint[opsapi.LegalVersionList] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.LegalVersionList], r *http.Request) {
 		published, err := publicationsOf(r.Context(), db)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
@@ -95,8 +95,8 @@ func legalVersions(db *sql.DB, docs []legal.Document) http.HandlerFunc {
 				list.Items = append(list.Items, item)
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, list)
-	}
+		w.JSON(http.StatusOK, list)
+	})
 }
 
 func versionFrom(w http.ResponseWriter, r *http.Request, docs []legal.Document) (legal.Document, legal.Version, bool) {
@@ -107,8 +107,8 @@ func versionFrom(w http.ResponseWriter, r *http.Request, docs []legal.Document) 
 	return doc, version, ok
 }
 
-func legalVersionCheckRead(db *sql.DB, docs []legal.Document) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func legalVersionCheckRead(db *sql.DB, docs []legal.Document) apierr.Endpoint[opsapi.LegalVersionCheck] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.LegalVersionCheck], r *http.Request) {
 		doc, version, ok := versionFrom(w, r, docs)
 		if !ok {
 			return
@@ -126,8 +126,8 @@ func legalVersionCheckRead(db *sql.DB, docs []legal.Document) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, check)
-	}
+		w.JSON(http.StatusOK, check)
+	})
 }
 
 // A Terms version's price is charged through a Stripe Price from its date, so a missing Price is refused now rather than found on the date.
@@ -157,9 +157,9 @@ func longDate(isoDate string) string {
 	return day.Format(longDateLayout)
 }
 
-func legalPublishAct(d Deps) http.HandlerFunc {
+func legalPublishAct(d Deps) apierr.Endpoint[opsapi.LegalPublication] {
 	docs := d.legalHistory()
-	return func(w http.ResponseWriter, r *http.Request) {
+	return apierr.Respond(func(w apierr.Reply[opsapi.LegalPublication], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "publication")
 		if !ok {
 			return
@@ -173,7 +173,7 @@ func legalPublishAct(d Deps) http.HandlerFunc {
 		}
 		document := legalnotice.Key(doc)
 		answer := func(p publicationRow) {
-			apierr.WriteJSON(w, http.StatusOK, opsapi.LegalPublication{
+			w.JSON(http.StatusOK, opsapi.LegalPublication{
 				Document: document, DocumentName: doc.Name, Version: version.Effective,
 				Material: p.material, PublishedAt: p.publishedAt, Queued: p.queued,
 			})
@@ -254,5 +254,5 @@ func legalPublishAct(d Deps) http.HandlerFunc {
 			return
 		}
 		answer(publicationRow{material: version.Material, publishedAt: now, queued: *queued})
-	}
+	})
 }

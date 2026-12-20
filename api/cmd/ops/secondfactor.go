@@ -84,12 +84,17 @@ func writeStaffRead(w http.ResponseWriter, err error) {
 	writeInternal(w)
 }
 
-func secondFactorCheckRead(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		staffID, ok := staffIDFrom(w, r)
-		if !ok {
-			return
+// staffRoute is a handler for a route naming a Staff member, which is answered 404 here when the address names none.
+func staffRoute[T any](fn func(w apierr.Reply[T], r *http.Request, staffID string)) apierr.Endpoint[T] {
+	return apierr.Respond(func(w apierr.Reply[T], r *http.Request) {
+		if staffID, ok := staffIDFrom(w, r); ok {
+			fn(w, r, staffID)
 		}
+	})
+}
+
+func secondFactorCheckRead(db *sql.DB) apierr.Endpoint[opsapi.SecondFactorStaff] {
+	return staffRoute(func(w apierr.Reply[opsapi.SecondFactorStaff], r *http.Request, staffID string) {
 		tx, ok := dbtx.Begin(w, r, db)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
@@ -101,8 +106,8 @@ func secondFactorCheckRead(db *sql.DB) http.HandlerFunc {
 			writeStaffRead(w, err)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, staff.SecondFactorStaff)
-	}
+		w.JSON(http.StatusOK, staff.SecondFactorStaff)
+	})
 }
 
 func clearedUnder(ctx context.Context, tx *sql.Tx, staffID, requestKey string) (bool, error) {
@@ -117,12 +122,8 @@ func clearedUnder(ctx context.Context, tx *sql.Tx, staffID, requestKey string) (
 	return n > 0, nil
 }
 
-func secondFactorClearAct(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		staffID, ok := staffIDFrom(w, r)
-		if !ok {
-			return
-		}
+func secondFactorClearAct(d Deps) apierr.Endpoint[opsapi.SecondFactorStaff] {
+	return staffRoute(func(w apierr.Reply[opsapi.SecondFactorStaff], r *http.Request, staffID string) {
 		requestKey, ok := requestKeyOf(w, r, "reset")
 		if !ok {
 			return
@@ -156,8 +157,8 @@ func secondFactorClearAct(d Deps) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, staff.SecondFactorStaff)
-	}
+		w.JSON(http.StatusOK, staff.SecondFactorStaff)
+	})
 }
 
 func clearSecondFactor(w http.ResponseWriter, r *http.Request, d Deps, tx *sql.Tx, op operator, staffID, requestKey string, staff secondFactorStaff) bool {

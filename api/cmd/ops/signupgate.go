@@ -23,20 +23,20 @@ type signupGateActDetails struct {
 	RequestKey string `json:"requestKey"`
 }
 
-func signupGateRead(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func signupGateRead(db *sql.DB) apierr.Endpoint[opsapi.SignupGateState] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SignupGateState], r *http.Request) {
 		var gate opsapi.SignupGateState
 		if err := db.QueryRowContext(r.Context(), `SELECT ops_signup_gate_opened_at()`).Scan(&gate.OpenedAt); err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, gate)
-	}
+		w.JSON(http.StatusOK, gate)
+	})
 }
 
-func signupGateOpenAct(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func signupGateOpenAct(db *sql.DB) apierr.Endpoint[opsapi.SignupGateState] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SignupGateState], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "opening")
 		if !ok {
 			return
@@ -63,7 +63,7 @@ func signupGateOpenAct(db *sql.DB) http.HandlerFunc {
 				// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, opsapi.SignupGateState{OpenedAt: &priorAt})
+			w.JSON(http.StatusOK, opsapi.SignupGateState{OpenedAt: &priorAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -106,6 +106,6 @@ func signupGateOpenAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, opsapi.SignupGateState{OpenedAt: &now})
-	}
+		w.JSON(http.StatusOK, opsapi.SignupGateState{OpenedAt: &now})
+	})
 }

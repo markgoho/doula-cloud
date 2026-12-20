@@ -115,8 +115,8 @@ func writeOverLimit(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, prac
 		map[string]string{fieldCredits: fmt.Sprintf(msgCreditsOverLimit, most.MaxCredits)})
 }
 
-func refundCheckRead(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func refundCheckRead(db *sql.DB) apierr.Endpoint[opsapi.RefundCheck] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.RefundCheck], r *http.Request) {
 		practiceID, ok := practiceIDFrom(w, r)
 		if !ok {
 			return
@@ -157,8 +157,8 @@ func refundCheckRead(db *sql.DB) http.HandlerFunc {
 		default:
 			check.Quote = &quote
 		}
-		apierr.WriteJSON(w, http.StatusOK, check)
-	}
+		w.JSON(http.StatusOK, check)
+	})
 }
 
 func answerErrors(req refundRequest, now time.Time) map[string]string {
@@ -179,8 +179,8 @@ func answerErrors(req refundRequest, now time.Time) map[string]string {
 	return details
 }
 
-func refundAct(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func refundAct(d Deps) apierr.Endpoint[opsapi.RefundResult] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.RefundResult], r *http.Request) {
 		practiceID, ok := practiceIDFrom(w, r)
 		if !ok {
 			return
@@ -269,7 +269,7 @@ func refundAct(d Deps) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, opsapi.RefundResult{
+		w.JSON(http.StatusOK, opsapi.RefundResult{
 			PracticeName:    name,
 			Credits:         receipt.Credits,
 			AmountCents:     receipt.AmountCents,
@@ -277,7 +277,7 @@ func refundAct(d Deps) http.HandlerFunc {
 			RequestedByName: ownerName,
 			RequestedOn:     req.RequestedOn,
 		})
-	}
+	})
 }
 
 var refundFields = map[string]bool{fieldCredits: true, "requestedBy": true, "requestedOn": true}

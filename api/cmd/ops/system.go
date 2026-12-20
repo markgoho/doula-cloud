@@ -35,8 +35,8 @@ const (
 
 // It reads service facts and the signup lists, no Practice's records and no Client's, so it writes no read row.
 // Stripe is asked first, with no database connection held, so the one connection this takes is for the reads.
-func systemRead(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func systemRead(d Deps) apierr.Endpoint[opsapi.SystemView] {
+	return apierr.Respond(func(w apierr.Reply[opsapi.SystemView], r *http.Request) {
 		now := clock.Now(r.Context())
 		since := now.AddDate(0, 0, -systemWindowDays)
 		view := opsapi.SystemView{Stripe: readStripe(r.Context(), d.Stripe, d.StripeMode, since)}
@@ -52,8 +52,8 @@ func systemRead(d Deps) http.HandlerFunc {
 			writeInternal(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, view)
-	}
+		w.JSON(http.StatusOK, view)
+	})
 }
 
 func readStripe(ctx context.Context, client billing.StripeClient, mode stripemode.Mode, since time.Time) opsapi.StripeView {

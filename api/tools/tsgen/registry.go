@@ -36,12 +36,31 @@ func (r Route) Key() string {
 // what the route table says, and the table says it only for a handler that
 // declared its type.
 func Render(root string, routes []Route) (string, error) {
+	return RenderFor(root, routes, Target{Command: "go test -run TestResponses_AreCurrent -update-bff-types .", Where: "api/"})
+}
+
+// Target is the module a set of routes is written to: what writes it again, and
+// whether its type names drop their package's.
+type Target struct {
+	Command    string
+	Where      string
+	Unprefixed bool
+}
+
+// RenderFor is Render for a module other than the app's.
+func RenderFor(root string, routes []Route, target Target) (string, error) {
 	declared, err := typed(routes)
 	if err != nil {
 		return "", err
 	}
-	generator := Generator{ModulePath: ModulePath, Root: root}
+	generator := Generator{ModulePath: ModulePath, Root: root, Command: target.Command, Where: target.Where, Unprefixed: target.Unprefixed}
 	return generator.GenerateRoutes(declared)
+}
+
+// OpsOutputPath is where doula-ops's generated module lives, from the api/
+// directory (root ".") or from a package directory below it.
+func OpsOutputPath(root string) string {
+	return filepath.Join(root, "..", "ops", "src", "lib", "bff.generated.ts")
 }
 
 func typed(routes []Route) ([]Route, error) {
