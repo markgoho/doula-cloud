@@ -1,14 +1,14 @@
-import { postAct, refusal, type Outcome } from './act.ts';
-import { readJson } from './readJson.js';
+import { answer, postAct, type Outcome } from './act.ts';
+import type { ForTestingView } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
-export type ForTestingCheck = { practiceName: string; forTesting: boolean };
+export type ForTestingCheck = ForTestingView;
 
 type Fetch = typeof fetch;
 
 export async function readForTestingCheck(practiceId: string, fetcher: Fetch = fetch): Promise<Outcome<ForTestingCheck>> {
-	const response = await fetcher(`/api/practices/${practiceId}/for-testing`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/practices/{practiceId}/for-testing';
+	return answer(route, await fetcher(...routeRequest(route, { practiceId })));
 }
 
 export async function sendForTesting(
@@ -17,7 +17,6 @@ export async function sendForTesting(
 	key: string,
 	fetcher: Fetch = fetch
 ): Promise<Outcome<ForTestingCheck>> {
-	const response = await postAct(`/api/practices/${practiceId}/for-testing`, key, { forTesting: isForTesting }, fetcher);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'POST /api/practices/{practiceId}/for-testing';
+	return answer(route, await postAct(routeRequest(route, { practiceId }), key, { forTesting: isForTesting }, fetcher));
 }

@@ -136,7 +136,7 @@ func TestUnitCost_CountsWhatEachPracticeUsedAndEstimatesWhatItCost(t *testing.T)
 	stedi := lineOf(t, read, stediVendor)
 	mail := lineOf(t, read, emailVendor)
 	for _, l := range []opsapi.CostLine{stripe, stedi, mail} {
-		if l.Source != "estimated" || l.Kind != costKindPlatform {
+		if l.Source != "estimated" || l.Kind != opsapi.CostKindPlatform {
 			t.Errorf("line %+v, want an estimated Platform line", l)
 		}
 	}
@@ -255,7 +255,7 @@ func TestUnitCost_AnEnteredStediChargeReplacesTheEstimateAndTheEstimateStaysBesi
 			stedi = append(stedi, l)
 		}
 	}
-	if len(stedi) != 1 || stedi[0].Vendor != stediVendor || stedi[0].Source != costSourceEntered || stedi[0].EnteredBy == nil {
+	if len(stedi) != 1 || stedi[0].Vendor != stediVendor || stedi[0].Source != opsapi.CostSourceEntered || stedi[0].EnteredBy == nil {
 		t.Fatalf("Stedi lines = %+v, want one entered line", stedi)
 	}
 	want64(t, "entered Stedi", stedi[0].AmountCents, 500)
@@ -279,7 +279,7 @@ func TestUnitCost_ReadsStripesOwnFeesForTheMonthAsAMeasuredPlatformLine(t *testi
 	read := s.readUnitCost("?month=" + october)
 
 	line := lineOf(t, read, stripeVendor)
-	if line.Source != "measured" || line.Kind != costKindPlatform {
+	if line.Source != "measured" || line.Kind != opsapi.CostKindPlatform {
 		t.Errorf("Stripe line = %+v, want a measured Platform line", line)
 	}
 	want64(t, "Stripe", line.AmountCents, 250)
@@ -361,7 +361,7 @@ func TestUnitCost_UsesTheStoredStripeFeeAndMarksTheLineMeasuredWhenEverySpendHas
 		t.Errorf("practice = %+v, want 140 cents, two of a stored 350 shared across five Credits, and no estimated Credit", practice)
 	}
 	line := lineOf(t, read, stripePurchaseVendor)
-	if line.Source != costSourceMeasured {
+	if line.Source != opsapi.CostSourceMeasured {
 		t.Errorf("Stripe purchase line = %+v, want a measured line: every spend has a stored fee, and a granted Credit needs none", line)
 	}
 	want64(t, "Stripe fee on purchases", line.AmountCents, 140)
@@ -384,7 +384,7 @@ func TestUnitCost_EstimatesTheFeeOfAPurchaseWhoseFeeWasNotStored(t *testing.T) {
 		t.Errorf("practice = %+v, want 134 cents (70 stored, 64 estimated) with one estimated Credit", practice)
 	}
 	line := lineOf(t, read, stripePurchaseVendor)
-	if line.Source != costSourceEstimated {
+	if line.Source != opsapi.CostSourceEstimated {
 		t.Errorf("Stripe purchase line = %+v, want an estimated line while a spend has no stored fee", line)
 	}
 }
@@ -461,7 +461,7 @@ func TestUnitCost_CountsEmailWithNoPracticeIntoALineOfItsOwn(t *testing.T) {
 	read := s.readUnitCost("?month=" + october)
 
 	line := lineOf(t, read, platformEmailVendor)
-	if line.Source != costSourceEstimated || line.Kind != costKindPlatform || line.Note != "3 emails" {
+	if line.Source != opsapi.CostSourceEstimated || line.Kind != opsapi.CostKindPlatform || line.Note != "3 emails" {
 		t.Errorf("line = %+v, want an estimated Platform line of 3 emails", line)
 	}
 	want64(t, "email with no Practice", line.AmountCents, 1)

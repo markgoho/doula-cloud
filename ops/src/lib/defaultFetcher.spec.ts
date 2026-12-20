@@ -16,7 +16,7 @@ import { findStaff } from './staffLookup.ts';
 import { readSystem } from './system.ts';
 
 const calls: [string, () => Promise<unknown>][] = [
-	['postAct', () => postAct('/api/acts', 'key')],
+	['postAct', () => postAct(['/api/acts', { method: 'POST', credentials: 'include' }], 'key')],
 	['readDormantPractices', () => readDormantPractices(undefined)],
 	['readFeedback', () => readFeedback('all', undefined)],
 	['readFeedbackPiece', () => readFeedbackPiece('f1')],

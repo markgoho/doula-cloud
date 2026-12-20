@@ -1,52 +1,12 @@
 import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
-import { refusal, type Outcome } from './act.ts';
+import { answer, type Outcome } from './act.ts';
+import type { DeletionStanding, PracticeDeletion, PracticePage, PracticeRow } from './bff.generated.ts';
+import { cursorQuery, routeRequest } from './bffRoute.ts';
 import { credits } from './foundingGrant.ts';
 import { newYorkDay } from './dates.ts';
 import { dormantFacts, readDormantPractices, type DormantPractice } from './dormantPractices.ts';
-import { readJson } from './readJson.js';
 
-type Instant = string;
-
-/**
- * A Practice's deletion standing as the server reads it at the request's
- * instant (00172's practice_standing_at). An active Practice carries no
- * deletion at all, so it is not one of these. finalize_overdue is a
- * deletion still pending after its finalize date: nothing retries it on
- * its own, so this list is where it shows.
- */
-export type DeletionStanding = 'pending_deletion' | 'finalize_overdue' | 'deleted';
-
-/**
- * A request always carries both its dates, and only a deleted one a
- * deletion date.
- */
-export type Deletion =
-	| { standing: 'pending_deletion' | 'finalize_overdue'; requestedAt: Instant; finalizesAt: Instant; deletedAt: null }
-	| { standing: 'deleted'; requestedAt: Instant; finalizesAt: Instant; deletedAt: Instant };
-
-export type PracticeRow = {
-	id: string;
-	name: string;
-	signedUpAt: Instant;
-	owners: { name: string; email: string }[];
-	staffCount: number;
-	stripeConnect: {
-		connected: boolean;
-		cardPayments: string;
-		payouts: string;
-		requirementsDue: string[];
-		updatedAt: Instant | null;
-	};
-	creditsHeld: number;
-	engagementsStarted: number;
-	foundingGrant: { credits: number; givenBy: string | null; givenAt: Instant } | null;
-	deletion: Deletion | null;
-	source: string | null;
-	openFeedback: number;
-	forTesting: boolean;
-};
-
-export type PracticePage = { items: PracticeRow[]; nextCursor?: string; hasMore: boolean };
+export type { DeletionStanding, PracticePage, PracticeRow } from './bff.generated.ts';
 
 export type PracticeList = 'live' | 'deleted';
 
@@ -75,10 +35,10 @@ function foundingGrant({ foundingGrant: grant }: PracticeRow): string {
 	return `${credits(grant.credits)}, given by ${grant.givenBy} on ${newYorkDay(grant.givenAt)}`;
 }
 
-function deletion(d: Deletion): string {
+function deletion(d: PracticeDeletion): string {
 	switch (d.standing) {
 		case 'deleted': {
-			return `Deleted ${newYorkDay(d.deletedAt)}`;
+			return d.deletedAt ? `Deleted ${newYorkDay(d.deletedAt)}` : 'Deleted';
 		}
 		case 'finalize_overdue': {
 			return `Asked for ${newYorkDay(d.requestedAt)}. Overdue: was due to finalize ${newYorkDay(d.finalizesAt)}`;
@@ -179,11 +139,9 @@ export async function readPractices(
 	cursor: string | undefined,
 	fetcher: Fetch = fetch
 ): Promise<Outcome<PracticePage>> {
-	const path = list === 'deleted' ? '/api/practices/deleted' : '/api/practices';
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(path + query, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = list === 'deleted' ? 'GET /api/practices/deleted' : 'GET /api/practices';
+	const [path, init] = routeRequest(route);
+	return answer(route, await fetcher(path + cursorQuery(cursor), init));
 }
 
 export type PracticeListKind = PracticeList | 'dormant';

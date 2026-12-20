@@ -24,20 +24,44 @@ type MonthlyCreditsRead struct {
 	Totals    MonthTotals     `json:"totals"`
 }
 
+type CostKind string
+
+const (
+	CostKindPlatform CostKind = "platform"
+	CostKindOverhead CostKind = "overhead"
+)
+
+type CostSource string
+
+const (
+	CostSourceMeasured  CostSource = "measured"
+	CostSourceEstimated CostSource = "estimated"
+	CostSourceEntered   CostSource = "entered"
+)
+
 // AmountCents is null for a line whose source could not be read.
-// EnteredBy, EnteredAt and Note are empty for a measured line, and Month
-// is set only on the answer to an entering.
+// EnteredBy, EnteredAt and Note are empty for a measured line.
 type CostLine struct {
-	Month       string     `json:"month,omitempty"`
 	Vendor      string     `json:"vendor"`
-	Kind        string     `json:"kind"`
-	Source      string     `json:"source"`
+	Kind        CostKind   `json:"kind"`
+	Source      CostSource `json:"source"`
 	AmountCents *int64     `json:"amountCents"`
 	Note        string     `json:"note"`
 	EnteredBy   *string    `json:"enteredBy"`
 	EnteredAt   *time.Time `json:"enteredAt"`
 	// On an entered line that replaced an estimated one, what the estimate was, so the gap shows.
 	EstimateCents *int64 `json:"estimateCents,omitempty"`
+}
+
+type EnteredCostLine struct {
+	Month       string     `json:"month"`
+	Vendor      string     `json:"vendor"`
+	Kind        CostKind   `json:"kind"`
+	Source      CostSource `json:"source"`
+	AmountCents int64      `json:"amountCents"`
+	Note        string     `json:"note"`
+	EnteredBy   string     `json:"enteredBy"`
+	EnteredAt   time.Time  `json:"enteredAt"`
 }
 
 type EngagementsView struct {

@@ -12,7 +12,7 @@ describe('postAct', () => {
 	it('sends the body under the Idempotency-Key, with the session cookie', async () => {
 		const fetcher = vi.fn(async () => new Response('{}'));
 
-		await postAct('/api/an-act', 'key-1', { credits: 2 }, fetcher);
+		await postAct(['/api/an-act', { method: 'POST', credentials: 'include' }], 'key-1', { credits: 2 }, fetcher);
 
 		expect(fetcher).toHaveBeenCalledWith('/api/an-act', {
 			method: 'POST',
@@ -25,7 +25,7 @@ describe('postAct', () => {
 	it('sends an empty object when the act names nothing', async () => {
 		const fetcher = vi.fn(async () => new Response('{}'));
 
-		await postAct('/api/an-act', 'key-1', undefined, fetcher);
+		await postAct(['/api/an-act', { method: 'POST', credentials: 'include' }], 'key-1', undefined, fetcher);
 
 		expect(fetcher).toHaveBeenCalledWith('/api/an-act', expect.objectContaining({ body: '{}' }));
 	});

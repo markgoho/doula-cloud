@@ -1,6 +1,7 @@
 import type { FormError } from './authRefusal.ts';
-import { postAct, refusal, type Outcome } from './act.ts';
-import { readJson } from './readJson.js';
+import { answer, postAct, type Outcome } from './act.ts';
+import type { SignupAddressResult } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
 export const ADDRESS_FIELD = 'signup-address';
 export const FOR_TESTING_FIELD = 'signup-for-testing';
@@ -8,7 +9,7 @@ export const FOR_TESTING_TARGET = `${FOR_TESTING_FIELD}-yes`;
 
 export type ForTestingAnswer = 'yes' | 'no';
 
-export type SignupAddressResult = { address: string; forTesting: boolean; addedAt: string };
+export type { SignupAddressResult } from './bff.generated.ts';
 
 export function addressErrors(address: string, forTesting: ForTestingAnswer | undefined): FormError[] {
 	const errors: FormError[] = [];
@@ -30,7 +31,6 @@ export async function sendSignupAddress(
 	key: string,
 	fetcher: typeof fetch = fetch
 ): Promise<Outcome<SignupAddressResult>> {
-	const response = await postAct('/api/signup-allowlist', key, { address, forTesting: isForTesting }, fetcher);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response, { address: ADDRESS_FIELD });
+	const route = 'POST /api/signup-allowlist';
+	return answer(route, await postAct(routeRequest(route), key, { address, forTesting: isForTesting }, fetcher), { address: ADDRESS_FIELD });
 }

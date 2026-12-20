@@ -1,7 +1,8 @@
-import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
+import { answer, postAct, stepUpAnswer, type Outcome, type StepUpOutcome } from './act.ts';
 import type { FormError } from './authRefusal.ts';
+import type { CostKind, CostLine, CostSource, EnteredCostLine, PracticeCost, UnitCostRead } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 import { money } from './money.ts';
-import { readJson } from './readJson.js';
 
 export const COST_VENDOR_FIELD = 'cost-vendor';
 export const COST_KIND_FIELD = 'cost-kind';
@@ -9,50 +10,9 @@ export const COST_KIND_TARGET = `${COST_KIND_FIELD}-platform`;
 export const COST_AMOUNT_FIELD = 'cost-amount';
 export const COST_NOTE_FIELD = 'cost-note';
 
-export type CostKind = 'platform' | 'overhead';
-export type CostSource = 'measured' | 'estimated' | 'entered';
+export type { CostKind, CostLine, CostSource, EnteredCostLine, PracticeCost } from './bff.generated.ts';
 
-export type CostLine = {
-	vendor: string;
-	kind: CostKind;
-	source: CostSource;
-	amountCents: number | null;
-	note: string;
-	enteredBy: string | null;
-	enteredAt: string | null;
-	estimateCents?: number;
-};
-
-export type EnteredCostLine = CostLine & { month: string; amountCents: number };
-
-export type PracticeCost = {
-	id: string;
-	name: string;
-	forTesting: boolean;
-	creditsSpent: number;
-	eligibilityChecks: number;
-	claimSubmissions: number;
-	eras: number;
-	emailsSent: number;
-	marginalCents: number;
-	marginalPerEngagementCents: number | null;
-};
-
-export type UnitCost = {
-	month: string;
-	months: string[];
-	engagements: { creditsSpent: number; granted: number };
-	revenueCents: number;
-	lines: CostLine[];
-	totals: { platformCents: number; overheadCents: number; platformComplete: boolean; marginalCents: number };
-	perEngagement: {
-		revenueCents: number | null;
-		platformCents: number | null;
-		overheadCents: number | null;
-		marginalCents: number | null;
-	};
-	practices: PracticeCost[];
-};
+export type UnitCost = UnitCostRead;
 
 export type PracticeTotal = Pick<PracticeCost, 'eligibilityChecks' | 'claimSubmissions' | 'eras' | 'emailsSent'>;
 
@@ -110,10 +70,10 @@ export function perEngagement(cents: number | null): string {
 }
 
 export async function readUnitCost(month: string | undefined, fetcher: typeof fetch = fetch): Promise<Outcome<UnitCost>> {
+	const route = 'GET /api/costs/unit';
+	const [path, init] = routeRequest(route);
 	const query = month ? `?month=${encodeURIComponent(month)}` : '';
-	const response = await fetcher(`/api/costs/unit${query}`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	return answer(route, await fetcher(path + query, init));
 }
 
 const AMOUNT = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/;
@@ -148,14 +108,14 @@ export async function sendCostLine(
 	key: string,
 	fetcher: typeof fetch = fetch
 ): Promise<StepUpOutcome<EnteredCostLine>> {
+	const route = 'POST /api/costs/lines';
 	const response = await postAct(
-		'/api/costs/lines',
+		routeRequest(route),
 		key,
 		{ month: answers.month, vendor: answers.vendor, kind: answers.kind, amountCents: amountCents(answers.amount), note: answers.note },
 		fetcher
 	);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return stepUpRefusal(response, {
+	return stepUpAnswer(route, response, {
 		vendor: COST_VENDOR_FIELD,
 		kind: COST_KIND_TARGET,
 		amountCents: COST_AMOUNT_FIELD,

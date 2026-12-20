@@ -1,20 +1,19 @@
-import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
-import { readJson } from './readJson.js';
+import { answer, postAct, stepUpAnswer, type Outcome, type StepUpOutcome } from './act.ts';
+import type { SecondFactorStaff } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
-export type SecondFactorStaff = { staffName: string; practiceNames: string[] };
+export type { SecondFactorStaff } from './bff.generated.ts';
 
 type Fetch = typeof fetch;
 
 export async function readSecondFactorCheck(staffId: string, fetcher: Fetch = fetch): Promise<Outcome<SecondFactorStaff>> {
-	const response = await fetcher(`/api/staff/${staffId}/second-factor`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/staff/{staffId}/second-factor';
+	return answer(route, await fetcher(...routeRequest(route, { staffId })));
 }
 
 export async function sendSecondFactorClear(staffId: string, key: string, fetcher: Fetch = fetch): Promise<StepUpOutcome<SecondFactorStaff>> {
-	const response = await postAct(`/api/staff/${staffId}/second-factor-clears`, key, {}, fetcher);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return stepUpRefusal(response);
+	const route = 'POST /api/staff/{staffId}/second-factor-clears';
+	return stepUpAnswer(route, await postAct(routeRequest(route, { staffId }), key, {}, fetcher));
 }
 
 export function practiceList(names: string[]): string {

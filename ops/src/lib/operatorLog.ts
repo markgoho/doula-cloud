@@ -1,23 +1,12 @@
-import { refusal, type Outcome } from './act.ts';
+import { answer, type Outcome } from './act.ts';
+import type { LogPage, LogRow, LogSubject } from './bff.generated.ts';
+import { cursorQuery, routeRequest } from './bffRoute.ts';
 import { credits } from './foundingGrant.ts';
 import { longDate, newYorkDay } from './dates.ts';
 import { money } from './money.ts';
 import { monthName } from './monthlyCredits.ts';
-import { readJson } from './readJson.js';
 
-export type LogSubject = { kind: 'practice' | 'staff' | 'feedback'; id: string; name: string | null; deleted: boolean };
-
-export type LogRow = {
-	id: string;
-	at: string;
-	operator: string;
-	action: string;
-	subject: LogSubject | null;
-	details: Record<string, unknown>;
-	requestedBy?: { id: string; name: string | null };
-};
-
-export type LogPage = { items: LogRow[]; nextCursor?: string; hasMore: boolean };
+export type { LogPage, LogRow, LogSubject } from './bff.generated.ts';
 
 // A new action in operator_acts' CHECK needs its words here.
 export const ACTION_LABELS: Record<string, string> = {
@@ -62,9 +51,10 @@ function refundDetail(row: LogRow): string {
 }
 
 export function logDetail(row: LogRow): string | undefined {
+	const details = row.details as Record<string, unknown>;
 	switch (row.action) {
 		case 'step_up_refused': {
-			const reason = String(row.details.reason);
+			const reason = String(details.reason);
 			return REFUSAL_REASONS[reason] ?? reason;
 		}
 		case 'refund': {
@@ -80,14 +70,14 @@ export function logDetail(row: LogRow): string | undefined {
 			return `${LEGAL_DOCUMENTS[d.document]} that ${takes} effect ${longDate(d.version)}, ${d.material ? 'material' : 'not material'}`;
 		}
 		case 'signup_address_added': {
-			return row.details.forTesting === true ? `${String(row.details.address)}, for a test Practice` : String(row.details.address);
+			return details.forTesting === true ? `${String(details.address)}, for a test Practice` : String(details.address);
 		}
 		case 'owner_contact_read': {
 			const d = row.details as { list: string; practiceIds: string[] };
 			return `${CONTACT_LISTS[d.list] ?? d.list}, ${count(d.practiceIds.length, 'Practice', 'Practices')}`;
 		}
 		case 'practice_deletion_requested': {
-			return `Deletes on ${newYorkDay(String(row.details.finalizeAt))} unless an Owner restores it`;
+			return `Deletes on ${newYorkDay(String(details.finalizeAt))} unless an Owner restores it`;
 		}
 		case 'cost_line_recorded': {
 			const d = row.details as { vendor: string; kind: string; month: string; amountCents: number };
@@ -108,8 +98,7 @@ export function subjectFact(subject: LogSubject): { label: string; value: string
 }
 
 export async function readOperatorLog(cursor: string | undefined, fetcher: typeof fetch = fetch): Promise<Outcome<LogPage>> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher('/api/operator-log' + query, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/operator-log';
+	const [path, init] = routeRequest(route);
+	return answer(route, await fetcher(path + cursorQuery(cursor), init));
 }

@@ -13,17 +13,20 @@ export interface AllowlistView {
 	items: AllowlistEntry[];
 }
 
+export type CostKind = 'platform' | 'overhead';
+
 export interface CostLine {
-	month?: string;
 	vendor: string;
-	kind: string;
-	source: string;
+	kind: CostKind;
+	source: CostSource;
 	amountCents: number | null;
 	note: string;
 	enteredBy: string | null;
 	enteredAt: string | null;
 	estimateCents?: number;
 }
+
+export type CostSource = 'measured' | 'estimated' | 'entered';
 
 export interface CostTotals {
 	platformCents: number;
@@ -36,6 +39,8 @@ export interface DeletionResult {
 	practiceName: string;
 	finalizeAt: string;
 }
+
+export type DeletionStanding = 'pending_deletion' | 'finalize_overdue' | 'deleted';
 
 export interface DeletionView {
 	practiceName: string;
@@ -63,6 +68,17 @@ export interface DormantPractice {
 export interface EngagementsView {
 	creditsSpent: number;
 	granted: number;
+}
+
+export interface EnteredCostLine {
+	month: string;
+	vendor: string;
+	kind: CostKind;
+	source: CostSource;
+	amountCents: number;
+	note: string;
+	enteredBy: string;
+	enteredAt: string;
 }
 
 export interface EventTypeView {
@@ -141,8 +157,10 @@ export interface Health {
 	status: string;
 }
 
+export type IssueState = 'opened' | 'pending' | 'retrying' | 'dead_lettered';
+
 export interface IssueStatus {
-	state: string;
+	state: IssueState;
 	number?: number;
 	url?: string;
 	attempts: number;
@@ -267,16 +285,16 @@ export interface PracticeCost {
 }
 
 export interface PracticeDeletion {
-	standing: string;
-	requestedAt: string | null;
-	finalizesAt: string | null;
+	standing: DeletionStanding;
+	requestedAt: string;
+	finalizesAt: string;
 	deletedAt: string | null;
 }
 
 export interface PracticeGrant {
 	credits: number;
 	givenBy: string | null;
-	givenAt: string | null;
+	givenAt: string;
 }
 
 export interface PracticeMonth {
@@ -437,7 +455,7 @@ export interface BffRoutes {
 	'GET /api/staff': StaffLookupResult;
 	'GET /api/staff/{staffId}/second-factor': SecondFactorStaff;
 	'GET /api/system': SystemView;
-	'POST /api/costs/lines': CostLine;
+	'POST /api/costs/lines': EnteredCostLine;
 	'POST /api/legal-versions/{document}/{version}/publications': LegalPublication;
 	'POST /api/practices/{practiceId}/deletion': DeletionResult;
 	'POST /api/practices/{practiceId}/for-testing': ForTestingView;

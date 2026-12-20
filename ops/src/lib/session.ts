@@ -1,5 +1,8 @@
+import type { SessionView } from './bff.generated.ts';
+import { readRoute, routeRequest } from './bffRoute.ts';
 import { readJson } from './readJson.js';
-export type Operator = { name: string; email: string };
+
+export type Operator = SessionView;
 
 export type Exchange =
 	| { kind: 'signed-in'; operator: Operator }
@@ -20,12 +23,10 @@ export async function refusalMessage(response: Response): Promise<string> {
 }
 
 export async function exchangeToken(idToken: string, fetcher: Fetch = fetch): Promise<Exchange> {
-	const response = await fetcher('/api/session', {
-		method: 'POST',
-		credentials: 'include',
-		headers: { Authorization: `Bearer ${idToken}` }
-	});
-	if (response.ok) return { kind: 'signed-in', operator: await readJson(response) };
+	const route = 'POST /api/session';
+	const [path, init] = routeRequest(route);
+	const response = await fetcher(path, { ...init, headers: { Authorization: `Bearer ${idToken}` } });
+	if (response.ok) return { kind: 'signed-in', operator: await readRoute(route, response) };
 	if (response.status === 403) {
 		const body: { code?: string } = await readJson(response.clone());
 		if (body.code === 'MFA_REQUIRED') return { kind: 'enroll' };
@@ -34,9 +35,10 @@ export async function exchangeToken(idToken: string, fetcher: Fetch = fetch): Pr
 }
 
 export async function readSession(fetcher: Fetch = fetch): Promise<Operator | undefined> {
-	const response = await fetcher('/api/session', { credentials: 'include' });
+	const route = 'GET /api/session';
+	const response = await fetcher(...routeRequest(route));
 	if (!response.ok) return undefined;
-	return readJson(response);
+	return readRoute(route, response);
 }
 
 export async function endSession(fetcher: Fetch = fetch): Promise<void> {

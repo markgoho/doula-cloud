@@ -1,23 +1,14 @@
-import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
+import { answer, postAct, stepUpAnswer, type Outcome, type StepUpOutcome } from './act.ts';
 import type { FormError } from './authRefusal.ts';
-import { readJson } from './readJson.js';
+import type { RefundCheck, RefundResult } from './bff.generated.ts';
+import { routeRequest } from './bffRoute.ts';
 
 export const CREDITS_FIELD = 'credits';
 export const REQUESTED_BY_FIELD = 'requested-by';
 export const REQUESTED_ON_FIELD = 'requested-on';
 export const REQUESTED_ON_TARGET = `${REQUESTED_ON_FIELD}-month`;
 
-export type RefundOwner = { staffId: string; name: string };
-export type RefundQuote = { credits: number; amountCents: number; taxCents: number; maxCredits: number };
-export type RefundCheck = { practiceName: string; owners: RefundOwner[]; quote: RefundQuote | null };
-export type RefundResult = {
-	practiceName: string;
-	credits: number;
-	amountCents: number;
-	taxCents: number;
-	requestedByName: string;
-	requestedOn: string;
-};
+export type { RefundCheck, RefundOwner, RefundQuote, RefundResult } from './bff.generated.ts';
 
 export type RefundAnswers = { credits: string; requestedBy: string; day: string; month: string; year: string };
 
@@ -48,10 +39,10 @@ export function answerErrors(answers: RefundAnswers): FormError[] {
 }
 
 export async function readRefundCheck(practiceId: string, credits?: number, fetcher: Fetch = fetch): Promise<Outcome<RefundCheck>> {
+	const route = 'GET /api/practices/{practiceId}/refund';
+	const [path, init] = routeRequest(route, { practiceId });
 	const query = credits === undefined ? '' : `?credits=${credits}`;
-	const response = await fetcher(`/api/practices/${practiceId}/refund${query}`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response, FIELD_OF);
+	return answer(route, await fetcher(path + query, init), FIELD_OF);
 }
 
 export async function sendRefund(
@@ -60,7 +51,6 @@ export async function sendRefund(
 	key: string,
 	fetcher: Fetch = fetch
 ): Promise<StepUpOutcome<RefundResult>> {
-	const response = await postAct(`/api/practices/${practiceId}/refunds`, key, order, fetcher);
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return stepUpRefusal(response, FIELD_OF);
+	const route = 'POST /api/practices/{practiceId}/refunds';
+	return stepUpAnswer(route, await postAct(routeRequest(route, { practiceId }), key, order, fetcher), FIELD_OF);
 }

@@ -17,19 +17,27 @@ type PracticeConnect struct {
 
 // A grant given before ops has no giver: the column that named one is gone.
 type PracticeGrant struct {
-	Credits int        `json:"credits"`
-	GivenBy *string    `json:"givenBy"`
-	GivenAt *time.Time `json:"givenAt"`
+	Credits int       `json:"credits"`
+	GivenBy *string   `json:"givenBy"`
+	GivenAt time.Time `json:"givenAt"`
 }
+
+type DeletionStanding string
+
+const (
+	StandingPendingDeletion DeletionStanding = "pending_deletion"
+	StandingFinalizeOverdue DeletionStanding = "finalize_overdue"
+	StandingDeleted         DeletionStanding = "deleted"
+)
 
 // Standing is the Practice's deletion standing as ops_practice_list reads
 // it at the request's instant (00172's practice_standing_at): pending_deletion,
 // finalize_overdue or deleted. An active Practice has no deletion at all.
 type PracticeDeletion struct {
-	Standing    string     `json:"standing"`
-	RequestedAt *time.Time `json:"requestedAt"`
-	FinalizesAt *time.Time `json:"finalizesAt"`
-	DeletedAt   *time.Time `json:"deletedAt"`
+	Standing    DeletionStanding `json:"standing"`
+	RequestedAt time.Time        `json:"requestedAt"`
+	FinalizesAt time.Time        `json:"finalizesAt"`
+	DeletedAt   *time.Time       `json:"deletedAt"`
 }
 
 // Source is always null until #1393 records one.

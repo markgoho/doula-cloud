@@ -52,12 +52,13 @@ func scanPractice(rows *sql.Rows) (opsapi.PracticeRow, error) {
 	var grantCredits sql.NullInt64
 	var grantBy sql.NullString
 	var grantAt sql.NullTime
-	var d opsapi.PracticeDeletion
+	var standing string
+	var requestedAt, finalizesAt, deletedAt sql.NullTime
 	err := rows.Scan(&p.ID, &p.Name, &p.SignedUpAt, &owners, &p.StaffCount,
 		&p.StripeConnect.Connected, &p.StripeConnect.CardPayments, &p.StripeConnect.Payouts,
 		&requirements, &p.StripeConnect.UpdatedAt,
 		&p.CreditsHeld, &p.EngagementsStarted, &grantCredits, &grantBy, &grantAt,
-		&d.Standing, &d.RequestedAt, &d.FinalizesAt, &d.DeletedAt, &p.OpenFeedback, &p.ForTesting)
+		&standing, &requestedAt, &finalizesAt, &deletedAt, &p.OpenFeedback, &p.ForTesting)
 	if err != nil {
 		// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
 		return p, fmt.Errorf("scan practice: %w", err)
@@ -65,13 +66,20 @@ func scanPractice(rows *sql.Rows) (opsapi.PracticeRow, error) {
 	_ = json.Unmarshal(owners, &p.Owners)
 	_ = json.Unmarshal(requirements, &p.StripeConnect.RequirementsDue)
 	if grantCredits.Valid {
-		p.FoundingGrant = &opsapi.PracticeGrant{Credits: int(grantCredits.Int64), GivenAt: &grantAt.Time}
+		p.FoundingGrant = &opsapi.PracticeGrant{Credits: int(grantCredits.Int64), GivenAt: grantAt.Time}
 		if grantBy.Valid {
 			p.FoundingGrant.GivenBy = &grantBy.String
 		}
 	}
-	if d.Standing != standingActive {
-		p.Deletion = &d
+	if standing != standingActive {
+		p.Deletion = &opsapi.PracticeDeletion{
+			Standing:    opsapi.DeletionStanding(standing),
+			RequestedAt: requestedAt.Time,
+			FinalizesAt: finalizesAt.Time,
+		}
+		if deletedAt.Valid {
+			p.Deletion.DeletedAt = &deletedAt.Time
+		}
 	}
 	return p, nil
 }

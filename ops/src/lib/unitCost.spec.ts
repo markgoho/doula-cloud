@@ -35,6 +35,10 @@ const practice = (isTesting: boolean) => ({
 	claimSubmissions: 3,
 	eras: 5,
 	emailsSent: 4,
+	stripeFeeCents: 0,
+	stripeFeeEstimatedCredits: 0,
+	stediCents: 0,
+	emailCents: 0,
 	marginalCents: 5,
 	marginalPerEngagementCents: 5
 });

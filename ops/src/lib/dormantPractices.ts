@@ -1,21 +1,11 @@
 import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
-import { refusal, type Outcome } from './act.ts';
+import { answer, type Outcome } from './act.ts';
+import type { DormantPage, DormantPractice } from './bff.generated.ts';
+import { cursorQuery, routeRequest } from './bffRoute.ts';
 import { credits } from './foundingGrant.ts';
 import { newYorkDay } from './dates.ts';
-import { readJson } from './readJson.js';
 
-type Instant = string;
-
-export type DormantPractice = {
-	id: string;
-	name: string;
-	signedUpAt: Instant;
-	balance: number;
-	lastContactAt: Instant | null;
-	forTesting: boolean;
-};
-
-export type DormantPage = { items: DormantPractice[]; nextCursor?: string; hasMore: boolean };
+export type { DormantPage, DormantPractice } from './bff.generated.ts';
 
 export function dormantFacts(row: DormantPractice): RecordFact[] {
 	return [
@@ -29,8 +19,7 @@ export async function readDormantPractices(
 	cursor: string | undefined,
 	fetcher: typeof fetch = fetch
 ): Promise<Outcome<DormantPage>> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher('/api/practices/dormant' + query, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await readJson(response) };
-	return refusal(response);
+	const route = 'GET /api/practices/dormant';
+	const [path, init] = routeRequest(route);
+	return answer(route, await fetcher(path + cursorQuery(cursor), init));
 }
