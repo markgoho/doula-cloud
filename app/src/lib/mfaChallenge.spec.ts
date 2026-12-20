@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MultiFactorInfo, MultiFactorResolver } from 'firebase/auth';
 
-const assertionForSignIn = vi.hoisted(() => vi.fn((uid: string, code: string) => ({ uid, code })));
-vi.mock('firebase/auth', () => ({ TotpMultiFactorGenerator: { assertionForSignIn } }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 
 import { answerChallenge, challengeOf } from './mfaChallenge.js';
+import { assertionForSignIn } from '#testing/firebaseMock.js';
+
+assertionForSignIn.mockImplementation((uid: string, code: string) => ({ uid, code }));
 
 const hint = (uid: string): MultiFactorInfo => ({ uid, enrollmentTime: '', factorId: 'totp' });
 
