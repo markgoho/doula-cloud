@@ -198,7 +198,7 @@ export function formatCents(cents: number): string {
 export function checkStates(list: StateFees[], calculatorSlugs: readonly string[]): StateFees[] {
 	const seen = new Set<string>();
 	for (const fees of list) {
-		if (STATE_NAMES[fees.code] === undefined) throw new Error(`Medicaid fees: ${fees.code} is not a state.`);
+		if (!Object.hasOwn(STATE_NAMES, fees.code)) throw new Error(`Medicaid fees: ${fees.code} is not a state.`);
 		if (seen.has(fees.code)) throw new Error(`Medicaid fees: ${fees.code} is listed twice.`);
 		seen.add(fees.code);
 		if (fees.status !== 'unconfirmed' && fees.sources.length === 0) throw new Error(`Medicaid fees: ${fees.code} names no source.`);

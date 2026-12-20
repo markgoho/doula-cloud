@@ -30,8 +30,13 @@ function piece(id: string): FeedbackPiece {
 	};
 }
 
+function inputUrl(input: Parameters<typeof fetch>[0]): string {
+	if (typeof input === 'string') return input;
+	return input instanceof URL ? input.href : input.url;
+}
+
 function reading(read: (path: string) => unknown) {
-	return vi.fn<typeof fetch>(async (input) => Response.json(read(String(input))));
+	return vi.fn<typeof fetch>(async (input) => Response.json(read(inputUrl(input))));
 }
 
 describe('FeedbackBrowser', () => {
@@ -78,7 +83,7 @@ describe('FeedbackBrowser', () => {
 
 	it('shows a refused piece', async () => {
 		const fetcher = vi.fn<typeof fetch>(async (input) =>
-			String(input) === '/api/feedback/gone'
+			inputUrl(input) === '/api/feedback/gone'
 				? Response.json({ code: 'NOT_FOUND', message: 'There is no piece of Feedback at this address.' }, { status: 404 })
 				: Response.json({ items: [summary('f-1')], hasMore: false })
 		);
@@ -118,7 +123,7 @@ describe('FeedbackBrowser', () => {
 	it('hands an ended session back when opening a piece', async () => {
 		const onsignedout = vi.fn();
 		const fetcher = vi.fn<typeof fetch>(async (input) =>
-			String(input) === '/api/feedback/f-1'
+			inputUrl(input) === '/api/feedback/f-1'
 				? Response.json({ message: 'ended' }, { status: 401 })
 				: Response.json({ items: [summary('f-1')], hasMore: false })
 		);

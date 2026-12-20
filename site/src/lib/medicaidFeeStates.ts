@@ -21,7 +21,7 @@ function source(url: string, title: string, checked: string): SearchPageSource {
 // joinFees has already checked that the file and the copy name the same services.
 function service(copy: StateCopy, payer: Payer, today: string, id: string): FeeService {
 	const shared = payer.services.find((candidate) => candidate.id === id)!;
-	const words = copy.services![id]!;
+	const words = copy.services![id];
 	const cents: Record<string, number> = {};
 	for (const region of payer.regions) {
 		const rate = rateOn(shared, region, today);
@@ -35,7 +35,7 @@ export function joinFees(copy: StateCopy, payer: Payer | undefined, today: strin
 	const ids = payer.services.map((candidate) => candidate.id);
 	const named = Object.keys(copy.services ?? {});
 	if (ids.join(',') !== named.join(',')) throw new Error(`Medicaid fees: ${copy.code} lists ${named.join(', ')} and the rates file ${ids.join(', ')}.`);
-	const [pool] = payer.pools;
+	const pool = payer.pools.at(0);
 	return {
 		code: copy.code,
 		status: payer.status as StateFees['status'],

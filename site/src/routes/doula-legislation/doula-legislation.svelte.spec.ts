@@ -99,9 +99,9 @@ describe('/doula-legislation/<place> (#3256)', () => {
 	});
 
 	it("puts a bill's summary under its title", async () => {
-		const bill = fixtureSnapshot.bills[0];
+		const bill = fixtureSnapshot.bills.at(0);
 		if (bill === undefined) throw new Error('fixture bill missing');
-		const [place] = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.' } }], {});
+		const place = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.' } }], {}).at(0);
 		await renderPlace(place);
 		const line = testPage.getByRole('listitem').filter({ hasText: 'S8622' });
 		await expect.element(line.getByText('Would study doula-friendly hospitals.')).toBeVisible();
@@ -203,7 +203,7 @@ describe('/doula-legislation/<place> (#3256)', () => {
 	it('groups what became law and what was adopted, and skips a group with nothing in it', async () => {
 		const law = trackedBill({ id: 20, number: 'S20', stage: 'law' });
 		const adopted = trackedBill({ id: 21, number: 'R21', stage: 'adopted', final: true });
-		const [place] = jurisdictions([law, adopted], {});
+		const place = jurisdictions([law, adopted], {}).at(0);
 		await renderPlace(place);
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Became law' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Adopted' })).toBeVisible();
@@ -238,9 +238,9 @@ describe('/doula-legislation/<place> (#3256)', () => {
 	});
 
 	it('draws no bars beside a bill that failed', async () => {
-		const bill = fixtureSnapshot.bills[0];
+		const bill = fixtureSnapshot.bills.at(0);
 		if (bill === undefined) throw new Error('fixture bill missing');
-		const [place] = jurisdictions([{ ...bill, stage: 'failed', final: true }], {});
+		const place = jurisdictions([{ ...bill, stage: 'failed', final: true }], {}).at(0);
 		await renderPlace(place);
 		await testPage.getByText('Ended 1 bill').click();
 		await expect.element(testPage.getByText(/^Failed/)).toBeVisible();
@@ -305,14 +305,14 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 			'/doula-legislation/new-york'
 		);
 		const steps = testPage.getByRole('list').filter({ hasText: 'PASSED ASSEMBLY' }).getByRole('listitem').elements();
-		expect(steps.map((step) => step.textContent?.trim())).toEqual([
+		expect(steps.map((step) => step.textContent.trim())).toEqual([
 			'December 4, 2026 DELIVERED TO GOVERNOR',
 			'June 2, 2026 PASSED ASSEMBLY'
 		]);
 		await expectTheSiteFooter();
 	});
 
-	it("falls back to LegiScan without an official link, and skips what a bill lacks, even its history", async () => {
+	it('falls back to LegiScan without an official link, and skips what a bill lacks, even its history', async () => {
 		const old = fixtureSnapshot.bills.find((bill) => bill.number === 'S7780A');
 		if (old === undefined) throw new Error('fixture bill missing');
 		const [place] = jurisdictions(
@@ -322,16 +322,16 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		await renderBill(place, 'S7780A');
 		await expect.element(testPage.getByRole('link', { name: 'Read S7780A on LegiScan' })).toBeVisible();
 		await expect.element(testPage.getByText('2023-2024 General Assembly, adjourned')).toBeVisible();
-		const text = document.body.textContent ?? '';
+		const text = document.body.textContent;
 		expect(text).not.toContain('Last action');
 		expect(text).not.toContain('Sponsor');
 		expect(testPage.getByRole('heading', { level: 2, name: 'History' }).query()).toBeNull();
 	});
 
 	it('draws no steps for a bill that failed, only the date it stopped, and no bars on its line', async () => {
-		const bill = fixtureSnapshot.bills[0];
+		const bill = fixtureSnapshot.bills.at(0);
 		if (bill === undefined) throw new Error('fixture bill missing');
-		const [place] = jurisdictions([{ ...bill, stage: 'failed', final: true }], {});
+		const place = jurisdictions([{ ...bill, stage: 'failed', final: true }], {}).at(0);
 		await renderBill(place, 'S8622');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Where it stands: Failed' })).toBeVisible();
 		await expect.element(testPage.getByText(/^Since /)).toBeVisible();
@@ -339,10 +339,10 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 	});
 
 	it('says nothing of a date when a failed bill has none', async () => {
-		const bill = fixtureSnapshot.bills[0];
+		const bill = fixtureSnapshot.bills.at(0);
 		if (bill === undefined) throw new Error('fixture bill missing');
 		// eslint-disable-next-line unicorn/no-null -- the snapshot writes null for a missing date
-		const [place] = jurisdictions([{ ...bill, stage: 'failed', final: true, stageDate: null }], {});
+		const place = jurisdictions([{ ...bill, stage: 'failed', final: true, stageDate: null }], {}).at(0);
 		await renderBill(place, 'S8622');
 		expect(testPage.getByText(/^Since /).query()).toBeNull();
 	});
@@ -354,16 +354,16 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 	});
 
 	it('says when only some of the history is kept', async () => {
-		const bill = fixtureSnapshot.bills[0];
+		const bill = fixtureSnapshot.bills.at(0);
 		if (bill === undefined) throw new Error('fixture bill missing');
-		const [place] = jurisdictions([{ ...bill, historyCount: 70 }], {});
+		const place = jurisdictions([{ ...bill, historyCount: 70 }], {}).at(0);
 		await renderBill(place, 'S8622');
 		await expect
 			.element(testPage.getByText("These are the latest 2 of 70 actions. The legislature's page has the rest."))
 			.toBeVisible();
 	});
 
-	it("shows the note, and noindexes a bill that only mentions doulas, saying so", async () => {
+	it('shows the note, and noindexes a bill that only mentions doulas, saying so', async () => {
 		const [, budgetPlace] = jurisdictions(fixtureSnapshot.bills, { 'NY S100 2025': { note: 'About the budget.' } });
 		await renderBill(budgetPlace, 'S100');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Summary' })).toBeVisible();
@@ -373,10 +373,10 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 	});
 
 	it("shows software's summary and impact under the same heading", async () => {
-		const bill = fixtureSnapshot.bills[0];
+		const bill = fixtureSnapshot.bills.at(0);
 		if (bill === undefined) throw new Error('fixture bill missing');
 		const impact = 'Nothing changes for doulas in New York right away; the state would first study it.';
-		const [place] = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.', impact } }], {});
+		const place = jurisdictions([{ ...bill, summary: { text: 'Would study doula-friendly hospitals.', impact } }], {}).at(0);
 		await renderBill(place, 'S8622');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Summary' })).toBeVisible();
 		await expect.element(testPage.getByText('Would study doula-friendly hospitals.')).toBeVisible();
@@ -384,10 +384,10 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 	});
 
 	it('leaves the impact line out when the text did not make it clear', async () => {
-		const bill = fixtureSnapshot.bills[0];
+		const bill = fixtureSnapshot.bills.at(0);
 		if (bill === undefined) throw new Error('fixture bill missing');
 		// eslint-disable-next-line unicorn/no-null -- the snapshot writes null for an impact the text did not make clear
-		const [place] = jurisdictions([{ ...bill, summary: { text: 'Funds a program.', impact: null } }], {});
+		const place = jurisdictions([{ ...bill, summary: { text: 'Funds a program.', impact: null } }], {}).at(0);
 		await renderBill(place, 'S8622');
 		await expect.element(testPage.getByText('Funds a program.')).toBeVisible();
 		expect(testPage.getByText(/^Impact:/).query()).toBeNull();

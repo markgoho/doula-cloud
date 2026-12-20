@@ -62,7 +62,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 			);
 			expect(link, `a link for "${fact.text}"`).toBeDefined();
 		}
-		const text = (document.body.textContent ?? '').replaceAll(/\s+/g, ' ');
+		const text = document.body.textContent.replaceAll(/\s+/g, ' ');
 		expect(text).toContain('checked on December 11, 2026');
 		expect(text).toContain('Facts rechecked each quarter, next by March 11, 2027.');
 	});
@@ -97,7 +97,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 
 	it('uses none of the words ADR-0048 refuses', async () => {
 		await render(Page);
-		const text = document.body.textContent ?? '';
+		const text = document.body.textContent;
 		expect(text).not.toMatch(/\b(the only|the first|unlike|all in one|one place)\b/i);
 	});
 

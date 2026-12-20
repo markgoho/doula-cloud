@@ -18,7 +18,7 @@ describe('VersionHistory', () => {
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Version history' })).toBeVisible();
 		const items = testPage.getByRole('listitem').elements();
-		expect(items.map((item) => item.textContent?.replaceAll(/\s+/g, ' ').trim())).toEqual([
+		expect(items.map((item) => item.textContent.replaceAll(/\s+/g, ' ').trim())).toEqual([
 			'November 1, 2026. A material change. The price of a Credit changes.',
 			'September 29, 2026. Not a material change. First version.'
 		]);

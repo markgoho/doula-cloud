@@ -54,7 +54,7 @@ export async function sendEmulatorCode(resolver: MultiFactorResolver): Promise<s
 	const verifier = new RecaptchaVerifier(auth, container, { size: 'invisible' });
 	try {
 		return await new PhoneAuthProvider(auth).verifyPhoneNumber(
-			{ multiFactorHint: resolver.hints[0] as never, session: resolver.session },
+			{ multiFactorHint: resolver.hints[0], session: resolver.session },
 			verifier
 		);
 	} finally {

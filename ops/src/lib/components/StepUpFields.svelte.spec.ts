@@ -6,7 +6,7 @@ import { STEP_UP_CODE_FIELD, STEP_UP_PASSWORD_FIELD } from '../stepUp.ts';
 
 describe('StepUpFields', () => {
 	it('asks for the password and a code from the authenticator app', async () => {
-		render(StepUpFields, { errors: [] });
+		await render(StepUpFields, { errors: [] });
 
 		await expect.element(page.getByLabelText('Password')).toHaveAttribute('id', STEP_UP_PASSWORD_FIELD);
 		await expect.element(page.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');
@@ -18,7 +18,7 @@ describe('StepUpFields', () => {
 	});
 
 	it('shows a refused code in plain words beside the code', async () => {
-		render(StepUpFields, {
+		await render(StepUpFields, {
 			errors: [{ message: 'Enter the 6-digit code your authenticator app shows now', targetId: STEP_UP_CODE_FIELD }]
 		});
 
@@ -29,7 +29,7 @@ describe('StepUpFields', () => {
 	});
 
 	it('keeps what the operator types', async () => {
-		render(StepUpFields, { errors: [] });
+		await render(StepUpFields, { errors: [] });
 
 		await page.getByLabelText('Password').fill('a password');
 		await page.getByLabelText('Authenticator app code').fill('123456');
@@ -39,7 +39,7 @@ describe('StepUpFields', () => {
 	});
 
 	it('shows a refused password beside the password', async () => {
-		render(StepUpFields, { errors: [{ message: 'Enter the correct password', targetId: STEP_UP_PASSWORD_FIELD }] });
+		await render(StepUpFields, { errors: [{ message: 'Enter the correct password', targetId: STEP_UP_PASSWORD_FIELD }] });
 
 		await expect.element(page.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(page.getByText('Enter the correct password')).toBeVisible();

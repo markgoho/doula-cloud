@@ -7,6 +7,7 @@
 `scripts/hooks/pre-commit` runs:
 1. **`api/` (Go)**: blocks any commit that stages an unformatted `.go` file, prompting to run `gofmt -w <file>` on it.
 2. **`app/` (SvelteKit)**: if any `app/*` files are staged, runs `bun run --cwd app check` (`svelte-check`) and `bun run --cwd app lint:staged`, blocking commits with broken imports, type errors, or lint failures -- including `@stylistic/quotes`, #1232's single-quote rule, since app/'s formatting gate rides this same step rather than a step of its own. See "Formatting: which trees are gated, and by what" below, and "App lint: three passes" for what each pass runs. `bun lint` keeps no cache, so the hook lints only the staged files (under a second for a typical commit); `bun run --cwd app lint` is the whole tree, about 10 seconds, and is what CI's `app` job runs.
+2b. **`site/` and `ops/` (SvelteKit)**: if any `site/*` or `ops/*` files are staged, runs `env -u GIT_DIR bun run --cwd <project> lint:staged` for that project, which runs both lint passes over the staged files only (#3779). No typecheck step: a type error here is `bun run check`'s, in CI. See "Site and ops lint" below.
 3. **`app/` unit suite and coverage gate** is not a commit step: it runs at push (see below). Until #3189 it ran here and cost a commit about three minutes, once per commit, for a result only a branch's last commit needs.
 
 4. **`.claude/hooks/` and `scripts/` (the repo's own tooling), formatting**: if any `.ts` file in either tree is staged, runs `bun fmt --check` (Bun's Prettier-compatible formatter, which reads `.prettierrc`) over exactly those staged files, blocking a commit that stages one which is not formatted. See "Formatting: which trees are gated, and by what" below for what the rule is and why these two trees needed a gate of their own.
@@ -63,6 +64,36 @@ Three rules are off for these trees, each with its reason beside it in `scripts/
 | `unicorn-js/no-top-level-assignment-in-function` | A spec declares its fixture in a `let` that `beforeEach` assigns. |
 
 `bun run lint` at the repo root is the whole of both trees and is what the CI `format` job runs; `bun run lint:staged` is the staged files only, run by step 4b of pre-commit. Neither runs a `package.json` script of its own name (`--no-script`).
+
+## Site and ops lint
+
+`site/` and `ops/` lint with the same two passes as `app/`, minus the typed Svelte pass (#3779). Before, each ran one `eslint.config.js` (ESLint, typescript-eslint, svelte and unicorn recommended, the double cast and the `$ui` restrictions) and none of what #3743 and #3744 gave `app/` reached them.
+
+| Pass | Config | Reads | Rules |
+|---|---|---|---|
+| A | `oxlint.config.ts` in each project, built by `oxlintBase` in `scripts/lint/oxlint-base.ts`, run with `--type-aware` | every `.ts` and `.js` file, and each component's `<script>` | the same rules as `app/`'s pass A: the recommended sets, the typed bug and consistency rules, vitest's rules for `*.spec.ts`, `promise/always-return`, the double cast, `@stylistic/quotes` |
+| B | `eslint.config.js` in each project, with `app/eslint.directive-plugins.js` | every file, through ESLint's Svelte parser, without types | the `svelte/*` rules (recommended, plus `no-top-level-browser-globals`, `no-add-event-listener`, `no-unused-class-name`, `prefer-const`, `shorthand-attribute`, `no-inline-styles`, `block-lang`), the `$ui` restrictions from `app/eslint.restrictions.js`, and the double cast and quotes over a template's expressions |
+
+`lint` runs A then B; `lint:staged` is the same two over staged files, run by pre-commit step 2b, and CI's `site` and `ops` jobs run `bun run lint`. Both projects declare `@stylistic/eslint-plugin` and `@types/bun`, since the shared config loads the first and `site/scripts/` and `ops/e2e/` use Bun's types.
+
+Typed rules need real types, so every `.ts` file sits under a tsconfig that includes it: `tsconfig.json` in each project now includes `*.ts` beside `src` (`vite.config.ts`, `vitest.coverage.ts`, `playwright.config.ts`), and `site/scripts/tsconfig.json` and `ops/e2e/tsconfig.json` cover those trees with Bun's types. Neither project turns on `noUncheckedIndexedAccess`: where a value can be absent the type says so (`.at()`, `Partial<Record<...>>`), as in `app/`. A `.ts` file that imports a type from a `.svelte` file needs a disable (`no-redundant-type-constituents`), because Bun reads that type as an error type.
+
+What each project turns off, with the reason beside it in its config:
+
+| Where | Rule | Why |
+|---|---|---|
+| both, `src/routes/**` | `unicorn/filename-case` | SvelteKit's file names (`+page.svelte`, `[param]/`). |
+| both, `*.svelte` | the same set `app/` turns off | A component's script gets no types under Bun, and the double cast and quotes run in pass B over the whole component. |
+| site, `src/routes/+page.svelte` | `unicorn-js/no-empty-file` | Pirsch's `<script defer src>` in `<svelte:head>` reads as an empty script block. |
+| site, `*.spec.ts` | `vitest/expect-expect` takes `expectTheSiteFooter` as an assertion | `routes/siteFooter.expect.ts` is the one footer assertion every page's spec shares. |
+| site, pass B | `svelte/no-unused-class-name` allows `visually-hidden`, `stack-l`, `prose-list`, `first`, `pitch`, `bill`, `lead`, `start`, `entry` | The first three are global (`app/src/lib/styles/`); `MarketingPage.svelte` styles the next five through `:global()`; a spec selects `entry`. |
+| ops, pass B | `svelte/no-unused-class-name` allows `prose-list`, `sub`, `rows` | `prose-list` is global; `routes/+layout.svelte` styles the other two through `:global()`. |
+
+`vite.config.ts` in both carries one disable, `@typescript-eslint/no-deprecated` on `alias`: SvelteKit deprecates it for subpath imports, a move across `app/`, `site/` and `ops/` together.
+
+The typed pass (`svelte/no-unused-props`, `app/`'s pass C) found nothing in either project (4.2s for `site/`, 4.6s for `ops/`), so neither has one and there is no CI job for it. It is a copy of `app/eslint.typed.config.js` away if a props type starts to drift.
+
+`bun run lint` took, over three runs: `site/` 5.3 to 5.6s before and 3.9s after; `ops/` 5.8 to 6.2s before and 3.5s after. Pass A with types is faster than the one ESLint pass it replaces, because ESLint no longer builds a TypeScript program for every component.
 
 ## Formatting: which trees are gated, and by what
 

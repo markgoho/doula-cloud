@@ -38,7 +38,7 @@ describe('the Terms of Service at /terms (#1556)', () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Version history' })).toBeVisible();
 		expect(
-			[...section('Version history').querySelectorAll('li')].map((item) => normalized(item.textContent ?? undefined))
+			[...section('Version history').querySelectorAll('li')].map((item) => normalized(item.textContent))
 		).toEqual([
 			'January 1, 2027. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients.',
 			'October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.',
@@ -103,7 +103,7 @@ describe('the Terms of Service at /terms (#1556)', () => {
 		await expect
 			.element(testPage.getByText('on your own or together with others', { exact: false }))
 			.toBeVisible();
-		expect(document.body.textContent?.toLowerCase()).not.toContain('arbitration');
+		expect(document.body.textContent.toLowerCase()).not.toContain('arbitration');
 	});
 
 	it('carries the site footer, and one contentinfo landmark', async () => {

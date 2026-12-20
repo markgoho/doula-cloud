@@ -28,7 +28,7 @@ export interface FlatPrice {
 export interface Comparison {
 	// The tool's name, as its own pages write it.
 	tool: string;
-	sources: Record<string, OutsideSource>;
+	sources: Partial<Record<string, OutsideSource>>;
 	facts: OutsideFact[];
 	flatPrices: FlatPrice[];
 	// Paragraphs under "where the tool is the better pick", after the
@@ -67,7 +67,7 @@ export const FIT_LINES: readonly FitLine[] = [
 	},
 	{
 		label: 'Contractors.',
-		text: "A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden.",
+		text: 'A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden.',
 		more: { href: '/contractor-doulas', text: 'More on working with contractor doulas' }
 	},
 	{

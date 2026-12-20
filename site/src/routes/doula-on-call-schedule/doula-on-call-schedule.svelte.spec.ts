@@ -54,12 +54,12 @@ describe('/doula-on-call-schedule (#3089)', () => {
 		await expect.element(testPage.getByText('Postpartum care has no on-call days.')).toBeVisible();
 	});
 
-	it("says the opening date once, says nobody can use it yet, and offers the waitlist", async () => {
+	it('says the opening date once, says nobody can use it yet, and offers the waitlist', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText("so you can't try this yet", { exact: false })).toBeVisible();
 		const readNext = testPage.getByRole('heading', { level: 2, name: 'Read next' }).element().closest('section');
 		readNext?.remove();
-		expect(document.body.textContent?.match(/January 2027/g)).toHaveLength(1);
+		expect(document.body.textContent.match(/January 2027/g)).toHaveLength(1);
 		await expect.element(testPage.getByRole('button', { name: 'Add me to the list' })).toBeVisible();
 	});
 });

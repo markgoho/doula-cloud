@@ -31,8 +31,9 @@ function offenses(file: string): string[] {
 		if (node.type === 'RegularElement' && !PRIMITIVES.has(node.name)) {
 			const children = node.fragment.nodes.filter((child) => child.type !== 'Text' || child.data.trim() !== '');
 			const isIgnored = children.some((child) => child.type === 'Comment' && child.data.includes(IGNORE));
-			const [only, ...rest] = children.filter((child) => child.type !== 'Comment');
-			if (!isIgnored && rest.length === 0 && only?.type === 'RegularElement' && PRIMITIVES.has(only.name)) {
+			const kept = children.filter((child) => child.type !== 'Comment');
+			const only = kept.at(0);
+			if (!isIgnored && kept.length === 1 && only?.type === 'RegularElement' && PRIMITIVES.has(only.name)) {
 				found.push(`${file}: <${node.name}> holds only a <${only.name}>`);
 			}
 		}

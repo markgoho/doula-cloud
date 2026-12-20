@@ -110,7 +110,7 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 	it('does not say pilot, which the waitlist no longer asks about (#3138)', async () => {
 		const { container } = await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-		const text = container.textContent ?? '';
+		const text = container.textContent;
 		// The history lists the earlier versions' own lines, which keep the
 		// word they were written with; the text above it is this version's.
 		expect(text.slice(0, text.indexOf('Version history'))).not.toMatch(/pilot/i);

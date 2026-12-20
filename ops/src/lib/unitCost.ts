@@ -124,7 +124,7 @@ export function amountCents(input: string): number | undefined {
 	const match = AMOUNT.exec(input.trim());
 	if (!match) return undefined;
 	const dollars = Number(match[1].replaceAll(',', ''));
-	const cents = Number((match[2] ?? '').padEnd(2, '0'));
+	const cents = Number((match.at(2) ?? '').padEnd(2, '0'));
 	return dollars * 100 + cents;
 }
 

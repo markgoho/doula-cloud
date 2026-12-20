@@ -55,7 +55,8 @@ export function fillUtmFields(search: string): void {
 	const firstName = document.querySelector('input[name="metadata__first_name"]');
 	if (firstName instanceof HTMLInputElement && firstName.form) {
 		firstName.form.addEventListener('formdata', (event) => {
-			if (event.formData.getAll('metadata__first_name').join('').trim() === '') {
+			const entry = event.formData.get('metadata__first_name');
+			if (typeof entry === 'string' && entry.trim() === '') {
 				event.formData.delete('metadata__first_name');
 			}
 		});

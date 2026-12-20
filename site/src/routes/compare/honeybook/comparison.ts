@@ -72,7 +72,7 @@ export const comparison: Comparison = {
 	],
 	better: [
 		"Its scheduler, on the Essentials plan, lets a client book a time with you. A client can also fill in an intake form online. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.",
-		"HoneyBook has an app for iOS and Android. DoulaCloud has no app in an app store and runs in the browser.",
+		'HoneyBook has an app for iOS and Android. DoulaCloud has no app in an app store and runs in the browser.',
 		'You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.'
 	],
 	fit: [

@@ -187,7 +187,7 @@ export interface Jurisdiction {
 	aboutDoulas: number;
 }
 
-const CHAMBER_BY_PREFIX: Record<string, string> = {
+const CHAMBER_BY_PREFIX: Partial<Record<string, string>> = {
 	A: 'Assembly',
 	AB: 'Assembly',
 	H: 'House',
@@ -241,9 +241,10 @@ function breakCycles(next: Map<number, number>, byId: Map<number, ListedBill>): 
 	const winners: number[] = [];
 	for (const start of next.keys()) {
 		const { path, loop } = walk(start, next, settled);
-		const [winner] = loop
+		const winner = loop
 			.map((member) => byId.get(member) as ListedBill)
-			.toSorted((a, b) => (b.lastAction?.date ?? '').localeCompare(a.lastAction?.date ?? '') || a.id - b.id);
+			.toSorted((a, b) => (b.lastAction?.date ?? '').localeCompare(a.lastAction?.date ?? '') || a.id - b.id)
+			.at(0);
 		if (winner !== undefined) winners.push(winner.id);
 		for (const id of path) settled.add(id);
 	}
@@ -289,11 +290,11 @@ function relateCompanions(bills: TrackedBill[], byId: Map<number, ListedBill>): 
  * The snapshot's bills with the notes applied, grouped by jurisdiction:
  * Congress first, then each state by name. An excluded bill is dropped.
  */
-export function jurisdictions(bills: TrackedBill[], notes: Record<string, BillNote>): Jurisdiction[] {
+export function jurisdictions(bills: TrackedBill[], notes: Partial<Record<string, BillNote>>): Jurisdiction[] {
 	const groups = new Map<string, ListedBill[]>();
 	const byId = new Map<number, ListedBill>();
 	for (const bill of bills) {
-		const entry = notes[noteKey(bill)];
+		const entry: BillNote | undefined = notes[noteKey(bill)];
 		if (entry?.exclude !== undefined) continue;
 		const { history = [], historyCount = history.length, summary, ...rest } = bill;
 		const slug = billSlug(bill);
@@ -512,7 +513,7 @@ export function legislationPages(list: Jurisdiction[], snapshot: Snapshot): Sear
 The newest snapshot of a glob, or none when the deploy has not copied one in.
 */
 export function snapshotOf(files: Record<string, Snapshot>): Snapshot | undefined {
-	const snapshot = Object.values(files)[0];
+	const snapshot = Object.values(files).at(0);
 	if (snapshot === undefined) return undefined;
 	if (!Array.isArray(snapshot.bills) || !/^\d{4}-\d{2}-\d{2}$/.test(snapshot.checkedOn)) {
 		throw new Error('src/lib/data/legislation.json is not a legislation snapshot.');

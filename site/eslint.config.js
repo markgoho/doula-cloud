@@ -1,64 +1,43 @@
 import path from 'node:path';
-import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import svelte from 'eslint-plugin-svelte';
-import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import { controlRestrictions, fieldRestrictions, tableRestrictions } from '../app/eslint.restrictions.js';
+import { directivePlugins } from '../app/eslint.directive-plugins.js';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
+/*
+ * The second of site/'s two lint passes (#3779, docs/testing/gates.md).
+ * oxlint.config.ts holds every rule Bun can run on a script; this file holds
+ * the svelte/* rules, which need ESLint's Svelte parser, the $ui
+ * restrictions, and the two rules that also read a template's expressions.
+ * Same shape as app/eslint.config.js.
+ */
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	js.configs.recommended,
-	ts.configs.recommended,
 	svelte.configs.recommended,
-	unicorn.configs.recommended,
+	directivePlugins,
+	{ languageOptions: { globals: { ...globals.browser, ...globals.node } } },
 	{
-		languageOptions: { globals: { ...globals.browser, ...globals.node } },
-		rules: {
-			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
-			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
-			'no-undef': 'off',
-			// Matches app/eslint.config.js: camelCase for modules, kebab-case for
-			// most files, PascalCase for Svelte components.
-			'unicorn/filename-case': ['error', { cases: { camelCase: true, pascalCase: true, kebabCase: true } }]
-		}
-	},
-	{
-		// Matches app/eslint.config.js: no double cast.
-		files: ['**/*.{ts,js,svelte}'],
-		rules: {
-			'no-restricted-syntax': [
-				'error',
-				{
-					selector: 'TSAsExpression[expression.type="TSAsExpression"]',
-					message: 'No double cast (`as unknown as`): narrow with a type guard or fix the type.'
-				}
-			]
-		}
+		files: ['**/*.ts', '**/*.js'],
+		languageOptions: { parser: ts.parser }
 	},
 	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {
-				projectService: true,
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
-		},
-		rules: {
-			// Svelte 5 runes mutate top-level $state from onMount/event handlers by design -- same override app/ carries.
-			'unicorn/no-top-level-assignment-in-function': 'off'
 		}
 	},
 	{
-		// SvelteKit route filenames (+page.svelte, +layout.svelte, [param]/) are framework-mandated.
-		files: ['src/routes/**'],
-		rules: {
-			'unicorn/filename-case': 'off'
-		}
+		// A disable comment for an oxlint.config.ts rule is that pass's to judge.
+		linterOptions: { reportUnusedDisableDirectives: 'off' },
+		rules: { 'svelte/no-unused-props': 'off' }
 	},
 	{
 		/*
@@ -79,6 +58,51 @@ export default defineConfig(
 				...fieldRestrictions,
 				...tableRestrictions
 			]
+		}
+	},
+	{
+		files: ['**/*.svelte'],
+		rules: {
+			'svelte/no-top-level-browser-globals': 'error',
+			'svelte/no-add-event-listener': 'error',
+			'svelte/no-unused-class-name': [
+				'error',
+				{
+					allowedClassNames: [
+						// Defined in app/src/lib/styles/primitives.css and base.css: the rule reads only a component's own <style>.
+						'visually-hidden',
+						'stack-l',
+						'prose-list',
+						// MarketingPage.svelte styles these through :global() for the page that fills them in.
+						'first',
+						'pitch',
+						'bill',
+						'lead',
+						'start',
+						// EntrySection.svelte.spec.ts selects its section by this class.
+						'entry'
+					]
+				}
+			],
+			'svelte/prefer-const': 'error',
+			'svelte/shorthand-attribute': 'error',
+			'svelte/no-inline-styles': 'error',
+			'svelte/block-lang': ['error', { script: 'ts' }]
+		}
+	},
+	{
+		// A template's expressions as well as its script, which oxlint.config.ts covers for .ts and .js.
+		files: ['**/*.svelte'],
+		plugins: { '@stylistic': stylistic },
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'TSAsExpression[expression.type="TSAsExpression"]',
+					message: 'No double cast (`as unknown as`): narrow with a type guard or fix the type.'
+				}
+			],
+			'@stylistic/quotes': ['error', 'single', { avoidEscape: true, allowTemplateLiterals: 'always' }]
 		}
 	}
 );

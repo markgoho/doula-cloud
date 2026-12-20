@@ -23,8 +23,8 @@ function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(async () => new Response(body === undefined ? undefined : JSON.stringify(body), { status }));
 }
 
-const line = (vendor: string, kind: 'platform' | 'overhead', amountCents: number | null) =>
-	({ vendor, kind, source: 'measured', amountCents, note: '', enteredBy: null, enteredAt: null }) as const;
+const line = (vendor: string, kind: 'platform' | 'overhead', cents: number | null) =>
+	({ vendor, kind, source: 'measured', amountCents: cents, note: '', enteredBy: null, enteredAt: null }) as const;
 
 const practice = (isTesting: boolean) => ({
 	id: 'p',

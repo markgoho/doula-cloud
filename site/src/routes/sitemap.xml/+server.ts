@@ -10,7 +10,7 @@ import type { RequestHandler } from './$types';
 
 // Set here as well as in +layout.ts: a +server.ts takes no page options
 // from a layout.
-// eslint-disable-next-line unicorn/consistent-boolean-name -- `prerender` is SvelteKit's mandated export name for this config
+// eslint-disable-next-line unicorn-js/consistent-boolean-name -- `prerender` is SvelteKit's mandated export name for this config
 export const prerender = true;
 
 // Each place's legislation page (#3242) and each bill about doulas (#3256)

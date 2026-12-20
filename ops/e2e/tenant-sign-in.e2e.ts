@@ -32,7 +32,7 @@ async function signInWithPassword(
 		`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-key`,
 		{ data: { returnSecureToken: true, ...body } }
 	);
-	return await response.json();
+	return response.json();
 }
 
 test('The seeded operator login signs in to the operator tenant and is challenged for its emulator phone factor', async ({

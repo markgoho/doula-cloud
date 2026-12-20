@@ -61,19 +61,19 @@ describe('jurisdictions', () => {
 			'NY S100 2025': { exclude: 'A budget.' }
 		});
 		expect(list.map((place) => place.code)).toEqual(['US', 'NY']);
-		const ny = list[1];
+		const ny = list.at(1);
 		expect(ny?.bills.map((bill) => bill.number)).toEqual(['S8622', 'S7780A']);
-		expect(ny?.bills[0]).toMatchObject({
+		expect(ny?.bills.at(0)).toMatchObject({
 			note: 'A note.',
 			href: 'https://www.nysenate.gov/legislation/bills/2025/S8622?utm_source=doula.cloud&utm_medium=referral'
 		});
-		expect(ny?.bills[1]?.href).toBe('https://legiscan.com/NY/bill/S7780/2025?utm_source=doula.cloud&utm_medium=referral');
-		expect(ny?.bills[1]?.note).toBeUndefined();
+		expect(ny?.bills.at(1)?.href).toBe('https://legiscan.com/NY/bill/S7780/2025?utm_source=doula.cloud&utm_medium=referral');
+		expect(ny?.bills.at(1)?.note).toBeUndefined();
 		expect(ny?.aboutDoulas).toBe(2);
 	});
 
 	it("lists software's summary when there is no note, and never alongside one", () => {
-		const [ny] = jurisdictions(
+		const ny = jurisdictions(
 			[
 				trackedBill({ id: 1, summary: { text: 'Would pay for doula care.' } }),
 				trackedBill({ id: 2, summary: { text: 'Unused.' } }),
@@ -81,13 +81,13 @@ describe('jurisdictions', () => {
 				trackedBill({ id: 3, summary: { text: null } })
 			],
 			{ 'NY S2 2025': { note: 'Ours.' } }
-		);
+		).at(0);
 		expect(ny?.bills.map((bill) => [bill.note, bill.summary])).toEqual([
 			[undefined, 'Would pay for doula care.'],
 			['Ours.', undefined],
 			[undefined, undefined]
 		]);
-		expect(ny?.bills[0]).not.toHaveProperty('summary.text');
+		expect(ny?.bills.at(0)).not.toHaveProperty('summary.text');
 	});
 
 	it('sorts states by name', () => {
@@ -123,17 +123,17 @@ describe('plainTitle', () => {
 
 describe('a listed bill', () => {
 	it('has its address and its history newest first', () => {
-		const [ny] = jurisdictions(fixtureSnapshot.bills.filter((bill) => bill.jurisdiction === 'NY'), {});
-		expect(ny?.bills[0]).toMatchObject({ slug: 's8622-2025', path: '/doula-legislation/new-york/s8622-2025', historyCount: 2 });
-		expect(ny?.bills[0]?.history.map((step) => step.action)).toEqual(['DELIVERED TO GOVERNOR', 'PASSED ASSEMBLY']);
+		const ny = jurisdictions(fixtureSnapshot.bills.filter((bill) => bill.jurisdiction === 'NY'), {}).at(0);
+		expect(ny?.bills.at(0)).toMatchObject({ slug: 's8622-2025', path: '/doula-legislation/new-york/s8622-2025', historyCount: 2 });
+		expect(ny?.bills.at(0)?.history.map((step) => step.action)).toEqual(['DELIVERED TO GOVERNOR', 'PASSED ASSEMBLY']);
 	});
 
 	it('has an empty history when the snapshot is older than the one that kept it', () => {
 		const older = Object.fromEntries(
 			Object.entries(trackedBill({ id: 1 })).filter(([key]) => !key.startsWith('history'))
 		) as TrackedBill;
-		const [ny] = jurisdictions([older], {});
-		expect(ny?.bills[0]).toMatchObject({ history: [], historyCount: 0 });
+		const ny = jurisdictions([older], {}).at(0);
+		expect(ny?.bills.at(0)).toMatchObject({ history: [], historyCount: 0 });
 	});
 
 	it('refuses two bills at one address in a place', () => {
@@ -145,7 +145,7 @@ describe('a listed bill', () => {
 
 describe('groupBills', () => {
 	const closed = { title: '2023-2024 General Assembly', yearStart: 2023, yearEnd: 2024, adjourned: true, special: false };
-	const [place] = jurisdictions(
+	const place = jurisdictions(
 		[
 			trackedBill({ id: 1, number: 'S1', stage: 'introduced', stageDate: '2026-03-01' }),
 			trackedBill({ id: 2, number: 'S2', stage: 'passed-both-chambers', stageDate: '2026-01-01' }),
@@ -166,7 +166,7 @@ describe('groupBills', () => {
 			trackedBill({ id: 16, number: 'S16', title: 'Budget', description: '', stage: 'law', stageDate: '2026-02-01' })
 		],
 		{}
-	);
+	).at(0);
 	const groups = groupBills(place?.bills ?? []);
 
 	it('puts the open bills furthest along first, then by the newest stage date, undated last', () => {
@@ -187,7 +187,7 @@ describe('groupBills', () => {
 	});
 
 	it('breaks a tie on the same number by bill id', () => {
-		const [first] = place?.bills ?? [];
+		const first = place?.bills.at(0);
 		if (first === undefined) throw new Error('fixture bill missing');
 		expect(groupBills([{ ...first, id: 99 }, first]).open.map((bill) => bill.id)).toEqual([first.id, 99]);
 	});
@@ -222,7 +222,7 @@ describe('companion bills (#3315)', () => {
 	});
 
 	it('folds a replaced bill into its survivor, from either side, and keeps its own page', () => {
-		const [ny] = jurisdictions([survivor, replaced], {});
+		const ny = jurisdictions([survivor, replaced], {}).at(0);
 		const a = ny?.bills.find((bill) => bill.number === 'A7332');
 		const s = ny?.bills.find((bill) => bill.number === 'S5665B');
 		expect(a?.replacedBy).toBe(5665);
@@ -230,7 +230,7 @@ describe('companion bills (#3315)', () => {
 		expect(s?.replaces).toEqual([{ number: 'A7332', path: a?.path, date: '2026-06-03' }]);
 		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.number)).toEqual(['S5665B']);
 		expect(legislationPages(ny ? [ny] : [], fixtureSnapshot).map((p) => p.path)).toContain(a?.path);
-		const [oneSided] = jurisdictions([{ ...survivor, companions: undefined }, replaced], {});
+		const oneSided = jurisdictions([{ ...survivor, companions: undefined }, replaced], {}).at(0);
 		expect(oneSided?.bills.find((bill) => bill.number === 'S5665B')?.replaces).toHaveLength(1);
 	});
 
@@ -240,15 +240,15 @@ describe('companion bills (#3315)', () => {
 
 	it('counts a replacement once when both bills name each other', () => {
 		const twoWay = { ...survivor, companions: [{ kind: 'replaces', id: 7332, number: 'A7332' } as const] };
-		const [ny] = jurisdictions([twoWay, replaced], {});
+		const ny = jurisdictions([twoWay, replaced], {}).at(0);
 		expect(ny?.bills.find((bill) => bill.number === 'S5665B')?.replaces).toHaveLength(1);
 	});
 
 	it('ignores a link to a bill that is not tracked or was excluded', () => {
-		const [ny] = jurisdictions([survivor, replaced], { [noteKey(replaced)]: { exclude: 'No.' } });
+		const ny = jurisdictions([survivor, replaced], { [noteKey(replaced)]: { exclude: 'No.' } }).at(0);
 		expect(ny?.bills).toHaveLength(1);
-		expect(ny?.bills[0]?.replaces).toEqual([]);
-		expect(jurisdictions([replaced], {})[0]?.bills[0]?.replacedBy).toBeUndefined();
+		expect(ny?.bills.at(0)?.replaces).toEqual([]);
+		expect(jurisdictions([replaced], {})[0]?.bills.at(0)?.replacedBy).toBeUndefined();
 	});
 
 	it('shows live same-as companions as one entry, each with its own latest action', () => {
@@ -264,7 +264,7 @@ describe('companion bills (#3315)', () => {
 			lastAction: { date: '2026-06-02', action: 'b' },
 			companions: [{ kind: 'same-as', id: 1, number: 'S1' }]
 		});
-		const [ny] = jurisdictions([one, two], {});
+		const ny = jurisdictions([one, two], {}).at(0);
 		expect(ny?.bills.find((bill) => bill.number === 'S1')?.sameAs.map((bill) => bill.number)).toEqual(['A2']);
 		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.number)).toEqual(['S1']);
 		expect(recentActions(jurisdictions([one, two], {}), 5).map((bill) => bill.number)).toEqual(['A2', 'S1']);
@@ -274,10 +274,10 @@ describe('companion bills (#3315)', () => {
 		const first = trackedBill({ id: 1, number: 'S1', companions: [{ kind: 'replaced-by', id: 9, number: 'S9' }] });
 		const second = trackedBill({ id: 2, number: 'A2', companions: [{ kind: 'same-as', id: 1, number: 'S1' }] });
 		const third = trackedBill({ id: 9, number: 'S9' });
-		const [ny] = jurisdictions([first, second, third], {});
+		const ny = jurisdictions([first, second, third], {}).at(0);
 		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.number)).toEqual(['A2', 'S9']);
 		const chain = trackedBill({ id: 3, number: 'A3', companions: [{ kind: 'same-as', id: 2, number: 'A2' }] });
-		const [folded] = jurisdictions([trackedBill({ id: 1, number: 'S1' }), second, chain], {});
+		const folded = jurisdictions([trackedBill({ id: 1, number: 'S1' }), second, chain], {}).at(0);
 		expect(groupBills(folded?.bills ?? []).open.map((bill) => bill.number)).toEqual(['A3', 'S1']);
 	});
 
@@ -291,7 +291,7 @@ describe('companion bills (#3315)', () => {
 
 	it('puts every bill in a chain of replacements under the final survivor, oldest first', () => {
 		const c = trackedBill({ id: 3, number: 'B3', lastAction: { date: '2026-06-09', action: 'PASSED' } });
-		const [ny] = jurisdictions([c, replacedBy(1, 2, '2026-06-01'), replacedBy(2, 3, '2026-06-05')], {});
+		const ny = jurisdictions([c, replacedBy(1, 2, '2026-06-01'), replacedBy(2, 3, '2026-06-05')], {}).at(0);
 		const bills = ny?.bills ?? [];
 		expect(bills.find((bill) => bill.id === 1)?.replacedBy).toBe(3);
 		expect(bills.find((bill) => bill.id === 2)?.replacedBy).toBe(3);
@@ -304,7 +304,7 @@ describe('companion bills (#3315)', () => {
 	});
 
 	it('breaks a loop of replacements at the bill with the latest last action', () => {
-		const [ny] = jurisdictions([replacedBy(1, 2, '2026-06-01'), replacedBy(2, 1, '2026-06-05')], {});
+		const ny = jurisdictions([replacedBy(1, 2, '2026-06-01'), replacedBy(2, 1, '2026-06-05')], {}).at(0);
 		const bills = ny?.bills ?? [];
 		expect(bills.map((bill) => bill.replacedBy)).toEqual([2, undefined]);
 		expect(bills[1]?.replaces.map((bill) => bill.number)).toEqual(['B1']);
@@ -314,25 +314,25 @@ describe('companion bills (#3315)', () => {
 	it('breaks a longer loop on a tie by the lowest id, and folds a tail into it', () => {
 		const tail = replacedBy(9, 5, '2026-05-01');
 		const loop = [replacedBy(5, 4, '2026-06-01'), replacedBy(4, 6, '2026-06-01'), replacedBy(6, 5, '2026-06-01')];
-		const [ny] = jurisdictions([tail, ...loop], {});
-		const survivor = ny?.bills.find((bill) => bill.replacedBy === undefined);
-		expect(survivor?.id).toBe(4);
-		expect(survivor?.replaces.map((bill) => bill.number).toSorted((a, b) => a.localeCompare(b))).toEqual(['B5', 'B6', 'B9']);
+		const ny = jurisdictions([tail, ...loop], {}).at(0);
+		const kept = ny?.bills.find((bill) => bill.replacedBy === undefined);
+		expect(kept?.id).toBe(4);
+		expect(kept?.replaces.map((bill) => bill.number).toSorted((a, b) => a.localeCompare(b))).toEqual(['B5', 'B6', 'B9']);
 		expect(groupBills(ny?.bills ?? []).open.map((bill) => bill.id)).toEqual([4]);
 	});
 
 	it('orders replaced bills that share a day, or have no action, by their addresses', () => {
 		// eslint-disable-next-line unicorn/no-null -- the snapshot is JSON, and a bill with no action has null
 		const none = (id: number, by: number) => ({ ...replacedBy(id, by, ''), lastAction: null });
-		const [ny] = jurisdictions([trackedBill({ id: 1, number: 'B1' }), none(3, 1), none(2, 1), replacedBy(4, 1, '2026-06-01')], {});
-		expect(ny?.bills[0]?.replaces.map((bill) => bill.number)).toEqual(['B2', 'B3', 'B4']);
-		const [loop] = jurisdictions([none(2, 1), none(1, 2)], {});
+		const ny = jurisdictions([trackedBill({ id: 1, number: 'B1' }), none(3, 1), none(2, 1), replacedBy(4, 1, '2026-06-01')], {}).at(0);
+		expect(ny?.bills.at(0)?.replaces.map((bill) => bill.number)).toEqual(['B2', 'B3', 'B4']);
+		const loop = jurisdictions([none(2, 1), none(1, 2)], {}).at(0);
 		expect(loop?.bills.find((bill) => bill.replacedBy === undefined)?.id).toBe(1);
 	});
 
 	it('treats a bill that replaced itself as standing', () => {
-		const [ny] = jurisdictions([replacedBy(1, 1, '2026-06-01')], {});
-		expect(ny?.bills[0]?.replacedBy).toBeUndefined();
+		const ny = jurisdictions([replacedBy(1, 1, '2026-06-01')], {}).at(0);
+		expect(ny?.bills.at(0)?.replacedBy).toBeUndefined();
 	});
 
 	it('names the chamber a bill number is from, when the letters say', () => {
@@ -361,7 +361,9 @@ describe('the pages', () => {
 	});
 
 	it("titles a place's page by its name", () => {
-		const [us, ny] = jurisdictions(fixtureSnapshot.bills, {});
+		const places = jurisdictions(fixtureSnapshot.bills, {});
+		const us = places.at(0);
+		const ny = places.at(1);
 		expect(us && jurisdictionPage(us, fixtureSnapshot)).toMatchObject({
 			path: '/doula-legislation/federal',
 			title: 'Bills about doulas in Congress'
@@ -370,8 +372,9 @@ describe('the pages', () => {
 	});
 
 	it("titles a bill's page by its place, number and title, and dates it by the stage", () => {
-		const [, ny] = jurisdictions(fixtureSnapshot.bills, {});
-		const [bill, , undated] = ny?.bills ?? [];
+		const ny = jurisdictions(fixtureSnapshot.bills, {}).at(1);
+		const bill = ny?.bills.at(0);
+		const undated = ny?.bills.at(2);
 		if (ny === undefined || bill === undefined || undated === undefined) throw new Error('fixture bills missing');
 		expect(billPage(ny, bill, fixtureSnapshot)).toMatchObject({
 			path: '/doula-legislation/new-york/s8622-2025',
