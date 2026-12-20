@@ -51,6 +51,16 @@ func TestOperatorLog_ShowsEachRowNewestFirstWithItsOperatorAndTime(t *testing.T)
 	}
 }
 
+func TestOperatorLog_AnswersAnErrorForARowWhoseDetailsAreNotTheShapeItsActWrites(t *testing.T) {
+	s := newOpsStack(t, false)
+	cookie := s.signedInCookie()
+	s.act("refund", "", "", `{"credits": "two"}`, opsStart.Add(time.Minute))
+
+	if w := s.list(logPath, cookie); w.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want 500", w.Code)
+	}
+}
+
 func TestOperatorLog_NamesEachSubjectAndTheOwnerWhoAskedForARefund(t *testing.T) {
 	s := newOpsStack(t, false)
 	cookie := s.signedInCookie()
