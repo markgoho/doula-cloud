@@ -18,6 +18,7 @@ import { asDoula, detail as fixtureDetail, fixture, onCallPanel, session } from 
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress, openSection } from '#testing/recordAddress.svelte.js';
 import { goto } from '$app/navigation';
+// jscpd:ignore-start -- the same mock setup as the record layout spec; each spec stays self-contained
 import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -30,6 +31,7 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession,
 	apiBaseURL: () => ''
+// jscpd:ignore-end
 }));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
