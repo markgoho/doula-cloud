@@ -129,7 +129,7 @@ type PutContractRequest struct {
 //
 // out.EngagementID is the Engagement asked about: every construction
 // site sets it, and it is the same id the caller's own tx is scoped to.
-func writeContract(w http.ResponseWriter, r *http.Request, c staffauth.Call, status int, out ContractResponse) {
+func writeContract(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, status int, out ContractResponse) {
 	writeContractFor(w, r, c.Tx, &c, status, out)
 }
 
@@ -138,13 +138,13 @@ func writeContract(w http.ResponseWriter, r *http.Request, c staffauth.Call, sta
 // ledger reads nothing, so the trail is a Staff read only rather than one
 // that is quietly empty there. The Client reads what she agreed to pay, so
 // nothing is shaped away.
-func writeClientContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, status int, out ContractResponse) {
+func writeClientContract(w apierr.Reply[ContractResponse], r *http.Request, tx *sql.Tx, status int, out ContractResponse) {
 	writeContractFor(w, r, tx, nil, status, out)
 }
 
 // writeContractFor is the one place a Contract response is finished:
 // staff is the Staff caller, or nil for the Client portal.
-func writeContractFor(w http.ResponseWriter, r *http.Request, tx *sql.Tx, staff *staffauth.Call, status int, out ContractResponse) {
+func writeContractFor(w apierr.Reply[ContractResponse], r *http.Request, tx *sql.Tx, staff *staffauth.Call, status int, out ContractResponse) {
 	_, hasSignedPDF, err := signedPDFObjectPath(r.Context(), tx, out.EngagementID)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
@@ -177,7 +177,7 @@ func writeContractFor(w http.ResponseWriter, r *http.Request, tx *sql.Tx, staff 
 		}
 		out = shapeForReader(staff.Reader, out)
 	}
-	apierr.WriteJSON(w, status, out)
+	w.JSON(status, out)
 }
 
 // contractTrail reads when engagementID's current Contract -- the newest,
@@ -282,8 +282,8 @@ func (v MergeFieldValues) nonEmpty() MergeFieldValues {
 // reaches the Engagement at all -- Owner, Admin, an employed Doula, or a
 // contractor on a granted attachment -- may create. Must be mounted
 // through idempotency.Router.ExemptGated.
-func PostContractHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostContractHandler() apierr.Endpoint[ContractResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call) {
 		// Before the merge fields are resolved: an erased record's
 		// would render as the placeholder name and nothing else.
 		if !clientstanding.ActCreateContract.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
@@ -395,8 +395,8 @@ func PostContractHandler() http.Handler {
 // Doula all read it resolved; a contractor never does, the same "no
 // price key reachable at all" guarantee the deleted split used to give.
 // Must be mounted behind staffauth.Middleware.
-func GetContractHandler() http.Handler {
-	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
+func GetContractHandler() apierr.Endpoint[ContractResponse] {
+	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		viewContract(w, r, c, http.StatusOK, ct)
 	}, staffauth.EngagementReach("no contract found for this engagement"))
 }
@@ -411,8 +411,8 @@ func GetContractHandler() http.Handler {
 // #282's write table treats as scope regardless of what a Practice's own
 // Template prose names. Must be mounted through
 // idempotency.Router.ExemptGated.
-func PutContractHandler() http.Handler {
-	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
+func PutContractHandler() apierr.Endpoint[ContractResponse] {
+	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionEdit.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
@@ -547,8 +547,8 @@ func fetchContract(ctx context.Context, tx *sql.Tx, engagementID string) (contra
 // contractHandler is staffauth.Handler for a route that acts on the
 // Engagement's current Contract: fn receives it already read, and an
 // Engagement with no Contract yet never reaches fn.
-func contractHandler(fn func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow), opts ...staffauth.Option) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func contractHandler(fn func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow), opts ...staffauth.Option) apierr.Endpoint[ContractResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call) {
 		ct, ok := requireContract(w, r, c.Tx, c.EngagementID)
 		if !ok {
 			return

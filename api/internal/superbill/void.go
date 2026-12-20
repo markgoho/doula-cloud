@@ -55,8 +55,8 @@ func refuseReason(w http.ResponseWriter, message, detail string) {
 // reason lives on the Superbill only, so Erasure can blank it; the Activity
 // diff carries no free text. It runs behind idempotency.Wrap, so a repeated
 // key replays the first answer.
-func VoidHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func VoidHandler() apierr.Endpoint[DraftView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		var req VoidRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return

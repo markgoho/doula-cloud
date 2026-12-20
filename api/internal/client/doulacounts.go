@@ -3,8 +3,8 @@ package client
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/apierr"
 	"fmt"
-	"net/http"
 )
 
 // DoulaCountsResponse is how many Clients each Doula holds a live attachment
@@ -55,7 +55,7 @@ const mineCountQuery = `SELECT count(DISTINCT id) FROM (
 // list is: an ambient contractor is narrowed inside, to her own count, since
 // she does not see another Doula's list. Must be mounted behind
 // staffauth.Middleware.
-func DoulaCountsHandler() http.Handler {
+func DoulaCountsHandler() apierr.Endpoint[DoulaCountsResponse] {
 	return countHandler(countDoulaClients)
 }
 

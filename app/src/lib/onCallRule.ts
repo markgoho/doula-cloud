@@ -6,13 +6,13 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
-import type { OncallSettings, OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged } from './bff.generated.js';
+import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
 /**
  * A Practice's on-call rule.
  */
-export type OnCallSettings = OncallSettings;
+export type OnCallSettings = Pick<OncallSettingsResponse, 'startRule' | 'startWeek' | 'graceDays'>;
 
 /**
  * Who last changed the rule and when.

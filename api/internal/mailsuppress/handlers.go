@@ -33,8 +33,8 @@ type ListResponse struct {
 // only the Client portal invite showed a bounce anywhere; an
 // address-keyed list matches how a suppression is actually keyed, and
 // covers the ten kinds whose failures were invisible.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		items, err := List(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -52,7 +52,7 @@ func ListHandler() http.Handler {
 			})
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }
 

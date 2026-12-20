@@ -216,8 +216,8 @@ func namedDoulas(lines []issuableLine) []string {
 // next reference, freezes everything the PDF prints, and records who did it.
 // It runs behind idempotency.Wrap, so a repeated key replays the first
 // answer.
-func IssueHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func IssueHandler() apierr.Endpoint[DraftView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		ctx, tx := r.Context(), c.Tx
 		if !lockedDraft(w, r, c, MsgNotIssuable) {
 			return
@@ -260,7 +260,7 @@ func IssueHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, view)
+		w.JSON(http.StatusOK, view)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
 

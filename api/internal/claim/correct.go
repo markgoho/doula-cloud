@@ -214,8 +214,8 @@ func namedField(r returned) NamedField {
 // changes what the payer named, then sends it the way she sends any draft. A
 // repeat finds the draft already made.
 // jscpd:ignore-start -- the claim write handlers share one preamble (role, lock, load) that each declares, as send.go and refile.go do
-func CorrectHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func CorrectHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
 			return
@@ -300,8 +300,8 @@ type VoidRequest struct {
 // the person has said why. The Visits are freed when the clearinghouse takes
 // the withdrawal, so a Claim the payer still holds never frees them.
 // jscpd:ignore-start -- the claim write handlers share one preamble (role, lock, load) that each declares, as send.go and refile.go do
-func VoidHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func VoidHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
 			return
@@ -368,7 +368,7 @@ func VoidHandler() http.Handler {
 // sendWithdrawal freezes a void version and queues it. A withdrawal clears
 // none of the checks a Claim does: it takes nothing from the payer, so a
 // lapsed enrollment or a changed Payer does not hold it back.
-func sendWithdrawal(ctx context.Context, w http.ResponseWriter, r *http.Request, c staffauth.Call, view View) {
+func sendWithdrawal(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, view View) {
 	if err := freeze(ctx, c, view); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
@@ -399,8 +399,8 @@ type lineChange struct{ field, from, to string }
 // freezes what they hold then. Each change is an Activity entry with what the
 // line held and what it holds now.
 // jscpd:ignore-start -- the claim write handlers share one preamble (role, lock, load) that each declares, as send.go and refile.go do
-func EditLineHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func EditLineHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
 			return

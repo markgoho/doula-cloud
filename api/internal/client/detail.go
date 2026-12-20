@@ -178,8 +178,8 @@ func listLinkedConsultationRequests(ctx context.Context, tx *sql.Tx, clientID st
 // "edit follows read" is stated the other way round here: read is the
 // wider of the two acts, so whatever may edit may certainly read. Must be
 // mounted behind staffauth.Middleware.
-func DetailHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DetailHandler() apierr.Endpoint[DetailResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DetailResponse], r *http.Request, c staffauth.Call) {
 		rec, ok := requireRecord(w, r, c, c.ClientID)
 		if !ok {
 			return
@@ -201,7 +201,7 @@ func DetailHandler() http.Handler {
 			// Absorbed: the screen redirects rather than renders, so
 			// nothing past this point (history, resolved fields, erasure
 			// state) is worth reading.
-			apierr.WriteJSON(w, http.StatusOK, DetailResponse{ID: c.ClientID, Standing: standing, MergedInto: mergedInto})
+			w.JSON(http.StatusOK, DetailResponse{ID: c.ClientID, Standing: standing, MergedInto: mergedInto})
 			return
 		}
 
@@ -282,7 +282,7 @@ func DetailHandler() http.Handler {
 				return
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	}, staffauth.Client())
 }
 

@@ -160,8 +160,8 @@ func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targe
 // Owner and Admin is declared at the mount, not checked here (#990's
 // pattern, matching PostManualPaymentHandler and
 // PostReversePaymentHandler). Must be mounted behind staffauth.Middleware.
-func PostRefundPaymentHandler(client Client) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostRefundPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PaymentView], r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID, paymentID := c.Tx, c.PracticeID, c.ID("invoiceId"), c.ID("paymentId")
 
 		var req RefundPaymentRequest
@@ -250,7 +250,7 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 		if note.Valid {
 			view.Note = &note.String
 		}
-		apierr.WriteJSON(w, http.StatusCreated, view)
+		w.JSON(http.StatusCreated, view)
 	}, staffauth.PathID("invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
 }
 

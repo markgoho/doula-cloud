@@ -3,6 +3,7 @@ package client
 import (
 	"encoding/json/jsontext"
 	"net/http"
+	"reflect"
 	"strings"
 	"time"
 
@@ -51,8 +52,8 @@ type CreateResponse struct {
 // substitute a name on; any hit is a possible-duplicate question, which
 // intake's own duplicate screen already answers. Must be mounted behind
 // staffauth.Middleware.
-func CreateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func CreateHandler() apierr.Endpoint[Record] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
 		if c.Reader.IsAmbientContractor() {
 			apierr.WriteError(w, "You contract for this Practice, so you cannot add a Client here. Work reaches you as an Offer.", http.StatusForbidden)
 			return
@@ -123,8 +124,8 @@ func CreateHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusCreated, req.Record)
-	})
+		w.JSON(http.StatusCreated, req.Record)
+	}).Also(reflect.TypeFor[CreateResponse]())
 }
 
 // takeRequestContact is the first step of adding a Consultation Request as

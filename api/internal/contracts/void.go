@@ -80,8 +80,8 @@ func markOpenRequestsVoided(ctx context.Context, c staffauth.Call, contractID st
 // Doula, employee or contractor, is refused regardless of what she is
 // attached to. Must be mounted through
 // idempotency.Router.ExemptGated.
-func PostVoidContractHandler() http.Handler {
-	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
+func PostVoidContractHandler() apierr.Endpoint[ContractResponse] {
+	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionVoid.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return

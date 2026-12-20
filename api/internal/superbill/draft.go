@@ -213,8 +213,8 @@ func PracticeToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, 
 // PostDraftHandler starts a Superbill draft on an Engagement with one line
 // for each Visit that has already happened and is not on a Superbill that is
 // not void.
-func PostDraftHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostDraftHandler() apierr.Endpoint[DraftView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		ctx, tx := r.Context(), c.Tx
 		if err := lockEngagement(ctx, tx, c.EngagementID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -273,7 +273,7 @@ func PostDraftHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusCreated, view)
+		w.JSON(http.StatusCreated, view)
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
@@ -438,8 +438,8 @@ func doulaOptions(ctx context.Context, tx *sql.Tx, superbillID, engagementID str
 }
 
 // GetHandler reads one Superbill with its lines.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[DraftView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		if _, ok := resolveDraft(w, r, c); !ok {
 			return
 		}
@@ -449,7 +449,7 @@ func GetHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, view)
+		w.JSON(http.StatusOK, view)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
 
@@ -485,8 +485,8 @@ func listSummaries(ctx context.Context, tx *sql.Tx, query string, args ...any) (
 }
 
 // ListHandler lists an Engagement's Superbills, newest first.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		items, err := listSummaries(r.Context(), c.Tx, summaryScope+` AND s.practice_id = $2 `+newestFirst, c.EngagementID, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -500,7 +500,7 @@ func ListHandler() http.Handler {
 			return
 		}
 		resp.AmountPaidCents, resp.IssuedChargesCents, resp.OutOfDate = standing.AmountPaidCents, standing.IssuedChargesCents, standing.OutOfDate()
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
@@ -530,8 +530,8 @@ func DeleteHandler() http.Handler {
 }
 
 // PutLinesHandler replaces a draft's lines with the ones sent.
-func PutLinesHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutLinesHandler() apierr.Endpoint[DraftView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		var req ReplaceLinesRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -568,14 +568,14 @@ func PutLinesHandler() http.Handler {
 }
 
 // writeView answers 200 with the Superbill as Staff read it.
-func writeView(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, superbillID string) {
+func writeView(ctx context.Context, w apierr.Reply[DraftView], tx *sql.Tx, superbillID string) {
 	view, err := loadView(ctx, tx, superbillID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, view)
+	w.JSON(http.StatusOK, view)
 }
 
 func withUnits(lines []LineRequest) []LineRequest {

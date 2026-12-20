@@ -56,15 +56,15 @@ type timezoneDiff struct {
 // stays Owner-and-Admin).
 //
 // Must be mounted behind staffauth.Middleware.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		name, err := readName(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, Response{Timezone: name})
+		w.JSON(http.StatusOK, Response{Timezone: name})
 	})
 }
 
@@ -87,8 +87,8 @@ func GetHandler() http.Handler {
 // #330, not a second column here.
 //
 // Must be mounted behind staffauth.Middleware.
-func PutHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutHandler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		var req PutRequest
@@ -118,7 +118,7 @@ func PutHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, Response{Timezone: after})
+		w.JSON(http.StatusOK, Response{Timezone: after})
 	})
 }
 

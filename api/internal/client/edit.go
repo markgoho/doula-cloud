@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"doula-cloud/api/internal/apierr"
@@ -91,8 +92,8 @@ func writeConflict(w http.ResponseWriter, body EditConflictResponse) {
 // nothing until it is answered. Changing the email revokes any pending
 // portal invite in the same transaction. Must be mounted behind
 // staffauth.Middleware.
-func EditHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func EditHandler() apierr.Endpoint[Record] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
 		old, ok := requireRecord(w, r, c, c.ClientID)
 		if !ok {
 			return
@@ -201,6 +202,6 @@ func EditHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, req.Record)
-	}, staffauth.Client())
+		w.JSON(http.StatusOK, req.Record)
+	}, staffauth.Client()).Also(reflect.TypeFor[EditConflictResponse]())
 }

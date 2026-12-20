@@ -152,8 +152,8 @@ const moves = `p.practice_id = $1 AND p.paid_cents <> 0 AND ` + inPeriod
 // (both or neither, YYYY-MM-DD, both included, in the Practice's zone) and
 // ?cursor=. Owner and Admin only, declared at the mount. Must be mounted
 // behind staffauth.Middleware.
-func Handler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func Handler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
 		per, ok := parsePeriod(query.Get("paidFrom"), query.Get("paidTo"))
 		if !ok {
@@ -181,7 +181,7 @@ func Handler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }
 

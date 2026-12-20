@@ -105,8 +105,8 @@ type MFAImpactResponse struct {
 // confirmation states before an Owner throws the switch (#606's AC).
 // Mounted Owner-only (staffauth.GatedRouter.Get's role declaration), so
 // no further role check is needed here.
-func GetMFAImpactHandler(accounts authn.AccountManager) http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func GetMFAImpactHandler(accounts authn.AccountManager) apierr.Endpoint[MFAImpactResponse] {
+	return HandlerOf(func(w apierr.Reply[MFAImpactResponse], r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		var switchOn, billing bool
@@ -159,6 +159,6 @@ func GetMFAImpactHandler(accounts authn.AccountManager) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, MFAImpactResponse{Required: required, Billing: billing, WithoutSecondFactor: count})
+		w.JSON(http.StatusOK, MFAImpactResponse{Required: required, Billing: billing, WithoutSecondFactor: count})
 	})
 }

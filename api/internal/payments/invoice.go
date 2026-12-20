@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -271,8 +272,8 @@ type ListInvoicesResponse struct {
 // none is set yet) is stored on the Invoice and decides only how the Client
 // pays it. A by-card Invoice's PaymentIntent is made later, when the Client
 // opens the pay screen.
-func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[InvoiceView], r *http.Request, c staffauth.Call) {
 		tx, practiceID, engagementID, staffID := c.Tx, c.PracticeID, c.EngagementID, c.StaffID
 		contractID, contractStatus, priceCents, ok := resolveInvoiceContract(w, r, tx, engagementID)
 		if !ok {
@@ -414,8 +415,8 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) http.Handler {
 			apierr.WriteJSON(w, http.StatusCreated, RaisedInvoice{ID: view.ID, Status: view.Status, BillingMode: view.BillingMode})
 			return
 		}
-		apierr.WriteJSON(w, http.StatusCreated, view)
-	}, staffauth.Engagement())
+		w.JSON(http.StatusCreated, view)
+	}, staffauth.Engagement()).Also(reflect.TypeFor[RaisedInvoice]())
 }
 
 // RaisedInvoice is PostInvoiceHandler's 201 for a contractor Doula
@@ -481,8 +482,8 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 // 2026-10-26), and only on an Engagement she holds a granted attachment
 // on; any other Engagement is not found for her. Must be mounted behind
 // staffauth.Middleware.
-func GetInvoicesHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListInvoicesResponse], r *http.Request, c staffauth.Call) {
 		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "invalid cursor")
 		if !ok {
 			return
@@ -535,8 +536,8 @@ func GetInvoicesHandler() http.Handler {
 			})
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, ListInvoicesResponse{Items: items, NextCursor: next, HasMore: hasMore, ContractBilling: billing, Owed: owed})
-	}, staffauth.EngagementReach("Engagement not found"))
+		w.JSON(http.StatusOK, ListInvoicesResponse{Items: items, NextCursor: next, HasMore: hasMore, ContractBilling: billing, Owed: owed})
+	}, staffauth.EngagementReach("Engagement not found")).Also(reflect.TypeFor[ContractorInvoicesResponse]())
 }
 
 // resolveInvoiceContract fetches engagementID's current Contract's id,

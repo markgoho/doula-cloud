@@ -139,16 +139,16 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Details, error) {
 // declared at the mount.
 //
 // Must be mounted behind staffauth.Middleware.
-func GetHandler() http.Handler {
+func GetHandler() apierr.Endpoint[Details] {
 	// jscpd:ignore-start -- the Practice-scoped read handler's shape, as each settings package writes it
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+	return staffauth.HandlerOf(func(w apierr.Reply[Details], r *http.Request, c staffauth.Call) {
 		d, err := read(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, d)
+		w.JSON(http.StatusOK, d)
 	})
 	// jscpd:ignore-end
 }
@@ -159,8 +159,8 @@ func GetHandler() http.Handler {
 // nothing new.
 //
 // Must be mounted behind staffauth.Middleware.
-func PutHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutHandler() apierr.Endpoint[Details] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Details], r *http.Request, c staffauth.Call) {
 		var after Details
 		if !apierr.DecodeJSON(w, r, &after) {
 			return
@@ -185,7 +185,7 @@ func PutHandler() http.Handler {
 				return
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, after)
+		w.JSON(http.StatusOK, after)
 	})
 }
 

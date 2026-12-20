@@ -73,8 +73,8 @@ type WorkStateHistory struct {
 // staff_work_state_events_practice_visibility (00043) already admits a
 // row whose subject holds a Membership at the current Practice, which is
 // exactly this Practice's roster. Must be mounted behind Middleware.
-func ListWorkStateHistoryHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func ListWorkStateHistoryHandler() apierr.Endpoint[WorkStateHistory] {
+	return HandlerOf(func(w apierr.Reply[WorkStateHistory], r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		staffID := c.ID("staffId")
@@ -106,7 +106,7 @@ func ListWorkStateHistoryHandler() http.Handler {
 			resp.NextCursor = &next
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, PathID("staff", "staffId"))
 }
 

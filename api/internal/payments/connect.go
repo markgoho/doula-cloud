@@ -112,8 +112,8 @@ type ConnectStatusResponse struct {
 // staffauth.RequireOwner, because an Admin or a Doula is refused by the
 // gate before it runs. Widening or narrowing this route means editing
 // its ir.ExemptGated role list in mount.go.
-func PostConnectHandler(client Client) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostConnectHandler(client Client) apierr.Endpoint[ConnectResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ConnectResponse], r *http.Request, c staffauth.Call) {
 		// Locks the Practice row for the rest of this transaction so two
 		// concurrent connect-initiation requests can't both see a null
 		// stripe_connect_account_id and both create a Stripe account --
@@ -198,7 +198,7 @@ func PostConnectHandler(client Client) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, ConnectResponse{OnboardingURL: onboardingURL})
+		w.JSON(http.StatusOK, ConnectResponse{OnboardingURL: onboardingURL})
 	})
 }
 
@@ -240,8 +240,8 @@ func connectAccountHandler(fn func(w http.ResponseWriter, r *http.Request, c sta
 // via an on-demand Account retrieve (#79's ticket body: this is
 // deliberately not backed by the webhook-synced columns on practices).
 // Must be mounted behind staffauth.Middleware.
-func GetConnectStatusHandler(client Client) http.Handler {
-	return connectAccountHandler(func(w http.ResponseWriter, r *http.Request, _ staffauth.Call, accountID sql.NullString) {
+func GetConnectStatusHandler(client Client) apierr.Endpoint[ConnectStatusResponse] {
+	return apierr.Bind[ConnectStatusResponse](connectAccountHandler(func(w http.ResponseWriter, r *http.Request, _ staffauth.Call, accountID sql.NullString) {
 		out := ConnectStatusResponse{
 			Status:             StatusNotConnected,
 			CardPaymentsStatus: CapabilityUnsupported,
@@ -261,5 +261,5 @@ func GetConnectStatusHandler(client Client) http.Handler {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, out)
-	})
+	}))
 }

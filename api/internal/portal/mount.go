@@ -21,7 +21,7 @@ import (
 // than the path.
 func Mount(g *staffauth.GatedRouter, db *sql.DB, store objectstore.ObjectStore) {
 	g.OpenGet("/api/portal/engagements/{engagementId}", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(DetailHandler()))
+		DetailHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/activity", clientauth.PortalPopulation,
 		clientauth.Middleware(db)(ActivityHandler()))
 	g.OpenGet("/api/portal/engagements/{engagementId}/visits", clientauth.PortalPopulation,

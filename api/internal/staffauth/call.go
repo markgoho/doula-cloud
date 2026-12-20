@@ -68,6 +68,15 @@ func Handler(fn func(w http.ResponseWriter, r *http.Request, c Call), opts ...Op
 	})
 }
 
+// HandlerOf is Handler for a route that answers with a T: fn writes its
+// success body through w.JSON, which accepts nothing but a T, and the route
+// table learns T from the handler (ADR-0081).
+func HandlerOf[T any](fn func(w apierr.Reply[T], r *http.Request, c Call), opts ...Option) apierr.Endpoint[T] {
+	return apierr.Bind[T](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+		fn(apierr.NewReply[T](w), r, c)
+	}, opts...))
+}
+
 // PathID declares the path wildcard as a UUID, naming it label in the 400
 // "invalid <label> id" ParseUUID writes, and exposes it as Call.ID(wildcard).
 func PathID(label, wildcard string) Option {

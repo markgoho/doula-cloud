@@ -276,6 +276,11 @@ const MaxRequestBodyBytes = 1 << 20 // 1 MiB
 // also tried, uselessly, to answer an encode failure with a second
 // response after the header was already sent.
 func WriteJSON(w http.ResponseWriter, status int, v any) {
+	checkBody(w, v)
+	writeJSON(w, status, v)
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	body, err := json.Marshal(v, json.Deterministic(true))
@@ -292,7 +297,7 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 // everywhere, only where a caller already has field-level information on
 // hand.
 func Write(w http.ResponseWriter, status int, code Code, message string, details map[string]string) {
-	WriteJSON(w, status, APIError{Code: code, Message: message, Details: details})
+	writeJSON(w, status, APIError{Code: code, Message: message, Details: details})
 }
 
 // WriteFieldError is Write for a refusal about exactly one field: field is

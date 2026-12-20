@@ -84,8 +84,8 @@ type sendPushPayload struct {
 // whoever reaches the Engagement at all -- Owner, Admin, an employed
 // Doula, or a contractor on a granted attachment -- may send. Must be
 // mounted through idempotency.Router.ExemptGated.
-func PostSendContractHandler(pusher push.Pusher) http.Handler {
-	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
+func PostSendContractHandler(pusher push.Pusher) apierr.Endpoint[ContractResponse] {
+	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionSend.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return

@@ -84,8 +84,8 @@ type SearchResponse struct {
 }
 
 // SearchHandler is the search that fronts intake (ADR-0017); a POST so that what was typed stays out of the URL.
-func SearchHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func SearchHandler() apierr.Endpoint[SearchResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[SearchResponse], r *http.Request, c staffauth.Call) {
 		if c.Reader.IsAmbientContractor() {
 			apierr.WriteError(w, "You contract for this Practice, so you cannot search its Clients. Work reaches you as an Offer.", http.StatusForbidden)
 			return
@@ -105,7 +105,7 @@ func SearchHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	})
 }
 

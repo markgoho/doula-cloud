@@ -51,8 +51,8 @@ const (
 // Declared staffauth.AnyStaff at the mount, as send is, and mounted
 // through idempotency.Router.ReplayableGated, since a replay must not mail
 // her again.
-func PostRemindContractHandler(pusher push.Pusher) http.Handler {
-	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
+func PostRemindContractHandler(pusher push.Pusher) apierr.Endpoint[ContractResponse] {
+	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionRemind.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return

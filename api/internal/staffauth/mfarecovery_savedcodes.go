@@ -217,8 +217,8 @@ type RotateSavedCodesResponse struct {
 // visibility into her current set. 403s anyone who is not currently a
 // sole Owner, matching the AC that only that population ever holds
 // these.
-func RotateSavedCodesHandler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func RotateSavedCodesHandler(db *sql.DB) apierr.Endpoint[RotateSavedCodesResponse] {
+	return apierr.Respond(func(w apierr.Reply[RotateSavedCodesResponse], r *http.Request) {
 		tx, uid, secondFactor, ok := authn.Begin(w, r, db, authn.TierStaff)
 		if !ok {
 			return
@@ -293,6 +293,6 @@ func RotateSavedCodesHandler(db *sql.DB) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, RotateSavedCodesResponse{Codes: codes})
+		w.JSON(http.StatusOK, RotateSavedCodesResponse{Codes: codes})
 	})
 }

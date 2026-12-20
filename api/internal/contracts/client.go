@@ -76,8 +76,8 @@ func recordFirstOpen(ctx context.Context, tx *sql.Tx, engagementID, contractID s
 
 // clientContractHandler runs handle on the Client's Contract, answering 404
 // when she has none.
-func clientContractHandler(handle func(w http.ResponseWriter, r *http.Request, c clientauth.Call, ct contractRow)) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func clientContractHandler[T any](handle func(w apierr.Reply[T], r *http.Request, c clientauth.Call, ct contractRow)) apierr.Endpoint[T] {
+	return clientauth.HandlerOf(func(w apierr.Reply[T], r *http.Request, c clientauth.Call) {
 		ct, ok := requireContract(w, r, c.Tx, c.EngagementID)
 		if !ok {
 			return
@@ -95,8 +95,8 @@ func clientContractHandler(handle func(w http.ResponseWriter, r *http.Request, c
 // finds no row and this handler 404s, the same "zero rows, not an
 // error" shape plans.ClientGetBirthPlanHandler relies on. Must be
 // mounted behind clientauth.Middleware.
-func ClientGetContractHandler() http.Handler {
-	return clientContractHandler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call, ct contractRow) {
+func ClientGetContractHandler() apierr.Endpoint[ContractResponse] {
+	return clientContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c clientauth.Call, ct contractRow) {
 		mergeFields := extractMergeFields(ct.Prose)
 
 		out := ContractResponse{
@@ -114,8 +114,8 @@ func ClientGetContractHandler() http.Handler {
 // ClientPostOpenContractHandler records that the Client has her Sent
 // Contract on screen (#2974). Only this POST counts, never the GET, which
 // is preloaded; the first wins and a repeat answers the same.
-func ClientPostOpenContractHandler() http.Handler {
-	return clientContractHandler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call, ct contractRow) {
+func ClientPostOpenContractHandler() apierr.Endpoint[apierr.NoBody] {
+	return clientContractHandler(func(w apierr.Reply[apierr.NoBody], r *http.Request, c clientauth.Call, ct contractRow) {
 		if ok, refusal := TransitionOpen.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return

@@ -17,22 +17,22 @@ type AcceptRequest struct {
 
 // GetHandler answers the Practice's agreement status. Owner and Admin,
 // declared at the mount.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[Status] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Status], r *http.Request, c staffauth.Call) {
 		st, err := Read(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, st)
+		w.JSON(http.StatusOK, st)
 	})
 }
 
 // change writes one act when due says the status calls for it, then answers
 // the status as it stands: an act the status does not call for records
 // nothing and answers the same.
-func change(w http.ResponseWriter, r *http.Request, c staffauth.Call, due func(Status) bool, write func() error) {
+func change(w apierr.Reply[Status], r *http.Request, c staffauth.Call, due func(Status) bool, write func() error) {
 	st, err := Read(r.Context(), c.Tx, c.PracticeID)
 	if err == nil && due(st) {
 		if err = write(); err == nil {
@@ -44,7 +44,7 @@ func change(w http.ResponseWriter, r *http.Request, c staffauth.Call, due func(S
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, st)
+	w.JSON(http.StatusOK, st)
 }
 
 // AcceptHandler records the Owner accepting the agreement and consenting,
@@ -52,8 +52,8 @@ func change(w http.ResponseWriter, r *http.Request, c staffauth.Call, due func(S
 // agreement stands and the consent is not withdrawn records nothing new;
 // pressing it after a withdrawal gives the consent again and records both
 // versions again.
-func AcceptHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func AcceptHandler() apierr.Endpoint[Status] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Status], r *http.Request, c staffauth.Call) {
 		var req AcceptRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -73,8 +73,8 @@ func AcceptHandler() http.Handler {
 // mount. The agreement itself stands; a new Payer enrollment is refused
 // until the Owner accepts again. Withdrawing a consent that is not given
 // records nothing.
-func WithdrawHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func WithdrawHandler() apierr.Endpoint[Status] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Status], r *http.Request, c staffauth.Call) {
 		change(w, r, c, func(st Status) bool { return st.Accepted && !st.ConsentWithdrawn }, func() error {
 			return withdraw(r.Context(), c.Tx, c.PracticeID, c.StaffID)
 		})

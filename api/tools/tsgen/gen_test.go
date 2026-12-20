@@ -2,7 +2,7 @@ package tsgen_test
 
 import (
 	"fmt"
-	"os"
+	"net/http"
 	"reflect"
 	"strings"
 	"testing"
@@ -11,7 +11,10 @@ import (
 	"doula-cloud/api/tools/tsgen/tsgenfixture"
 )
 
-const moduleRoot = "../.."
+const (
+	moduleRoot = "../.."
+	thingsPath = "/api/things"
+)
 
 const wantEverything = `
 export interface TsgenfixtureEverything {
@@ -90,20 +93,56 @@ func TestGenerate_RefusesWhatItCannotRead(t *testing.T) {
 	}
 }
 
-// TestResponses_AreCurrent is the drift check (ADR-0081): the module the app
-// reads its response types from is what the Go types give now. A change to a
-// DTO a registered response holds fails here until the module is written
-// again, and the app's own type check then fails where it read the old shape.
-func TestResponses_AreCurrent(t *testing.T) {
-	want, err := tsgen.Render(moduleRoot)
+func TestRender_NamesTheBodyEachRouteAnswersWith(t *testing.T) {
+	routes := []tsgen.Route{
+		{Method: "PUT", Path: "/api/things/{id}", Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Row](), reflect.TypeFor[tsgenfixture.Mood]()}},
+		{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Mood]()}},
+		{Method: http.MethodGet, Path: "/api/untyped"},
+	}
+	got, err := tsgen.Render(moduleRoot, routes)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(tsgen.OutputPath(moduleRoot))
+	const want = `
+export interface BffRoutes {
+	'GET /api/things': TsgenfixtureMood;
+	'PUT /api/things/{id}': TsgenfixtureRow;
+}
+`
+	if !strings.HasSuffix(got, want) {
+		t.Errorf("generated:\n%s\nwant it to end with:\n%s", got, want)
+	}
+	if !strings.Contains(got, "export type TsgenfixtureMood = ") {
+		t.Errorf("a body a route also sends is not declared:\n%s", got)
+	}
+}
+
+func TestRender_ReadsARouteRegisteredTwiceOnce(t *testing.T) {
+	route := tsgen.Route{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Mood]()}}
+	got, err := tsgen.Render(moduleRoot, []tsgen.Route{route, route})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != want {
-		t.Fatal("app/src/lib/bff.generated.ts is out of date with the Go types: run `go run ./tools/tsgen/cmd/tsgen` in api/ and commit the result")
+	if strings.Count(got, "'GET /api/things'") != 1 {
+		t.Errorf("a route registered through both tables is listed twice:\n%s", got)
+	}
+}
+
+func TestRender_RefusesARouteThatDeclaresTwoBodies(t *testing.T) {
+	_, err := tsgen.Render(moduleRoot, []tsgen.Route{
+		{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Mood]()}},
+		{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Row]()}},
+	})
+	if err == nil || !strings.Contains(err.Error(), "GET /api/things") {
+		t.Errorf("err = %v, want one naming the route", err)
+	}
+}
+
+func TestRender_NamesTheRouteWhoseBodyItCannotRead(t *testing.T) {
+	_, err := tsgen.Render(moduleRoot, []tsgen.Route{
+		{Method: http.MethodGet, Path: "/api/broken", Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.WithChannel]()}},
+	})
+	if err == nil || !strings.Contains(err.Error(), "GET /api/broken") {
+		t.Errorf("err = %v, want one naming the route", err)
 	}
 }

@@ -143,7 +143,7 @@ func summaryStatus(ctx context.Context, tx *sql.Tx, practiceID, claimID, version
 	return deriveStatus(ctx, tx, in)
 }
 
-func writeView(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func writeView(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 	view, err := loadView(r.Context(), c.Tx, c.PracticeID, c.ID("claimId"))
 	if errors.Is(err, errNoClaim) {
 		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
@@ -158,13 +158,13 @@ func writeView(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, view)
+	w.JSON(http.StatusOK, view)
 }
 
 // GetHandler reads one Claim with its newest version and what stands between
 // it and sending.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
 			return
 		}
@@ -173,8 +173,8 @@ func GetHandler() http.Handler {
 }
 
 // ListHandler lists an Engagement's Claims, newest first.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
 			return
 		}
@@ -223,7 +223,7 @@ func ListHandler() http.Handler {
 			}
 			items[i].StatusState, items[i].StatusLabel, items[i].StatusSince = st.State, st.Label, st.Since
 		}
-		apierr.WriteJSON(w, http.StatusOK, ListResponse{Items: items})
+		w.JSON(http.StatusOK, ListResponse{Items: items})
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
@@ -282,8 +282,8 @@ func DeleteHandler() http.Handler {
 // AttestHandler records the rendering Doula's attestation that a licensed
 // practitioner attended the birth, on the birth line, with who and when. No
 // one else may attest for her.
-func AttestHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func AttestHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
 			return
 		}

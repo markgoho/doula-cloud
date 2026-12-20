@@ -56,6 +56,14 @@ func PathID(label, wildcard string) Option {
 	}
 }
 
+// HandlerOf is Handler for a route that answers with a T (ADR-0081): fn
+// writes its success body through w.JSON, which accepts nothing but a T.
+func HandlerOf[T any](fn func(w apierr.Reply[T], r *http.Request, c Call), opts ...Option) apierr.Endpoint[T] {
+	return apierr.Bind[T](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+		fn(apierr.NewReply[T](w), r, c)
+	}, opts...))
+}
+
 // Handler adapts fn to an http.Handler for a route mounted behind
 // Middleware. It reads what Middleware placed on context once, answering
 // 500 itself if Middleware never ran, so no handler carries that branch,

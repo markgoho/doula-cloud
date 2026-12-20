@@ -132,8 +132,8 @@ func ledgerHistory(ctx context.Context, tx *sql.Tx, practiceID string, after *pa
 //
 // terms is the version history the price is read from: legal.Terms in
 // production, a fixture in a test.
-func GetBalanceHandler(terms legal.Document) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetBalanceHandler(terms legal.Document) apierr.Endpoint[BalanceResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[BalanceResponse], r *http.Request, c staffauth.Call) {
 		var balance int
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
 			func(after *pagecursor.Cursor) ([]LedgerEntry, error) {
@@ -155,6 +155,6 @@ func GetBalanceHandler(terms legal.Document) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, BalanceResponse{Balance: balance, Ledger: ledger, Price: pricing.today, ComingPrice: pricing.coming})
+		w.JSON(http.StatusOK, BalanceResponse{Balance: balance, Ledger: ledger, Price: pricing.today, ComingPrice: pricing.coming})
 	})
 }

@@ -108,8 +108,8 @@ type MergePreview struct {
 }
 
 // MergePreviewHandler reads what merging the open record with ?other would do, by the same plan the merge uses.
-func MergePreviewHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func MergePreviewHandler() apierr.Endpoint[MergePreview] {
+	return staffauth.HandlerOf(func(w apierr.Reply[MergePreview], r *http.Request, c staffauth.Call) {
 		otherID := r.URL.Query().Get("other")
 		if !staffauth.ParseUUID(w, "other", otherID) {
 			return
@@ -128,7 +128,7 @@ func MergePreviewHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, preview)
+		w.JSON(http.StatusOK, preview)
 	}, staffauth.Client())
 }
 

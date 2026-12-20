@@ -36,8 +36,8 @@ type SendRequest struct {
 // version and queues it for the clearinghouse, all in the request's
 // transaction. A second press, or a retry of the same press, finds the
 // version frozen and changes nothing.
-func SendHandler(elig *engagement.Eligibility) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
 			return
@@ -93,7 +93,7 @@ func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (
 // got through is queued again, with the same patient control number and
 // Idempotency-Key; any other is waiting, sent or refused, and the press
 // changes nothing.
-func sendAgain(ctx context.Context, w http.ResponseWriter, r *http.Request, c staffauth.Call, view View) {
+func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, view View) {
 	if view.Submission != nil && view.Submission.CanSendAgain {
 		if err := queueSubmission(ctx, c, view, nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -104,7 +104,7 @@ func sendAgain(ctx context.Context, w http.ResponseWriter, r *http.Request, c st
 	writeView(w, r, c)
 }
 
-func sendDraft(ctx context.Context, w http.ResponseWriter, r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {
+func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {
 	if view.FrequencyCode == FrequencyCorrection && view.ClaimStatus.State == StateCannotSend {
 		refuse(w, view.ClaimStatus.Reason)
 		return

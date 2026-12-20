@@ -57,21 +57,21 @@ const (
 
 // GetHandler answers the Payer enrollments section. Owner and Admin, declared
 // at the mount.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[Overview] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 		answer(w, r, c)
 	})
 }
 
 // jscpd:ignore-start -- the Practice-scoped read answer's shape, as each settings package writes it
-func answer(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func answer(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 	out, err := Read(r.Context(), c.Tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, out)
+	w.JSON(http.StatusOK, out)
 }
 
 // jscpd:ignore-end
@@ -79,8 +79,8 @@ func answer(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 // StartHandler starts the enrollments of one payer: one request to the
 // clearinghouse for each transaction type the Practice has no open enrollment
 // for. Pressing it when every type has one asks for nothing.
-func StartHandler(client clearinghouse.Client) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func StartHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 		var req StartRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -96,8 +96,8 @@ func StartHandler(client clearinghouse.Client) http.Handler {
 
 // SendAgainHandler is a new request for the payer and transaction type of a
 // rejected or canceled enrollment. The old row stays as history.
-func SendAgainHandler(client clearinghouse.Client) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func SendAgainHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 		var payerID, kind, status string
 		err := c.Tx.QueryRowContext(r.Context(),
 			`SELECT payer_id, transaction_type, status FROM payer_enrollments WHERE id = $1`, c.ID("enrollmentId")).
@@ -120,7 +120,7 @@ func SendAgainHandler(client clearinghouse.Client) http.Handler {
 	}, staffauth.PathID("enrollment", "enrollmentId"))
 }
 
-func request(w http.ResponseWriter, r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
+func request(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
 	ctx := r.Context()
 	if err := claimsagreement.RequireSigningConsent(ctx, c.Tx, c.PracticeID); err != nil {
 		if claimsagreement.WriteRefusal(w, err, c.Reader.IsOwner()) {

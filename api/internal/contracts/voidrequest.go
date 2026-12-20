@@ -123,7 +123,7 @@ func listVoidRequests(ctx context.Context, tx *sql.Tx, contractID string) ([]Voi
 
 // respondWithContract re-reads engagementID's current Contract row and
 // writes it under status, as viewContract does.
-func respondWithContract(w http.ResponseWriter, r *http.Request, c staffauth.Call, status int) {
+func respondWithContract(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, status int) {
 	ct, err := fetchContract(r.Context(), c.Tx, c.EngagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- the caller just wrote this row
@@ -142,7 +142,7 @@ func respondWithContract(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 // response-building would. An ambient contractor never reads
 // amount_changed_at either (#968): it would otherwise leak "the price
 // changed" with the value itself removed.
-func viewContract(w http.ResponseWriter, r *http.Request, c staffauth.Call, status int, ct contractRow) {
+func viewContract(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, status int, ct contractRow) {
 	mergeFields := extractMergeFields(ct.Prose)
 	voidRequests, err := listVoidRequests(r.Context(), c.Tx, ct.ID)
 	if err != nil {
@@ -254,8 +254,8 @@ func queueVoidAnswer(ctx context.Context, c staffauth.Call, kind staffnotice.Kin
 // Contract write, gated or not, goes through ir.ExemptGated), attaching
 // so a contractor's reach is checked before the handler runs at all.
 // Must be mounted through idempotency.Router.ExemptGated.
-func PostVoidRequestHandler() http.Handler {
-	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
+func PostVoidRequestHandler() apierr.Endpoint[ContractResponse] {
+	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ct.Status != StatusSigned {
 			apierr.WriteError(w,
 				statusClause(ct.Status)+", so you cannot ask for it to be voided. Only a signed Contract can be voided.",
@@ -326,8 +326,8 @@ func PostVoidRequestHandler() http.Handler {
 // against this Contract -- already decided, or naming some other
 // Contract's request entirely. Must be mounted through
 // idempotency.Router.ExemptGated.
-func PostVoidRequestDeclineHandler() http.Handler {
-	return contractHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, ct contractRow) {
+func PostVoidRequestDeclineHandler() apierr.Endpoint[ContractResponse] {
+	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		var body postVoidRequestDeclineBody
 		if !apierr.DecodeJSON(w, r, &body) {
 			return

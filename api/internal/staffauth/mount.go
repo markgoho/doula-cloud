@@ -354,7 +354,7 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// a fact about the person, not a Membership, and this is the only
 	// path by which she ever sees a saved code's plaintext (#615).
 	g.Write("POST /api/staff/mfa-recovery/saved-codes/rotate",
-		ratelimit.Wrap(db, "staff_mfa_recovery_rotate", mfaRecoveryRotateRules)(RotateSavedCodesHandler(db)))
+		RotateSavedCodesHandler(db).Through(ratelimit.Wrap(db, "staff_mfa_recovery_rotate", mfaRecoveryRotateRules)))
 	// #606: enrollment is per person, not per Practice (the brief), so
 	// finishing one sits beside work-state and email above, not under a
 	// Practice. Rate limited with loginRules, not bootstrapRules: unlike
