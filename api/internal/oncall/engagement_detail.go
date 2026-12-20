@@ -140,6 +140,7 @@ type EngagementDoula struct {
 //
 // Must be mounted behind staffauth.Middleware.
 func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
+	// jscpd:ignore-start -- the opening every Handler of its kind shares
 	return staffauth.HandlerOf(func(w apierr.Reply[EngagementOnCall], r *http.Request, c staffauth.Call) {
 		canAccess, err := c.Reader.CanAccessEngagement(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
@@ -149,6 +150,7 @@ func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 		}
 
 		var kind, status string
+		// jscpd:ignore-end
 		var overridden bool
 		err = c.Tx.QueryRowContext(r.Context(),
 			`SELECT kind::text, status::text, on_call_start_rule IS NOT NULL

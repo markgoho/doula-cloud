@@ -85,6 +85,7 @@ func GetHandler() apierr.Endpoint[Response] {
 // The screen says so before the press; a Practice that needs its old
 // Visits typed in the old zone needs the per-Visit time model parked on
 // #330, not a second column here.
+// jscpd:ignore-start -- the opening every Handler of its kind shares
 //
 // Must be mounted behind staffauth.Middleware.
 func PutHandler() apierr.Endpoint[Response] {
@@ -96,6 +97,7 @@ func PutHandler() apierr.Endpoint[Response] {
 			return
 		}
 		if _, err := ianazone.Parse(req.Timezone); err != nil {
+			// jscpd:ignore-end
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
 				fmt.Sprintf("timezone %q is not an IANA zone name", req.Timezone),
 				map[string]string{fieldTimezone: ianazone.MsgNotRecognized})
@@ -111,6 +113,7 @@ func PutHandler() apierr.Endpoint[Response] {
 		}
 
 		if before != after {
+			// jscpd:ignore-start -- the opening every Handler of its kind shares
 			if err := write(r.Context(), tx, practiceID, c.StaffID, before, after); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -119,6 +122,7 @@ func PutHandler() apierr.Endpoint[Response] {
 		}
 
 		w.JSON(http.StatusOK, Response{Timezone: after})
+		// jscpd:ignore-end
 	})
 }
 

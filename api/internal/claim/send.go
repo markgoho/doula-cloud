@@ -36,6 +36,7 @@ type SendRequest struct {
 // version and queues it for the clearinghouse, all in the request's
 // transaction. A second press, or a retry of the same press, finds the
 // version frozen and changes nothing.
+// jscpd:ignore-start -- the opening every Handler of its kind shares
 func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
@@ -43,6 +44,7 @@ func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
 			return
 		}
 		var req SendRequest
+		// jscpd:ignore-end
 		if !apierr.DecodeJSONOptional(w, r, &req) {
 			// coverage:ignore reason: DecodeJSONOptional has written the refusal; its own tests cover every bad body
 			return
