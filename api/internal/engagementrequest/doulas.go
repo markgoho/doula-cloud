@@ -70,8 +70,8 @@ const msgContractorOriginates = "You contract for this Practice, so you cannot r
 // record. It is drawing only, too: RequestHandler refuses the same names
 // whatever this answered, and the two share attachment.Membership.WhyNotAttachable. Must be
 // mounted behind staffauth.Middleware.
-func DoulasHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DoulasHandler() apierr.Endpoint[DoulasResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DoulasResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, reader, callerStaffID := c.Tx, c.PracticeID, c.Reader, c.StaffID
 		if isContractorOriginator(reader) {
 			apierr.WriteError(w, msgContractorOriginates, http.StatusForbidden)
@@ -84,7 +84,7 @@ func DoulasHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }
 

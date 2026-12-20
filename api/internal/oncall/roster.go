@@ -174,8 +174,8 @@ type Unreachable struct {
 // range, and the fix is a narrower range rather than a cursor.
 //
 // A read only. Nothing here changes state.
-func RosterHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RosterHandler() apierr.Endpoint[RosterResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[RosterResponse], r *http.Request, c staffauth.Call) {
 		settings, err := loadPracticeSettings(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -198,6 +198,6 @@ func RosterHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }

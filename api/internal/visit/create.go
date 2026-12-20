@@ -72,8 +72,8 @@ type CreateResponse struct {
 // which is why this handler no longer opens with a role gate. A caller
 // who cannot reach the Engagement at all is already refused upstream by
 // staffauth.AttachingWrite, before any of this runs.
-func CreateHandler(enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[CreateResponse], r *http.Request, c staffauth.Call) {
 		engagementID := c.EngagementID
 		if !clientstanding.ActAddVisit.RequireForEngagement(w, r, c.Tx, engagementID) {
 			return
@@ -162,7 +162,7 @@ func CreateHandler(enq tasknudge.Enqueuer) http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusCreated, CreateResponse{
+		w.JSON(http.StatusCreated, CreateResponse{
 			VisitID:          visitID,
 			StaffID:          staffID,
 			ScheduledAt:      scheduledAt,

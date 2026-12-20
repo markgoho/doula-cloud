@@ -39,7 +39,10 @@ import { feePaidLine } from './doulaFee.js';
 import type { PaymentMethod } from './invoice.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+
+const CREATE_VISIT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
+const REASSIGN_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}' as const;
 
 /** Which Engagement, at which Practice. Passed as one value because every
  * function here needs both and neither is ever meaningful alone. */
@@ -809,15 +812,16 @@ export async function createVisit(
 	staffId?: string,
 	visitRequestId?: string
 ): Promise<string[]> {
-	const response = await fetcher(visitsURL(reference), {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ scheduledAt, staffId, visitRequestId })
-	});
+	const response = await fetcher(
+		...routeRequest(CREATE_VISIT, reference, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ scheduledAt, staffId, visitRequestId })
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
 	// #2540: the Staff members the BFF queued an email to about the Visit.
-	const created: { notifiedStaffIds?: string[] } = await readJson(response);
-	return created.notifiedStaffIds ?? [];
+	const created = await readRoute(CREATE_VISIT, response);
+	return created.notifiedStaffIds;
 }
 
 /**
@@ -829,15 +833,16 @@ export async function reassignVisit(
 	visitId: string,
 	staffId: string
 ): Promise<string[]> {
-	const response = await fetcher(`${visitsURL(reference)}/${visitId}`, {
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ staffId })
-	});
+	const response = await fetcher(
+		...routeRequest(REASSIGN_VISIT, { ...reference, visitId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ staffId })
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
 	// #2436: the Staff members the BFF queued an email to about the move.
-	const reassigned: { notifiedStaffIds?: string[] } = await readJson(response);
-	return reassigned.notifiedStaffIds ?? [];
+	const reassigned = await readRoute(REASSIGN_VISIT, response);
+	return reassigned.notifiedStaffIds;
 }
 
 /**

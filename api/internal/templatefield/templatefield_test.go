@@ -24,7 +24,7 @@ func TestCheckIdentity(t *testing.T) {
 		name  string
 		seen  map[string]bool
 		id    string
-		typ   string
+		typ   templatefield.Type
 		label string
 		want  string
 	}{
@@ -52,7 +52,7 @@ func TestCheckIdentity(t *testing.T) {
 func TestCheckOptions(t *testing.T) {
 	cases := []struct {
 		name    string
-		typ     string
+		typ     templatefield.Type
 		options []string
 		want    string
 	}{

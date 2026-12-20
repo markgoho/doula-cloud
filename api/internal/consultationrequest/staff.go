@@ -17,31 +17,37 @@ import (
 // (ADR-0070, ADR-0043).
 const RetentionPeriod = 90 * 24 * time.Hour
 
-// What a request's state column holds (00187).
+// State is what a request's state column holds (00187).
+type State string
+
+// DismissalReason is one of the five reasons a Staff member may give.
+type DismissalReason string
+
+// The states a request is in.
 const (
-	StateWaiting   = "waiting"
-	StateAdded     = "added"
-	StateDismissed = "dismissed"
-	StateExpired   = "expired"
+	StateWaiting   State = "waiting"
+	StateAdded     State = "added"
+	StateDismissed State = "dismissed"
+	StateExpired   State = "expired"
 )
 
 // The five reasons a Staff member may give for dismissing a request, the
 // consultation_request_dismissal_reason enum (00187).
 const (
-	ReasonNotARealRequest = "not_a_real_request"
-	ReasonDuplicate       = "duplicate"
-	ReasonNotGoingAhead   = "not_going_ahead"
-	ReasonCouldNotReach   = "could_not_reach"
-	ReasonAskedToDelete   = "asked_to_be_deleted"
+	ReasonNotARealRequest DismissalReason = "not_a_real_request"
+	ReasonDuplicate       DismissalReason = "duplicate"
+	ReasonNotGoingAhead   DismissalReason = "not_going_ahead"
+	ReasonCouldNotReach   DismissalReason = "could_not_reach"
+	ReasonAskedToDelete   DismissalReason = "asked_to_be_deleted"
 )
 
-var dismissalReasons = []string{
+var dismissalReasons = []DismissalReason{
 	ReasonNotARealRequest, ReasonDuplicate, ReasonNotGoingAhead, ReasonCouldNotReach, ReasonAskedToDelete,
 }
 
 // IsDismissalReason reports whether reason is one of the five.
 func IsDismissalReason(reason string) bool {
-	return slices.Contains(dismissalReasons, reason)
+	return slices.Contains(dismissalReasons, DismissalReason(reason))
 }
 
 // Messages a refusal carries, in the words the screens print.
@@ -71,7 +77,7 @@ type Waiting struct {
 // turns, and the second finds it decided. ErrNotFound when no such request
 // is visible at the Practice, ErrNotWaiting when it was already decided.
 func LockWaiting(ctx context.Context, tx *sql.Tx, practiceID, requestID string) (Waiting, error) {
-	var state string
+	var state State
 	var name, email, phone sql.NullString
 	err := tx.QueryRowContext(ctx,
 		`SELECT state::text, name, email, phone

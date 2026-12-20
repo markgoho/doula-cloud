@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -50,11 +51,11 @@ type ClientIdentity struct {
 // balance this approval would leave, and an approval into an empty
 // balance does not happen.
 type DetailResponse struct {
-	RequestID string  `json:"requestId"`
-	State     string  `json:"state"`
-	Kind      string  `json:"kind"`
-	DueDate   *string `json:"dueDate,omitempty"`
-	Note      *string `json:"note,omitempty"`
+	RequestID string              `json:"requestId"`
+	State     State               `json:"state"`
+	Kind      engagementkind.Kind `json:"kind"`
+	DueDate   *string             `json:"dueDate,omitempty"`
+	Note      *string             `json:"note,omitempty"`
 	// DoulaStaffID and DoulaName are the Doula the Request names (#1596).
 	// Both are absent where the asker said "No Doula yet". DoulaName is
 	// activity.DepartedStaffName where her staff row no longer reads for
@@ -83,8 +84,8 @@ type DetailResponse struct {
 // A Request that has already been decided is a 409, not a 200 with a
 // disabled screen: the same 404-vs-409 split approve and refuse draw, so
 // a stale link says which of the two happened.
-func DetailHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DetailHandler() apierr.Endpoint[DetailResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DetailResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, requestID := c.Tx, c.PracticeID, c.ID("requestId")
 
 		resp, err := loadDetail(r.Context(), tx, practiceID, requestID)
@@ -101,7 +102,7 @@ func DetailHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, staffauth.PathID("request", "requestId"))
 }
 

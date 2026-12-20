@@ -7,49 +7,29 @@
 
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
-import type { CursorPage } from './paginatedList.svelte.js';
-import { readJson } from './readJson.js';
+import type {
+	ConsultationrequestDetailResponse,
+	ConsultationrequestDismissalReason,
+	ConsultationrequestListItem,
+	ConsultationrequestListResponse,
+	ConsultationrequestState
+} from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /** A waiting request, whole: the Overview deals with it in its panel. A phone
  * or message the person left blank is absent. `repliedAt` and `repliedByName`
  * are set once a Staff member has recorded that someone replied; the request
  * keeps waiting and keeps its deletion day. */
-export interface ConsultationRequestItem {
-	requestId: string;
-	name: string;
-	email: string;
-	phone?: string;
-	message?: string;
-	receivedAt: string;
-	deleteOn: string;
-	repliedAt?: string;
-	repliedByName?: string;
-}
+export type ConsultationRequestItem = ConsultationrequestListItem;
 
-export type ConsultationRequestPage = CursorPage<ConsultationRequestItem>;
+export type ConsultationRequestPage = ConsultationrequestListResponse;
 
-export type ConsultationRequestState = 'waiting' | 'added' | 'dismissed' | 'expired';
+export type ConsultationRequestState = ConsultationrequestState;
 
 /** A request in any state. A detail the request no longer holds is absent:
  * an added request keeps the message and no more, and a dismissed or expired
  * one keeps none. */
-export interface ConsultationRequestDetail {
-	requestId: string;
-	state: ConsultationRequestState;
-	name?: string;
-	email?: string;
-	phone?: string;
-	message?: string;
-	receivedAt: string;
-	deleteOn?: string;
-	repliedAt?: string;
-	repliedByName?: string;
-	decidedAt?: string;
-	decidedByName?: string;
-	dismissalReason?: DismissalReason;
-	clientId?: string;
-	clientName?: string;
-}
+export type ConsultationRequestDetail = ConsultationrequestDetailResponse;
 
 /**
 A waiting request from the list, in the shape its own page reads.
@@ -58,19 +38,22 @@ export function waitingDetail(item: ConsultationRequestItem): ConsultationReques
 	return { ...item, state: 'waiting' };
 }
 
+export type DismissalReason = ConsultationrequestDismissalReason;
+
 export const DISMISSAL_REASONS = [
 	{ value: 'not_a_real_request', label: 'Not a real request' },
 	{ value: 'duplicate', label: 'Already asked, or a duplicate' },
 	{ value: 'not_going_ahead', label: 'Not going ahead' },
 	{ value: 'could_not_reach', label: 'Could not reach them' },
 	{ value: 'asked_to_be_deleted', label: 'Asked to be deleted' }
-] as const;
-
-export type DismissalReason = (typeof DISMISSAL_REASONS)[number]['value'];
+] as const satisfies readonly { value: DismissalReason; label: string }[];
 
 export function dismissalReasonLabel(reason: DismissalReason): string {
 	return DISMISSAL_REASONS.find((entry) => entry.value === reason)!.label;
 }
+
+const LIST = 'GET /api/practices/{practiceId}/consultation-requests' as const;
+const DETAIL = 'GET /api/practices/{practiceId}/consultation-requests/{requestId}' as const;
 
 const consultationRequestsPath = (practiceId: string) =>
 	`/api/practices/${practiceId}/consultation-requests`;
@@ -91,11 +74,12 @@ export async function loadConsultationRequests(
 		...(isUnrepliedOnly ? ['unreplied=true'] : [])
 	];
 	const query = parameters.length > 0 ? `?${parameters.join('&')}` : '';
-	const response = await fetcher(`${consultationRequestsPath(practiceId)}${query}`);
+	const [path] = routeRequest(LIST, { practiceId });
+	const response = await fetcher(`${path}${query}`);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(LIST, response);
 }
 
 export async function loadConsultationRequest(
@@ -103,11 +87,11 @@ export async function loadConsultationRequest(
 	practiceId: string,
 	requestId: string
 ): Promise<ConsultationRequestDetail> {
-	const response = await fetcher(`${consultationRequestsPath(practiceId)}/${requestId}`);
+	const response = await fetcher(...routeRequest(DETAIL, { practiceId, requestId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(DETAIL, response);
 }
 
 async function post(fetcher: Fetcher, url: string, body: object): Promise<void> {

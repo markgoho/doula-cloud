@@ -50,8 +50,8 @@ type ListResponse struct {
 // recorded a reply to are left out too, which is what the Overview reads so
 // that a page of replied requests cannot hide a newer one nobody has
 // answered. Owner and Admin only, declared at the mount.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
 			func(after *pagecursor.Cursor) ([]ListItem, error) {
 				return listWaiting(r.Context(), c.Tx, c.PracticeID, r.URL.Query().Get("unreplied") == "true", after)
@@ -60,7 +60,7 @@ func ListHandler() http.Handler {
 		if !ok {
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, ListResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
+		w.JSON(http.StatusOK, ListResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
 	})
 }
 

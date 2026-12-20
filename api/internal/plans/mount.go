@@ -48,10 +48,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/pdf", staffauth.AnyStaff, GetBirthPlanPDFHandler())
 
 	g.OpenGet("/api/portal/engagements/{engagementId}/birth-plan", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ClientGetBirthPlanHandler()))
+		ClientGetBirthPlanHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/birth-plan/pdf", clientauth.PortalPopulation,
 		clientauth.Middleware(db)(ClientGetBirthPlanPDFHandler()))
 	ir.PortalExempt("POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge",
 		"re-acknowledging only refreshes client_acknowledged_at on the one row; a retry adds nothing a duplicate could corrupt",
-		clientauth.Middleware(db)(ClientAcknowledgeBirthPlanHandler()))
+		ClientAcknowledgeBirthPlanHandler().Through(clientauth.Middleware(db)))
 }

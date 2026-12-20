@@ -55,7 +55,7 @@ func RefuseHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{RequestID: requestID, State: "refused"})
+		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{RequestID: requestID, State: stateRefused})
 	}, staffauth.PathID("request", "requestId"))
 }
 

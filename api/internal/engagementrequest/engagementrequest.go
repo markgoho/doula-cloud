@@ -15,12 +15,16 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// The engagement_request_state enum values (00042) this package writes
+// State is the engagement_request_state enum (00042).
+type State string
+
+// The engagement_request_state values this package writes
 // and compares against in Go.
 const (
-	statePending  = "pending"
-	stateApproved = "approved"
-	stateRefused  = "refused"
+	statePending   State = "pending"
+	stateApproved  State = "approved"
+	stateRefused   State = "refused"
+	stateWithdrawn State = "withdrawn"
 )
 
 // validKinds mirrors the engagement_kind enum (00042).
@@ -30,7 +34,7 @@ var validKinds = map[string]bool{"birth": true, "postpartum": true}
 // shape for refuse and withdraw, mirroring offer.DecisionResponse.
 type DecisionResponse struct {
 	RequestID string `json:"requestId"`
-	State     string `json:"state"`
+	State     State  `json:"state"`
 }
 
 // isContractorOriginator reports whether reader is barred from

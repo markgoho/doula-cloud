@@ -84,7 +84,7 @@ func renderPlanPDF(heading string, m masthead, fields []Field, answers Answers) 
 // textValue/checkboxValue/selectedOptions do -- an unanswered field never
 // renders as a blank line, always as "Not answered".
 func planFieldAnswerText(field Field, answers Answers) string {
-	switch field.Type {
+	switch field.Type { //nolint:exhaustive // the text-like types share the default
 	case fieldTypeCheckbox:
 		checked, answered := answers[field.ID].(bool)
 		switch {
@@ -149,8 +149,8 @@ func serveBirthPlanPDF(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engag
 // Care Plan has no Client-facing surface for this PDF to mirror, so this
 // handler refuses it the same way a nonexistent instance 404s, rather
 // than rendering one. Must be mounted behind staffauth.Middleware.
-func GetBirthPlanPDFHandler() http.Handler {
-	return instanceHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string) {
+func GetBirthPlanPDFHandler() apierr.Endpoint[apierr.NoBody] {
+	return instanceHandler(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call, planType string) {
 		if planType != birthPlanType {
 			apierr.WriteError(w, noPlanInstanceFound, http.StatusNotFound)
 			return

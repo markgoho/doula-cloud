@@ -111,7 +111,7 @@ func TestStaffRoutes_AreOwnerAndAdminOnly(t *testing.T) {
 				return
 			}
 			reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/dismiss"), http.StatusForbidden, e.SignedIn,
-				reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
+				reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonDuplicate)}))
 			if state, name, _, _, _, _ := e.row(id); state != waitingState || name == nil {
 				t.Fatalf("a refused %s changed the request: state %q", tc.Name, state)
 			}
@@ -136,7 +136,7 @@ func TestStaffRoutes_RefuseASignedOutCallerAndAnotherPracticesStaff(t *testing.T
 			reqtest.ExpectStatus(t, http.MethodGet, e.url(""), tc.want, tc.opts...)
 			reqtest.ExpectStatus(t, http.MethodGet, e.url("/"+id), tc.want, tc.opts...)
 			reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/dismiss"), tc.want,
-				append([]reqtest.Option{reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate})}, tc.opts...)...)
+				append([]reqtest.Option{reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonDuplicate)})}, tc.opts...)...)
 			reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/link"), tc.want,
 				append([]reqtest.Option{reqtest.JSON(consultationrequest.LinkRequest{ClientID: id})}, tc.opts...)...)
 		})
@@ -152,7 +152,7 @@ func TestList_ShowsWaitingRequestsOldestFirstWithTheDayEachIsDeleted(t *testing.
 	newer := e.seedWaiting("Newer Request", opened.Add(-2*time.Hour))
 	dismissed := e.seedWaiting("Dismissed Request", opened.Add(-24*time.Hour))
 	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+dismissed+"/dismiss"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonNotARealRequest}))
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonNotARealRequest)}))
 
 	got := reqtest.Expect[consultationrequest.ListResponse](t, http.MethodGet, e.url(""), http.StatusOK, e.SignedIn)
 
@@ -224,7 +224,7 @@ func TestDetail_ReadsARequestInEveryState(t *testing.T) {
 
 	dismissed := e.seedWaiting("Dismissed Person", opened)
 	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+dismissed+"/dismiss"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonCouldNotReach}))
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonCouldNotReach)}))
 	got = reqtest.Expect[consultationrequest.DetailResponse](t, http.MethodGet, e.url("/"+dismissed), http.StatusOK, e.SignedIn)
 	if got.State != consultationrequest.StateDismissed || got.Name != nil || got.Message != nil ||
 		got.DismissalReason == nil || *got.DismissalReason != consultationrequest.ReasonCouldNotReach ||
@@ -257,7 +257,7 @@ func TestDetail_IsNotFoundForAnUnknownOrAnotherPracticesRequest(t *testing.T) {
 	for _, id := range []string{foreign, "00000000-0000-4000-8000-000000000002"} {
 		reqtest.ExpectStatus(t, http.MethodGet, e.url("/"+id), http.StatusNotFound, e.SignedIn)
 		reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/dismiss"), http.StatusNotFound, e.SignedIn,
-			reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
+			reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonDuplicate)}))
 	}
 	reqtest.ExpectStatus(t, http.MethodGet, e.url("/not-an-id"), http.StatusBadRequest, e.SignedIn)
 	if state, _, _, _, _, _ := e.row(foreign); state != waitingState {
@@ -271,13 +271,13 @@ func TestDismiss_DeletesEveryDetailAtOnceKeepsTheRowAndRecordsWhoAndWhen(t *test
 	outboxBefore := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM consultation_request_outbox`)
 
 	got := reqtest.Expect[consultationrequest.DismissResponse](t, http.MethodPost, e.url("/"+id+"/dismiss"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonAskedToDelete}))
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonAskedToDelete)}))
 
 	if got.State != consultationrequest.StateDismissed {
 		t.Fatalf("state = %q, want dismissed", got.State)
 	}
 	state, name, email, phone, message, digest := e.row(id)
-	if state != consultationrequest.StateDismissed || name != nil || email != nil || phone != nil || message != nil || digest != nil {
+	if state != string(consultationrequest.StateDismissed) || name != nil || email != nil || phone != nil || message != nil || digest != nil {
 		t.Fatalf("row = %s %v %v %v %v %v, want dismissed with every detail gone", state, name, email, phone, message, digest)
 	}
 	var decidedBy, reason string
@@ -287,7 +287,7 @@ func TestDismiss_DeletesEveryDetailAtOnceKeepsTheRowAndRecordsWhoAndWhen(t *test
 	).Scan(&decidedBy, &reason, &decidedAt, &removedAt); err != nil {
 		t.Fatal(err)
 	}
-	if decidedBy != e.Staff.ID || reason != consultationrequest.ReasonAskedToDelete || !decidedAt.Equal(opened) || !removedAt.Equal(opened) {
+	if decidedBy != e.Staff.ID || reason != string(consultationrequest.ReasonAskedToDelete) || !decidedAt.Equal(opened) || !removedAt.Equal(opened) {
 		t.Fatalf("decided by %s for %s at %v, removed at %v; want the Owner, the reason, and the instant %v", decidedBy, reason, decidedAt, removedAt, opened)
 	}
 
@@ -329,17 +329,17 @@ func TestDismiss_RefusesAReasonItDoesNotKnowAndASecondDismissal(t *testing.T) {
 		t.Fatalf("a refused dismissal wrote %d activity rows", n)
 	}
 
-	for _, reason := range []string{consultationrequest.ReasonNotARealRequest, consultationrequest.ReasonDuplicate,
+	for _, reason := range []consultationrequest.DismissalReason{consultationrequest.ReasonNotARealRequest, consultationrequest.ReasonDuplicate,
 		consultationrequest.ReasonNotGoingAhead, consultationrequest.ReasonCouldNotReach, consultationrequest.ReasonAskedToDelete} {
-		fresh := e.seedWaiting("Person "+reason, opened)
+		fresh := e.seedWaiting("Person "+string(reason), opened)
 		reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+fresh+"/dismiss"), http.StatusOK, e.SignedIn,
-			reqtest.JSON(consultationrequest.DismissRequest{Reason: reason}))
+			reqtest.JSON(consultationrequest.DismissRequest{Reason: string(reason)}))
 	}
 
 	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/dismiss"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonDuplicate)}))
 	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/dismiss"), http.StatusConflict, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonDuplicate)}))
 	if n := e.activityRows(id); n != 1 {
 		t.Fatalf("activity rows = %d after a repeated dismissal, want 1", n)
 	}
@@ -358,7 +358,7 @@ func TestLink_AddsTheRequestToAClientAlreadyOnFileAndCreatesNone(t *testing.T) {
 		t.Fatalf("link = %+v, want added to %s", got, clientID)
 	}
 	state, name, email, phone, message, digest := e.row(id)
-	if state != consultationrequest.StateAdded || name != nil || email != nil || phone != nil || digest != nil || message == nil {
+	if state != string(consultationrequest.StateAdded) || name != nil || email != nil || phone != nil || digest != nil || message == nil {
 		t.Fatalf("row = %s %v %v %v %v %v, want added with the message kept and the rest gone", state, name, email, phone, message, digest)
 	}
 	if after := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM clients`); after != clientsBefore {
@@ -374,7 +374,7 @@ func TestLink_AddsTheRequestToAClientAlreadyOnFileAndCreatesNone(t *testing.T) {
 func (e *staffEnv) expectBothActsFail(dismissing, linking, clientID string) {
 	e.T.Helper()
 	reqtest.ExpectStatus(e.T, http.MethodPost, e.url("/"+dismissing+"/dismiss"), http.StatusInternalServerError, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonDuplicate}))
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonDuplicate)}))
 	reqtest.ExpectStatus(e.T, http.MethodPost, e.url("/"+linking+"/link"), http.StatusInternalServerError, e.SignedIn,
 		reqtest.JSON(consultationrequest.LinkRequest{ClientID: clientID}))
 }

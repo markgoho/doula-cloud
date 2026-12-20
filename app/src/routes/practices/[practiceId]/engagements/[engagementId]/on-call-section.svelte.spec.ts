@@ -158,7 +158,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 			if (path.endsWith('/on-call')) return jsonResponse(isSaved ? onCallPanel : onCallWithoutBo);
 			if (init?.method === 'POST' && path.endsWith('/visits')) {
 				isSaved = true;
-				return jsonResponse({ visitId: 'visit-3', staffId: 'staff-2' }, 201);
+				return jsonResponse({ visitId: 'visit-3', staffId: 'staff-2', notifiedStaffIds: [] }, 201);
 			}
 			return;
 		});
@@ -179,7 +179,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 			if (path.endsWith('/on-call')) return jsonResponse(isSaved ? onCallPanel : onCallWithoutBo);
 			if (init?.method === 'PATCH' && path.includes('/visits/')) {
 				isSaved = true;
-				return jsonResponse({});
+				return jsonResponse({ visitId: 'visit-1', staffId: 'staff-2', notifiedStaffIds: [] });
 			}
 			return;
 		});

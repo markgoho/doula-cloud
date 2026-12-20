@@ -13,7 +13,8 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { FieldType } from './planTemplate.js';
-import { readJson } from './readJson.js';
+import type { ClientfieldtemplateField, ClientfieldtemplateTemplateResponse } from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /* The same six field types as a Plan Template (GLOSSARY.md, "Client
  * Field Template"), so one palette and one set of human names (#1252),
@@ -25,32 +26,22 @@ export { FIELD_TYPES, FIELD_TYPE_NAMES, FIELD_TYPE_OPTIONS, isSelectType, type F
  * asked-question count on that basis. */
 const SECTION_HEADER_TYPE: FieldType = 'section_header';
 
-export interface Field {
-	id: string;
-	type: FieldType;
-	label: string;
-	options?: string[];
-	order: number;
-	archived: boolean;
-}
+export type Field = ClientfieldtemplateField;
 
-export interface Template {
-	fields: Field[];
-}
+export type Template = ClientfieldtemplateTemplateResponse;
 
-function templatePath(practiceId: string): string {
-	return `/api/practices/${practiceId}/client-field-template`;
-}
+const READ = 'GET /api/practices/{practiceId}/client-field-template' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/client-field-template' as const;
 
 /** Loads a Practice's Client Field Template. Throws with the response
  * body text on a non-2xx response. Never 404s -- a new Practice's
  * template is empty by default, not missing. */
 export async function loadTemplate(fetcher: Fetcher, practiceId: string): Promise<Template> {
-	const response = await fetcher(templatePath(practiceId));
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(READ, response);
 }
 
 /** Replaces a Practice's Client Field Template with fields, in the array
@@ -60,15 +51,16 @@ export async function saveTemplate(
 	practiceId: string,
 	fields: Field[]
 ): Promise<Template> {
-	const response = await fetcher(templatePath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ fields })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ fields })
+		})
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(SAVE, response);
 }
 
 /** Sets archived=true on the field with id -- ADR-0017's "removing a

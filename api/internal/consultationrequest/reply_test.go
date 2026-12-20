@@ -129,7 +129,7 @@ func TestReply_ARepliedRequestCanStillBeAddedOrDismissed(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+adding+"/link"), http.StatusOK, e.SignedIn,
 		reqtest.JSON(consultationrequest.LinkRequest{ClientID: clientID}))
 	reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+dismissing+"/dismiss"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(consultationrequest.DismissRequest{Reason: consultationrequest.ReasonNotGoingAhead}))
+		reqtest.JSON(consultationrequest.DismissRequest{Reason: string(consultationrequest.ReasonNotGoingAhead)}))
 
 	for _, id := range []string{adding, dismissing} {
 		reqtest.ExpectStatus(t, http.MethodPost, e.url("/"+id+"/reply"), http.StatusConflict, e.SignedIn)

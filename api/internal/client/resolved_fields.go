@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"doula-cloud/api/internal/clientfieldtemplate"
+	"doula-cloud/api/internal/templatefield"
 )
 
 // noLongerCollected is the wording a Client detail page shows beside an
@@ -24,11 +25,11 @@ const noLongerCollected = "No longer collected"
 // the form; an archived field appears only when the Client holds a
 // stored value under its id, marked with Note.
 type ResolvedField struct {
-	FieldID string         `json:"fieldId"`
-	Label   string         `json:"label"`
-	Type    string         `json:"type"`
-	Value   jsontext.Value `json:"value"`
-	Note    string         `json:"note,omitempty"`
+	FieldID string             `json:"fieldId"`
+	Label   string             `json:"label"`
+	Type    templatefield.Type `json:"type"`
+	Value   jsontext.Value     `json:"value"`
+	Note    string             `json:"note,omitempty"`
 }
 
 // resolveFields reads practiceID's Client Field Template and pairs it

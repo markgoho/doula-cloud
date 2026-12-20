@@ -23,28 +23,28 @@ const SystemDecider = "DoulaCloud"
 // DeleteOn is set only while the request waits. DecidedByName is the Staff
 // member's name, or "DoulaCloud" for an expiry.
 type DetailResponse struct {
-	RequestID       string     `json:"requestId"`
-	State           string     `json:"state"`
-	Name            *string    `json:"name,omitempty"`
-	Email           *string    `json:"email,omitempty"`
-	Phone           *string    `json:"phone,omitempty"`
-	Message         *string    `json:"message,omitempty"`
-	ReceivedAt      time.Time  `json:"receivedAt"`
-	DeleteOn        *time.Time `json:"deleteOn,omitempty"`
-	DecidedAt       *time.Time `json:"decidedAt,omitempty"`
-	DecidedByName   *string    `json:"decidedByName,omitempty"`
-	RepliedAt       *time.Time `json:"repliedAt,omitempty"`
-	RepliedByName   *string    `json:"repliedByName,omitempty"`
-	DismissalReason *string    `json:"dismissalReason,omitempty"`
-	ClientID        *string    `json:"clientId,omitempty"`
-	ClientName      *string    `json:"clientName,omitempty"`
+	RequestID       string           `json:"requestId"`
+	State           State            `json:"state"`
+	Name            *string          `json:"name,omitempty"`
+	Email           *string          `json:"email,omitempty"`
+	Phone           *string          `json:"phone,omitempty"`
+	Message         *string          `json:"message,omitempty"`
+	ReceivedAt      time.Time        `json:"receivedAt"`
+	DeleteOn        *time.Time       `json:"deleteOn,omitempty"`
+	DecidedAt       *time.Time       `json:"decidedAt,omitempty"`
+	DecidedByName   *string          `json:"decidedByName,omitempty"`
+	RepliedAt       *time.Time       `json:"repliedAt,omitempty"`
+	RepliedByName   *string          `json:"repliedByName,omitempty"`
+	DismissalReason *DismissalReason `json:"dismissalReason,omitempty"`
+	ClientID        *string          `json:"clientId,omitempty"`
+	ClientName      *string          `json:"clientName,omitempty"`
 }
 
 // DetailHandler reads one request in any state. Owner and Admin only,
 // declared at the mount. A request that was decided is a 200, not a 409:
 // its page is where "who added it and when" is answered.
-func DetailHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DetailHandler() apierr.Endpoint[DetailResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DetailResponse], r *http.Request, c staffauth.Call) {
 		var (
 			resp                                 DetailResponse
 			name, email, phone, message          sql.NullString
@@ -80,7 +80,10 @@ func DetailHandler() http.Handler {
 		}
 
 		resp.Name, resp.Email, resp.Phone, resp.Message = ptr(name), ptr(email), ptr(phone), ptr(message)
-		resp.DismissalReason = ptr(dismissalReason)
+		if dismissalReason.Valid {
+			reason := DismissalReason(dismissalReason.String)
+			resp.DismissalReason = &reason
+		}
 		if resp.State == StateWaiting {
 			deleteOn := resp.ReceivedAt.Add(RetentionPeriod)
 			resp.DeleteOn = &deleteOn
@@ -106,7 +109,7 @@ func DetailHandler() http.Handler {
 			full := personname.Full(givenName.String, preferredName.String, familyName.String)
 			resp.ClientName = &full
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, staffauth.PathID("request", "requestId"))
 }
 

@@ -9,7 +9,25 @@ import type { Fetcher } from './fetcher.js';
 
 import { formatInstantThisYear } from './dates.js';
 import { refusalError } from './formErrors.js';
-import { readJson } from './readJson.js';
+import type {
+	BffRoutes,
+	EngagementrequestApproveResponse,
+	EngagementrequestDetailResponse,
+	EngagementrequestDoulasResponse,
+	EngagementrequestListResponse,
+	EngagementrequestMineItem,
+	EngagementrequestMineResponse,
+	EngagementrequestRequestDoula,
+	EngagementrequestRequestResponse
+} from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+
+const DOULAS = 'GET /api/practices/{practiceId}/engagement-request-doulas' as const;
+const REQUEST = 'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests' as const;
+const DETAIL = 'GET /api/practices/{practiceId}/engagement-requests/{requestId}' as const;
+const APPROVE = 'POST /api/practices/{practiceId}/engagement-requests/{requestId}/approve' as const;
+const LIST = 'GET /api/practices/{practiceId}/engagement-requests' as const;
+const MINE = 'GET /api/practices/{practiceId}/my-engagement-requests' as const;
 
 /** The body a new Request submits: the kind and due date the requester
  * states as part of the ask, an optional note, and who the Doula is --
@@ -30,10 +48,7 @@ export interface NewEngagementRequest {
 
 /** One answer the Start work form offers to "Who is the Doula?",
  * mirroring the Go BFF's engagementrequest.RequestDoula. */
-export interface RequestDoula {
-	staffId: string;
-	name: string;
-}
+export type RequestDoula = EngagementrequestRequestDoula;
 
 /** The form's whole list (engagementrequest.DoulasResponse): each person
  * this reader may name, herself first, and whether she is the only Doula
@@ -41,20 +56,17 @@ export interface RequestDoula {
  * the form opens (ADR-0017's amendment on #1515). The server computes
  * that fact, because a plain Doula's list holds herself alone at a
  * Practice of any size. */
-export interface RequestDoulas {
-	items: RequestDoula[];
-	callerIsOnlyDoula: boolean;
-}
+export type RequestDoulas = EngagementrequestDoulasResponse;
 
 /** Loads who this reader may name as the Doula on a new Request
  * (engagementrequest.DoulasHandler). Throws with the response body text
  * on a refusal, mirroring loadApprovalDetail. */
 export async function loadRequestDoulas(fetcher: Fetcher, practiceId: string): Promise<RequestDoulas> {
-	const response = await fetcher(`/api/practices/${practiceId}/engagement-request-doulas`);
+	const response = await fetcher(...routeRequest(DOULAS, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(DOULAS, response);
 }
 
 /** The value the "No Doula" option carries on the form. A staff id
@@ -126,12 +138,7 @@ export function initialDoulaAnswer(doulas: RequestDoulas, selfStaffId: string): 
  * approval authority herself and ADR-0017's solo-Practice collapse fired.
  * `warning` carries the second-live-Engagement signal, ADR-0017's "warns,
  * never refuses". */
-export interface EngagementRequestOutcome {
-	requestId: string;
-	state: 'pending' | 'approved';
-	engagementId?: string;
-	warning?: string;
-}
+export type EngagementRequestOutcome = EngagementrequestRequestResponse;
 
 /** The two shapes `requestEngagement` can settle to. A 402 -- an empty
  * balance on the collapsed Owner/Admin path, `billing.ErrNoCreditsRemaining`
@@ -143,20 +150,17 @@ export type RequestEngagementResult =
 	| { noCredits: false; outcome: EngagementRequestOutcome }
 	| { noCredits: true };
 
-async function outcomeOrNoCredits<Outcome>(
+async function outcomeOrNoCredits<R extends typeof REQUEST | typeof APPROVE>(
+	route: R,
 	response: Response
-): Promise<{ noCredits: false; outcome: Outcome } | { noCredits: true }> {
+): Promise<{ noCredits: false; outcome: BffRoutes[R] } | { noCredits: true }> {
 	if (response.status === 402) {
 		return { noCredits: true };
 	}
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { noCredits: false, outcome: await readJson(response) };
-}
-
-function engagementRequestsPath(practiceId: string, clientId: string): string {
-	return `/api/practices/${practiceId}/clients/${clientId}/engagement-requests`;
+	return { noCredits: false, outcome: await readRoute(route, response) };
 }
 
 /** Opens an Engagement Request for one Client
@@ -171,13 +175,11 @@ export async function requestEngagement(
 	clientId: string,
 	request: NewEngagementRequest
 ): Promise<RequestEngagementResult> {
-	return outcomeOrNoCredits(
-		await fetcher(engagementRequestsPath(practiceId, clientId), {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(request)
-		})
-	);
+	const [path, init] = routeRequest(REQUEST, { practiceId, clientId }, {
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(request)
+	});
+	return outcomeOrNoCredits(REQUEST, await fetcher(path, init));
 }
 
 /** The approval screen's read (#502), mirroring the Go BFF's
@@ -185,49 +187,18 @@ export async function requestEngagement(
  * `balanceAfter` so the screen can offer Buy Credits before an approval
  * that would fail; `balanceAfter` is honestly negative on an empty
  * balance. */
-export interface ApprovalDetail {
-	requestId: string;
-	state: 'pending';
-	kind: 'birth' | 'postpartum';
-	dueDate?: string;
-	note?: string;
-	/** The Doula the Request names (#1596). Both are absent where the
-	 * asker said "No Doula". */
-	doulaStaffId?: string;
-	doulaName?: string;
-	requestedBy: string;
-	requestedByName: string;
-	requestedAt: string;
-	client: {
-		clientId: string;
-		givenName: string;
-		familyName: string;
-		preferredName: string;
-		isNewToPractice: boolean;
-	};
-	creditCost: number;
-	balance: number;
-	balanceAfter: number;
-	engagements: { engagementId: string; kind: string; status: string; createdAt: string }[];
-	warning?: string;
-}
+export type ApprovalDetail = EngagementrequestDetailResponse;
 
 /** ApproveResponse, mirrored -- the Engagement approval created, and the
  * second-live-Engagement warning it carries at the approver's seat. */
-export interface ApprovalOutcome {
-	requestId: string;
-	engagementId: string;
-	state: 'approved';
-	warning?: string;
-}
+export type ApprovalOutcome = EngagementrequestApproveResponse;
 
 /** The two shapes `approveRequest` can settle to, the same discriminated
  * union `requestEngagement` gives a 402: an empty balance is an expected
  * outcome with a real next step (Buy Credits), not a thrown error. */
 export type ApproveRequestResult = { noCredits: false; outcome: ApprovalOutcome } | { noCredits: true };
 
-function requestPath(practiceId: string, requestId: string): string {
-	return `/api/practices/${practiceId}/engagement-requests/${requestId}`;
+function requestPath(practiceId: string, requestId: string): string {	return `/api/practices/${practiceId}/engagement-requests/${requestId}`;
 }
 
 /** Loads one pending Request's full approval context
@@ -240,11 +211,11 @@ export async function loadApprovalDetail(
 	practiceId: string,
 	requestId: string
 ): Promise<ApprovalDetail> {
-	const response = await fetcher(requestPath(practiceId, requestId));
+	const response = await fetcher(...routeRequest(DETAIL, { practiceId, requestId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(DETAIL, response);
 }
 
 /** Approves a pending Request (engagementrequest.ApproveHandler): the one
@@ -255,7 +226,7 @@ export async function approveRequest(
 	practiceId: string,
 	requestId: string
 ): Promise<ApproveRequestResult> {
-	return outcomeOrNoCredits(await fetcher(`${requestPath(practiceId, requestId)}/approve`, { method: 'POST' }));
+	return outcomeOrNoCredits(APPROVE, await fetcher(...routeRequest(APPROVE, { practiceId, requestId })));
 }
 
 /** Refuses a pending Request (engagementrequest.RefuseHandler). The
@@ -346,24 +317,12 @@ export function forgetApprovalReturn(): void {
  * -- the inbox names her, it does not print her record -- and `requestId`
  * is what the row links to, the approval screen being addressed by the
  * Request id alone. */
-export interface PendingRequestItem {
-	requestId: string;
-	clientId: string;
-	clientName: string;
-	kind: 'birth' | 'postpartum';
-	dueDate?: string;
-	requestedByName: string;
-	requestedAt: string;
-}
+export type PendingRequestItem = EngagementrequestListResponse['items'][number];
 
 /**
  * One page of the inbox, in docs/api-design.md section 4's envelope.
  */
-export interface PendingRequestPage {
-	items: PendingRequestItem[];
-	nextCursor?: string;
-	hasMore: boolean;
-}
+export type PendingRequestPage = EngagementrequestListResponse;
 
 /** Lists every pending Request at the Practice, oldest first
  * (engagementrequest.ListHandler) -- one page at a time, `cursor`
@@ -374,12 +333,12 @@ export async function loadPendingRequests(
 	practiceId: string,
 	cursor = ''
 ): Promise<PendingRequestPage> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`/api/practices/${practiceId}/engagement-requests${query}`);
+	const [path] = routeRequest(LIST, { practiceId });
+	const response = await fetcher(cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(LIST, response);
 }
 
 /*
@@ -405,32 +364,18 @@ export function kindsBirthFirst(kinds: readonly string[]): string[] {
 
 /** One of the reader's own Requests on the Overview (#3157), mirroring the
  * Go BFF's engagementrequest.MineItem. */
-export interface MyRequest {
-	requestId: string;
-	clientId: string;
-	clientName: string;
-	kind: string;
-	state: 'pending' | 'approved' | 'refused';
-	requestedAt: string;
-	decidedAt?: string;
-	decidedByName?: string;
-	reason?: string;
-	isNew: boolean;
-}
+export type MyRequest = EngagementrequestMineItem;
 
-export interface MyRequests {
-	items: MyRequest[];
-	hasMore: boolean;
-}
+export type MyRequests = EngagementrequestMineResponse;
 
 /** Loads the reader's own Requests, waiting and lately decided
  * (engagementrequest.MineHandler). Throws with the refusal text. */
 export async function loadMyRequests(fetcher: Fetcher, practiceId: string): Promise<MyRequests> {
-	const response = await fetcher(`/api/practices/${practiceId}/my-engagement-requests`);
+	const response = await fetcher(...routeRequest(MINE, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(MINE, response);
 }
 
 /** Tells the BFF the reader has read her decisions up to the newest new one

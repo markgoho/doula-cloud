@@ -8,6 +8,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -25,16 +26,16 @@ const mineLimit = 100
 // waits. Reason is present only on a refusal, and IsNew only on a decision
 // she has not read since it was made.
 type MineItem struct {
-	RequestID     string     `json:"requestId"`
-	ClientID      string     `json:"clientId"`
-	ClientName    string     `json:"clientName"`
-	Kind          string     `json:"kind"`
-	State         string     `json:"state"`
-	RequestedAt   time.Time  `json:"requestedAt"`
-	DecidedAt     *time.Time `json:"decidedAt,omitempty"`
-	DecidedByName *string    `json:"decidedByName,omitempty"`
-	Reason        *string    `json:"reason,omitempty"`
-	IsNew         bool       `json:"isNew"`
+	RequestID     string              `json:"requestId"`
+	ClientID      string              `json:"clientId"`
+	ClientName    string              `json:"clientName"`
+	Kind          engagementkind.Kind `json:"kind"`
+	State         State               `json:"state"`
+	RequestedAt   time.Time           `json:"requestedAt"`
+	DecidedAt     *time.Time          `json:"decidedAt,omitempty"`
+	DecidedByName *string             `json:"decidedByName,omitempty"`
+	Reason        *string             `json:"reason,omitempty"`
+	IsNew         bool                `json:"isNew"`
 }
 
 // MineResponse is the whole list. HasMore is true only when more than
@@ -56,8 +57,8 @@ type MineResponse struct {
 // Start work form's own read refuses her. A read only: it records nothing,
 // and neither does SeenHandler, because a Doula looking at a screen is not
 // an act. Must be mounted behind staffauth.Middleware.
-func MineHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func MineHandler() apierr.Endpoint[MineResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[MineResponse], r *http.Request, c staffauth.Call) {
 		if isContractorOriginator(c.Reader) {
 			apierr.WriteError(w, msgContractorOriginates, http.StatusForbidden)
 			return
@@ -118,7 +119,7 @@ func MineHandler() http.Handler {
 		if len(resp.Items) > mineLimit {
 			resp.Items, resp.HasMore = resp.Items[:mineLimit], true
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }
 

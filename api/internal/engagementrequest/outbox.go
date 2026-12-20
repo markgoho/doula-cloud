@@ -90,7 +90,7 @@ func NewWorker(mailer outbox.Mailer) Worker {
 // and the recipient it names.
 type pendingRow struct {
 	practiceID string
-	state      string
+	state      State
 	address    string
 }
 

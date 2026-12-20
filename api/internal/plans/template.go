@@ -32,22 +32,22 @@ var validPlanTypes = map[string]bool{"care_plan": true, "birth_plan": true}
 // package -- validFieldTypes below, instance.go's validateAnswers, and
 // pdf.go's rendering, which all need to tell one field type from another.
 const (
-	fieldTypeShortText     = "short_text"
-	fieldTypeSingleSelect  = "single_select"
-	fieldTypeMultiSelect   = "multi_select"
-	fieldTypeCheckbox      = "checkbox"
-	fieldTypeSectionHeader = "section_header"
+	fieldTypeShortText     = templatefield.ShortText
+	fieldTypeSingleSelect  = templatefield.SingleSelect
+	fieldTypeMultiSelect   = templatefield.MultiSelect
+	fieldTypeCheckbox      = templatefield.Checkbox
+	fieldTypeSectionHeader = templatefield.SectionHeader
 )
 
 // Field is one entry in a Plan Template's field list. Order is not read
 // from request bodies -- see normalizeFields -- but is always present on
 // GET responses, reflecting each field's position in the array.
 type Field struct {
-	ID      string   `json:"id"`
-	Type    string   `json:"type"`
-	Label   string   `json:"label"`
-	Options []string `json:"options,omitempty"`
-	Order   int      `json:"order"`
+	ID      string             `json:"id"`
+	Type    templatefield.Type `json:"type"`
+	Label   string             `json:"label"`
+	Options []string           `json:"options,omitempty"`
+	Order   int                `json:"order"`
 }
 
 // TemplateResponse is the body of both the GET response and the PUT
@@ -67,15 +67,15 @@ func planTypeGate() staffauth.Option {
 // GetTemplateHandler lets any Staff member at the current Practice read
 // its Plan Template for :planType. Must be mounted behind
 // staffauth.Middleware.
-func GetTemplateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetTemplateHandler() apierr.Endpoint[TemplateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		planType := c.ID("planType")
 		fields, ok := requireTemplateFields(w, r, c.Tx, c.PracticeID, planType)
 		if !ok {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, TemplateResponse{PlanType: planType, Fields: fields})
+		w.JSON(http.StatusOK, TemplateResponse{PlanType: planType, Fields: fields})
 	}, planTypeGate())
 }
 
@@ -86,8 +86,8 @@ func GetTemplateHandler() http.Handler {
 // forgotten declaration fails the binary at startup rather than silently
 // admitting every Staff member. Must be mounted through
 // idempotency.Router.ExemptGated.
-func PutTemplateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		planType := c.ID("planType")
 
 		var req TemplateResponse
@@ -107,7 +107,7 @@ func PutTemplateHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, TemplateResponse{PlanType: planType, Fields: fields})
+		w.JSON(http.StatusOK, TemplateResponse{PlanType: planType, Fields: fields})
 	}, planTypeGate())
 }
 

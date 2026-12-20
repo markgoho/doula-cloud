@@ -89,11 +89,11 @@ func isClosedFor(ctx context.Context, tx *sql.Tx, practiceID, staffID, act strin
 //
 // Owner-only is declared at the mount. An Admin or a Doula is refused
 // there, and the app asks only for an Owner.
-func GetSecondFactorRecommendationHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func GetSecondFactorRecommendationHandler() apierr.Endpoint[SecondFactorRecommendationResponse] {
+	return HandlerOf(func(w apierr.Reply[SecondFactorRecommendationResponse], r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		if SecondFactor(r.Context()) {
-			apierr.WriteJSON(w, http.StatusOK, SecondFactorRecommendationResponse{})
+			w.JSON(http.StatusOK, SecondFactorRecommendationResponse{})
 			return
 		}
 		staffID := c.StaffID
@@ -117,7 +117,7 @@ func GetSecondFactorRecommendationHandler() http.Handler {
 				break
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, SecondFactorRecommendationResponse{Recommended: recommended})
+		w.JSON(http.StatusOK, SecondFactorRecommendationResponse{Recommended: recommended})
 	})
 }
 

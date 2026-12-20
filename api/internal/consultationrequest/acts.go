@@ -52,7 +52,7 @@ type DismissRequest struct {
 // DismissResponse is the request's new state.
 type DismissResponse struct {
 	RequestID string `json:"requestId"`
-	State     string `json:"state"`
+	State     State  `json:"state"`
 }
 
 // dismissedDiff is the Activity row's diff for a dismissal: the reason and
@@ -114,7 +114,7 @@ type LinkRequest struct {
 // LinkResponse is the request's new state and the Client it now belongs to.
 type LinkResponse struct {
 	RequestID string `json:"requestId"`
-	State     string `json:"state"`
+	State     State  `json:"state"`
 	ClientID  string `json:"clientId"`
 }
 

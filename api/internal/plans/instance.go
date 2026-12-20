@@ -103,13 +103,13 @@ func withTrail(r *http.Request, tx *sql.Tx, practiceID string, out *InstanceResp
 
 // writeInstance answers status with out, its audit stamps and masthead
 // filled in from the ledger.
-func writeInstance(w http.ResponseWriter, r *http.Request, c staffauth.Call, status int, out InstanceResponse) {
+func writeInstance(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, status int, out InstanceResponse) {
 	if err := withTrail(r, c.Tx, c.PracticeID, &out); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, status, out)
+	w.JSON(status, out)
 }
 
 // PutInstanceRequest is the body of a PUT Plan Instance request: a full
@@ -137,8 +137,8 @@ func (a Answers) nonEmpty() Answers {
 // snapshot. Fails with 409 if a Plan Instance already exists for this
 // Engagement + plan type (POST creates; PutInstanceHandler edits). Must
 // be mounted behind staffauth.Middleware.
-func PostInstanceHandler() http.Handler {
-	return instanceHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string) {
+func PostInstanceHandler() apierr.Endpoint[InstanceResponse] {
+	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
 		if !clientstanding.ActStartPlan.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
 			return
 		}
@@ -219,8 +219,8 @@ func refuseBirthPlanStart(w http.ResponseWriter, r *http.Request, tx *sql.Tx, en
 // :planType, narrowed by ADR-0008's attachment rule for a contractor
 // Doula, same as engagement.DetailHandler. Must be mounted behind
 // staffauth.Middleware.
-func GetInstanceHandler() http.Handler {
-	return instanceHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string) {
+func GetInstanceHandler() apierr.Endpoint[InstanceResponse] {
+	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
 		fields, answers, clientAcknowledgedAt, ok := loadInstanceForStaff(w, r, c.Tx, c.EngagementID, planType)
 		if !ok {
 			return
@@ -258,8 +258,8 @@ func loadInstanceForStaff(w http.ResponseWriter, r *http.Request, tx *sql.Tx, en
 // for :engagementId + :planType -- the Fields snapshot itself is fixed at
 // creation and never editable via this endpoint. Must be mounted behind
 // staffauth.Middleware.
-func PutInstanceHandler() http.Handler {
-	return instanceHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string) {
+func PutInstanceHandler() apierr.Endpoint[InstanceResponse] {
+	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
 		fields, _, _, err := fetchInstance(r.Context(), c.Tx, c.EngagementID, planType)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, noPlanInstanceFound, http.StatusNotFound)
@@ -375,8 +375,8 @@ type PutAnswerRequest struct {
 // PutInstanceHandler's whole-set replacement would let the later write
 // drop the earlier one. The ledger row names the question. Must be mounted
 // behind staffauth.Middleware.
-func PutAnswerHandler() http.Handler {
-	return instanceHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string) {
+func PutAnswerHandler() apierr.Endpoint[InstanceResponse] {
+	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
 		var req PutAnswerRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -514,7 +514,7 @@ func validateAnswers(fields []Field, answers Answers) string {
 			return "unknown field id: " + id
 		}
 
-		switch f.Type {
+		switch f.Type { //nolint:exhaustive // the two text types share the default
 		case fieldTypeSectionHeader:
 			return "field " + id + " of type section_header cannot have an answer"
 		case fieldTypeCheckbox:
