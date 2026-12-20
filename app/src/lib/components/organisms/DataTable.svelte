@@ -754,6 +754,7 @@
 					{#if beside.length > 0 || isActionAtHead}
 						<div class="record-head">
 							<div class="record-head-lead">
+								<!-- #3797: a table with rows has a column -->
 								<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
 								{#each beside as field (field.label)}
 									<span>{@render recordWord(field)}{@render cell(field.column, field.columnIndex, row, 'record')}</span>
@@ -764,6 +765,7 @@
 							{/if}
 						</div>
 					{:else}
+						<!-- #3797: a table with rows has a column -->
 						<div class="record-title">{@render cell(columns[0]!, 0, row, 'record')}</div>
 					{/if}
 					{#if below.length > 0 && isCompact}

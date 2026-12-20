@@ -13,6 +13,7 @@ import { dayParts } from './dayParts.js';
 import type { Fetcher } from './fetcher.js';
 import { CONNECTION_PROBLEM, refusalError } from './formErrors.js';
 import { IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from './idempotencyKey.js';
+import type { NonEmpty } from './nonEmpty.js';
 
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening';
 
@@ -150,13 +151,15 @@ function dayNumber(day: string): number {
 The days as a person says them: days that run together, three or more, are one range ("Thu Dec 17 to Wed Dec 30"); one or two stay named ("Sat Dec 19, Sun Dec 20 or Tue Dec 22").
 */
 export function daysSaid(days: readonly string[]): string {
-	const runs: string[][] = [];
+	const runs: { days: NonEmpty<string>; last: string }[] = [];
 	for (const day of days) {
 		const run = runs.at(-1);
-		if (run && dayNumber(day) - dayNumber(run.at(-1)!) === 1) run.push(day);
-		else runs.push([day]);
+		if (run && dayNumber(day) - dayNumber(run.last) === 1) {
+			run.days.push(day);
+			run.last = day;
+		} else runs.push({ days: [day], last: day });
 	}
-	return orList(runs.flatMap((run) => (run.length < 3 ? run.map((day) => dayLabel(day)) : [`${dayLabel(run[0]!)} to ${dayLabel(run.at(-1)!)}`])));
+	return orList(runs.flatMap((run) => (run.days.length < 3 ? run.days.map((day) => dayLabel(day)) : [`${dayLabel(run.days[0])} to ${dayLabel(run.last)}`])));
 }
 
 /**

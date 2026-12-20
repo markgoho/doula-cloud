@@ -7,7 +7,6 @@ import {
 	coverFor,
 	coverRequired,
 	coverageGapPreviewPath,
-	firstName,
 	isAsked,
 	isWritable,
 	journeyAddressFrom,
@@ -58,9 +57,7 @@ describe('the words', () => {
 	it('asks the Owner about the Doula by first name, and a Doula about herself', () => {
 		expect(whenQuestion(true, 'Rowan Petrosyan')).toBe('When can Rowan not be reached?');
 		expect(whenQuestion(true, '')).toBe('When can you not be reached?');
-		expect(whenQuestion(false, 'Rowan Petrosyan')).toBe('When can you not be reached?');
-		expect(firstName('  Rowan  Petrosyan ')).toBe('Rowan');
-	});
+		expect(whenQuestion(false, 'Rowan Petrosyan')).toBe('When can you not be reached?');	});
 
 	it('says each birth and its cover', () => {
 		expect(birthLegend(birth, 'America/New_York', new Date('2026-11-14T12:00:00Z'))).toBe(

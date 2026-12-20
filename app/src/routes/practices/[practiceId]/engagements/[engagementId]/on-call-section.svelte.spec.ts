@@ -3,7 +3,6 @@
  * #3540): a bar for this one birth, and three quiet acts that each open a
  * drawer. The gap in cover leads the page, with the Doulas who could take it.
  */
-// jscpd:ignore-start -- the sibling Engagement specs' import list
 import type { ComponentProps } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,11 +13,9 @@ import '#lib/styles/app.css';
 import Page from './EngagementScreen.svelte';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { asDoula, detail as fixtureDetail, fixture, onCallPanel, session } from './page.fixture.js';
-// jscpd:ignore-end
 import { pageState } from '#testing/routePage.js';
 import { followTheRecordAddress, openSection } from '#testing/recordAddress.svelte.js';
 import { goto } from '$app/navigation';
-// jscpd:ignore-start -- the same mock setup as the record layout spec; each spec stays self-contained
 import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -31,7 +28,6 @@ const apiFetchWithSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({
 	apiFetchWithSession,
 	apiBaseURL: () => ''
-// jscpd:ignore-end
 }));
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();

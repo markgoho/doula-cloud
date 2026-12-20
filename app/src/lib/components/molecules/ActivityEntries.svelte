@@ -17,6 +17,7 @@
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import type { ActivityEntryView } from '#lib/activityEntry.js';
+	import type { NonEmpty } from '#lib/nonEmpty.js';
 
 	interface Properties {
 		entries: readonly ActivityEntryView[];
@@ -31,7 +32,7 @@
 
 	let { entries, size = 'stacked', arrangement = 'list', folds = false, label }: Properties = $props();
 
-	type Group = { kind: 'entry'; entry: ActivityEntryView } | { kind: 'fold'; entries: ActivityEntryView[] };
+	type Group = { kind: 'entry'; entry: ActivityEntryView } | { kind: 'fold'; entries: NonEmpty<ActivityEntryView> };
 
 	const groups = $derived.by(() => {
 		const out: Group[] = [];
@@ -44,7 +45,7 @@
 				out.push({ kind: 'entry', entry });
 			}
 		}
-		return out.map((group) => (group.kind === 'fold' && group.entries.length === 1 ? { kind: 'entry' as const, entry: group.entries[0]! } : group));
+		return out.map((group) => (group.kind === 'fold' && group.entries.length === 1 ? { kind: 'entry' as const, entry: group.entries[0] } : group));
 	});
 </script>
 
@@ -73,7 +74,7 @@
 {/snippet}
 
 <ul class="entries" data-size={size} data-arrangement={arrangement} aria-label={label}>
-	{#each groups as group (group.kind === 'entry' ? group.entry.id : `fold-${group.entries[0]!.id}`)}
+	{#each groups as group (group.kind === 'entry' ? group.entry.id : `fold-${group.entries[0].id}`)}
 		{#if group.kind === 'entry'}
 			{@render one(group.entry)}
 		{:else}

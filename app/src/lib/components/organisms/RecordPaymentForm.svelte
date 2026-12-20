@@ -91,7 +91,7 @@
 	const methodName = 'record-payment-method';
 	// A radio group's refusal belongs to the question, so the summary link
 	// lands on its first option.
-	const methodFieldId = radioFieldId(methodName, paymentMethodOptions[0]!.value);
+	const methodFieldId = radioFieldId(methodName, paymentMethodOptions[0].value);
 	const noteFieldId = 'record-payment-note';
 	const dateFieldId = 'record-payment-date';
 	// In the order the form asks them: the summary lists them so.

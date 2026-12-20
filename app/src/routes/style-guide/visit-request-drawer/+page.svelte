@@ -16,7 +16,7 @@
 	const askableDays = Array.from({ length: 14 }, (_, index) => new Date(Date.UTC(2026, 11, 17 + index, 12)).toISOString().slice(0, 10));
 	const request = {
 		id: 'request',
-		days: [askableDays[2]!, askableDays[3]!],
+		days: askableDays.slice(2, 4),
 		timesOfDay: ['morning' as const],
 		note: 'Could we go over the birth plan again?',
 		requestedAt: '2026-12-17T15:00:00Z'

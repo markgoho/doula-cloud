@@ -12,5 +12,5 @@ export function hueOfPerson(id: string): PersonHue {
 		hash ^= byte;
 		hash = Math.imul(hash, FNV_PRIME);
 	}
-	return PERSON_HUES[(hash >>> 0) % PERSON_HUES.length]!; // the modulus keeps the index inside the list
+	return PERSON_HUES[(hash >>> 0) % PERSON_HUES.length]!; // #3797: the modulus keeps the index inside the list
 }

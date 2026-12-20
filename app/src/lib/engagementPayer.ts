@@ -5,6 +5,7 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
+import type { ReadonlyNonEmpty } from './nonEmpty.js';
 import { readJson } from './readJson.js';
 
 export type PayerKind = 'private_pay' | 'medicaid_ffs' | 'medicaid_managed_care' | 'tricare' | 'commercial';
@@ -61,7 +62,7 @@ export interface PayerOffer {
 	sex?: PayerSex;
 }
 
-export const PAYER_KIND_OPTIONS: readonly { value: PayerKind; label: string; description?: string }[] = [
+export const PAYER_KIND_OPTIONS: ReadonlyNonEmpty<{ value: PayerKind; label: string; description?: string }> = [
 	{ value: 'medicaid_ffs', label: 'Medicaid', description: 'The state pays directly, not through a plan.' },
 	{ value: 'medicaid_managed_care', label: 'Medicaid Managed Care', description: 'A plan runs the Client’s Medicaid. The check names the plan.' },
 	{ value: 'tricare', label: 'TRICARE' },
@@ -69,7 +70,7 @@ export const PAYER_KIND_OPTIONS: readonly { value: PayerKind; label: string; des
 	{ value: 'private_pay', label: 'Private pay', description: 'The Client pays, from this date.' }
 ];
 
-export const PAYER_SEX_OPTIONS: readonly { value: PayerSex; label: string }[] = [
+export const PAYER_SEX_OPTIONS: ReadonlyNonEmpty<{ value: PayerSex; label: string }> = [
 	{ value: 'F', label: 'Female' },
 	{ value: 'M', label: 'Male' },
 	{ value: 'U', label: 'Unknown' }

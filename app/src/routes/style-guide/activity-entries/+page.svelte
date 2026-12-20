@@ -84,6 +84,6 @@
 
 	<stack-l space="var(--space-4)">
 		<h2>Moments in a row, as a Client's latest three</h2>
-		<ActivityEntries entries={[entries[0]!, entries[1]!, entries[4]!]} size="moments" arrangement="row" />
+		<ActivityEntries entries={entries.filter((_, index) => [0, 1, 4].includes(index))} size="moments" arrangement="row" />
 	</stack-l>
 </stack-l>

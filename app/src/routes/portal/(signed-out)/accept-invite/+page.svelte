@@ -69,7 +69,7 @@
 					return;
 				}
 				if (refusal.code === PORTAL_ACCESS_ALREADY_HERE) {
-					alreadyHere = { message: refusal.errors[0]!.message, next: await wayOnToHerCare() };
+					alreadyHere = { message: refusal.errors[0].message, next: await wayOnToHerCare() };
 					return;
 				}
 				return refusal.errors;

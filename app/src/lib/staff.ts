@@ -10,6 +10,7 @@ import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import type { LabeledValue } from './roles.js';
+import { soleOf } from './nonEmpty.js';
 import { readJson } from './readJson.js';
 
 /** One row of the Members table -- mirrors the Go BFF's staff roster
@@ -555,9 +556,9 @@ export interface NewVisitAssignee {
 export function newVisitAssignee(assignees: readonly VisitAssignee[] | undefined, callerStaffId: string): NewVisitAssignee {
 	if (assignees === undefined) return { options: [], isAsked: false, standing: '' };
 	const options = visitAssigneeOptions(assignees, { callerStaffId });
-	const isAsked = options.length !== 1 || !!assigneeBlock(assignees, options[0]!.value); // one option here
-	if (!isAsked) return { options, isAsked, standing: options[0]!.value }; // isAsked is false only for one option
-	return { options, isAsked, standing: assignees.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : '' };
+	const only = soleOf(options);
+	if (only && !assigneeBlock(assignees, only.value)) return { options, isAsked: false, standing: only.value };
+	return { options, isAsked: true, standing: assignees.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : '' };
 }
 
 /**

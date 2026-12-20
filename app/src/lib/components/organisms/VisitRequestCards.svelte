@@ -60,8 +60,8 @@
 				{:else if request.note}
 					<p class="note">{request.note}</p>
 				{/if}
-				{#if hasManyDoulas && request.doulas.length > 0}
-					<span class="doulas"><Avatar size="xs" personId={request.doulas[0]!.staffId} />{doulaNames(request)}</span>
+				{#if hasManyDoulas && request.doulas[0]}
+					<span class="doulas"><Avatar size="xs" personId={request.doulas[0].staffId} />{doulaNames(request)}</span>
 				{/if}
 				<div class="actions">
 					{#if canAdd}

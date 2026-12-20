@@ -239,7 +239,7 @@
 		event.preventDefault();
 		if (answer === '') {
 			answerError = 'Choose whether this is the same person';
-			submission.errors = [{ message: answerError, targetId: `${ANSWER_NAME}-${options[0]!.value}` }];
+			submission.errors = [{ message: answerError, targetId: `${ANSWER_NAME}-${editMergeDraft.matches[0]?.id ?? DIFFERENT_PERSON}` }];
 			return;
 		}
 		answerError = undefined;

@@ -38,6 +38,7 @@ import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
 import type { PaymentMethod } from './invoice.js';
 import { formatMoney } from './money.js';
+import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
 import { readJson } from './readJson.js';
 
 /** Which Engagement, at which Practice. Passed as one value because every
@@ -370,7 +371,7 @@ export const OUTCOME_KEPT_ON_COMPLETED =
 
 /** ADR-0015's six named reasons a completed Engagement may carry, in the
  * order the hub's radio group offers them. */
-export const endingReasons: { value: string; label: string }[] = [
+export const endingReasons: NonEmpty<{ value: string; label: string }> = [
 	{ value: 'care_complete', label: 'The work finished as agreed' },
 	{ value: 'client_withdrew', label: 'The Client chose to stop' },
 	{ value: 'practice_ended', label: 'The Practice ended it' },
@@ -633,7 +634,7 @@ export async function changeEngagementStatus(
  * ADR-0015 states them in and a reader scanning three radios should not
  * meet the loss first.
  */
-export const BIRTH_OUTCOMES: readonly { value: string; label: string; description: string }[] = [
+export const BIRTH_OUTCOMES: ReadonlyNonEmpty<{ value: string; label: string; description: string }> = [
 	{
 		value: 'live_birth',
 		label: 'The baby was born alive',

@@ -61,10 +61,10 @@
 	const FROM_NAME = 'payer-from';
 	const TO_NAME = 'payer-to';
 	const ids = {
-		kind: radioFieldId(KIND_NAME, PAYER_KIND_OPTIONS[0]!.value),
+		kind: radioFieldId(KIND_NAME, PAYER_KIND_OPTIONS[0].value),
 		jurisdiction: 'payer-jurisdiction',
 		memberId: 'payer-member-id',
-		sex: radioFieldId(SEX_NAME, PAYER_SEX_OPTIONS[0]!.value),
+		sex: radioFieldId(SEX_NAME, PAYER_SEX_OPTIONS[0].value),
 		effectiveFrom: dateFieldId(FROM_NAME, 'month'),
 		effectiveTo: dateFieldId(TO_NAME, 'month')
 	};

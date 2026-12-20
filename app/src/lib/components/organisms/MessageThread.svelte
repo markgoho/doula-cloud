@@ -161,9 +161,10 @@
 			const isRunStart = isNewDay || previous.senderId !== message.senderId;
 			const isRunEnd = !following || dayOf(following) !== dayOf(message) || following.senderId !== message.senderId;
 			let runStart = message;
-			for (let back = index; back > 0 && messages[back]!.senderId === messages[back - 1]!.senderId; back--) {
-				if (dayOf(messages[back - 1]!) !== dayOf(message)) break;
-				runStart = messages[back - 1]!;
+			for (let back = index - 1; back >= 0; back--) {
+				const earlier = messages[back];
+				if (earlier?.senderId !== runStart.senderId || dayOf(earlier) !== dayOf(message)) break;
+				runStart = earlier;
 			}
 			return {
 				message,

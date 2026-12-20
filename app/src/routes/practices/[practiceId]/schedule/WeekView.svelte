@@ -10,6 +10,7 @@
 import Heading from '#lib/components/atoms/Heading.svelte';
 	import { scheduledVisitParts } from '#lib/dates.js';
 	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
+	import { firstWord } from '#lib/nonEmpty.js';
 	import { dayWords, weekdayAndDate } from '#lib/scheduleMonth.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
 	import VisitChip from './VisitChip.svelte';
@@ -32,10 +33,9 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 	let { days, today, timeZone, now, byDay, hasManyDoulas, isBusy = false, onOpen, onAddOn }: Properties = $props();
 
 	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
-	const firstName = (name: string) => name.trim().split(/\s+/, 1)[0]!;
 	const lastLine = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
-		return visit.isOffEngagement ? NEEDS_A_DOULA : firstName(visit.staffName);
+		return visit.isOffEngagement ? NEEDS_A_DOULA : firstWord(visit.staffName);
 	};
 </script>
 

@@ -20,7 +20,7 @@ export function refusalView(cause: unknown, fieldIds: Record<string, string>): R
 	if (cause instanceof RefusalError && cause.status === 403) return { forbidden: cause.message, errors: [] };
 	const order = Object.values(fieldIds);
 	const first = order.at(0);
-	const errors =
+	const errors: FormError[] =
 		cause instanceof TypeError
 			? [{ message: CONNECTION_PROBLEM }]
 			: errorsFromCause(cause, fieldIds);

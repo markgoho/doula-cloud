@@ -16,6 +16,7 @@ import {
 	type CoverageGap,
 	type Roster
 } from './onCall.js';
+import { firstWord } from './nonEmpty.js';
 import { readJson } from './readJson.js';
 
 /**
@@ -95,12 +96,8 @@ export function rosterHrefFor(
 	return onCallHref(base, onCallViewFromParameters(new URLSearchParams(back), canMine, withoutPicker));
 }
 
-export function firstName(fullName: string): string {
-	return fullName.trim().split(/\s+/, 1).join('');
-}
-
 export function whenQuestion(isOwnerView: boolean, doulaName: string): string {
-	return isOwnerView && doulaName ? `When can ${firstName(doulaName)} not be reached?` : 'When can you not be reached?';
+	return isOwnerView && doulaName ? `When can ${firstWord(doulaName)} not be reached?` : 'When can you not be reached?';
 }
 
 export function birthLegend(birth: PreviewBirth, timeZone: string, now: Date): string {

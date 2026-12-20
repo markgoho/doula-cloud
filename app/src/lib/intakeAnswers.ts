@@ -124,6 +124,17 @@ function stepAnswers(answers: IntakeAnswers, step: StructuralStep, basePath: str
 }
 
 /**
+ * The built-in questions' rows, one for each step that asks.
+ */
+export function structuralAnswers(
+	answers: IntakeAnswers,
+	basePath: string,
+	structuralSteps: readonly StructuralStep[]
+): Answer[] {
+	return structuralSteps.flatMap((step) => stepAnswers(answers, step, basePath));
+}
+
+/**
  * The whole summary.
  *
  * The built-in questions are one group with no heading of its own (#2033):
@@ -138,7 +149,7 @@ export function answerSections(
 	structuralSteps: readonly StructuralStep[] = STRUCTURAL_STEPS,
 	practiceName = ''
 ): AnswerSection[] {
-	const rows = structuralSteps.flatMap((step) => stepAnswers(answers, step, basePath));
+	const rows = structuralAnswers(answers, basePath, structuralSteps);
 	if (sections.length === 0) return [{ answers: rows }];
 
 	/*

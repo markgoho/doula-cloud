@@ -8,6 +8,7 @@ import type { ConsultationRequestItem } from './consultationRequest.js';
 import type { Fetcher } from './fetcher.js';
 import { formatAmount, loadPracticeInvoices, type PracticeInvoice } from './invoice.js';
 import { type Roster, type RosterWindow, type UnreachableGap } from './onCall.js';
+import type { NonEmpty } from './nonEmpty.js';
 import { dayIn } from './zonedTime.js';
 import type { Offer } from './offer.js';
 import type { BackupBirth } from './findBackup.js';
@@ -163,14 +164,15 @@ export function needsFrom(input: NeedInputs): Need[] {
 	const away = input.roster?.doulas.find((doula) => doula.staffId === input.staffId)?.unreachable.filter((gap) => !gap.isCovered) ?? [];
 	const awayEngagements = new Set(away.map((gap) => gap.engagementId));
 
-	const awayGroups = new Map<string, UnreachableGap[]>();
+	const awayGroups = new Map<string, NonEmpty<UnreachableGap>>();
 	for (const gap of away) {
 		const key = `${gap.startsAt}|${gap.endsAt}`;
-		awayGroups.set(key, [...(awayGroups.get(key) ?? []), gap]);
+		const sameTime = awayGroups.get(key);
+		awayGroups.set(key, sameTime ? [...sameTime, gap] : [gap]);
 	}
 	const awaySorted = [...awayGroups].toSorted(([a], [b]) => a.localeCompare(b));
 	for (const [key, gaps] of awaySorted) {
-		const first = gaps[0]!; // a group is only made for a gap
+		const first = gaps[0];
 		needs.push({
 			kind: 'away',
 			id: `away-${key}`,

@@ -20,6 +20,7 @@
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import { addDays } from '#lib/dayRange.js';
+	import { firstWord } from '#lib/nonEmpty.js';
 	import { hueOfPerson } from '#lib/personHue.js';
 	import { NEEDS_A_DOULA } from '#lib/engagementDetail.js';
 	import { compactClock, dayWords, monthOfDay, monthWeeks, WEEKDAYS } from '#lib/scheduleMonth.js';
@@ -54,7 +55,6 @@
 	const MOST_DOTS = 3;
 	const weeks = $derived(monthWeeks(month));
 	const personOf = (visit: ScheduledVisit) => (hasManyDoulas ? visit.staffId : visit.engagementId);
-	const firstName = (visit: ScheduledVisit) => visit.clientName.trim().split(/\s+/, 1)[0]!;
 	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
 	const visitName = (visit: ScheduledVisit, day: string) => `${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}${visit.isOffEngagement ? `, ${NEEDS_A_DOULA}` : ''}`;
 	const dayLabel = (day: string, count: number) => (count === 0 ? dayWords(day) : `${dayWords(day)}, ${count} ${count === 1 ? 'Visit' : 'Visits'}`);
@@ -97,6 +97,7 @@
 			</tr>
 		</thead>
 		<tbody>
+			<!-- #3797: a week has seven days -->
 			{#each weeks as week (week[0]!.day)}
 				<tr>
 					{#each week as { day, isInMonth } (day)}
@@ -116,7 +117,7 @@
 							<time datetime={day} aria-current={day === today ? 'date' : undefined}>{Number(day.slice(8))}</time>
 							{#each namesOf(held) as visit (visit.visitId)}
 								<VisitChip personId={personOf(visit)} needsDoula={visit.isOffEngagement} visitId={visit.visitId} label={visitName(visit, day)} onClick={() => onOpen(visit)}>
-									<span class="names"><span>{compactClock(clockOf(visit))}</span> <span class="who">{firstName(visit)}</span></span>
+									<span class="names"><span>{compactClock(clockOf(visit))}</span> <span class="who">{firstWord(visit.clientName)}</span></span>
 								</VisitChip>
 							{/each}
 							{#if held.length > MOST_VISITS}

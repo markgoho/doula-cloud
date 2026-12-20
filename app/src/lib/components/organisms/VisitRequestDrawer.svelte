@@ -71,7 +71,7 @@
 	let note = $state('');
 	const submission = new FormSubmission();
 
-	const firstDayId = $derived(checkboxFieldId(dayName, askableDays[0]!));
+	const firstDayId = $derived(checkboxFieldId(dayName, askableDays[0]!)); // #3797: a request that can be asked has days
 	const fieldIds = $derived({ days: firstDayId, timesOfDay: checkboxFieldId(timeName, 'morning'), note: noteId });
 	const dayOptions = $derived(askableDays.map((day) => dayOption(day)));
 	const untargeted = $derived(submission.errors.filter((entry) => entry.targetId === undefined));

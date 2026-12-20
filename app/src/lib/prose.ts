@@ -63,7 +63,7 @@ function leadingSpaces(line: string): number {
 }
 
 function lineAt(lines: readonly string[], index: number): string {
-	// Every caller bounds `index` by `lines.length` before it asks.
+	// #3797: every caller bounds `index` by `lines.length` before it asks.
 	return lines[index]!;
 }
 

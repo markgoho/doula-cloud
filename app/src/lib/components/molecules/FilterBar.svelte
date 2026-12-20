@@ -281,7 +281,7 @@
 	// Wordings within two characters of the longest are all drawn, since the longest in letters is not always the widest drawn.
 	const longestOptions = $derived.by(() => {
 		const sorted = [...order!.options, ...(order!.alsoSizedBy ?? [])].toSorted((a, b) => b.label.length - a.label.length);
-		const reach = sorted[0]!.label.length - 2;
+		const reach = Math.max(...sorted.map((option) => option.label.length)) - 2;
 		return new Map(sorted.filter((option) => option.label.length >= reach).map((option) => [option.label, option])).values().toArray();
 	});
 

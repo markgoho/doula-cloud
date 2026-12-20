@@ -104,7 +104,7 @@
 	// The first option's id, as InvoiceSection's Method does: a radio
 	// group's refusal belongs to the question, so the summary link lands
 	// on the first option whichever one is checked.
-	const methodFieldId = radioFieldId(methodName, paymentMethodOptions[0]!.value);
+	const methodFieldId = radioFieldId(methodName, paymentMethodOptions[0].value);
 	const noteFieldId = 'refund-payment-note';
 	const fieldIds = { amountCents: amountFieldId, method: methodFieldId, note: noteFieldId };
 

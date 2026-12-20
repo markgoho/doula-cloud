@@ -116,7 +116,7 @@
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		if (kind === '') {
-			errors = [{ message: errorKind, targetId: radioFieldId(kindName, kindOptions[0]!.value) }]; // kindOptions is never empty
+			errors = [{ message: errorKind, targetId: radioFieldId(kindName, kindOptions[0].value) }];
 			return;
 		}
 

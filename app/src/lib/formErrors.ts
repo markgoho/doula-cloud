@@ -14,6 +14,7 @@
  * address or password is not correct" drifting into four wordings is
  * the defect this pattern is for.
  */
+import type { NonEmpty } from './nonEmpty.js';
 import { PASSWORD_TOO_SHORT } from './passwordRule.js';
 
 export interface FormError {
@@ -205,14 +206,14 @@ export async function refusalMessage(response: Response): Promise<string> {
 export async function refusalErrors(
 	response: Response,
 	fieldIds: Record<string, string> = {}
-): Promise<FormError[]> {
+): Promise<NonEmpty<FormError>> {
 	return toErrors(await parseRefusal(response), fieldIds);
 }
 
 function toErrors(
 	parsed: ParsedRefusal | undefined,
 	fieldIds: Record<string, string>
-): FormError[] {
+): NonEmpty<FormError> {
 	if (parsed === undefined) return [{ message: SERVICE_PROBLEM }];
 
 	return targetedErrors(parsed.message ?? parsed.text, parsed.details, fieldIds);
@@ -230,14 +231,12 @@ function targetedErrors(
 	message: string,
 	details: Record<string, string> | undefined,
 	fieldIds: Record<string, string>
-): FormError[] {
-	if (details) {
-		return Object.entries(details).map(([field, detail]) => ({
-			message: detail,
-			targetId: fieldIds[field]
-		}));
-	}
-	return [{ message }];
+): NonEmpty<FormError> {
+	const [first, ...rest] = Object.entries(details ?? {}).map(([field, detail]) => ({
+		message: detail,
+		targetId: fieldIds[field]
+	}));
+	return first ? [first, ...rest] : [{ message }];
 }
 
 /*
@@ -299,7 +298,7 @@ export async function refusalError(response: Response): Promise<RefusalError> {
 export function errorsFromCause(
 	cause: unknown,
 	fieldIds: Record<string, string> = {}
-): FormError[] {
+): NonEmpty<FormError> {
 	if (cause instanceof RefusalError) {
 		return targetedErrors(cause.message, cause.details, fieldIds);
 	}
@@ -350,7 +349,7 @@ export function errorsFromCause(
  */
 export type Refusal =
 	| { kind: 'confirmable'; message: string }
-	| { kind: 'errors'; errors: FormError[]; code?: string };
+	| { kind: 'errors'; errors: NonEmpty<FormError>; code?: string };
 
 export async function refusalOrConfirmable(
 	response: Response,

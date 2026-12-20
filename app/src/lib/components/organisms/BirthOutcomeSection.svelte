@@ -127,7 +127,7 @@
 	/* An error-summary entry links to a control, and a radio group's is
 	   its first option -- GOV.UK's own rule, and what the hub's ending
 	   reason group already does. */
-	const OUTCOME_FIELD_ID = `${OUTCOME_NAME}-${BIRTH_OUTCOMES[0]!.value}`;
+	const OUTCOME_FIELD_ID = `${OUTCOME_NAME}-${BIRTH_OUTCOMES[0].value}`;
 	/* Keyed by `engagement.BirthOutcomeRequest`'s json tags (#488). The
 	   date's first box is the target, GOV.UK's rule for a group: the
 	   group itself is a <fieldset> and is not focusable. */

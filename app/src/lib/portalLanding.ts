@@ -1,3 +1,5 @@
+import { soleOf } from './nonEmpty.js';
+
 export interface Engagement {
 	engagementId: string;
 	practiceName: string;
@@ -31,8 +33,9 @@ export type PortalLanding =
  * nothing persists it, and v1 doesn't ask for it.
  */
 export function decidePortalLanding(session: Pick<PortalSessionInfo, 'engagements'>): PortalLanding {
-	if (session.engagements.length === 1) {
-		return { type: 'redirect', engagementId: session.engagements[0]!.engagementId }; // length is 1
+	const only = soleOf(session.engagements);
+	if (only) {
+		return { type: 'redirect', engagementId: only.engagementId };
 	}
 
 	return { type: 'picker', engagements: session.engagements };

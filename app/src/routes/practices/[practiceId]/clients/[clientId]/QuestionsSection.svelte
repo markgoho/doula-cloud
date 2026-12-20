@@ -62,12 +62,12 @@
 <section class="questions" id="practice-questions" aria-labelledby="practice-questions-heading"><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<div class="head">
 		<Heading level={3} variant="card" text="Practice questions" id="practice-questions-heading" />
-		{#if groups.length === 0}
+		{#if !groups[0]}
 			{#if canAddQuestion}
 				<Link href={resolve('/practices/[practiceId]/settings/client-fields', { practiceId })} label="Add a question" />
 			{/if}
-		{:else if !groups[0]!.heading}
-			{@render edit(groups[0]!, 'Practice questions')}
+		{:else if !groups[0].heading}
+			{@render edit(groups[0], 'Practice questions')}
 		{/if}
 	</div>
 	{#if groups.length === 0}

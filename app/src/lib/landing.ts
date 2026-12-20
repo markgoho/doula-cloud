@@ -1,3 +1,5 @@
+import { soleOf } from './nonEmpty.js';
+
 export interface Membership {
 	practiceId: string;
 	practiceName: string;
@@ -96,8 +98,9 @@ export function decideLanding(
 		return { type: 'no-practice' };
 	}
 
-	if (session.memberships.length === 1) {
-		return { type: 'redirect', practiceId: session.memberships[0]!.practiceId }; // length is 1
+	const only = soleOf(session.memberships);
+	if (only) {
+		return { type: 'redirect', practiceId: only.practiceId };
 	}
 
 	const lastUsed = session.memberships.find((m) => m.practiceId === session.lastPracticeId);

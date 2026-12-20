@@ -360,7 +360,7 @@
 	const completeSubmission = new FormSubmission();
 	let completeReasonValue = $state('');
 	let completeNoteValue = $state('');
-	const endingReasonFieldId = `ending-reason-${endingReasons[0]!.value}`;
+	const endingReasonFieldId = `ending-reason-${endingReasons[0].value}`;
 	// Keyed by the BFF's own json tags (engagement.TransitionRequest), so
 	// a refusal it names lands on the control it is about (#488). `status`
 	// has no control -- the two paths are named buttons -- so a refusal
@@ -1048,7 +1048,7 @@
 	// #2569: past DOULA_RADIOS_MAX the question is a select, as on Start work.
 	const isAttachSelect = $derived(isDoulaSelect(attachOptions));
 	function attachFieldId(): string {
-		return isAttachSelect ? ATTACH_GROUP : radioFieldId(ATTACH_GROUP, attachOptions[0]!.value);
+		return isAttachSelect ? ATTACH_GROUP : radioFieldId(ATTACH_GROUP, attachOptions[0]?.value ?? ATTACH_GROUP);
 	}
 	let attachChoice = $state<string | undefined>();
 	const attachSubmission = new FormSubmission();

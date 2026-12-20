@@ -12,6 +12,7 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
+import type { ReadonlyNonEmpty } from './nonEmpty.js';
 
 export const KIND_NOT_WORKING = 'not_working';
 export const KIND_IDEA_OR_REQUEST = 'idea_or_request';
@@ -25,7 +26,7 @@ export type Kind = typeof KIND_NOT_WORKING | typeof KIND_IDEA_OR_REQUEST | typeo
  * Staff and Portal (#1502 Q4's own table), only the legend around them
  * differs, and that lives in copy the host passes to `FeedbackForm`.
  */
-export const kindOptions: readonly { value: Kind; label: string }[] = [
+export const kindOptions: ReadonlyNonEmpty<{ value: Kind; label: string }> = [
 	{ value: KIND_NOT_WORKING, label: 'Something is not working' },
 	{ value: KIND_IDEA_OR_REQUEST, label: 'An idea or a request' },
 	{ value: KIND_SOMETHING_ELSE, label: 'Something else' }
