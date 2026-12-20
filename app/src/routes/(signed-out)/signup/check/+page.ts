@@ -1,6 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { apiFetch } from '#lib/api.js';
+import type { StaffauthComingVersionsResponse } from '#lib/bff.generated.js';
 import { comingVersionsPath, type ComingVersion } from '#lib/legal.js';
+import { readJson } from '#lib/readJson.js';
 import type { PageLoad } from './$types';
 
 export interface SignupData {
@@ -33,6 +35,6 @@ export const load: PageLoad = async ({ fetch }): Promise<SignupData> => {
 		error(503, unread);
 	}
 	if (!response.ok) error(503, unread);
-	const { coming } = (await response.json()) as SignupData;
+	const { coming }: StaffauthComingVersionsResponse = await readJson(response);
 	return { coming };
 };

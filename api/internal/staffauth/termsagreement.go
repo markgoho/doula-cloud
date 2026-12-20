@@ -30,11 +30,20 @@ const agreementDueKey contextKey = "staffauth.agreementDue"
 // version by the date it took effect, and the one line from the
 // version's own record that says what changed.
 type DueVersion struct {
-	Document string `json:"document"`
-	Name     string `json:"name"`
-	Version  string `json:"version"`
-	Change   string `json:"change"`
+	Document DocumentName `json:"document"`
+	Name     string       `json:"name"`
+	Version  string       `json:"version"`
+	Change   string       `json:"change"`
 }
+
+// DocumentName is a legal document by its address without the slash.
+type DocumentName string
+
+// The two documents an Owner agrees to.
+const (
+	DocumentTerms   DocumentName = "terms"
+	DocumentPrivacy DocumentName = "privacy"
+)
 
 // agreementDueFrom returns what Middleware found due. Empty for a
 // Staff member who is not an Owner: she is never asked.
@@ -53,7 +62,7 @@ func dueCandidates(docs []legal.Document, now time.Time) []DueVersion {
 		for _, v := range doc.Versions {
 			if v.Material && v.Effective <= today {
 				candidates = append(candidates, DueVersion{
-					Document: strings.TrimPrefix(doc.Path, "/"),
+					Document: DocumentName(strings.TrimPrefix(doc.Path, "/")),
 					Name:     doc.Name,
 					Version:  v.Effective,
 					Change:   v.Change,
@@ -111,7 +120,7 @@ func dueAgreement(ctx context.Context, tx *sql.Tx, practiceID string, now time.T
 	documents := make([]string, len(candidates))
 	versions := make([]string, len(candidates))
 	for i, c := range candidates {
-		documents[i], versions[i] = c.Document, c.Version
+		documents[i], versions[i] = string(c.Document), c.Version
 	}
 	rows, err := tx.QueryContext(ctx, dueAgreementQuery, practiceID, documents, versions)
 	if err != nil {
@@ -134,7 +143,7 @@ func dueAgreement(ctx context.Context, tx *sql.Tx, practiceID string, now time.T
 	}
 	var out []DueVersion
 	for _, c := range candidates {
-		if due[[2]string{c.Document, c.Version}] {
+		if due[[2]string{string(c.Document), c.Version}] {
 			out = append(out, c)
 		}
 	}

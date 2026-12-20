@@ -10,6 +10,48 @@ export type ClientAttention = 'gap' | 'no-doula' | 'reply' | 'request' | 'overdu
 
 export type ClientCareGroup = 'onCall' | 'dueLater' | 'ongoing' | 'notYet' | 'past';
 
+export interface ClientEraseEligibility {
+	erasedAt?: string;
+	unsettledInvoices: ClientUnsettledInvoiceSummary[];
+	holdsClaim: boolean;
+}
+
+export interface ClientErasureResponse {
+	erasedAt: string;
+	portalAccountQueued: boolean;
+	held?: ClientHeldSummary;
+}
+
+export interface ClientHeldFields {
+	givenName?: string;
+	familyName?: string;
+	preferredName?: string;
+	dateOfBirth?: string;
+	addressLine1?: string;
+	addressLine2?: string;
+	addressLocality?: string;
+	addressRegion?: string;
+	addressPostalCode?: string;
+}
+
+export interface ClientHeldSummary {
+	until?: string;
+	awaitingPayment: boolean;
+	notice: string;
+}
+
+export interface ClientHold {
+	held: boolean;
+	heldAt?: string;
+	until?: string;
+	awaitingPayment: boolean;
+	canFinish: boolean;
+	finishedAt?: string;
+	notice?: string;
+	fields?: ClientHeldFields;
+	memberIds?: string[];
+}
+
 export interface ClientListItem {
 	clientId: string;
 	name: string;
@@ -51,6 +93,15 @@ export interface ClientOpenEngagement {
 	paymentProcessing?: boolean;
 	refundedCents?: number;
 	feeCents?: number;
+}
+
+export interface ClientUnsettledInvoiceSummary {
+	invoiceId: string;
+	status: string;
+	amountCents: number;
+	currency: string;
+	createdAt: string;
+	engagementId: string;
 }
 
 export interface ContractListItem {
@@ -136,16 +187,37 @@ export type ContractsReminderDelivery = 'queued' | 'sent' | 'not_delivered';
 
 export type ContractsStatus = 'draft' | 'sent' | 'signed' | 'voided';
 
+export interface ContractsVoidRequestAwaitingItem {
+	requestId: string;
+	contractId: string;
+	engagementId: string;
+	clientId: string;
+	clientName: string;
+	requestedByName: string;
+	reason: string;
+	daysAgo: number;
+	createdAt: string;
+}
+
+export type ContractsVoidRequestStatus = 'open' | 'voided' | 'declined';
+
 export interface ContractsVoidRequestSummary {
 	id: string;
 	requestedBy: string;
 	requestedByName: string;
 	reason: string;
-	status: string;
+	status: ContractsVoidRequestStatus;
 	declineReason?: string;
 	decidedBy?: string;
 	decidedAt?: string;
 	createdAt: string;
+}
+
+export interface ContractsVoidRequestsAwaitingResponse {
+	items: ContractsVoidRequestAwaitingItem[];
+	nextCursor?: string;
+	hasMore: boolean;
+	total: number;
 }
 
 export interface Message {
@@ -332,3 +404,15 @@ export interface PortalDetail {
 export type PortalinviteDelivery = 'pending' | 'sent' | 'skipped' | 'bounced' | 'dead_lettered' | 'complained';
 
 export type PortalinviteState = 'invited' | 'refused' | 'accepted' | 'revoked' | 'unlinked' | 'expired';
+
+export interface StaffauthComingVersion {
+	document: StaffauthDocumentName;
+	name: string;
+	version: string;
+}
+
+export interface StaffauthComingVersionsResponse {
+	coming: StaffauthComingVersion[];
+}
+
+export type StaffauthDocumentName = 'terms' | 'privacy';

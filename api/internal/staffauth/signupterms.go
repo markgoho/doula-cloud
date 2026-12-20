@@ -88,15 +88,15 @@ func recordTermsAccepted(ctx context.Context, tx *sql.Tx, r *http.Request, pract
 // DueVersion gives the screen after a material change, so the app links
 // each one's own page the same way.
 type ComingVersion struct {
-	Document string `json:"document"`
-	Name     string `json:"name"`
-	Version  string `json:"version"`
+	Document DocumentName `json:"document"`
+	Name     string       `json:"name"`
+	Version  string       `json:"version"`
 }
 
-// comingVersionsResponse is GET /api/legal/coming's body. Coming is
+// ComingVersionsResponse is GET /api/legal/coming's body. Coming is
 // never null: an empty list is the ordinary answer outside a notice
 // period.
-type comingVersionsResponse struct {
+type ComingVersionsResponse struct {
 	Coming []ComingVersion `json:"coming"`
 }
 
@@ -114,12 +114,12 @@ type comingVersionsResponse struct {
 func ComingVersionsHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		now := clock.Now(r.Context())
-		out := comingVersionsResponse{Coming: []ComingVersion{}}
+		out := ComingVersionsResponse{Coming: []ComingVersion{}}
 		for _, doc := range AgreementDocuments {
 			_, coming := agreedVersions(doc, now)
 			for _, version := range coming {
 				out.Coming = append(out.Coming, ComingVersion{
-					Document: strings.TrimPrefix(doc.Path, "/"),
+					Document: DocumentName(strings.TrimPrefix(doc.Path, "/")),
 					Name:     doc.Name,
 					Version:  version,
 				})

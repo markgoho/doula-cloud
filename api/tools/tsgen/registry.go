@@ -8,6 +8,7 @@ import (
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/portal"
+	"doula-cloud/api/internal/staffauth"
 )
 
 // ModulePath is the Go module the types live in.
@@ -44,5 +45,11 @@ func Responses() []reflect.Type {
 		reflect.TypeFor[contracts.ContractResponse](),
 		reflect.TypeFor[contracts.ListResponse](),
 		reflect.TypeFor[contracts.EarlierContract](),
+
+		reflect.TypeFor[contracts.VoidRequestsAwaitingResponse](),
+		reflect.TypeFor[client.EraseEligibility](),
+		reflect.TypeFor[client.ErasureResponse](),
+		reflect.TypeFor[client.Hold](),
+		reflect.TypeFor[staffauth.ComingVersionsResponse](),
 	}
 }

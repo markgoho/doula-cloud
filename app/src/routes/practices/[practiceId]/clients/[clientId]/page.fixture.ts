@@ -32,15 +32,16 @@ const eraseEligibility: EraseEligibility = {
 		{
 			invoiceId: 'invoice-2',
 			engagementId: 'engagement-3',
-			status: 'draft',
+			status: 'open',
 			amountCents: 92_500,
 			currency: 'usd',
 			createdAt: '2026-08-14T00:00:00Z'
 		}
-	]
+	],
+	holdsClaim: false
 };
 
-const NOTHING_TO_SETTLE: EraseEligibility = { unsettledInvoices: [] };
+const NOTHING_TO_SETTLE: EraseEligibility = { unsettledInvoices: [], holdsClaim: false };
 
 function answer(path: string, record: ClientDetail, eligibility: EraseEligibility = NOTHING_TO_SETTLE) {
 	if (path.endsWith('/api/staff/session')) return jsonResponse({ staffId: 'staff-1' });

@@ -24,6 +24,8 @@ import type {
 	ContractsListResponse,
 	ContractsRemindWithheld,
 	ContractsReminderDelivery,
+	ContractsVoidRequestAwaitingItem,
+	ContractsVoidRequestsAwaitingResponse,
 	ContractsVoidRequestSummary
 } from './bff.generated.js';
 
@@ -394,24 +396,8 @@ export interface ContractsQuery {
 	days?: SentDays;
 }
 
-export interface AwaitingVoidRequest {
-	requestId: string;
-	contractId: string;
-	engagementId: string;
-	clientId: string;
-	clientName: string;
-	requestedByName: string;
-	reason: string;
-	daysAgo: number;
-	createdAt: string;
-}
-
-export interface VoidRequestsPage {
-	items: AwaitingVoidRequest[];
-	nextCursor?: string;
-	hasMore: boolean;
-	total: number;
-}
+export type AwaitingVoidRequest = ContractsVoidRequestAwaitingItem;
+export type VoidRequestsPage = ContractsVoidRequestsAwaitingResponse;
 
 export const CONTRACTS_READ = 'app:contracts';
 
