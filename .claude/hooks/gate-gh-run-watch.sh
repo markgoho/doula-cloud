@@ -32,4 +32,4 @@ cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)"
 
 printf '%s' "$cmd" | grep -qE '(^|[[:space:];&|(])gh[[:space:]]+run[[:space:]]+watch([[:space:]]|$)' || allow
 
-deny "\`gh run watch\` exits 0 on a canceled run, so it cannot tell a cancellation from a pass -- see docs/agents/worktree-flow.md. Poll and read \`conclusion\` directly instead, e.g.: gh run list --branch trunk --limit 5 --json databaseId,conclusion,status; gh api repos/<owner>/<repo>/actions/runs/<id> --jq '.conclusion'"
+deny "\`gh run watch\` exits 0 on a canceled run, so it cannot tell a cancellation from a pass -- see docs/agents/worktree-flow.md. Read \`conclusion\` directly instead, as a separate tool call about once a minute, never faster and never in a shell loop, e.g.: gh run list --branch trunk --limit 5 --json databaseId,conclusion,status; gh api repos/<owner>/<repo>/actions/runs/<id> --jq '.conclusion'"
