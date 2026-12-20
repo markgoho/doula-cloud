@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"reflect"
 	"time"
+
+	"doula-cloud/api/internal/legal"
 )
 
 // LogAction is an operator act's action, as operator_acts.action stores it.
@@ -81,6 +83,9 @@ type RefundDetails struct {
 	Credits            int    `json:"credits"`
 	AmountCents        int64  `json:"amountCents"`
 	TaxCents           int64  `json:"taxCents"`
+	// RequestedBy is read, never stored: the log names the Staff member its
+	// RequestedByStaffID points at.
+	RequestedBy *LogOwner `json:"requestedBy,omitzero"`
 }
 
 type FoundingGrantDetails struct {
@@ -109,10 +114,10 @@ type SignupGateOpenedDetails struct {
 }
 
 type LegalVersionPublishedDetails struct {
-	RequestKey string `json:"requestKey"`
-	Document   string `json:"document"`
-	Version    string `json:"version"`
-	Material   bool   `json:"material"`
+	RequestKey string            `json:"requestKey"`
+	Document   legal.DocumentKey `json:"document"`
+	Version    string            `json:"version"`
+	Material   bool              `json:"material"`
 }
 
 type StaffLookupDetails struct {

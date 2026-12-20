@@ -15,6 +15,7 @@ import (
 const (
 	moduleRoot = "../.."
 	thingsPath = "/api/things"
+	otherPath  = "/api/other"
 )
 
 const wantEverything = `
@@ -132,13 +133,35 @@ func TestRenderFor_NamesTypesBareAndSaysHowToWriteTheModuleAgain(t *testing.T) {
 	}
 }
 
-func TestRenderFor_RefusesTwoTypesThatMeetUnderOneBareName(t *testing.T) {
+func renderBothRows(target tsgen.Target) (string, error) {
 	routes := []tsgen.Route{
 		{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Row]()}},
-		{Method: http.MethodGet, Path: "/api/other", Responses: []reflect.Type{reflect.TypeFor[other.Row]()}},
+		{Method: http.MethodGet, Path: otherPath, Responses: []reflect.Type{reflect.TypeFor[other.Row]()}},
 	}
-	_, err := tsgen.RenderFor(moduleRoot, routes, tsgen.Target{Unprefixed: true})
+	target.Unprefixed = true
+	return tsgen.RenderFor(moduleRoot, routes, target)
+}
+
+func TestRenderFor_RefusesTwoTypesThatMeetUnderOneBareName(t *testing.T) {
+	_, err := renderBothRows(tsgen.Target{})
 	if err == nil || !strings.Contains(err.Error(), "both called") {
+		t.Errorf("err = %v, want one naming the two types", err)
+	}
+}
+
+func TestRenderFor_NamesATypeWhatTheTargetSaysItIsCalled(t *testing.T) {
+	got, err := renderBothRows(tsgen.Target{Names: map[reflect.Type]string{reflect.TypeFor[other.Row](): "OtherRow"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "export interface Row {") || !strings.Contains(got, "export interface OtherRow {") || !strings.Contains(got, "'GET /api/other': OtherRow;") {
+		t.Errorf("two types that share a name were not told apart:\n%s", got)
+	}
+}
+
+func TestRenderFor_RefusesAGivenNameAnotherTypeHas(t *testing.T) {
+	_, err := renderBothRows(tsgen.Target{Names: map[reflect.Type]string{reflect.TypeFor[other.Row](): "Row"}})
+	if err == nil || !strings.Contains(err.Error(), "both called Row") {
 		t.Errorf("err = %v, want one naming the two types", err)
 	}
 }

@@ -42,7 +42,8 @@ func TestSend_SavesCommitsAndNudgesTheIssueWorker(t *testing.T) {
 		t.Fatalf("nudges = %d, want 1", enq.n)
 	}
 
-	var kind, text, browser string
+	var kind feedback.Kind
+	var text, browser string
 	if err := db.Admin.QueryRowContext(t.Context(),
 		`SELECT kind::text, text, browser FROM feedback WHERE id = $1`, id,
 	).Scan(&kind, &text, &browser); err != nil {

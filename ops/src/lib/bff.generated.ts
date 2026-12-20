@@ -104,6 +104,8 @@ export interface EventTypeView {
 	lastArrivalAt: string | null;
 }
 
+export type FeedbackKind = 'not_working' | 'idea_or_request' | 'something_else';
+
 export interface FeedbackPage {
 	items: FeedbackSummary[];
 	nextCursor?: string;
@@ -112,7 +114,7 @@ export interface FeedbackPage {
 
 export interface FeedbackPiece {
 	id: string;
-	kind: string;
+	kind: FeedbackKind;
 	text: string;
 	pageUrl: string;
 	routeId: string;
@@ -134,7 +136,7 @@ export interface FeedbackSender {
 
 export interface FeedbackSummary {
 	id: string;
-	kind: string;
+	kind: FeedbackKind;
 	routeId: string;
 	sentAt: string;
 	issue: IssueStatus;
@@ -191,8 +193,10 @@ export interface IssueStatus {
 	deadLetterReason?: DeadLetterReason;
 }
 
+export type LegalDocumentKey = 'terms' | 'privacy';
+
 export interface LegalPublication {
-	document: string;
+	document: LegalDocumentKey;
 	documentName: string;
 	version: string;
 	material: boolean;
@@ -201,7 +205,7 @@ export interface LegalPublication {
 }
 
 export interface LegalVersion {
-	document: string;
+	document: LegalDocumentKey;
 	documentName: string;
 	version: string;
 	change: string;
@@ -210,7 +214,7 @@ export interface LegalVersion {
 }
 
 export interface LegalVersionCheck {
-	document: string;
+	document: LegalDocumentKey;
 	documentName: string;
 	version: string;
 	change: string;
@@ -225,7 +229,7 @@ export interface LegalVersionList {
 
 export interface LegalVersionPublishedDetails {
 	requestKey: string;
-	document: string;
+	document: LegalDocumentKey;
 	version: string;
 	material: boolean;
 }
@@ -248,7 +252,6 @@ export interface LogRowCostLineRecorded {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'cost_line_recorded';
 	details: CostLineRecordedDetails;
 }
@@ -258,7 +261,6 @@ export interface LogRowFeedbackRead {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'feedback_read';
 	details: Record<string, never>;
 }
@@ -268,7 +270,6 @@ export interface LogRowFoundingGrant {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'founding_grant';
 	details: FoundingGrantDetails;
 }
@@ -278,7 +279,6 @@ export interface LogRowLegalVersionPublished {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'legal_version_published';
 	details: LegalVersionPublishedDetails;
 }
@@ -288,7 +288,6 @@ export interface LogRowOwnerContactRead {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'owner_contact_read';
 	details: OwnerContactReadDetails;
 }
@@ -298,7 +297,6 @@ export interface LogRowPracticeDeletionRequested {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'practice_deletion_requested';
 	details: DeletionRequestedDetails;
 }
@@ -308,7 +306,6 @@ export interface LogRowPracticeMarkedForTesting {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'practice_marked_for_testing';
 	details: MarkedForTestingDetails;
 }
@@ -318,7 +315,6 @@ export interface LogRowPracticeUnmarkedForTesting {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'practice_unmarked_for_testing';
 	details: UnmarkedForTestingDetails;
 }
@@ -328,7 +324,6 @@ export interface LogRowRefund {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'refund';
 	details: RefundDetails;
 }
@@ -338,7 +333,6 @@ export interface LogRowSecondFactorCleared {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'second_factor_cleared';
 	details: SecondFactorClearedDetails;
 }
@@ -348,7 +342,6 @@ export interface LogRowSignIn {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'sign_in';
 	details: Record<string, never>;
 }
@@ -358,7 +351,6 @@ export interface LogRowSignOut {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'sign_out';
 	details: Record<string, never>;
 }
@@ -368,7 +360,6 @@ export interface LogRowSignupAddressAdded {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'signup_address_added';
 	details: SignupAddressAddedDetails;
 }
@@ -378,7 +369,6 @@ export interface LogRowSignupGateOpened {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'signup_gate_opened';
 	details: SignupGateOpenedDetails;
 }
@@ -388,7 +378,6 @@ export interface LogRowStaffLookup {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'staff_lookup';
 	details: StaffLookupDetails;
 }
@@ -398,7 +387,6 @@ export interface LogRowStepUpRefused {
 	at: string;
 	operator: string;
 	subject: LogSubject | null;
-	requestedBy?: LogOwner;
 	action: 'step_up_refused';
 	details: StepUpRefusedDetails;
 }
@@ -413,8 +401,6 @@ export interface LogSubject {
 export interface MarkedForTestingDetails {
 	requestKey: string;
 }
-
-export type Mode = '' | 'test' | 'live';
 
 export interface MonthTotals {
 	creditsBought: number;
@@ -539,6 +525,7 @@ export interface RefundDetails {
 	credits: number;
 	amountCents: number;
 	taxCents: number;
+	requestedBy?: LogOwner;
 }
 
 export interface RefundOwner {
@@ -618,8 +605,10 @@ export interface StepUpRefusedDetails {
 	reason: StepUpRefusalReason;
 }
 
+export type StripeMode = '' | 'test' | 'live';
+
 export interface StripeView {
-	mode: Mode;
+	mode: StripeMode;
 	platformAccountId: string | null;
 	undelivered: UndeliveredEvents | null;
 }

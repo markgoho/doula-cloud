@@ -9,7 +9,7 @@ import {
 	type LegalVersion
 } from './legalVersions.ts';
 
-function version(document: string, date: string, publishedAt: string | null = null): LegalVersion {
+function version(document: LegalVersion['document'], date: string, publishedAt: string | null = null): LegalVersion {
 	return {
 		document,
 		documentName: document === 'terms' ? 'Terms of Service' : 'Privacy Policy',

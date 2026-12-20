@@ -1,5 +1,5 @@
 import { answer, type Outcome } from './act.ts';
-import type { ContactList, LogPage, LogRow, LogSubject, StepUpRefusalReason, SubjectKind } from './bff.generated.ts';
+import type { ContactList, LegalDocumentKey, LogPage, LogRow, LogSubject, StepUpRefusalReason, SubjectKind } from './bff.generated.ts';
 import { cursorQuery, routeRequest } from './bffRoute.ts';
 import { credits } from './foundingGrant.ts';
 import { longDate, newYorkDay } from './dates.ts';
@@ -27,7 +27,7 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	cost_line_recorded: 'Entered a cost line'
 };
 
-const LEGAL_DOCUMENTS: Record<string, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
+const LEGAL_DOCUMENTS: Record<LegalDocumentKey, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
 
 const REFUSAL_REASONS: Record<StepUpRefusalReason, string> = {
 	no_sign_in: 'No sign-in came with the code',
@@ -47,7 +47,7 @@ function count(n: number, one: string, many: string): string {
 
 function refundDetail(row: Extract<LogRow, { action: 'refund' }>): string {
 	const d = row.details;
-	const owner = row.requestedBy?.name ?? `a Staff member no longer on file (${d.requestedByStaffId})`;
+	const owner = d.requestedBy?.name ?? `a Staff member no longer on file (${d.requestedByStaffId})`;
 	return `${credits(d.credits)}, ${money(d.amountCents)} back, ${money(d.taxCents)} of it tax. Asked for by ${owner} on ${longDate(d.requestedOn)}`;
 }
 

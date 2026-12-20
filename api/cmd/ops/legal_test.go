@@ -377,7 +377,7 @@ func TestLegalVersions_ListsEachVersionNewestFirstWithItsPublication(t *testing.
 		if v.PublishedAt != nil {
 			published = v.PublishedAt.Format(time.RFC3339)
 		}
-		got = append(got, v.Document+" "+v.Version+" "+published)
+		got = append(got, string(v.Document)+" "+v.Version+" "+published)
 	}
 	want := []string{
 		"terms 2027-01-15 -", "terms 2026-12-20 -", "terms 2026-11-20 -", "terms 2026-09-29 -",

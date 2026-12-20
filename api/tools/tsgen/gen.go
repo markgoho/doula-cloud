@@ -45,6 +45,10 @@ type Generator struct {
 	Unprefixed bool
 	// Unions are the structs that render as a union of their variants.
 	Unions []Union
+	// Names gives a type the TypeScript name its Go name does not say on its
+	// own, such as `StripeMode` for a `Mode` of another package. A name two
+	// types would share is refused, as it is for any other.
+	Names map[reflect.Type]string
 
 	decls  map[string]string
 	owners map[string]reflect.Type
@@ -357,6 +361,9 @@ func quoteName(name string) string {
 // nameOf is the TypeScript name of a Go type: its package's name in front,
 // unless its own name already starts with it, so two packages' `Detail` never meet.
 func (g *Generator) nameOf(t reflect.Type) string {
+	if name, ok := g.Names[t]; ok {
+		return name
+	}
 	if g.Unprefixed {
 		return t.Name()
 	}

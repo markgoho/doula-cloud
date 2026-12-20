@@ -5,11 +5,12 @@ import (
 
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/feedback"
+	"doula-cloud/api/internal/legal"
 )
 
 type FeedbackSummary struct {
 	ID      string               `json:"id"`
-	Kind    string               `json:"kind"`
+	Kind    feedback.Kind        `json:"kind"`
 	RouteID string               `json:"routeId"`
 	SentAt  time.Time            `json:"sentAt"`
 	Issue   feedback.IssueStatus `json:"issue"`
@@ -37,7 +38,7 @@ type FeedbackSender struct {
 
 type FeedbackPiece struct {
 	ID           string               `json:"id"`
-	Kind         string               `json:"kind"`
+	Kind         feedback.Kind        `json:"kind"`
 	Text         string               `json:"text"`
 	PageURL      string               `json:"pageUrl"`
 	RouteID      string               `json:"routeId"`
@@ -65,13 +66,12 @@ type LogOwner struct {
 }
 
 type LogRow struct {
-	ID          string      `json:"id"`
-	At          time.Time   `json:"at"`
-	Operator    string      `json:"operator"`
-	Action      LogAction   `json:"action"`
-	Subject     *LogSubject `json:"subject"`
-	Details     ActDetails  `json:"details"`
-	RequestedBy *LogOwner   `json:"requestedBy,omitempty"`
+	ID       string      `json:"id"`
+	At       time.Time   `json:"at"`
+	Operator string      `json:"operator"`
+	Action   LogAction   `json:"action"`
+	Subject  *LogSubject `json:"subject"`
+	Details  ActDetails  `json:"details"`
 }
 
 type LogPage struct {
@@ -117,12 +117,12 @@ type SecondFactorStaff struct {
 }
 
 type LegalVersion struct {
-	Document     string     `json:"document"`
-	DocumentName string     `json:"documentName"`
-	Version      string     `json:"version"`
-	Change       string     `json:"change"`
-	Material     bool       `json:"material"`
-	PublishedAt  *time.Time `json:"publishedAt"`
+	Document     legal.DocumentKey `json:"document"`
+	DocumentName string            `json:"documentName"`
+	Version      string            `json:"version"`
+	Change       string            `json:"change"`
+	Material     bool              `json:"material"`
+	PublishedAt  *time.Time        `json:"publishedAt"`
 }
 
 type LegalVersionList struct {
@@ -130,20 +130,20 @@ type LegalVersionList struct {
 }
 
 type LegalVersionCheck struct {
-	Document     string     `json:"document"`
-	DocumentName string     `json:"documentName"`
-	Version      string     `json:"version"`
-	Change       string     `json:"change"`
-	Material     bool       `json:"material"`
-	Owners       int        `json:"owners"`
-	PublishedAt  *time.Time `json:"publishedAt"`
+	Document     legal.DocumentKey `json:"document"`
+	DocumentName string            `json:"documentName"`
+	Version      string            `json:"version"`
+	Change       string            `json:"change"`
+	Material     bool              `json:"material"`
+	Owners       int               `json:"owners"`
+	PublishedAt  *time.Time        `json:"publishedAt"`
 }
 
 type LegalPublication struct {
-	Document     string    `json:"document"`
-	DocumentName string    `json:"documentName"`
-	Version      string    `json:"version"`
-	Material     bool      `json:"material"`
-	PublishedAt  time.Time `json:"publishedAt"`
-	Queued       int       `json:"queued"`
+	Document     legal.DocumentKey `json:"document"`
+	DocumentName string            `json:"documentName"`
+	Version      string            `json:"version"`
+	Material     bool              `json:"material"`
+	PublishedAt  time.Time         `json:"publishedAt"`
+	Queued       int               `json:"queued"`
 }

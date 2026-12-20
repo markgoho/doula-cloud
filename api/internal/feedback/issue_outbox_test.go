@@ -25,7 +25,7 @@ const (
 // seedStaffFeedbackRow inserts a bare feedback row directly, bypassing
 // #1523's own handlers -- their coverage is staffauth's and clientauth's,
 // not this worker's. sent from staffID with no Practice in context.
-func seedStaffFeedbackRow(t *testing.T, db *testdb.DB, staffID, kind, routeID, text string) string {
+func seedStaffFeedbackRow(t *testing.T, db *testdb.DB, staffID string, kind feedback.Kind, routeID, text string) string {
 	t.Helper()
 	id := uuid.NewString()
 	if _, err := db.Admin.ExecContext(t.Context(),
@@ -41,7 +41,7 @@ func seedStaffFeedbackRow(t *testing.T, db *testdb.DB, staffID, kind, routeID, t
 // seedStaffFeedbackRowWithRoles inserts a feedback row sent from under a
 // Practice, carrying roles -- the shape #1524's role-on-the-issue AC
 // needs a real practice_role[] literal for.
-func seedStaffFeedbackRowWithRoles(t *testing.T, db *testdb.DB, staffID, practiceID, kind, routeID string) string {
+func seedStaffFeedbackRowWithRoles(t *testing.T, db *testdb.DB, staffID, practiceID string, kind feedback.Kind, routeID string) string {
 	t.Helper()
 	id := uuid.NewString()
 	if _, err := db.Admin.ExecContext(t.Context(),
@@ -72,7 +72,7 @@ func seedStaffFeedbackRowZeroRoles(t *testing.T, db *testdb.DB, staffID, practic
 }
 
 // seedPortalFeedbackRow inserts a feedback row sent by a Portal Account.
-func seedPortalFeedbackRow(t *testing.T, db *testdb.DB, portalAccount, kind, routeID string) string {
+func seedPortalFeedbackRow(t *testing.T, db *testdb.DB, portalAccount string, kind feedback.Kind, routeID string) string {
 	t.Helper()
 	id := uuid.NewString()
 	if _, err := db.Admin.ExecContext(t.Context(),
@@ -148,7 +148,7 @@ func newIssueEnvFor(t *testing.T, db *testdb.DB, feedbackID string) *issueEnv {
 
 // newStaffIssueEnv is a bare Staff piece of the given kind sent from
 // routeID, with its job queued.
-func newStaffIssueEnv(t *testing.T, uid, kind, routeID string) *issueEnv {
+func newStaffIssueEnv(t *testing.T, uid string, kind feedback.Kind, routeID string) *issueEnv {
 	t.Helper()
 	db := testdb.New(t)
 	staffID := testdb.SeedStaff(t, db, uid)

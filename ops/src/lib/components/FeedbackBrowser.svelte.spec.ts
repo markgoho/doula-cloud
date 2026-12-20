@@ -8,7 +8,7 @@ import type { FeedbackPiece, FeedbackSummary } from '../feedback.ts';
 const opened: FeedbackSummary['issue'] = { state: 'opened', number: 3, attempts: 0 };
 const dead: FeedbackSummary['issue'] = { state: 'dead_lettered', attempts: 8, lastError: '401 Bad credentials', deadLetterReason: 'retries_exhausted' };
 
-function summary(id: string, issue = opened, kind = 'not_working'): FeedbackSummary {
+function summary(id: string, issue = opened, kind: FeedbackSummary['kind'] = 'not_working'): FeedbackSummary {
 	return { id, kind, routeId: '/portal/[clientId]', sentAt: '2026-09-20T15:30:00Z', issue };
 }
 

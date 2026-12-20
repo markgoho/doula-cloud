@@ -81,8 +81,8 @@ func legalVersions(db *sql.DB, docs []legal.Document) apierr.Endpoint[opsapi.Leg
 		list := opsapi.LegalVersionList{Items: []opsapi.LegalVersion{}}
 		for _, doc := range docs {
 			for _, v := range slices.Backward(doc.Versions) {
-				item := opsapi.LegalVersion{Document: legalnotice.Key(doc), DocumentName: doc.Name, Version: v.Effective, Change: v.Change, Material: v.Material}
-				if p, ok := published[item.Document+" "+v.Effective]; ok {
+				item := opsapi.LegalVersion{Document: doc.Key(), DocumentName: doc.Name, Version: v.Effective, Change: v.Change, Material: v.Material}
+				if p, ok := published[string(item.Document)+" "+v.Effective]; ok {
 					item.PublishedAt = &p.publishedAt
 				}
 				list.Items = append(list.Items, item)
@@ -107,7 +107,7 @@ func legalVersionCheckRead(db *sql.DB, docs []legal.Document) apierr.Endpoint[op
 			return
 		}
 		check := opsapi.LegalVersionCheck{
-			Document: legalnotice.Key(doc), DocumentName: doc.Name, Version: version.Effective,
+			Document: doc.Key(), DocumentName: doc.Name, Version: version.Effective,
 			Change: version.Change, Material: version.Material,
 		}
 		if err := db.QueryRowContext(r.Context(),
@@ -164,7 +164,7 @@ func legalPublishAct(d Deps) apierr.Endpoint[opsapi.LegalPublication] {
 		if !decodeDeclared(w, r, map[string]bool{}, msgLegalNoFields, &struct{}{}) {
 			return
 		}
-		document := legalnotice.Key(doc)
+		document := doc.Key()
 		answer := func(p publicationRow) {
 			w.JSON(http.StatusOK, opsapi.LegalPublication{
 				Document: document, DocumentName: doc.Name, Version: version.Effective,
@@ -180,7 +180,7 @@ func legalPublishAct(d Deps) apierr.Endpoint[opsapi.LegalPublication] {
 			writeInternal(w)
 			return
 		}
-		prior, isPublished := published[document+" "+version.Effective]
+		prior, isPublished := published[string(document)+" "+version.Effective]
 		if !isPublished {
 			if refusal := legalRefusal(r.Context(), d.Stripe, version, now); refusal != "" {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeFailedPrecondition, refusal, nil)

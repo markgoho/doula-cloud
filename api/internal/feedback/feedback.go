@@ -24,16 +24,19 @@ const MaxTextRunes = 5000
 // settled: "Something is not working", "An idea or a request", "Something
 // else". The three string values are feedback_kind's own enum labels
 // (00118), so a validated Kind inserts with no translation step.
+type Kind string
+
+// The three kinds.
 const (
-	KindNotWorking    = "not_working"
-	KindIdeaOrRequest = "idea_or_request"
-	KindSomethingElse = "something_else"
+	KindNotWorking    Kind = "not_working"
+	KindIdeaOrRequest Kind = "idea_or_request"
+	KindSomethingElse Kind = "something_else"
 )
 
 // validKinds is Kind's closed set, checked before a value ever reaches
 // Postgres so a caller who sent something else meets a 400 naming the
 // field rather than a 500 off the enum's own CHECK.
-var validKinds = map[string]bool{
+var validKinds = map[Kind]bool{
 	KindNotWorking:    true,
 	KindIdeaOrRequest: true,
 	KindSomethingElse: true,
@@ -42,7 +45,7 @@ var validKinds = map[string]bool{
 // ValidKind reports whether kind is one of the three the product asks
 // for -- true for a missing or unrecognized value alike, both of which
 // the caller refuses the same way (MsgKindRequired).
-func ValidKind(kind string) bool {
+func ValidKind(kind Kind) bool {
 	return validKinds[kind]
 }
 
@@ -81,7 +84,7 @@ type Route struct {
 // browser rides here -- the BFF sets every one of those itself (#1523's
 // own line: "never taken from the body").
 type ClientInput struct {
-	Kind        string `json:"kind"`
+	Kind        Kind   `json:"kind"`
 	Text        string `json:"text"`
 	Page        Page   `json:"page"`
 	AppBuild    string `json:"appBuild"`
@@ -97,7 +100,7 @@ type ClientInput struct {
 // and RolesLiteral is nil whenever Roles carries nothing to write.
 type Row struct {
 	ID            string
-	Kind          string
+	Kind          Kind
 	Text          string
 	PageURL       string
 	RouteID       string

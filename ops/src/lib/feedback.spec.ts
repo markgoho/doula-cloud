@@ -70,9 +70,10 @@ describe('issueBadge', () => {
 });
 
 describe('kindLabel', () => {
-	it('names a kind, and prints one it does not know as its own value', () => {
+	it('names each kind', () => {
+		expect(kindLabel('not_working')).toBe('Something is not working');
+		expect(kindLabel('idea_or_request')).toBe('An idea or a request');
 		expect(kindLabel('something_else')).toBe('Something else');
-		expect(kindLabel('praise')).toBe('praise');
 	});
 });
 
