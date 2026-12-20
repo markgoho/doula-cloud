@@ -1,3 +1,4 @@
+import { parseJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { seedClientPortalUser, seedEngagement } from './stack';
@@ -43,7 +44,7 @@ test('a synthetic push event wakes the open thread tab and it refetches', async 
 	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(
 		true
 	);
-	const { id: clientId } = JSON.parse(createClientBody);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 
 	seedClientPortalUser(clientEmail, clientId);

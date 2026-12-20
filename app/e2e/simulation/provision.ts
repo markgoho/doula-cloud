@@ -6,6 +6,7 @@
 // signIn/seedFoundingOwner primitives dozens of other e2e specs already
 // use to provision their own fixtures -- never raw SQL, and neither ever
 // calls observedAct: nothing here is a walked act.
+import { parseJson } from '#lib/readJson.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { type APIRequestContext, expect } from '@playwright/test';
@@ -81,7 +82,7 @@ export async function standUpRidgeline(request: APIRequestContext): Promise<Ridg
 		headers: ownerHeaders,
 		data: { email: lenaEmail, roles: ['doula'], employmentType: 'contractor' }
 	});
-	const { invitationId } = JSON.parse(await readBody(invited, 'standUpRidgeline: inviting Lena'));
+	const { invitationId } = parseJson<{ invitationId: string }>(await readBody(invited, 'standUpRidgeline: inviting Lena'));
 
 	// readStaffInviteToken lifts the token straight out of the stack
 	// (stack.ts) rather than out of a message somebody opened.
@@ -97,7 +98,7 @@ export async function standUpRidgeline(request: APIRequestContext): Promise<Ridg
 	// the only thing that names *which* signUp refusal this is
 	// (EMAIL_EXISTS, WEAK_PASSWORD, ...), and #958 spent three CI
 	// attempts on a bare `400` that could not say so.
-	const { idToken: lenaIdToken, localId } = JSON.parse(
+	const { idToken: lenaIdToken, localId } = parseJson<{ idToken: string; localId: string }>(
 		await readBody(signedUp, "standUpRidgeline: creating Lena's Identity Platform account")
 	);
 
@@ -105,7 +106,7 @@ export async function standUpRidgeline(request: APIRequestContext): Promise<Ridg
 		headers: { Authorization: `Bearer ${lenaIdToken}` },
 		data: { inviteToken, firstName: 'Lena', lastName: 'Vasquez', workState: 'NY' }
 	});
-	const { staffId: lenaStaffId } = JSON.parse(await readBody(accepted, 'standUpRidgeline: Lena accepting her invitation'));
+	const { staffId: lenaStaffId } = parseJson<{ staffId: string }>(await readBody(accepted, 'standUpRidgeline: Lena accepting her invitation'));
 
 	return {
 		practiceId: owner.practiceId,
@@ -164,13 +165,13 @@ export async function provisionTail(
 			headers: ownerHeaders,
 			data: { givenName: client.givenName, familyName: client.familyName, override: false }
 		});
-		const { id: clientId } = JSON.parse(await readBody(created, `provisionTail: creating ${client.slug}`));
+		const { id: clientId } = parseJson<{ id: string }>(await readBody(created, `provisionTail: creating ${client.slug}`));
 
 		const requested = await request.post(`${API_URL}/api/practices/${practiceId}/clients/${clientId}/engagement-requests`, {
 			headers: ownerHeaders,
 			data: client.dueDate ? { kind: client.kind, dueDate: client.dueDate } : { kind: client.kind }
 		});
-		const requestedBody = JSON.parse(await readBody(requested, `provisionTail: requesting ${client.slug}'s Engagement`));
+		const requestedBody = parseJson<{ state: string; engagementId?: string }>(await readBody(requested, `provisionTail: requesting ${client.slug}'s Engagement`));
 		if (requestedBody.state !== 'approved' || !requestedBody.engagementId) {
 			throw new Error(
 				`provisionTail: ${client.slug}'s request did not collapse into an approved Engagement (state ${requestedBody.state}) -- ownerHeaders must belong to an Owner or Admin`

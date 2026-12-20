@@ -1,7 +1,7 @@
 import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 import { PageRead } from '#lib/pageRead.svelte.js';
 import { FIELD_TYPES, isSelectType, type FieldType } from '#lib/planTemplate.js';
-import { practiceQuestionIds } from '#lib/components/organisms/PracticeQuestionForm.svelte';
+import { practiceQuestionIds } from '#lib/components/organisms/practiceQuestionIds.js';
 import {
 	activeQuestionCount,
 	optionsFromText,

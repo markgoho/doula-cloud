@@ -2,6 +2,7 @@ import { expect, type APIRequestContext, type Page } from '../../app/e2e/playwri
 import { EMULATOR_URL } from '../../app/e2e/mfa';
 import { OPS_TENANT_ID, seedOperatorRow } from '../../app/e2e/stack';
 import { STUB_TOTP_CODE, stubTotpFactor } from '../../app/e2e/totpStub';
+import { readJson } from '../src/lib/readJson.js';
 
 /*
  * An operator login made in the emulator's operator tenant and signed in
@@ -23,7 +24,7 @@ export async function signedInOperator(
 		}
 	);
 	expect(created.ok()).toBe(true);
-	const { localId } = await created.json();
+	const { localId } = await readJson<{ localId: string }>(created);
 	seedOperatorRow(localId, displayName, email);
 	await stubTotpFactor(page, request);
 	await page.goto('/sign-in');

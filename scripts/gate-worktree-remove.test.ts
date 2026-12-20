@@ -16,6 +16,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'; // node-import:ignore: mkdtempSync/realpathSync/rmSync, which Bun has no API for
 import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir; Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
+import { parseJson } from './parseJson.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(
@@ -118,7 +119,7 @@ describe('gate-worktree-remove', () => {
       ]) {
         const { exitCode, stdout } = await invoke(command, root);
         expect(exitCode).toBe(2);
-        const reason = JSON.parse(stdout).reason as string;
+        const reason = parseJson<{ reason: string }>(stdout).reason;
         expect(reason).toContain(`pid ${otherPid()}`);
         expect(reason).toContain('ALLOW_LIVE_WORKTREE_REMOVE=1');
       }
@@ -218,7 +219,9 @@ describe('gate-worktree-remove', () => {
         root
       );
       expect(exitCode).toBe(2);
-      expect(JSON.parse(stdout).reason).toContain('uncommitted changes');
+      expect(parseJson<{ reason: string }>(stdout).reason).toContain(
+        'uncommitted changes'
+      );
     } finally {
       cleanup();
     }

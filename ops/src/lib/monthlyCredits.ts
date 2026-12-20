@@ -1,4 +1,5 @@
 import { refusal, type Outcome } from './act.ts';
+import { readJson } from './readJson.js';
 
 type Month = string;
 
@@ -33,6 +34,6 @@ export async function readMonthlyCredits(
 ): Promise<Outcome<MonthlyCredits>> {
 	const query = month ? `?month=${encodeURIComponent(month)}` : '';
 	const response = await fetcher(`/api/credits/monthly${query}`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }

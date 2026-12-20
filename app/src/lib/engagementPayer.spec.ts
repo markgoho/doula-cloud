@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import {
 	checkEligibility,
 	endPayer,
@@ -69,7 +70,7 @@ describe('the Payer calls', () => {
 		await endPayer(fetcher, 'pr', 'en', 'p-1', '2027-05-01');
 
 		expect(fetcher.mock.calls[1]?.[0]).toBe('/api/practices/pr/engagements/en/payer-periods/p-1/end');
-		expect(JSON.parse(fetcher.mock.calls[1]?.[1].body)).toEqual({ effectiveTo: '2027-05-01' });
+		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toEqual({ effectiveTo: '2027-05-01' });
 	});
 
 	it('asks for an Eligibility check of one period', async () => {
@@ -79,7 +80,7 @@ describe('the Payer calls', () => {
 
 		expect(period.lastCheck?.outcome).toBe('covered');
 		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/pr/engagements/en/payer-periods/p-1/eligibility-check');
-		expect(fetcher.mock.calls[0]?.[1].method).toBe('POST');
+		expect(sentRequests(fetcher)[0]?.[1]?.method).toBe('POST');
 	});
 
 	it('throws the refusal the server gave', async () => {

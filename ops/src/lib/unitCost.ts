@@ -1,6 +1,7 @@
 import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
 import type { FormError } from './authRefusal.ts';
 import { money } from './money.ts';
+import { readJson } from './readJson.js';
 
 export const COST_VENDOR_FIELD = 'cost-vendor';
 export const COST_KIND_FIELD = 'cost-kind';
@@ -111,7 +112,7 @@ export function perEngagement(cents: number | null): string {
 export async function readUnitCost(month: string | undefined, fetcher: typeof fetch = fetch): Promise<Outcome<UnitCost>> {
 	const query = month ? `?month=${encodeURIComponent(month)}` : '';
 	const response = await fetcher(`/api/costs/unit${query}`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }
 
@@ -153,7 +154,7 @@ export async function sendCostLine(
 		{ month: answers.month, vendor: answers.vendor, kind: answers.kind, amountCents: amountCents(answers.amount), note: answers.note },
 		fetcher
 	);
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return stepUpRefusal(response, {
 		vendor: COST_VENDOR_FIELD,
 		kind: COST_KIND_TARGET,

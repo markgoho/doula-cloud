@@ -1,6 +1,7 @@
 import { expect, test } from '../../app/e2e/playwrightTest';
 import { EMULATOR_URL } from '../../app/e2e/mfa';
 import { OPS_TENANT_ID, SEEDED_OPERATOR } from '../../app/e2e/stack';
+import { readJson } from '../src/lib/readJson.js';
 
 /*
  * #2556: what dev:full promises a developer. The seeded operator signs in
@@ -21,11 +22,9 @@ test('The seeded operator signs in by hand with the code the emulator lists', as
 	);
 
 	const listing = await request.get((await list.getAttribute('href'))!);
-	const { verificationCodes } = await listing.json();
-	const newest = verificationCodes.findLast(
-		(entry: { phoneNumber: string }) => entry.phoneNumber === SEEDED_OPERATOR.phoneNumber
-	);
-	await page.getByLabel('Emulator code').fill(newest.code);
+	const { verificationCodes } = await readJson<{ verificationCodes: { phoneNumber: string; code: string }[] }>(listing);
+	const newest = verificationCodes.findLast((entry) => entry.phoneNumber === SEEDED_OPERATOR.phoneNumber);
+	await page.getByLabel('Emulator code').fill(newest!.code);
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	await expect(page.getByText(`You are signed in as ${SEEDED_OPERATOR.name}`)).toBeVisible();

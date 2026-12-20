@@ -143,7 +143,7 @@ function refusalBody(status: number, postBody: string, marker: string, firstFiel
 		try {
 			const parsed = JSON.parse(postBody) as Record<string, unknown>;
 			const keys = Object.keys(parsed);
-			key = keys.find((k) => typeof parsed[k] === 'string' && marker && String(parsed[k]).includes(marker)) ?? keys.at(0) ?? key;
+			key = keys.find((k) => typeof parsed[k] === 'string' && marker !== '' && String(parsed[k]).includes(marker)) ?? keys.at(0) ?? key;
 		} catch {
 			/*
 			not JSON
@@ -178,7 +178,7 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 				const refusal = session.getRefusal;
 				session.getRefusal = undefined;
 				const sentAt = session.pressedAt === undefined ? 'before the press' : `${Date.now() - session.pressedAt}ms after the press`;
-				if (session.getHoldMs) await new Promise((resolve) => { setTimeout(resolve, session.getHoldMs); });
+				if (session.getHoldMs !== undefined) await new Promise((resolve) => { setTimeout(resolve, session.getHoldMs); });
 				session.caught.push({ method: 'GET', path: `${path}${new URL(request_.url()).search}`, body: sentAt, answered: refusal.kind === 'abort' ? 'abort' : String(refusal.status) });
 				if (refusal.kind === 'abort') return route.abort('failed');
 				return route.fulfill({ status: refusal.status, contentType: 'application/json', body: JSON.stringify(refusalBody(refusal.status, '', '')) });
@@ -234,7 +234,7 @@ async function focused(page: Page) {
 		const labelledby = element.getAttribute('aria-labelledby');
 		if (labelledby) name = labelledby.split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).join(' ');
 		if (!name) name = element.getAttribute('aria-label') ?? '';
-		if (!name && 'labels' in element && (element as HTMLInputElement).labels?.length) name = text((element as HTMLInputElement).labels![0]!); // labels.length is truthy above
+		if (!name && 'labels' in element && ((element as HTMLInputElement).labels?.length ?? 0) > 0) name = text((element as HTMLInputElement).labels![0]!); // labels.length is truthy above
 		if (!name) name = text(element).slice(0, 80);
 		const box = element.getBoundingClientRect();
 		return {
@@ -382,7 +382,7 @@ async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			const header = await s.page.evaluate(() => {
 				const nav = document.querySelector('.record-panels');
 				const all = [...document.querySelectorAll('main button, main a[href]')];
-				const before = all.filter((b) => nav && b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING);
+				const before = all.filter((b) => nav !== null && (b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
 				return before.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent).replaceAll(/\s+/g, ' ').trim().slice(0, 60)}`);
 			});
 			put('explore', `${reader} ${client} header`, header);
@@ -421,7 +421,7 @@ const inSection = (page: Page, id: string, role: 'button' | 'link', name: string
 async function tagHeader(page: Page) {
 	await page.evaluate(() => {
 		const nav = document.querySelector('.record-panels');
-		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter((b) => nav && (b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING || b.closest('.record-panels .head')));
+		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter((b) => nav !== null && ((b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 || b.closest('.record-panels .head') !== null));
 		for (const [index, b] of headerControls.entries()) (b as HTMLElement).dataset.evH = `${index}:${b.textContent.replaceAll(/\s+/g, ' ').trim()}`;
 	});
 }
@@ -717,7 +717,7 @@ async function readRefusal(s: Session) {
 		const pointsAtAnError = (f: Element) =>
 			(f.getAttribute('aria-describedby') ?? '')
 				.split(' ')
-				.some((id) => id && /error/i.test(document.querySelector(`#${CSS.escape(id)}`)?.className.toString() ?? '') && text(document.querySelector(`#${CSS.escape(id)}`)));
+				.some((id) => id !== '' && /error/i.test(document.querySelector(`#${CSS.escape(id)}`)?.className.toString() ?? '') && text(document.querySelector(`#${CSS.escape(id)}`)) !== '');
 		const invalid = [...document.querySelectorAll('[aria-invalid="true"], [aria-describedby]')]
 			.filter((f) => isVisible(f) && (f.getAttribute('aria-invalid') === 'true' || pointsAtAnError(f)))
 			.map((f) => ({ field: fieldNameOf(f), describedBy: (f.getAttribute('aria-describedby') ?? '').split(' ').map((id) => text(id ? document.querySelector(`#${CSS.escape(id)}`) : null)).filter(Boolean) }));
@@ -954,7 +954,7 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 					}
 					const rowsAfter = await sec.locator(list.count).filter({ visible: true }).count();
 					const textAfter = await sec.innerText();
-					const added = textAfter.split('\n').filter((l) => l.trim() && !textBefore.includes(l.trim()));
+					const added = textAfter.split('\n').filter((l) => l.trim() !== '' && !textBefore.includes(l.trim()));
 					const shown = await s.page.evaluate((id) => {
 						const root = document.querySelector(`section#${id}`)!;
 						return [...root.querySelectorAll('[role="alert"], [role="status"], [class*="notice"], [class*="error"]')]
@@ -1244,7 +1244,7 @@ async function s10(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		await tagHeader(priya.page);
 		const drawn = await priya.page.locator('[data-ev-h]').evaluateAll((controls) => controls.map((control) => (control as HTMLElement).dataset.evH ?? ''));
 		put('10-5b', 'acts drawn in the header for Priya on Millie Boyd (1280x800)', drawn);
-		const acts = drawn.map((entry) => entry.replace(/^\d+:/, '')).filter((name) => name && name !== 'Message the Client' && !/^\(?\d|^Call /.test(name));
+		const acts = drawn.map((entry) => entry.replace(/^\d+:/, '')).filter((name) => name !== '' && name !== 'Message the Client' && !/^\(?\d|^Call /.test(name));
 		for (const [index, name] of acts.entries()) {
 			const out: Record<string, unknown> = { reader: 'priya', client: camille, act: name };
 			try {
@@ -1636,7 +1636,7 @@ function nineB(value: Record<string, unknown>) {
 		const focus = r.focus as { tag?: string; name?: string } | undefined;
 		const summary = r.summary as { heading?: string; lines?: string[]; hasFocus?: boolean } | null | undefined;
 		const invalid = (r.invalid as { field: string }[] | undefined) ?? [];
-		rows.push(`  - ${status}: request reached the script ${String(r.requestReachedTheScript)}; focus ${focus?.tag ?? '?'} "${focus?.name ?? ''}"; typed kept ${String(r.typedKept)}${(r.typedLost as unknown[] | undefined)?.length ? ` (lost ${JSON.stringify(r.typedLost)})` : ''}; summary ${summary ? `"${summary.heading ?? ''}" lines ${JSON.stringify(summary.lines)} focus inside ${String(summary.hasFocus)}` : 'none'}; fields carrying a message ${invalid.length > 0 ? invalid.map((entry) => entry.field).join(', ') : 'none'}`);
+		rows.push(`  - ${status}: request reached the script ${String(r.requestReachedTheScript)}; focus ${focus?.tag ?? '?'} "${focus?.name ?? ''}"; typed kept ${String(r.typedKept)}${((r.typedLost as unknown[] | undefined)?.length ?? 0) > 0 ? ` (lost ${JSON.stringify(r.typedLost)})` : ''}; summary ${summary ? `"${summary.heading ?? ''}" lines ${JSON.stringify(summary.lines)} focus inside ${String(summary.hasFocus)}` : 'none'}; fields carrying a message ${invalid.length > 0 ? invalid.map((entry) => entry.field).join(', ') : 'none'}`);
 	}
 	return rows.join('\n');
 }

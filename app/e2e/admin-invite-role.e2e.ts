@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
@@ -40,8 +41,8 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 		page.getByRole('button', { name: 'Send invite' }).click()
 	]);
 	expect(inviteResponse.ok(), `invite send failed: ${inviteResponse.status()}`).toBe(true);
-	expect(inviteResponse.request().postDataJSON().roles).toEqual(['admin']);
-	const { invitationId } = await inviteResponse.json();
+	expect((inviteResponse.request().postDataJSON() as { roles: string[] }).roles).toEqual(['admin']);
+	const { invitationId } = await readJson<{ invitationId: string }>(inviteResponse);
 	await expect(
 		page.getByText(`Invited. An email with a link to join is on its way to ${adminEmail}.`)
 	).toBeVisible();

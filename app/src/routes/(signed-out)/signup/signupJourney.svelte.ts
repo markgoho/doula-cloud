@@ -30,7 +30,7 @@ import { resolve } from '$app/paths';
 import { apiFetch } from '#lib/api.js';
 import { unregisterPushSubscription } from '#lib/pushRegistration.js';
 import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
-import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
+import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
 import type { FormError } from '#lib/formSubmission.svelte.js';
 import { CHANGE_QUERY } from '#lib/intakeJourney.js';
 import { passwordRefusal } from '#lib/passwordRule.js';
@@ -384,7 +384,7 @@ export function whereRefusals(answers: SignupAnswers): FormError[] {
  */
 export function linkedToSteps(errors: FormError[]): FormError[] {
 	return errors.map((error) => {
-		const step = SIGNUP_STEPS.find((candidate) => error.targetId && candidate.fieldIds.includes(error.targetId));
+		const step = SIGNUP_STEPS.find((candidate) => error.targetId !== undefined && candidate.fieldIds.includes(error.targetId));
 		return step ? { ...error, href: changeHref(step.id) } : error;
 	});
 }

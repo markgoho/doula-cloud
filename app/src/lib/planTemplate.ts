@@ -9,6 +9,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /** The field-type palette from ADR-0001 -- the only kinds of field a Plan
  * Template may contain. Values match the Go BFF's `plan_templates.fields`
@@ -84,7 +85,7 @@ export async function loadTemplate(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Replaces a Practice's Plan Template for planType with fields, in the
@@ -104,7 +105,7 @@ export async function saveTemplate(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Removes the field with id, renumbering Order to match the resulting

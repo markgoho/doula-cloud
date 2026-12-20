@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import unicorn from 'eslint-plugin-unicorn';
-import { oxlintBase, testRules, unicornName } from '../scripts/lint/oxlint-base.ts';
+import { oxlintBase, svelteImportOverride, testRules, unicornName } from '../scripts/lint/oxlint-base.ts';
 
 /*
  * The first of ops/'s two lint passes (#3779, docs/testing/gates.md): `bun
@@ -23,6 +23,7 @@ export default {
 	overrides: [
 		{ files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'], rules: tsFileRules },
 		{ files: ['**/*.spec.ts', '**/*.test.ts'], rules: testRules },
+		svelteImportOverride,
 		{
 			files: ['**/*.svelte'],
 			rules: {

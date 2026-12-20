@@ -31,6 +31,7 @@ import type { ScheduledVisit } from './visitSchedule.js';
 import { loadNextVisits, loadOverdueInvoices, loadUnsignedContracts } from './overview.js';
 import { opensOnMine } from './roles.js';
 import type { CursorPage } from './paginatedList.svelte.js';
+import { readJson } from './readJson.js';
 
 /*
  * How the roster is doing: people in, and addresses still waiting.
@@ -141,7 +142,7 @@ async function loadNoDoula(fetcher: Fetcher, practiceId: string): Promise<NoDoul
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const page: CursorPage<NoDoulaItem> = await response.json();
+	const page: CursorPage<NoDoulaItem> = await readJson(response);
 	return { items: page.items, hasMore: page.hasMore };
 }
 
@@ -226,7 +227,7 @@ export async function loadWaitingOnReplyPage(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -299,7 +300,7 @@ async function isSecondFactorRecommended(fetcher: Fetcher, practiceId: string): 
 	try {
 		const response = await fetcher(secondFactorRecommendationPath(practiceId));
 		if (!response.ok) return false;
-		const body: { recommended?: boolean } = await response.json();
+		const body: { recommended?: boolean } = await readJson(response);
 		return body.recommended === true;
 	} catch {
 		return false;
@@ -375,7 +376,7 @@ async function loadRoster(fetcher: Fetcher, practiceId: string): Promise<RosterH
 	const roster: {
 		members: unknown[];
 		invitations: { items: { expired: boolean }[] };
-	} = await response.json();
+	} = await readJson(response);
 	return {
 		members: roster.members.length,
 		pendingInvitations: roster.invitations.items.length,
@@ -390,7 +391,7 @@ async function loadTonightRoster(fetcher: Fetcher, practiceId: string): Promise<
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**

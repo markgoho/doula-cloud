@@ -20,6 +20,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /**
  * One blocked address -- mirrors the Go BFF's mailsuppress.suppressionDTO.
@@ -57,7 +58,7 @@ export async function loadEmailSuppressions(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: { suppressions?: EmailSuppression[] } = await response.json();
+	const body: { suppressions?: EmailSuppression[] } = await readJson(response);
 	return body.suppressions ?? [];
 }
 

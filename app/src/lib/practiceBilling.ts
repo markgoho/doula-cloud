@@ -9,6 +9,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 export interface PracticeBilling {
 	billingName: string;
@@ -37,7 +38,7 @@ export async function loadPracticeBilling(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -56,5 +57,5 @@ export async function savePracticeBilling(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }

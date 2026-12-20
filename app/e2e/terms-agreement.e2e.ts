@@ -14,6 +14,7 @@
 //
 // Each attempt computes its date from the clock as it finds it, so a
 // retry after the clock has moved still leaves 30 days of notice.
+import { readJson } from '#lib/readJson.js';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { signIn } from './auth';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT, PREVIEW_SERVER_ORIGIN } from './ports';
@@ -37,14 +38,14 @@ async function seedEmployedDoula(request: APIRequestContext, practiceId: string,
 		data: { email, roles: ['doula'], employmentType: 'employee' }
 	});
 	expect(invite.ok(), `doula invite failed: ${invite.status()} ${await invite.text()}`).toBe(true);
-	const { invitationId } = await invite.json();
+	const { invitationId } = await readJson<{ invitationId: string }>(invite);
 	const inviteToken = await readStaffInviteToken(request, invitationId);
 
 	const signUp = await request.post(`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key`, {
 		data: { email, password: STAFF_PASSWORD, returnSecureToken: true }
 	});
 	expect(signUp.ok(), `doula signUp failed: ${signUp.status()} ${await signUp.text()}`).toBe(true);
-	const { idToken } = await signUp.json();
+	const { idToken } = await readJson<{ idToken: string }>(signUp);
 	const accept = await acceptStaffInvite(request, idToken, { inviteToken, name: 'Robin Doula' });
 	expect(accept.ok(), `doula accept-invite failed: ${accept.status()} ${await accept.text()}`).toBe(true);
 	return { email, password: STAFF_PASSWORD };

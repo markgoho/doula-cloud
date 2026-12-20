@@ -12,6 +12,7 @@ import type { ClientRecord, EngagementSummary } from './clientDetail.js';
 import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { ANY_DUE, dueWhen, isDueApplied, type ClientsDue } from './clientsDue.js';
+import { readJson } from './readJson.js';
 
 /** One row of the Clients list, Client-shaped: one row per Client, never
  * one per Client+Engagement pair (ADR-0017) -- mirrors the Go BFF's
@@ -268,7 +269,7 @@ export async function loadClients(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /*
@@ -308,7 +309,7 @@ export async function loadClientCount(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -327,7 +328,7 @@ export async function loadDoulaCounts(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 const ORDER_WORDS: Record<ClientOrder, string> = {
@@ -539,13 +540,13 @@ export async function createClient(
 		})
 	});
 	if (response.status === 409) {
-		const body: { matches: ClientMatch[] } = await response.json();
+		const body: { matches: ClientMatch[] } = await readJson(response);
 		return { conflict: true, matches: body.matches };
 	}
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { conflict: false, record: await response.json() };
+	return { conflict: false, record: await readJson(response) };
 }
 
 /** What the search that fronts intake (#498, ADR-0017) collects -- the
@@ -613,7 +614,7 @@ export async function searchClients(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** The full structural core an edit submits -- every column but `id`,
@@ -682,7 +683,7 @@ export async function editClient(
 	});
 	if (response.status === 409) {
 		const body: { matches?: CollisionMatch[]; substitution: boolean; message?: string } =
-			await response.json();
+			await readJson(response);
 		// edit.go also answers 409 for an erased or a merged record, with a
 		// message and no matches (#1610): a refusal, not either gate.
 		if (!Array.isArray(body.matches)) {
@@ -697,7 +698,7 @@ export async function editClient(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { conflict: false, record: await response.json() };
+	return { conflict: false, record: await readJson(response) };
 }
 
 /** Answers gate two's "This is her": absorbs the record open for editing
@@ -726,7 +727,7 @@ export async function mergeClient(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 export interface DueParts {

@@ -39,7 +39,7 @@ async function run(session: object, query = ''): Promise<ContractsPageData> {
 	} as Parameters<typeof load>[0])) as ContractsPageData;
 }
 
-const calledPaths = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(([path]) => path);
+const calledPaths = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(([path]) => path as string);
 
 describe('contracts/+page.ts load', () => {
 	it('reads the first page of every group, each under its own view, and the void requests and roster for an Owner', async () => {

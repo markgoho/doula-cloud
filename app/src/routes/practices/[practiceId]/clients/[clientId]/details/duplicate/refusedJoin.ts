@@ -1,4 +1,4 @@
-import { RefusalError } from '#lib/formErrors.js';
+import { isFormErrors, RefusalError } from '#lib/formErrors.js';
 import type { RefusalMapper } from '#lib/formSubmission.svelte.js';
 import { isOffline, isRawBody } from '#lib/readWords.js';
 
@@ -9,7 +9,7 @@ import { isOffline, isRawBody } from '#lib/readWords.js';
  */
 export function refusedJoin(act: string): RefusalMapper {
 	return (refusal) => {
-		if (Array.isArray(refusal)) return refusal;
+		if (isFormErrors(refusal)) return refusal;
 		if (isOffline(refusal)) {
 			return [{ message: `We could not ${act}. Check your connection, then try again.` }];
 		}

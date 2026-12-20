@@ -7,6 +7,7 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path'; // node-import:ignore: path.resolve; Bun has no path API
 import { MESSAGES } from '../.claude/hooks/gate-worktree-bash-shape.ts';
+import { parseJson } from './parseJson.ts';
 
 const HOOK = path.resolve(
   import.meta.dir,
@@ -33,7 +34,9 @@ async function invoke(
     new Response(child.stdout).text(),
     child.exited,
   ]);
-  const output = stdout.trim() ? JSON.parse(stdout) : {};
+  const output: {
+    hookSpecificOutput?: { permissionDecisionReason?: string };
+  } = stdout.trim() ? parseJson(stdout) : {};
   return {
     exitCode,
     reason: output.hookSpecificOutput?.permissionDecisionReason,

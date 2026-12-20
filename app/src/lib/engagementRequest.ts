@@ -9,6 +9,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { formatInstantThisYear } from './dates.js';
 import { refusalError } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 /** The body a new Request submits: the kind and due date the requester
  * states as part of the ask, an optional note, and who the Doula is --
@@ -53,7 +54,7 @@ export async function loadRequestDoulas(fetcher: Fetcher, practiceId: string): P
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** The value the "No Doula" option carries on the form. A staff id
@@ -151,7 +152,7 @@ async function outcomeOrNoCredits<Outcome>(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { noCredits: false, outcome: await response.json() };
+	return { noCredits: false, outcome: await readJson(response) };
 }
 
 function engagementRequestsPath(practiceId: string, clientId: string): string {
@@ -243,7 +244,7 @@ export async function loadApprovalDetail(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Approves a pending Request (engagementrequest.ApproveHandler): the one
@@ -378,7 +379,7 @@ export async function loadPendingRequests(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /*
@@ -429,7 +430,7 @@ export async function loadMyRequests(fetcher: Fetcher, practiceId: string): Prom
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Tells the BFF the reader has read her decisions up to the newest new one
@@ -440,7 +441,7 @@ export async function markMyRequestsSeen(
 	practiceId: string,
 	items: readonly MyRequest[]
 ): Promise<void> {
-	const decided = items.filter((item) => item.isNew && item.decidedAt).map((item) => item.decidedAt!);
+	const decided = items.filter((item) => item.isNew && Boolean(item.decidedAt)).map((item) => item.decidedAt!);
 	if (decided.length === 0) return;
 	const through = decided.toSorted((a, b) => Date.parse(b) - Date.parse(a))[0];
 	await fetcher(`/api/practices/${practiceId}/my-engagement-requests/seen`, {

@@ -1,5 +1,6 @@
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
+import { readJson } from './readJson.js';
 
 /** What claims billing asks of an Owner or Admin (#3471), derived by the BFF
  * on every read. */
@@ -23,7 +24,7 @@ export async function loadBillingNeeds(fetcher: Fetcher, practiceId: string): Pr
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Drawn only when something needs her; a failed read still draws, so the

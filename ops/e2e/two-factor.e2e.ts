@@ -3,6 +3,7 @@ import { EMULATOR_URL, randomPhoneNumber } from '../../app/e2e/mfa';
 import { seedStaffAtPractices } from '../../app/e2e/stack';
 import { STUB_TOTP_CODE } from '../../app/e2e/totpStub';
 import { signedInOperator, openSection } from './operator';
+import { readJson } from '../src/lib/readJson.js';
 
 /*
  * A two-factor reset walked through its check page against the local
@@ -27,7 +28,7 @@ async function staffAccountWithSecondFactor(request: APIRequestContext): Promise
 		}
 	});
 	expect(created.ok(), await created.text()).toBe(true);
-	const { localId } = await created.json();
+	const { localId } = await readJson<{ localId: string }>(created);
 	return localId;
 }
 
@@ -37,8 +38,8 @@ async function secondFactorCount(request: APIRequestContext, localId: string): P
 		data: { localId: [localId] }
 	});
 	expect(lookup.ok()).toBe(true);
-	const { users } = await lookup.json();
-	return users[0].mfaInfo?.length ?? 0;
+	const { users } = await readJson<{ users: { mfaInfo?: unknown[] }[] }>(lookup);
+	return users[0]?.mfaInfo?.length ?? 0;
 }
 
 test('An operator checks and sends a two-factor reset with a fresh code', async ({ page, request }) => {

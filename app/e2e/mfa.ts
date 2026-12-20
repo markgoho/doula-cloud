@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, type APIRequestContext } from '@playwright/test';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { signIn } from './auth';
@@ -138,7 +139,7 @@ export async function enrollPhoneFactor(
 	expect(start.ok(), `mfaEnrollment:start failed: ${start.status()} ${startBody}`).toBe(true);
 	const {
 		phoneSessionInfo: { sessionInfo }
-	} = JSON.parse(startBody);
+	} = parseJson<{ phoneSessionInfo: { sessionInfo: string } }>(startBody);
 
 	const code = await readVerificationCode(request, sessionInfo, tenantId);
 
@@ -148,7 +149,7 @@ export async function enrollPhoneFactor(
 	);
 	const finalizeBody = await finalize.text();
 	expect(finalize.ok(), `mfaEnrollment:finalize failed: ${finalize.status()} ${finalizeBody}`).toBe(true);
-	return JSON.parse(finalizeBody);
+	return parseJson<{ idToken: string; refreshToken: string }>(finalizeBody);
 }
 
 /**
@@ -184,11 +185,11 @@ export async function readVerificationCode(
 	const scope = tenantId ? `${PROJECT_ID}/tenants/${tenantId}` : PROJECT_ID;
 	const response = await request.get(`${EMULATOR_URL}/emulator/v1/projects/${scope}/verificationCodes`);
 	expect(response.ok(), `listing verification codes failed: ${response.status()}`).toBe(true);
-	const { verificationCodes } = await response.json();
-	const match = verificationCodes.find(
-		(entry: { sessionInfo: string; code: string }) => entry.sessionInfo === sessionInfo
-	);
-	expect(match, `no verification code logged for sessionInfo ${sessionInfo}`).toBeTruthy();
+	const { verificationCodes } = await readJson<{ verificationCodes: { sessionInfo: string; code: string }[] }>(response);
+	const match = verificationCodes.find((entry) => entry.sessionInfo === sessionInfo);
+	if (!match) {
+		throw new Error(`no verification code logged for sessionInfo ${sessionInfo}`);
+	}
 	return match.code;
 }
 

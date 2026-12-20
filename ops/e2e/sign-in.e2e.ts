@@ -3,6 +3,7 @@ import { EMULATOR_URL } from '../../app/e2e/mfa';
 import { OPS_TENANT_ID, seedOperatorRow } from '../../app/e2e/stack';
 import { STUB_TOTP_CODE, stubTotpFactor } from '../../app/e2e/totpStub';
 import { pressSignOut } from './operator';
+import { readJson } from '../src/lib/readJson.js';
 
 /*
  * The operator's sign-in walked in a browser against the local stack.
@@ -24,7 +25,7 @@ async function newOperatorLogin(request: APIRequestContext, name: string, isList
 		}
 	);
 	expect(created.ok()).toBe(true);
-	const { localId } = await created.json();
+	const { localId } = await readJson<{ localId: string }>(created);
 	if (isListed) seedOperatorRow(localId, name, email);
 	return email;
 }

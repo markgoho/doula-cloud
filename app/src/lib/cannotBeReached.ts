@@ -16,6 +16,7 @@ import {
 	type CoverageGap,
 	type Roster
 } from './onCall.js';
+import { readJson } from './readJson.js';
 
 /**
 The answer "Nobody on call" for a birth's cover, in a draft and a radio group.
@@ -177,7 +178,7 @@ export function coverageGapPreviewPath(practiceId: string, staffId: string, star
 export async function previewGaps(fetcher: Fetcher, practiceId: string, staffId: string, startsAt: Date, endsAt: Date): Promise<GapPreview> {
 	const response = await fetcher(coverageGapPreviewPath(practiceId, staffId, startsAt, endsAt));
 	if (!response.ok) throw await refusalError(response);
-	return response.json();
+	return readJson(response);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
 import { refusalError } from '#lib/formErrors.js';
+import { readJson } from '#lib/readJson.js';
 
 export type ServiceType = 'prenatal' | 'labor_and_birth' | 'postpartum';
 export type SuperbillStatus = 'draft' | 'issued' | 'voided';
@@ -86,7 +87,7 @@ export function superbillsPath(practiceId: string, engagementId: string): string
 
 async function readJSON<Body>(response: Response): Promise<Body> {
 	if (!response.ok) throw await refusalError(response);
-	return response.json();
+	return readJson(response);
 }
 
 export async function loadSuperbills(practiceId: string, engagementId: string): Promise<SuperbillList> {

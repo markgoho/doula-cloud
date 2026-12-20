@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Message } from './components/organisms/MessageThread.svelte';
+import type { Message } from './components/organisms/MessageThread.types.js';
 import { formatActivityTimestamp, formatScheduledVisit } from './dates.js';
 import { answeredText, firstShownMessage, latestMessageText, unansweredSince } from './threadSummary.js';
 

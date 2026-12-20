@@ -5,7 +5,7 @@
  * "Contract Signed", "Birth Plan 13 of 15"). Pure: every word comes from the
  * line states the screen already holds.
  */
-import type { PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
+import type { PanelRow } from '#lib/components/molecules/RecordPanels.types.js';
 import type { LineState } from './sectionLines.js';
 import type { SectionHeading } from './sectionOrder.js';
 

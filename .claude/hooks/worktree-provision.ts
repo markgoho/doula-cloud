@@ -394,7 +394,10 @@ async function runAsPostToolUseHook(): Promise<void> {
   let payload: Record<string, unknown> = {};
   if (raw.trim()) {
     try {
-      payload = JSON.parse(raw);
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null) {
+        payload = parsed as Record<string, unknown>;
+      }
     } catch {
       process.exit(0);
     }
@@ -402,7 +405,7 @@ async function runAsPostToolUseHook(): Promise<void> {
 
   if (payload['tool_name'] !== 'Bash') process.exit(0);
   const toolInput = payload['tool_input'];
-  if (!toolInput || typeof toolInput !== 'object') process.exit(0);
+  if (typeof toolInput !== 'object' || toolInput === null) process.exit(0);
   const command = (toolInput as Record<string, unknown>)['command'];
   if (
     typeof command !== 'string' ||

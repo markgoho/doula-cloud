@@ -1,3 +1,4 @@
+import { readJson } from './readJson.js';
 export type Operator = { name: string; email: string };
 
 export type Exchange =
@@ -11,7 +12,7 @@ type Fetch = typeof fetch;
 
 export async function refusalMessage(response: Response): Promise<string> {
 	try {
-		const body: { message?: unknown } = await response.json();
+		const body: { message?: unknown } = await readJson(response);
 		return typeof body.message === 'string' && response.status < 500 ? body.message : SERVICE_PROBLEM;
 	} catch {
 		return SERVICE_PROBLEM;
@@ -24,9 +25,9 @@ export async function exchangeToken(idToken: string, fetcher: Fetch = fetch): Pr
 		credentials: 'include',
 		headers: { Authorization: `Bearer ${idToken}` }
 	});
-	if (response.ok) return { kind: 'signed-in', operator: await response.json() };
+	if (response.ok) return { kind: 'signed-in', operator: await readJson(response) };
 	if (response.status === 403) {
-		const body: { code?: string } = await response.clone().json();
+		const body: { code?: string } = await readJson(response.clone());
 		if (body.code === 'MFA_REQUIRED') return { kind: 'enroll' };
 	}
 	return { kind: 'refused', message: await refusalMessage(response) };
@@ -35,7 +36,7 @@ export async function exchangeToken(idToken: string, fetcher: Fetch = fetch): Pr
 export async function readSession(fetcher: Fetch = fetch): Promise<Operator | undefined> {
 	const response = await fetcher('/api/session', { credentials: 'include' });
 	if (!response.ok) return undefined;
-	return response.json();
+	return readJson(response);
 }
 
 export async function endSession(fetcher: Fetch = fetch): Promise<void> {

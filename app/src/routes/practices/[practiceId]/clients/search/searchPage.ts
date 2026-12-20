@@ -1,6 +1,7 @@
 import type { ClientSearchFields, ClientSearchResult } from '#lib/client.js';
 import { refusalError } from '#lib/formErrors.js';
 import type { Fetcher } from '#lib/fetcher.js';
+import { readJson } from '#lib/readJson.js';
 
 export interface SearchPage extends ClientSearchResult {
 	nextCursor?: string;
@@ -25,5 +26,5 @@ export async function searchPage(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }

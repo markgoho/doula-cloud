@@ -29,6 +29,13 @@ export interface FormError {
 	href?: string;
 }
 
+/**
+ * A refusal that is already a `FormError[]`: what a mapper passes through unread.
+ */
+export function isFormErrors(value: unknown): value is FormError[] {
+	return Array.isArray(value);
+}
+
 /*
  * What the reader is told when the failure is ours and there is nothing
  * she can do about it -- a 5xx, a dropped connection, a response we

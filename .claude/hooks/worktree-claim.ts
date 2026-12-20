@@ -28,7 +28,10 @@ function worktreeRootOf(directory: string): string | null {
 async function main(): Promise<void> {
   let payload: Record<string, unknown> = {};
   try {
-    payload = JSON.parse(await Bun.stdin.text());
+    const parsed: unknown = JSON.parse(await Bun.stdin.text());
+    if (typeof parsed === 'object' && parsed !== null) {
+      payload = parsed as Record<string, unknown>;
+    }
   } catch {
     // no payload -- fall back to where the hook runs
   }

@@ -1,5 +1,6 @@
 import { refusal, type Outcome } from './act.ts';
 import type { FormError } from './authRefusal.ts';
+import { readJson } from './readJson.js';
 
 export const LOOKUP_EMAIL_FIELD = 'lookup-email';
 
@@ -18,6 +19,6 @@ export function lookupErrors(email: string): FormError[] {
 export async function findStaff(email: string, fetcher: typeof fetch = fetch): Promise<Outcome<FoundStaff[]>> {
 	const response = await fetcher(`/api/staff?email=${encodeURIComponent(email.trim())}`, { credentials: 'include' });
 	if (!response.ok) return refusal(response, { email: LOOKUP_EMAIL_FIELD });
-	const body: { staff: FoundStaff[] } = await response.json();
+	const body: { staff: FoundStaff[] } = await readJson(response);
 	return { kind: 'ok', value: body.staff };
 }

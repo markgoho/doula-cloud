@@ -29,6 +29,7 @@ import {
 } from './onCall.js';
 import { jsonResponse } from './testResponse.js';
 import { defined } from '#testing/defined.js';
+import { sentRequests } from '#testing/sentRequests.js';
 
 const EASTERN = 'America/New_York';
 const TOKYO = 'Asia/Tokyo';
@@ -434,13 +435,13 @@ describe('the calls the screens make', () => {
 		expect(fetcher.mock.calls[0]?.[0]).toBe(
 			'/api/practices/practice-1/engagements/eng-1/coverage-gaps'
 		);
-		expect(defined(fetcher.mock.calls[0]?.[1]).method).toBe('POST');
+		expect(defined(sentRequests(fetcher)[0]?.[1]).method).toBe('POST');
 
 		await saveGap(fetcher, 'practice-1', 'eng-1', draft, 'gap-1');
 		expect(fetcher.mock.calls[1]?.[0]).toBe(
 			'/api/practices/practice-1/engagements/eng-1/coverage-gaps/gap-1'
 		);
-		expect(defined(fetcher.mock.calls[1]?.[1]).method).toBe('PUT');
+		expect(defined(sentRequests(fetcher)[1]?.[1]).method).toBe('PUT');
 	});
 
 	it('throws the refusal the gap form puts on its own controls', async () => {

@@ -6,6 +6,7 @@
  */
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 /**
  * A Practice's on-call rule.
@@ -139,7 +140,7 @@ export async function loadOnCallSettings(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** States the Practice's on-call rule. A RefusalError, so the screen can
@@ -157,7 +158,7 @@ export async function saveOnCallSettings(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -180,5 +181,5 @@ export async function loadOnCallEffect(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }

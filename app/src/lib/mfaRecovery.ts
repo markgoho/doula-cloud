@@ -17,6 +17,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalMessage } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 function vouchPath(practiceId: string, staffId: string): string {
 	return `/api/practices/${practiceId}/staff/${staffId}/mfa-recovery/vouch`;
@@ -89,7 +90,7 @@ export async function rotateSavedCodes(fetcher: Fetcher): Promise<string[]> {
 	if (!response.ok) {
 		await throwRefusal(response);
 	}
-	const body: { codes: string[] } = await response.json();
+	const body: { codes: string[] } = await readJson(response);
 	return body.codes;
 }
 

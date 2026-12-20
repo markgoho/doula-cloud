@@ -23,6 +23,7 @@ import {
   writePages,
   writeRequestLinks,
 } from './sync-practice-pages';
+import { parseJson } from './parseJson.ts';
 
 const page: PracticePage = {
   slug: 'rochester-doulas',
@@ -161,7 +162,7 @@ describe('the bundle (#3341)', () => {
 
   test('round-trips the pages and request links', () => {
     const text = renderBundle({ pages: [page], requestLinks: [link] });
-    expect(JSON.parse(text).format).toBe(BUNDLE_FORMAT);
+    expect(parseJson<{ format: number }>(text).format).toBe(BUNDLE_FORMAT);
     expect(parseBundle(text)).toEqual({ pages: [page], requestLinks: [link] });
   });
 

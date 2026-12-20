@@ -13,6 +13,7 @@ import {
   ownerStatus,
 } from '../.claude/hooks/worktree-owner.ts';
 import { run, runOrThrow } from '../.claude/hooks/run.ts';
+import { parseJson } from './parseJson.ts';
 
 function git(cwd: string, arguments_: string[]): string {
   return runOrThrow(['git', '-C', cwd, ...arguments_]).trim();
@@ -47,7 +48,7 @@ describe('claimWorktree', () => {
       });
 
       expect(message).toBe(`recorded owner pid ${process.pid}`);
-      const record = JSON.parse(
+      const record = parseJson<{ pid: number; sessionId: string }>(
         readFileSync(path.join(worktree, OWNER_FILE), 'utf8')
       );
       expect(record.pid).toBe(process.pid);
@@ -104,7 +105,7 @@ describe('claimWorktree', () => {
       });
 
       expect(message).toContain(`left existing owner (alive(pid ${other.pid}`);
-      const record = JSON.parse(
+      const record = parseJson<{ pid: number }>(
         readFileSync(path.join(worktree, OWNER_FILE), 'utf8')
       );
       expect(record.pid).toBe(other.pid);

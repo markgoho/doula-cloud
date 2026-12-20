@@ -8,6 +8,7 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path'; // node-import:ignore: path.resolve/join; Bun has no path API
 import { findMainCheckoutRoot } from '../.claude/hooks/worktree-root.ts';
+import { parseJson } from './parseJson.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const SOURCE_ROOT = findMainCheckoutRoot(REPO_ROOT);
@@ -37,7 +38,7 @@ describe('gate-bash-write', () => {
   test('blocks `sed -i` on a tracked file in the main checkout', async () => {
     const { exitCode, stdout } = await invoke(`sed -i 's/x/y/' ${TARGET}`);
     expect(exitCode).toBe(2);
-    expect(JSON.parse(stdout).decision).toBe('block');
+    expect(parseJson<{ decision: string }>(stdout).decision).toBe('block');
   });
 
   test('blocks shell redirection into a tracked file', async () => {

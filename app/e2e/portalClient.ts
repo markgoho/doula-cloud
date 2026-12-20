@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
@@ -187,7 +188,7 @@ export async function seedClient(
 	});
 	const body = await created.text();
 	expect(created.ok(), `seedClient failed: ${created.status()} ${body}`).toBe(true);
-	const { id } = JSON.parse(body);
+	const { id } = parseJson<{ id: string }>(body);
 	return id;
 }
 
@@ -235,7 +236,7 @@ export async function seedContractorDoula(
 	});
 	const inviteBody = await invite.text();
 	expect(invite.ok(), `contractor invite failed: ${invite.status()} ${inviteBody}`).toBe(true);
-	const { invitationId } = JSON.parse(inviteBody);
+	const { invitationId } = parseJson<{ invitationId: string }>(inviteBody);
 
 	// readStaffInviteToken throws, naming both places it looked, when the
 	// token is in neither -- so there is nothing left here to assert.
@@ -249,7 +250,7 @@ export async function seedContractorDoula(
 		signUp.ok(),
 		`contractor doula signUp failed: ${signUp.status()} ${await signUp.text()}`
 	).toBe(true);
-	const { idToken, localId: identityUID } = await signUp.json();
+	const { idToken, localId: identityUID } = await readJson<{ idToken: string; localId: string }>(signUp);
 
 	// AcceptInviteHandler runs before any session exists (a bootstrap
 	// Bearer token, not the __session cookie) and mints the session on
@@ -257,7 +258,7 @@ export async function seedContractorDoula(
 	const accept = await acceptStaffInvite(request, idToken, { inviteToken, name: 'Casey Contractor' });
 	const acceptBody = await accept.text();
 	expect(accept.ok(), `contractor accept-invite failed: ${accept.status()} ${acceptBody}`).toBe(true);
-	const { staffId } = JSON.parse(acceptBody);
+	const { staffId } = parseJson<{ staffId: string }>(acceptBody);
 
 	const headers = sessionCookieFrom(accept, 'accept-invite');
 
@@ -302,7 +303,7 @@ export async function seedPortalClient(
 	});
 	const createClientBody = await createClient.text();
 	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(true);
-	const { id: clientId } = JSON.parse(createClientBody);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 	// #967: PostContractHandler refuses without a rate for the
 	// Engagement's kind ('birth', seedEngagement's own default).

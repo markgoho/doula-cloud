@@ -3,7 +3,7 @@
  * Overview's panel and the request's own page (#3604). Both read them here,
  * so the two cannot say a request differently.
  */
-import type { RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
 import { dismissalReasonLabel, type ConsultationRequestDetail, type ConsultationRequestItem } from '#lib/consultationRequest.js';
 import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';
 import { formatActivityDay, formatInstantThisYear } from '#lib/dates.js';

@@ -1,5 +1,6 @@
 import { postAct, refusal, stepUpRefusal, type Outcome, type StepUpOutcome } from './act.ts';
 import type { FormError } from './authRefusal.ts';
+import { readJson } from './readJson.js';
 
 export const CREDITS_FIELD = 'credits';
 export const REQUESTED_BY_FIELD = 'requested-by';
@@ -49,7 +50,7 @@ export function answerErrors(answers: RefundAnswers): FormError[] {
 export async function readRefundCheck(practiceId: string, credits?: number, fetcher: Fetch = fetch): Promise<Outcome<RefundCheck>> {
 	const query = credits === undefined ? '' : `?credits=${credits}`;
 	const response = await fetcher(`/api/practices/${practiceId}/refund${query}`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response, FIELD_OF);
 }
 
@@ -60,6 +61,6 @@ export async function sendRefund(
 	fetcher: Fetch = fetch
 ): Promise<StepUpOutcome<RefundResult>> {
 	const response = await postAct(`/api/practices/${practiceId}/refunds`, key, order, fetcher);
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return stepUpRefusal(response, FIELD_OF);
 }

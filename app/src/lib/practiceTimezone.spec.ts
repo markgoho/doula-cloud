@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadPracticeTimezone, savePracticeTimezone } from './practiceTimezone.js';
 import { jsonResponse } from './testResponse.js';
 import { defined } from '#testing/defined.js';
+import { sentRequests } from '#testing/sentRequests.js';
 
 describe('loadPracticeTimezone', () => {
 	it('fetches the practice path and returns the decoded zone', async () => {
@@ -41,7 +42,7 @@ describe('savePracticeTimezone', () => {
 
 		await savePracticeTimezone(fetcher, 'practice-1', 'America/Indiana/Indianapolis');
 
-		expect(defined(fetcher.mock.calls[0]?.[1]).body).toBe(
+		expect(defined(sentRequests(fetcher)[0]?.[1]).body).toBe(
 			JSON.stringify({ timezone: 'America/Indiana/Indianapolis' })
 		);
 	});

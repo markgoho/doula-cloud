@@ -1,4 +1,4 @@
-import { CONNECTION_PROBLEM, errorsFromCause, RefusalError, refusalError, type FormError } from '#lib/formErrors.js';
+import { CONNECTION_PROBLEM, errorsFromCause, isFormErrors, RefusalError, refusalError, type FormError } from '#lib/formErrors.js';
 import type { Fetcher } from '#lib/fetcher.js';
 
 export interface RefusalView {
@@ -51,7 +51,7 @@ export function refusedAs(
 	setForbidden: (message: string) => void
 ): (cause: unknown) => FormError[] {
 	return (cause) => {
-		if (Array.isArray(cause)) return cause;
+		if (isFormErrors(cause)) return cause;
 		const view = refusalView(cause, fieldIds);
 		if (view.forbidden) setForbidden(view.forbidden);
 		return view.errors;

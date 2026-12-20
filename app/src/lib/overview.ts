@@ -15,6 +15,7 @@ import type { BillingNeeds } from './billingNeeds.js';
 import { dateLine, rejectionLine, taskLine } from './billingNeeds.js';
 import { addDays } from './dayRange.js';
 import { practiceSchedulePath, type ScheduledVisit, type SchedulePage } from './visitSchedule.js';
+import { readJson } from './readJson.js';
 
 export type NeedTone = 'neutral' | 'attention' | 'overdue';
 
@@ -336,7 +337,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 		});
 	}
 
-	if (input.expiredInvitations) {
+	if (input.expiredInvitations !== undefined && input.expiredInvitations > 0) {
 		needs.push({
 			kind: 'invitations',
 			id: 'invitations',
@@ -423,6 +424,6 @@ export async function loadNextVisits(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const page: SchedulePage = await response.json();
+	const page: SchedulePage = await readJson(response);
 	return page.items;
 }

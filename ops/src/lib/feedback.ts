@@ -1,5 +1,6 @@
-import type { RecordFact } from '$ui/molecules/RecordFacts.svelte';
+import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
 import { refusal, type Outcome } from './act.ts';
+import { readJson } from './readJson.js';
 
 type Instant = string;
 
@@ -152,12 +153,12 @@ export async function readFeedback(
 	if (cursor) query.set('cursor', cursor);
 	const search = query.toString();
 	const response = await fetcher(search ? `/api/feedback?${search}` : '/api/feedback', { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }
 
 export async function readFeedbackPiece(id: string, fetcher: typeof fetch = fetch): Promise<Outcome<FeedbackPiece>> {
 	const response = await fetcher(`/api/feedback/${encodeURIComponent(id)}`, { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }

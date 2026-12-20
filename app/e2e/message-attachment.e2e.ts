@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { seedPortalClient } from './portalClient';
 import { enterPractice } from './auth';
@@ -44,7 +45,7 @@ test('A Message attachment uploads and downloads through the real object store',
 		page.getByRole('button', { name: 'Send', exact: true }).click()
 	]);
 	expect(createResponse.ok(), `send failed: ${createResponse.status()}`).toBe(true);
-	const created: { messageId: string } = await createResponse.json();
+	const created = await readJson<{ messageId: string }>(createResponse);
 	const { messageId } = created;
 
 	// Sending re-downloads the attachment straight away to render its

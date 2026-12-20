@@ -1,6 +1,7 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
+import { readJson } from '#lib/readJson.js';
 
 export interface ClaimLimit {
 	kind: 'count' | 'minimum-minutes';
@@ -188,7 +189,7 @@ export function claimsPath(practiceId: string, engagementId: string): string {
 export async function loadClaim(practiceId: string, engagementId: string, claimId: string): Promise<ClaimDraft> {
 	const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/${claimId}`);
 	if (!response.ok) throw await refusalError(response);
-	return response.json();
+	return readJson(response);
 }
 
 export async function loadClaims(practiceId: string, engagementId: string): Promise<ClaimSummary[]> {

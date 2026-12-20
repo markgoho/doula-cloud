@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadPracticeBilling, savePracticeBilling, type PracticeBilling } from './practiceBilling.js';
 import type { Fetcher } from './fetcher.js';
 import { jsonResponse } from './testResponse.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 
 const billing: PracticeBilling = {
 	billingName: 'Riverside Doulas LLC',
@@ -33,10 +34,10 @@ describe('savePracticeBilling', () => {
 
 		const result = await savePracticeBilling(fetcher, 'practice-1', billing);
 
-		const [path, init] = defined(fetcher.mock.calls[0]);
+		const [path, init] = defined(sentRequests(fetcher)[0]);
 		expect(path).toBe('/api/practices/practice-1/billing-details');
-		expect(init.method).toBe('PUT');
-		expect(JSON.parse(init.body)).toEqual(billing);
+		expect(init?.method).toBe('PUT');
+		expect(sentJson(init)).toEqual(billing);
 		expect(result).toEqual(billing);
 	});
 });

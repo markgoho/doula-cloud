@@ -38,6 +38,7 @@ import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
 import type { PaymentMethod } from './invoice.js';
 import { formatMoney } from './money.js';
+import { readJson } from './readJson.js';
 
 /** Which Engagement, at which Practice. Passed as one value because every
  * function here needs both and neither is ever meaningful alone. */
@@ -814,7 +815,7 @@ export async function createVisit(
 	});
 	if (!response.ok) throw await refusalError(response);
 	// #2540: the Staff members the BFF queued an email to about the Visit.
-	const created: { notifiedStaffIds?: string[] } = await response.json();
+	const created: { notifiedStaffIds?: string[] } = await readJson(response);
 	return created.notifiedStaffIds ?? [];
 }
 
@@ -834,7 +835,7 @@ export async function reassignVisit(
 	});
 	if (!response.ok) throw await refusalError(response);
 	// #2436: the Staff members the BFF queued an email to about the move.
-	const reassigned: { notifiedStaffIds?: string[] } = await response.json();
+	const reassigned: { notifiedStaffIds?: string[] } = await readJson(response);
 	return reassigned.notifiedStaffIds ?? [];
 }
 

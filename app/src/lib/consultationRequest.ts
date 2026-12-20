@@ -8,6 +8,7 @@
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
+import { readJson } from './readJson.js';
 
 /** A waiting request, whole: the Overview deals with it in its panel. A phone
  * or message the person left blank is absent. `repliedAt` and `repliedByName`
@@ -94,7 +95,7 @@ export async function loadConsultationRequests(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 export async function loadConsultationRequest(
@@ -106,7 +107,7 @@ export async function loadConsultationRequest(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 async function post(fetcher: Fetcher, url: string, body: object): Promise<void> {

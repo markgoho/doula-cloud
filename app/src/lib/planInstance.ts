@@ -11,6 +11,7 @@ import type { Field,  } from './planTemplate.js';
 import type { Stamp } from './stamp.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
+import { readJson } from './readJson.js';
 
 
 
@@ -112,7 +113,7 @@ export async function loadInstance(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Creates the Plan Instance for engagementId + planType, snapshotting the
@@ -129,7 +130,7 @@ export async function createInstance(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Replaces the full Answers map of the Plan Instance for engagementId +
@@ -150,7 +151,7 @@ export async function saveAnswers(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Sets or clears one answer of the Plan Instance for engagementId +
@@ -177,7 +178,7 @@ export async function saveAnswer(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** The words an answer reads in, or undefined while the question has none:
@@ -209,7 +210,7 @@ export async function loadClientBirthPlan(fetcher: Fetcher, engagementId: string
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Confirms the Client-portal caller has read her Birth Plan for
@@ -221,7 +222,7 @@ export async function acknowledgeClientBirthPlan(fetcher: Fetcher, engagementId:
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Downloads a rendered PDF of the Birth Plan for engagementId from the

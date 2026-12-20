@@ -6,6 +6,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /**
 `off` is a link that is off, and also a Practice in its deletion window.
@@ -54,7 +55,7 @@ export async function loadRequestLink(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -74,7 +75,7 @@ export async function setRequestLink(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**

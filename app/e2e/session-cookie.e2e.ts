@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { uniqueEmail, STAFF_PASSWORD } from './staffSignup';
@@ -20,7 +21,7 @@ test('a browser accepts and clears the __session cookie', async ({ page }) => {
 		{ data: { email, password, returnSecureToken: true } }
 	);
 	expect(signUp.ok(), `signUp failed: ${signUp.status()} ${await signUp.text()}`).toBe(true);
-	const { idToken } = await signUp.json();
+	const { idToken } = await readJson<{ idToken: string }>(signUp);
 
 	const create = await page.request.post(`${API_URL}/api/session`, {
 		headers: { Authorization: `Bearer ${idToken}` }

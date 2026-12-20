@@ -13,6 +13,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { FieldType } from './planTemplate.js';
+import { readJson } from './readJson.js';
 
 /* The same six field types as a Plan Template (GLOSSARY.md, "Client
  * Field Template"), so one palette and one set of human names (#1252),
@@ -49,7 +50,7 @@ export async function loadTemplate(fetcher: Fetcher, practiceId: string): Promis
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Replaces a Practice's Client Field Template with fields, in the array
@@ -67,7 +68,7 @@ export async function saveTemplate(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Sets archived=true on the field with id -- ADR-0017's "removing a

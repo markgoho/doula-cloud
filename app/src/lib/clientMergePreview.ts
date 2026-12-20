@@ -11,6 +11,7 @@
 import type { MergePreview } from './clientDetail.js';
 import { refusalError } from './formErrors.js';
 import type { Fetcher } from './fetcher.js';
+import { readJson } from './readJson.js';
 
 export async function loadMergePreview(
 	fetcher: Fetcher,
@@ -22,7 +23,7 @@ export async function loadMergePreview(
 		`/api/practices/${practiceId}/clients/${clientId}/merge-preview?other=${encodeURIComponent(otherClientId)}`
 	);
 	if (!response.ok) throw await refusalError(response);
-	return response.json();
+	return readJson(response);
 }
 
 function count(n: number, one: string, many: string): string {

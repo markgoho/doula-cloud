@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { MAILBOX_DOMAIN, MAILBOX_URL } from './stack';
 import { drainOutbox, drainUntilMailArrives, readMailbox } from './outboxMail';
@@ -88,7 +89,7 @@ test('An invitation arrives as readable mail, and a complaint stops the next one
 	const complaint = await request.post(`${MAILBOX_URL}/api/delivery-event`, {
 		data: { to: complainerEmail, event: 'complained', reason: 'abuse' }
 	});
-	const complaintResult = await complaint.json();
+	const complaintResult = await readJson<{ status: number }>(complaint);
 	expect(complaintResult.status, 'the BFF rejected the signed Mailgun webhook').toBe(200);
 
 	await enterPractice(context, page, ownerHeaders, practiceId);

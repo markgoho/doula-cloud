@@ -17,6 +17,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalMessage } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 export interface MfaRequirementImpact {
 	/**
@@ -52,7 +53,7 @@ export async function loadMfaRequirementImpact(
 	if (!response.ok) {
 		throw new Error(await refusalMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**

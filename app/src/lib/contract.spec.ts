@@ -35,6 +35,7 @@ import {
 	VOID_REQUEST_REASON_LIMIT
 } from './contract.js';
 import { jsonResponse } from './testResponse.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 
 function blobResponse(): Response {
 	return new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { status: 200 });
@@ -590,10 +591,10 @@ describe('loadPracticeContracts', () => {
 
 		await loadPracticeContracts(fetcher, 'practice-1', { ...query, view: 'not-signed', search: 'quinn', isMine: true });
 
-		const [path, init] = defined(fetcher.mock.calls[0]);
+		const [path, init] = defined(sentRequests(fetcher)[0]);
 		expect(path).toBe('/api/practices/practice-1/contracts/list');
-		expect(init.method).toBe('POST');
-		expect(JSON.parse(init.body)).toEqual({ view: '', order: '', doula: '', mine: true, search: 'quinn', cursor: '' });
+		expect(init?.method).toBe('POST');
+		expect(sentJson(init)).toEqual({ view: '', order: '', doula: '', mine: true, search: 'quinn', cursor: '' });
 	});
 
 	it('carries the cursor of a searched page', async () => {
@@ -601,7 +602,7 @@ describe('loadPracticeContracts', () => {
 
 		await loadPracticeContracts(fetcher, 'practice-1', { ...query, search: 'q' }, 'next');
 
-		expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toMatchObject({ view: 'sent', cursor: 'next' });
+		expect(sentJson(sentRequests(fetcher)[0]?.[1])).toMatchObject({ view: 'sent', cursor: 'next' });
 	});
 
 	it('throws with the response text on a refusal', async () => {
@@ -681,6 +682,6 @@ describe('the Contracts list narrowed to a period (#2954)', () => {
 		);
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false, total: 0 }));
 		await loadPracticeContracts(fetcher, 'p1', { view: 'sent', order: '', isMine: false, doula: '', search: 'q', days: october });
-		expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toMatchObject({ sentFrom: '2026-10-01', sentTo: '2026-10-31' });
+		expect(sentJson(sentRequests(fetcher)[0]?.[1])).toMatchObject({ sentFrom: '2026-10-01', sentTo: '2026-10-31' });
 	});
 });

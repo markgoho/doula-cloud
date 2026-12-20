@@ -1,3 +1,4 @@
+import { parseJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, sessionCookieFrom, signIn } from './auth';
@@ -33,7 +34,7 @@ test('switching Practice from the header draws the second Practice, with nothing
 	});
 	const inviteBody = await invite.text();
 	expect(invite.ok(), `invite failed: ${invite.status()} ${inviteBody}`).toBe(true);
-	const inviteToken = await readStaffInviteToken(request, JSON.parse(inviteBody).invitationId);
+	const inviteToken = await readStaffInviteToken(request, parseJson<{ invitationId: string }>(inviteBody).invitationId);
 	const accept = await acceptStaffInvite(request, sasha.idToken, { inviteToken, name: 'Sasha Two' });
 	expect(accept.ok(), `accept failed: ${accept.status()} ${await accept.text()}`).toBe(true);
 	const sashaHeaders = sessionCookieFrom(accept, 'accept-invite');

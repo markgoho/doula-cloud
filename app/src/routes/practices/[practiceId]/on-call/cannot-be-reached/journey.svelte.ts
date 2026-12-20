@@ -8,7 +8,7 @@ import {
 	rosterHrefFor,
 	type JourneyStepSlug
 } from '#lib/cannotBeReached.js';
-import type { JourneyStep } from '#lib/components/organisms/StepRail.svelte';
+import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
 import { canNarrowToMine, hasDoulaChoice, hasOtherOwnerOrAdmin, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 import type { PracticeSession } from '../../+layout.js';
 

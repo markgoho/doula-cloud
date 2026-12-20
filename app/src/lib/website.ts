@@ -12,6 +12,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /** `undeclared` is a Practice that has not answered yet. It is a shape
  * the API reports, never one the app sends. */
@@ -116,7 +117,7 @@ export async function loadWebsite(fetcher: Fetcher, practiceId: string): Promise
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Writes a Practice's declaration, whole. A PUT rather than a POST: one
@@ -136,7 +137,7 @@ export async function saveWebsite(
 		body: JSON.stringify(declaration)
 	});
 	if (response.ok) {
-		return response.json();
+		return readJson(response);
 	}
 
 	if (response.status === 400) {

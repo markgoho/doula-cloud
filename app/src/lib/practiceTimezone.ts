@@ -12,6 +12,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
+import { readJson } from './readJson.js';
 
 export interface PracticeTimezone {
 	timezone: string;
@@ -32,7 +33,7 @@ export async function loadPracticeTimezone(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** States the Practice's zone. Only an Owner's or Admin's session reaches
@@ -57,5 +58,5 @@ export async function savePracticeTimezone(
 		// the caller.
 		throw await refusalError(response);
 	}
-	return response.json();
+	return readJson(response);
 }

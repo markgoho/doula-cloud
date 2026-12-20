@@ -1,7 +1,7 @@
 import { dayParts } from '#lib/dayParts.js';
 import { defined } from '#testing/defined.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
-import type { ActivityLogList } from '#lib/components/molecules/ActivityLog.svelte';
+import type { ActivityLogList } from '#lib/components/molecules/ActivityLog.types.js';
 import type {
 	ClientDetail,
 	EngagementRequestSummary,
@@ -112,7 +112,7 @@ function contractFact(piece: RecordEngagement, zone: string): CareFact {
 export function owedWords(piece: RecordEngagement, zone: string): { value: string; tone?: 'overdue' } | undefined {
 	if (piece.owedCents === undefined) return undefined;
 	if (piece.owedCents === 0) return { value: 'Nothing owed' };
-	if ((piece.overdueCents ?? 0) > 0 && piece.oldestOverdueDays) {
+	if ((piece.overdueCents ?? 0) > 0 && piece.oldestOverdueDays !== undefined && piece.oldestOverdueDays > 0) {
 		return { value: `${formatAmount(piece.owedCents)}, ${daysOverdue(piece.oldestOverdueDays)}`, tone: 'overdue' };
 	}
 	const due = piece.owedDueAt ? `, due ${formatInstantThisYear(piece.owedDueAt, zone)}` : ' owed';

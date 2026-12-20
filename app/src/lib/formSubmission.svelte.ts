@@ -47,10 +47,10 @@
  * `errors` directly, for reasons documented where they do it.
  */
 
-export type { FormError } from './components/molecules/ErrorSummary.svelte';
+export type { FormError } from './formErrors.js';
 
-import { errorsFromCause, SERVICE_PROBLEM } from './formErrors.js';
-import type { FormError } from './components/molecules/ErrorSummary.svelte';
+import { errorsFromCause, isFormErrors, SERVICE_PROBLEM } from './formErrors.js';
+import type { FormError } from './formErrors.js';
 
 /**
  * Turns whatever `run` caught -- a thrown exception, or a value `fn`
@@ -65,7 +65,7 @@ export type RefusalMapper = (refusal: unknown) => FormError[] | Promise<FormErro
  * a message a reader could act on.
  */
 export function orServiceProblem(refusal: unknown): FormError[] {
-	return Array.isArray(refusal) ? refusal : [{ message: SERVICE_PROBLEM }];
+	return isFormErrors(refusal) ? refusal : [{ message: SERVICE_PROBLEM }];
 }
 
 /**
@@ -74,7 +74,7 @@ export function orServiceProblem(refusal: unknown): FormError[] {
  * rather than the generic wording.
  */
 export function orThrownMessage(refusal: unknown): FormError[] {
-	if (Array.isArray(refusal)) return refusal;
+	if (isFormErrors(refusal)) return refusal;
 	return [{ message: refusal instanceof Error && refusal.message ? refusal.message : SERVICE_PROBLEM }];
 }
 
@@ -92,7 +92,7 @@ export function orThrownMessage(refusal: unknown): FormError[] {
  * when it does.
  */
 export function orThrownErrors(fieldIds: Record<string, string>): RefusalMapper {
-	return (refusal: unknown) => (Array.isArray(refusal) ? refusal : errorsFromCause(refusal, fieldIds));
+	return (refusal: unknown) => (isFormErrors(refusal) ? refusal : errorsFromCause(refusal, fieldIds));
 }
 
 export class FormSubmission {

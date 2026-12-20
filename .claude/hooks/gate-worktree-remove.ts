@@ -143,7 +143,10 @@ async function main(): Promise<void> {
   let payload: Record<string, unknown> = {};
   if (raw.trim()) {
     try {
-      payload = JSON.parse(raw);
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null) {
+        payload = parsed as Record<string, unknown>;
+      }
     } catch {
       process.exit(0);
     }

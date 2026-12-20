@@ -1,3 +1,4 @@
+import { readJson } from '#lib/readJson.js';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type BrowserContext, type Cookie, type Page } from '@playwright/test';
@@ -1291,7 +1292,7 @@ async function makeAgreementDue(page: Page, practiceId: string) {
 		(url) => url.pathname === `/api/practices/${practiceId}/session`,
 		async (route) => {
 			const response = await route.fetch();
-			const session = await response.json();
+			const session = await readJson<Record<string, unknown>>(response);
 			await route.fulfill({
 				response,
 				json: {
@@ -1621,7 +1622,7 @@ async function provisionPortalDocuments(request: APIRequestContext, seeded: Seed
 	// template's other two merge fields (scope_of_service, the two
 	// engagement dates) have no such column backing them, so they're
 	// filled in by hand before Send.
-	const { values } = await contract.json();
+	const { values } = await readJson<{ values: Record<string, unknown> }>(contract);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to exclude it from editableValues below
 	const { price: _price, ...editableValues } = values;
 	const filled = await request.put(`${engagementURL}/contract`, {

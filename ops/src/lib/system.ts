@@ -1,5 +1,6 @@
 import { refusal, type Outcome } from './act.ts';
 import { sentAt } from './feedback.ts';
+import { readJson } from './readJson.js';
 
 type Instant = string;
 
@@ -31,7 +32,7 @@ export type System = {
 
 export async function readSystem(fetcher: typeof fetch = fetch): Promise<Outcome<System>> {
 	const response = await fetcher('/api/system', { credentials: 'include' });
-	if (response.ok) return { kind: 'ok', value: await response.json() };
+	if (response.ok) return { kind: 'ok', value: await readJson(response) };
 	return refusal(response);
 }
 

@@ -21,6 +21,7 @@ import {
   type LockOwner,
   type LockVerdict,
 } from './gate-lock.ts';
+import { parseJson } from './parseJson.ts';
 
 // Narrows the verdict union so a reason can be asserted on directly.
 const reclaimReason = (verdict: LockVerdict): string =>
@@ -307,9 +308,9 @@ describe('the wrapper', () => {
     const finished = await running;
     expect(finished.exitCode).toBe(0);
     expect(fs.existsSync(lockDirectory)).toBe(true);
-    expect(JSON.parse(fs.readFileSync(ownerFile, 'utf8')).label).toBe(
-      'successor'
-    );
+    expect(
+      parseJson<{ label: string }>(fs.readFileSync(ownerFile, 'utf8')).label
+    ).toBe('successor');
   }, 30_000);
 
   // Without this the staleness gate would be a run-time limit, and a

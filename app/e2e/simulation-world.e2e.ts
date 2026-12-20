@@ -3,6 +3,7 @@
 // provisionTail's anonymous Client tail. Follows simulation-harness.e2e.ts's
 // pattern -- a scratch runs root under app/test-results/, never
 // docs/simulation/runs/, since this proves the primitives, not a real run.
+import { parseJson, readJson } from '#lib/readJson.js';
 import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +48,7 @@ test.describe.serial('The World stands up: description, Ridgeline, the tail', ()
 			data: { email: result.lena.email, password: result.lena.password, returnSecureToken: true }
 		});
 		expect(signedIn.ok()).toBe(true);
-		const { localId } = await signedIn.json();
+		const { localId } = await readJson<{ localId: string }>(signedIn);
 		expect(localId).toBe(result.lena.localId);
 
 		// A real Membership: Deborah's own roster shows Lena as a doula
@@ -59,8 +60,8 @@ test.describe.serial('The World stands up: description, Ridgeline, the tail', ()
 			headers: result.ownerHeaders
 		});
 		expect(roster.ok()).toBe(true);
-		const { members } = await roster.json();
-		const lenaMembership = members.find((member: { staffId: string }) => member.staffId === result.lena.staffId);
+		const { members } = await readJson<{ members: { staffId: string; roles: string[]; employmentType: string }[] }>(roster);
+		const lenaMembership = members.find((member) => member.staffId === result.lena.staffId);
 		expect(lenaMembership).toMatchObject({ roles: ['doula'], employmentType: 'contractor' });
 	});
 
@@ -77,15 +78,15 @@ test.describe.serial('The World stands up: description, Ridgeline, the tail', ()
 			headers: ownerHeaders,
 			data: { email: doulaEmail, roles: ['doula'], employmentType: 'employee' }
 		});
-		const { invitationId } = JSON.parse(await invited.text());
+		const { invitationId } = parseJson<{ invitationId: string }>(await invited.text());
 		const inviteToken = await readStaffInviteToken(request, invitationId);
 		const signedUp = await request.post(`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key`, {
 			data: { email: doulaEmail, password: STAFF_PASSWORD, returnSecureToken: true }
 		});
-		const { idToken: doulaIdToken } = await signedUp.json();
+		const { idToken: doulaIdToken } = await readJson<{ idToken: string }>(signedUp);
 		const accepted = await acceptStaffInvite(request, doulaIdToken, { inviteToken, name: 'Test Doula' });
 		const doulaHeaders = sessionCookieFrom(accepted, 'accept-invite');
-		const { staffId: doulaStaffId } = JSON.parse(await accepted.text());
+		const { staffId: doulaStaffId } = parseJson<{ staffId: string }>(await accepted.text());
 
 		const clients: SeededClient[] = [
 			{ slug: 'rehearsal-tail-1', givenName: 'Rehearsal', familyName: 'Tailone', kind: 'postpartum', dueDate: '', attachedDoulaSlug: 'test-doula' },
@@ -108,7 +109,7 @@ test.describe.serial('The World stands up: description, Ridgeline, the tail', ()
 
 		const description = describeWorld(4_102_027);
 		const filePath = writeWorldRecord(RUNS_ROOT, RUN_ID, description, provisioned);
-		const record = JSON.parse(readFileSync(filePath, 'utf8'));
+		const record = parseJson<{ seed: typeof description.seed; summary: { rooted: { provisioned: number } }; provisionedClients: Record<string, unknown>[] }>(readFileSync(filePath, 'utf8'));
 
 		expect(record.seed).toBe(description.seed);
 		expect(record.summary.rooted.provisioned).toBe(ROOTED_TAIL_TOTAL);

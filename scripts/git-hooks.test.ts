@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
+import { readJson } from './parseJson.ts';
 
 const hooksDirectory = path.join(import.meta.dir, 'hooks');
 const preCommit = await Bun.file(
@@ -7,9 +8,9 @@ const preCommit = await Bun.file(
 ).text();
 const prePush = await Bun.file(path.join(hooksDirectory, 'pre-push')).text();
 const appDirectory = path.join(import.meta.dir, '..', 'app');
-const appPackage = await Bun.file(
-  path.join(appDirectory, 'package.json')
-).json();
+const appPackage = await readJson<{ scripts: Record<string, string> }>(
+  Bun.file(path.join(appDirectory, 'package.json'))
+);
 
 const coverageCommand = 'test:unit:coverage';
 
@@ -69,7 +70,7 @@ describe('site and ops lint (#3779)', () => {
 });
 
 describe('app lint (#3732)', () => {
-  const scripts = appPackage.scripts as Record<string, string>;
+  const scripts = appPackage.scripts;
 
   test('the commit hook lints only the staged files, since bun lint keeps no cache', () => {
     expect(scripts['lint:staged']).toContain('--staged -c oxlint.config.ts .');

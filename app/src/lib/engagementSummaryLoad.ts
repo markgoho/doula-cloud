@@ -4,6 +4,7 @@ import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { refuseRead } from '#lib/errorPage.js';
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
 import { engagementURL, type EngagementSummary } from '#lib/engagementDetail.js';
+import { readJson } from './readJson.js';
 
 interface EngagementLoadEvent {
 	params: { practiceId: string; engagementId: string };
@@ -39,5 +40,5 @@ export async function load({
 		error(response.status, await apiErrorMessage(response));
 	}
 
-	return response.json();
+	return readJson(response);
 }

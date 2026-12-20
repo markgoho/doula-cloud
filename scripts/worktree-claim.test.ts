@@ -17,6 +17,7 @@ import {
 import { tmpdir } from 'node:os'; // node-import:ignore: tmpdir; Bun has no OS temp-dir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import { run, runOrThrow } from '../.claude/hooks/run.ts';
+import { parseJson } from './parseJson.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '..');
 const HOOK = path.join(REPO_ROOT, '.claude', 'hooks', 'worktree-claim.ts');
@@ -59,7 +60,9 @@ async function invoke(payload: object, cwd: string): Promise<number> {
 }
 
 function ownerPid(worktree: string): number {
-  return JSON.parse(readFileSync(path.join(worktree, OWNER_FILE), 'utf8')).pid;
+  return parseJson<{ pid: number }>(
+    readFileSync(path.join(worktree, OWNER_FILE), 'utf8')
+  ).pid;
 }
 
 describe('worktree-claim', () => {

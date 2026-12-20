@@ -10,6 +10,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { readJson } from './readJson.js';
 
 /** The merge-field placeholders a Contract Template's prose may contain --
  * exported so the settings screen can show them as a reference for the
@@ -49,7 +50,7 @@ export async function loadContractTemplate(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /**
@@ -68,7 +69,7 @@ export async function saveContractTemplate(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return response.json();
+	return readJson(response);
 }
 
 /** Validates prose against the same rule the Go BFF enforces server-side

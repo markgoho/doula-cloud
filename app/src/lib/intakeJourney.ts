@@ -32,7 +32,7 @@
 import type { ClientMatch } from './client.js';
 import type { Field } from './clientFieldTemplate.js';
 import type { IntakeAnswers } from './intakeDraft.svelte.js';
-import type { JourneyStep } from './components/organisms/StepRail.svelte';
+import type { JourneyStep } from './components/organisms/StepRail.types.js';
 import { firstName } from './personName.js';
 
 /** One page of the Practice-defined layer: a heading a reader sees and

@@ -26,6 +26,7 @@
 // the Auth emulator and the sandbox mailbox; nothing here can reach the
 // deployed app or Identity Platform, because every URL below is a loopback
 // port from e2e/ports.ts.
+import { parseJson } from '../src/lib/readJson';
 import type { APIRequestContext } from '@playwright/test';
 import { sessionCookieFrom, signIn } from '../e2e/auth';
 import { drainOutbox, readMailbox } from '../e2e/outboxMail';
@@ -284,7 +285,7 @@ async function joinStaff(
 		name: member.name,
 		workState: member.workState
 	});
-	const { staffId } = JSON.parse(await readOk(accepted, `${member.name} accepting her invitation`));
+	const { staffId } = parseJson<{ staffId: string }>(await readOk(accepted, `${member.name} accepting her invitation`));
 	return { staffId, headers: sessionCookieFrom(accepted, 'accept-invite') };
 }
 

@@ -27,7 +27,7 @@ import { firstName } from './personName.js';
 import { isLive } from './clientStanding.js';
 import type { ClientFactKey } from './clientOutcomes.js';
 import type { FieldValue, IntakeAnswers } from './intakeDraft.svelte.js';
-import type { Answer, AnswerSection } from './components/templates/CheckAnswers.svelte';
+import type { Answer, AnswerSection } from './components/templates/CheckAnswers.types.js';
 import { answerSections, fieldValueText } from './intakeAnswers.js';
 import {
 	CHANGE_QUERY,

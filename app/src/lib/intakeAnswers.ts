@@ -22,7 +22,7 @@
  * out twice until a review of this ticket noticed.
  */
 
-import type { Answer, AnswerSection } from './components/templates/CheckAnswers.svelte';
+import type { Answer, AnswerSection } from './components/templates/CheckAnswers.types.js';
 import type { Field } from './clientFieldTemplate.js';
 import { formatAddress, formatPhoneNumber } from './contactDetails.js';
 import { formatCalendarDay } from './dates.js';

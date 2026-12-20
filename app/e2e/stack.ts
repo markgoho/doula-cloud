@@ -1,3 +1,4 @@
+import { parseJson, readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -80,7 +81,7 @@ const WORKTREE_FIREBASE_CONFIG_PATH = path.join(REPO_ROOT, '.firebase.e2e.json')
 
 function emulatorConfigPath(): string | undefined {
 	if (!PORT_OFFSET) return undefined;
-	const config = JSON.parse(readFileSync(FIREBASE_CONFIG_PATH, 'utf8'));
+	const config = parseJson<{ emulators: { auth: { port: number } } }>(readFileSync(FIREBASE_CONFIG_PATH, 'utf8'));
 	config.emulators.auth.port = E2E_EMULATOR_PORT;
 	writeFileSync(WORKTREE_FIREBASE_CONFIG_PATH, JSON.stringify(config, undefined, 2));
 	return WORKTREE_FIREBASE_CONFIG_PATH;
@@ -274,7 +275,7 @@ async function startMailbox() {
 		env: { ...process.env, MAILGUN_WEBHOOK_SIGNING_KEY }
 	});
 	child.unref();
-	if (child.pid) {
+	if (child.pid !== undefined) {
 		writeFileSync(MAILBOX_PIDFILE, String(child.pid));
 	}
 	await waitForPort(MAILBOX_HOST, MAILBOX_PORT, READY_TIMEOUT_MS);
@@ -302,8 +303,10 @@ async function startDatabase() {
 	} catch (error) {
 		if (error instanceof Error) {
 			const { stdout, stderr } = error as Error & { stdout?: Buffer; stderr?: Buffer };
-			if (stdout?.length) process.stdout.write(stdout);
-			if (stderr?.length) process.stderr.write(stderr);
+			const stdoutBytes = stdout ?? Buffer.alloc(0);
+			if (stdoutBytes.length > 0) process.stdout.write(stdoutBytes);
+			const stderrBytes = stderr ?? Buffer.alloc(0);
+			if (stderrBytes.length > 0) process.stderr.write(stderrBytes);
 		}
 		throw error;
 	}
@@ -1928,8 +1931,8 @@ async function seedOperatorTenant(): Promise<string> {
 		body: JSON.stringify({ email: [SEEDED_OPERATOR.email] })
 	});
 	if (!lookup.ok) throw new Error(`stack: operator lookup: ${lookup.status}`);
-	const { users } = await lookup.json();
-	return users[0].localId;
+	const { users } = await readJson<{ users: { localId: string }[] }>(lookup);
+	return defined(users[0]).localId;
 }
 
 /**
@@ -1967,7 +1970,7 @@ async function startEmulator() {
 	const child = spawn('bunx', ['--bun', ...arguments_], { stdio: ['ignore', log, log], detached: true, cwd: APP_DIR });
 	closeSync(log);
 	child.unref();
-	if (child.pid) {
+	if (child.pid !== undefined) {
 		writeFileSync(EMULATOR_PIDFILE, String(child.pid));
 	}
 	const exited = new Promise<never>((_resolve, reject) => {
@@ -2112,7 +2115,7 @@ async function spawnAPI(appOrigin: string, extraEnvironment: Record<string, stri
 		}
 	});
 	child.unref();
-	if (child.pid) {
+	if (child.pid !== undefined) {
 		writeFileSync(API_PIDFILE, String(child.pid));
 	}
 
@@ -2158,7 +2161,7 @@ async function startOps() {
 		}
 	});
 	child.unref();
-	if (child.pid) {
+	if (child.pid !== undefined) {
 		writeFileSync(OPS_PIDFILE, String(child.pid));
 	}
 

@@ -127,6 +127,14 @@ const nativeUnicorn = new Set([
   'throw-new-error',
 ]);
 
+const unsafeRules = [
+  'no-unsafe-assignment',
+  'no-unsafe-member-access',
+  'no-unsafe-call',
+  'no-unsafe-return',
+  'no-unsafe-argument',
+].map((rule) => `typescript/${rule}`);
+
 const bugRules = [
   'typescript/no-floating-promises',
   'typescript/await-thenable',
@@ -149,7 +157,24 @@ const bugRules = [
   'no-shadow',
   'no-loop-func',
   'no-unmodified-loop-condition',
+  ...unsafeRules,
 ];
+
+/*
+ * Bun reads an import from a `.svelte` file as an error type, which the
+ * no-unsafe-* rules treat as `any`. A spec that renders a component, or reads
+ * a type or value from one, reports it everywhere it is used; the same
+ * `any` makes strict-boolean-expressions report a mock's untyped result.
+ */
+export const svelteImportOverride = {
+  files: ['**/*.svelte.spec.ts'],
+  rules: Object.fromEntries(
+    [...unsafeRules, 'typescript/strict-boolean-expressions'].map((rule) => [
+      rule,
+      'off',
+    ])
+  ),
+};
 
 export const testRules = Object.fromEntries(
   [
@@ -204,11 +229,20 @@ export function oxlintBase({ js, ts, unicorn, globals }: Presets) {
     ),
     rules: {
       ...(js.configs.recommended.rules as Rules),
-      ...merge(tsBlocks.filter((block) => !block.files)),
+      ...merge(tsBlocks.filter((block) => block.files === undefined)),
       ...unicornRules,
       // typescript-eslint recommends against no-undef in TypeScript: the compiler already does it.
       'no-undef': 'off',
       ...Object.fromEntries(bugRules.map((rule) => [rule, 'error'])),
+      // A string is as absent as `undefined` when empty (the decision `prefer-nullish-coalescing` makes), and an optional flag is `false` when unset; a number still has to say whether 0 counts, and an object whether null does.
+      'typescript/strict-boolean-expressions': [
+        'error',
+        {
+          allowString: true,
+          allowNullableString: true,
+          allowNullableBoolean: true,
+        },
+      ],
       // An empty string is as absent as `undefined` for a label or a name, so `||` stays for a string; a number or a boolean still has to say so.
       'typescript/prefer-nullish-coalescing': [
         'error',
@@ -235,6 +269,6 @@ export function oxlintBase({ js, ts, unicorn, globals }: Presets) {
         },
       ],
     } as Rules,
-    tsFileRules: merge(tsBlocks.filter((block) => block.files)),
+    tsFileRules: merge(tsBlocks.filter((block) => block.files !== undefined)),
   };
 }
