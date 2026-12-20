@@ -68,6 +68,14 @@ func Respond[T any](fn func(w Reply[T], r *http.Request)) Endpoint[T] {
 	})}
 }
 
+// Typed lifts fn, written against a Reply[T], to the plain handler function a
+// handler adapter takes, so each adapter's HandlerOf is one line.
+func Typed[T, C any](fn func(w Reply[T], r *http.Request, c C)) func(w http.ResponseWriter, r *http.Request, c C) {
+	return func(w http.ResponseWriter, r *http.Request, c C) {
+		fn(NewReply[T](w), r, c)
+	}
+}
+
 // ResponsesOf is the types h declares, or nil for a handler that declares none.
 func ResponsesOf(h http.Handler) []reflect.Type {
 	if r, ok := h.(Responder); ok {
