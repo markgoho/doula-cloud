@@ -35,6 +35,26 @@ func TestHandler_HandsOverWhatMiddlewareResolved(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodGet, pingURL(srv, engagementID), http.StatusNoContent, reqtest.Session(authntest.SeedSession(t, db.App, identityUID)))
 }
 
+func TestHandlerOf_HandsOverWhatMiddlewareResolvedAndWritesItsBody(t *testing.T) {
+	db := testdb.New(t)
+	const identityUID = portalaccount.Prefix + "client-for-handler-of"
+	_, engagementID := seedClientWithEngagement(t, db, identityUID)
+
+	type body struct {
+		Ok bool `json:"ok"`
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/portal/engagements/{engagementId}/ping", clientauth.Middleware(db.App)(
+		clientauth.HandlerOf(func(w apierr.Reply[body], _ *http.Request, _ clientauth.Call) {
+			w.JSON(http.StatusOK, body{Ok: true})
+		}),
+	))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	reqtest.ExpectStatus(t, http.MethodGet, pingURL(srv, engagementID), http.StatusOK, reqtest.Session(authntest.SeedSession(t, db.App, identityUID)))
+}
+
 func TestHandlerOf_DeclaresItsBodyAndStillRefusesWithoutMiddleware(t *testing.T) {
 	type body struct{}
 	h := clientauth.HandlerOf(func(apierr.Reply[body], *http.Request, clientauth.Call) {
