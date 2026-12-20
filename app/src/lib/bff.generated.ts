@@ -770,6 +770,55 @@ export interface ContractsVoidRequestsAwaitingResponse {
 	total: number;
 }
 
+export interface EngagementEligibilityOutcome {
+	outcome: EngagementEligibilityStatus;
+	reason?: string;
+	message: string;
+	planName?: string;
+	dateOfService?: string;
+	coverageFrom?: string;
+	coverageThrough?: string;
+	checkedAt?: string;
+}
+
+export type EngagementEligibilityStatus = 'covered' | 'not_covered' | 'plan_not_enrolled' | 'failed' | 'refused';
+
+export type EngagementPayerKind = 'private_pay' | 'medicaid_ffs' | 'medicaid_managed_care' | 'tricare' | 'commercial';
+
+export interface EngagementPayerListResponse {
+	items: EngagementPayerPeriod[];
+}
+
+export interface EngagementPayerOffer {
+	kind: EngagementPayerKind;
+	jurisdiction?: string;
+	plan?: string;
+	planName?: string;
+	memberId: string;
+	sex?: EngagementPayerSex;
+}
+
+export interface EngagementPayerOfferResponse {
+	offer?: EngagementPayerOffer;
+}
+
+export interface EngagementPayerPeriod {
+	id: string;
+	kind: EngagementPayerKind;
+	jurisdiction?: string;
+	plan?: string;
+	planName?: string;
+	memberId?: string;
+	sex?: EngagementPayerSex;
+	effectiveFrom: string;
+	effectiveTo?: string;
+	confirmed: boolean;
+	confirmedAt?: string;
+	lastCheck?: EngagementEligibilityOutcome;
+}
+
+export type EngagementPayerSex = 'F' | 'M' | 'U';
+
 export type EngagementkindKind = 'birth' | 'postpartum';
 
 export type EngagementstatusStatus = 'intake' | 'active' | 'completed';
@@ -795,6 +844,10 @@ export interface Message {
 	attachmentFilename?: string;
 	createdAt: string;
 	senderPicture?: string;
+}
+
+export interface OncallBulkGapResponse {
+	gaps: OncallGap[];
 }
 
 export interface OncallEffect {
@@ -839,6 +892,19 @@ export interface OncallGap {
 	coveringStaffName?: string;
 }
 
+export interface OncallGapPreview {
+	births: OncallGapPreviewBirth[];
+}
+
+export interface OncallGapPreviewBirth {
+	engagementId: string;
+	clientName: string;
+	startsAt: string;
+	endsAt: string;
+	coverOptions: OncallStaffReference[];
+	existingGap?: OncallGap;
+}
+
 export interface OncallHolder {
 	staffId: string;
 	name: string;
@@ -866,6 +932,11 @@ export interface OncallSettingsResponse {
 	lastChanged: OncallLastChanged | null;
 }
 
+export interface OncallStaffReference {
+	staffId: string;
+	name: string;
+}
+
 export type OncallStartRule = 'gestational_week' | 'attachment_granted';
 
 export interface OncallTonight {
@@ -889,6 +960,11 @@ export interface PayerenrollmentPayerView {
 	enrollments: PayerenrollmentRow[];
 }
 
+export interface PayerenrollmentPerson {
+	staffId: string;
+	name: string;
+}
+
 export interface PayerenrollmentRow {
 	id: string;
 	transactionType: PayerenrollmentTransactionType;
@@ -897,6 +973,28 @@ export interface PayerenrollmentRow {
 	since: string;
 	note: string;
 	canSendAgain: boolean;
+}
+
+export interface PayerenrollmentTask {
+	id: string;
+	payerName: string;
+	transactionType: string;
+	instructions: string;
+	formUrl: string;
+	asksForDocument: boolean;
+	isComplete: boolean;
+	assignedTo?: PayerenrollmentPerson;
+	assignedAt: string;
+	uploadedBy?: PayerenrollmentPerson;
+	uploadedAt: string;
+	fileName: string;
+	completedAt: string;
+}
+
+export interface PayerenrollmentTasksPage {
+	items: PayerenrollmentTask[];
+	nextCursor?: string;
+	hasMore: boolean;
 }
 
 export type PayerenrollmentTransactionType = 'eligibility' | 'claim_status' | 'claims' | 'remittance';
@@ -1144,6 +1242,66 @@ export interface PracticetimezoneResponse {
 	timezone: string;
 }
 
+export interface ProgramenrollmentCell {
+	payerId: string;
+	status: ProgramenrollmentCellStatus;
+	ready: boolean;
+	reasons: ProgramenrollmentReason[];
+}
+
+export type ProgramenrollmentCellStatus = 'applied' | 'active' | 'ended' | 'none';
+
+export interface ProgramenrollmentCertification {
+	signedOn: string;
+	dueOn: string;
+}
+
+export interface ProgramenrollmentEnrollment {
+	payerId: string;
+	payerName: string;
+	providerId: string;
+	status: ProgramenrollmentStatus;
+	effectiveFrom: string;
+	revalidationDue: string;
+	groupNpi: string;
+}
+
+export interface ProgramenrollmentGrid {
+	today: string;
+	columns: ProgramenrollmentProgram[];
+	rows: ProgramenrollmentGridRow[];
+}
+
+export interface ProgramenrollmentGridRow {
+	staffId: string;
+	name: string;
+	cells: ProgramenrollmentCell[];
+	certification: ProgramenrollmentCertification;
+}
+
+export interface ProgramenrollmentProgram {
+	payerId: string;
+	name: string;
+	plan: boolean;
+	needsGroup: boolean;
+}
+
+export interface ProgramenrollmentReason {
+	code: string;
+	text: string;
+}
+
+export interface ProgramenrollmentRecord {
+	staffId: string;
+	name: string;
+	programs: ProgramenrollmentProgram[];
+	enrollments: ProgramenrollmentEnrollment[];
+	certification: ProgramenrollmentCertification;
+	certificationRequired: boolean;
+}
+
+export type ProgramenrollmentStatus = 'applied' | 'active' | 'ended';
+
 export interface RequestlinkResponse {
 	enabled: boolean;
 	state: RequestlinkState;
@@ -1341,6 +1499,25 @@ export interface SuperbillSummary {
 	totalCents: number;
 }
 
+export interface VisitPracticeScheduleResponse {
+	items: VisitScheduledVisit[];
+	nextCursor?: string;
+	hasMore: boolean;
+	visitCount?: number;
+	offEngagementCount?: number;
+}
+
+export interface VisitScheduledVisit {
+	visitId: string;
+	engagementId: string;
+	clientName: string;
+	staffId: string;
+	staffName: string;
+	scheduledAt: string;
+	isOffEngagement: boolean;
+	type: string;
+}
+
 export type WebsiteMode = 'own' | 'hosted' | 'undeclared';
 
 export type WebsitePageState = '' | 'pending' | 'live' | 'failed';
@@ -1365,7 +1542,9 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'GET /api/practices/{practiceId}/billing-needs-you': BillingneedsResponse;
 	'GET /api/practices/{practiceId}/billing-setup/agreement': ClaimsagreementStatus;
+	'GET /api/practices/{practiceId}/billing-setup/enrollment-tasks': PayerenrollmentTasksPage;
 	'GET /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
+	'GET /api/practices/{practiceId}/billing-setup/program-enrollments': ProgramenrollmentGrid;
 	'GET /api/practices/{practiceId}/claim-payments': ClaimmoneyResponse;
 	'GET /api/practices/{practiceId}/clients': ClientListResponse;
 	'GET /api/practices/{practiceId}/clients/count': ClientCountResponse;
@@ -1376,6 +1555,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/clients/{clientId}/merge-preview': ClientMergePreview;
 	'GET /api/practices/{practiceId}/contracts': ContractsListResponse;
 	'GET /api/practices/{practiceId}/contracts/void-requests': ContractsVoidRequestsAwaitingResponse;
+	'GET /api/practices/{practiceId}/coverage-gaps/preview': OncallGapPreview;
 	'GET /api/practices/{practiceId}/deletion': PracticedeletionStatusResponse;
 	'GET /api/practices/{practiceId}/email-suppressions': MailsuppressListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimListResponse;
@@ -1385,9 +1565,12 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsListInvoicesResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block': PaymentsMedicaidBlock;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call': OncallEngagementOnCall;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-offer': EngagementPayerOfferResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-periods': EngagementPayerListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills': SuperbillListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': SuperbillDraftView;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check': SuperbillPreviewResponse;
+	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}': PayerenrollmentTask;
 	'GET /api/practices/{practiceId}/invoices': PaymentsPracticeInvoicesResponse;
 	'GET /api/practices/{practiceId}/mfa-required/impact': StaffauthMFAImpactResponse;
 	'GET /api/practices/{practiceId}/on-call-settings': OncallSettingsResponse;
@@ -1397,8 +1580,11 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/payments/payment-terms': PaymentTermsResponse;
 	'GET /api/practices/{practiceId}/request-link': RequestlinkResponse;
 	'GET /api/practices/{practiceId}/staff': StaffauthRoster;
+	'GET /api/practices/{practiceId}/staff/{staffId}/enrollment-tasks': PayerenrollmentTask[];
+	'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments': ProgramenrollmentRecord;
 	'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history': StaffauthWorkStateHistory;
 	'GET /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
+	'GET /api/practices/{practiceId}/visits': VisitPracticeScheduleResponse;
 	'GET /api/practices/{practiceId}/website': WebsiteResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractResponse;
 	'POST /api/practices/{practiceId}/billing-setup/agreement': ClaimsagreementStatus;
@@ -1413,6 +1599,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/finish': ClientHold;
 	'POST /api/practices/{practiceId}/clients/{clientId}/merge': ClientMergeResponse;
 	'POST /api/practices/{practiceId}/contracts/list': ContractsListResponse;
+	'POST /api/practices/{practiceId}/coverage-gaps': OncallBulkGapResponse;
 	'POST /api/practices/{practiceId}/deletion': PracticedeletionInitiateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status': ClaimView;
@@ -1427,9 +1614,13 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline': ContractResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods': EngagementPayerPeriod;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/eligibility-check': EngagementPayerPeriod;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/end': EngagementPayerPeriod;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void': SuperbillDraftView;
+	'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/document': PayerenrollmentTask;
 	'POST /api/practices/{practiceId}/invoices/list': PaymentsPracticeInvoicesResponse;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments': PaymentView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund': PaymentView;
@@ -1437,6 +1628,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/void': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/payments/connect': PaymentsConnectResponse;
+	'POST /api/practices/{practiceId}/visits/list': VisitPracticeScheduleResponse;
 	'POST /api/staff/mfa-recovery/saved-codes/rotate': StaffauthRotateSavedCodesResponse;
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientRecord;
@@ -1444,11 +1636,14 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
+	'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee': PayerenrollmentTask;
 	'PUT /api/practices/{practiceId}/name': PracticenameResponse;
 	'PUT /api/practices/{practiceId}/on-call-settings': OncallSettingsResponse;
 	'PUT /api/practices/{practiceId}/payments/billing-mode': PaymentsSavedBillingMode;
 	'PUT /api/practices/{practiceId}/payments/payment-terms': PaymentTermsResponse;
 	'PUT /api/practices/{practiceId}/request-link': RequestlinkResponse;
+	'PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement': ProgramenrollmentRecord;
+	'PUT /api/practices/{practiceId}/staff/{staffId}/program-enrollments/{payerId}': ProgramenrollmentRecord;
 	'PUT /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
 	'PUT /api/practices/{practiceId}/website': WebsiteResponse;
 }

@@ -26,12 +26,12 @@ const (
 // days on it, with who else on the birth can cover it and the gap of hers
 // already in force there, if any.
 type GapPreviewBirth struct {
-	EngagementID string     `json:"engagementId"`
-	ClientName   string     `json:"clientName"`
-	StartsAt     time.Time  `json:"startsAt"`
-	EndsAt       time.Time  `json:"endsAt"`
-	CoverOptions []StaffRef `json:"coverOptions"`
-	ExistingGap  *Gap       `json:"existingGap,omitempty"`
+	EngagementID string           `json:"engagementId"`
+	ClientName   string           `json:"clientName"`
+	StartsAt     time.Time        `json:"startsAt"`
+	EndsAt       time.Time        `json:"endsAt"`
+	CoverOptions []StaffReference `json:"coverOptions"`
+	ExistingGap  *Gap             `json:"existingGap,omitempty"`
 }
 
 // GapPreview is every birth a time meets for one Doula.
@@ -186,8 +186,8 @@ func refuseBulkAsk(w http.ResponseWriter, call staffauth.Call, staffID string, s
 // an Admin about any Doula.
 //
 // Must be mounted behind staffauth.Middleware.
-func PreviewGapsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, call staffauth.Call) {
+func PreviewGapsHandler() apierr.Endpoint[GapPreview] {
+	return staffauth.HandlerOf(func(w apierr.Reply[GapPreview], r *http.Request, call staffauth.Call) {
 		query := r.URL.Query()
 		staffID := query.Get("staffId")
 		startsAt := parseInstant(query.Get("startsAt"))
@@ -202,10 +202,10 @@ func PreviewGapsHandler() http.Handler {
 		}
 		out := GapPreview{Births: []GapPreviewBirth{}}
 		for _, h := range hits {
-			options := []StaffRef{}
+			options := []StaffReference{}
 			for _, d := range h.engagement.doulas {
 				if d.staffID != staffID {
-					options = append(options, StaffRef{StaffID: d.staffID, Name: d.name})
+					options = append(options, StaffReference{StaffID: d.staffID, Name: d.name})
 				}
 			}
 			out.Births = append(out.Births, GapPreviewBirth{
@@ -217,7 +217,7 @@ func PreviewGapsHandler() http.Handler {
 				ExistingGap:  h.existing,
 			})
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	})
 }
 
@@ -243,8 +243,8 @@ func parseInstant(s string) *time.Time {
 // any birth is refused.
 //
 // Must be mounted behind staffauth.Middleware and idempotency.Wrap.
-func RecordGapsHandler(enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, call staffauth.Call) {
+func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[BulkGapResponse], r *http.Request, call staffauth.Call) {
 		if r.Header.Get("Idempotency-Key") == "" {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, MsgIdempotencyKeyNeeded, nil)
 			return
@@ -316,7 +316,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) http.Handler {
 		if anyQueued {
 			tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.CoverageGap))
 		}
-		apierr.WriteJSON(w, http.StatusCreated, out)
+		w.JSON(http.StatusCreated, out)
 	})
 }
 

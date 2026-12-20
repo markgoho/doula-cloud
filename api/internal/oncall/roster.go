@@ -95,8 +95,8 @@ type AtOnceBirth struct {
 	Days         Window `json:"days"`
 }
 
-// StaffRef is a Doula as a list names her.
-type StaffRef struct {
+// StaffReference is a Doula as a list names her.
+type StaffReference struct {
 	StaffID string `json:"staffId"`
 	Name    string `json:"name"`
 }
@@ -105,10 +105,10 @@ type StaffRef struct {
 // when it is, with the reason stated rather than a date guessed. Doulas
 // are the people on it, none for a birth with nobody on it yet.
 type NoWindowRow struct {
-	EngagementID string         `json:"engagementId"`
-	ClientName   string         `json:"clientName"`
-	Reason       NoWindowReason `json:"reason"`
-	Doulas       []StaffRef     `json:"doulas"`
+	EngagementID string           `json:"engagementId"`
+	ClientName   string           `json:"clientName"`
+	Reason       NoWindowReason   `json:"reason"`
+	Doulas       []StaffReference `json:"doulas"`
 }
 
 // RosterDoula is one Doula at the Practice: the births she is on call for

@@ -6,34 +6,21 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+import type { PayerenrollmentPerson, PayerenrollmentTask } from './bff.generated.js';
 
-export interface TaskPerson {
-	staffId: string;
-	name: string;
-}
+export type TaskPerson = PayerenrollmentPerson;
 
-export interface EnrollmentTask {
-	id: string;
-	payerName: string;
-	transactionType: string;
-	/**
-	The clearinghouse's own words.
-	*/
-	instructions: string;
-	/**
-	Where the form to sign downloads from; empty when the task has none.
-	*/
-	formUrl: string;
-	asksForDocument: boolean;
-	isComplete: boolean;
-	assignedTo?: TaskPerson;
-	assignedAt: string;
-	uploadedBy?: TaskPerson;
-	uploadedAt: string;
-	fileName: string;
-	completedAt: string;
-}
+/**
+`instructions` is the clearinghouse's own words; `formUrl` is where the form to sign downloads from, empty when the task has none.
+*/
+export type EnrollmentTask = PayerenrollmentTask;
+
+const ALL = 'GET /api/practices/{practiceId}/billing-setup/enrollment-tasks' as const;
+const OF_STAFF = 'GET /api/practices/{practiceId}/staff/{staffId}/enrollment-tasks' as const;
+const ONE = 'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}' as const;
+const UPLOAD = 'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/document' as const;
+const REASSIGN = 'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee' as const;
 
 // The same 10MB as `maxPDFBytes` on the server (10 << 20).
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -55,26 +42,23 @@ export function pdfRefusal(file: File | undefined): string {
 	return isPdf ? '' : PDF_WRONG_TYPE;
 }
 
-type TasksPage = { items: EnrollmentTask[]; nextCursor?: string; hasMore: boolean };
-
-async function read<T>(response: Response): Promise<T> {
+async function refuse(response: Response): Promise<void> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
 }
-
-const practicePath = (practiceId: string) => `/api/practices/${practiceId}`;
 
 /**
 Every task the Practice has. Owner and Admin only.
 */
 export async function loadAllTasks(fetcher: Fetcher, practiceId: string): Promise<EnrollmentTask[]> {
-	const url = `${practicePath(practiceId)}/billing-setup/enrollment-tasks`;
+	const [url] = routeRequest(ALL, { practiceId });
 	const tasks: EnrollmentTask[] = [];
 	let cursor: string | undefined;
 	do {
-		const page = await read<TasksPage>(await fetcher(cursor ? `${url}?cursor=${encodeURIComponent(cursor)}` : url));
+		const response = await fetcher(cursor ? `${url}?cursor=${encodeURIComponent(cursor)}` : url);
+		await refuse(response);
+		const page = await readRoute(ALL, response);
 		tasks.push(...page.items);
 		cursor = page.hasMore ? page.nextCursor : undefined;
 	} while (cursor);
@@ -85,11 +69,15 @@ export async function loadAllTasks(fetcher: Fetcher, practiceId: string): Promis
 The tasks on one Staff member: the doula herself, an Owner or an Admin.
 */
 export async function loadTasksOf(fetcher: Fetcher, practiceId: string, staffId: string): Promise<EnrollmentTask[]> {
-	return read(await fetcher(`${practicePath(practiceId)}/staff/${staffId}/enrollment-tasks`));
+	const response = await fetcher(...routeRequest(OF_STAFF, { practiceId, staffId }));
+	await refuse(response);
+	return readRoute(OF_STAFF, response);
 }
 
 export async function loadTask(fetcher: Fetcher, practiceId: string, taskId: string): Promise<EnrollmentTask> {
-	return read(await fetcher(`${practicePath(practiceId)}/enrollment-tasks/${taskId}`));
+	const response = await fetcher(...routeRequest(ONE, { practiceId, taskId }));
+	await refuse(response);
+	return readRoute(ONE, response);
 }
 
 /**
@@ -98,15 +86,15 @@ Sends the signed PDF; the task is closed when the clearinghouse takes it.
 export async function uploadSignedForm(fetcher: Fetcher, practiceId: string, taskId: string, file: File): Promise<EnrollmentTask> {
 	const body = new FormData();
 	body.append('file', file);
-	return read(await fetcher(`${practicePath(practiceId)}/enrollment-tasks/${taskId}/document`, { method: 'POST', body }));
+	const response = await fetcher(...routeRequest(UPLOAD, { practiceId, taskId }, { body }));
+	await refuse(response);
+	return readRoute(UPLOAD, response);
 }
 
 export async function reassignTask(fetcher: Fetcher, practiceId: string, taskId: string, staffId: string): Promise<EnrollmentTask> {
-	return read(
-		await fetcher(`${practicePath(practiceId)}/enrollment-tasks/${taskId}/assignee`, {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ staffId })
-		})
+	const response = await fetcher(
+		...routeRequest(REASSIGN, { practiceId, taskId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId }) })
 	);
+	await refuse(response);
+	return readRoute(REASSIGN, response);
 }

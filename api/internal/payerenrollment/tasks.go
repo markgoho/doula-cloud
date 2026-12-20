@@ -174,8 +174,8 @@ func fail(w http.ResponseWriter) {
 
 // MyTasksHandler answers one Staff member's own tasks: the doula herself, an
 // Owner or an Admin.
-func MyTasksHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func MyTasksHandler() apierr.Endpoint[[]Task] {
+	return staffauth.HandlerOf(func(w apierr.Reply[[]Task], r *http.Request, c staffauth.Call) {
 		if c.ID("staffId") != c.StaffID && !c.Reader.IsOwnerOrAdmin() {
 			apierr.Write(w, http.StatusForbidden, apierr.CodeForbidden, msgNoSuchTask, nil)
 			return
@@ -186,7 +186,7 @@ func MyTasksHandler() http.Handler {
 			fail(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, tasks)
+		w.JSON(http.StatusOK, tasks)
 	}, staffauth.PathID("staff", "staffId"))
 }
 
@@ -262,8 +262,8 @@ func readTasksAfter(ctx context.Context, tx *sql.Tx, practiceID string, after *t
 
 // AllTasksHandler answers the Practice's tasks a page at a time, for Billing
 // setup: open ones first, then oldest first.
-func AllTasksHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func AllTasksHandler() apierr.Endpoint[TasksPage] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TasksPage], r *http.Request, c staffauth.Call) {
 		page, ok := pagecursor.FetchKeyed(w, r, msgTasksCursor, tasksOrder, tasksPageSize, decodeTaskCursor,
 			func(after *taskCursor) ([]taskRow, error) {
 				return readTasksAfter(r.Context(), c.Tx, c.PracticeID, after)
@@ -282,7 +282,7 @@ func AllTasksHandler() http.Handler {
 		for _, row := range page.Items {
 			out.Items = append(out.Items, row.task)
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	})
 }
 
@@ -293,8 +293,8 @@ func mayWork(c staffauth.Call, t Task) bool {
 }
 
 // TaskHandler answers one task. A task that is not hers is not found.
-func TaskHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func TaskHandler() apierr.Endpoint[Task] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Task], r *http.Request, c staffauth.Call) {
 		t, found, err := readTask(r.Context(), c.Tx, c.PracticeID, c.ID("taskId"))
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -305,15 +305,15 @@ func TaskHandler() http.Handler {
 			apierr.WriteError(w, msgNoSuchTask, http.StatusNotFound)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, t)
+		w.JSON(http.StatusOK, t)
 	}, staffauth.PathID("task", "taskId"))
 }
 
 // UploadHandler takes the signed PDF: it is kept in the object store beside
 // Message attachments, sent on to the clearinghouse, and the task closes
 // when the clearinghouse takes it.
-func UploadHandler(client clearinghouse.Client, store objectstore.ObjectStore) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func UploadHandler(client clearinghouse.Client, store objectstore.ObjectStore) apierr.Endpoint[Task] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Task], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		taskID := c.ID("taskId")
 		var enrollmentID, clearinghouseTaskID string
@@ -392,7 +392,7 @@ func UploadHandler(client clearinghouse.Client, store objectstore.ObjectStore) h
 			fail(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, done)
+		w.JSON(http.StatusOK, done)
 	}, staffauth.PathID("task", "taskId"))
 }
 
@@ -438,8 +438,8 @@ func readPDF(w http.ResponseWriter, r *http.Request) (pdf []byte, name string, o
 
 // ReassignHandler moves an open task to another person at the Practice. Owner
 // and Admin, declared at the mount.
-func ReassignHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ReassignHandler() apierr.Endpoint[Task] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Task], r *http.Request, c staffauth.Call) {
 		var req ReassignRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -489,7 +489,7 @@ func ReassignHandler() http.Handler {
 			fail(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, t)
+		w.JSON(http.StatusOK, t)
 	}, staffauth.PathID("task", "taskId"))
 }
 

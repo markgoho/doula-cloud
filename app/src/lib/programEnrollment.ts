@@ -6,9 +6,20 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+import type {
+	ProgramenrollmentCell,
+	ProgramenrollmentCertification,
+	ProgramenrollmentEnrollment,
+	ProgramenrollmentGrid,
+	ProgramenrollmentGridRow,
+	ProgramenrollmentProgram,
+	ProgramenrollmentReason,
+	ProgramenrollmentRecord,
+	ProgramenrollmentStatus
+} from './bff.generated.js';
 
-export type EnrollmentStatus = 'applied' | 'active' | 'ended';
+export type EnrollmentStatus = ProgramenrollmentStatus;
 
 export const STATUS_LABELS: Record<EnrollmentStatus, string> = {
 	applied: 'Applied for',
@@ -16,42 +27,10 @@ export const STATUS_LABELS: Record<EnrollmentStatus, string> = {
 	ended: 'Ended'
 };
 
-export interface Enrollment {
-	payerId: string;
-	payerName: string;
-	providerId: string;
-	status: EnrollmentStatus;
-	/**
-	YYYY-MM-DD, empty when not set.
-	*/
-	effectiveFrom: string;
-	revalidationDue: string;
-	groupNpi: string;
-}
-
-export interface Program {
-	payerId: string;
-	name: string;
-	plan: boolean;
-	/**
-	Asks for the group the doula is affiliated with, and for the Certification Statement.
-	*/
-	needsGroup: boolean;
-}
-
-export interface Certification {
-	signedOn: string;
-	dueOn: string;
-}
-
-export interface EnrollmentRecord {
-	staffId: string;
-	name: string;
-	programs: Program[];
-	enrollments: Enrollment[];
-	certification: Certification;
-	certificationRequired: boolean;
-}
+export type Enrollment = ProgramenrollmentEnrollment;
+export type Program = ProgramenrollmentProgram;
+export type Certification = ProgramenrollmentCertification;
+export type EnrollmentRecord = ProgramenrollmentRecord;
 
 export interface EnrollmentInput {
 	providerId: string;
@@ -61,40 +40,16 @@ export interface EnrollmentInput {
 	groupNpi: string;
 }
 
-export interface Reason {
-	code: string;
-	text: string;
-}
+export type Reason = ProgramenrollmentReason;
+export type GridCell = ProgramenrollmentCell;
+export type GridRow = ProgramenrollmentGridRow;
+export type Grid = ProgramenrollmentGrid;
 
-export interface GridCell {
-	payerId: string;
-	status: EnrollmentStatus | 'none';
-	ready: boolean;
-	reasons: Reason[];
-}
-
-export interface GridRow {
-	staffId: string;
-	name: string;
-	cells: GridCell[];
-	certification: Certification;
-}
-
-export interface Grid {
-	today: string;
-	columns: Program[];
-	rows: GridRow[];
-}
+const RECORD = 'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments' as const;
+const GRID = 'GET /api/practices/{practiceId}/billing-setup/program-enrollments' as const;
 
 export function recordPath(practiceId: string, staffId: string): string {
-	return `/api/practices/${practiceId}/staff/${staffId}/program-enrollments`;
-}
-
-async function read<T>(response: Response): Promise<T> {
-	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
-	}
-	return readJson(response);
+	return routeRequest(RECORD, { practiceId, staffId })[0];
 }
 
 export async function loadEnrollmentRecord(
@@ -102,11 +57,15 @@ export async function loadEnrollmentRecord(
 	practiceId: string,
 	staffId: string
 ): Promise<EnrollmentRecord> {
-	return read(await fetcher(recordPath(practiceId, staffId)));
+	const response = await fetcher(...routeRequest(RECORD, { practiceId, staffId }));
+	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	return readRoute(RECORD, response);
 }
 
 export async function loadGrid(fetcher: Fetcher, practiceId: string): Promise<Grid> {
-	return read(await fetcher(`/api/practices/${practiceId}/billing-setup/program-enrollments`));
+	const response = await fetcher(...routeRequest(GRID, { practiceId }));
+	if (!response.ok) throw new Error(await apiErrorMessage(response));
+	return readRoute(GRID, response);
 }
 
 /**

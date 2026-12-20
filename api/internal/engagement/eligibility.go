@@ -21,25 +21,31 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
+// EligibilityStatus is how an Eligibility check came out.
+type EligibilityStatus string
+
 // The outcomes of an Eligibility check (#3467). Refused is never stored: it
 // says a check was not made, because something it needs is missing.
 const (
-	EligibilityCovered         = "covered"
-	EligibilityNotCovered      = "not_covered"
-	EligibilityPlanNotEnrolled = "plan_not_enrolled"
-	EligibilityFailed          = "failed"
-	EligibilityRefused         = "refused"
-	reasonAgreementRequired    = "agreement_required"
-	reasonNPIMissing           = "npi_missing"
-	reasonNotEnrolled          = "not_enrolled"
-	reasonUnsupported          = "unsupported"
-	reasonNotConfigured        = "not_configured"
-	reasonDetailsMissing       = "details_missing"
-	reasonMismatch             = "mismatch"
-	reasonTimeout              = "timeout"
-	reasonUnavailable          = "unavailable"
-	reasonPayerRefused         = "payer_refused"
-	reasonNoCheckForThatPayer  = "not_a_checked_payer"
+	EligibilityCovered         EligibilityStatus = "covered"
+	EligibilityNotCovered      EligibilityStatus = "not_covered"
+	EligibilityPlanNotEnrolled EligibilityStatus = "plan_not_enrolled"
+	EligibilityFailed          EligibilityStatus = "failed"
+	EligibilityRefused         EligibilityStatus = "refused"
+)
+
+const (
+	reasonAgreementRequired   = "agreement_required"
+	reasonNPIMissing          = "npi_missing"
+	reasonNotEnrolled         = "not_enrolled"
+	reasonUnsupported         = "unsupported"
+	reasonNotConfigured       = "not_configured"
+	reasonDetailsMissing      = "details_missing"
+	reasonMismatch            = "mismatch"
+	reasonTimeout             = "timeout"
+	reasonUnavailable         = "unavailable"
+	reasonPayerRefused        = "payer_refused"
+	reasonNoCheckForThatPayer = "not_a_checked_payer"
 )
 
 // EligibilityEnrollment says whether a Practice's enrollment with a payer is
@@ -77,14 +83,14 @@ func WithEligibility(e *Eligibility) Option {
 // EligibilityOutcome is what a check said, or why none was made, in plain
 // words. Message names the next step.
 type EligibilityOutcome struct {
-	Outcome         string `json:"outcome"`
-	Reason          string `json:"reason,omitempty"`
-	Message         string `json:"message"`
-	PlanName        string `json:"planName,omitempty"`
-	DateOfService   string `json:"dateOfService,omitempty"`
-	CoverageFrom    string `json:"coverageFrom,omitempty"`
-	CoverageThrough string `json:"coverageThrough,omitempty"`
-	CheckedAt       string `json:"checkedAt,omitempty"`
+	Outcome         EligibilityStatus `json:"outcome"`
+	Reason          string            `json:"reason,omitempty"`
+	Message         string            `json:"message"`
+	PlanName        string            `json:"planName,omitempty"`
+	DateOfService   string            `json:"dateOfService,omitempty"`
+	CoverageFrom    string            `json:"coverageFrom,omitempty"`
+	CoverageThrough string            `json:"coverageThrough,omitempty"`
+	CheckedAt       string            `json:"checkedAt,omitempty"`
 }
 
 // RefusedError is a check that was not made because something it needs is
@@ -197,7 +203,7 @@ func serviceDate(ctx context.Context, tx *sql.Tx, practiceID string, period Paye
 }
 
 func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period PayerPeriod, date time.Time) (CheckResult, error) {
-	label := payerLabel(period.Kind, period.Plan)
+	label := payerLabel(string(period.Kind), period.Plan)
 	if e == nil || e.Client == nil || e.Enrollment == nil {
 		return CheckResult{}, &RefusedError{Reason: reasonNotConfigured, Message: "Eligibility checks are not set up on this server. Confirm coverage another way."}
 	}
@@ -282,7 +288,7 @@ func failureReason(err error) string {
 }
 
 // planKinds is the Payer kind a rates-file payer of each kind makes.
-var planKinds = map[payerrates.Kind]string{
+var planKinds = map[payerrates.Kind]PayerKind{
 	payerrates.KindManagedCare: PayerMedicaidManaged,
 	payerrates.KindMedicaid:    PayerMedicaidFFS,
 }
@@ -295,7 +301,7 @@ var mismatchCodes = []string{"58", "64", "65", "66", "67", "68", "71", "72", "73
 
 // interpret reads a payer's answer. plan is the rates-file payer id the
 // coverage belongs to and planKnown says it was found.
-func (e *Eligibility) interpret(ctx context.Context, tx *sql.Tx, practiceID string, period PayerPeriod, res clearinghouse.EligibilityResult, date time.Time) (outcome, reason, plan string, planKnown bool) {
+func (e *Eligibility) interpret(ctx context.Context, tx *sql.Tx, practiceID string, period PayerPeriod, res clearinghouse.EligibilityResult, date time.Time) (outcome EligibilityStatus, reason, plan string, planKnown bool) {
 	var covering *clearinghouse.Plan
 	activeElsewhere := false
 	for i, p := range res.Plans {
@@ -409,7 +415,7 @@ func eligibilityPayerID(period PayerPeriod) (string, bool) {
 }
 
 // finish stores the check, updates the Payer and writes the Activity.
-func (e *Eligibility) finish(ctx context.Context, tx *sql.Tx, row checkRow, res clearinghouse.EligibilityResult, outcome, reason, plan string, planKnown bool) (CheckResult, error) {
+func (e *Eligibility) finish(ctx context.Context, tx *sql.Tx, row checkRow, res clearinghouse.EligibilityResult, outcome EligibilityStatus, reason, plan string, planKnown bool) (CheckResult, error) {
 	var planName, from, through string
 	if outcome == EligibilityCovered || outcome == EligibilityPlanNotEnrolled {
 		for _, p := range res.Plans {
@@ -454,13 +460,14 @@ func (e *Eligibility) finish(ctx context.Context, tx *sql.Tx, row checkRow, res 
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return CheckResult{}, fmt.Errorf("engagement: unconfirm payer: %w", err)
 		}
+	case EligibilityFailed, EligibilityRefused:
 	}
 
 	out := EligibilityOutcome{
 		Outcome: outcome, Reason: reason, PlanName: planName, DateOfService: row.date,
 		CoverageFrom: from, CoverageThrough: through, CheckedAt: row.at.UTC().Format(time.RFC3339),
 	}
-	out.Message = eligibilityMessage(out, payerLabel(after.Kind, after.Plan), rejectionText(res.Rejections))
+	out.Message = eligibilityMessage(out, payerLabel(string(after.Kind), after.Plan), rejectionText(res.Rejections))
 
 	diff := map[string]any{
 		"checkId": checkID, "payerPeriodId": after.ID, "outcome": outcome, "reason": reason, "planName": planName, "plan": plan,
@@ -513,6 +520,7 @@ func eligibilityMessage(o EligibilityOutcome, label, payerWords string) string {
 		return "The payer says the Client is not covered on " + payerDay(o.DateOfService) + ". The Payer stays on the record as not confirmed. You can end it from the day coverage stops."
 	case EligibilityPlanNotEnrolled:
 		return "Covered by " + plan + ", which your Practice is not enrolled with. The Payer is recorded. Ask for enrollment with " + plan + " in Billing setup in Settings, then check again."
+	case EligibilityFailed, EligibilityRefused:
 	}
 	switch o.Reason {
 	case reasonTimeout:
@@ -549,15 +557,15 @@ func lastCheck(ctx context.Context, tx *sql.Tx, period PayerPeriod) (Eligibility
 	}
 	o.Reason, o.PlanName, o.CoverageFrom, o.CoverageThrough = reason.String, planName.String, from.String, through.String
 	o.CheckedAt = at.UTC().Format(time.RFC3339)
-	o.Message = eligibilityMessage(o, payerLabel(period.Kind, period.Plan), "")
+	o.Message = eligibilityMessage(o, payerLabel(string(period.Kind), period.Plan), "")
 	return o, true, nil
 }
 
 // CheckPayerHandler runs an Eligibility check on demand for one Payer
 // period of an Engagement (#3467). Who may: refuseFactWrite, as recording a
 // Payer is. Never scheduled: it runs because a person pressed the button.
-func CheckPayerHandler(e *Eligibility) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func CheckPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PayerPeriod], r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot check who pays for this work") {
 			return
 		}
@@ -584,6 +592,6 @@ func CheckPayerHandler(e *Eligibility) http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, updated)
+		w.JSON(http.StatusOK, updated)
 	}, staffauth.Engagement(), staffauth.PathID("payer period", "periodId"))
 }

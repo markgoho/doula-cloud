@@ -18,7 +18,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { PortalDetail } from '#lib/bff.generated.js';
-	import { readJson } from '#lib/readJson.js';
+	import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { PORTAL_ENGAGEMENT_DEPENDENCY, isEngagementReadNew } from '#lib/portalEngagementRead.js';
 	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
 	import type { Fetcher } from '#lib/fetcher.js';
@@ -76,6 +76,7 @@
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
 	type Detail = PortalDetail;
+	const READ_DETAIL = 'GET /api/portal/engagements/{engagementId}' as const;
 
 	// Her care as the page draws it, loaded once the lists below have
 	// answered too (#2218).
@@ -155,9 +156,9 @@
 	async function readDetail(engagementId: string): Promise<Detail> {
 		if (isEngagementReadNew()) return { ...(page.data as Detail) };
 		try {
-			const response = await apiFetchWithSession(`/api/portal/engagements/${engagementId}`);
+			const response = await apiFetchWithSession(...routeRequest(READ_DETAIL, { engagementId }));
 			if (!response.ok) throw await refusalError(response);
-			const fresh = await readJson<Detail>(response);
+			const fresh = await readRoute(READ_DETAIL, response);
 			const held = page.data as Detail;
 			if (FROM_LAYOUT.some((field) => fresh[field] !== held[field])) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
 			return fresh;

@@ -14,6 +14,7 @@ func afterPayerWrite(ctx context.Context, e *Eligibility, c staffauth.Call, clie
 	switch period.Kind {
 	case PayerMedicaidFFS, PayerMedicaidManaged, PayerTricare:
 		return e.requestEligibilityCheck(ctx, c, clientID, period)
+	case PayerPrivatePay, PayerCommercial:
 	}
 	return period, nil
 }

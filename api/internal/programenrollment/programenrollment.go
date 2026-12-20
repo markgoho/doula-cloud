@@ -22,18 +22,32 @@ import (
 	"doula-cloud/api/internal/practicetimezone"
 )
 
+// Status is where a Program enrollment stands.
+type Status string
+
 // The statuses of a Program enrollment.
 const (
-	StatusApplied = "applied"
-	StatusActive  = "active"
-	StatusEnded   = "ended"
+	StatusApplied Status = "applied"
+	StatusActive  Status = "active"
+	StatusEnded   Status = "ended"
+)
+
+// CellStatus is a Billing setup cell's status: an enrollment's, or none
+// before she records one.
+type CellStatus string
+
+// The statuses a cell of the grid shows.
+const (
+	CellApplied CellStatus = "applied"
+	CellActive  CellStatus = "active"
+	CellEnded   CellStatus = "ended"
+	CellNone    CellStatus = "none"
 )
 
 const (
 	dateLayout    = "2006-01-02"
 	friendlyDate  = "January 2, 2006"
 	newYork       = "NY"
-	statusNone    = "none"
 	maxProviderID = 40
 )
 
@@ -69,7 +83,7 @@ type Enrollment struct {
 	PayerID         string `json:"payerId"`
 	PayerName       string `json:"payerName"`
 	ProviderID      string `json:"providerId"`
-	Status          string `json:"status"`
+	Status          Status `json:"status"`
 	EffectiveFrom   string `json:"effectiveFrom"`
 	RevalidationDue string `json:"revalidationDue"`
 	GroupNPI        string `json:"groupNpi"`

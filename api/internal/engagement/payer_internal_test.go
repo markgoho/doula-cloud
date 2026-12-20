@@ -7,7 +7,10 @@ import (
 )
 
 func TestPayerLabel(t *testing.T) {
-	cases := []struct{ kind, plan, want string }{
+	cases := []struct {
+		kind       PayerKind
+		plan, want string
+	}{
 		{PayerMedicaidFFS, "medicaid-ny", "New York Medicaid"},
 		{PayerMedicaidFFS, "", "Medicaid"},
 		{PayerMedicaidManaged, "", "Medicaid Managed Care"},
@@ -17,7 +20,7 @@ func TestPayerLabel(t *testing.T) {
 		{PayerPrivatePay, "", "Private pay"},
 	}
 	for _, tc := range cases {
-		if got := payerLabel(tc.kind, tc.plan); got != tc.want {
+		if got := payerLabel(string(tc.kind), tc.plan); got != tc.want {
 			t.Errorf("payerLabel(%q, %q) = %q, want %q", tc.kind, tc.plan, got, tc.want)
 		}
 	}
