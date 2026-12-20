@@ -1,3 +1,5 @@
+import { dayParts } from '../src/lib/dayParts';
+import { defined } from '../src/testing/defined';
 import { expect, test } from '@playwright/test';
 import { enterPractice } from './auth';
 import {
@@ -52,7 +54,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	const owner = await signInEnrolled(request, seeded.staffIdToken, seeded.staffLocalId);
 	seedClaimsBillingFacts(practiceId, staffId, clientId);
 	const visitDay = seedKeptVisit(engagementId, staffId, 3, 45);
-	const [year, month, day] = visitDay.split('-').map(Number);
+	const [year, month, day] = dayParts(visitDay);
 	const coversFrom = new Date(Date.UTC(year, month - 1, day - 20));
 
 	await enterPractice(context, page, owner, practiceId);
@@ -127,7 +129,8 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await expect(page.getByText('Sending. This can take a few minutes.')).toBeVisible();
 
 	await fileWaitingClaims(request);
-	const [filed] = await clearinghouseCalls<SubmittedClaim & { Lines: { ControlNumber: string }[] }>(request, 'SubmitClaim');
+	const calls = await clearinghouseCalls<SubmittedClaim & { Lines: { ControlNumber: string }[] }>(request, 'SubmitClaim');
+	const filed = defined(calls[0]);
 	expect(filed.PayerID).toBe('MCDNY');
 	expect(filed.MemberID).toBe('AB12345C');
 	await page.reload();
@@ -150,7 +153,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 				PayerClaimNumber: 'ICN-E2E-1',
 				StatusCode: '1',
 				PaidCents: filed.TotalChargeCents,
-				Lines: [{ ControlNumber: filed.Lines[0].ControlNumber, PaidCents: filed.TotalChargeCents }]
+				Lines: [{ ControlNumber: defined(filed.Lines[0]).ControlNumber, PaidCents: filed.TotalChargeCents }]
 			}
 		]
 	});
@@ -180,5 +183,5 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await fileWaitingClaims(request);
 	const submitted = await clearinghouseCalls<SubmittedClaim & { Resubmission?: { Void: boolean } }>(request, 'SubmitClaim');
 	expect(submitted).toHaveLength(2);
-	expect(submitted[1].Resubmission?.Void).toBe(true);
+	expect(defined(submitted[1]).Resubmission?.Void).toBe(true);
 });

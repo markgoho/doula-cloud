@@ -56,7 +56,7 @@ describe('intakeSections', () => {
 		);
 
 		expect(sections.map((section) => section.heading)).toEqual(['Health', 'Birth']);
-		expect(sections[1].fields.map((entry) => entry.id)).toEqual(['b']);
+		expect(sections[1]?.fields.map((entry) => entry.id)).toEqual(['b']);
 	});
 
 	// #432: a Practice that has added nothing gets five steps, not six
@@ -93,7 +93,7 @@ describe('intakeSections', () => {
 			'Highland Midwifery'
 		);
 
-		expect(sections[0].fields.map((entry) => entry.id)).toEqual(['a', 'b']);
+		expect(sections[0]?.fields.map((entry) => entry.id)).toEqual(['a', 'b']);
 	});
 });
 
@@ -172,9 +172,9 @@ describe('journeySteps', () => {
 			href: `${basePath}/email`,
 			status: 'current'
 		});
-		expect(rail[0].status).toBe('completed');
-		expect(rail[3].status).toBe('todo');
-		expect(rail[5].href).toBe(`${basePath}/sections/0`);
+		expect(rail[0]?.status).toBe('completed');
+		expect(rail[3]?.status).toBe('todo');
+		expect(rail[5]?.href).toBe(`${basePath}/sections/0`);
 	});
 
 	// The Change round trip: standing on step two with steps three to six

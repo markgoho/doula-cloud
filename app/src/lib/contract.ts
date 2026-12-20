@@ -6,6 +6,7 @@
  * section, decoupled from SvelteKit and the DOM so it can be
  * unit-tested directly -- mirrors planInstance.ts.
  */
+import { dayParts } from './dayParts.js';
 import type { Fetcher } from './fetcher.js';
 import type { Stamp } from './stamp.js';
 
@@ -192,7 +193,7 @@ const isoDay = /^\d{4}-\d{2}-\d{2}$/;
  * 2026", #2222), and anything else prints as it was entered. */
 function fillValue(key: string, value: string): string {
 	if (!DATE_MERGE_FIELDS.has(key) || !isoDay.test(value)) return value;
-	const [year, month, day] = value.split('-').map(Number);
+	const [year, month, day] = dayParts(value);
 	const date = new Date(year, month - 1, day);
 	if (date.getMonth() !== month - 1 || date.getDate() !== day) return value;
 	return formatCalendarDay(value);

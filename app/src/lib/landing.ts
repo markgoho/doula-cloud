@@ -97,7 +97,7 @@ export function decideLanding(
 	}
 
 	if (session.memberships.length === 1) {
-		return { type: 'redirect', practiceId: session.memberships[0].practiceId };
+		return { type: 'redirect', practiceId: session.memberships[0]!.practiceId }; // length is 1
 	}
 
 	const lastUsed = session.memberships.find((m) => m.practiceId === session.lastPracticeId);

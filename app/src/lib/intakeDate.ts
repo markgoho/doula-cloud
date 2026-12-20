@@ -42,7 +42,7 @@ export const EMPTY_DATE_PARTS: DateParts = { month: '', day: '', year: '' };
 export function splitDate(value: string): DateParts {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
 	if (match === null) return { ...EMPTY_DATE_PARTS };
-	return { month: match[2], day: match[3], year: match[1] };
+	return { month: match[2]!, day: match[3]!, year: match[1]! }; // the pattern has all three groups
 }
 
 /** Which box a refusal belongs to, so the error summary's `#id` link

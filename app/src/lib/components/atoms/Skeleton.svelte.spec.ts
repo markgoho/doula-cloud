@@ -1,5 +1,6 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
+import { defined } from '#testing/defined.js';
 import { cleanup, render } from 'vitest-browser-svelte';
 // A row's height is `--row-height` (#1843), which only the real token
 // sheet defines.
@@ -23,7 +24,7 @@ async function setup({ lines, variant, label = 'Loading Clients' }: SetupOptions
 
 	async function barHeight(): Promise<number> {
 		const drawn = await bars();
-		return drawn[0].getBoundingClientRect().height;
+		return defined(drawn[0]).getBoundingClientRect().height;
 	}
 
 	return { placeholder, bars, barHeight };
@@ -36,7 +37,7 @@ describe('Skeleton', () => {
 		const drawn = await bars();
 
 		expect(drawn).toHaveLength(2);
-		expect(drawn[0].querySelectorAll('i')).toHaveLength(3);
+		expect(defined(drawn[0]).querySelectorAll('i')).toHaveLength(3);
 		expect(await barHeight()).toBeGreaterThanOrEqual(44);
 	});
 

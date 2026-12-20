@@ -91,7 +91,7 @@ function birthItems(row: RosterWindow, roster: Roster, timeZone: string, today: 
 	const held = segments.filter((each) => each.kind === 'doula');
 	for (const segment of held) {
 		for (const [index, staffId] of segment.staffIds.entries()) {
-			names.set(staffId, segment.names[index]);
+			names.set(staffId, segment.names[index]!); // names run parallel to staffIds
 			add(staffId, {
 				key: `${row.engagementId}:${segment.start}`,
 				kind: 'birth',
@@ -109,7 +109,7 @@ function awayItems(row: RosterWindow, roster: Roster, timeZone: string, names: M
 		names.set(gap.staffId, gap.staffName);
 		const days = gapDays(gap, timeZone);
 		const start = [days.start, roster.from].toSorted(byDay).at(-1)!;
-		const end = [days.end, roster.to].toSorted(byDay)[0];
+		const end = [days.end, roster.to].toSorted(byDay).at(0)!;
 		if (start <= end) {
 			add(gap.staffId, { key: `away:${start}:${end}`, kind: 'away', start, end, label: 'Away', text: `Away, ${spanWords(start, end)}` });
 		}

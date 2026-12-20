@@ -7,6 +7,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
 import '#lib/styles/app.css';
+import { defined } from '#testing/defined.js';
 
 // Mutable rather than a fixed literal: the layout skips the push
 // unregister on a screen with no Practice in its route, and the nav marks
@@ -299,7 +300,7 @@ describe('the nav', () => {
 	])('where no Practice session loaded, reads a %s Membership for Invoices (offered: %s)', async (employmentType, offered) => {
 		await setup({
 			hasPracticeSession: false,
-			memberships: [{ ...ONE_MEMBERSHIP[0], roles: ['doula'], employmentType }]
+			memberships: [{ ...defined(ONE_MEMBERSHIP[0]), roles: ['doula'], employmentType }]
 		});
 
 		await expect.element(page.getByRole('link', { name: 'Offers', exact: true })).toBeVisible();

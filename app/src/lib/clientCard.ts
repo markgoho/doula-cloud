@@ -135,7 +135,7 @@ export interface CardDoula {
 
 /**
  * The Doulas on the Client's open Engagements, each once, in the order the
- * rollup gives them. The reader, given as `ownId`, is "You" and comes first,
+ * rollup gives them. The reader, given as `ownId`, is 'You' and comes first,
  * as everywhere else her own name would be said back to her.
  */
 export function cardDoulas(client: ClientListItem, ownId?: string): CardDoula[] {
@@ -144,7 +144,7 @@ export function cardDoulas(client: ClientListItem, ownId?: string): CardDoula[] 
 	const once = new Map(named.map((doula) => [doula.id, doula])).values().toArray();
 	const doulas = once.map(({ id, name }) => {
 		const parts = name.trim().split(/\s+/);
-		return { id, name: ownId && id === ownId ? YOU : name, firstName: parts[0], lastName: parts.length > 1 ? parts.at(-1)! : '' };
+		return { id, name: ownId && id === ownId ? YOU : name, firstName: parts.slice(0, 1).join(''), lastName: parts.length > 1 ? parts.at(-1)! : '' };
 	});
 	return [...doulas.filter((doula) => doula.id === ownId), ...doulas.filter((doula) => doula.id !== ownId)];
 }

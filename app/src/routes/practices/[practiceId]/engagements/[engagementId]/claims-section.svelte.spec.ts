@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -105,7 +106,8 @@ describe('The Claims section of an Engagement (#3473)', () => {
 		await page.getByRole('button', { name: 'Draft the Claim' }).click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1/claims/claim-9'));
-		expect(JSON.parse(posts()[0][1].body)).toEqual({ visitIds: ['visit-2'] });
+		const [, init] = defined(posts()[0]);
+		expect(JSON.parse(init.body)).toEqual({ visitIds: ['visit-2'] });
 	});
 
 	it('asks for a Visit when none is chosen', async () => {

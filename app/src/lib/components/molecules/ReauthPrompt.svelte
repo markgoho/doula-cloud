@@ -186,7 +186,7 @@
 				return [{ message: 'Enter the 6-digit code from your authenticator app', targetId: codeId }];
 			}
 
-			const assertion = TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0].uid, code);
+			const assertion = TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0]!.uid, code); // a resolver always carries a hint
 			const credential = await resolver!.resolveSignIn(assertion);
 			return await handOff(credential.user);
 		}, (refusal) => (Array.isArray(refusal) ? refusal : [totpCodeRefusal(refusal, codeId)]));

@@ -18,6 +18,7 @@ import { template } from '../page.fixture.js';
 import { clientFieldsSavedMessage } from '../clientFieldPages.js';
 import { asDoula, asNewField, changedField, fixture } from './question.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
@@ -97,8 +98,8 @@ describe('a Client field (#2193)', () => {
 		expect(landing.message).toBe(clientFieldsSavedMessage);
 		expect(sentFields().map((field) => [field.id, field.label, field.archived])).toEqual([
 			[changedField.id, 'How did you find us?', false],
-			[template.fields[0].id, template.fields[0].label, false],
-			[template.fields[2].id, template.fields[2].label, true]
+			[defined(template.fields[0]).id, defined(template.fields[0]).label, false],
+			[defined(template.fields[2]).id, defined(template.fields[2]).label, true]
 		]);
 	});
 
@@ -207,7 +208,7 @@ describe('a Client field that cannot be changed here (#2193)', () => {
 	});
 
 	it('says so for an archived field, which is collected again from the list', async () => {
-		await setup({ ...fixture, params: { ...fixture.params, questionId: template.fields[2].id } });
+		await setup({ ...fixture, params: { ...fixture.params, questionId: defined(template.fields[2]).id } });
 
 		await expect.element(testPage.getByText('This question is not on the Practice questions any more.')).toBeVisible();
 	});

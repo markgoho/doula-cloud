@@ -1,3 +1,4 @@
+import { defined } from '../../src/testing/defined';
 // The seeded World description (#822, under map #759): a deterministic
 // read of docs/simulation/worlds/rooted-birth-collective.md and
 // docs/simulation/calendar.md into data #822's own tail provisioner
@@ -87,8 +88,8 @@ function shuffle<T>(rng: () => number, items: readonly T[]): T[] {
 	const copy = [...items];
 	for (let index = copy.length - 1; index > 0; index--) {
 		const swapWith = Math.floor(rng() * (index + 1));
-		const value = copy[index];
-		copy[index] = copy[swapWith];
+		const value = defined(copy[index]);
+		copy[index] = defined(copy[swapWith]);
 		copy[swapWith] = value;
 	}
 	return copy;
@@ -258,7 +259,7 @@ export function describeWorld(seed: number): WorldDescription {
 	for (const allocation of allocations) {
 		for (let index = 0; index < allocation.provisionedCount; index++) {
 			clientNumber++;
-			const [givenName, familyName] = namePool[nameIndex++];
+			const [givenName, familyName] = defined(namePool[nameIndex++]);
 			const kind: EngagementKind = rng() < birthShare ? 'birth' : 'postpartum';
 			tailClients.push({
 				slug: `tail-${clientNumber}`,

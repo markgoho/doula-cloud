@@ -93,6 +93,7 @@ const css = await fetchText(cssUrl, { 'User-Agent': modernBrowser });
 // only the subsets we serve, and rewrite each src to the committed file.
 const faces: string[] = [];
 for (const [, subset, body] of css.matchAll(/\/\*\s*([\w-]+)\s*\*\/\s*@font-face\s*\{([^}]+)\}/g)) {
+	if (!body) continue;
 	const remoteUrl = /src:\s*url\(([^)]+)\)/.exec(body)?.[1];
 	const unicodeRange = /unicode-range:\s*([^;]+);/.exec(body)?.[1];
 	if (!subset || !remoteUrl || !unicodeRange || !subsets.includes(subset)) continue;

@@ -10,13 +10,14 @@ import { installRecordPage } from './clientRecord.testing.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 import { activityPage, detail as baseDetail, lastActivityPage, notesPage } from './clientRecord.fixture.js';
 import { fixture } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 
 vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), afterNavigate: () => {} }));
 vi.mock('#lib/api.js', () => import('#testing/routePage.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 installRecordPage();
 
-const { practiceId } = fixture.params;
+const practiceId = defined(fixture.params.practiceId);
 const session = {
 	practiceId,
 	staffId: 'staff-1',
@@ -29,7 +30,7 @@ const session = {
 const TOP_BAR = 60;
 
 const underWayAndEnded: Partial<ClientDetail> = {
-	engagements: [{ ...baseDetail.engagements[0], doulas: [{ name: 'Dana Whitfield' }] }, baseDetail.engagements[2]],
+	engagements: [{ ...defined(baseDetail.engagements[0]), doulas: [{ name: 'Dana Whitfield' }] }, defined(baseDetail.engagements[2])],
 	requests: { waiting: [], refused: [] }
 };
 
@@ -65,7 +66,7 @@ const alma: Partial<ClientDetail> = {
 };
 
 const oneInGoodStanding: Partial<ClientDetail> = {
-	engagements: [{ ...baseDetail.engagements[0], overdueCents: 0, oldestOverdueDays: undefined }],
+	engagements: [{ ...defined(baseDetail.engagements[0]), overdueCents: 0, oldestOverdueDays: undefined }],
 	owed: { cents: 75_000, oldestOverdueDays: 0 },
 	requests: { waiting: [], refused: [] }
 };
@@ -120,8 +121,8 @@ function pendingRead() {
 
 const twoUnderWay: Partial<ClientDetail> = {
 	engagements: [
-		{ ...baseDetail.engagements[0], doulas: [{ name: 'Dana Whitfield' }] },
-		{ ...baseDetail.engagements[1], doulas: [{ name: 'Bethany Kroll' }] }
+		{ ...defined(baseDetail.engagements[0]), doulas: [{ name: 'Dana Whitfield' }] },
+		{ ...defined(baseDetail.engagements[1]), doulas: [{ name: 'Bethany Kroll' }] }
 	],
 	requests: { waiting: [], refused: [] }
 };
@@ -146,7 +147,9 @@ describe('Care cards', () => {
 		await setupRecord({ overrides: twoUnderWay, width });
 		await expect.element(cardNamed('Postpartum')).toBeVisible();
 
-		const [first, second] = [boxOf('Postpartum'), boxOf('Birth')].toSorted((a, b) => a.top - b.top);
+		const sorted = [boxOf('Postpartum'), boxOf('Birth')].toSorted((a, b) => a.top - b.top);
+		const first = defined(sorted[0]);
+		const second = defined(sorted[1]);
 
 		expect(second.left).toBe(first.left);
 		expect(second.top).toBeGreaterThanOrEqual(first.bottom);

@@ -6,6 +6,7 @@ import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../../routeFixture.js';
 import type { PortalSessionInfo } from '#lib/portalLanding.js';
 import { afterSessionEnded, fixture } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 /*
@@ -90,7 +91,8 @@ const session: PortalSessionInfo = {
 	]
 };
 
-const [firstEngagement, secondEngagement] = session.engagements;
+const firstEngagement = defined(session.engagements[0]);
+const secondEngagement = defined(session.engagements[1]);
 
 async function setup() {
 	await render(Page, {});

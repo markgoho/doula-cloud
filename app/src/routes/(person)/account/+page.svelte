@@ -666,7 +666,7 @@
 		is no field -- so the guard is only that a refusal exists at all.
 	-->
 	{#if savedCodesSubmission.errors.length > 0}
-		<Notice variant="error" message={savedCodesSubmission.errors[0].message} />
+		<Notice variant="error" message={savedCodesSubmission.errors[0]!.message} />
 	{/if}
 {/snippet}
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { defined } from '#testing/defined.js';
 
 import { describeActivityAction } from './activityLedger.js';
 import { clientActivityPhrase, clientActivityPhrasedActions } from './clientRegister.js';
@@ -65,14 +66,14 @@ interface ActionConstant {
 	/**
 	 * The declared type, or `undefined` where the line names none.
 	 */
-	type?: string;
+	type?: string | undefined;
 	value: string;
 }
 
 function actionConstants(): ActionConstant[] {
 	return source
 		.matchAll(ACTION_CONSTANT)
-		.map((match) => ({ name: match[1], type: match[2], value: match[3] }))
+		.map((match) => ({ name: defined(match[1]), type: match[2], value: defined(match[3]) }))
 		.toArray();
 }
 
@@ -93,10 +94,10 @@ function staffingActionValues(): string[] {
 	const byName = new Map(actionConstants().map((constant) => [constant.name, constant.value]));
 	const block = STAFFING_MAP.exec(source);
 	expect(block, `no staffingActions map literal in ${actionsGo}`).not.toBeNull();
-	return block![1]
+	return defined(block?.[1])
 		.matchAll(MAP_ENTRY)
 		.map((match) => {
-			const value = byName.get(match[1]);
+			const value = byName.get(defined(match[1]));
 			expect(value, `staffingActions names ${match[1]}, which is not an EngagementAction`).toBeDefined();
 			return value!;
 		})

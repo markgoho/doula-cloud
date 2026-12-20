@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { describe, expect, it, vi } from 'vitest';
 import { loadPracticeBilling, savePracticeBilling, type PracticeBilling } from './practiceBilling.js';
 import type { Fetcher } from './fetcher.js';
@@ -32,7 +33,7 @@ describe('savePracticeBilling', () => {
 
 		const result = await savePracticeBilling(fetcher, 'practice-1', billing);
 
-		const [path, init] = fetcher.mock.calls[0];
+		const [path, init] = defined(fetcher.mock.calls[0]);
 		expect(path).toBe('/api/practices/practice-1/billing-details');
 		expect(init.method).toBe('PUT');
 		expect(JSON.parse(init.body)).toEqual(billing);

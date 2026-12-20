@@ -62,9 +62,21 @@ function leadingSpaces(line: string): number {
 	return /^ */.exec(line)![0].length;
 }
 
+function lineAt(lines: readonly string[], index: number): string {
+	// Every caller bounds `index` by `lines.length` before it asks.
+	return lines[index]!;
+}
+
+function group(match: RegExpExecArray, number: number): string {
+	// Every group in this file's patterns takes part in any match.
+	return match[number]!;
+}
+
 function isFenceClose(line: string, fenceChar: string, fenceLength: number): boolean {
 	const match = FENCE_CLOSE_RE.exec(line);
-	return match !== null && match[1][0] === fenceChar && match[1].length >= fenceLength;
+	if (match === null) return false;
+	const fence = group(match, 1);
+	return fence.startsWith(fenceChar) && fence.length >= fenceLength;
 }
 
 function isTableRow(line: string): boolean {
@@ -73,12 +85,12 @@ function isTableRow(line: string): boolean {
 
 function isTableStart(lines: readonly string[], index: number): boolean {
 	const next = lines.at(index + 1);
-	return next !== undefined && isTableRow(lines[index]) && TABLE_DELIMITER_RE.test(next.trim());
+	return next !== undefined && isTableRow(lineAt(lines, index)) && TABLE_DELIMITER_RE.test(next.trim());
 }
 
 function nextNonBlank(lines: readonly string[], from: number): number {
 	let index = from;
-	while (index < lines.length && isBlank(lines[index])) index++;
+	while (index < lines.length && isBlank(lineAt(lines, index))) index++;
 	return index;
 }
 
@@ -95,8 +107,8 @@ function scanFence(
 	const fenceLines: string[] = [];
 	let index = startIndex;
 	while (index < lines.length) {
-		fenceLines.push(lines[index]);
-		const isClosed = isFenceClose(lines[index], fenceChar, fenceLength);
+		fenceLines.push(lineAt(lines, index));
+		const isClosed = isFenceClose(lineAt(lines, index), fenceChar, fenceLength);
 		index++;
 		if (isClosed) break;
 	}
@@ -112,9 +124,9 @@ function collectBlockquoteInner(
 	const inner: string[] = [];
 	let index = startIndex;
 	while (index < lines.length) {
-		const match = BLOCKQUOTE_RE.exec(lines[index]);
+		const match = BLOCKQUOTE_RE.exec(lineAt(lines, index));
 		if (!match) break;
-		inner.push(match[2]);
+		inner.push(group(match, 2));
 		index++;
 	}
 	return { inner, nextIndex: index };
@@ -131,17 +143,17 @@ function collectListItemInner(
 	const inner: string[] = [];
 	let index = startIndex;
 	while (index < lines.length) {
-		if (isBlank(lines[index])) {
+		if (isBlank(lineAt(lines, index))) {
 			const lookahead = nextNonBlank(lines, index);
-			if (lookahead < lines.length && leadingSpaces(lines[lookahead]) >= contentColumn) {
+			if (lookahead < lines.length && leadingSpaces(lineAt(lines, lookahead)) >= contentColumn) {
 				inner.push('');
 				index++;
 				continue;
 			}
 			break;
 		}
-		if (leadingSpaces(lines[index]) < contentColumn) break;
-		inner.push(lines[index].slice(contentColumn));
+		if (leadingSpaces(lineAt(lines, index)) < contentColumn) break;
+		inner.push(lineAt(lines, index).slice(contentColumn));
 		index++;
 	}
 	return { inner, nextIndex: index };
@@ -151,7 +163,7 @@ function collectListItemInner(
 // meeting that construct fresh or meeting it as a would-be continuation
 // line. Table is checked last because it alone needs the next line too.
 function isOtherBlockStart(lines: readonly string[], index: number): boolean {
-	const line = lines[index];
+	const line = lineAt(lines, index);
 	return (
 		FENCE_RE.test(line) ||
 		HEADING_RE.test(line) ||
@@ -207,7 +219,7 @@ function unwrapLines(lines: readonly string[]): string[] {
 	const out: string[] = [];
 	let index = 0;
 	while (index < lines.length) {
-		const line = lines[index];
+		const line = lineAt(lines, index);
 
 		if (isBlank(line)) {
 			out.push(line);
@@ -217,8 +229,8 @@ function unwrapLines(lines: readonly string[]): string[] {
 
 		const fenceMatch = FENCE_RE.exec(line);
 		if (fenceMatch) {
-			const fenceChar = fenceMatch[1][0];
-			const fenceLength = fenceMatch[1].length;
+			const fenceChar = group(fenceMatch, 1).charAt(0);
+			const fenceLength = group(fenceMatch, 1).length;
 			const { fenceLines, nextIndex } = scanFence(lines, index + 1, fenceChar, fenceLength);
 			out.push(line, ...fenceLines);
 			index = nextIndex;
@@ -237,10 +249,10 @@ function unwrapLines(lines: readonly string[]): string[] {
 		}
 
 		if (isTableStart(lines, index)) {
-			out.push(line, lines[index + 1]);
+			out.push(line, lineAt(lines, index + 1));
 			index += 2;
-			while (index < lines.length && !isBlank(lines[index]) && isTableRow(lines[index])) {
-				out.push(lines[index]);
+			while (index < lines.length && !isBlank(lineAt(lines, index)) && isTableRow(lineAt(lines, index))) {
+				out.push(lineAt(lines, index));
 				index++;
 			}
 			continue;
@@ -258,7 +270,10 @@ function unwrapLines(lines: readonly string[]): string[] {
 
 		const itemMatch = LIST_ITEM_RE.exec(line);
 		if (itemMatch) {
-			const [, indent, marker, spacing, tail] = itemMatch;
+			const indent = group(itemMatch, 1);
+			const marker = group(itemMatch, 2);
+			const spacing = group(itemMatch, 3);
+			const tail = group(itemMatch, 4);
 			const contentColumn = indent.length + marker.length + spacing.length;
 			const { inner: rest, nextIndex } = collectListItemInner(lines, index + 1, contentColumn);
 			const inner = [tail, ...rest];
@@ -268,7 +283,7 @@ function unwrapLines(lines: readonly string[]): string[] {
 			// output (every branch pushes before advancing) -- `unwrapped[0]`
 			// needs no `?? ''` fallback coverage cannot reach.
 			const unwrapped = unwrapLines(inner);
-			out.push(`${indent}${marker}${spacing}${unwrapped[0]}`);
+			out.push(`${indent}${marker}${spacing}${lineAt(unwrapped, 0)}`);
 			for (const contLine of unwrapped.slice(1)) {
 				out.push(contLine === '' ? '' : ' '.repeat(contentColumn) + contLine);
 			}
@@ -276,8 +291,8 @@ function unwrapLines(lines: readonly string[]): string[] {
 		}
 
 		const paragraph: string[] = [];
-		while (index < lines.length && !isBlank(lines[index]) && !isOtherBlockStart(lines, index)) {
-			paragraph.push(lines[index]);
+		while (index < lines.length && !isBlank(lineAt(lines, index)) && !isOtherBlockStart(lines, index)) {
+			paragraph.push(lineAt(lines, index));
 			index++;
 		}
 		out.push(...joinParagraph(paragraph));

@@ -21,10 +21,10 @@ describe('postContinue', () => {
 		await postContinue('/api/portal/magic-link', { token: 't' }, true);
 
 		const [first, second] = fetchSpy.mock.calls;
-		expect(first[0]).toBe('https://api.example.test/api/portal/magic-link');
-		expect(first[1]).toMatchObject({ method: 'POST', credentials: 'include', body: '{"token":"t"}' });
-		expect(first[1]!.headers).not.toHaveProperty('X-Confirmed');
-		expect(second[1]!.headers).toHaveProperty('X-Confirmed', 'true');
+		expect(first?.[0]).toBe('https://api.example.test/api/portal/magic-link');
+		expect(first?.[1]).toMatchObject({ method: 'POST', credentials: 'include', body: '{"token":"t"}' });
+		expect(first?.[1]?.headers).not.toHaveProperty('X-Confirmed');
+		expect(second?.[1]?.headers).toHaveProperty('X-Confirmed', 'true');
 		fetchSpy.mockRestore();
 	});
 });

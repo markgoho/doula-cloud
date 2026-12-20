@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import type { ComponentProps } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
@@ -567,8 +568,8 @@ describe('TextInput.svelte', () => {
 
 			expect(prefix).toHaveTextContent('$');
 			expect(suffix).toHaveTextContent('a month');
-			expect(prefix.getBoundingClientRect().right).toBeCloseTo(input.getBoundingClientRect().left, 1);
-			expect(suffix.getBoundingClientRect().left).toBeCloseTo(input.getBoundingClientRect().right, 1);
+			expect(defined(prefix).getBoundingClientRect().right).toBeCloseTo(input.getBoundingClientRect().left, 1);
+			expect(defined(suffix).getBoundingClientRect().left).toBeCloseTo(input.getBoundingClientRect().right, 1);
 		});
 
 		/*

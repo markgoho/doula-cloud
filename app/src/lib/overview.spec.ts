@@ -202,17 +202,17 @@ describe('needsFrom', () => {
 		expect(needs).toHaveLength(7);
 		expect(needs.every((need) => need.kind === 'billing')).toBe(true);
 		expect(needs.map((need) => need.tone)).toEqual(['neutral', 'neutral', 'attention', 'overdue', 'attention', 'attention', 'attention']);
-		expect(needs[0].status).toBe('enrollment task, waiting on Dee');
-		expect(needs[3].status).toContain('revalidation');
+		expect(needs[0]?.status).toBe('enrollment task, waiting on Dee');
+		expect(needs[3]?.status).toContain('revalidation');
 	});
 
 	it('says what is missing from card payments', () => {
 		const notSet = needsFrom(inputs({ connect: { status: 'not_connected', requirementsDue: [], isOwner: true } }));
 		expect(notSet[0]).toMatchObject({ kind: 'connect', status: 'Not set up', isOwner: true });
 		const due = needsFrom(inputs({ connect: { status: 'restricted', requirementsDue: ['a', 'b'], isOwner: false } }));
-		expect(due[0].status).toBe('2 details for Stripe');
+		expect(due[0]?.status).toBe('2 details for Stripe');
 		const one = needsFrom(inputs({ connect: { status: 'restricted', requirementsDue: ['a'], isOwner: false } }));
-		expect(one[0].status).toBe('1 detail for Stripe');
+		expect(one[0]?.status).toBe('1 detail for Stripe');
 	});
 
 	it('names expired Invitations once', () => {
@@ -234,7 +234,7 @@ describe('visitRows', () => {
 		const rows = visitRows(visits, ZONE, NOW, 2);
 		expect(rows).toHaveLength(2);
 		expect(rows[0]).toMatchObject({ visitId: 'v1', clientName: 'Client 1' });
-		expect(rows[0].when).not.toContain(',');
+		expect(rows[0]?.when).not.toContain(',');
 	});
 });
 
@@ -242,20 +242,20 @@ describe('loaders', () => {
 	it('reads overdue Invoices', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [{ id: 'i1' }], hasMore: false }));
 		await expect(loadOverdueInvoices(fetcher, 'p1')).resolves.toEqual([{ id: 'i1' }]);
-		expect(fetcher.mock.calls[0][0]).toContain('overdue');
+		expect(fetcher.mock.calls[0]?.[0]).toContain('overdue');
 	});
 
 	it('reads Contracts that wait for a signature', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [{ contractId: 'k1' }], hasMore: false }));
 		await expect(loadUnsignedContracts(fetcher, 'p1')).resolves.toEqual([{ contractId: 'k1' }]);
-		expect(fetcher.mock.calls[0][0]).toContain('view=sent');
+		expect(fetcher.mock.calls[0]?.[0]).toContain('view=sent');
 	});
 
 	it('reads the week of Visits', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [{ visitId: 'v1' }] }));
 		await expect(loadNextVisits(fetcher, 'p1', ZONE, NOW, 'staff-1')).resolves.toEqual([{ visitId: 'v1' }]);
-		expect(fetcher.mock.calls[0][0]).toContain('from=2026-12-16');
-		expect(fetcher.mock.calls[0][0]).toContain('to=2026-12-23');
+		expect(fetcher.mock.calls[0]?.[0]).toContain('from=2026-12-16');
+		expect(fetcher.mock.calls[0]?.[0]).toContain('to=2026-12-23');
 	});
 
 	it('throws what the API said when a read is refused', async () => {

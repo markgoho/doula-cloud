@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -59,7 +60,7 @@ interface Offense {
 }
 
 function isMarked(source: string, line: number): boolean {
-	return MARKER_WITH_REASON.test(source.split('\n')[line - 1]);
+	return MARKER_WITH_REASON.test(defined(source.split('\n')[line - 1]));
 }
 
 /**

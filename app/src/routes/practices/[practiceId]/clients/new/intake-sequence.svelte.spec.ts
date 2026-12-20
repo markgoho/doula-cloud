@@ -13,6 +13,7 @@ import NamePage from './name/+page.svelte';
 import DuplicatePage from './duplicate/+page.svelte';
 import { fixture as nameFixture } from './name/page.fixture.js';
 import { fixture as duplicateFixture } from './duplicate/page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 /*
@@ -68,7 +69,7 @@ function setupFor(fixture: RouteFixture, Page: Component) {
 		The body of the first request the page made, decoded.
 		*/
 		const sent = () =>
-			JSON.parse(apiFetchWithSession.mock.calls[0][1].body as string) as Record<string, unknown> & ClientNames;
+			JSON.parse(apiFetchWithSession.mock.calls[0]?.[1].body as string) as Record<string, unknown> & ClientNames;
 		return { sent };
 	};
 }
@@ -328,11 +329,11 @@ describe('the duplicate check', () => {
 
 		const [busiest, empty] = testPage.getByLabelText('Anne-Marie Ochieng-Whitfield').all();
 		await expect
-			.element(busiest)
+			.element(defined(busiest))
 			.toHaveAccessibleDescription(
 				/^Matched: name\b.*Added Nov 14, 2023 · Birth, Postpartum · most recent ended Jun 12, 2026\s*Keeps this record\. You check any changes before they are saved\.$/
 			);
-		await expect.element(empty).toHaveAccessibleDescription(/^Matched: name\b.*Added Oct 20, 2026 · No work started yet\s*Keeps this record\./);
+		await expect.element(defined(empty)).toHaveAccessibleDescription(/^Matched: name\b.*Added Oct 20, 2026 · No work started yet\s*Keeps this record\./);
 		await expect.element(testPage.getByText(/Records are never merged here/)).not.toBeInTheDocument();
 	});
 

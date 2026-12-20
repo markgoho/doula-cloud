@@ -12,6 +12,7 @@ import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 import { forgetHeldReads } from '#lib/heldReads.svelte.js';
 import { activityPage, detail as baseDetail, lastActivityPage, momentsPage, notesPage } from './clientRecord.fixture.js';
 import { fixture } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 
 installRecordPage();
 
@@ -29,7 +30,8 @@ vi.mock('$app/navigation', async () => ({
 	}
 }));
 
-const { practiceId, clientId } = fixture.params;
+const practiceId = defined(fixture.params.practiceId);
+const clientId = defined(fixture.params.clientId);
 const sessionOf = (roles: string[], extra: Record<string, unknown> = {}) => ({
 	practiceId,
 	staffId: 'staff-1',
@@ -292,7 +294,7 @@ describe('Care', () => {
 			overrides: {
 				engagements: [
 					{
-						...baseDetail.engagements[0],
+						...defined(baseDetail.engagements[0]),
 						birthOutcome: 'loss',
 						pregnancyEndedOn: '2026-12-09',
 						contract: { state: 'voided', voidedByErasure: true }

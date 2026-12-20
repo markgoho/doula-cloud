@@ -13,6 +13,7 @@ import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asContractor, fixture, respond } from './page.fixture.js';
 import { roster } from '../page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -39,7 +40,8 @@ function refusal(message: string, status = 409): Response {
 	return jsonResponse({ code: 'FAILED_PRECONDITION', message }, status);
 }
 
-const [owner, contractor] = roster.members;
+const owner = defined(roster.members[0]);
+const contractor = defined(roster.members[1]);
 const { session } = fixture.pageData as { session: Record<string, unknown> };
 
 /**

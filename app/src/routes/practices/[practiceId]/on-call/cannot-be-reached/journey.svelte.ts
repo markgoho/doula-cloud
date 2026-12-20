@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page } from '#lib/appState.svelte.js';
 import { cannotBeReachedDraft } from '#lib/cannotBeReachedDraft.svelte.js';
 import {
@@ -63,11 +64,11 @@ export class Journey {
 	backFrom(step: JourneyStepSlug): string {
 		const order: JourneyStepSlug[] = [...this.slugs, 'check'];
 		const index = order.indexOf(step);
-		return index > 0 ? this.href(order[index - 1]) : this.rosterHref;
+		return index > 0 ? this.href(defined(order[index - 1])) : this.rosterHref;
 	}
 
 	nextAfter(step: JourneyStepSlug): string {
 		const order: JourneyStepSlug[] = [...this.slugs, 'check'];
-		return this.href(order[order.indexOf(step) + 1]);
+		return this.href(defined(order[order.indexOf(step) + 1]));
 	}
 }

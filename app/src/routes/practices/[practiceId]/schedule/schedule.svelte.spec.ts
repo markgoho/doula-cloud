@@ -8,6 +8,7 @@ import Page from './ScheduleScreen.svelte';
 import { practiceSession, toPageState } from '../../../routeFixture.js';
 import { data, fixture, schedulePage } from './page.fixture.js';
 import type { SchedulePageData } from './+page.js';
+import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { goto, invalidate } from '$app/navigation';
@@ -28,7 +29,10 @@ vi.mock('#lib/staffVisitRequest.js', async (original) => ({ ...(await original<t
 
 const { practiceId } = fixture.params;
 const schedulePath = `/practices/${practiceId}/schedule`;
-const [anneToday, urlVisit, dara, millie] = schedulePage.items.slice(1);
+const anneToday = defined(schedulePage.items[1]);
+const urlVisit = defined(schedulePage.items[2]);
+const dara = defined(schedulePage.items[3]);
+const millie = defined(schedulePage.items[4]);
 
 const setAddress = (query: string) => {
 	pageState.url = new SvelteURL(`https://example.test${schedulePath}${query}`);
@@ -150,16 +154,16 @@ describe('the month (#3510, #3682)', () => {
 
 	it('finds the next Visit past the month when nothing is left in it', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ items: [{ ...millie, scheduledAt: '2027-02-09T15:00:00Z' }], hasMore: false }));
-		await setup({ data: withVisits([schedulePage.items[0]]) });
+		await setup({ data: withVisits(schedulePage.items.slice(0, 1)) });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Next' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent(/Tue Feb 9, 2027, 10:00am/);
-		expect(String(apiFetchWithSession.mock.calls[0][0])).toContain('from=2026-12-16T05');
+		expect(String(apiFetchWithSession.mock.calls[0]?.[0])).toContain('from=2026-12-16T05');
 	});
 
 	it('says nothing next when the later read fails', async () => {
 		apiFetchWithSession.mockRejectedValue(new Error('down'));
-		await setup({ data: withVisits([schedulePage.items[0]]) });
+		await setup({ data: withVisits(schedulePage.items.slice(0, 1)) });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Schedule' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'Next' })).not.toBeInTheDocument();
@@ -273,7 +277,7 @@ describe('paging the months', () => {
 		expect(goto).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(300);
 		expect(goto).toHaveBeenCalledTimes(1);
-		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?month=2027-02`);
+		expect(vi.mocked(goto).mock.calls[0]?.[0]).toBe(`${schedulePath}?month=2027-02`);
 	});
 
 	it('goes back past the current month, and leaves the month out of the address on arriving at it', async () => {
@@ -283,7 +287,7 @@ describe('paging the months', () => {
 		await testPage.getByRole('link', { name: 'Earlier month' }).click();
 		await vi.advanceTimersByTimeAsync(300);
 
-		expect(vi.mocked(goto).mock.calls[0][0]).toBe(schedulePath);
+		expect(vi.mocked(goto).mock.calls[0]?.[0]).toBe(schedulePath);
 	});
 
 	it('offers a way back to today only away from this month, and takes it at once', async () => {
@@ -318,8 +322,8 @@ describe('reading the whole month', () => {
 
 		await expect.element(testPage.getByRole('link', { name: /^Later Page Client/ })).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
-		expect(apiFetchWithSession.mock.calls[0][0]).toContain('cursor=c1');
-		expect(apiFetchWithSession.mock.calls[0][0]).toContain('limit=100');
+		expect(apiFetchWithSession.mock.calls[0]?.[0]).toContain('cursor=c1');
+		expect(apiFetchWithSession.mock.calls[0]?.[0]).toContain('limit=100');
 	});
 
 	it('says a page did not load, in its own words, and tries again', async () => {
@@ -583,12 +587,12 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
 		expect(sent('POST')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-q/visits`, body: { scheduledAt: '2027-01-12T19:30:00.000Z', staffId: 'staff-2' } });
-		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?month=2027-01`);
+		expect(vi.mocked(goto).mock.calls[0]?.[0]).toBe(`${schedulePath}?month=2027-01`);
 		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' })).not.toBeInTheDocument();
 	});
 
 	it('asks a Practice of one Doula nobody, and reads this month again for a Visit in it', async () => {
-		respond({ items: [assignees.items[0]] });
+		respond({ items: assignees.items.slice(0, 1) });
 		await setup();
 
 		await testPage.getByRole('button', { name: 'Add a Visit, Thursday, December 24' }).click();
@@ -835,7 +839,7 @@ describe('one calendar with three views (#3682)', () => {
 		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('Dec 20 to Dec 26');
 		await vi.advanceTimersByTimeAsync(300);
 
-		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?view=week&week=2026-12-20`);
+		expect(vi.mocked(goto).mock.calls[0]?.[0]).toBe(`${schedulePath}?view=week&week=2026-12-20`);
 	});
 
 	it('leaves the week out of the address on coming back to this one', async () => {
@@ -953,6 +957,6 @@ describe('landing a Visit in the view it is in', () => {
 		await drawer.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
-		expect(vi.mocked(goto).mock.calls[0][0]).toBe(`${schedulePath}?view=week&week=2027-01-10`);
+		expect(vi.mocked(goto).mock.calls[0]?.[0]).toBe(`${schedulePath}?view=week&week=2027-01-10`);
 	});
 });

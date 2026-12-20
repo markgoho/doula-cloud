@@ -21,7 +21,7 @@ function setup(options: { isOwnChange?: boolean } = {}) {
 	return { state, seed, focus, cleanup };
 }
 
-const navigate = () => navigation.afterNavigate.mock.calls[0][0]();
+const navigate = () => navigation.afterNavigate.mock.calls[0]?.[0]();
 
 describe('focusing the result line after a change of narrowing', () => {
 	beforeEach(() => navigation.afterNavigate.mockReset());

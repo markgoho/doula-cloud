@@ -80,8 +80,8 @@
 	// before each dot of the domain, never mid-label (#2226).
 	function emailParts(address: string): string[] {
 		const at = address.lastIndexOf('@');
-		const [first, ...rest] = address.slice(at + 1).split('.');
-		return [address.slice(0, at + 1), first, ...rest.map((label) => `.${label}`)];
+		const labels = address.slice(at + 1).split('.');
+		return [address.slice(0, at + 1), labels.slice(0, 1).join(''), ...labels.slice(1).map((label) => `.${label}`)];
 	}
 </script>
 

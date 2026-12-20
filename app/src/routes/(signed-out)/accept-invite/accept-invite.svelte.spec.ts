@@ -6,6 +6,7 @@ import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
 import { fixture, invitation, returningInvitation } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 /*
  * The `page` this screen reads comes from the route's own fixture (#596),
@@ -113,7 +114,7 @@ async function setup({
 	signOut.mockResolvedValue(undefined);
 
 	const queue = [...accepts];
-	globalFetch.mockImplementation(() => Promise.resolve((queue.length > 1 ? queue.shift()! : queue[0])()));
+	globalFetch.mockImplementation(() => Promise.resolve((queue.length > 1 ? queue.shift()! : defined(queue[0]))()));
 	apiFetch.mockImplementation(() => Promise.resolve(lookup()));
 	apiFetchWithSession.mockResolvedValue(afterAccept);
 
@@ -141,7 +142,7 @@ const stateField = () => testPage.getByRole('combobox', { name: 'Which state do 
 const heading = () => testPage.getByRole('heading', { level: 1 });
 
 function acceptBody(call = 0): Record<string, string> {
-	return JSON.parse(globalFetch.mock.calls[call][1].body as string) as Record<string, string>;
+	return JSON.parse(defined(globalFetch.mock.calls[call])[1].body as string) as Record<string, string>;
 }
 
 async function answerAsNewPerson() {
@@ -285,8 +286,8 @@ describe('a person who is new here', () => {
 
 		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalled());
 		expect(createUserWithEmailAndPassword).toHaveBeenCalledWith({}, invitation.address, PASSWORD);
-		expect(globalFetch.mock.calls[0][0]).toBe('/api/staff/accept-invite');
-		expect(globalFetch.mock.calls[0][1].headers).toMatchObject({ Authorization: 'Bearer id-token' });
+		expect(defined(globalFetch.mock.calls[0])[0]).toBe('/api/staff/accept-invite');
+		expect(defined(globalFetch.mock.calls[0])[1].headers).toMatchObject({ Authorization: 'Bearer id-token' });
 		expect(acceptBody()).toEqual({ inviteToken, firstName: 'Priya', lastName: 'Sharma', workState: 'NJ' });
 	});
 
@@ -382,7 +383,7 @@ describe('a person who already has an account', () => {
 		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalled());
 		expect(signInWithEmailAndPassword).toHaveBeenCalledTimes(1);
 		expect(acceptBody(1)).toEqual({ inviteToken, firstName: 'Priya', lastName: 'Sharma', workState: 'NJ' });
-		const [, message] = gotoWithOutcome.mock.calls[0];
+		const [, message] = defined(gotoWithOutcome.mock.calls[0]);
 		expect(message).not.toContain('still work from');
 	});
 });
@@ -523,7 +524,7 @@ describe('accepting over a live portal session (#816)', () => {
 		await testPage.getByRole('button', { name: 'Continue and sign out' }).click();
 
 		await vi.waitFor(() => expect(gotoWithOutcome).toHaveBeenCalled());
-		expect(globalFetch.mock.calls[1][1].headers).toMatchObject({ 'X-Confirmed': 'true' });
+		expect(defined(globalFetch.mock.calls[1])[1].headers).toMatchObject({ 'X-Confirmed': 'true' });
 		expect(createUserWithEmailAndPassword).toHaveBeenCalledTimes(1);
 	});
 

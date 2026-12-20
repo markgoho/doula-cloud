@@ -7,6 +7,7 @@
  *
  * Read is every Staff member (ADR-0017), write is Owner or Admin (#460).
  */
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -84,7 +85,7 @@ describe('client fields settings screen (#2193)', () => {
 		expect(changeLinks().elements()).toHaveLength(activeFields.length);
 		await expect
 			.element(changeLinks().first())
-			.toHaveAttribute('href', `/practices/practice-1/settings/client-fields/${activeFields[0].id}`);
+			.toHaveAttribute('href', `/practices/practice-1/settings/client-fields/${defined(activeFields[0]).id}`);
 		await expect.element(addLink()).toHaveAttribute('href', '/practices/practice-1/settings/client-fields/new');
 		expect(testPage.getByRole('button', { name: 'Save' }).query()).toBeNull();
 	});
@@ -98,7 +99,7 @@ describe('client fields settings screen (#2193)', () => {
 	it('shows a Doula the same list, with no way to change it and who can', async () => {
 		await setup({ roles: ['doula'] });
 
-		await expect.element(testPage.getByText(activeFields[1].label)).toBeVisible();
+		await expect.element(testPage.getByText(defined(activeFields[1]).label)).toBeVisible();
 		expect(changeLinks().query()).toBeNull();
 		expect(addLink().query()).toBeNull();
 		expect(testPage.getByRole('button', { name: 'Collect again' }).query()).toBeNull();

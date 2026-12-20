@@ -54,7 +54,7 @@ describe('/tools/due-date-capacity (#3092)', () => {
 		expect(forms[0]?.getAttribute('action')).toBe(WAITLIST_FORM_ACTION);
 		const planner = document.querySelector('#births');
 		expect(planner?.closest('form')).toBeNull();
-		expect(planner?.compareDocumentPosition(forms[0]) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
+		expect(planner?.compareDocumentPosition(forms[0]!) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
 	});
 });
 

@@ -40,7 +40,7 @@ async function setup(asked: StaffVisitRequest = request) {
 	return { onAdded, onRequestMovedOn };
 }
 
-const bodyOfFirstCall = () => JSON.parse(apiFetchWithSession.mock.calls[0][1].body as string) as Record<string, unknown>;
+const bodyOfFirstCall = () => JSON.parse(apiFetchWithSession.mock.calls[0]?.[1].body as string) as Record<string, unknown>;
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -119,7 +119,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		await page.getByRole('button', { name: 'Add Visit' }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledOnce());
-		expect(JSON.parse(apiFetchWithSession.mock.calls[1][1].body as string)).not.toHaveProperty('visitRequestId');
+		expect(JSON.parse(apiFetchWithSession.mock.calls[1]?.[1].body as string)).not.toHaveProperty('visitRequestId');
 	});
 
 	it('shows any other refusal as it is', async () => {

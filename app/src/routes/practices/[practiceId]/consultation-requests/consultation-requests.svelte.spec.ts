@@ -7,6 +7,7 @@ import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, requests } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 
 // jscpd:ignore-start -- vi.mock is hoisted per file, so each spec of a route restates the same module mocks
@@ -22,7 +23,8 @@ vi.mock('#lib/outcome.js', () => ({ takeOutcome }));
 // jscpd:ignore-end
 
 const { practiceId } = fixture.params;
-const [first, second] = requests;
+const first = defined(requests[0]);
+const second = defined(requests[1]);
 
 beforeEach(async () => {
 	apiFetchWithSession.mockReset();

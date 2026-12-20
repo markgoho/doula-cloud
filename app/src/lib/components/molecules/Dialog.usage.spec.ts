@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from '#lib/globFiles.js';
+import { defined } from '#testing/defined.js';
 
 /*
  * A dialog holds one quick act or one short fact and never scrolls, at 320px
@@ -55,7 +56,8 @@ describe('every Dialog in the app', () => {
 	it.each(blocks.map((entry) => [entry.file, entry.block] as const))('holds one quick act or one short fact: %s', (_file, block) => {
 		for (const [what, pattern] of GROWS) expect(pattern.test(block), `holds ${what}; use a Drawer`).toBe(false);
 		expect(fieldCount(block), 'holds more than two fields; use a Drawer').toBeLessThanOrEqual(MOST_FIELDS_IN_A_DIALOG);
-		for (const [, name] of block.matchAll(/\{@render (\w+)\(/g)) {
+		for (const match of block.matchAll(/\{@render (\w+)\(/g)) {
+			const name = defined(match[1]);
 			expect(OPAQUE_BUT_QUICK.has(name), `${name} is a snippet this check cannot see into; name it in OPAQUE_BUT_QUICK`).toBe(true);
 		}
 	});

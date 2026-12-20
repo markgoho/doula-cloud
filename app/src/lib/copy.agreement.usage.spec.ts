@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
+import { defined } from '#testing/defined.js';
 
 /*
  * #3667's rule (`docs/design/brief.md`, Voice rule 11): the words of a
@@ -73,7 +74,7 @@ interface Offense {
 }
 
 function isMarked(source: string, line: number): boolean {
-	return MARKER_WITH_REASON.test(source.split('\n')[line - 1]);
+	return MARKER_WITH_REASON.test(defined(source.split('\n')[line - 1]));
 }
 
 function refusedIn(file: string, line: number, text: string): Offense[] {

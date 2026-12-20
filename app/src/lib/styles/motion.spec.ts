@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -107,7 +108,7 @@ function styleRanges(filePath: string, raw: string): [number, number][] {
 		.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)
 		.map((match) => {
 			const start = (match.index) + match[0].indexOf('>') + 1;
-			return [start, start + match[1].length] as [number, number];
+			return [start, start + defined(match[1]).length] as [number, number];
 		})
 		.toArray();
 }
@@ -179,12 +180,12 @@ function isExcused(raw: string, index: number): boolean {
 
 	const endingAt = (at: number) => comments.find(([, end]) => end === at);
 	const isAtBoundary = (at: number) =>
-		('{};'.includes(raw[at - 1]) && !isInComment(at - 1)) || endingAt(at) !== undefined;
+		(at > 0 && '{};'.includes(raw.charAt(at - 1)) && !isInComment(at - 1)) || endingAt(at) !== undefined;
 
 	let cursor = index;
 	let hasLeftEnclosingRule = false;
 	for (;;) {
-		while (cursor > 0 && /\s/.test(raw[cursor - 1])) cursor--;
+		while (cursor > 0 && /\s/.test(raw.charAt(cursor - 1))) cursor--;
 
 		const comment = endingAt(cursor);
 		if (comment) {
@@ -198,7 +199,7 @@ function isExcused(raw: string, index: number): boolean {
 		// two rules up is too far away to be about this line. The `isInComment`
 		// guard matters -- a prose semicolon inside the reason would otherwise
 		// end the walk in the middle of the very comment being looked for.
-		if (!hasLeftEnclosingRule && cursor > 0 && raw[cursor - 1] === '{') {
+		if (!hasLeftEnclosingRule && cursor > 0 && raw.charAt(cursor - 1) === '{') {
 			hasLeftEnclosingRule = true;
 			cursor--;
 			while (cursor > 0 && !isAtBoundary(cursor)) cursor--;
@@ -230,9 +231,9 @@ function declarations(): Declaration[] {
 			.filter((match) => isWithin(styles, match.index))
 			.map((match) => ({
 				file: path.relative(SOURCE_ROOT, filePath),
-				property: match[1],
-				value: match[2].replaceAll(/\s+/g, ' ').trim(),
-				movesSomething: match[1] === 'animation' || MOVEMENT.test(match[2]),
+				property: defined(match[1]),
+				value: defined(match[2]).replaceAll(/\s+/g, ' ').trim(),
+				movesSomething: match[1] === 'animation' || MOVEMENT.test(defined(match[2])),
 				isInNoPreference: isWithin(allowed, match.index),
 				isExcused: isExcused(raw, match.index)
 			}))

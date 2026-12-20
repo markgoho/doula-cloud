@@ -75,6 +75,6 @@ describe('reading the groups', () => {
 		await loadInvoiceGroups(fetcher, 'p-1');
 
 		expect(calls).toHaveLength(4);
-		expect(calls[0][0]).toBe('/api/practices/p-1/invoices?overdue=true');
+		expect(calls[0]?.[0]).toBe('/api/practices/p-1/invoices?overdue=true');
 	});
 });

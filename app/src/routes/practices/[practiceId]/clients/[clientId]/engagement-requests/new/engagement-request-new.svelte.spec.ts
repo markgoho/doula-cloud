@@ -15,6 +15,7 @@ import { expectFocusedRefusal } from '#lib/testRefusal.js';
 import { expectNeedsConnection } from '#lib/testReadFailure.js';
 import { agencyRoster, detail as baseDetail, fixture, ownDoula, soloRoster, teamRoster } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 /*
  * The Client this Request is about, and the `page` it reads, both come
@@ -57,7 +58,7 @@ const draftKey = `engagement-request-draft:${clientId}`;
 
 // The person at the form in every fixture session: the first entry of
 // each of the fixture's Doula lists, and `practiceSession`'s own staffId.
-const self = ownDoula.items[0];
+const self = defined(ownDoula.items[0]);
 const selfLabel = `${self.name} (you)`;
 
 beforeEach(() => {

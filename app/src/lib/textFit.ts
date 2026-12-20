@@ -31,7 +31,7 @@ export function fitLabel(candidates: readonly string[], room: number, font: stri
 	return candidates.find((candidate) => textWidth(candidate, font) <= room) ?? '';
 }
 
-const firstOf = (name: string): string => name.trim().split(/\s+/, 1)[0];
+const firstOf = (name: string): string => name.trim().split(/\s+/, 1).join('');
 
 export function nameCandidates(name: string, repeated: ReadonlySet<string>): string[] {
 	const first = firstOf(name);

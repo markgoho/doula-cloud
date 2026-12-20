@@ -21,7 +21,7 @@ function source(url: string, title: string, checked: string): SearchPageSource {
 // joinFees has already checked that the file and the copy name the same services.
 function service(copy: StateCopy, payer: Payer, today: string, id: string): FeeService {
 	const shared = payer.services.find((candidate) => candidate.id === id)!;
-	const words = copy.services![id];
+	const words = copy.services![id]!; // joinFees matched the ids
 	const cents: Record<string, number> = {};
 	for (const region of payer.regions) {
 		const rate = rateOn(shared, region, today);

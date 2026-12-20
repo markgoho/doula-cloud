@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
@@ -96,7 +97,7 @@ describe('CheckAnswers.svelte', () => {
 
 	// #2033: the built-in questions are one group under the page's title.
 	it('draws no heading over a group that has none', async () => {
-		await setup({ sections: [{ answers: sections[1].answers }, sections[0]] });
+		await setup({ sections: [{ answers: defined(sections[1]).answers }, defined(sections[0])] });
 
 		await expect.element(page.getByText('sarah@example.com')).toBeVisible();
 		expect(page.getByRole('heading', { level: 2 }).elements().map((node) => node.textContent)).toEqual(['Who Sarah is']);
@@ -186,7 +187,7 @@ describe('CheckAnswers.svelte', () => {
 		const { container } = await setup();
 
 		const links = [...container.querySelectorAll(':scope .column a')];
-		expect(links[0]?.textContent?.trim()).toBe('Back');
+		expect(defined(links[0]).textContent.trim()).toBe('Back');
 	});
 
 	it('renders the error summary above the h1, and nothing there without one', async () => {

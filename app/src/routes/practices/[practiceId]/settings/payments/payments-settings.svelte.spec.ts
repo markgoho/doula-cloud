@@ -13,7 +13,11 @@ import { gotoWithOutcome } from '#lib/outcome.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
+
+const firstPollDelay = defined(CONNECT_STATUS_POLL_DELAYS_MS[0]);
+const secondPollDelay = defined(CONNECT_STATUS_POLL_DELAYS_MS[1]);
 
 /*
  * The `page` this route reads comes from its own fixture (#596), so the
@@ -230,7 +234,7 @@ function mockApiSequence(replies: StatusReply[], { roles = ['owner'] }: { roles?
 				})
 			);
 		}
-		const reply = replies[Math.min(call, replies.length - 1)];
+		const reply = defined(replies[Math.min(call, replies.length - 1)]);
 		call += 1;
 		if (reply === 'error') {
 			return Promise.resolve(new Response('Connect status check failed', { status: 500 }));
@@ -665,7 +669,7 @@ describe('payments settings screen: Stripe catching up after the return (#2565)'
 		await expect.element(testPage.getByText('Stripe still needs something', { exact: false })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('heading', { name: 'Connect Stripe' })).not.toBeInTheDocument();
 
-		await vi.advanceTimersByTimeAsync(CONNECT_STATUS_POLL_DELAYS_MS[0] + CONNECT_STATUS_POLL_DELAYS_MS[1]);
+		await vi.advanceTimersByTimeAsync(firstPollDelay + secondPollDelay);
 
 		await expect.element(testPage.getByText('Awaiting Stripe review')).toBeVisible();
 		await expect.element(testPage.getByText('Stripe still needs something', { exact: false })).not.toBeInTheDocument();
@@ -711,7 +715,7 @@ describe('payments settings screen: re-reading Connect status on return from Str
 		expect(connectCallCount()).toBe(1);
 		await expect.element(testPage.getByText('Awaiting Stripe review')).toBeVisible();
 
-		await vi.advanceTimersByTimeAsync(CONNECT_STATUS_POLL_DELAYS_MS[0]);
+		await vi.advanceTimersByTimeAsync(firstPollDelay);
 
 		expect(connectCallCount()).toBe(2);
 		await expect.element(testPage.getByText('Taking payments', { exact: true })).toBeVisible();
@@ -728,7 +732,7 @@ describe('payments settings screen: re-reading Connect status on return from Str
 		const statusRegion = container.querySelector('[aria-live="polite"]');
 		expect(statusRegion).not.toBeNull();
 
-		await vi.advanceTimersByTimeAsync(CONNECT_STATUS_POLL_DELAYS_MS[0]);
+		await vi.advanceTimersByTimeAsync(firstPollDelay);
 
 		await expect.element(testPage.getByText('Taking payments', { exact: true })).toBeVisible();
 		await expect
@@ -748,7 +752,7 @@ describe('payments settings screen: re-reading Connect status on return from Str
 			)
 			.toBeVisible();
 
-		await vi.advanceTimersByTimeAsync(CONNECT_STATUS_POLL_DELAYS_MS[0]);
+		await vi.advanceTimersByTimeAsync(firstPollDelay);
 
 		await expect.element(testPage.getByText('Stripe onboarding finished.', { exact: true })).toBeVisible();
 		await expect
@@ -832,7 +836,7 @@ describe('payments settings screen: re-reading Connect status on return from Str
 		await vi.advanceTimersByTimeAsync(0);
 
 		await unmount();
-		await vi.advanceTimersByTimeAsync(CONNECT_STATUS_POLL_DELAYS_MS[0]);
+		await vi.advanceTimersByTimeAsync(firstPollDelay);
 
 		expect(connectCallCount()).toBe(1);
 	});
@@ -857,7 +861,7 @@ describe('payments settings screen: re-reading Connect status on return from Str
 		await setupSequence([{ status: 'pending' }, 'error']);
 		await expect.element(testPage.getByText('Awaiting Stripe review')).toBeVisible();
 
-		await vi.advanceTimersByTimeAsync(CONNECT_STATUS_POLL_DELAYS_MS[0]);
+		await vi.advanceTimersByTimeAsync(firstPollDelay);
 
 		// Still the same status -- not blanked, and not replaced by
 		// FormPage's whole-page loadError, which would drop this text.

@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 import { RefusalError } from '#lib/formErrors.js';
 import { refusedSave } from './refusedSave.js';
@@ -29,11 +30,11 @@ describe('refusedSave', () => {
 	});
 
 	it('names the question it was saving', () => {
-		const [entry] = refusedSave('date-of-birth')(new TypeError('Failed to fetch')) as { message: string; targetId?: string }[];
+		const entry = defined((refusedSave('date-of-birth')(new TypeError('Failed to fetch')) as { message: string; targetId?: string }[])[0]);
 
 		expect(entry.message).toBe('We could not save the date of birth. Check your connection, then press Save again.');
 		expect(entry.targetId).toBeUndefined();
-		expect((refusedSave('sections/2')(new TypeError('x')) as { message: string }[])[0].message).toContain('the answers');
+		expect((refusedSave('sections/2')(new TypeError('x')) as { message: string }[])[0]?.message).toContain('the answers');
 	});
 
 	it('passes an array of refusals through', () => {

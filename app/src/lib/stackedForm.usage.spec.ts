@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
+import { defined } from '#testing/defined.js';
 
 /*
  * #1108's static gate, the authenticated-side counterpart to
@@ -118,7 +119,8 @@ function isEntryScreen(file: string): boolean {
  */
 function precedingLine(lines: string[], index: number): string {
 	for (let above = index - 1; above >= 0; above--) {
-		if (lines[above].trim() !== '') return lines[above];
+		const line = defined(lines[above]);
+		if (line.trim() !== '') return line;
 	}
 	return '';
 }

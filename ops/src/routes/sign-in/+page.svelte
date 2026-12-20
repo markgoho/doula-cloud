@@ -78,7 +78,7 @@
 			} catch (error) {
 				if (!isSecondFactorRequired(error)) return [credentialRefusal(error, passwordId)];
 				resolver = getMultiFactorResolver(getOperatorAuth(), error as MultiFactorError);
-				if (emulatorCodes && isPhoneHint(resolver.hints[0])) {
+				if (emulatorCodes && resolver.hints.slice(0, 1).some((hint) => isPhoneHint(hint))) {
 					verificationId = await sendEmulatorCode(resolver);
 					step = 'emulator';
 					return [];
@@ -99,7 +99,7 @@
 				const assertion =
 					step === 'emulator'
 						? emulatorAssertion(verificationId, digits)
-						: TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0].uid, digits);
+						: TotpMultiFactorGenerator.assertionForSignIn(resolver!.hints[0]!.uid, digits); // the challenge step is reached only after a hint was listed
 				return await finish(await resolver!.resolveSignIn(assertion));
 			} catch (error) {
 				return [codeRefusal(error, codeId)];

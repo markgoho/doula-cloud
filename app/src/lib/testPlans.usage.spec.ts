@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 
@@ -121,7 +122,7 @@ const MARK_TOKEN = /^`(automated|manual|blocked|missing-feature)(?: \(([^)]*)\))
 function parseMark(cell: string): ParsedMark | undefined {
 	const match = MARK_TOKEN.exec(cell.trim());
 	if (match === null) return undefined;
-	const kind = match[1];
+	const kind = defined(match[1]);
 	if (!isMarkKind(kind)) return undefined;
 	const detail = match.at(2);
 	const requiresDetail = kind === 'automated' || kind === 'missing-feature';

@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	clientsResultSummary,
@@ -170,7 +171,7 @@ describe('loadClients', () => {
 			cursor: 'next-page'
 		});
 
-		const [path, init] = fetcher.mock.calls[0];
+		const [path, init] = defined(fetcher.mock.calls[0]);
 		expect(path).toBe('/api/practices/practice-1/clients/list');
 		expect(path).not.toContain('Anne');
 		expect(init.method).toBe('POST');
@@ -208,7 +209,7 @@ describe('loadClients', () => {
 
 		await loadClients(fetcher, 'practice-1', { name: 'Camille' });
 
-		expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({
+		expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({
 			name: 'Camille',
 			all: false,
 			mine: false,
@@ -275,7 +276,7 @@ describe('createClient', () => {
 
 		await createClient(fetcher, 'practice-1', createFields, true);
 
-		expect(fetcher.mock.calls[0][1]).toMatchObject({
+		expect(fetcher.mock.calls[0]?.[1]).toMatchObject({
 			body: JSON.stringify({ ...createFields, override: true })
 		});
 	});
@@ -285,7 +286,7 @@ describe('createClient', () => {
 
 		await createClient(fetcher, 'practice-1', createFields, false, 'request-1');
 
-		expect(fetcher.mock.calls[0][1]).toMatchObject({
+		expect(fetcher.mock.calls[0]?.[1]).toMatchObject({
 			body: JSON.stringify({ ...createFields, override: false, consultationRequestId: 'request-1' })
 		});
 	});
@@ -374,7 +375,7 @@ describe('editClient', () => {
 
 		await editClient(fetcher, 'practice-1', 'client-1', editFields, true);
 
-		const body: { override: boolean } = JSON.parse(fetcher.mock.calls[0][1].body as string);
+		const body: { override: boolean } = JSON.parse(fetcher.mock.calls[0]?.[1].body as string);
 		expect(body.override).toBe(true);
 	});
 

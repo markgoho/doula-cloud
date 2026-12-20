@@ -1,3 +1,4 @@
+import { dayParts } from '#lib/dayParts.js';
 const DAY_MS = 86_400_000;
 const PREGNANCY_DAYS = 280;
 const SPAN_DAYS = 42 * 7;
@@ -10,7 +11,7 @@ export interface CareLine {
 }
 
 function utcOfDay(day: string): number {
-	const [year, month, date] = day.split('-').map(Number);
+	const [year, month, date] = dayParts(day);
 	return Date.UTC(year, month - 1, date);
 }
 

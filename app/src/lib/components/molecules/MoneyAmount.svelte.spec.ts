@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -42,6 +43,6 @@ describe('MoneyAmount.svelte', () => {
 			const element = page.getByText(amount, { exact: true }).element();
 			return element.parentElement!.getBoundingClientRect().right - element.getBoundingClientRect().right;
 		});
-		expect(gaps[0]).toBeCloseTo(gaps[1], 0);
+		expect(defined(gaps[0])).toBeCloseTo(defined(gaps[1]), 0);
 	});
 });

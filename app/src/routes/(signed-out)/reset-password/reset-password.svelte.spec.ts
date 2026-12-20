@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -117,7 +118,7 @@ describe('the URL change that tells Chrome the reset worked (#1813)', () => {
 		await expect.element(testPage.getByText(/Your password has been reset/)).toBeVisible();
 		// A push, as walked on 2026-10-24 (walk 2, step 2 and step 3).
 		expect(pushState).toHaveBeenCalledTimes(1);
-		const [url] = pushState.mock.calls[0];
+		const [url] = defined(pushState.mock.calls[0]);
 		expect(url).toBe('/reset-password?done=1');
 		expect(url).not.toContain('reset-token-1');
 		expect(url).not.toContain('email');
@@ -224,7 +225,7 @@ describe('the password rule on the reset screen (#1538)', () => {
 		// the password to Identity Platform's Admin SDK (ADR-0026, #613). The
 		// common-password check added nothing to it and made no request of its own.
 		expect(globalFetch).toHaveBeenCalledTimes(1);
-		const [url, init] = globalFetch.mock.calls[0];
+		const [url, init] = defined(globalFetch.mock.calls[0]);
 		expect(url).toBe('/api/staff/password-reset');
 		expect(JSON.parse(init.body)).toEqual({
 			token: new URL(fixture.url).searchParams.get('token'),

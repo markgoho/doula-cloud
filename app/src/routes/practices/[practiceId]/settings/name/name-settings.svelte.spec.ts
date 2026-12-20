@@ -3,6 +3,7 @@
  * opens on the name the session already holds, says where Clients see it
  * and what does not move before the press, and sends the new one.
  */
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -74,7 +75,7 @@ describe('the Practice name screen', () => {
 		await expect
 			.element(testPage.getByText(/Practice name changed to/))
 			.not.toBeInTheDocument();
-		const [path, init] = apiFetchWithSession.mock.calls[0];
+		const [path, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(path).toBe('/api/practices/practice-1/name');
 		expect(init.method).toBe('PUT');
 		expect(JSON.parse(init.body)).toEqual({ name: 'Willow Birth Services' });

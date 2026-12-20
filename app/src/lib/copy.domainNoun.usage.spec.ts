@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -120,7 +121,7 @@ function capitalizedPhrases(text: string): string[] {
 type Finder = (text: string) => string[];
 
 function isMarked(source: string, line: number): boolean {
-	return MARKER_WITH_REASON.test(source.split('\n')[line - 1]);
+	return MARKER_WITH_REASON.test(defined(source.split('\n')[line - 1]));
 }
 
 // jscpd:ignore-start -- a spec shape that repeats across specs; this change only awaits its render

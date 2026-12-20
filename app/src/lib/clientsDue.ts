@@ -6,6 +6,7 @@
  * `YYYY-MM` and a range by its two days; nothing here reads a clock but the
  * options, which take today's day as a parameter.
  */
+import { dayParts } from './dayParts.js';
 import { formatCalendarDay } from './dates.js';
 import { isCalendarDay } from './visitSchedule.js';
 import type { LabeledValue } from './roles.js';
@@ -64,7 +65,7 @@ export function dueMonthName(month: string): string {
  * The first and the last day of a month.
  */
 export function dueMonthDays(month: string): { from: string; to: string } {
-	const [year, number] = month.split('-').map(Number);
+	const [year, number] = dayParts(month);
 	const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
 	return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
 }
@@ -73,7 +74,7 @@ export function dueMonthDays(month: string): { from: string; to: string } {
  * The select's months, by name, from the one `today` (`YYYY-MM-DD`) is in.
  */
 export function dueMonthOptions(today: string): LabeledValue[] {
-	const [year, number] = today.split('-').map(Number);
+	const [year, number] = dayParts(today);
 	return Array.from({ length: MONTHS_OFFERED }, (_, index) => {
 		const at = new Date(Date.UTC(year, number - 1 + index, 1));
 		const month = `${at.getUTCFullYear()}-${String(at.getUTCMonth() + 1).padStart(2, '0')}`;

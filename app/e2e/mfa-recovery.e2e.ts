@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL } from './ports';
 import { readStaffInviteToken } from './stack';
@@ -213,7 +214,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 
 		await page.goto(`/accept-invite?token=${token}`);
 		const [doulaFirstName, ...doulaLastName] = doulaName.split(' ');
-		await page.getByLabel('First name').fill(doulaFirstName);
+		await page.getByLabel('First name').fill(defined(doulaFirstName));
 		await page.getByLabel('Last name').fill(doulaLastName.join(' '));
 		await page.getByLabel('Which state do you work from?').selectOption('New York');
 		await page.getByLabel('Create a password').fill(password);

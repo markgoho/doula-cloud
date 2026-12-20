@@ -30,7 +30,7 @@ const FIELD_OF: Record<string, string> = {
 
 export function requestedOn({ day, month, year }: Pick<RefundAnswers, 'day' | 'month' | 'year'>): string | undefined {
 	if ([day, month, year].some((part) => !/^\d+$/.test(part.trim())) || year.trim().length !== 4) return undefined;
-	const [d, m, y] = [day, month, year].map((part) => Number(part.trim()));
+	const [d, m, y] = [Number(day.trim()), Number(month.trim()), Number(year.trim())] as const;
 	const date = new Date(Date.UTC(y, m - 1, d));
 	if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return undefined;
 	return date.toISOString().slice(0, 10);

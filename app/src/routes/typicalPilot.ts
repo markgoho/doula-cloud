@@ -28,6 +28,8 @@
  * in place of them.
  */
 
+import { defined } from '../testing/defined.js';
+
 export const TYPICAL_PRACTICE_NAME = 'Rooted Birth Collective';
 
 export interface TypicalStaff {
@@ -114,5 +116,5 @@ export const TYPICAL_CLIENTS: readonly TypicalClient[] = [
 The typical Staff member or Client at `index`, wrapping round the list.
 */
 export function nth<T>(list: readonly T[], index: number): T {
-	return list[index % list.length];
+	return defined(list[index % list.length], 'a typical list');
 }

@@ -7,6 +7,7 @@
  * contract.ts.
  */
 
+import { dayParts } from './dayParts.js';
 import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
@@ -440,7 +441,7 @@ export function termsDueDay(timeZone: string, now: Date, netDays: number): strin
  * it, the rule the BFF's `oncall.WeekStart` counts with. Calendar-day
  * arithmetic, so no zone can move it. */
 export function weekOfPregnancyDay(dueDate: string, week: number): string {
-	const [year, month, day] = dueDate.split('-').map(Number);
+	const [year, month, day] = dayParts(dueDate);
 	const start = new Date(Date.UTC(year, month - 1, day - 7 * (FULL_TERM_WEEKS - week)));
 	return start.toISOString().slice(0, 10);
 }

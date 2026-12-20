@@ -17,7 +17,7 @@ scripts/doula-registers.ts writes. The page never calls the API.
 
 	const ran = formatUpdated(counts.ranOn).text;
 	const { totals, byState } = counts;
-	const ny = byState['NY'];
+	const ny = byState['NY']!; // every dated file has New York, the state the search is run for
 	const rows = stateRows(byState);
 	const other = otherAddresses(byState);
 	const hasOther = other.individuals.any + other.organizations.any > 0;

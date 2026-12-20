@@ -16,7 +16,7 @@
 
 	const greetings = [GREETINGS.night, GREETINGS.morning, GREETINGS.afternoon, GREETINGS.evening];
 	let index = $state(0);
-	const greeting = $derived(greetings[index]);
+	const greeting = $derived(greetings[index]!); // index stays inside the four
 </script>
 
 {#snippet content()}

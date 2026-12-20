@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 /*
  * One Plan Template question in its drawer (#2193, #3617), as its spec
  * reads it: a drawer is not swept (route-continuum's UNSWEPT says why),
@@ -11,7 +12,7 @@ import { practiceSession, type RouteFixture, type RouteVariant } from '../../../
 import { careTemplate } from '../../page.fixture.js';
 import Page from './+page.svelte';
 
-export const changedQuestion = careTemplate.fields[1];
+export const changedQuestion = defined(careTemplate.fields[1]);
 
 export const asNewQuestion: RouteVariant = {
 	name: 'A Plan Template question, not yet saved',

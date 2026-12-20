@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 // `bun run walk:engagement <base URL> <output directory>` -- one scripted walk
 // of the Engagement record (#3100) against the demo Practice `bun run dev:full`
 // seeds. For each reader (Owner, employee Doula, contractor) and each seeded
@@ -132,7 +133,7 @@ async function reachOf(reader: Reader): Promise<Reach> {
 			const detail = await send<{ engagements: { engagementId: string }[] }>(context, 'GET', `/api/practices/${practiceId}/clients/${clientId}`, headers);
 			if (detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
 		}
-		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1)[0], engagements };
+		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1).join(''), engagements };
 	} finally {
 		await context.dispose();
 	}
@@ -288,7 +289,7 @@ try {
 			}
 		}
 	}
-	const owner = reaches[0].reach;
+	const owner = defined(reaches[0]).reach;
 	if (!only || only === 'unread') {
 		for (const mode of ['loading', 'refused'] as const) {
 			for (const { pane, pattern } of PANE_READS) jobs.push(() => walkUnreadPane(browser, owner, mode, pane, pattern));

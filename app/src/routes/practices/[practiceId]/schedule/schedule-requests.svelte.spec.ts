@@ -14,6 +14,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { goto, invalidate } from '$app/navigation';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
+import { defined } from '#testing/defined.js';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -136,7 +137,7 @@ describe('Visit requests on the Schedule (#3687)', () => {
 
 		await expect.element(testPage.getByText('Reply sent, request closed')).toBeVisible();
 		await expect.element(section()).not.toBeInTheDocument();
-		expect(JSON.parse(apiFetchWithSession.mock.calls[0][1].body as string)).toEqual({ body: 'Friday works.', closesVisitRequestId: 'r1' });
+		expect(JSON.parse(defined(apiFetchWithSession.mock.calls[0])[1].body as string)).toEqual({ body: 'Friday works.', closesVisitRequestId: 'r1' });
 	});
 
 	it('say so and go when someone answered first, keeping the reply typed', async () => {

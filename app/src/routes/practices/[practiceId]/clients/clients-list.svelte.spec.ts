@@ -7,6 +7,7 @@ import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
+import { defined } from '#testing/defined.js';
 import { goto, invalidate, pageState } from '#testing/routePage.js';
 import { snapshot } from '$app/navigation';
 import type { ListReturn } from '#lib/listReturn.js';
@@ -64,7 +65,8 @@ vi.mock('#lib/listSearch.js', async (importOriginal) => {
 	return { ...original, isSearchShown: (input: Parameters<typeof original.isSearchShown>[0]) => searchGate.isHeldOpen || original.isSearchShown(input) };
 });
 
-const { practiceId } = fixture.params;
+const practiceId = defined(fixture.params['practiceId']);
+const clientAt = (index: number) => defined(clients[index]);
 const hubRoute = { id: '/practices/[practiceId]/clients/[clientId]' };
 const base = `/practices/${practiceId}/clients`;
 const noName = { state: { clientsName: '' } };
@@ -180,22 +182,22 @@ describe('the Clients page as cards', () => {
 	});
 
 	it('keeps one heading where a group runs across a page boundary', async () => {
-		const first = { ...clients[0], careGroup: 'onCall' as const };
-		const second = { ...clients[1], careGroup: 'onCall' as const };
+		const first = { ...clientAt(0), careGroup: 'onCall' as const };
+		const second = { ...clientAt(1), careGroup: 'onCall' as const };
 		await setup(undefined, {
 			responder: (path) =>
 				Promise.resolve(jsonResponse(path.includes('cursor=next') ? { items: [second], hasMore: false } : { items: [first], nextCursor: 'next', hasMore: true }))
 		});
 		await loadMore().click();
 
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 		expect(testPage.getByRole('heading', { level: 2, name: 'On call now' }).elements()).toHaveLength(1);
 	});
 
 	it('says how far along a pregnancy is, the next Visit and the one thing that needs her', async () => {
 		await setup();
 
-		const card = testPage.getByRole('link', { name: clients[0].name, exact: true });
+		const card = testPage.getByRole('link', { name: clientAt(0).name, exact: true });
 		await expect.element(card).toHaveAccessibleDescription(/weeks, due Jan 10/);
 		await expect.element(card).toHaveAccessibleDescription(/Tomorrow, /);
 		await expect.element(testPage.getByText(/overdue$/i)).toBeVisible();
@@ -206,23 +208,23 @@ describe('the Clients page as cards', () => {
 	it('names the kind of care for a Client who has a Request and no Engagement', async () => {
 		await setup();
 
-		await expect.element(cardLink(clients[2].name)).toHaveAccessibleDescription(/Birth and Postpartum request/);
-		expect(cardLink(clients[1].name).element().hasAttribute('aria-describedby')).toBe(false);
+		await expect.element(cardLink(clientAt(2).name)).toHaveAccessibleDescription(/Birth and Postpartum request/);
+		expect(cardLink(clientAt(1).name).element().hasAttribute('aria-describedby')).toBe(false);
 	});
 
 	it('never calls a loss postpartum', async () => {
-		const loss = { ...clients[3], openEngagements: [clients[3].openEngagements![1]] };
-		await setup(jsonResponse({ items: [clients[3], { ...loss, clientId: 'client-loss', name: 'Only A Loss' }], hasMore: false }));
+		const loss = { ...clientAt(3), openEngagements: [defined(defined(clientAt(3).openEngagements)[1])] };
+		await setup(jsonResponse({ items: [clientAt(3), { ...loss, clientId: 'client-loss', name: 'Only A Loss' }], hasMore: false }));
 
-		await expect.element(cardLink(clients[3].name)).toHaveAccessibleDescription(/weeks postpartum/);
+		await expect.element(cardLink(clientAt(3).name)).toHaveAccessibleDescription(/weeks postpartum/);
 		await expect.element(cardLink('Only A Loss')).toHaveAccessibleDescription(/^Ended Nov 30/);
 		await expect.element(cardLink('Only A Loss')).not.toHaveAccessibleDescription(/postpartum/);
 	});
 
 	it('draws a card for care that ended, and for an Engagement with no due date', async () => {
-		const ended = { ...clients[1], careGroup: 'past' as const, hasWork: true };
-		const open = { ...clients[1], clientId: 'client-9', name: 'Open Ended', openEngagements: [{ engagementId: 'e-9', kind: 'birth', engagementStatus: 'active' }] };
-		const loss = { ...clients[1], clientId: 'client-8', name: 'Quiet Loss', openEngagements: [{ engagementId: 'e-8', kind: 'birth', engagementStatus: 'active', birthOutcome: 'loss', pregnancyEndedOn: '2026-11-30' }] };
+		const ended = { ...clientAt(1), careGroup: 'past' as const, hasWork: true };
+		const open = { ...clientAt(1), clientId: 'client-9', name: 'Open Ended', openEngagements: [{ engagementId: 'e-9', kind: 'birth', engagementStatus: 'active' }] };
+		const loss = { ...clientAt(1), clientId: 'client-8', name: 'Quiet Loss', openEngagements: [{ engagementId: 'e-8', kind: 'birth', engagementStatus: 'active', birthOutcome: 'loss', pregnancyEndedOn: '2026-11-30' }] };
 		await setup(jsonResponse({ items: [ended, open, loss], hasMore: false }));
 
 		expect(cardLink(ended.name).element().hasAttribute('aria-describedby')).toBe(false);
@@ -231,8 +233,8 @@ describe('the Clients page as cards', () => {
 	});
 
 	it('says a postpartum Engagement is postpartum, and a birth due past forty weeks only that it is due', async () => {
-		const postpartum = { ...clients[1], clientId: 'client-7', name: 'Quiet Newborn', openEngagements: [{ engagementId: 'e-7', kind: 'postpartum', engagementStatus: 'active' }] };
-		const far = { ...clients[1], clientId: 'client-6', name: 'Far Away', openEngagements: [{ engagementId: 'e-6', kind: 'birth', engagementStatus: 'active', dueDate: '2030-01-10' }] };
+		const postpartum = { ...clientAt(1), clientId: 'client-7', name: 'Quiet Newborn', openEngagements: [{ engagementId: 'e-7', kind: 'postpartum', engagementStatus: 'active' }] };
+		const far = { ...clientAt(1), clientId: 'client-6', name: 'Far Away', openEngagements: [{ engagementId: 'e-6', kind: 'birth', engagementStatus: 'active', dueDate: '2030-01-10' }] };
 		await setup(jsonResponse({ items: [postpartum, far], hasMore: false }));
 
 		await expect.element(cardLink('Quiet Newborn')).toHaveAccessibleDescription(/^Postpartum/);
@@ -241,7 +243,7 @@ describe('the Clients page as cards', () => {
 
 	it('names the Doulas on each card where the Practice has several', async () => {
 		const withDoulas = {
-			...clients[1],
+			...clientAt(1),
 			clientId: 'client-5',
 			name: 'Two Doulas',
 			openEngagements: [
@@ -257,7 +259,7 @@ describe('the Clients page as cards', () => {
 
 	it('names the reader "You", first among the Doulas, wherever she is listed (#3760)', async () => {
 		const withDoulas = {
-			...clients[1],
+			...clientAt(1),
 			clientId: 'client-5',
 			name: 'Two Doulas',
 			openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Priya Raman', 'Maya Okonkwo'], doulaIds: ['staff-2', 'staff-1'] }]
@@ -269,27 +271,27 @@ describe('the Clients page as cards', () => {
 	});
 
 	it('names no Doula on a card where the Practice has one', async () => {
-		const held = { ...clients[1], clientId: 'client-5', name: 'One Doula', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Maya Okonkwo'], doulaIds: ['staff-1'] }] };
-		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: [doulas[0]] });
+		const held = { ...clientAt(1), clientId: 'client-5', name: 'One Doula', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Maya Okonkwo'], doulaIds: ['staff-1'] }] };
+		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: doulas.slice(0, 1) });
 
 		await expect.element(cardLink('One Doula')).toBeVisible();
 		await expect.element(cardLink('One Doula')).not.toHaveAccessibleDescription(/Maya/);
 	});
 
 	it('names a Doula who left when the Practice has one Doula now', async () => {
-		const held = { ...clients[1], clientId: 'client-5', name: 'Left Behind', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Gone Away'], doulaIds: ['staff-gone'] }] };
-		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: [doulas[0]] });
+		const held = { ...clientAt(1), clientId: 'client-5', name: 'Left Behind', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Gone Away'], doulaIds: ['staff-gone'] }] };
+		await setup(jsonResponse({ items: [held], hasMore: false }), { isDoula: true, hasDoulaChoice: false, doulas: doulas.slice(0, 1) });
 
 		await expect.element(cardLink('Left Behind')).toHaveAccessibleDescription(/Gone Away/);
 	});
 
 	it('waits for the roster before it decides whether to name the Doulas of a Practice of one', async () => {
 		const roster = Promise.withResolvers<{ value: string; label: string }[]>();
-		const held = { ...clients[1], clientId: 'client-5', name: 'Left Behind', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Gone Away'], doulaIds: ['staff-gone'] }] };
+		const held = { ...clientAt(1), clientId: 'client-5', name: 'Left Behind', openEngagements: [{ engagementId: 'e-5', kind: 'birth', engagementStatus: 'active', doulaNames: ['Gone Away'], doulaIds: ['staff-gone'] }] };
 		await setup(jsonResponse({ items: [held], hasMore: false }), { hasDoulaChoice: false, roster: roster.promise });
 		await expect.element(cardLink('Left Behind')).not.toHaveAccessibleDescription(/Gone Away/);
 
-		roster.resolve([doulas[0]]);
+		roster.resolve(doulas.slice(0, 1));
 
 		await expect.element(cardLink('Left Behind')).toHaveAccessibleDescription(/Gone Away/);
 	});
@@ -318,7 +320,7 @@ describe('the header', () => {
 	it('draws no "Add a Client" for a contractor Doula', async () => {
 		await setup(undefined, { isContractor: true });
 
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).not.toBeInTheDocument();
 		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 	});
@@ -389,15 +391,15 @@ describe('the Doula pill', () => {
 	});
 
 	it('is not drawn for a Practice of one, or for a caller who cannot choose', async () => {
-		await setup(undefined, { doulas: [doulas[0]], hasDoulaChoice: false });
+		await setup(undefined, { doulas: doulas.slice(0, 1), hasDoulaChoice: false });
 
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(doulaSelect()).not.toBeInTheDocument();
 	});
 
 	it('stays while a Doula is applied, so it can be cleared', async () => {
 		pageState.url.searchParams.set('doula', 'staff-gone');
-		await setup(undefined, { doulas: [doulas[0]], hasDoulaChoice: false });
+		await setup(undefined, { doulas: doulas.slice(0, 1), hasDoulaChoice: false });
 
 		await expect.element(doulaSelect()).toBeVisible();
 	});
@@ -491,14 +493,14 @@ describe('the Name field', () => {
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
 		expect(requestUrls()[0]).toBe(`/api${base}/list`);
-		expect(JSON.parse(bodyText(apiFetchWithSession.mock.calls[0][1] as RequestInit))).toMatchObject({ name: 'Zelda' });
+		expect(JSON.parse(bodyText(apiFetchWithSession.mock.calls[0]?.[1] as RequestInit))).toMatchObject({ name: 'Zelda' });
 	});
 
 	it('is drawn only past ten Clients, or with a next page, or while a name is applied', async () => {
 		searchGate.isHeldOpen = false;
 		await setup();
 
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(search()).not.toBeInTheDocument();
 	});
 
@@ -867,7 +869,7 @@ describe('a read that fails', () => {
 		apiFetchWithSession.mockImplementation(toApiResponder(fixture));
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		expect(invalidate).toHaveBeenCalledWith('app:clients');
 	});
 });
@@ -876,42 +878,42 @@ describe('a read that fails', () => {
 describe('Clients opened again', () => {
 	it('draws the cards it last read in its first frame, while it reads again', async () => {
 		await setup();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		cleanup();
 
 		await setup(undefined, { responder: () => new Promise(() => {}) });
 
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		expect(testPage.getByRole('status', { name: 'Loading Clients' }).elements()).toHaveLength(0);
 	});
 
 	it('keeps the cards when the read behind them fails', async () => {
 		await setup();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		cleanup();
 
 		await setup(jsonResponse({ title: 'Unavailable' }, 503));
 
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		expect(testPage.getByText('Your Clients did not load.').elements()).toHaveLength(0);
 	});
 
 	it('drops the cards when the read behind them is refused', async () => {
 		await setup();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		cleanup();
 
 		await setup(jsonResponse({ title: 'Forbidden' }, 403));
 
-		await expect.element(cardLink(clients[0].name)).not.toBeInTheDocument();
+		await expect.element(cardLink(clientAt(0).name)).not.toBeInTheDocument();
 	});
 });
 
 describe('Load more', () => {
 	const pages = [
-		{ items: [clients[0]], nextCursor: 'cursor-2', hasMore: true },
-		{ items: [clients[1]], nextCursor: 'cursor-3', hasMore: true },
-		{ items: [clients[2]], hasMore: false }
+		{ items: [clientAt(0)], nextCursor: 'cursor-2', hasMore: true },
+		{ items: [clientAt(1)], nextCursor: 'cursor-3', hasMore: true },
+		{ items: [clientAt(2)], hasMore: false }
 	];
 	const answerPages = (path: string) => {
 		const index = path.includes('cursor=cursor-3') ? 2 : (path.includes('cursor=cursor-2') ? 1 : 0);
@@ -922,8 +924,8 @@ describe('Load more', () => {
 		await setup(undefined, { responder: answerPages });
 		await loadMore().click();
 
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		expect(replaceState).toHaveBeenLastCalledWith('', { clientsName: undefined, clientsPages: 2 });
 	});
 
@@ -932,9 +934,9 @@ describe('Load more', () => {
 		await expect.element(loadMore()).toBeVisible();
 		replaceState.mockClear();
 
-		navigation.onBefore({ to: { url: new URL(`https://example.test${base}/${clients[1].clientId}`) } });
+		navigation.onBefore({ to: { url: new URL(`https://example.test${base}/${clientAt(1).clientId}`) } });
 		await loadMore().click();
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 
 		expect(replaceState).not.toHaveBeenCalled();
 	});
@@ -943,13 +945,13 @@ describe('Load more', () => {
 	it('holds the pages she opened, so a return draws them all at once', async () => {
 		await setup(undefined, { responder: answerPages });
 		await loadMore().click();
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 		cleanup();
 
 		await setup(undefined, { responder: () => new Promise(() => {}) });
 
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 	});
 
 	it('says a later page did not load, and leaves the cards already on screen', async () => {
@@ -957,7 +959,7 @@ describe('Load more', () => {
 		await loadMore().click();
 
 		await expect.element(testPage.getByText('More Clients did not load. Try again.')).toBeVisible();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(testPage.getByText('the practice is gone')).not.toBeInTheDocument();
 	});
 
@@ -971,7 +973,7 @@ describe('Load more', () => {
 
 		await expect.element(loadMore()).not.toBeInTheDocument();
 		slow.resolve(jsonResponse(pages[2]));
-		await expect.element(cardLink(clients[2].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(2).name)).toBeVisible();
 		await expect.element(loadMore()).not.toBeInTheDocument();
 	});
 
@@ -993,7 +995,7 @@ describe('Load more', () => {
 		await loadMore().click();
 
 		await pill('Past').click();
-		late.resolve(jsonResponse({ items: [{ ...clients[3], name: 'Stale Filter Client' }], hasMore: false }));
+		late.resolve(jsonResponse({ items: [{ ...clientAt(3), name: 'Stale Filter Client' }], hasMore: false }));
 
 		await expect.element(cardLink('Stale Filter Client')).not.toBeInTheDocument();
 	});
@@ -1014,29 +1016,29 @@ describe('Load more', () => {
 	it('does not start the first page again when only the history entry\'s state is rewritten', async () => {
 		await setup(undefined, { responder: answerPages });
 		await loadMore().click();
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 		const calls = apiFetchWithSession.mock.calls.length;
 
 		historyState.clientsPages = 2;
 
 		await new Promise((resolve) => { setTimeout(resolve, 50); });
 		expect(apiFetchWithSession.mock.calls.length).toBe(calls);
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 	});
 });
 
 describe('Back to the list from a Client', () => {
 	const pages = [
-		{ items: [clients[0]], nextCursor: 'cursor-2', hasMore: true },
-		{ items: [clients[1]], nextCursor: 'cursor-3', hasMore: true },
-		{ items: [clients[2]], hasMore: false }
+		{ items: [clientAt(0)], nextCursor: 'cursor-2', hasMore: true },
+		{ items: [clientAt(1)], nextCursor: 'cursor-3', hasMore: true },
+		{ items: [clientAt(2)], hasMore: false }
 	];
 	const answerPages = (path: string) => {
 		const index = path.includes('cursor=cursor-3') ? 2 : (path.includes('cursor=cursor-2') ? 1 : 0);
 		return Promise.resolve(jsonResponse(pages[index]));
 	};
-	const hubAddress = (index: number) => new URL(`https://example.test${base}/${clients[index].clientId}`);
-	const place = { pages: 3, scrollY: 120, rowId: clients[2].clientId };
+	const hubAddress = (index: number) => new URL(`https://example.test${base}/${clientAt(index).clientId}`);
+	const place = { pages: 3, scrollY: 120, rowId: clientAt(2).clientId };
 
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -1046,16 +1048,16 @@ describe('Back to the list from a Client', () => {
 		historyState.clientsPages = 3;
 		await setup(undefined, { responder: answerPages });
 
-		await expect.element(cardLink(clients[2].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(2).name)).toBeVisible();
 		expect(requestUrls()).toEqual([`/api${base}`, `/api${base}?cursor=cursor-2`, `/api${base}?cursor=cursor-3`]);
-		navigation.onMove!({ from: { route: hubRoute, params: { clientId: clients[2].clientId } } });
+		navigation.onMove!({ from: { route: hubRoute, params: { clientId: clientAt(2).clientId } } });
 
-		await expect.element(cardLink(clients[2].name)).toHaveFocus();
+		await expect.element(cardLink(clientAt(2).name)).toHaveFocus();
 	});
 
 	it('puts focus on the result line when the Client she left is not on the loaded pages', async () => {
 		await setup();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 
 		navigation.onMove!({ from: { route: hubRoute, params: { clientId: 'client-not-loaded' } } });
 
@@ -1064,7 +1066,7 @@ describe('Back to the list from a Client', () => {
 
 	it('puts focus on the result line when a filter changed the address, but not on arrival', async () => {
 		await setup();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		navigation.onMove!({});
 		pageState.url.searchParams.set('needs', 'true');
 		await expect.element(pill('Needs you')).toHaveAttribute('aria-current', 'page');
@@ -1079,7 +1081,7 @@ describe('Back to the list from a Client', () => {
 		await setup(undefined, {
 			responder: (path) => {
 				const number = Number(/cursor=cursor-(\d+)/.exec(path)?.[1] ?? 1);
-				return Promise.resolve(jsonResponse({ items: [{ ...clients[0], clientId: `c-${number}` }], nextCursor: `cursor-${number + 1}`, hasMore: true }));
+				return Promise.resolve(jsonResponse({ items: [{ ...clientAt(0), clientId: `c-${number}` }], nextCursor: `cursor-${number + 1}`, hasMore: true }));
 			}
 		});
 
@@ -1090,11 +1092,11 @@ describe('Back to the list from a Client', () => {
 	it('keeps the pages open, how far down she was and the Client she left for', async () => {
 		await setup(undefined, { responder: answerPages });
 		await loadMore().click();
-		await expect.element(cardLink(clients[1].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 
 		navigation.onBefore({ to: { url: hubAddress(1) } });
 
-		expect(keptPlace().capture()).toEqual({ pages: 2, scrollY: window.scrollY, rowId: clients[1].clientId });
+		expect(keptPlace().capture()).toEqual({ pages: 2, scrollY: window.scrollY, rowId: clientAt(1).clientId });
 	});
 
 	it('scrolls back to where she was once the pages have landed', async () => {
@@ -1103,7 +1105,7 @@ describe('Back to the list from a Client', () => {
 		await setup(undefined, { responder: answerPages });
 		keptPlace().restore(place);
 
-		await expect.element(cardLink(clients[2].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(2).name)).toBeVisible();
 		await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 120));
 	});
 
@@ -1111,12 +1113,12 @@ describe('Back to the list from a Client', () => {
 		const scrollTo = vi.spyOn(globalThis, 'scrollTo').mockImplementation(() => {});
 		historyState.clientsPages = 3;
 		await setup(undefined, { responder: answerPages });
-		await expect.element(cardLink(clients[2].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(2).name)).toBeVisible();
 
 		keptPlace().restore(place);
 
 		await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 120));
-		await expect.element(cardLink(clients[2].name)).toHaveFocus();
+		await expect.element(cardLink(clientAt(2).name)).toHaveFocus();
 	});
 
 	it('drops the place when the read fails', async () => {
@@ -1135,7 +1137,7 @@ describe('Back to the list from a Client', () => {
 		keptPlace().restore(place);
 		navigation.onBefore({ to: { url: new URL(`https://example.test${base}?all=true`) } });
 
-		await expect.element(cardLink(clients[2].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(2).name)).toBeVisible();
 		expect(scrollTo).not.toHaveBeenCalled();
 	});
 });
@@ -1148,13 +1150,13 @@ describe('the result line', () => {
 	});
 
 	it('says the whole count where more are to come', async () => {
-		await setup(jsonResponse({ items: [clients[0]], hasMore: true, nextCursor: 'cursor-2', clientCount: 41 }));
+		await setup(jsonResponse({ items: [clientAt(0)], hasMore: true, nextCursor: 'cursor-2', clientCount: 41 }));
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: '41 Clients' })).toBeInTheDocument();
 	});
 
 	it('says "1 Client" for one', async () => {
-		await setup(jsonResponse({ items: [clients[0]], hasMore: false }));
+		await setup(jsonResponse({ items: [clientAt(0)], hasMore: false }));
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: '1 Client' })).toBeInTheDocument();
 	});
@@ -1181,16 +1183,16 @@ describe('the pills for a contractor Doula', () => {
 describe('while a newer filter loads', () => {
 	it('keeps the cards on screen, marked busy, until the new first page lands', async () => {
 		await setup();
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		const slow = Promise.withResolvers<Response>();
 		apiFetchWithSession.mockReturnValueOnce(slow.promise);
 
 		pageState.url.searchParams.set('needs', 'true');
 		await pill('Needs you').click();
 		await vi.waitFor(() => expect(document.querySelector('.groups')?.getAttribute('aria-busy')).toBe('true'));
-		await expect.element(cardLink(clients[0].name)).toBeVisible();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 
-		slow.resolve(jsonResponse({ items: [clients[3]], hasMore: false }));
-		await expect.element(cardLink(clients[3].name)).toBeVisible();
+		slow.resolve(jsonResponse({ items: [clientAt(3)], hasMore: false }));
+		await expect.element(cardLink(clientAt(3).name)).toBeVisible();
 	});
 });

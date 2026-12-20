@@ -18,7 +18,7 @@ describe('the home page structured data (#3066)', () => {
 			name: 'DoulaCloud',
 			alternateName: 'Doula Cloud', // brand:ignore: the alternateName is the two-word query on purpose
 			url: 'https://doula.cloud/',
-			publisher: { '@id': organization['@id'] }
+			publisher: { '@id': organization?.['@id'] }
 		});
 	});
 

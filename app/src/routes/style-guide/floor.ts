@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 /*
  * The floor check's own instrument (#564), pulled apart from
  * `floor.svelte.spec.ts` the same way `continuum.ts` is pulled apart from
@@ -135,7 +136,7 @@ function sortedFiles(sources: Record<string, string>): string[] {
  * the filesystem or Vite at all.
  */
 export function findConditions(sources: Record<string, string>): Condition[] {
-	return sortedFiles(sources).flatMap((file) => scanFile(file, sources[file]).conditions);
+	return sortedFiles(sources).flatMap((file) => scanFile(file, defined(sources[file])).conditions);
 }
 
 /*
@@ -150,7 +151,7 @@ export function findConditions(sources: Record<string, string>): Condition[] {
  * failing empty is that decision enforced, not merely documented.
  */
 export function findMalformedConditions(sources: Record<string, string>): Malformed[] {
-	return sortedFiles(sources).flatMap((file) => scanFile(file, sources[file]).malformed);
+	return sortedFiles(sources).flatMap((file) => scanFile(file, defined(sources[file])).malformed);
 }
 
 export function remToPx(rem: number): number {

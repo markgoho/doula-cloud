@@ -1,4 +1,5 @@
 import type { Component } from 'svelte';
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 import type { RouteFixture } from '../../routeFixture.js';
 import { respondWith, toDemos, toRouteDemos, toSlug } from './dragSurface.js';
@@ -155,7 +156,7 @@ describe('toRouteDemos', () => {
 			}
 		});
 
-		expect(doula.fixture).toMatchObject({ readyText: 'Your account' });
+		expect(defined(doula).fixture).toMatchObject({ readyText: 'Your account' });
 	});
 
 	// One field for both tiers: the surface spreads `demo.props` and never
@@ -166,7 +167,7 @@ describe('toRouteDemos', () => {
 			'../../account/page.fixture.ts': { fixture: routeFixture({ props: { data } }) }
 		});
 
-		expect(demo.props).toEqual({ data });
+		expect(defined(demo).props).toEqual({ data });
 	});
 });
 

@@ -5,6 +5,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../../routeFixture.js';
 import { fixture, ownerSession, roster, session } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 
 /*
@@ -39,7 +40,7 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({}) }));
 
-const member = roster.members[0];
+const member = defined(roster.members[0]);
 const resolver = { hints: [{ uid: 'enrollment-1' }], resolveSignIn: vi.fn() };
 
 interface SetupOptions {
@@ -165,10 +166,10 @@ describe('vouching for a locked-out Staff member', () => {
 		await testPage.getByRole('button', { name: 'Send the code' }).click();
 
 		await vi.waitFor(() => expect(vouches).toHaveLength(1));
-		expect(vouches[0].path).toBe(
+		expect(vouches[0]?.path).toBe(
 			'/api/practices/practice-1/staff/staff-2/mfa-recovery/vouch'
 		);
-		expect(vouches[0].init).toEqual({
+		expect(vouches[0]?.init).toEqual({
 			method: 'POST',
 			headers: { Authorization: 'Bearer fresh-id-token', 'X-Confirmed': 'true' }
 		});

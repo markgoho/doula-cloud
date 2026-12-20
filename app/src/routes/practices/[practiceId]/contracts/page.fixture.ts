@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import type { AwaitingVoidRequest, ContractGroup, ContractGroupsData, ContractListItem, ContractsPage, VoidRequestsPage } from '#lib/contract.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalPilot.js';
@@ -252,7 +253,7 @@ export const longBook: RouteVariant<RouteParameters> = {
 			groups: {
 				'not-signed': pageOf(items.slice(0, 2)),
 				signed: pageOf(
-					Array.from({ length: 11 }, (_, index) => ({ ...items[2], contractId: `signed-${index}`, clientName: `Client ${index + 1}` })),
+					Array.from({ length: 11 }, (_, index) => ({ ...defined(items[2]), contractId: `signed-${index}`, clientName: `Client ${index + 1}` })),
 					true
 				),
 				voided: pageOf([])

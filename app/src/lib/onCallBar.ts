@@ -120,7 +120,7 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 					names: holders.values().toArray(),
 					hueId: kind === 'doula' ? (options.clientHueId ?? staffIds[0]) : undefined,
 					gapIds: awayGapIds,
-					coveringFor: staffIds.length === 1 ? coveringFor.get(staffIds[0]) : undefined
+					coveringFor: staffIds.length === 1 ? coveringFor.get(staffIds[0]!) : undefined // length is 1
 				};
 				segments.push(segment);
 				open = { segment, key };
@@ -177,7 +177,7 @@ export function axisLabels(from: string, to: string, today: string): AxisLabel[]
 	return labels;
 }
 
-const firstName = (name: string) => name.split(' ', 1)[0];
+const firstName = (name: string) => name.split(' ', 1).join('');
 
 export interface SegmentWords {
 	/**
@@ -213,5 +213,5 @@ export function segmentWords(segment: BarSegment, options: WordsOptions): Segmen
 		const ends = segment.end < options.to ? ` to ${shortDay(segment.end)}` : '';
 		return { label: `On call${ends}`, text: `On call${covering}, ${days}` };
 	}
-	return { label: firstName(segment.names[0]), text: `${who} on call${covering}, ${days}` };
+	return { label: firstName(segment.names[0]!), text: `${who} on call${covering}, ${days}` }; // a Doula segment names someone
 }

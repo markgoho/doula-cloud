@@ -87,7 +87,7 @@ describe('practiceNeeds', () => {
 
 describe('practiceOwnerLine', () => {
 	it('names the one Owner, the first of several, or none', () => {
-		expect(practiceOwnerLine({ ...rooted, owners: [rooted.owners[0]] })).toBe('Renata Alvarez');
+		expect(practiceOwnerLine({ ...rooted, owners: rooted.owners.slice(0, 1) })).toBe('Renata Alvarez');
 		expect(practiceOwnerLine(rooted)).toBe('Renata Alvarez and 1 more');
 		expect(practiceOwnerLine(brandNew)).toBe('No Owner');
 	});
@@ -136,7 +136,7 @@ describe('practiceFacts', () => {
 		const facts = Object.fromEntries(
 			practiceFacts({
 				...rooted,
-				owners: [rooted.owners[0]],
+				owners: rooted.owners.slice(0, 1),
 				staffCount: 1,
 				engagementsStarted: 1,
 				source: 'a referral',

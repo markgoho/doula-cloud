@@ -284,7 +284,7 @@
 	const offerStateLine = $derived.by(() => {
 		const open = offers.filter((offer) => isOpen(offer));
 		if (open.length === 0) return 'No Offer is open.';
-		const latest = open.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
+		const latest = open.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0]!; // open is not empty
 		return `${open.length} ${open.length === 1 ? 'Offer' : 'Offers'} open, sent ${formatInstantThisYear(latest, timeZone)}.`;
 	});
 

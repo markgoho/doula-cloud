@@ -1,6 +1,7 @@
 import { page, userEvent } from 'vitest/browser';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
+import { defined } from '#testing/defined.js';
 import { render } from 'vitest-browser-svelte';
 import RadioGroup from './RadioGroup.svelte';
 /*
@@ -152,8 +153,8 @@ describe('RadioGroup.svelte', () => {
 		const described = page.getByLabelText('Sarah Whitfield').element().getAttribute('aria-describedby');
 		const hint = container.querySelector(`#${described}`);
 		expect(hint?.textContent).toBe('Added Mar 4, 2026Keeps this record.');
-		const [first, second] = [...(hint?.children ?? [])];
-		expect(second.getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().top);
+		const first = defined(hint?.children[0]);
+		expect(defined(hint?.children[1]).getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().top);
 	});
 
 	/*

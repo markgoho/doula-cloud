@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createConnection } from 'node:net';
@@ -1720,7 +1721,8 @@ async function readInviteTokenFromMailbox(
 ): Promise<string> {
 	const messages = await readMailbox(request, address);
 	for (const message of messages) {
-		for (const [, candidate] of message.text.matchAll(ACCEPT_INVITE_LINK)) {
+		for (const [, found] of message.text.matchAll(ACCEPT_INVITE_LINK)) {
+			const candidate = defined(found);
 			if (createHash('sha256').update(candidate).digest('hex') === digest) {
 				return candidate;
 			}
@@ -1788,7 +1790,9 @@ export async function readStaffInviteToken(
 	if (invitation === '') {
 		throw new Error(`stack: no practice_invitations row for invitation ${invitationId}`);
 	}
-	const [address, digest] = invitation.split('|', 2);
+	const [rawAddress, rawDigest] = invitation.split('|', 2);
+	const address = defined(rawAddress);
+	const digest = defined(rawDigest);
 
 	const mailed = await readInviteTokenFromMailbox(request, address, digest);
 	if (mailed === '') {

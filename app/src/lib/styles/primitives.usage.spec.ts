@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { primitiveSpecs } from '#lib/primitives/primitives.js';
 import { styleLines } from './styleLines';
+import { defined } from '#testing/defined.js';
 
 /*
  * #1105's source gate (ADR-0039): a layout primitive spaces its children
@@ -90,10 +91,10 @@ const RULE = /([^{}]+)\{([^{}]*)\}/g;
 function findOffenses(where: string, ruleText: string): Offense[] {
 	const offenses: Offense[] = [];
 	for (const [, rawSelector, body] of ruleText.matchAll(RULE)) {
-		const selector = rawSelector.trim().replaceAll(/\s+/g, ' ');
+		const selector = defined(rawSelector).trim().replaceAll(/\s+/g, ' ');
 		if (!selector.includes('>')) continue;
-		for (const [, property, value] of body.matchAll(MARGIN_DECLARATION)) {
-			if (!isAlignment(value)) offenses.push({ where, selector, property, value: value.trim() });
+		for (const [, property, value] of defined(body).matchAll(MARGIN_DECLARATION)) {
+			if (!isAlignment(defined(value))) offenses.push({ where, selector, property: defined(property), value: defined(value).trim() });
 		}
 	}
 	return offenses;

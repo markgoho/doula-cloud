@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -63,7 +64,7 @@ async function visit() {
 
 async function visitAndLeave() {
 	const { view, answers } = await visit();
-	answers[0].resolve(jsonResponse(sent, 200));
+	defined(answers[0]).resolve(jsonResponse(sent, 200));
 	await expect.element(page.getByText(SENT_LABEL)).toBeVisible();
 	await view.unmount();
 }
@@ -83,7 +84,7 @@ describe('a portal page already visited', () => {
 		await visitAndLeave();
 		const second = await visit();
 
-		second.answers[0].resolve(jsonResponse({ ...sent, status: 'voided' }, 200));
+		defined(second.answers[0]).resolve(jsonResponse({ ...sent, status: 'voided' }, 200));
 		await expect.element(page.getByText('No longer active')).toBeVisible();
 		await second.view.unmount();
 
@@ -96,7 +97,7 @@ describe('a portal page already visited', () => {
 	it('does not bring back what the service has answered without', async () => {
 		await visitAndLeave();
 		const second = await visit();
-		second.answers[0].resolve(jsonResponse({ ...sent, status: 'signed', hasSignedPdf: false }, 200));
+		defined(second.answers[0]).resolve(jsonResponse({ ...sent, status: 'signed', hasSignedPdf: false }, 200));
 		await expect.element(page.getByText('Signed', { exact: true })).toBeVisible();
 		await second.view.unmount();
 
@@ -108,7 +109,7 @@ describe('a portal page already visited', () => {
 	it('draws what a signature made, not the state from before it', async () => {
 		await visitAndLeave();
 		const second = await visit();
-		second.answers[0].resolve(jsonResponse(sent, 200));
+		defined(second.answers[0]).resolve(jsonResponse(sent, 200));
 		await expect.element(page.getByText(SENT_LABEL)).toBeVisible();
 		await page.getByRole('button', { name: 'I agree to sign electronically, continue' }).click();
 		await page.getByLabelText('Full legal name').fill('Persephone Ochieng-Whitfield');
@@ -127,7 +128,7 @@ describe('a portal page already visited', () => {
 		await visitAndLeave();
 		const second = await visit();
 
-		second.answers[0].resolve(jsonResponse({ message: 'down' }, 500));
+		defined(second.answers[0]).resolve(jsonResponse({ message: 'down' }, 500));
 
 		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(true));
 		await expect.element(page.getByText(SENT_LABEL)).toBeVisible();
@@ -137,7 +138,7 @@ describe('a portal page already visited', () => {
 		await visitAndLeave();
 		const second = await visit();
 
-		second.answers[0].resolve(jsonResponse({ message: 'No access' }, 403));
+		defined(second.answers[0]).resolve(jsonResponse({ message: 'No access' }, 403));
 
 		await expect.element(page.getByText(SENT_LABEL)).not.toBeInTheDocument();
 		expect(heldReadState.isOutOfDate).toBe(false);
@@ -193,7 +194,7 @@ async function visitMessages(first: Response) {
 	const answers = slowReads();
 	const view = await render(Messages);
 	await vi.waitFor(() => expect(answers).toHaveLength(1));
-	answers[0].resolve(first);
+	defined(answers[0]).resolve(first);
 	return { view, answers };
 }
 
@@ -235,7 +236,7 @@ describe('the Messages of a return visit', () => {
 		await expect.element(page.getByText('Hello')).toBeVisible();
 		await page.getByLabelText('Message').fill('Half a thought');
 
-		second[0].resolve(thread('Hello', 'A new reply'));
+		defined(second[0]).resolve(thread('Hello', 'A new reply'));
 
 		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(false));
 		await expect.element(page.getByLabelText('Message')).toHaveValue('Half a thought');

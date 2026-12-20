@@ -1,3 +1,5 @@
+import { dayParts } from '#lib/dayParts.js';
+import { defined } from '#testing/defined.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import type { ActivityLogList } from '#lib/components/molecules/ActivityLog.svelte';
 import type {
@@ -140,7 +142,7 @@ export function careCard(piece: RecordEngagement, zone: string, options: { isDou
 	];
 	let due: CareCardShape['due'];
 	if (isBirthAhead) {
-		const [year, month, day] = piece.dueDate!.split('-').map(Number);
+		const [year, month, day] = dayParts(piece.dueDate!);
 		due = { month: partsIn(new Date(Date.UTC(year, month - 1, day, 12)), 'UTC').month, day: day, datetime: piece.dueDate! };
 	}
 	return {
@@ -216,7 +218,7 @@ function touchedFacts(entry: RecordActivityEntry): { added: string[]; removed: s
 	for (const [keys, words] of FACT_WORDS) {
 		const touched = keys.filter((key) => changed.includes(key));
 		if (touched.length === 0) continue;
-		if (added.includes(keys[0])) facts.added.push(words);
+		if (added.includes(defined(keys[0]))) facts.added.push(words);
 		else if (touched.every((key) => removed.includes(key))) facts.removed.push(words);
 		else facts.changed.push(words);
 	}

@@ -41,9 +41,9 @@ describe('programEnrollment', () => {
 		});
 		await saveCertification(fetcher, 'p1', 's1', '2027-01-02');
 
-		expect(fetcher.mock.calls[0][0]).toBe('/api/practices/p1/staff/s1/program-enrollments/medicaid-ny');
-		expect(fetcher.mock.calls[0][1].method).toBe('PUT');
-		expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ signedOn: '2027-01-02' });
+		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/p1/staff/s1/program-enrollments/medicaid-ny');
+		expect(fetcher.mock.calls[0]?.[1].method).toBe('PUT');
+		expect(JSON.parse(fetcher.mock.calls[1]?.[1].body)).toEqual({ signedOn: '2027-01-02' });
 	});
 
 	it('summarizes a cell as ready or by its reasons', () => {

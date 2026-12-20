@@ -12,6 +12,7 @@ import Page from './PlanTemplateList.svelte';
 import { practiceSession, toApiResponder, toPageState, type RouteFixture } from '../../../../routeFixture.js';
 import { asDoula, birthTemplate, careTemplate, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
+import { defined } from '#testing/defined.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
@@ -51,14 +52,14 @@ describe('plan-templates settings screen: the plan type (#3617)', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Care Plan' })).toBeVisible();
-		await expect.element(changeLinks().first()).toHaveTextContent(careTemplate.fields[0].label);
+		await expect.element(changeLinks().first()).toHaveTextContent(defined(careTemplate.fields[0]).label);
 	});
 
 	it('opens on the plan type the address names', async () => {
 		await setup({ url: `${fixture.url}?plan=birth_plan` });
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Birth Plan' })).toBeVisible();
-		await expect.element(changeLinks().first()).toHaveTextContent(birthTemplate.fields[0].label);
+		await expect.element(changeLinks().first()).toHaveTextContent(defined(birthTemplate.fields[0]).label);
 	});
 });
 
@@ -68,7 +69,7 @@ describe('plan-templates settings screen: the list (#2193)', () => {
 
 		await expect.element(changeLinks().first()).toHaveAttribute(
 			'href',
-			`/practices/practice-1/settings/plan-templates/care_plan/${careTemplate.fields[0].id}`
+			`/practices/practice-1/settings/plan-templates/care_plan/${defined(careTemplate.fields[0]).id}`
 		);
 		expect(changeLinks().elements()).toHaveLength(careTemplate.fields.length);
 	});
@@ -78,7 +79,7 @@ describe('plan-templates settings screen: the list (#2193)', () => {
 
 		await expect.element(changeLinks().first()).toHaveAttribute(
 			'href',
-			`/practices/practice-1/settings/plan-templates/birth_plan/${birthTemplate.fields[0].id}`
+			`/practices/practice-1/settings/plan-templates/birth_plan/${defined(birthTemplate.fields[0]).id}`
 		);
 	});
 
@@ -129,7 +130,7 @@ describe('plan-templates settings screen: a reader who may not change them (#224
 	])('lists the questions to %s, with nothing that changes them', async (_who, pageData) => {
 		await setup({ subject: { ...fixture, pageData } });
 
-		await expect.element(testPage.getByText(careTemplate.fields[0].label)).toBeVisible();
+		await expect.element(testPage.getByText(defined(careTemplate.fields[0]).label)).toBeVisible();
 		await expect.element(testPage.getByText('Only an Owner can change these')).toBeVisible();
 		expect(changeLinks().query()).toBeNull();
 		expect(testPage.getByRole('link', { name: 'Add a question' }).query()).toBeNull();

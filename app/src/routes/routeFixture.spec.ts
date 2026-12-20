@@ -8,6 +8,7 @@
  * made optional, which silently loses the root route.
  */
 import { describe, expect, it } from 'vitest';
+import { defined } from '#testing/defined.js';
 import { practiceSession, toRoutePath, toSweptFixtures, type RouteFixture } from './routeFixture.js';
 
 describe('toRoutePath', () => {
@@ -118,7 +119,7 @@ describe('toSweptFixtures', () => {
 			pageData: { session: { roles: ['doula'] } },
 			readyText: 'Getting paid, narrower'
 		});
-		await expect(doula.respond!('/api/anything').text()).resolves.toBe('doula');
+		await expect(defined(doula).respond!('/api/anything').text()).resolves.toBe('doula');
 	});
 
 	/*

@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -17,7 +18,8 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 registerLayoutPrimitives();
 Object.assign(pageState, toPageState(fixture));
 
-const { practiceId, clientId } = fixture.params;
+const practiceId = defined(fixture.params.practiceId);
+const clientId = defined(fixture.params.clientId);
 const base = `/api/practices/${practiceId}/clients/${clientId}/notes`;
 
 const added: ClientNote = {

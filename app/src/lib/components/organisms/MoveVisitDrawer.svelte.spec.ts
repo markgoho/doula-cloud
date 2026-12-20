@@ -40,7 +40,7 @@ describe('MoveVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-17T21:00:00.000Z' }));
-		expect(apiFetchWithSession.mock.calls[0][0]).toBe('/api/practices/p1/engagements/e1/visits/v1/schedule');
+		expect(apiFetchWithSession.mock.calls[0]?.[0]).toBe('/api/practices/p1/engagements/e1/visits/v1/schedule');
 	});
 
 	it('gives a Visit with no day its first, from empty fields', async () => {

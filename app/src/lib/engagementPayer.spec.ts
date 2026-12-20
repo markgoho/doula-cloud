@@ -58,8 +58,8 @@ describe('the Payer calls', () => {
 		expect(await loadPayerPeriods(fetcher, 'pr', 'en')).toEqual([{ id: 'p-1' }]);
 		expect(await loadPayerOffer(fetcher, 'pr', 'en')).toBeUndefined();
 		expect(await loadPayerOffer(fetcher, 'pr', 'en')).toEqual({ memberId: 'X' });
-		expect(fetcher.mock.calls[0][0]).toBe('/api/practices/pr/engagements/en/payer-periods');
-		expect(fetcher.mock.calls[1][0]).toBe('/api/practices/pr/engagements/en/payer-offer');
+		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/pr/engagements/en/payer-periods');
+		expect(fetcher.mock.calls[1]?.[0]).toBe('/api/practices/pr/engagements/en/payer-offer');
 	});
 
 	it('posts a Payer and its end', async () => {
@@ -68,8 +68,8 @@ describe('the Payer calls', () => {
 		await recordPayer(fetcher, 'pr', 'en', { kind: 'tricare', jurisdiction: '', plan: '', memberId: 'M1', sex: 'F', effectiveFrom: '2027-01-02' });
 		await endPayer(fetcher, 'pr', 'en', 'p-1', '2027-05-01');
 
-		expect(fetcher.mock.calls[1][0]).toBe('/api/practices/pr/engagements/en/payer-periods/p-1/end');
-		expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ effectiveTo: '2027-05-01' });
+		expect(fetcher.mock.calls[1]?.[0]).toBe('/api/practices/pr/engagements/en/payer-periods/p-1/end');
+		expect(JSON.parse(fetcher.mock.calls[1]?.[1].body)).toEqual({ effectiveTo: '2027-05-01' });
 	});
 
 	it('asks for an Eligibility check of one period', async () => {
@@ -78,8 +78,8 @@ describe('the Payer calls', () => {
 		const period = await checkEligibility(fetcher, 'pr', 'en', 'p-1');
 
 		expect(period.lastCheck?.outcome).toBe('covered');
-		expect(fetcher.mock.calls[0][0]).toBe('/api/practices/pr/engagements/en/payer-periods/p-1/eligibility-check');
-		expect(fetcher.mock.calls[0][1].method).toBe('POST');
+		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/pr/engagements/en/payer-periods/p-1/eligibility-check');
+		expect(fetcher.mock.calls[0]?.[1].method).toBe('POST');
 	});
 
 	it('throws the refusal the server gave', async () => {

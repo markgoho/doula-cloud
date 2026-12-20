@@ -91,7 +91,7 @@ describe('utmScript', () => {
 		// part against a search string of the spec's own.
 		const call = utmScript.replace('(location.search);', '');
 		new Function(`${call}('?utm_campaign=booth')`)();
-		expect(inputs[2].value).toBe('booth');
+		expect(inputs[2]?.value).toBe('booth');
 		expect(utmScript.endsWith('(location.search);')).toBe(true);
 	});
 });

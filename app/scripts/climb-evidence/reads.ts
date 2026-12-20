@@ -147,7 +147,7 @@ async function reachOf(who: Who): Promise<Reach> {
 				*/
 			}
 		}
-		return { who, practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1)[0], engagements, clientIds: clients };
+		return { who, practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1).join(''), engagements, clientIds: clients };
 	} finally {
 		await context.dispose();
 	}
@@ -390,7 +390,7 @@ async function snapshotLoad(page: Page) {
 // 4. 1a held
 await section(4, 'held reads', async () => {
 	const out: unknown[] = [];
-	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]] as const) {
 		for (const { pane, pattern } of PANE_READS) {
 			out.push(await withPage('renata', width, height, async (page) => {
 				const held = Promise.withResolvers<void>();
@@ -433,7 +433,7 @@ async function paneText(page: Page) {
 // 5. T10 refused
 await section(5, 'refused reads', async () => {
 	const out: unknown[] = [];
-	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]] as const) {
 		for (const { pane, pattern } of PANE_READS) {
 			out.push(await withPage('renata', width, height, async (page) => {
 				const statuses: string[] = [];
@@ -556,7 +556,7 @@ await section(6, 'numbers', async () => {
 // 7. 1e console, overflow
 await section(7, 'states console and overflow', async () => {
 	const out: unknown[] = [];
-	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]] as const) {
 		for (const { state, client } of STATES) {
 			const id = R.engagements.get(client);
 			out.push(id ? await withPage('renata', width, height, async (page) => {
@@ -579,7 +579,7 @@ await section(7, 'states console and overflow', async () => {
 await section(8, 'layout per pane', async () => {
 	const out: unknown[] = [];
 	const id = R.engagements.get(CAMILLE)!;
-	for (const [width, height] of [[1440, 900], [1280, 800]]) {
+	for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
 		out.push(...(await withPage('renata', width, height, async (page) => {
 			await open(page, addressOf(R, id));
 			const layoutLines = await lines(page);
@@ -687,8 +687,8 @@ await section(8, 'layout per pane', async () => {
 // 9. 4h small screens
 await section(9, 'per pane 375 and 320', async () => {
 	const out: unknown[] = [];
-	for (const [width, height] of [[375, 740], [320, 640]]) {
-		for (const [heading, client] of [['(header and list)', CAMILLE], ...Object.entries(PANE_CLIENT)]) {
+	for (const [width, height] of [[375, 740], [320, 640]] as const) {
+		for (const [heading, client] of [['(header and list)', CAMILLE], ...Object.entries(PANE_CLIENT)] as [string, string][]) {
 			const id = R.engagements.get(client);
 			out.push(id ? await withPage('renata', width, height, async (page) => {
 				await open(page, addressOf(R, id));
@@ -830,7 +830,7 @@ await section(10, 'roles', async () => {
 	const priyaCamille = P.engagements.get(CAMILLE);
 	const out: RolesReading = { a: [], b: [], c: {} };
 	// (a)
-	for (const [width, height] of [[375, 740], [320, 640]]) {
+	for (const [width, height] of [[375, 740], [320, 640]] as const) {
 		if (!priyaCamille) break;
 		out.a.push(await withPage('priya', width, height, async (page) => {
 			await open(page, addressOf(P, priyaCamille));
@@ -1034,8 +1034,8 @@ async function typeStyles(page: Page, found: Record<string, unknown>, screen: Sc
 
 const flat = (value: unknown) => {
 	if (!value) return 'not drawn';
-	const style = value as Record<string, string>;
-	return `${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}, ls ${style.letterSpacing}, ${style.fontFamily.split(',', 1)[0]}`;
+	const style = value as Record<'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing' | 'fontFamily', string>;
+	return `${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}, ls ${style.letterSpacing}, ${style.fontFamily.split(',', 1).join('')}`;
 };
 
 await section(12, 'craft C2', async () => {
@@ -1073,7 +1073,7 @@ await section(12, 'craft C2', async () => {
 	for (const scheme of SCHEMES) {
 		rows.push(`\n**${scheme}** (one component per row; "not drawn" where that screen has none)\n\n| Role | Engagement record | Client record | Invoices list |\n| --- | --- | --- | --- |`);
 		for (const role of Object.keys(ROLE_SELECTORS)) {
-			const cells = Object.values(readings[scheme]).map((screen) => flat(screen[role]));
+			const cells = Object.values(readings[scheme] ?? {}).map((screen) => flat(screen[role]));
 			rows.push(`| ${role} | ${cells.join(' | ')} |`);
 			const drawn = new Set(cells.filter((cell) => cell !== 'not drawn'));
 			if (drawn.size > 1) differences.push(`${scheme}: ${role}: ${cells.join(' vs ')}`);
@@ -1093,7 +1093,7 @@ async function contrastOf(page: Page, selector: string) {
 			context.clearRect(0, 0, 1, 1);
 			context.fillStyle = color;
 			context.fillRect(0, 0, 1, 1);
-			const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+			const [r, g, b, a] = [...context.getImageData(0, 0, 1, 1).data] as [number, number, number, number]; // one RGBA pixel
 			return { r, g, b, a: a / 255 };
 		};
 		const luminance = ({ r, g, b }: { r: number; g: number; b: number }) => {
@@ -1219,10 +1219,10 @@ await section(14, '1a warm', async () => {
 	const out: unknown[] = [];
 	const holds = [
 		{ hold: 'every pane read held', matches: (path: string) => PANE_READS.some(({ pane, pattern }) => pane !== 'record' && pane !== 'details' && pattern.test(path)) },
-		{ hold: "the record's own read held", matches: (path: string) => PANE_READS[0].pattern.test(path) },
+		{ hold: "the record's own read held", matches: (path: string) => PANE_READS[0]!.pattern.test(path) },
 		{ hold: 'visit-assignees alone held', matches: (path: string) => path.endsWith('/visit-assignees') }
 	];
-	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]]) {
+	for (const [width, height] of [[1280, 800], [768, 1024], [375, 740], [320, 640]] as const) {
 		for (const { hold, matches } of holds) {
 			out.push(await withPage('renata', width, height, async (page) => {
 				const engagementId = R.engagements.get(CAMILLE)!;
@@ -1412,7 +1412,7 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 	for (const [width, height] of [
 		[1280, 800],
 		[1440, 900]
-	]) {
+	] as const) {
 		await withPage('renata', width, height, async (page) => {
 			await open(page, addressOf(R, engagementId));
 			const drawnLines = await lines(page);
@@ -1447,7 +1447,7 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 	for (const [width, height] of [
 		[1440, 900],
 		[375, 740]
-	]) {
+	] as const) {
 		await withPage('renata', width, height, async (page) => {
 			await open(page, addressOf(R, engagementId));
 			await page.locator('.record-panels a[href="#care-plan"]').click({ timeout: 5000 });

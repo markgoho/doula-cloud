@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { PRIVACY, TERMS, type LegalDocument, creditPrice, versionInForce } from './legal.js';
+import { PRIVACY, TERMS, type LegalDocument, type LegalVersion, creditPrice, versionInForce } from './legal.js';
 import { textDates, versionWithText, versionsWithText, textOf } from './legalTexts.js';
 
 describe('the text of each version (#1816)', () => {
@@ -13,8 +13,9 @@ describe('the text of each version (#1816)', () => {
 	// from the middle of the history.
 	it.each([TERMS, PRIVACY])('the $name: every version from the first text on has one', (legalDocument) => {
 		const texted = versionsWithText(legalDocument);
-		expect(texted.length).toBeGreaterThan(0);
-		const fromFirstText = legalDocument.versions.indexOf(texted[0]);
+		const [firstTexted] = texted;
+		expect(firstTexted).toBeDefined();
+		const fromFirstText = legalDocument.versions.indexOf(firstTexted as LegalVersion); // defined by the line above
 		expect(texted).toEqual(legalDocument.versions.slice(fromFirstText));
 	});
 
@@ -42,7 +43,7 @@ describe('the text of each version (#1816)', () => {
 
 	it('refuses a version with no text, and a document it does not hold', () => {
 		const unknown: LegalDocument = { name: 'Cookie Policy', path: '/cookies', versions: [] };
-		expect(() => textOf(TERMS, TERMS.versions[0])).toThrow('the Terms of Service has no text for 2026-09-29');
+		expect(() => textOf(TERMS, { effective: '2026-09-29', material: false, change: 'First version.' })).toThrow('the Terms of Service has no text for 2026-09-29');
 		expect(() => textOf(unknown, { effective: '2026-10-01', material: false, change: 'First version.' })).toThrow(
 			'the Cookie Policy has no text for 2026-10-01'
 		);

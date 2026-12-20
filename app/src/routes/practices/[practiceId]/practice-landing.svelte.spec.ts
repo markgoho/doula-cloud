@@ -21,6 +21,7 @@ import {
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
+import { defined } from '#testing/defined.js';
 
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, which is the
 // only place that calls this in the real app -- without it every layout
@@ -158,7 +159,7 @@ async function setup({
 			name === 'connect' ? path.includes('/payments/connect') : path.includes(`/${name}`)
 		);
 		const answer = await answers[key!];
-		return answer.clone();
+		return defined(answer).clone();
 	});
 
 	await render(Page, {});
@@ -515,7 +516,7 @@ describe('the Practice landing page', () => {
 			const reads = apiFetchWithSession.getMockImplementation()!;
 			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 				if (init?.method === 'POST') {
-					return Promise.resolve(jsonResponse({ offerId: offers[0].offerId, state: 'accepted', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Priya' }));
+					return Promise.resolve(jsonResponse({ offerId: defined(offers[0]).offerId, state: 'accepted', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Priya' }));
 				}
 				if (path.includes('/offers')) return Promise.resolve(jsonResponse({ message: 'Down' }, 503));
 				return reads(path, init);

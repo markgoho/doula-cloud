@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 // The writes both local seeds make: seed:demo (demo-practice.ts) and
 // seed:scenario (scenarios.ts). Each goes through a BFF endpoint or the
 // Auth emulator, the way the e2e helpers do, so the rows and their audit
@@ -102,7 +103,8 @@ export interface FoundedPractice extends PracticeSession {
 The emulator account id an ID token names.
 */
 export function localIdOf(idToken: string): string {
-	return JSON.parse(Buffer.from(idToken.split('.', 2)[1], 'base64url').toString('utf8')).sub;
+	const payload = defined(idToken.split('.', 2)[1]);
+	return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')).sub;
 }
 
 // A Practice starts the way a real one does: an emulator account, then

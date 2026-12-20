@@ -28,13 +28,14 @@ interface BirthWithBar {
 export function backupBirths(births: readonly BirthWithBar[], hole: { start: string; end: string }): BackupBirth[] {
 	return births.flatMap((birth) => {
 		const away = birth.segments.filter((segment) => segment.kind === 'away' && segment.start <= hole.end && segment.end >= hole.start);
-		if (away.length === 0 || !birth.dueDate) return [];
+		const first = away[0];
+		if (!first || !birth.dueDate) return [];
 		return [
 			{
 				engagementId: birth.engagementId,
 				clientName: birth.clientName,
 				dueDate: birth.dueDate,
-				start: away[0].start,
+				start: first.start,
 				end: away.at(-1)!.end
 			}
 		];

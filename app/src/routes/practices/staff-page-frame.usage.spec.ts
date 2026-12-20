@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defined } from '#testing/defined.js';
 import { describe, expect, it } from 'vitest';
 
 const practicesRoot = fileURLToPath(new URL('.', import.meta.url));
@@ -44,7 +45,7 @@ function isTemplateRendered(file: string, seen = new Set<string>()): boolean {
 	if (TEMPLATE_IMPORT.test(source)) return true;
 	return source
 		.matchAll(LOCAL_COMPONENT_IMPORT)
-		.map(([, specifier]) => path.resolve(path.dirname(file), specifier))
+		.map(([, specifier]) => path.resolve(path.dirname(file), defined(specifier)))
 		.some(
 			(imported) => existsSync(imported) && isTemplateRendered(imported, seen)
 		);

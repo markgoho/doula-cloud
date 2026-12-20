@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { globFiles } from './globFiles';
 import { copyCandidates, NOT_COPY } from './quotedCopy';
+import { defined } from '#testing/defined.js';
 
 /*
  * The mechanical half of #463's writing rule (`docs/design/brief.md`,
@@ -133,7 +134,7 @@ function offensesIn(text: string): Pick<Offense, 'found' | 'text'>[] {
 function findOffensesInSource(file: string, source: string): Offense[] {
 	const raw = source.split('\n');
 	return copyCandidates(file, source)
-		.filter(({ line }) => !MARKER_WITH_REASON.test(raw[line - 1]))
+		.filter(({ line }) => !MARKER_WITH_REASON.test(defined(raw[line - 1])))
 		.flatMap(({ line, text }) => offensesIn(text).map((offense) => ({ file, line, ...offense })));
 }
 

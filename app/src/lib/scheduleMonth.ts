@@ -1,3 +1,4 @@
+import { dayParts } from './dayParts.js';
 import { scheduledVisitParts } from './dates.js';
 import { addDays } from './dayRange.js';
 import { dayIn } from './zonedTime.js';
@@ -24,7 +25,7 @@ export function monthOfDay(day: string): string {
 The month `count` months from the given one, negative for earlier.
 */
 export function addMonths(month: string, count: number): string {
-	const [year, number] = month.split('-').map(Number);
+	const [year, number] = dayParts(month);
 	const moved = new Date(Date.UTC(year, number - 1 + count, 1));
 	return `${moved.getUTCFullYear().toString().padStart(4, '0')}-${String(moved.getUTCMonth() + 1).padStart(2, '0')}`;
 }
@@ -43,7 +44,7 @@ the days of the months either side that fill the first and last week.
 */
 export function monthWeeks(month: string): { day: string; isInMonth: boolean }[][] {
 	const { from, to } = monthDays(month);
-	const [year, number] = month.split('-').map(Number);
+	const [year, number] = dayParts(month);
 	const lead = new Date(Date.UTC(year, number - 1, 1)).getUTCDay();
 	const lastDay = Number(to.slice(8));
 	const last = new Date(Date.UTC(year, number - 1, lastDay)).getUTCDay();
@@ -57,7 +58,7 @@ export function monthWeeks(month: string): { day: string; isInMonth: boolean }[]
 }
 
 function noonOf(day: string): Date {
-	const [year, month, date] = day.split('-').map(Number);
+	const [year, month, date] = dayParts(day);
 	return new Date(Date.UTC(year, month - 1, date, NOON_UTC));
 }
 
@@ -139,7 +140,7 @@ export function visitsByDay<Visit extends { scheduledAt: string }>(visits: reado
 The Sunday that starts the week a day is in.
 */
 export function weekOf(day: string): string {
-	const [year, month, date] = day.split('-').map(Number);
+	const [year, month, date] = dayParts(day);
 	return addDays(day, -new Date(Date.UTC(year, month - 1, date)).getUTCDay());
 }
 

@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -245,7 +246,7 @@ describe('who is covering', () => {
 	});
 
 	it('says there is nothing more to record when every birth already holds the gap', async () => {
-		answer({ preview: { births: [preview.births[2]] } });
+		answer({ preview: { births: [defined(preview.births[2])] } });
 		at('/cover');
 		await render(Cover);
 
@@ -282,7 +283,7 @@ describe('who is covering', () => {
 		await render(Cover);
 
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
-		expect(String(apiFetchWithSession.mock.calls[0][0])).toContain('staffId=staff-2');
+		expect(String(defined(apiFetchWithSession.mock.calls[0])[0])).toContain('staffId=staff-2');
 	});
 });
 

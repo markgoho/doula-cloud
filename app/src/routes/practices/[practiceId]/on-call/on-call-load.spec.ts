@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { loadedValue, settledRead } from '#lib/testStreamedRead.js';
@@ -94,7 +95,7 @@ describe('on-call/+page.ts load', () => {
 
 		const data = await loadedValue<OnCallPageData>(await run(eventFor('?from=2026-10-05&to=2026-10-31')));
 
-		expect(fetchMock.mock.calls[0][0]).toContain('/api/practices/practice-1/on-call?from=2026-10-05&to=2026-10-31');
+		expect(defined(fetchMock.mock.calls[0])[0]).toContain('/api/practices/practice-1/on-call?from=2026-10-05&to=2026-10-31');
 		expect(data.filters).toMatchObject({ from: '2026-10-05', to: '2026-10-31' });
 		expect(data.roster?.windows.length).toBeGreaterThan(0);
 	});
@@ -105,7 +106,7 @@ describe('on-call/+page.ts load', () => {
 		const data = await loadedValue<OnCallPageData>(await run(eventFor()));
 
 		expect(data.filters).toMatchObject({ from: '2026-10-02', to: '2026-10-31' });
-		expect(fetchMock.mock.calls[0][0]).toContain('from=2026-10-02&to=2026-10-31');
+		expect(defined(fetchMock.mock.calls[0])[0]).toContain('from=2026-10-02&to=2026-10-31');
 	});
 
 	it('opens on today in the Practice’s own zone (ADR-0036)', async () => {
@@ -114,7 +115,7 @@ describe('on-call/+page.ts load', () => {
 		const data = await loadedValue<OnCallPageData>(await run(eventFor('?days=tonight', { timezone: 'Asia/Tokyo' })));
 
 		expect(data.filters).toMatchObject({ from: '2026-10-03', to: '2026-10-03' });
-		expect(fetchMock.mock.calls[0][0]).toContain('from=2026-10-03&to=2026-10-03');
+		expect(defined(fetchMock.mock.calls[0])[0]).toContain('from=2026-10-03&to=2026-10-03');
 	});
 
 	it('asks for one Doula and the births that need cover', async () => {
@@ -122,7 +123,7 @@ describe('on-call/+page.ts load', () => {
 
 		await run(eventFor('?doula=staff-2&cover=needed'));
 
-		expect(fetchMock.mock.calls[0][0]).toContain('&staffId=staff-2&cover=needed');
+		expect(defined(fetchMock.mock.calls[0])[0]).toContain('&staffId=staff-2&cover=needed');
 	});
 
 	it('draws Tonight from the roster itself while it opens today with no narrowing, and reads nothing more', async () => {
@@ -141,8 +142,8 @@ describe('on-call/+page.ts load', () => {
 			const data = await loadedValue<OnCallPageData>(await run(eventFor(search)));
 
 			expect(fetchMock).toHaveBeenCalledTimes(2);
-			expect(fetchMock.mock.calls[1][0]).toContain('/on-call?from=2026-10-02&to=2026-10-02');
-			expect(fetchMock.mock.calls[1][0]).not.toContain('staffId');
+			expect(defined(fetchMock.mock.calls[1])[0]).toContain('/on-call?from=2026-10-02&to=2026-10-02');
+			expect(defined(fetchMock.mock.calls[1])[0]).not.toContain('staffId');
 			expect(data.tonight?.windows.length).toBeGreaterThan(0);
 		}
 	});
@@ -182,7 +183,7 @@ describe('on-call/+page.ts load', () => {
 
 		await run(eventFor('?mine=true', { roles: ['doula'], hasOtherDoulas: true }));
 
-		expect(fetchMock.mock.calls[0][0]).toContain('&staffId=staff-1');
+		expect(defined(fetchMock.mock.calls[0])[0]).toContain('&staffId=staff-1');
 	});
 
 	it('shows no births for Mine beside a different Doula', async () => {

@@ -1,3 +1,4 @@
+import { defined } from '#testing/defined.js';
 // jscpd:ignore-start -- the route spec header and setup every settings screen spec repeats over its own fixture
 /*
  * #3390's setting: an Owner or Admin states the Practice's billing details
@@ -61,7 +62,7 @@ describe('the Billing details screen', () => {
 		await save();
 
 		await expect.element(testPage.getByText('Billing details saved.')).toBeVisible();
-		const [sentPath, init] = apiFetchWithSession.mock.calls[1];
+		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(path);
 		expect(init.method).toBe('PUT');
 		expect(JSON.parse(init.body)).toEqual({ ...billing, phone: '585-555-0199' });

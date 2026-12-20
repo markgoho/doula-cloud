@@ -28,6 +28,7 @@ import {
 	type RosterWindow
 } from './onCall.js';
 import { jsonResponse } from './testResponse.js';
+import { defined } from '#testing/defined.js';
 
 const EASTERN = 'America/New_York';
 const TOKYO = 'Asia/Tokyo';
@@ -430,16 +431,16 @@ describe('the calls the screens make', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: 'gap-1' }));
 
 		await saveGap(fetcher, 'practice-1', 'eng-1', draft);
-		expect(fetcher.mock.calls[0][0]).toBe(
+		expect(fetcher.mock.calls[0]?.[0]).toBe(
 			'/api/practices/practice-1/engagements/eng-1/coverage-gaps'
 		);
-		expect(fetcher.mock.calls[0][1].method).toBe('POST');
+		expect(defined(fetcher.mock.calls[0]?.[1]).method).toBe('POST');
 
 		await saveGap(fetcher, 'practice-1', 'eng-1', draft, 'gap-1');
-		expect(fetcher.mock.calls[1][0]).toBe(
+		expect(fetcher.mock.calls[1]?.[0]).toBe(
 			'/api/practices/practice-1/engagements/eng-1/coverage-gaps/gap-1'
 		);
-		expect(fetcher.mock.calls[1][1].method).toBe('PUT');
+		expect(defined(fetcher.mock.calls[1]?.[1]).method).toBe('PUT');
 	});
 
 	it('throws the refusal the gap form puts on its own controls', async () => {

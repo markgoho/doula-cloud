@@ -7,6 +7,7 @@ import { takeIntakeHandoff, takeIntakeRequest } from '#lib/intakeHandoff.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { detail as base, fixture } from './page.fixture.js';
+import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 
 // jscpd:ignore-start -- vi.mock is hoisted per file, so each spec of a route restates the same module mocks
@@ -21,7 +22,8 @@ vi.mock('#lib/outcome.js', () => ({ gotoWithOutcome, takeOutcome: () => {} }));
 
 // jscpd:ignore-end
 
-const { practiceId, requestId } = fixture.params;
+const practiceId = defined(fixture.params['practiceId']);
+const requestId = defined(fixture.params['requestId']);
 const path = `/api/practices/${practiceId}/consultation-requests/${requestId}`;
 
 beforeEach(() => {

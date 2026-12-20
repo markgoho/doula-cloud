@@ -1,3 +1,4 @@
+import { defined } from '../src/testing/defined';
 // Exercises the orchestrator built for #821: one BrowserContext and one
 // mailbox per cast member, a Persona's outcome/narration coming from her
 // own conversation, an Extra's from a script, the extras.md numbering,
@@ -216,7 +217,7 @@ test.describe('A Persona turn: her own conversation judges outcome and narration
 		);
 
 		expect(capture.ok).toBe(true);
-		expect(conversation.judged[0].result).toBe('locator not found');
+		expect(defined(conversation.judged[0]).result).toBe('locator not found');
 		if (capture.ok) {
 			expect(capture.entry.outcome).toBe('stuck');
 			expect(capture.entry.narrated).toBe('The button did nothing.');
