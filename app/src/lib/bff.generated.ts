@@ -64,14 +64,14 @@ export interface ContractListItem {
 	daysWaiting?: number;
 	openedOn?: string;
 	remindedOn?: string;
-	canRemind?: boolean;
+	canRemind: boolean;
 	canRemindOn?: string;
 	remindWithheld?: ContractsRemindWithheld;
 	sentByName?: string;
 	madeByName?: string;
 	voidedByName?: string;
 	steppedById?: string;
-	voidedByErasure?: boolean;
+	voidedByErasure: boolean;
 	doulaIds?: string[];
 	dueDate?: string;
 	pregnancyEndedOn?: string;
@@ -102,7 +102,7 @@ export interface ContractResponse {
 	signed?: ActivitypageStamp;
 	openedAt?: string;
 	reminded?: ContractReminder;
-	canRemind?: boolean;
+	canRemind: boolean;
 	canRemindOn?: string;
 	remindWithheld?: ContractsRemindWithheld;
 	id?: string;
@@ -120,7 +120,7 @@ export interface ContractsEarlierContract {
 	voidedBy?: string;
 	requestedBy?: string;
 	reason?: string;
-	voidedByErasure?: boolean;
+	voidedByErasure: boolean;
 }
 
 export interface ContractsListResponse {

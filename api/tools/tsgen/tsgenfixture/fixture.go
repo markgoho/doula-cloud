@@ -48,6 +48,8 @@ type Everything struct {
 	Hyphen   string          `json:"a-b"`
 	Dash     string          `json:"-"`
 	NoTag    bool
+	Kept     int               `json:"kept,omitempty"`
+	Flag     bool              `json:"flag,omitempty"`
 	ByID     map[uuid.UUID]int `json:"byId"`
 }
 

@@ -17,6 +17,8 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import type { PortalDetail } from '#lib/bff.generated.js';
+	import { readJson } from '#lib/readJson.js';
 	import { PORTAL_ENGAGEMENT_DEPENDENCY, isEngagementReadNew } from '#lib/portalEngagementRead.js';
 	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
 	import type { Fetcher } from '#lib/fetcher.js';
@@ -45,10 +47,7 @@
 		nextVisit,
 		otherVisits,
 		visitWhen,
-		whatNeedsYou,
-		type BirthPlanGlance,
-		type ContractGlance,
-		type LastMessage
+		whatNeedsYou
 	} from '#lib/yourCare.js';
 	import { formatPortalVisit } from '#lib/dates.js';
 	import {
@@ -76,36 +75,7 @@
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
-	type Detail = {
-		engagementId: string;
-		practiceName: string;
-		practiceTimezone: string;
-		clientName: string;
-		/** Who pays for her care today, present only for a Payer an Eligibility
-		 * check has confirmed (#3466); nothing else about it crosses. */
-		paidBy?: string;
-		/** Absent after a loss (#2003, as #293 decided), and on a
-		 * postpartum-only Engagement, which never had one (#505). */
-		dueDate?: string;
-		offersBirthPlan: boolean;
-		/** True when she holds another Engagement at this Practice (#2276),
-		 * so the line under the heading names which one this is. */
-		isOneOfSeveral: boolean;
-		/** True once the Engagement is `completed` (#2217): the one fact
-		 * about where her care stands that crosses. No other phase does
-		 * (#2007). */
-		careEnded: boolean;
-		/** What she still owes on this care (#983); the Invoices route
-		 * holds the rest. */
-		totalToPayCents: number;
-		/** How many Invoices make that total, and the one's id when there
-		 * is exactly one, so the card can link straight to it (#2697). */
-		openInvoiceCount: number;
-		onlyOpenInvoiceId?: string;
-		contract?: ContractGlance;
-		birthPlan?: BirthPlanGlance;
-		lastMessage?: LastMessage;
-	};
+	type Detail = PortalDetail;
 
 	// Her care as the page draws it, loaded once the lists below have
 	// answered too (#2218).
@@ -187,7 +157,7 @@
 		try {
 			const response = await apiFetchWithSession(`/api/portal/engagements/${engagementId}`);
 			if (!response.ok) throw await refusalError(response);
-			const fresh = (await response.json()) as Detail;
+			const fresh = await readJson<Detail>(response);
 			const held = page.data as Detail;
 			if (FROM_LAYOUT.some((field) => fresh[field] !== held[field])) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
 			return fresh;

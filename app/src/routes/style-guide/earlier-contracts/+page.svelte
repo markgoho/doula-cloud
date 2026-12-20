@@ -16,12 +16,12 @@
 		earlier={[
 			{
 				id: 'earlier-2',
-				voidedAt: '2026-11-09T15:00:00Z',
+				voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: false,
 				voidedBy: 'Anne-Marie Ochieng-Whitfield',
 				requestedBy: 'Priyanka Venkataraman-Solberg',
 				reason: 'Signed the postpartum template for a birth Client; the scope and the fee were both wrong.'
 			},
-			{ id: 'earlier-1', voidedAt: '2026-10-02T15:00:00Z' }
+			{ id: 'earlier-1', voidedAt: '2026-10-02T15:00:00Z', voidedByErasure: false }
 		]}
 	/>
 </stack-l>

@@ -13,7 +13,7 @@ describe('EarlierContracts', () => {
 			earlier: [
 				{
 					id: 'c1',
-					voidedAt: '2026-11-09T15:00:00Z',
+					voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: false,
 					voidedBy: 'Dee Whitlock',
 					requestedBy: 'Kimiko Ito',
 					reason: 'Signed the wrong template'
@@ -30,8 +30,8 @@ describe('EarlierContracts', () => {
 		const { container } = await render(EarlierContracts, {
 			timeZone: TIME_ZONE,
 			earlier: [
-				{ id: 'c2', voidedAt: '2026-11-10T15:00:00Z' },
-				{ id: 'c1', voidedAt: '2026-11-09T15:00:00Z' }
+				{ id: 'c2', voidedAt: '2026-11-10T15:00:00Z', voidedByErasure: false },
+				{ id: 'c1', voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: false }
 			]
 		});
 
@@ -56,7 +56,7 @@ describe('EarlierContracts', () => {
 		const onDownloadPdf = vi.fn().mockResolvedValue(undefined);
 		await render(EarlierContracts, {
 			timeZone: TIME_ZONE,
-			earlier: [{ id: 'c4', voidedAt: '2026-11-09T15:00:00Z' }],
+			earlier: [{ id: 'c4', voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: false }],
 			onDownloadPdf
 		});
 
@@ -69,7 +69,7 @@ describe('EarlierContracts', () => {
 		const onDownloadPdf = vi.fn().mockRejectedValueOnce(new Error('signed PDF not found')).mockRejectedValueOnce('no');
 		await render(EarlierContracts, {
 			timeZone: TIME_ZONE,
-			earlier: [{ id: 'c5', voidedAt: '2026-11-09T15:00:00Z' }],
+			earlier: [{ id: 'c5', voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: false }],
 			onDownloadPdf
 		});
 
@@ -80,7 +80,7 @@ describe('EarlierContracts', () => {
 	});
 
 	it('offers no download without onDownloadPdf', async () => {
-		await render(EarlierContracts, { timeZone: TIME_ZONE, earlier: [{ id: 'c6', voidedAt: '2026-11-09T15:00:00Z' }] });
+		await render(EarlierContracts, { timeZone: TIME_ZONE, earlier: [{ id: 'c6', voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: false }] });
 
 		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});
