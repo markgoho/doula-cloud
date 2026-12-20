@@ -3,7 +3,8 @@ import type { CDPSession } from '@vitest/browser-playwright';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
-import DataTable, { type DataTableColumns, type DataTableView } from './DataTable.svelte';
+import DataTable, { type DataTableView } from './DataTable.svelte';
+import type { NonEmpty } from '#lib/nonEmpty.js';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
 import { defined } from '#testing/defined.js';
 import { nonEmptyOf } from '#lib/nonEmpty.js';
@@ -31,7 +32,7 @@ function removeActionSnippet(onRemove: (row: Row) => void) {
 	});
 }
 
-const columns: DataTableColumns<Row> = [
+const columns: NonEmpty<{ label: string; accessor: (row: Row) => string; content?: Snippet<[Row, DataTableView]> }> = [
 	{ label: 'Name', accessor: (row: Row) => row.name },
 	{ label: 'Status', accessor: (row: Row) => row.status }
 ];
