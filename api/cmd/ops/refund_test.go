@@ -13,6 +13,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -169,11 +170,11 @@ func TestRefund_GivesTheMoneyBackAndRecordsWhoAndWhy(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
 	}
-	var got refundResult
+	var got opsapi.RefundResult
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	want := refundResult{
+	want := opsapi.RefundResult{
 		PracticeName: refundPracticeName, Credits: 2, AmountCents: 4274, TaxCents: 274,
 		RequestedByName: refundOwnerName, RequestedOn: refundRequestedOn,
 	}

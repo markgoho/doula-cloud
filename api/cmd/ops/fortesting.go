@@ -8,6 +8,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -24,19 +25,14 @@ type forTestingRequest struct {
 	ForTesting bool `json:"forTesting"`
 }
 
-type forTestingView struct {
-	PracticeName string `json:"practiceName"`
-	ForTesting   bool   `json:"forTesting"`
-}
-
 type forTestingActDetails struct {
 	RequestKey string `json:"requestKey"`
 }
 
 // beginForTesting opens the transaction and reads the Practice's mark,
 // answering 404 or 500 itself when it cannot; the caller rolls back.
-func beginForTesting(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, forTestingView, bool) {
-	var v forTestingView
+func beginForTesting(w http.ResponseWriter, r *http.Request, db *sql.DB, practiceID string) (*sql.Tx, opsapi.ForTestingView, bool) {
+	var v opsapi.ForTestingView
 	tx, ok := beginPracticeRead(w, r, db, `SELECT practice_name, for_testing FROM ops_practice_for_testing($1)`, practiceID,
 		&v.PracticeName, &v.ForTesting)
 	return tx, v, ok
@@ -85,7 +81,7 @@ func forTestingAct(db *sql.DB) http.HandlerFunc {
 				apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, msgForTestingKeyReused, nil)
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, forTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
+			apierr.WriteJSON(w, http.StatusOK, opsapi.ForTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -128,6 +124,6 @@ func forTestingAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, forTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
+		apierr.WriteJSON(w, http.StatusOK, opsapi.ForTestingView{PracticeName: v.PracticeName, ForTesting: req.ForTesting})
 	}
 }

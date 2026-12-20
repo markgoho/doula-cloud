@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -135,13 +136,13 @@ func (s *costsStack) unitCost(query, cookie string) *httptest.ResponseRecorder {
 	return s.list(costsUnitPath+query, cookie)
 }
 
-func (s *costsStack) readUnitCost(query string) unitCostRead {
+func (s *costsStack) readUnitCost(query string) opsapi.UnitCostRead {
 	s.t.Helper()
 	w := s.unitCost(query, s.signedInCookie())
 	if w.Code != http.StatusOK {
 		s.t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
 	}
-	var read unitCostRead
+	var read opsapi.UnitCostRead
 	if err := json.Unmarshal(w.Body.Bytes(), &read); err != nil {
 		s.t.Fatalf("decode %s: %v", w.Body, err)
 	}
@@ -157,7 +158,7 @@ func lineBody(month, vendor, kind string, cents int64) map[string]any {
 	return map[string]any{fieldMonth: month, fieldVendor: vendor, fieldKind: kind, fieldAmount: cents, fieldNote: "Invoice 41"}
 }
 
-func lineOf(t *testing.T, read unitCostRead, vendor string) costLine {
+func lineOf(t *testing.T, read opsapi.UnitCostRead, vendor string) opsapi.CostLine {
 	t.Helper()
 	for _, l := range read.Lines {
 		if l.Vendor == vendor {
@@ -165,7 +166,7 @@ func lineOf(t *testing.T, read unitCostRead, vendor string) costLine {
 		}
 	}
 	t.Fatalf("no line for %q in %+v", vendor, read.Lines)
-	return costLine{}
+	return opsapi.CostLine{}
 }
 
 func want64(t *testing.T, name string, got *int64, want int64) {
@@ -361,7 +362,7 @@ func TestCostLine_TheLatestEnteringOfAVendorIsTheFigureAndTheEarlierOneStaysOnRe
 
 	read := s.readUnitCost("?month=" + october)
 
-	var mail []costLine
+	var mail []opsapi.CostLine
 	for _, l := range read.Lines {
 		if strings.EqualFold(l.Vendor, exampleMail) {
 			mail = append(mail, l)

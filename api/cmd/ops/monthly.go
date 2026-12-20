@@ -13,33 +13,12 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const monthLayout = "2006-01"
 
 const msgMonthNotClosed = "Choose a month that has ended, written as YYYY-MM."
-
-type practiceMonth struct {
-	ID            string `json:"id"`
-	Name          string `json:"name"`
-	CreditsBought int    `json:"creditsBought"`
-	CreditsSpent  int    `json:"creditsSpent"`
-	BoughtBefore  bool   `json:"boughtBefore"`
-	ForTesting    bool   `json:"forTesting"`
-}
-
-type monthTotals struct {
-	CreditsBought        int `json:"creditsBought"`
-	CreditsSpent         int `json:"creditsSpent"`
-	PracticesBoughtAgain int `json:"practicesBoughtAgain"`
-}
-
-type monthlyCreditsRead struct {
-	Month     string          `json:"month"`
-	Months    []string        `json:"months"`
-	Practices []practiceMonth `json:"practices"`
-	Totals    monthTotals     `json:"totals"`
-}
 
 func monthOf(t time.Time) time.Time {
 	t = t.In(businessZone)
@@ -103,8 +82,8 @@ func monthlyCredits(db *sql.DB) http.HandlerFunc {
 	}
 }
 
-func readMonthlyCredits(r *http.Request, tx *sql.Tx, month, lastClosed time.Time) (monthlyCreditsRead, error) {
-	read := monthlyCreditsRead{Month: month.Format(monthLayout), Practices: []practiceMonth{}}
+func readMonthlyCredits(r *http.Request, tx *sql.Tx, month, lastClosed time.Time) (opsapi.MonthlyCreditsRead, error) {
+	read := opsapi.MonthlyCreditsRead{Month: month.Format(monthLayout), Practices: []opsapi.PracticeMonth{}}
 
 	months, err := closedMonths(r.Context(), tx, lastClosed)
 	if err != nil {
@@ -122,7 +101,7 @@ func readMonthlyCredits(r *http.Request, tx *sql.Tx, month, lastClosed time.Time
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
-		var p practiceMonth
+		var p opsapi.PracticeMonth
 		if err := rows.Scan(&p.ID, &p.Name, &p.CreditsBought, &p.CreditsSpent, &p.BoughtBefore, &p.ForTesting); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
 			return read, fmt.Errorf("scan monthly credits: %w", err)

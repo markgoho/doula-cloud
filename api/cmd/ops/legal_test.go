@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/legal"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -153,13 +154,13 @@ func TestLegalPublish_ANotMaterialVersionEmailsNoOne(t *testing.T) {
 	s.seedOwners()
 	cookie := s.steppedUpCookie()
 
-	check := decodeInto[legalVersionCheck](t, s.send(http.MethodGet, legalVersionPath("privacy", "2026-10-27"), cookie, nil, nil))
+	check := decodeInto[opsapi.LegalVersionCheck](t, s.send(http.MethodGet, legalVersionPath("privacy", "2026-10-27"), cookie, nil, nil))
 	if check.Material || check.Owners != 0 {
 		t.Errorf("check = %+v, want not material and no Owners", check)
 	}
 	w := s.publish(cookie, "legal-key-1", "privacy", "2026-10-27", map[string]any{})
 
-	if p := decodeInto[legalPublication](t, w); w.Code != http.StatusOK || p.Material || p.Queued != 0 {
+	if p := decodeInto[opsapi.LegalPublication](t, w); w.Code != http.StatusOK || p.Material || p.Queued != 0 {
 		t.Fatalf("publish = %d %s, want 200 with nothing queued", w.Code, w.Body)
 	}
 	if s.publications() != 1 || s.queued() != 0 {
@@ -220,7 +221,7 @@ func TestLegalPublish_RefusesAVersionAlreadyPublished(t *testing.T) {
 	if s.stepUpAt(cookie) == nil {
 		t.Error("a refused publication spent the step-up")
 	}
-	check := decodeInto[legalVersionCheck](t, s.send(http.MethodGet, legalVersionPath("privacy", "2026-12-15"), cookie, nil, nil))
+	check := decodeInto[opsapi.LegalVersionCheck](t, s.send(http.MethodGet, legalVersionPath("privacy", "2026-12-15"), cookie, nil, nil))
 	if check.PublishedAt == nil || !check.PublishedAt.Equal(time.Date(2026, 11, 3, 2, 0, 0, 0, time.UTC)) {
 		t.Errorf("check publishedAt = %v, want the first publication", check.PublishedAt)
 	}
@@ -270,7 +271,7 @@ func TestLegalPublish_PublishesAPriceRiseAStripePriceCharges(t *testing.T) {
 
 	w := s.publish(s.steppedUpCookie(), "legal-key-1", "terms", "2027-01-15", map[string]any{})
 
-	if p := decodeInto[legalPublication](t, w); w.Code != http.StatusOK || p.Queued != 4 {
+	if p := decodeInto[opsapi.LegalPublication](t, w); w.Code != http.StatusOK || p.Queued != 4 {
 		t.Fatalf("publish = %d %s, want 200 with 4 queued", w.Code, w.Body)
 	}
 }
@@ -369,7 +370,7 @@ func TestLegalVersions_ListsEachVersionNewestFirstWithItsPublication(t *testing.
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", w.Code)
 	}
-	list := decodeInto[legalVersionList](t, w)
+	list := decodeInto[opsapi.LegalVersionList](t, w)
 	var got []string
 	for _, v := range list.Items {
 		published := "-"

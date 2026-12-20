@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -96,7 +97,7 @@ func (s *opsStack) practiceByName(name string) string {
 	return id
 }
 
-func practiceNamed(t *testing.T, read unitCostRead, name string) practiceCost {
+func practiceNamed(t *testing.T, read opsapi.UnitCostRead, name string) opsapi.PracticeCost {
 	t.Helper()
 	for _, p := range read.Practices {
 		if p.Name == name {
@@ -104,7 +105,7 @@ func practiceNamed(t *testing.T, read unitCostRead, name string) practiceCost {
 		}
 	}
 	t.Fatalf("no Practice %q in %+v", name, read.Practices)
-	return practiceCost{}
+	return opsapi.PracticeCost{}
 }
 
 func TestUnitCost_CountsWhatEachPracticeUsedAndEstimatesWhatItCost(t *testing.T) {
@@ -134,7 +135,7 @@ func TestUnitCost_CountsWhatEachPracticeUsedAndEstimatesWhatItCost(t *testing.T)
 	stripe := lineOf(t, read, stripePurchaseVendor)
 	stedi := lineOf(t, read, stediVendor)
 	mail := lineOf(t, read, emailVendor)
-	for _, l := range []costLine{stripe, stedi, mail} {
+	for _, l := range []opsapi.CostLine{stripe, stedi, mail} {
 		if l.Source != "estimated" || l.Kind != costKindPlatform {
 			t.Errorf("line %+v, want an estimated Platform line", l)
 		}
@@ -219,7 +220,7 @@ func TestStediRate_ChangesTierAtEachBoundary(t *testing.T) {
 }
 
 func TestStediRatesFor_ChoosesEachRateFromTheAccountsWholeMonthTestPracticesIncluded(t *testing.T) {
-	practices := []practiceCost{
+	practices := []opsapi.PracticeCost{
 		{EligibilityChecks: 200, ClaimSubmissions: 400, ERAs: 300},
 		{ForTesting: true, EligibilityChecks: 51, ClaimSubmissions: 101, ERAs: 201},
 	}
@@ -230,7 +231,7 @@ func TestStediRatesFor_ChoosesEachRateFromTheAccountsWholeMonthTestPracticesIncl
 		t.Errorf("rates = %+v, want each product one tier down: the test Practice's calls count toward the tier", got)
 	}
 	for i := range practices {
-		practices[i].estimate(got)
+		estimate(&practices[i], got)
 	}
 	if practices[0].StediCents != 200*15+400*20+300*15 {
 		t.Errorf("Stedi = %d, want the rates applied to the Practice's own counts", practices[0].StediCents)
@@ -248,7 +249,7 @@ func TestUnitCost_AnEnteredStediChargeReplacesTheEstimateAndTheEstimateStaysBesi
 
 	read := s.readUnitCost("?month=" + october)
 
-	var stedi []costLine
+	var stedi []opsapi.CostLine
 	for _, l := range read.Lines {
 		if strings.EqualFold(l.Vendor, stediVendor) {
 			stedi = append(stedi, l)
@@ -316,7 +317,9 @@ func TestUnitCost_ListsNoPracticeWhenNothingWasUsed(t *testing.T) {
 	if len(read.Practices) != 0 || read.Totals.MarginalCents != 0 || read.PerEngagement.MarginalCents != nil {
 		t.Errorf("read = %+v, want no Practices and no marginal figure", read)
 	}
-	if !slices.ContainsFunc(read.Lines, func(l costLine) bool { return l.Vendor == emailVendor && l.AmountCents != nil && *l.AmountCents == 0 }) {
+	if !slices.ContainsFunc(read.Lines, func(l opsapi.CostLine) bool {
+		return l.Vendor == emailVendor && l.AmountCents != nil && *l.AmountCents == 0
+	}) {
 		t.Errorf("lines = %+v, want an Email line at 0", read.Lines)
 	}
 }
@@ -327,8 +330,8 @@ func TestPracticeCost_RoundsEmailToTheCentAndHasNoPerEngagementWithoutCredits(t 
 		want   int64
 	}{{0, 0}, {2, 0}, {3, 1}, {1000, 180}}
 	for _, c := range cases {
-		p := practiceCost{EmailsSent: c.emails}
-		p.estimate(stediRates{})
+		p := opsapi.PracticeCost{EmailsSent: c.emails}
+		estimate(&p, stediRates{})
 		if p.EmailCents != c.want || p.MarginalPerEngagementCents != nil {
 			t.Errorf("%d emails: %+v, want %d cents and no per-Engagement figure", c.emails, p, c.want)
 		}

@@ -1,5 +1,7 @@
 package main
 
+import "doula-cloud/api/internal/opsapi"
+
 // Stedi pay-as-you-go prices, read 2026-12-16 from https://www.stedi.com/pricing.
 // A tier holds the calls up to and including upTo in a month; the last has no limit.
 // The tiers count the whole account's month, test Practices included.
@@ -30,7 +32,7 @@ type stediRates struct {
 }
 
 // The rate of each product at the month's account-wide totals.
-func stediRatesFor(practices []practiceCost) stediRates {
+func stediRatesFor(practices []opsapi.PracticeCost) stediRates {
 	var checks, claims, eras int
 	for _, p := range practices {
 		checks += p.EligibilityChecks

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/stripemode"
 )
 
@@ -30,13 +31,13 @@ func (s *systemStack) read(cookie string) *httptest.ResponseRecorder {
 	return s.send(http.MethodGet, systemPath, cookie, nil, nil)
 }
 
-func (s *systemStack) view() systemView {
+func (s *systemStack) view() opsapi.SystemView {
 	s.t.Helper()
 	w := s.read(s.signedInCookie())
 	if w.Code != http.StatusOK {
 		s.t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
 	}
-	var v systemView
+	var v opsapi.SystemView
 	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
 		s.t.Fatalf("body %s: %v", w.Body, err)
 	}

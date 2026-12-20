@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -42,26 +43,10 @@ const (
 	msgCostKeyReused      = "This Idempotency-Key was already used to enter a different line. Nothing has changed."
 )
 
-// AmountCents is null for a line whose source could not be read.
-// EnteredBy, EnteredAt and Note are empty for a measured line, and Month
-// is set only on the answer to an entering.
-type costLine struct {
-	Month       string     `json:"month,omitempty"`
-	Vendor      string     `json:"vendor"`
-	Kind        string     `json:"kind"`
-	Source      string     `json:"source"`
-	AmountCents *int64     `json:"amountCents"`
-	Note        string     `json:"note"`
-	EnteredBy   *string    `json:"enteredBy"`
-	EnteredAt   *time.Time `json:"enteredAt"`
-	// On an entered line that replaced an estimated one, what the estimate was, so the gap shows.
-	EstimateCents *int64 `json:"estimateCents,omitempty"`
-}
-
 // What Stedi charged, once entered, takes the place of the estimated Stedi line, which stays beside it as the estimate.
-func enteredOverEstimate(lines []costLine) []costLine {
-	estimate := slices.IndexFunc(lines, func(l costLine) bool { return l.Vendor == stediVendor && l.Source == costSourceEstimated })
-	entered := slices.IndexFunc(lines, func(l costLine) bool {
+func enteredOverEstimate(lines []opsapi.CostLine) []opsapi.CostLine {
+	estimate := slices.IndexFunc(lines, func(l opsapi.CostLine) bool { return l.Vendor == stediVendor && l.Source == costSourceEstimated })
+	entered := slices.IndexFunc(lines, func(l opsapi.CostLine) bool {
 		return strings.EqualFold(l.Vendor, stediVendor) && l.Source == costSourceEntered
 	})
 	if estimate < 0 || entered < 0 {
@@ -70,39 +55,6 @@ func enteredOverEstimate(lines []costLine) []costLine {
 	lines[entered].Vendor = stediVendor
 	lines[entered].EstimateCents = lines[estimate].AmountCents
 	return slices.Delete(lines, estimate, estimate+1)
-}
-
-type engagementsView struct {
-	CreditsSpent int `json:"creditsSpent"`
-	Granted      int `json:"granted"`
-}
-
-type costTotals struct {
-	PlatformCents int64 `json:"platformCents"`
-	OverheadCents int64 `json:"overheadCents"`
-	// False while a Platform line could not be read, so the total leaves it out.
-	PlatformComplete bool `json:"platformComplete"`
-	// The estimated lines that carry a cost per use, over Practices not for testing.
-	MarginalCents int64 `json:"marginalCents"`
-}
-
-// Each is null when no Credit was spent.
-type perEngagement struct {
-	RevenueCents  *int64 `json:"revenueCents"`
-	PlatformCents *int64 `json:"platformCents"`
-	OverheadCents *int64 `json:"overheadCents"`
-	MarginalCents *int64 `json:"marginalCents"`
-}
-
-type unitCostRead struct {
-	Month         string          `json:"month"`
-	Months        []string        `json:"months"`
-	Engagements   engagementsView `json:"engagements"`
-	RevenueCents  int64           `json:"revenueCents"`
-	Lines         []costLine      `json:"lines"`
-	Totals        costTotals      `json:"totals"`
-	PerEngagement perEngagement   `json:"perEngagement"`
-	Practices     []practiceCost  `json:"practices"`
 }
 
 // The average to the nearest cent, half up.
@@ -125,7 +77,7 @@ func unitCost(d Deps) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		measured := []costLine{readGCPLine(r.Context(), d.GCPSpend, month), readStripeFeeLine(r.Context(), d.StripeFees, month)}
+		measured := []opsapi.CostLine{readGCPLine(r.Context(), d.GCPSpend, month), readStripeFeeLine(r.Context(), d.StripeFees, month)}
 
 		tx, ok := dbtx.BeginReadOnly(w, r, d.DB)
 		if !ok {
@@ -143,8 +95,8 @@ func unitCost(d Deps) http.HandlerFunc {
 	}
 }
 
-func readGCPLine(ctx context.Context, source spendSource, month time.Time) costLine {
-	line := costLine{Vendor: gcpVendor, Kind: costKindPlatform, Source: costSourceMeasured}
+func readGCPLine(ctx context.Context, source spendSource, month time.Time) opsapi.CostLine {
+	line := opsapi.CostLine{Vendor: gcpVendor, Kind: costKindPlatform, Source: costSourceMeasured}
 	if source == nil {
 		return line
 	}
@@ -157,8 +109,8 @@ func readGCPLine(ctx context.Context, source spendSource, month time.Time) costL
 	return line
 }
 
-func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, measured []costLine) (unitCostRead, error) {
-	read := unitCostRead{Month: month.Format(monthLayout), Lines: measured, Totals: costTotals{PlatformComplete: true}}
+func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, measured []opsapi.CostLine) (opsapi.UnitCostRead, error) {
+	read := opsapi.UnitCostRead{Month: month.Format(monthLayout), Lines: measured, Totals: opsapi.CostTotals{PlatformComplete: true}}
 
 	months, err := closedMonths(ctx, tx, lastClosed)
 	if err != nil {
@@ -207,7 +159,7 @@ func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, 
 		}
 	}
 	spent := read.Engagements.CreditsSpent
-	read.PerEngagement = perEngagement{
+	read.PerEngagement = opsapi.PerEngagement{
 		RevenueCents:  perCredit(read.RevenueCents, spent),
 		PlatformCents: perCredit(read.Totals.PlatformCents, spent),
 		OverheadCents: perCredit(read.Totals.OverheadCents, spent),
@@ -217,7 +169,7 @@ func readUnitCost(ctx context.Context, tx *sql.Tx, month, lastClosed time.Time, 
 }
 
 // The latest entering of each vendor for the month, vendors compared without regard to case.
-func enteredLines(ctx context.Context, tx *sql.Tx, month time.Time) ([]costLine, error) {
+func enteredLines(ctx context.Context, tx *sql.Tx, month time.Time) ([]opsapi.CostLine, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT DISTINCT ON (lower(l.vendor)) l.vendor, l.kind, l.amount_cents, l.note, o.name, l.created_at
 		   FROM operator_cost_lines l
@@ -230,9 +182,9 @@ func enteredLines(ctx context.Context, tx *sql.Tx, month time.Time) ([]costLine,
 		return nil, fmt.Errorf("read cost lines: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	lines := []costLine{}
+	lines := []opsapi.CostLine{}
 	for rows.Next() {
-		line := costLine{Source: costSourceEntered}
+		line := opsapi.CostLine{Source: costSourceEntered}
 		var cents int64
 		var by string
 		var at time.Time
@@ -292,9 +244,9 @@ func (req *costLineRequest) refusals(lastClosed time.Time) map[string]string {
 	return refused
 }
 
-func (req costLineRequest) view(by string, at time.Time) costLine {
+func (req costLineRequest) view(by string, at time.Time) opsapi.CostLine {
 	cents := req.AmountCents
-	return costLine{
+	return opsapi.CostLine{
 		Month: req.Month, Vendor: req.Vendor, Kind: req.Kind, Source: costSourceEntered, AmountCents: &cents,
 		Note: req.Note, EnteredBy: &by, EnteredAt: &at,
 	}

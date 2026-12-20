@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -55,11 +56,6 @@ type operator struct {
 }
 
 type operatorKey struct{}
-
-type sessionView struct {
-	Name  string `json:"name"`
-	Email string `json:"email"`
-}
 
 // The emulator has no TOTP, so its phone factor stands in while it is the identity provider.
 func passedSecondFactor(provider string, acceptEmulatorFactor bool) bool {
@@ -103,38 +99,38 @@ var errNotListed = errors.New("identity is not on the operators list")
 
 // A login enters the operators list by the founder's SQL, never by signing in
 // (#2610): ops_runtime holds no INSERT on operators.
-func mintSession(ctx context.Context, db *sql.DB, identity Identity, token string, now time.Time) (sessionView, error) {
+func mintSession(ctx context.Context, db *sql.DB, identity Identity, token string, now time.Time) (opsapi.SessionView, error) {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return sessionView{}, fmt.Errorf("mint operator session: %w", err)
+		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
 	var operatorID string
-	var view sessionView
+	var view opsapi.SessionView
 	if err := tx.QueryRowContext(ctx,
 		`SELECT id, name, email FROM operators WHERE identity_uid = $1`, identity.UID).
 		Scan(&operatorID, &view.Name, &view.Email); errors.Is(err, sql.ErrNoRows) {
-		return sessionView{}, errNotListed
+		return opsapi.SessionView{}, errNotListed
 	} else if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return sessionView{}, fmt.Errorf("mint operator session: %w", err)
+		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO operator_sessions (token_hash, operator_id, idle_expires_at, expires_at, created_at)
 		 VALUES ($1, $2, $3, $4, $5)`,
 		tokenHash(token), operatorID, now.Add(idleLimit), now.Add(absoluteLimit), now); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return sessionView{}, fmt.Errorf("mint operator session: %w", err)
+		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
 	if _, err := recordAct(ctx, tx, operator{ID: operatorID}, actSignIn, nil, nil, nil, now); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return sessionView{}, fmt.Errorf("mint operator session: %w", err)
+		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return sessionView{}, fmt.Errorf("mint operator session: %w", err)
+		return opsapi.SessionView{}, fmt.Errorf("mint operator session: %w", err)
 	}
 	return view, nil
 }
@@ -180,7 +176,7 @@ func signedIn(r *http.Request) operator {
 func session() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		op := signedIn(r)
-		apierr.WriteJSON(w, http.StatusOK, sessionView{Name: op.Name, Email: op.Email})
+		apierr.WriteJSON(w, http.StatusOK, opsapi.SessionView{Name: op.Name, Email: op.Email})
 	}
 }
 

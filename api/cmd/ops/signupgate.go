@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 )
 
 const (
@@ -18,17 +19,13 @@ const (
 	msgGateOpenRaced   = "The signup gate was opened while this opening was being made, so nothing has changed."
 )
 
-type signupGateState struct {
-	OpenedAt *time.Time `json:"openedAt"`
-}
-
 type signupGateActDetails struct {
 	RequestKey string `json:"requestKey"`
 }
 
 func signupGateRead(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var gate signupGateState
+		var gate opsapi.SignupGateState
 		if err := db.QueryRowContext(r.Context(), `SELECT ops_signup_gate_opened_at()`).Scan(&gate.OpenedAt); err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
@@ -66,7 +63,7 @@ func signupGateOpenAct(db *sql.DB) http.HandlerFunc {
 				// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 				return
 			}
-			apierr.WriteJSON(w, http.StatusOK, signupGateState{OpenedAt: &priorAt})
+			apierr.WriteJSON(w, http.StatusOK, opsapi.SignupGateState{OpenedAt: &priorAt})
 			return
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -109,6 +106,6 @@ func signupGateOpenAct(db *sql.DB) http.HandlerFunc {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, signupGateState{OpenedAt: &now})
+		apierr.WriteJSON(w, http.StatusOK, opsapi.SignupGateState{OpenedAt: &now})
 	}
 }

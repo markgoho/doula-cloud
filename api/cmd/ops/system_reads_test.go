@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -19,7 +20,7 @@ func (s *systemStack) arrival(route, outcome, eventType string, at time.Time) {
 		route, outcome, typ, at)
 }
 
-func routeOf(t *testing.T, v systemView, route string) webhookRoute {
+func routeOf(t *testing.T, v opsapi.SystemView, route string) opsapi.WebhookRoute {
 	t.Helper()
 	for _, r := range v.Webhooks {
 		if r.Route == route {
@@ -27,7 +28,7 @@ func routeOf(t *testing.T, v systemView, route string) webhookRoute {
 		}
 	}
 	t.Fatalf("no route %q in %+v", route, v.Webhooks)
-	return webhookRoute{}
+	return opsapi.WebhookRoute{}
 }
 
 func TestSystem_ListsTheFourWebhookRoutesInOrderEvenBeforeAnythingArrives(t *testing.T) {
@@ -38,7 +39,7 @@ func TestSystem_ListsTheFourWebhookRoutesInOrderEvenBeforeAnythingArrives(t *tes
 	var got []string
 	for _, r := range v.Webhooks {
 		got = append(got, r.Route)
-		if r.LastArrivalAt != nil || r.Refusals != (webhookRefusals{}) {
+		if r.LastArrivalAt != nil || r.Refusals != (opsapi.WebhookRefusals{}) {
 			t.Errorf("%s = %+v, want no arrival and no refusals", r.Route, r)
 		}
 	}
@@ -77,15 +78,15 @@ func TestSystem_CountsEachKindOfRefusalInTheLastSevenDaysOnly(t *testing.T) {
 
 	v := s.view()
 
-	if got, want := routeOf(t, v, "stripe_platform").Refusals, (webhookRefusals{Signature: 2, Livemode: 1, Body: 1, Payload: 1, Other: 1, Failed: 1}); got != want {
+	if got, want := routeOf(t, v, "stripe_platform").Refusals, (opsapi.WebhookRefusals{Signature: 2, Livemode: 1, Body: 1, Payload: 1, Other: 1, Failed: 1}); got != want {
 		t.Errorf("stripe_platform refusals = %+v, want %+v", got, want)
 	}
-	if got := routeOf(t, v, "mailgun").Refusals; got != (webhookRefusals{Signature: 1}) {
+	if got := routeOf(t, v, "mailgun").Refusals; got != (opsapi.WebhookRefusals{Signature: 1}) {
 		t.Errorf("mailgun refusals = %+v, want one signature refusal", got)
 	}
 }
 
-func findType(t *testing.T, v systemView, route, typ string) eventTypeView {
+func findType(t *testing.T, v opsapi.SystemView, route, typ string) opsapi.EventTypeView {
 	t.Helper()
 	for _, e := range v.EventTypes {
 		if e.Route == route && e.Type == typ {
@@ -93,7 +94,7 @@ func findType(t *testing.T, v systemView, route, typ string) eventTypeView {
 		}
 	}
 	t.Fatalf("no %s on %s in %+v", typ, route, v.EventTypes)
-	return eventTypeView{}
+	return opsapi.EventTypeView{}
 }
 
 func TestSystem_ListsEveryHandledStripeEventTypeAndMarksOnesNeverSeen(t *testing.T) {
@@ -128,7 +129,7 @@ func TestSystem_ListsEveryHandledStripeEventTypeAndMarksOnesNeverSeen(t *testing
 	}
 }
 
-func outboxOf(t *testing.T, v systemView, name string) outboxView {
+func outboxOf(t *testing.T, v opsapi.SystemView, name string) opsapi.OutboxView {
 	t.Helper()
 	for _, o := range v.Outboxes {
 		if o.Name == name {
@@ -136,7 +137,7 @@ func outboxOf(t *testing.T, v systemView, name string) outboxView {
 		}
 	}
 	t.Fatalf("no outbox %q in %+v", name, v.Outboxes)
-	return outboxView{}
+	return opsapi.OutboxView{}
 }
 
 func TestSystem_ListsEveryOutboxTableTheDatabaseHas(t *testing.T) {

@@ -84,6 +84,12 @@ linters:
           msg: "decide reach with staffauth.Reader.IsAmbientContractor(): an Owner or an Admin may be a contractor and reaches the whole Practice. If this call reads the Employment type as a fact, add //nolint:forbidigo with the reason -- see issue #1635"
   exclusions:
     rules:
+      # opsapi is the body types doula-ops answers with, read by the
+      # generator, not a package anyone imports to call.
+      - path: internal/opsapi/
+        linters:
+          - revive
+        text: "exported"
       # Deferred Close()/Rollback() on response bodies, rows, and
       # read-only test transactions carry no actionable error in tests.
       - path: _test\.go

@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/pagecursor"
 )
 
@@ -22,59 +23,6 @@ const practicePageSize = 50
 const standingActive = "active"
 
 const msgBadCursor = "This page of the list cannot be found. Start from the first page."
-
-type practiceOwner struct {
-	Name  string `json:"name"`
-	Email string `json:"email"`
-}
-
-type practiceConnect struct {
-	Connected       bool       `json:"connected"`
-	CardPayments    string     `json:"cardPayments"`
-	Payouts         string     `json:"payouts"`
-	RequirementsDue []string   `json:"requirementsDue"`
-	UpdatedAt       *time.Time `json:"updatedAt"`
-}
-
-// A grant given before ops has no giver: the column that named one is gone.
-type practiceGrant struct {
-	Credits int        `json:"credits"`
-	GivenBy *string    `json:"givenBy"`
-	GivenAt *time.Time `json:"givenAt"`
-}
-
-// Standing is the Practice's deletion standing as ops_practice_list reads
-// it at the request's instant (00172's practice_standing_at): pending_deletion,
-// finalize_overdue or deleted. An active Practice has no deletion at all.
-type practiceDeletion struct {
-	Standing    string     `json:"standing"`
-	RequestedAt *time.Time `json:"requestedAt"`
-	FinalizesAt *time.Time `json:"finalizesAt"`
-	DeletedAt   *time.Time `json:"deletedAt"`
-}
-
-// Source is always null until #1393 records one.
-type practiceRow struct {
-	ID                 string            `json:"id"`
-	Name               string            `json:"name"`
-	SignedUpAt         time.Time         `json:"signedUpAt"`
-	Owners             []practiceOwner   `json:"owners"`
-	StaffCount         int               `json:"staffCount"`
-	StripeConnect      practiceConnect   `json:"stripeConnect"`
-	CreditsHeld        int               `json:"creditsHeld"`
-	EngagementsStarted int               `json:"engagementsStarted"`
-	FoundingGrant      *practiceGrant    `json:"foundingGrant"`
-	Deletion           *practiceDeletion `json:"deletion"`
-	Source             *string           `json:"source"`
-	OpenFeedback       int               `json:"openFeedback"`
-	ForTesting         bool              `json:"forTesting"`
-}
-
-type practicePage struct {
-	Items      []practiceRow `json:"items"`
-	NextCursor *string       `json:"nextCursor,omitempty"`
-	HasMore    bool          `json:"hasMore"`
-}
 
 type ownerContactRead struct {
 	List        string   `json:"list"`
@@ -97,14 +45,14 @@ func listCursor(w http.ResponseWriter, r *http.Request) (afterAt, afterID any, o
 	return c.At, c.ID, true
 }
 
-func scanPractice(rows *sql.Rows) (practiceRow, error) {
-	var p practiceRow
+func scanPractice(rows *sql.Rows) (opsapi.PracticeRow, error) {
+	var p opsapi.PracticeRow
 	var owners []byte
 	var requirements []byte
 	var grantCredits sql.NullInt64
 	var grantBy sql.NullString
 	var grantAt sql.NullTime
-	var d practiceDeletion
+	var d opsapi.PracticeDeletion
 	err := rows.Scan(&p.ID, &p.Name, &p.SignedUpAt, &owners, &p.StaffCount,
 		&p.StripeConnect.Connected, &p.StripeConnect.CardPayments, &p.StripeConnect.Payouts,
 		&requirements, &p.StripeConnect.UpdatedAt,
@@ -117,7 +65,7 @@ func scanPractice(rows *sql.Rows) (practiceRow, error) {
 	_ = json.Unmarshal(owners, &p.Owners)
 	_ = json.Unmarshal(requirements, &p.StripeConnect.RequirementsDue)
 	if grantCredits.Valid {
-		p.FoundingGrant = &practiceGrant{Credits: int(grantCredits.Int64), GivenAt: &grantAt.Time}
+		p.FoundingGrant = &opsapi.PracticeGrant{Credits: int(grantCredits.Int64), GivenAt: &grantAt.Time}
 		if grantBy.Valid {
 			p.FoundingGrant.GivenBy = &grantBy.String
 		}
@@ -170,7 +118,7 @@ func practiceList(db *sql.DB, deleted bool) http.HandlerFunc {
 	}
 }
 
-func readPracticePage(r *http.Request, tx *sql.Tx, deleted bool, afterAt, afterID any) (practicePage, error) {
+func readPracticePage(r *http.Request, tx *sql.Tx, deleted bool, afterAt, afterID any) (opsapi.PracticePage, error) {
 	rows, err := tx.QueryContext(r.Context(),
 		`SELECT id, name, signed_up_at, owners, staff_count, connected, card_payments_status, payouts_status,
 		        requirements_due, connect_updated_at, credits_held, engagements_started, grant_credits, grant_given_by,
@@ -179,22 +127,22 @@ func readPracticePage(r *http.Request, tx *sql.Tx, deleted bool, afterAt, afterI
 		   FROM ops_practice_list($1, $2, $3, $4, $5)`, deleted, clock.Now(r.Context()), afterAt, afterID, practicePageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return practicePage{}, fmt.Errorf("read practice list: %w", err)
+		return opsapi.PracticePage{}, fmt.Errorf("read practice list: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	page := practicePage{Items: []practiceRow{}}
+	page := opsapi.PracticePage{Items: []opsapi.PracticeRow{}}
 	for rows.Next() {
 		p, err := scanPractice(rows)
 		if err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
-			return practicePage{}, err
+			return opsapi.PracticePage{}, err
 		}
 		page.Items = append(page.Items, p)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return practicePage{}, fmt.Errorf("read practice list: %w", err)
+		return opsapi.PracticePage{}, fmt.Errorf("read practice list: %w", err)
 	}
-	page.Items, page.NextCursor, page.HasMore = pagecursor.Cut(page.Items, practicePageSize, func(v practiceRow) (time.Time, string) { return v.SignedUpAt, v.ID })
+	page.Items, page.NextCursor, page.HasMore = pagecursor.Cut(page.Items, practicePageSize, func(v opsapi.PracticeRow) (time.Time, string) { return v.SignedUpAt, v.ID })
 	return page, nil
 }

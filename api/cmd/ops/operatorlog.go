@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"net/http"
@@ -11,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/pagecursor"
 )
 
@@ -20,35 +20,6 @@ const (
 	subjectPractice = "practice"
 	subjectStaff    = "staff"
 )
-
-// Name is null for a Feedback piece, and for a Staff member no longer on file.
-type logSubject struct {
-	Kind    string  `json:"kind"`
-	ID      string  `json:"id"`
-	Name    *string `json:"name"`
-	Deleted bool    `json:"deleted"`
-}
-
-type logOwner struct {
-	ID   string  `json:"id"`
-	Name *string `json:"name"`
-}
-
-type logRow struct {
-	ID          string         `json:"id"`
-	At          time.Time      `json:"at"`
-	Operator    string         `json:"operator"`
-	Action      string         `json:"action"`
-	Subject     *logSubject    `json:"subject"`
-	Details     jsontext.Value `json:"details"`
-	RequestedBy *logOwner      `json:"requestedBy,omitempty"`
-}
-
-type logPage struct {
-	Items      []logRow `json:"items"`
-	NextCursor *string  `json:"nextCursor,omitempty"`
-	HasMore    bool     `json:"hasMore"`
-}
 
 // It shows names only, so it writes no read row.
 func operatorLog(db *sql.DB) http.HandlerFunc {
@@ -76,7 +47,7 @@ func operatorLog(db *sql.DB) http.HandlerFunc {
 	}
 }
 
-func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (logPage, error) {
+func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (opsapi.LogPage, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT a.id, a.created_at, o.name, a.action, a.subject_kind, a.subject_id, a.details
 		   FROM operator_acts a
@@ -86,32 +57,32 @@ func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (logPage
 		  LIMIT $3`, afterAt, afterID, operatorLogPageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return logPage{}, fmt.Errorf("read operator log: %w", err)
+		return opsapi.LogPage{}, fmt.Errorf("read operator log: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	page := logPage{Items: []logRow{}}
+	page := opsapi.LogPage{Items: []opsapi.LogRow{}}
 	for rows.Next() {
-		var row logRow
+		var row opsapi.LogRow
 		var kind, subjectID sql.NullString
 		if err := rows.Scan(&row.ID, &row.At, &row.Operator, &row.Action, &kind, &subjectID, &row.Details); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
-			return logPage{}, fmt.Errorf("scan operator log: %w", err)
+			return opsapi.LogPage{}, fmt.Errorf("scan operator log: %w", err)
 		}
 		if kind.Valid {
-			row.Subject = &logSubject{Kind: kind.String, ID: subjectID.String}
+			row.Subject = &opsapi.LogSubject{Kind: kind.String, ID: subjectID.String}
 		}
 		if row.Action == "refund" {
 			var d refundActDetails
 			_ = json.Unmarshal(row.Details, &d)
-			row.RequestedBy = &logOwner{ID: d.RequestedByStaffID}
+			row.RequestedBy = &opsapi.LogOwner{ID: d.RequestedByStaffID}
 		}
 		page.Items = append(page.Items, row)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return logPage{}, fmt.Errorf("read operator log: %w", err)
+		return opsapi.LogPage{}, fmt.Errorf("read operator log: %w", err)
 	}
-	page.Items, page.NextCursor, page.HasMore = pagecursor.Cut(page.Items, operatorLogPageSize, func(v logRow) (time.Time, string) { return v.At, v.ID })
+	page.Items, page.NextCursor, page.HasMore = pagecursor.Cut(page.Items, operatorLogPageSize, func(v opsapi.LogRow) (time.Time, string) { return v.At, v.ID })
 	return page, nil
 }
 
@@ -122,7 +93,7 @@ type subjectName struct {
 	deleted bool
 }
 
-func nameSubjects(ctx context.Context, tx *sql.Tx, items []logRow) error {
+func nameSubjects(ctx context.Context, tx *sql.Tx, items []opsapi.LogRow) error {
 	practiceIDs, staffIDs := []string{}, []string{}
 	for _, row := range items {
 		if row.Subject != nil && row.Subject.Kind == subjectPractice {
