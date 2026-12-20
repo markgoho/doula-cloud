@@ -16,23 +16,35 @@ import (
 	"doula-cloud/api/internal/activity"
 )
 
-// ADR-0001's field-type palette is the only set of kinds a field in either
+// Type is one of ADR-0001's field kinds, the only set a field in either
 // template may have.
-var types = map[string]bool{
-	"short_text":     true,
-	"long_text":      true,
-	"single_select":  true,
-	"multi_select":   true,
-	"checkbox":       true,
-	"section_header": true,
+type Type string
+
+// The six field types.
+const (
+	ShortText     Type = "short_text"
+	LongText      Type = "long_text"
+	SingleSelect  Type = "single_select"
+	MultiSelect   Type = "multi_select"
+	Checkbox      Type = "checkbox"
+	SectionHeader Type = "section_header"
+)
+
+var types = map[Type]bool{
+	ShortText:     true,
+	LongText:      true,
+	SingleSelect:  true,
+	MultiSelect:   true,
+	Checkbox:      true,
+	SectionHeader: true,
 }
 
-var selectTypes = map[string]bool{"single_select": true, "multi_select": true}
+var selectTypes = map[Type]bool{SingleSelect: true, MultiSelect: true}
 
 // CheckIdentity returns the message for the first thing wrong with a
 // field's id, type or label, or "" when all three pass. seenIDs holds the
 // ids of the fields before it in the list and gains this one.
-func CheckIdentity(seenIDs map[string]bool, id, fieldType, label string) string {
+func CheckIdentity(seenIDs map[string]bool, id string, fieldType Type, label string) string {
 	if id == "" {
 		return "field id is required"
 	}
@@ -42,7 +54,7 @@ func CheckIdentity(seenIDs map[string]bool, id, fieldType, label string) string 
 	seenIDs[id] = true
 
 	if !types[fieldType] {
-		return "unknown field type: " + fieldType
+		return "unknown field type: " + string(fieldType)
 	}
 	if label == "" {
 		return "field label is required"
@@ -53,7 +65,7 @@ func CheckIdentity(seenIDs map[string]bool, id, fieldType, label string) string 
 // CheckOptions returns the message for options that do not fit the field's
 // type -- a select needs at least one and none blank, anything else may
 // have none -- or "" when they fit.
-func CheckOptions(id, fieldType string, options []string) string {
+func CheckOptions(id string, fieldType Type, options []string) string {
 	if selectTypes[fieldType] {
 		if len(options) == 0 {
 			return "field " + id + " requires at least one option"
@@ -62,7 +74,7 @@ func CheckOptions(id, fieldType string, options []string) string {
 			return "field " + id + " has a blank option"
 		}
 	} else if len(options) > 0 {
-		return "field " + id + " of type " + fieldType + " may not have options"
+		return "field " + id + " of type " + string(fieldType) + " may not have options"
 	}
 	return ""
 }

@@ -36,8 +36,8 @@ type ReassignResponse struct {
 // whether this caller may name that person (an Owner or an Admin may; a
 // plain Doula may only ever name herself), whether that person may be
 // named, and whether she is granted an attachment for it.
-func ReassignHandler(enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ReassignHandler(enq tasknudge.Enqueuer) apierr.Endpoint[ReassignResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ReassignResponse], r *http.Request, c staffauth.Call) {
 		engagementID, visitID := c.EngagementID, c.ID("visitId")
 
 		var req ReassignRequest
@@ -121,7 +121,7 @@ func ReassignHandler(enq tasknudge.Enqueuer) http.Handler {
 			tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.StaffNotice))
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, ReassignResponse{VisitID: visitID, StaffID: staffID, NotifiedStaffIDs: notified})
+		w.JSON(http.StatusOK, ReassignResponse{VisitID: visitID, StaffID: staffID, NotifiedStaffIDs: notified})
 	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
 }
 

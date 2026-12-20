@@ -31,7 +31,14 @@ import type { ScheduledVisit } from './visitSchedule.js';
 import { loadNextVisits, loadOverdueInvoices, loadUnsignedContracts } from './overview.js';
 import { opensOnMine } from './roles.js';
 import type { CursorPage } from './paginatedList.svelte.js';
-import { readJson } from './readJson.js';
+import type { MessageAwaitingReplyItem, OfferNoDoula } from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+
+const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
+const AWAITING_REPLY = 'GET /api/practices/{practiceId}/messages/awaiting-reply' as const;
+const SECOND_FACTOR = 'GET /api/practices/{practiceId}/second-factor-recommendation' as const;
+const STAFF = 'GET /api/practices/{practiceId}/staff' as const;
+const ON_CALL = 'GET /api/practices/{practiceId}/on-call' as const;
 
 /*
  * How the roster is doing: people in, and addresses still waiting.
@@ -115,15 +122,7 @@ export function isRequestBlockShown(requests: Block<RequestHealth>): requests is
 /** One line of work nobody has yet (#2508, #2596): a declined Offer, or the Doula
  * taken off it. No Doula on the
  * Engagement and no Offer open on it. */
-export interface NoDoulaItem {
-	id: string;
-	engagementId: string;
-	clientName: string;
-	kind: string;
-	reason: 'declined' | 'taken_off';
-	name: string;
-	at: string;
-}
+export type NoDoulaItem = OfferNoDoula;
 
 /**
  * The newest page of work without a Doula, and whether more lie past it.
@@ -138,11 +137,11 @@ export function isNoDoulaBlockShown(declined: Block<NoDoulaHealth>): declined is
 }
 
 async function loadNoDoula(fetcher: Fetcher, practiceId: string): Promise<NoDoulaHealth> {
-	const response = await fetcher(`/api/practices/${practiceId}/no-doula-yet`);
+	const response = await fetcher(...routeRequest(NO_DOULA, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const page: CursorPage<NoDoulaItem> = await readJson(response);
+	const page = await readRoute(NO_DOULA, response);
 	return { items: page.items, hasMore: page.hasMore };
 }
 
@@ -197,20 +196,7 @@ export function isTonightBlockShown(tonight: Block<TonightHealth>): tonight is T
  * notification bell, and read state is inherently per-person while this
  * roll-up is Practice-scoped.
  */
-export interface WaitingOnReply {
-	engagementId: string;
-	clientId: string;
-	clientName: string;
-	lastMessageAt: string;
-	/**
-	The Client's Messages since the last Staff reply.
-	*/
-	newCount: number;
-	/**
-	The due day of a birth under way; a postpartum Engagement has none.
-	*/
-	dueDate?: string;
-}
+export type WaitingOnReply = MessageAwaitingReplyItem;
 
 /** One page of #455's roll-up, cursor-paginated on its own -- like
  * `loadActivityPage` in `activityEntry.ts`, unlike the one-shot
@@ -223,11 +209,12 @@ export async function loadWaitingOnReplyPage(
 	cursor: string
 ): Promise<CursorPage<WaitingOnReply>> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`/api/practices/${practiceId}/messages/awaiting-reply${query}`);
+	const [path] = routeRequest(AWAITING_REPLY, { practiceId });
+	const response = await fetcher(`${path}${query}`);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(AWAITING_REPLY, response);
 }
 
 /**
@@ -298,10 +285,10 @@ const secondFactorRecommendationPath = (practiceId: string) =>
  * their own screens whatever this answers. */
 async function isSecondFactorRecommended(fetcher: Fetcher, practiceId: string): Promise<boolean> {
 	try {
-		const response = await fetcher(secondFactorRecommendationPath(practiceId));
+		const response = await fetcher(...routeRequest(SECOND_FACTOR, { practiceId }));
 		if (!response.ok) return false;
-		const body: { recommended?: boolean } = await readJson(response);
-		return body.recommended === true;
+		const body = await readRoute(SECOND_FACTOR, response);
+		return body.recommended;
 	} catch {
 		return false;
 	}
@@ -369,14 +356,11 @@ async function readOffers(fetcher: Fetcher, practiceId: string): Promise<{ open:
 // that is an accepted approximation for a 14-doula pilot practice, not a
 // promise this is exact for an unbounded invitation history.
 async function loadRoster(fetcher: Fetcher, practiceId: string): Promise<RosterHealth> {
-	const response = await fetcher(`/api/practices/${practiceId}/staff`);
+	const response = await fetcher(...routeRequest(STAFF, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const roster: {
-		members: unknown[];
-		invitations: { items: { expired: boolean }[] };
-	} = await readJson(response);
+	const roster = await readRoute(STAFF, response);
 	return {
 		members: roster.members.length,
 		pendingInvitations: roster.invitations.items.length,
@@ -387,11 +371,11 @@ async function loadRoster(fetcher: Fetcher, practiceId: string): Promise<RosterH
 // No days named, so the BFF answers for today in the Practice's own zone,
 // whatever zone the phone reading it is in.
 async function loadTonightRoster(fetcher: Fetcher, practiceId: string): Promise<Roster> {
-	const response = await fetcher(`/api/practices/${practiceId}/on-call`);
+	const response = await fetcher(...routeRequest(ON_CALL, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(ON_CALL, response);
 }
 
 /**

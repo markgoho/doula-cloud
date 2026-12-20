@@ -8,14 +8,17 @@
 import type { Fetcher } from './fetcher.js';
 
 import type { Field,  } from './planTemplate.js';
-import type { Stamp } from './stamp.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
-import { readJson } from './readJson.js';
+import type { PlansInstanceResponse, PlansMasthead } from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
-
-
-
+const INSTANCE = 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
+const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
+const REPLACE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
+const ANSWER = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}' as const;
+const CLIENT_BIRTH_PLAN = 'GET /api/portal/engagements/{engagementId}/birth-plan' as const;
+const ACKNOWLEDGE = 'POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge' as const;
 
 /** A Plan Instance's filled-in values, keyed by field id. Value shape
  * depends on the field's type: string for short_text/long_text/
@@ -24,27 +27,7 @@ import { readJson } from './readJson.js';
  * `plans.Answers` shape exactly (api/internal/plans/instance.go). */
 export type Answers = Record<string, unknown>;
 
-export interface Instance {
-	engagementId: string;
-	planType: string;
-	fields: Field[];
-	answers: Answers;
-	/** When the Client last confirmed she has read this Plan Instance
-	 * (#301, v1: Birth Plan only -- always absent for a Care Plan).
-	 * Absent/undefined means never acknowledged, or acknowledged before a
-	 * Staff edit since cleared it. */
-	clientAcknowledgedAt?: string;
-	/** When this Plan was last saved and by whom (#2104). Absent until the
-	 * first save, and on a Client-portal read. */
-	lastEdited?: Stamp;
-	/** When this Plan was started and by whom (#2133). Absent for a Plan
-	 * started before the start was recorded, and on a Client-portal read. */
-	started?: Stamp;
-	/** What names a Birth Plan wherever it is printed (#2209). Present on
-	 * every Birth Plan response, Staff and Client alike; absent on a Care
-	 * Plan, which is never printed. */
-	masthead?: Masthead;
-}
+export type Instance = PlansInstanceResponse;
 
 /** Whose Birth Plan it is, who her Doula is, whose Practice wrote it, and
  * when it last changed (#2209, #2355) -- the Go BFF's `plans.Masthead`,
@@ -54,12 +37,7 @@ export interface Instance {
  * `changedOn` is `YYYY-MM-DD`, already a day in the
  * Practice's zone, so it is rendered with `formatCalendarDay`, never as
  * an instant. */
-export interface Masthead {
-	clientName: string;
-	doulas: string[];
-	practiceName: string;
-	changedOn: string;
-}
+export type Masthead = PlansMasthead;
 
 /** Reads fieldId's raw stored value out of answers as a string, or '' if
  * unset/mistyped -- shared by PlanInstanceForm.svelte (editable) and
@@ -92,10 +70,6 @@ function clientBirthPlanPath(engagementId: string): string {
 	return `/api/portal/engagements/${engagementId}/birth-plan`;
 }
 
-function clientAcknowledgeBirthPlanPath(engagementId: string): string {
-	return `/api/portal/engagements/${engagementId}/birth-plan/acknowledge`;
-}
-
 /** Loads the Plan Instance for engagementId + planType, or null if none
  * has been created yet (a 404 from GetInstanceHandler) -- callers use that
  * to show a "Create" control instead of the fill-out form. Throws with the
@@ -106,14 +80,14 @@ export async function loadInstance(
 	engagementId: string,
 	planType: string
 ): Promise<Instance | undefined> {
-	const response = await fetcher(instancePath(practiceId, engagementId, planType));
+	const response = await fetcher(...routeRequest(INSTANCE, { practiceId, engagementId, planType }));
 	if (response.status === 404) {
 		return undefined;
 	}
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(INSTANCE, response);
 }
 
 /** Creates the Plan Instance for engagementId + planType, snapshotting the
@@ -126,11 +100,11 @@ export async function createInstance(
 	engagementId: string,
 	planType: string
 ): Promise<Instance> {
-	const response = await fetcher(instancePath(practiceId, engagementId, planType), { method: 'POST' });
+	const response = await fetcher(...routeRequest(CREATE, { practiceId, engagementId, planType }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(CREATE, response);
 }
 
 /** Replaces the full Answers map of the Plan Instance for engagementId +
@@ -143,15 +117,16 @@ export async function saveAnswers(
 	planType: string,
 	answers: Answers
 ): Promise<Instance> {
-	const response = await fetcher(instancePath(practiceId, engagementId, planType), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ answers })
-	});
+	const response = await fetcher(
+		...routeRequest(REPLACE, { practiceId, engagementId, planType }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ answers })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(REPLACE, response);
 }
 
 /** Sets or clears one answer of the Plan Instance for engagementId +
@@ -169,16 +144,17 @@ export async function saveAnswer(
 	value: unknown
 ): Promise<Instance> {
 	const isEmpty = value === '' || (Array.isArray(value) && value.length === 0);
-	const response = await fetcher(`${instancePath(practiceId, engagementId, planType)}/answers/${encodeURIComponent(fieldId)}`, {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		// eslint-disable-next-line unicorn/no-null
-		body: JSON.stringify({ answer: isEmpty ? null : value })
-	});
+	const response = await fetcher(
+		...routeRequest(ANSWER, { practiceId, engagementId, planType, fieldId }, {
+			headers: { 'Content-Type': 'application/json' },
+			// eslint-disable-next-line unicorn/no-null
+			body: JSON.stringify({ answer: isEmpty ? null : value })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(ANSWER, response);
 }
 
 /** The words an answer reads in, or undefined while the question has none:
@@ -201,7 +177,7 @@ export function answerWords(field: Pick<Field, 'id' | 'type'>, answers: Answers)
  * including a 403 for an Engagement the caller isn't linked to, which
  * clientauth.Middleware has already rejected before this ever runs. */
 export async function loadClientBirthPlan(fetcher: Fetcher, engagementId: string): Promise<Instance | null> {
-	const response = await fetcher(clientBirthPlanPath(engagementId));
+	const response = await fetcher(...routeRequest(CLIENT_BIRTH_PLAN, { engagementId }));
 	if (response.status === 404) {
 		// null (not-yet-created) is distinct from the caller's own `undefined` (not-yet-loaded) state.
 		// eslint-disable-next-line unicorn/no-null
@@ -210,7 +186,7 @@ export async function loadClientBirthPlan(fetcher: Fetcher, engagementId: string
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(CLIENT_BIRTH_PLAN, response);
 }
 
 /** Confirms the Client-portal caller has read her Birth Plan for
@@ -218,11 +194,11 @@ export async function loadClientBirthPlan(fetcher: Fetcher, engagementId: string
  * again after already acknowledging just refreshes clientAcknowledgedAt.
  * Throws with the response body text on a non-2xx response. */
 export async function acknowledgeClientBirthPlan(fetcher: Fetcher, engagementId: string): Promise<Instance> {
-	const response = await fetcher(clientAcknowledgeBirthPlanPath(engagementId), { method: 'POST' });
+	const response = await fetcher(...routeRequest(ACKNOWLEDGE, { engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(ACKNOWLEDGE, response);
 }
 
 /** Downloads a rendered PDF of the Birth Plan for engagementId from the

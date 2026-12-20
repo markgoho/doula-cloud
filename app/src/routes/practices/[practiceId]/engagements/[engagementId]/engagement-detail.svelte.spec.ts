@@ -185,8 +185,15 @@ async function setupWithRoster(
 ) {
 	await testPage.viewport(3200, 900);
 	const respond = toApiResponder(fixture);
-	apiFetchWithSession.mockImplementation((path: string) => {
+	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (rosterResponse && path.endsWith('/visit-assignees')) return Promise.resolve(rosterResponse);
+		// The create and reassign writes answer with who was emailed.
+		if (init?.method === 'POST' && path.endsWith('/visits')) {
+			return Promise.resolve(jsonResponse({ visitId: 'visit-new', staffId: 'staff-2', notifiedStaffIds: [] }, 201));
+		}
+		if (init?.method === 'PATCH' && path.includes('/visits/')) {
+			return Promise.resolve(jsonResponse({ visitId: 'visit-1', staffId: 'staff-2', notifiedStaffIds: [] }));
+		}
 		return respond(path);
 	});
 	await render(Page, {
@@ -1419,7 +1426,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await renderWithFixtureResponder((path, init) => {
 			if (init?.method !== 'POST' || !path.endsWith('/visits')) return;
 			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
-			return Promise.resolve(jsonResponse({ visitId: 'visit-3', staffId: 'staff-1' }, 201));
+			return Promise.resolve(jsonResponse({ visitId: 'visit-3', staffId: 'staff-1', notifiedStaffIds: [] }, 201));
 		});
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();

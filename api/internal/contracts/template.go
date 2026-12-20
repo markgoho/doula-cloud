@@ -27,14 +27,14 @@ type TemplateResponse struct {
 
 // GetTemplateHandler lets any Staff member at the current Practice read
 // its Contract Template. Must be mounted behind staffauth.Middleware.
-func GetTemplateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetTemplateHandler() apierr.Endpoint[TemplateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		prose, ok := requireTemplateProse(w, r, c)
 		if !ok {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, TemplateResponse{Prose: prose})
+		w.JSON(http.StatusOK, TemplateResponse{Prose: prose})
 	})
 }
 
@@ -45,8 +45,8 @@ func GetTemplateHandler() http.Handler {
 // declaration fails the binary at startup rather than silently admitting
 // every Staff member. Must be mounted through
 // idempotency.Router.ExemptGated.
-func PutTemplateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		var req TemplateResponse
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -67,7 +67,7 @@ func PutTemplateHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, TemplateResponse{Prose: req.Prose})
+		w.JSON(http.StatusOK, TemplateResponse{Prose: req.Prose})
 	})
 }
 

@@ -61,8 +61,8 @@ func ClientBirthPlanGlance(ctx context.Context, tx *sql.Tx, engagementID string)
 // confirmed the caller's Client owns :engagementId. Read-only: there is no
 // corresponding PUT/POST route for this population. Must be mounted behind
 // clientauth.Middleware.
-func ClientGetBirthPlanHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientGetBirthPlanHandler() apierr.Endpoint[InstanceResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[InstanceResponse], r *http.Request, c clientauth.Call) {
 		fields, answers, clientAcknowledgedAt, ok := requireOfferedBirthPlan(w, r, c)
 		if !ok {
 			return
@@ -80,8 +80,8 @@ func ClientGetBirthPlanHandler() http.Handler {
 // Client-facing way to undo it -- only a Staff edit that changes the
 // stored answers clears it (PutInstanceHandler). Must be mounted behind
 // clientauth.Middleware.
-func ClientAcknowledgeBirthPlanHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientAcknowledgeBirthPlanHandler() apierr.Endpoint[InstanceResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[InstanceResponse], r *http.Request, c clientauth.Call) {
 		// requireOfferedBirthPlan is the same gate the read carries: a
 		// Client who is not offered a Birth Plan cannot stamp
 		// client_acknowledged_at on one either. Hiding the read and
@@ -177,14 +177,14 @@ func requireOfferedBirthPlan(w http.ResponseWriter, r *http.Request, c clientaut
 
 // writeClientBirthPlan answers 200 with the Client's Birth Plan and its
 // masthead.
-func writeClientBirthPlan(w http.ResponseWriter, r *http.Request, c clientauth.Call, fields []Field, answers Answers, clientAcknowledgedAt *time.Time) {
+func writeClientBirthPlan(w apierr.Reply[InstanceResponse], r *http.Request, c clientauth.Call, fields []Field, answers Answers, clientAcknowledgedAt *time.Time) {
 	out := InstanceResponse{EngagementID: c.EngagementID, PlanType: birthPlanType, Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
 	if err := withMasthead(r.Context(), c.Tx, &out); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, out)
+	w.JSON(http.StatusOK, out)
 }
 
 // refuseUnlessBirthPlanOffered applies ADR-0015's suppression rule to a

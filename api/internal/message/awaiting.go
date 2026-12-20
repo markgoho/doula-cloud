@@ -74,8 +74,8 @@ type AwaitingReplyResponse struct {
 // rather than #485's activitygate (built for a feed spanning several
 // subject kinds, which this roll-up is not). Must be mounted behind
 // staffauth.Middleware.
-func AwaitingReplyHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func AwaitingReplyHandler() apierr.Endpoint[AwaitingReplyResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[AwaitingReplyResponse], r *http.Request, c staffauth.Call) {
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", awaitingPageSize,
 			func(after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
 				if c.Reader.IsAmbientContractor() {
@@ -88,7 +88,7 @@ func AwaitingReplyHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, AwaitingReplyResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
+		w.JSON(http.StatusOK, AwaitingReplyResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
 	})
 }
 

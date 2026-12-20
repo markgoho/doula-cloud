@@ -9,7 +9,8 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import type { PlansField, PlansTemplateResponse } from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /** The field-type palette from ADR-0001 -- the only kinds of field a Plan
  * Template may contain. Values match the Go BFF's `plan_templates.fields`
@@ -56,22 +57,12 @@ export function isSelectType(type: FieldType): boolean {
 	return SELECT_FIELD_TYPES.has(type);
 }
 
-export interface Field {
-	id: string;
-	type: FieldType;
-	label: string;
-	options?: string[];
-	order: number;
-}
+export type Field = PlansField;
 
-export interface Template {
-	planType: string;
-	fields: Field[];
-}
+export type Template = PlansTemplateResponse;
 
-function templatePath(practiceId: string, planType: string): string {
-	return `/api/practices/${practiceId}/plan-templates/${planType}`;
-}
+const READ = 'GET /api/practices/{practiceId}/plan-templates/{planType}' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/plan-templates/{planType}' as const;
 
 /** Loads a Practice's Plan Template for planType. Throws with the
  * response body text on a non-2xx response, mirroring the error-surfacing
@@ -81,11 +72,11 @@ export async function loadTemplate(
 	practiceId: string,
 	planType: string
 ): Promise<Template> {
-	const response = await fetcher(templatePath(practiceId, planType));
+	const response = await fetcher(...routeRequest(READ, { practiceId, planType }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(READ, response);
 }
 
 /** Replaces a Practice's Plan Template for planType with fields, in the
@@ -97,15 +88,16 @@ export async function saveTemplate(
 	planType: string,
 	fields: Field[]
 ): Promise<Template> {
-	const response = await fetcher(templatePath(practiceId, planType), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ planType, fields })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId, planType }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ planType, fields })
+		})
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(SAVE, response);
 }
 
 /** Removes the field with id, renumbering Order to match the resulting

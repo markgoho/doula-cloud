@@ -36,7 +36,7 @@ type RequestBody struct {
 // solo-Practice collapse fired.
 type RequestResponse struct {
 	RequestID    string `json:"requestId"`
-	State        string `json:"state"`
+	State        State  `json:"state"`
 	EngagementID string `json:"engagementId,omitempty"`
 	Warning      string `json:"warning,omitempty"`
 }
@@ -49,8 +49,8 @@ type RequestResponse struct {
 // act: one row, created and decided in the same instant, mailing nobody.
 // Must be mounted behind staffauth.Middleware; db and enq are needed only
 // for that collapsed path's own possible ErrNoCreditsRemaining branch.
-func RequestHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RequestHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[RequestResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[RequestResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, reader, staffID, clientID := c.Tx, c.PracticeID, c.Reader, c.StaffID, c.ID("clientId")
 		if isContractorOriginator(reader) {
 			apierr.WriteError(w, msgContractorOriginates, http.StatusForbidden)
@@ -121,7 +121,7 @@ func RequestHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 		if warning {
 			resp.Warning = liveEngagementWarning
 		}
-		apierr.WriteJSON(w, http.StatusCreated, resp)
+		w.JSON(http.StatusCreated, resp)
 	}, staffauth.PathID("client", "clientId"))
 }
 
@@ -133,7 +133,7 @@ func RequestHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 // nothing survives, including the request row just inserted: a pending
 // Request only the same person could ever approve is not a coherent
 // state to leave behind.
-func collapse(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tasknudge.Enqueuer, tx *sql.Tx, practiceID, requestID, approverStaffID string) {
+func collapse(w apierr.Reply[RequestResponse], r *http.Request, db *sql.DB, enq tasknudge.Enqueuer, tx *sql.Tx, practiceID, requestID, approverStaffID string) {
 	engagementID, warning, err := approve(r.Context(), tx, practiceID, requestID, approverStaffID)
 	if err != nil {
 		writeApproveErr(w, r, db, enq, tx, practiceID, err)
@@ -143,7 +143,7 @@ func collapse(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tasknudge.
 	if warning {
 		resp.Warning = liveEngagementWarning
 	}
-	apierr.WriteJSON(w, http.StatusCreated, resp)
+	w.JSON(http.StatusCreated, resp)
 }
 
 // clientExists reports whether clientID is visible to the caller's

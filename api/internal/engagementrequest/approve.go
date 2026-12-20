@@ -28,7 +28,7 @@ var errNotPending = errors.New("engagementrequest: request is not pending")
 type ApproveResponse struct {
 	RequestID    string `json:"requestId"`
 	EngagementID string `json:"engagementId"`
-	State        string `json:"state"`
+	State        State  `json:"state"`
 	Warning      string `json:"warning,omitempty"`
 }
 
@@ -49,8 +49,8 @@ const liveEngagementWarning = "this client already has live work"
 // staffauth.RequireOwnerOrAdmin, because a Doula is refused by the gate
 // before this runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func ApproveHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ApproveHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[ApproveResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ApproveResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, approverStaffID, requestID := c.Tx, c.PracticeID, c.StaffID, c.ID("requestId")
 
 		engagementID, warning, err := approve(r.Context(), tx, practiceID, requestID, approverStaffID)
@@ -63,7 +63,7 @@ func ApproveHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 		if warning {
 			resp.Warning = liveEngagementWarning
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, staffauth.PathID("request", "requestId"))
 }
 
@@ -144,7 +144,8 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 // billing.ErrNoCreditsRemaining unchanged when the Practice's balance is
 // empty -- callers branch on all five.
 func approve(ctx context.Context, tx *sql.Tx, practiceID, requestID, approverStaffID string) (engagementID string, warning bool, err error) {
-	var clientID, kind, state string
+	var clientID, kind string
+	var state State
 	var dueDate, doula sql.NullString
 	err = tx.QueryRowContext(ctx,
 		`SELECT client_id, kind::text, due_date, state::text, doula_staff_id

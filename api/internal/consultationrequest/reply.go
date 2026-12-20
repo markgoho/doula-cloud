@@ -35,7 +35,7 @@ type replyMark struct {
 // LockWaiting.
 func lockReplyMark(ctx context.Context, tx *sql.Tx, practiceID, requestID string) (replyMark, error) {
 	var (
-		state        string
+		state        State
 		byID, byName sql.NullString
 		repliedAt    sql.NullTime
 	)

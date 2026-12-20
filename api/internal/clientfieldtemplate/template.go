@@ -33,12 +33,12 @@ import (
 // disappear from the array (see normalizeFields), only stop being
 // collected.
 type Field struct {
-	ID       string   `json:"id"`
-	Type     string   `json:"type"`
-	Label    string   `json:"label"`
-	Options  []string `json:"options,omitempty"`
-	Order    int      `json:"order"`
-	Archived bool     `json:"archived"`
+	ID       string             `json:"id"`
+	Type     templatefield.Type `json:"type"`
+	Label    string             `json:"label"`
+	Options  []string           `json:"options,omitempty"`
+	Order    int                `json:"order"`
+	Archived bool               `json:"archived"`
 }
 
 // TemplateResponse is the body of both the GET response and the PUT
@@ -53,8 +53,8 @@ type TemplateResponse struct {
 // Practice (ADR-0017), not a gap, so the settings screen's first visit
 // gets an empty list rather than an error. Must be mounted behind
 // staffauth.Middleware.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[TemplateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		fields, err := FetchFields(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -62,7 +62,7 @@ func GetHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, TemplateResponse{Fields: fields})
+		w.JSON(http.StatusOK, TemplateResponse{Fields: fields})
 	})
 }
 
@@ -78,8 +78,8 @@ func GetHandler() http.Handler {
 // staffauth.RequireOwnerOrAdmin, because a Doula is refused by the gate
 // before this runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func PutHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutHandler() apierr.Endpoint[TemplateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, staffID := c.Tx, c.PracticeID, c.StaffID
 
 		var req TemplateResponse
@@ -106,7 +106,7 @@ func PutHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, TemplateResponse{Fields: fields})
+		w.JSON(http.StatusOK, TemplateResponse{Fields: fields})
 	})
 }
 

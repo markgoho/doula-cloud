@@ -10,7 +10,8 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import type { ContractsTemplateResponse } from './bff.generated.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /** The merge-field placeholders a Contract Template's prose may contain --
  * exported so the settings screen can show them as a reference for the
@@ -32,13 +33,10 @@ export const MERGE_FIELDS = [
  * api/internal/contracts/pdf.go, which fills the signed PDF the same way. */
 export const DATE_MERGE_FIELDS: ReadonlySet<string> = new Set(['engagement_start_date', 'engagement_end_date']);
 
-export interface ContractTemplate {
-	prose: string;
-}
+export type ContractTemplate = ContractsTemplateResponse;
 
-function templatePath(practiceId: string): string {
-	return `/api/practices/${practiceId}/contract-template`;
-}
+const READ = 'GET /api/practices/{practiceId}/contract-template' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/contract-template' as const;
 
 /** Loads a Practice's Contract Template. Throws with the response body
  * text on a non-2xx response, mirroring planTemplate.ts's loadTemplate. */
@@ -46,11 +44,11 @@ export async function loadContractTemplate(
 	fetcher: Fetcher,
 	practiceId: string
 ): Promise<ContractTemplate> {
-	const response = await fetcher(templatePath(practiceId));
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(READ, response);
 }
 
 /**
@@ -61,15 +59,16 @@ export async function saveContractTemplate(
 	practiceId: string,
 	prose: string
 ): Promise<ContractTemplate> {
-	const response = await fetcher(templatePath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ prose })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ prose })
+		})
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(SAVE, response);
 }
 
 /** Validates prose against the same rule the Go BFF enforces server-side

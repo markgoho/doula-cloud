@@ -8,6 +8,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
@@ -15,24 +16,27 @@ import (
 
 const noDoulaPageSize = 30
 
+// NoDoulaReason is how work came to have no Doula.
+type NoDoulaReason string
+
 // The two ways work comes to have no Doula, and the Overview's line for
 // each.
 const (
-	ReasonDeclined = "declined"
-	ReasonTakenOff = "taken_off"
+	ReasonDeclined NoDoulaReason = "declined"
+	ReasonTakenOff NoDoulaReason = "taken_off"
 )
 
 // NoDoula is one Engagement that waits for a Doula (#2508, #2596): who
 // said no, or who was taken off, to which Client's work, and when. ID is
 // the declined Offer's, or the taking-off's activity entry's.
 type NoDoula struct {
-	ID           string    `json:"id"`
-	EngagementID string    `json:"engagementId"`
-	ClientName   string    `json:"clientName"`
-	Kind         string    `json:"kind"`
-	Reason       string    `json:"reason"`
-	Name         string    `json:"name"`
-	At           time.Time `json:"at"`
+	ID           string              `json:"id"`
+	EngagementID string              `json:"engagementId"`
+	ClientName   string              `json:"clientName"`
+	Kind         engagementkind.Kind `json:"kind"`
+	Reason       NoDoulaReason       `json:"reason"`
+	Name         string              `json:"name"`
+	At           time.Time           `json:"at"`
 }
 
 // NoDoulaResponse is the cursor-pagination envelope of
@@ -50,8 +54,8 @@ type NoDoulaResponse struct {
 // Admin took off it; only the newest taking-off of an Engagement counts.
 // Neither mails anybody (GLOSSARY.md's Offer entry); this is where an
 // Owner or an Admin reads it, and the mount holds it to them.
-func NoDoulaHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func NoDoulaHandler() apierr.Endpoint[NoDoulaResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[NoDoulaResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		var afterAt *time.Time
 		var afterID *string
@@ -73,7 +77,7 @@ func NoDoulaHandler() http.Handler {
 		items, next, hasMore := pagecursor.Cut(items, noDoulaPageSize, func(v NoDoula) (time.Time, string) {
 			return v.At, v.ID
 		})
-		apierr.WriteJSON(w, http.StatusOK, NoDoulaResponse{Items: items, HasMore: hasMore, NextCursor: next})
+		w.JSON(http.StatusOK, NoDoulaResponse{Items: items, HasMore: hasMore, NextCursor: next})
 	})
 }
 

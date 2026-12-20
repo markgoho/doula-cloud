@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
@@ -26,13 +27,13 @@ const pageSize = 30
 // and RequestID is what the row links to, the approval screen (#502)
 // being addressed by the Request id alone.
 type ListItem struct {
-	RequestID       string    `json:"requestId"`
-	ClientID        string    `json:"clientId"`
-	ClientName      string    `json:"clientName"`
-	Kind            string    `json:"kind"`
-	DueDate         *string   `json:"dueDate,omitempty"`
-	RequestedByName string    `json:"requestedByName"`
-	RequestedAt     time.Time `json:"requestedAt"`
+	RequestID       string              `json:"requestId"`
+	ClientID        string              `json:"clientId"`
+	ClientName      string              `json:"clientName"`
+	Kind            engagementkind.Kind `json:"kind"`
+	DueDate         *string             `json:"dueDate,omitempty"`
+	RequestedByName string              `json:"requestedByName"`
+	RequestedAt     time.Time           `json:"requestedAt"`
 }
 
 // ListResponse is the standard cursor-pagination envelope from
@@ -56,8 +57,8 @@ type ListResponse struct {
 // at all" means the longest wait is the one that has cost the most, and
 // it belongs at the top. Decided Requests never appear -- a decided
 // Request is history, and its history lives on the Client's record.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
 			func(after *pagecursor.Cursor) ([]ListItem, error) {
 				return listPending(r.Context(), c.Tx, c.PracticeID, after)
@@ -67,7 +68,7 @@ func ListHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, ListResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
+		w.JSON(http.StatusOK, ListResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
 	})
 }
 

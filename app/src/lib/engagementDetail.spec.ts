@@ -602,7 +602,7 @@ describe('createVisit', () => {
 		const notified = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: ['staff-7'] }));
 		await expect(createVisit(notified, reference, undefined, 'staff-7')).resolves.toEqual(['staff-7']);
 
-		const silent = vi.fn().mockResolvedValue(jsonResponse({}));
+		const silent = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: [] }));
 		await expect(createVisit(silent, reference)).resolves.toEqual([]);
 	});
 });
@@ -745,7 +745,7 @@ describe('reassignVisit', () => {
 		const notified = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: ['staff-2', 'staff-1'] }));
 		await expect(reassignVisit(notified, reference, 'visit-1', 'staff-2')).resolves.toEqual(['staff-2', 'staff-1']);
 
-		const silent = vi.fn().mockResolvedValue(jsonResponse({}));
+		const silent = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: [] }));
 		await expect(reassignVisit(silent, reference, 'visit-1', 'staff-2')).resolves.toEqual([]);
 	});
 });
