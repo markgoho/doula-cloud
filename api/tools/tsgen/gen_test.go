@@ -139,7 +139,11 @@ func renderBothRows(target tsgen.Target) (string, error) {
 		{Method: http.MethodGet, Path: otherPath, Responses: []reflect.Type{reflect.TypeFor[other.Row]()}},
 	}
 	target.Unprefixed = true
-	return tsgen.RenderFor(moduleRoot, routes, target)
+	out, err := tsgen.RenderFor(moduleRoot, routes, target)
+	if err != nil {
+		return "", fmt.Errorf("render: %w", err)
+	}
+	return out, nil
 }
 
 func TestRenderFor_RefusesTwoTypesThatMeetUnderOneBareName(t *testing.T) {
