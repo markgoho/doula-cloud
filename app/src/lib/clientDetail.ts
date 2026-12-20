@@ -1,19 +1,41 @@
 /**
  * A Client's detail read (ADR-0017): her twelve structural columns, her
  * Practice-defined layer resolved live against the current Client Field
- * Template, her Engagements, and her merged history -- mirrors the Go
- * BFF's client.DetailResponse (api/internal/client/detail.go). Decoupled
- * from SvelteKit and the DOM so it can be unit-tested directly, the same
- * seam client.ts's list/create orchestration uses.
+ * Template, her Engagements, and her merged history. The shapes are the
+ * generated BFF types (ADR-0081), named here for the screens that read them.
+ * Decoupled from SvelteKit and the DOM so it can be unit-tested directly, the
+ * same seam client.ts's list/create orchestration uses.
  */
 
 import type { Fetcher } from './fetcher.js';
-import type { ClientStanding } from './clientStanding.js';
-import type { PortalAccessState, PortalInviteDelivery } from './portalInvite.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import type { ClientEngagementSummary, ClientMergePreview, ClientMergeFact, ClientMergeQuestion, ClientRecord as BffClientRecord } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+import type {
+	ClientDetailResponse,
+	ClientEngagementContract,
+	ClientEngagementDoula,
+	ClientEngagementSummary,
+	ClientMergedRecord,
+	ClientMergeFact,
+	ClientMergePreview,
+	ClientMergeQuestion,
+	ClientOwedTotal,
+	ClientPortalInviteDates,
+	ClientRecord as BffClientRecord,
+	ClientRecordActivityEntry,
+	ClientRecordActivityPage,
+	ClientRecordActivityRequest,
+	ClientRecordCan,
+	ClientRecordEngagement,
+	ClientRecordRequests,
+	ClientRequestSummary,
+	ClientResolvedField,
+	ClientmovedCounts
+} from './bff.generated.js';
+
+const DETAIL = 'GET /api/practices/{practiceId}/clients/{clientId}' as const;
+const ACTIVITY = 'GET /api/practices/{practiceId}/clients/{clientId}/activity' as const;
 
 /**
 A Client's structural core, Record-shaped -- mirrors client.Record.
@@ -21,239 +43,93 @@ A Client's structural core, Record-shaped -- mirrors client.Record.
 export type ClientRecord = BffClientRecord;
 
 /** One Practice-defined field, resolved live against the current Client
- * Field Template -- mirrors client.ResolvedField. `value` is absent for
- * a blank active field; an archived field a Client still holds a value
- * under carries `note`. */
-export interface ResolvedField {
-	fieldId: string;
-	label: string;
-	type: string;
-	value?: unknown;
-	note?: string;
-}
+ * Field Template. `value` is null for a blank active field; an archived
+ * field a Client still holds a value under carries `note`. */
+export type ResolvedField = ClientResolvedField;
 
-/** One of a Client's Engagements, past or present -- mirrors
- * client.EngagementSummary. `endedAt` is the instant a completed one was
- * completed (#2143), absent while it is open and absent for a completed
- * one the ledger holds no completion for. */
+/** One of a Client's Engagements, past or present. `endedAt` is the instant a
+ * completed one was completed (#2143), absent while it is open and absent for
+ * a completed one the ledger holds no completion for. */
 export type EngagementSummary = ClientEngagementSummary;
 
 /**
-One Doula on an Engagement -- mirrors client.EngagementDoula.
+One Doula on an Engagement.
 */
-export interface EngagementDoula {
-	name: string;
-}
+export type EngagementDoula = ClientEngagementDoula;
 
-/** An Engagement's Contract state, with the day it was reached where the
- * record draws one -- mirrors client.EngagementContract (#2754, #3214).
- * `voidedByErasure` is set for a Contract the Client's erasure voided. */
-export type EngagementContract =
-	| { state: 'draft' }
-	| { state: 'sent'; sentAt: string }
-	| { state: 'signed'; signedAt: string }
-	| { state: 'voided'; voidedByErasure?: boolean };
+/** An Engagement's Contract state, a union a screen narrows on `state` (#2754,
+ * #3214): the day it was reached where the record draws one, and
+ * `voidedByErasure` on a voided one the Client's erasure voided. */
+export type EngagementContract = ClientEngagementContract;
 
-/** One Engagement on the detail read with its standing -- mirrors
- * client.RecordEngagement (#2754). The money fields are absent for a
- * contractor Doula (ADR-0008). */
-export interface RecordEngagement extends EngagementSummary {
-	dueDate?: string;
-	birthOutcome?: string;
-	pregnancyEndedOn?: string;
-	doulas?: EngagementDoula[];
-	contract?: EngagementContract;
-	/**
-	The soonest Visit to come, absent on ended care and with none booked.
-	*/
-	nextVisitAt?: string;
-	/**
-	The Client's Messages since the last Staff one on its thread.
-	*/
-	newMessages?: number;
-	owedCents?: number;
-	overdueCents?: number;
-	oldestOverdueDays?: number;
-	owedDueAt?: string;
-}
+/** One Engagement on the detail read with its standing (#2754). The money
+ * fields are absent for a contractor Doula (ADR-0008). */
+export type RecordEngagement = ClientRecordEngagement;
 
 /** The days her portal invite reached each stage, each absent until it
  * happened; the object is absent for a Client never invited. */
-export interface PortalInviteDates {
-	sentAt?: string;
-	acceptedAt?: string;
-	expiresAt?: string;
-}
+export type PortalInviteDates = ClientPortalInviteDates;
 
-/** What the Client owes across every Engagement, finished ones included --
- * mirrors client.OwedTotal. Absent for a contractor Doula. */
-export interface OwedTotal {
-	cents: number;
-	oldestOverdueDays: number;
-}
-
-/** Waiting and still-standing refused Engagement Requests -- mirrors
- * client.RecordRequests (#2754). */
-export interface RecordRequests {
-	waiting: EngagementRequestSummary[];
-	refused: EngagementRequestSummary[];
-}
-
-/** The request half of an Activity entry -- mirrors
- * client.RecordActivityRequest. */
-export interface RecordActivityRequest {
-	requestId: string;
-	kind: string;
-	state: string;
-	decidedByName?: string;
-	reason?: string;
-	engagementId?: string;
-}
-
-/** One line of a Client's Activity -- mirrors client.RecordActivityEntry
- * (#2754). `changed` names the facts touched by stable key and
- * `changedQuestions` the Practice's questions by label; the values before
- * and after are never sent. */
-export interface RecordActivityEntry {
-	id: string;
-	at: string;
-	event: string;
-	actorName: string;
-	actorStaffId?: string;
-	actorKind: string;
-	changed?: string[];
-	added?: string[];
-	removed?: string[];
-	changedQuestions?: string[];
-	addedQuestions?: string[];
-	removedQuestions?: string[];
-	moved?: RecordActivityMoved;
-	unreadable?: boolean;
-	fromMergedRecord?: string;
-	request?: RecordActivityRequest;
-}
-
-export interface RecordActivityMoved {
-	engagements: number;
-	engagementRequests: number;
-	consultationRequests: number;
-	portalAccounts: number;
-	revokedInvitations: number;
-	notes: number;
-}
-
-/** One page of the Activity read -- mirrors client.RecordActivityPage; the
- * cursor convention of docs/api-design.md section 4. */
-export interface RecordActivityPage {
-	items: RecordActivityEntry[];
-	nextCursor?: string;
-	hasMore: boolean;
-}
+/** What the Client owes across every Engagement, finished ones included.
+ * Absent for a contractor Doula. */
+export type OwedTotal = ClientOwedTotal;
 
 /**
-One fact of the record a merge leaves -- mirrors client.MergeFact.
+Waiting and still-standing refused Engagement Requests (#2754).
+*/
+export type RecordRequests = ClientRecordRequests;
+
+/**
+The request half of an Activity entry.
+*/
+export type RecordActivityRequest = ClientRecordActivityRequest;
+
+/** One line of a Client's Activity (#2754). `changed` names the facts touched
+ * by stable key and `changedQuestions` the Practice's questions by label; the
+ * values before and after are never sent. */
+export type RecordActivityEntry = ClientRecordActivityEntry;
+
+export type RecordActivityMoved = ClientmovedCounts;
+
+/** One page of the Activity read; the cursor convention of docs/api-design.md
+ * section 4. */
+export type RecordActivityPage = ClientRecordActivityPage;
+
+/**
+One fact of the record a merge leaves.
 */
 export type MergeFact = ClientMergeFact;
 
-/** One Practice question on the record a merge leaves -- mirrors
- * client.MergeQuestion. */
+/**
+One Practice question on the record a merge leaves.
+*/
 export type MergeQuestion = ClientMergeQuestion;
 
-/** What a merge would do, read without doing it -- mirrors
- * client.MergePreview (#2754). */
+/**
+What a merge would do, read without doing it (#2754).
+*/
 export type MergePreview = ClientMergePreview;
 
-/** One engagement_requests row -- mirrors client.RequestSummary.
- * `decidedBy`/`decidedByName` are absent while the Request is pending. */
-export interface EngagementRequestSummary {
-	requestId: string;
-	kind: string;
-	dueDate?: string;
-	state: string;
-	requestedBy: string;
-	requestedByName: string;
-	requestedAt: string;
-	decidedBy?: string;
-	decidedByName?: string;
-	decidedAt?: string;
-	reason?: string;
-	engagementId?: string;
-	doulaStaffId?: string;
-	doulaName?: string;
-}
+/** One engagement_requests row. `decidedBy`/`decidedByName` are absent while
+ * the Request is pending. */
+export type EngagementRequestSummary = ClientRequestSummary;
 
-/** One record absorbed into this Client, and the plaintext audit of the
- * act that absorbed it (#813) -- mirrors client.MergedRecord. `mergedAt`
- * and `mergedByName` are columns rather than a sealed diff precisely so
- * they still answer "how did this record come to be?" after an erasure
- * has shredded both Clients' keys. */
-export interface MergedRecord {
-	mergedAt: string;
-	mergedByName?: string;
-}
+/** One record absorbed into this Client, and the plaintext audit of the act
+ * that absorbed it (#813). `mergedAt` and `mergedByName` are columns rather
+ * than a sealed diff precisely so they still answer "how did this record come
+ * to be?" after an erasure has shredded both Clients' keys. */
+export type MergedRecord = ClientMergedRecord;
 
 /**
-The writes the reader may make on a Client record -- mirrors client.RecordCan.
+The writes the reader may make on a Client record.
 */
-export interface ClientCan {
-	changeDetails: boolean;
-	startWork: boolean;
-	join: boolean;
-}
+export type ClientCan = ClientRecordCan;
 
-/**
-A Client's full detail read -- mirrors client.DetailResponse.
-*/
-export interface ClientDetail extends ClientRecord {
-	resolvedFields: ResolvedField[];
-	engagements: RecordEngagement[];
-	/** When the record was made (#2754), what "Client since" reads. Absent
-	 * on a merged record's redirect. */
-	createdAt?: string;
-	/** What she owes across every Engagement. Absent for a contractor Doula
-	 * (ADR-0008) and on a merged record's redirect. */
-	owed?: OwedTotal;
-	/**
-	Her waiting and still-standing refused requests.
-	*/
-	requests?: RecordRequests;
-	/** The record's one named standing -- mirrors clientstanding.Standing.
-	 * What a screen asks (through `clientStanding.ts`) to decide whether
-	 * the record can take a write; present on every response. */
-	standing: ClientStanding;
-	/**
-	The Consultation Requests this Client was added from (#3177). Owner and Admin only: absent for a Doula.
-	*/
-	consultationRequests?: { requestId: string; receivedAt: string }[];
-	/** When this Client's data was erased on her own request (ADR-0027),
-	 * absent for every Client who has not asked. A screen reads it to
-	 * explain why her record shows a placeholder instead of a name, and
-	 * why editing her is refused. */
-	erasedAt?: string;
-	/** Her portal-invite state, the same two facts a Clients list row
-	 * carried until #2022 moved them here -- absent status is "never
-	 * invited", and `emailSuppressed` is a blocked address (#785). */
-	portalInviteStatus?: PortalAccessState;
-	portalInviteDelivery?: PortalInviteDelivery;
-	portalInvite?: PortalInviteDates;
-	emailSuppressed?: boolean;
-	/** What the reader may do on this record, decided by the BFF so the
-	 * screen draws exactly those controls. Absent on a merged record's
-	 * redirect. */
-	can?: ClientCan;
-	/** The survivor's id, present only once this row has been absorbed
-	 * into another Client (ADR-0017's amendment, #814). Every other field
-	 * on this response is meaningless placeholder data when this is set
-	 * -- the Go handler returns only `{id, mergedInto}` -- so a reader
-	 * redirects to the survivor rather than rendering anything here. */
-	mergedInto?: string;
-	/** Every record absorbed into this one (#813, ADR-0040), oldest merge
-	 * first. Absent for the ordinary Client, which is almost all of them.
-	 * A screen reads it to say the record was combined, when, and by
-	 * whom -- and to explain why the history below carries two trails
-	 * rather than one. */
-	mergedFrom?: MergedRecord[];
-}
+/** A Client's full detail read. `mergedInto` is the survivor's id, present only
+ * once this row has been absorbed into another Client (ADR-0017's amendment,
+ * #814): every other field is then meaningless placeholder data, so a reader
+ * redirects to the survivor rather than rendering anything here. */
+export type ClientDetail = ClientDetailResponse;
 
 /**
 A refused detail read, with the status the BFF answered, so the screen can tell a Client
@@ -272,11 +148,11 @@ export class ClientReadError extends Error {
  * text on a non-2xx response, mirroring loadClients' error-surfacing
  * convention. */
 export async function loadClientDetail(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ClientDetail> {
-	const response = await fetcher(`/api/practices/${practiceId}/clients/${clientId}`);
+	const response = await fetcher(...routeRequest(DETAIL, { practiceId, clientId }));
 	if (!response.ok) {
 		throw new ClientReadError(await apiErrorMessage(response), response.status);
 	}
-	return readJson(response);
+	return readRoute(DETAIL, response);
 }
 
 /**
@@ -288,12 +164,13 @@ export async function loadClientActivityPage(
 	clientId: string,
 	cursor: string
 ): Promise<RecordActivityPage> {
+	const [path] = routeRequest(ACTIVITY, { practiceId, clientId });
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`/api/practices/${practiceId}/clients/${clientId}/activity${query}`);
+	const response = await fetcher(`${path}${query}`);
 	if (!response.ok) {
 		throw new ClientReadError(await apiErrorMessage(response), response.status);
 	}
-	return readJson(response);
+	return readRoute(ACTIVITY, response);
 }
 
 /** Renders a resolved Practice-defined field's stored value as text, per

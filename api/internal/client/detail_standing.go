@@ -20,13 +20,53 @@ type EngagementDoula struct {
 }
 
 // EngagementContract is an Engagement's Contract state, with the instant it
-// was reached where the record draws one (#3214): SentAt only while it is
-// sent and not signed, SignedAt once signed.
+// was reached where the record draws one (#3214). It reaches the app as a
+// union on State (ContractCarries): SentAt only while it is sent and not
+// signed, SignedAt once signed, VoidedByErasure only on a voided one.
 type EngagementContract struct {
 	State           string     `json:"state"`
 	SentAt          *time.Time `json:"sentAt,omitempty"`
 	SignedAt        *time.Time `json:"signedAt,omitempty"`
-	VoidedByErasure bool       `json:"voidedByErasure,omitempty"`
+	VoidedByErasure bool       `json:"voidedByErasure,omitzero"`
+}
+
+// The Contract states the detail read tells apart.
+const (
+	ContractDraft  = "draft"
+	ContractSent   = "sent"
+	ContractSigned = "signed"
+	ContractVoided = "voided"
+)
+
+// Carries is what one Contract state sends beside its State: Always is sent,
+// Maybe may be left out.
+type Carries struct {
+	Always []string
+	Maybe  []string
+}
+
+// ContractCarries is the fields each Contract state sends, by JSON name; the
+// union the generator writes for EngagementContract is built from it.
+var ContractCarries = map[string]Carries{
+	ContractDraft:  {},
+	ContractSent:   {Always: []string{"sentAt"}},
+	ContractSigned: {Always: []string{"signedAt"}},
+	ContractVoided: {Maybe: []string{"voidedByErasure"}},
+}
+
+// newEngagementContract sets only the fields its state carries, whatever else
+// the row holds: a voided Contract's sent_at is not sent.
+func newEngagementContract(state string, sent, signed sql.NullTime, byErasure bool) *EngagementContract {
+	c := &EngagementContract{State: state}
+	switch state {
+	case ContractSent:
+		c.SentAt = nullTimePtr(sent)
+	case ContractSigned:
+		c.SignedAt = nullTimePtr(signed)
+	case ContractVoided:
+		c.VoidedByErasure = byErasure
+	}
+	return c
 }
 
 // RecordEngagement is one Engagement on the detail read, with its standing.
@@ -127,13 +167,7 @@ func RecordEngagements(ctx context.Context, tx *sql.Tx, practiceID, clientID str
 			}
 		}
 		if state.Valid {
-			e.Contract = &EngagementContract{State: state.String, VoidedByErasure: byErasure.Bool}
-			switch state.String {
-			case "sent":
-				e.Contract.SentAt = nullTimePtr(sent)
-			case "signed":
-				e.Contract.SignedAt = nullTimePtr(signed)
-			}
+			e.Contract = newEngagementContract(state.String, sent, signed, byErasure.Bool)
 		}
 		e.EndedAt = nullTimePtr(doulasLeft)
 		e.NextVisitAt = nullTimePtr(nextVisit)

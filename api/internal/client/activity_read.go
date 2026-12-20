@@ -69,7 +69,7 @@ type RecordActivityEntry struct {
 	AddedQuestions   []string               `json:"addedQuestions,omitempty"`
 	RemovedQuestions []string               `json:"removedQuestions,omitempty"`
 	Moved            *movedCounts           `json:"moved,omitempty"`
-	Unreadable       bool                   `json:"unreadable,omitempty"`
+	Unreadable       bool                   `json:"unreadable,omitzero"`
 	FromMergedRecord *string                `json:"fromMergedRecord,omitempty"`
 	Request          *RecordActivityRequest `json:"request,omitempty"`
 }
@@ -82,8 +82,8 @@ type RecordActivityPage struct {
 }
 
 // ActivityHandler reads a Client's Activity, thirty entries a page.
-func ActivityHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ActivityHandler() apierr.Endpoint[RecordActivityPage] {
+	return staffauth.HandlerOf(func(w apierr.Reply[RecordActivityPage], r *http.Request, c staffauth.Call) {
 		after, ok := pagecursor.FromQuery(w, r, decodeActivityCursor, pagecursor.MsgInvalidCursor)
 		if !ok {
 			return
@@ -94,7 +94,7 @@ func ActivityHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, page)
+		w.JSON(http.StatusOK, page)
 	}, staffauth.Client())
 }
 

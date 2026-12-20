@@ -44,7 +44,8 @@ const alma: Partial<ClientDetail> = {
 			doulas: [{ name: 'Charlene Boateng' }],
 			contract: { state: 'sent', sentAt: '2026-11-30T15:00:00Z' },
 			owedCents: 0,
-			overdueCents: 0
+			overdueCents: 0,
+			newMessages: 0
 		},
 		{
 			engagementId: 'alma-birth',
@@ -58,7 +59,8 @@ const alma: Partial<ClientDetail> = {
 			contract: { state: 'signed', signedAt: '2025-10-17T15:00:00Z' },
 			owedCents: 25_000,
 			overdueCents: 25_000,
-			oldestOverdueDays: 339
+			oldestOverdueDays: 339,
+			newMessages: 0
 		}
 	],
 	owed: { cents: 25_000, oldestOverdueDays: 339 },

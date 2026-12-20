@@ -566,10 +566,10 @@ describe('the check page', () => {
 		clientDetails.read.set({
 			...wholeRun,
 			resolvedFields: [
-				{ fieldId: 'referral', label: 'Referral', type: 'short_text' },
-				{ fieldId: 'section-care', label: 'Care', type: 'section_header' },
-				{ fieldId: 'hopes', label: 'Hopes', type: 'long_text' },
-				{ fieldId: 'birthplace', label: 'Place', type: 'single_select' }
+				{ fieldId: 'referral', label: 'Referral', type: 'short_text', value: undefined },
+				{ fieldId: 'section-care', label: 'Care', type: 'section_header', value: undefined },
+				{ fieldId: 'hopes', label: 'Hopes', type: 'long_text', value: undefined },
+				{ fieldId: 'birthplace', label: 'Place', type: 'single_select', value: undefined }
 			]
 		});
 		await setup({ answers: { phone: '', fieldValues: { hopes: 'A calm, dim room' } } });

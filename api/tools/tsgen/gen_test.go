@@ -82,7 +82,7 @@ func TestGenerate_RefusesWhatItCannotRead(t *testing.T) {
 		"a channel":                  {moduleRoot, reflect.TypeFor[tsgenfixture.WithChannel](), "cannot carry"},
 		"a map key":                  {moduleRoot, reflect.TypeFor[tsgenfixture.WithKey](), "map key"},
 		"a format":                   {moduleRoot, reflect.TypeFor[tsgenfixture.WithFormat](), "format"},
-		"a repeated name":            {moduleRoot, reflect.TypeFor[tsgenfixture.Twice](), "twice"},
+		"a repeated name":            {moduleRoot, reflect.TypeFor[tsgenfixture.Twice](), twiceWord},
 		"a generic instance":         {moduleRoot, reflect.TypeFor[tsgenfixture.WithBox](), "generic"},
 		"a missing source directory": {"nowhere", reflect.TypeFor[tsgenfixture.Mood](), "read"},
 	} {
@@ -191,8 +191,13 @@ func TestRender_RefusesARouteThatDeclaresTwoBodies(t *testing.T) {
 	}
 }
 
+const (
+	kindTag   = "kind"
+	twiceWord = "twice"
+)
+
 func shapeUnion(variants ...tsgen.Variant) tsgen.Union {
-	return tsgen.Union{Of: reflect.TypeFor[tsgenfixture.Shape](), Tag: "kind", Payload: "body", Variants: variants}
+	return tsgen.Union{Of: reflect.TypeFor[tsgenfixture.Shape](), Tag: kindTag, Payload: "body", Variants: variants}
 }
 
 func renderShape(union tsgen.Union) (string, error) {
@@ -253,13 +258,82 @@ func TestGenerate_RefusesAUnionItCannotBuild(t *testing.T) {
 		want  string
 	}{
 		"a tag the struct lacks":       {tsgen.Union{Of: shape, Tag: "type", Payload: "body", Variants: []tsgen.Variant{circle}}, `no field "type"`},
-		"a payload the struct lacks":   {tsgen.Union{Of: shape, Tag: "kind", Payload: "data", Variants: []tsgen.Variant{circle}}, `no field "data"`},
-		"a tag used twice":             {shapeUnion(circle, circle), "twice"},
+		"a payload the struct lacks":   {tsgen.Union{Of: shape, Tag: kindTag, Payload: "data", Variants: []tsgen.Variant{circle}}, `no field "data"`},
+		"a tag used twice":             {shapeUnion(circle, circle), twiceWord},
 		"a payload it cannot read":     {shapeUnion(tsgen.Variant{Tag: "bad", Payload: reflect.TypeFor[tsgenfixture.WithChannel]()}), "cannot carry"},
 		"two variants named one thing": {shapeUnion(tsgen.Variant{Tag: "a_b"}, tsgen.Variant{Tag: "a__b"}), "already declared"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := renderShape(c.union)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one naming %q", err, c.want)
+			}
+		})
+	}
+}
+
+func markedUnion(variants ...tsgen.Variant) tsgen.Union {
+	return tsgen.Union{Of: reflect.TypeFor[tsgenfixture.Marked](), Tag: kindTag, Variants: variants}
+}
+
+func renderMarked(union tsgen.Union) (string, error) {
+	generator := tsgen.Generator{ModulePath: tsgen.ModulePath, Root: moduleRoot, Unions: []tsgen.Union{union}}
+	out, err := generator.Generate(reflect.TypeFor[tsgenfixture.Marked]())
+	if err != nil {
+		return "", fmt.Errorf("generate: %w", err)
+	}
+	return out, nil
+}
+
+func TestGenerate_RendersAFlatUnionWithEachVariantCarryingOnlyItsFields(t *testing.T) {
+	got, err := renderMarked(markedUnion(
+		tsgen.Variant{Tag: "plain"},
+		tsgen.Variant{Tag: "set", Fields: []string{"at"}},
+		tsgen.Variant{Tag: "ended", Fields: []string{"at", "until"}, Maybe: []string{"loud"}},
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `
+export type TsgenfixtureMarked = TsgenfixtureMarkedPlain | TsgenfixtureMarkedSet | TsgenfixtureMarkedEnded;
+
+export interface TsgenfixtureMarkedEnded {
+	id: string;
+	kind: 'ended';
+	at: string;
+	until: string;
+	loud?: boolean;
+}
+
+export interface TsgenfixtureMarkedPlain {
+	id: string;
+	kind: 'plain';
+}
+
+export interface TsgenfixtureMarkedSet {
+	id: string;
+	kind: 'set';
+	at: string;
+}
+`
+	if !strings.Contains(got, want) {
+		t.Errorf("generated:\n%s\nwant it to contain:\n%s", got, want)
+	}
+}
+
+func TestGenerate_RefusesAFlatUnionItCannotBuild(t *testing.T) {
+	for name, c := range map[string]struct {
+		union tsgen.Union
+		want  string
+	}{
+		"a tag the struct lacks":     {tsgen.Union{Of: reflect.TypeFor[tsgenfixture.Marked](), Tag: "type", Variants: []tsgen.Variant{{Tag: "a"}}}, `no field "type"`},
+		"a field the struct lacks":   {markedUnion(tsgen.Variant{Tag: "a", Fields: []string{"when"}}), `no field "when"`},
+		"the tag as a field":         {markedUnion(tsgen.Variant{Tag: "a", Maybe: []string{"kind"}}), `no field "kind"`},
+		"a tag used twice":           {markedUnion(tsgen.Variant{Tag: "a"}, tsgen.Variant{Tag: "a"}), twiceWord},
+		"two variants named one one": {markedUnion(tsgen.Variant{Tag: "a_b"}, tsgen.Variant{Tag: "a__b"}), "already declared"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := renderMarked(c.union)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("err = %v, want one naming %q", err, c.want)
 			}

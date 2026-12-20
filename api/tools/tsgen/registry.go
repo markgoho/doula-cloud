@@ -35,8 +35,8 @@ func (r Route) Key() string {
 // under root. A route that declares no response is not in it: the module holds
 // what the route table says, and the table says it only for a handler that
 // declared its type.
-func Render(root string, routes []Route) (string, error) {
-	return RenderFor(root, routes, Target{Command: "go test -run TestResponses_AreCurrent -update-bff-types .", Where: "api/"})
+func Render(root string, routes []Route, unions ...Union) (string, error) {
+	return RenderFor(root, routes, Target{Command: "go test -run TestResponses_AreCurrent -update-bff-types .", Where: "api/", Unions: unions})
 }
 
 // Target is the module a set of routes is written to: what writes it again, and

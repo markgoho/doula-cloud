@@ -347,11 +347,25 @@ export interface ClientEditConflictResponse {
 	substitution: boolean;
 }
 
-export interface ClientEngagementContract {
-	state: string;
-	sentAt?: string;
-	signedAt?: string;
-	voidedByErasure: boolean;
+export type ClientEngagementContract = ClientEngagementContractDraft | ClientEngagementContractSent | ClientEngagementContractSigned | ClientEngagementContractVoided;
+
+export interface ClientEngagementContractDraft {
+	state: 'draft';
+}
+
+export interface ClientEngagementContractSent {
+	state: 'sent';
+	sentAt: string;
+}
+
+export interface ClientEngagementContractSigned {
+	state: 'signed';
+	signedAt: string;
+}
+
+export interface ClientEngagementContractVoided {
+	state: 'voided';
+	voidedByErasure?: boolean;
 }
 
 export interface ClientEngagementDoula {
@@ -555,6 +569,40 @@ export interface ClientRecord {
 	addressPostalCode: string;
 	dateOfBirth: string;
 	fieldValues?: unknown;
+}
+
+export interface ClientRecordActivityEntry {
+	id: string;
+	at: string;
+	event: string;
+	actorName: string;
+	actorKind: string;
+	actorStaffId?: string;
+	changed?: string[];
+	added?: string[];
+	removed?: string[];
+	changedQuestions?: string[];
+	addedQuestions?: string[];
+	removedQuestions?: string[];
+	moved?: ClientmovedCounts;
+	unreadable?: boolean;
+	fromMergedRecord?: string;
+	request?: ClientRecordActivityRequest;
+}
+
+export interface ClientRecordActivityPage {
+	items: ClientRecordActivityEntry[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+export interface ClientRecordActivityRequest {
+	requestId: string;
+	kind: EngagementkindKind;
+	state: string;
+	decidedByName?: string;
+	reason?: string;
+	engagementId?: string;
 }
 
 export interface ClientRecordCan {
@@ -2041,6 +2089,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/clients/count': ClientCountResponse;
 	'GET /api/practices/{practiceId}/clients/doula-counts': ClientDoulaCountsResponse;
 	'GET /api/practices/{practiceId}/clients/{clientId}': ClientDetailResponse;
+	'GET /api/practices/{practiceId}/clients/{clientId}/activity': ClientRecordActivityPage;
 	'GET /api/practices/{practiceId}/clients/{clientId}/erasure': ClientEraseEligibility;
 	'GET /api/practices/{practiceId}/clients/{clientId}/erasure-hold': ClientHold;
 	'GET /api/practices/{practiceId}/clients/{clientId}/merge-preview': ClientMergePreview;

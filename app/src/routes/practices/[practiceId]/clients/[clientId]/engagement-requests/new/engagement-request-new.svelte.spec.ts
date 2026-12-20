@@ -3,7 +3,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import { type ClientDetail, type EngagementSummary } from '#lib/clientDetail.js';
+import { type ClientDetail, type RecordEngagement } from '#lib/clientDetail.js';
 import { firstName, fullName } from '#lib/personName.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../../../routeFixture.js';
@@ -48,11 +48,13 @@ const costSentence = `Starting work with ${clientName} uses 1 Credit.`;
 // #2186: the error summary's entry for a press the balance refuses.
 const creditRefusal = `Buy credits to start new work with ${clientName}. This Practice has none left.`;
 
-const liveEngagement: EngagementSummary = {
+const liveEngagement: RecordEngagement = {
 	engagementId: 'engagement-0',
 	kind: 'postpartum',
 	status: 'active',
-	createdAt: '2026-01-01T00:00:00Z'
+	createdAt: '2026-01-01T00:00:00Z',
+	doulas: [],
+	newMessages: 0
 };
 
 const draftKey = `engagement-request-draft:${clientId}`;

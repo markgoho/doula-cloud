@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blankClientFields, type ClientEditFields, type CollisionMatch } from '#lib/client.js';
 import { RefusalError } from '#lib/formErrors.js';
 import { matchedFacts } from './matchedFacts.js';
-import type { ClientEngagementSummary } from '#lib/bff.generated.js';
-import type { ClientDetail } from '#lib/clientDetail.js';
+import type { ClientDetail, RecordEngagement } from '#lib/clientDetail.js';
 import { fullName } from '#lib/personName.js';
 import { answerPairs, identityOfDetail, identityOfMatch, joinResult, recordWords } from './readableChanges.js';
 import { refusedJoin } from './refusedJoin.js';
@@ -46,7 +45,7 @@ describe('recordWords', () => {
 
 describe('identityOfDetail and identityOfMatch', () => {
 	it('reads a record detail with each Doula once', () => {
-		const engagement: ClientEngagementSummary = { engagementId: 'e', kind: 'birth', status: 'active', createdAt: '2026-01-01T00:00:00Z' };
+		const engagement: RecordEngagement = { engagementId: 'e', kind: 'birth', status: 'active', createdAt: '2026-01-01T00:00:00Z', doulas: [], newMessages: 0 };
 		const detail: Pick<ClientDetail, 'givenName' | 'familyName' | 'preferredName' | 'createdAt' | 'engagements'> = {
 			...blank,
 			createdAt: '2026-07-10T15:00:00Z',
@@ -198,8 +197,8 @@ describe('answerPairs', () => {
 					{ fieldId: 'f1', label: 'Pets' },
 					{ fieldId: 'f2', label: 'Allergies' }
 				],
-				[{ fieldId: 'f1', label: 'Pets', type: 'text', value: 'Dog' }],
-				[{ fieldId: 'f2', label: 'Allergies', type: 'text', value: 'Nuts' }]
+				[{ fieldId: 'f1', label: 'Pets', type: 'short_text', value: 'Dog' }],
+				[{ fieldId: 'f2', label: 'Allergies', type: 'short_text', value: 'Nuts' }]
 			)
 		).toEqual([
 			{ label: 'Pets', kept: 'Dog', closed: undefined },

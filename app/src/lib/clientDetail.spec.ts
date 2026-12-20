@@ -26,7 +26,7 @@ describe('loadClientDetail', () => {
 
 describe('resolvedFieldValueText', () => {
 	it('renders an unset value as an empty string', () => {
-		expect(resolvedFieldValueText({ fieldId: 'f1', label: 'Notes', type: 'short_text' })).toBe('');
+		expect(resolvedFieldValueText({ fieldId: 'f1', label: 'Notes', type: 'short_text', value: undefined })).toBe('');
 	});
 
 	it('renders checkbox true/false as Yes/No', () => {
@@ -58,11 +58,11 @@ describe('resolvedFieldValueText', () => {
 });
 
 function header(label: string) {
-	return { fieldId: label, label, type: 'section_header' };
+	return { fieldId: label, label, type: 'section_header' as const, value: undefined };
 }
 
 function text(label: string) {
-	return { fieldId: label, label, type: 'short_text' };
+	return { fieldId: label, label, type: 'short_text' as const, value: undefined };
 }
 
 describe('resolvedFieldGroups', () => {

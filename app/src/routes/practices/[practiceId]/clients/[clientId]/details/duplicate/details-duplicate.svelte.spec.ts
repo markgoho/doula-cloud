@@ -349,7 +349,11 @@ function answerJoin() {
 		waitingInviteRevoked: false
 	};
 	apiFetchWithSession.mockImplementation(async (url: string) =>
-		jsonResponse(url.includes('merge-preview') ? preview : { ...firstMatch, resolvedFields: [] })
+		jsonResponse(
+			url.includes('merge-preview')
+				? preview
+				: { ...firstMatch, engagements: firstMatch.engagements.map((engagement) => ({ ...engagement, doulas: [], newMessages: 0 })), resolvedFields: [] }
+		)
 	);
 }
 

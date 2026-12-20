@@ -40,7 +40,7 @@ function detail(partial: Partial<ClientDetail> = {}): ClientDetail {
 }
 
 function resolved(partial: Partial<ResolvedField> & { fieldId: string }): ResolvedField {
-	return { label: partial.fieldId, type: 'short_text', ...partial };
+	return { label: partial.fieldId, type: 'short_text', value: undefined, ...partial };
 }
 
 const complete: Partial<ClientDetail> = {
