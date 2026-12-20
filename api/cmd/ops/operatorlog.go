@@ -68,12 +68,13 @@ func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (opsapi.
 		if err != nil {
 			return opsapi.LogPage{}, fmt.Errorf("read operator log: %w", err)
 		}
+		if refund, ok := details.(opsapi.RefundDetails); ok {
+			refund.RequestedBy = &opsapi.LogOwner{ID: refund.RequestedByStaffID}
+			details = refund
+		}
 		row.Details = details
 		if kind.Valid {
 			row.Subject = &opsapi.LogSubject{Kind: opsapi.SubjectKind(kind.String), ID: subjectID.String}
-		}
-		if refund, ok := details.(opsapi.RefundDetails); ok {
-			row.RequestedBy = &opsapi.LogOwner{ID: refund.RequestedByStaffID}
 		}
 		page.Items = append(page.Items, row)
 	}
@@ -104,8 +105,8 @@ func nameSubjects(ctx context.Context, tx *sql.Tx, items []opsapi.LogRow) error 
 		if row.Subject != nil && row.Subject.Kind == opsapi.SubjectStaff {
 			staffIDs = append(staffIDs, row.Subject.ID)
 		}
-		if row.RequestedBy != nil {
-			staffIDs = append(staffIDs, row.RequestedBy.ID)
+		if refund, ok := row.Details.(opsapi.RefundDetails); ok && refund.RequestedBy != nil {
+			staffIDs = append(staffIDs, refund.RequestedBy.ID)
 		}
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT kind, id, name, deleted FROM ops_operator_log_names($1, $2)`,
@@ -134,8 +135,8 @@ func nameSubjects(ctx context.Context, tx *sql.Tx, items []opsapi.LogRow) error 
 			n := names[nameKey{row.Subject.Kind, row.Subject.ID}]
 			row.Subject.Name, row.Subject.Deleted = n.name, n.deleted
 		}
-		if row.RequestedBy != nil {
-			row.RequestedBy.Name = names[nameKey{opsapi.SubjectStaff, row.RequestedBy.ID}].name
+		if refund, ok := row.Details.(opsapi.RefundDetails); ok && refund.RequestedBy != nil {
+			refund.RequestedBy.Name = names[nameKey{opsapi.SubjectStaff, refund.RequestedBy.ID}].name
 		}
 	}
 	return nil

@@ -65,6 +65,12 @@ func TestComingIsEveryVersionThatHasNotStarted(t *testing.T) {
 	}
 }
 
+func TestEachShippedDocumentIsNamedByItsKey(t *testing.T) {
+	if legal.Terms.Key() != legal.KeyTerms || legal.Privacy.Key() != legal.KeyPrivacy {
+		t.Errorf("keys = %q and %q, want %q and %q", legal.Terms.Key(), legal.Privacy.Key(), legal.KeyTerms, legal.KeyPrivacy)
+	}
+}
+
 // TestEachDocumentsHistory holds the shape #1547, #1548 and #1549 read:
 // a version is a date (ADR-0053), the history runs oldest first with no
 // two versions on one date, and every version says what changed.

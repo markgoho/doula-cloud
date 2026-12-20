@@ -17,7 +17,20 @@
 // the Terms, and PriceRise, when a version has one, last.
 package legal
 
-import "time"
+import (
+	"strings"
+	"time"
+)
+
+// DocumentKey is how a document is named in the database and in an address:
+// its path without the slash.
+type DocumentKey string
+
+// The two documents a Practice agrees to.
+const (
+	KeyTerms   DocumentKey = "terms"
+	KeyPrivacy DocumentKey = "privacy"
+)
 
 // Version is one version of a document.
 type Version struct {
@@ -54,6 +67,11 @@ type Document struct {
 	Name     string
 	Path     string
 	Versions []Version
+}
+
+// Key is the document's name in the database and in an address.
+func (d Document) Key() DocumentKey {
+	return DocumentKey(strings.TrimPrefix(d.Path, "/"))
 }
 
 // InForce is the version in force at the instant at: the newest one that
@@ -97,7 +115,7 @@ func started(v Version, at time.Time) bool {
 // Terms is the Terms of Service, at doula.cloud/terms.
 var Terms = Document{
 	Name: "Terms of Service",
-	Path: "/terms",
+	Path: "/" + string(KeyTerms),
 	Versions: []Version{
 		{Effective: "2026-09-29", Material: false, Change: "First version.", CreditPriceCents: 2000},
 		{Effective: "2026-10-03", Material: false, Change: "Writes the name of the product as one word, DoulaCloud.", CreditPriceCents: 2000},
@@ -108,7 +126,7 @@ var Terms = Document{
 // Privacy is the Privacy Policy, at doula.cloud/privacy.
 var Privacy = Document{
 	Name: "Privacy Policy",
-	Path: "/privacy",
+	Path: "/" + string(KeyPrivacy),
 	Versions: []Version{
 		{Effective: "2026-09-29", Material: false, Change: "First version."},
 		{Effective: "2026-10-02", Material: false, Change: "Says how long Feedback is kept, what erases it, and that GitHub keeps a note of each piece."},

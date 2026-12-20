@@ -28,7 +28,7 @@ func EnqueueIssueOutbox(ctx context.Context, tx *sql.Tx, feedbackID string) erro
 
 // kindTitle is #1498 Q5's own three phrases, used to build an issue's
 // title -- kind plus the route pattern, never free text.
-var kindTitle = map[string]string{
+var kindTitle = map[Kind]string{
 	KindNotWorking:    "Something is not working",
 	KindIdeaOrRequest: "An idea or a request",
 	KindSomethingElse: "Something else",
@@ -36,7 +36,7 @@ var kindTitle = map[string]string{
 
 // kindLabel is the GitHub label name for each kind, one of the three
 // #1519's parent issue names. The fourth, erasedLabel, is below.
-var kindLabel = map[string]string{
+var kindLabel = map[Kind]string{
 	KindNotWorking:    "not working",
 	KindIdeaOrRequest: "idea or request",
 	KindSomethingElse: "something else",
@@ -70,7 +70,7 @@ func issueMarker(feedbackID string) string {
 
 // issueTitle is made from kind and routeID alone, per #1524's own AC:
 // never the free text.
-func issueTitle(kind, routeID string) string {
+func issueTitle(kind Kind, routeID string) string {
 	return kindTitle[kind] + ": " + routeID
 }
 
@@ -156,7 +156,7 @@ type pendingIssueRow struct {
 	feedbackID    string
 	queuedAt      time.Time
 	pieceGone     bool
-	kind          string
+	kind          Kind
 	routeID       string
 	appBuild      string
 	screenWidth   int

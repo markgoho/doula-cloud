@@ -12,7 +12,6 @@
 package legalnotice
 
 import (
-	"strings"
 	"time"
 
 	"doula-cloud/api/internal/legal"
@@ -29,16 +28,10 @@ const NoticeLead = 30 * 24 * time.Hour
 // at least 60 days before, with the reason" (#1817).
 const PriceRiseLead = 60 * 24 * time.Hour
 
-// Key is how a document is named in the database and in an address: its
-// path without the slash ("terms" or "privacy").
-func Key(doc legal.Document) string {
-	return strings.TrimPrefix(doc.Path, "/")
-}
-
 // Find is the version named by document and effective, in docs.
 func Find(docs []legal.Document, document, effective string) (legal.Document, legal.Version, bool) {
 	for _, doc := range docs {
-		if Key(doc) != document {
+		if string(doc.Key()) != document {
 			continue
 		}
 		for _, v := range doc.Versions {

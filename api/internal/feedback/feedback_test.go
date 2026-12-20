@@ -29,7 +29,7 @@ const (
 )
 
 func TestValidKind(t *testing.T) {
-	cases := map[string]bool{
+	cases := map[feedback.Kind]bool{
 		feedback.KindNotWorking:    true,
 		feedback.KindIdeaOrRequest: true,
 		feedback.KindSomethingElse: true,

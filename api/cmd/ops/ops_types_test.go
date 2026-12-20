@@ -7,7 +7,10 @@ import (
 	"slices"
 	"testing"
 
+	"doula-cloud/api/internal/feedback"
+	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/opsapi"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/tools/tsgen"
 )
 
@@ -58,6 +61,11 @@ func TestResponses_AreCurrent(t *testing.T) {
 		Where:      "api/cmd/ops/",
 		Unprefixed: true,
 		Unions:     []tsgen.Union{logUnion()},
+		Names: map[reflect.Type]string{
+			reflect.TypeFor[stripemode.Mode]():   "StripeMode",
+			reflect.TypeFor[legal.DocumentKey](): "LegalDocumentKey",
+			reflect.TypeFor[feedback.Kind]():     "FeedbackKind",
+		},
 	})
 	if err != nil {
 		t.Fatal(err)

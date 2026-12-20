@@ -61,6 +61,19 @@ func TestOperatorLog_AnswersAnErrorForARowWhoseDetailsAreNotTheShapeItsActWrites
 	}
 }
 
+func TestOperatorLog_ShowsARowStoredBeforeADetailsFieldExistedWithThatFieldAtItsZero(t *testing.T) {
+	s := newOpsStack(t, false)
+	cookie := s.signedInCookie()
+	s.act("founding_grant", "", "", `{"credits":30}`, opsStart.Add(time.Minute))
+
+	page := decodeList(t, s.list(logPath, cookie))
+
+	got, _ := json.Marshal(page.Items[0]["details"])
+	if want := `{"staffCount":0,"credits":30,"requestKey":""}`; string(got) != want {
+		t.Errorf("details = %s, want %s", got, want)
+	}
+}
+
 func TestOperatorLog_NamesEachSubjectAndTheOwnerWhoAskedForARefund(t *testing.T) {
 	s := newOpsStack(t, false)
 	cookie := s.signedInCookie()
@@ -78,8 +91,10 @@ func TestOperatorLog_NamesEachSubjectAndTheOwnerWhoAskedForARefund(t *testing.T)
 	page := decodeList(t, s.list(logPath, cookie))
 
 	type row struct {
-		Subject     jsontext.Value `json:"subject"`
-		RequestedBy jsontext.Value `json:"requestedBy"`
+		Subject jsontext.Value `json:"subject"`
+		Details struct {
+			RequestedBy jsontext.Value `json:"requestedBy"`
+		} `json:"details"`
 	}
 	var rows []row
 	raw, _ := json.Marshal(page.Items)
@@ -98,8 +113,8 @@ func TestOperatorLog_NamesEachSubjectAndTheOwnerWhoAskedForARefund(t *testing.T)
 		if string(rows[i].Subject) != want.subject {
 			t.Errorf("row %d subject = %s, want %s", i, rows[i].Subject, want.subject)
 		}
-		if string(rows[i].RequestedBy) != want.requestedBy {
-			t.Errorf("row %d requestedBy = %s, want %s", i, rows[i].RequestedBy, want.requestedBy)
+		if string(rows[i].Details.RequestedBy) != want.requestedBy {
+			t.Errorf("row %d requestedBy = %s, want %s", i, rows[i].Details.RequestedBy, want.requestedBy)
 		}
 	}
 }
@@ -113,7 +128,11 @@ func TestOperatorLog_ARefundWhoseOwnerIsNotOnFileStillShowsTheId(t *testing.T) {
 
 	page := decodeList(t, s.list(logPath, cookie))
 
-	if got := string(page.Items[0]["requestedBy"]); got != `{"id":"`+missingOwner+`","name":null}` {
+	var details struct {
+		RequestedBy jsontext.Value `json:"requestedBy"`
+	}
+	_ = json.Unmarshal(page.Items[0]["details"], &details)
+	if got := string(details.RequestedBy); got != `{"id":"`+missingOwner+`","name":null}` {
 		t.Errorf("requestedBy = %s, want the id with no name", got)
 	}
 }

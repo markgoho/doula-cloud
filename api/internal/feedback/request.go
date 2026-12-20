@@ -16,7 +16,7 @@ import (
 // RequireValid refuses a send whose kind is not one of the three choices
 // or whose text is past MaxTextRunes, writing the 400 field error that
 // names the field with the sender's own wording.
-func RequireValid(w http.ResponseWriter, kind, text, kindNeeded, textTooLong string) bool {
+func RequireValid(w http.ResponseWriter, kind Kind, text, kindNeeded, textTooLong string) bool {
 	if !ValidKind(kind) {
 		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "kind", kindNeeded)
 		return false

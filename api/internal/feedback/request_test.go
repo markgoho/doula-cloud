@@ -17,7 +17,8 @@ func TestRequireValid(t *testing.T) {
 	const kindNeeded, textTooLong = "pick a kind", "shorten it"
 	cases := []struct {
 		name       string
-		kind, text string
+		kind       feedback.Kind
+		text       string
 		want       bool
 		wantStatus int
 	}{

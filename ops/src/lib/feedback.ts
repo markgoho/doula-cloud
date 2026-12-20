@@ -1,7 +1,7 @@
 
 import type { RecordFact } from '$ui/molecules/RecordFacts.types.js';
 import { answer, type Outcome } from './act.ts';
-import type { FeedbackPage, FeedbackPiece, IssueStatus } from './bff.generated.ts';
+import type { FeedbackKind, FeedbackPage, FeedbackPiece, IssueStatus } from './bff.generated.ts';
 import { routeRequest } from './bffRoute.ts';
 
 type Instant = string;
@@ -10,7 +10,7 @@ export type { FeedbackPage, FeedbackPiece, FeedbackSummary, IssueStatus } from '
 
 export type FeedbackList = 'all' | 'unopened';
 
-const KIND_LABELS: Record<string, string> = {
+const KIND_LABELS: Record<FeedbackKind, string> = {
 	not_working: 'Something is not working',
 	idea_or_request: 'An idea or a request',
 	something_else: 'Something else'
@@ -45,8 +45,8 @@ export function issueLabel(issue: IssueStatus): string {
 	}
 }
 
-export function kindLabel(kind: string): string {
-	return KIND_LABELS[kind] ?? kind;
+export function kindLabel(kind: FeedbackKind): string {
+	return KIND_LABELS[kind];
 }
 
 // What a list row or a panel's header says about the issue, where it asks the operator to look: an issue that opened needs nothing.

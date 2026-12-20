@@ -54,10 +54,10 @@ func recordTermsAccepted(ctx context.Context, tx *sql.Tx, r *http.Request, pract
 	record := termsAcceptedDiff{IPAddress: clientip.From(r)}
 	for _, doc := range AgreementDocuments {
 		inForce, coming := agreedVersions(doc, now)
-		switch doc.Path {
-		case legal.Terms.Path:
+		switch doc.Key() {
+		case legal.KeyTerms:
 			record.TermsVersion, record.TermsComing = inForce, coming
-		case legal.Privacy.Path:
+		case legal.KeyPrivacy:
 			record.PrivacyVersion, record.PrivacyComing = inForce, coming
 		}
 	}

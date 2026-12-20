@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import type { LogOwner, StepUpRefusalReason } from './bff.generated.ts';
+import type { StepUpRefusalReason } from './bff.generated.ts';
 import { ACTION_LABELS, logDetail, readOperatorLog, subjectFact, type LogRow } from './operatorLog.ts';
 
 const byText = (a: string, b: string) => a.localeCompare(b);
@@ -31,8 +31,8 @@ function checkedActions(): string[] {
 
 type Act<A extends LogRow['action']> = Extract<LogRow, { action: A }>;
 
-function row<A extends LogRow['action']>(action: A, details: Act<A>['details'], requestedBy?: LogOwner): Act<A> {
-	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', subject: null, action, details, requestedBy } as Act<A>;
+function row<A extends LogRow['action']>(action: A, details: Act<A>['details']): Act<A> {
+	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', subject: null, action, details } as Act<A>;
 }
 
 describe('ACTION_LABELS', () => {
@@ -56,21 +56,29 @@ describe('logDetail', () => {
 	});
 
 	it('names the Owner who asked for a refund and the day she asked', () => {
-		const refund = row(
-			'refund',
-			{ requestKey: 'k', requestedByStaffId: 's-1', requestedOn: '2026-10-30', credits: 2, amountCents: 5000, taxCents: 400 },
-			{ id: 's-1', name: 'Renata Alvarez' }
-		);
+		const refund = row('refund', {
+			requestKey: 'k',
+			requestedByStaffId: 's-1',
+			requestedOn: '2026-10-30',
+			credits: 2,
+			amountCents: 5000,
+			taxCents: 400,
+			requestedBy: { id: 's-1', name: 'Renata Alvarez' }
+		});
 
 		expect(logDetail(refund)).toBe('2 Credits, $50.00 back, $4.00 of it tax. Asked for by Renata Alvarez on October 30, 2026');
 	});
 
 	it('still says who asked for a refund once that Owner is no longer on file', () => {
-		const refund = row(
-			'refund',
-			{ requestKey: 'k', requestedByStaffId: 's-1', requestedOn: '2026-10-30', credits: 1, amountCents: 2500, taxCents: 0 },
-			{ id: 's-1', name: null }
-		);
+		const refund = row('refund', {
+			requestKey: 'k',
+			requestedByStaffId: 's-1',
+			requestedOn: '2026-10-30',
+			credits: 1,
+			amountCents: 2500,
+			taxCents: 0,
+			requestedBy: { id: 's-1', name: null }
+		});
 
 		expect(logDetail(refund)).toBe(
 			'1 Credit, $25.00 back, $0.00 of it tax. Asked for by a Staff member no longer on file (s-1) on October 30, 2026'
@@ -79,6 +87,10 @@ describe('logDetail', () => {
 
 	it('says what a founding grant gave', () => {
 		expect(logDetail(row('founding_grant', { staffCount: 3, credits: 30, requestKey: 'k' }))).toBe('30 Credits for 3 Staff');
+	});
+
+	it('still says what a row stored before a field existed gave, with that field at its zero', () => {
+		expect(logDetail(row('founding_grant', { staffCount: 0, credits: 30, requestKey: '' }))).toBe('30 Credits for 0 Staff');
 	});
 
 	it('says which address was added to the signup allowlist', () => {
@@ -94,7 +106,7 @@ describe('logDetail', () => {
 	});
 
 	it('says which version was published, and whether it was material', () => {
-		const details = { document: 'privacy', version: '2027-01-01', material: true, requestKey: 'k' };
+		const details = { document: 'privacy', version: '2027-01-01', material: true, requestKey: 'k' } as const;
 		expect(logDetail(row('legal_version_published', details))).toBe('The Privacy Policy that takes effect January 1, 2027, material');
 		expect(logDetail(row('legal_version_published', { ...details, document: 'terms', material: false }))).toBe(
 			'The Terms of Service that take effect January 1, 2027, not material'

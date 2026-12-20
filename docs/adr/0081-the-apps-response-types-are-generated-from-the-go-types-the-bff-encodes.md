@@ -58,6 +58,14 @@ The operator log row is one shape per act, and the screen narrows on `action`. `
 - **One type is written and declared.** Every act's details is a type in `opsapi` with an `Action()` method, and `recordAct` takes it, so the action stored and the shape stored come from one value; `readLogPage` reads a row back through `DecodeDetails`, which makes a row whose details do not decode a 500, not a screen of casts.
 - **Closed sets are named types.** `LogAction`, `SubjectKind`, `StepUpRefusalReason`, `ContactList`, the Feedback `SenderKind`, `stripemode.Mode` (with an explicit `Unset`, `""`) and `outbox.DeadLetterReason` replaced `string` where the app treats the set as closed, so `ACTION_LABELS` and its siblings are `Record`s over the union and a new member fails the app's type check until it has words.
 
+## A type can be given its name (2026-12-20, #3830)
+
+A bare name is the type's own name, and that can say nothing alone: `stripemode.Mode` became `Mode`, `legal.DocumentKey` would be `DocumentKey`, `feedback.Kind` `Kind`. `Target.Names` maps a type to the name it takes in the module (`StripeMode`, `LegalDocumentKey`, `FeedbackKind`). A name is claimed like any other, so a given name another type already has is refused. A module that is not `Unprefixed` has the package in front already and needs none.
+
+- **A log row's `requestedBy` is on the refund's details**, read, never stored, so no other act's row carries it.
+- **A stored row from before a field existed** decodes with that field at its zero value, and the screen reads it as the zero (a test in `api/cmd/ops` and a spec in `ops/src/lib/operatorLog.spec.ts`).
+- **Two more closed sets are named types:** `legal.DocumentKey` (`terms`, `privacy`; `Document.Key()` returns it and its `Path` is built from it) and `feedback.Kind`.
+
 ## What the first move found
 
 Replacing the hand-written interfaces with the generated ones failed the app's type check at once, in five places, each a copy that had drifted:
