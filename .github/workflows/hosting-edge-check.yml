@@ -9,10 +9,13 @@
 # outside the list, or a range in the list stops being Google's own.
 #
 # Since #3716 the app and ops answer behind an external Application Load
-# Balancer, whose forwarding-rule address (LOAD_BALANCER_IP on doula-api)
-# is a known proxy hop and is excluded here. Hosting still rewrites the
-# marketing site's /api/public/**, which carries no PHI and is the path
-# the Hosting ranges cover.
+# Balancer. Its requests are left out of the read by serverIp, which is
+# the forwarding-rule address (LOAD_BALANCER_IP on doula-api) and which
+# a caller cannot choose: on that path remoteIp is the caller itself, so
+# a scanner from Google's own egress hitting app.doula.cloud is not a
+# Hosting edge (#3792). Hosting still rewrites the marketing site's
+# /api/public/** to the run.app URL, which is the path the Hosting
+# ranges cover.
 #
 # A failed scheduled run opens a trunk-red issue: trunk-red.yml watches
 # this workflow by its `name:`.
@@ -69,13 +72,30 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@v3
 
+      # The forwarding-rule address Terraform sets on doula-api.
+      - name: Read the load balancer's address
+        id: load-balancer
+        run: |
+          address=$(gcloud run services describe doula-api \
+            --region us-central1 --project doula-cloud --format='json' \
+            | jq -r '.spec.template.spec.containers[0].env[]? | select(.name == "LOAD_BALANCER_IP") | .value')
+          if [ -z "$address" ]; then
+            echo "::error::doula-api carries no LOAD_BALANCER_IP, so the load balancer's requests cannot be told apart from the run.app URL's"
+            exit 1
+          fi
+          echo "address=${address}" >> "$GITHUB_OUTPUT"
+
       # /api/internal/** is left out: Cloud Scheduler and Cloud Tasks call
       # it from Google's own egress, with a Google-signed token, and no
       # route under it reads clientip. api/cmd/hostingedge has the detail.
+      # Requests the load balancer delivered are left out by serverIp
+      # (header comment above).
       - name: Read the last day of remote addresses
+        env:
+          LOAD_BALANCER_IP: ${{ steps.load-balancer.outputs.address }}
         run: |
           gcloud logging read \
-            'resource.type="cloud_run_revision" AND resource.labels.service_name="doula-api" AND log_name="projects/doula-cloud/logs/run.googleapis.com%2Frequests" AND NOT httpRequest.requestUrl:"/api/internal/"' \
+            "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"doula-api\" AND log_name=\"projects/doula-cloud/logs/run.googleapis.com%2Frequests\" AND NOT httpRequest.requestUrl:\"/api/internal/\" AND NOT httpRequest.serverIp=\"${LOAD_BALANCER_IP}\"" \
             --project doula-cloud --freshness=1d --limit 100000 \
             --format='value(httpRequest.remoteIp)' > "$RUNNER_TEMP/remote-ips.txt"
           # A read cut off at --limit has not checked the whole day.
@@ -102,19 +122,6 @@ jobs:
           curl -fsS --retry 3 -o "$RUNNER_TEMP/goog.json" https://www.gstatic.com/ipranges/goog.json
           curl -fsS --retry 3 -o "$RUNNER_TEMP/cloud.json" https://www.gstatic.com/ipranges/cloud.json
 
-      # The forwarding-rule address Terraform sets on doula-api. A service
-      # that has not been applied since #3716 carries no value; the check
-      # then runs without it, as it did before the load balancer existed.
-      - name: Read the load balancer's address
-        id: load-balancer
-        run: |
-          address=$(gcloud run services describe doula-api \
-            --region us-central1 --project doula-cloud --format='json' \
-            | jq -r '.spec.template.spec.containers[0].env[]? | select(.name == "LOAD_BALANCER_IP") | .value')
-          echo "address=${address}" >> "$GITHUB_OUTPUT"
-
       - name: Compare with clientip's Hosting edge ranges
         working-directory: api
-        env:
-          LOAD_BALANCER_IP: ${{ steps.load-balancer.outputs.address }}
         run: go run ./cmd/hostingedge "$RUNNER_TEMP/goog.json" "$RUNNER_TEMP/cloud.json" < "$RUNNER_TEMP/remote-ips.txt"

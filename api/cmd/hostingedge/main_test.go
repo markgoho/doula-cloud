@@ -93,30 +93,6 @@ func TestRun_AReportThatCannotBeWrittenFails(t *testing.T) {
 	}
 }
 
-// TestRun_LoadBalancerAddressIsAKnownProxyHop covers #3716: app and ops
-// answer behind an external Application Load Balancer, so its forwarding
-// address reaches doula-api from Google's own egress and must not read as
-// an unknown Hosting edge.
-func TestRun_LoadBalancerAddressIsAKnownProxyHop(t *testing.T) {
-	t.Setenv("LOAD_BALANCER_IP", "8.8.4.4")
-	var out strings.Builder
-	if err := run(lists(t, goog, cloud), strings.NewReader("8.8.4.4\n203.0.113.7\n"), &out); err != nil {
-		t.Fatalf("run() = %v, want nil; output:\n%s", err, out.String())
-	}
-	if strings.Contains(out.String(), "8.8.4.4") {
-		t.Fatalf("output names the load balancer address:\n%s", out.String())
-	}
-}
-
-func TestRun_MalformedLoadBalancerAddressFails(t *testing.T) {
-	t.Setenv("LOAD_BALANCER_IP", "not-an-address")
-	var out strings.Builder
-	err := run(lists(t, goog, cloud), strings.NewReader("203.0.113.7\n"), &out)
-	if err == nil || !strings.Contains(err.Error(), "LOAD_BALANCER_IP") {
-		t.Fatalf("run() = %v, want an error naming LOAD_BALANCER_IP", err)
-	}
-}
-
 // TestRun_EdgeRangeDriftFails covers the other way the list goes wrong:
 // a range From trusts stops being Google's own egress. Out of goog.json
 // it is no longer Google's; inside cloud.json a customer can rent an

@@ -79,8 +79,11 @@
 //
 // The ranges going stale is checked every day:
 // .github/workflows/hosting-edge-check.yml runs cmd/hostingedge, which
-// fails when an address from Google's own egress reaches doula-api from
-// outside hostingEdgeRanges, or a range here stops being Google's own.
+// fails when an address from Google's own egress reaches doula-api's
+// run.app URL from outside hostingEdgeRanges, or a range here stops
+// being Google's own. Requests the load balancer delivered are left out:
+// Cloud Run logs the caller itself as their remoteIp (#3792), so an
+// address there says nothing about Hosting.
 // Run over the same 30 days without 64.233.160.0/19, it names each of
 // the six 64.233.172.x addresses. A failure is a range to add
 // here, with its evidence above, or the residual in use.
