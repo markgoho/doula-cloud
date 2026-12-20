@@ -228,6 +228,17 @@ describe('unwrapProse', () => {
 		);
 	});
 
+	it('returns front matter alone when there is no body after it', () => {
+		expect(unwrapProse('---\nname: Test\n---\n')).toBe('---\nname: Test\n---\n');
+		expect(unwrapProse('')).toBe('');
+	});
+
+	it('keeps trailing blank lines and a table or fence that ends the file', () => {
+		expect(unwrapProse('Text\n\n\n')).toBe('Text\n\n\n');
+		expect(unwrapProse('| A | B |\n| --- | --- |')).toBe('| A | B |\n| --- | --- |');
+		expect(unwrapProse('- item one\n  continues\n\n')).toBe('- item one continues\n\n');
+	});
+
 	it('preserves a trailing newline when the source has one, and adds none when it does not', () => {
 		expect(unwrapProse('Simple line.\n')).toBe('Simple line.\n');
 		expect(unwrapProse('Simple line.')).toBe('Simple line.');
