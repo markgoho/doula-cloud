@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { CONNECTION_PROBLEM } from './formErrors.js';
+import { signOut } from '#testing/firebaseMock.js';
 
 const goto = vi.fn();
 vi.mock('$app/navigation', () => ({ goto }));
 
-const signOut = vi.fn();
-vi.mock('firebase/auth', () => ({ signOut }));
+vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 
 const getFirebaseAuth = vi.fn(() => 'the-auth-instance');
 vi.mock('./firebase.js', () => ({ getFirebaseAuth }));
