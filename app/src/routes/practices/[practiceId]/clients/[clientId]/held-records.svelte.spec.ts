@@ -9,7 +9,7 @@ interface SetupOptions {
 	error?: string;
 }
 
-async function setup({ hold = { held: true, until: '2032-12-10' }, error = '' }: SetupOptions = {}) {
+async function setup({ hold = { held: true, until: '2032-12-10', awaitingPayment: false, canFinish: false }, error = '' }: SetupOptions = {}) {
 	const onFinish = vi.fn().mockResolvedValue(undefined);
 	await render(HeldRecords, { hold, name: 'Ada', error, onFinish });
 	return { onFinish };
@@ -24,13 +24,13 @@ describe('Held records', () => {
 	});
 
 	it('says the time counts from payment while the claim is unpaid', async () => {
-		await setup({ hold: { held: true, awaitingPayment: true } });
+		await setup({ hold: { held: true, awaitingPayment: true, canFinish: false } });
 
 		await expect.element(testPage.getByText(/counts from the day the claim is paid/)).toBeVisible();
 	});
 
 	it('finishes after the dialog once the period has ended', async () => {
-		const { onFinish } = await setup({ hold: { held: true, until: '2032-12-10', canFinish: true } });
+		const { onFinish } = await setup({ hold: { held: true, until: '2032-12-10', awaitingPayment: false, canFinish: true } });
 
 		await testPage.getByRole('button', { name: "Finish deleting Ada's records" }).click();
 		await testPage.getByRole('button', { name: 'Finish deleting', exact: true }).click();

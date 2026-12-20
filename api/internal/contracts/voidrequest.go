@@ -38,21 +38,32 @@ const (
 	msgVoidRequestNotFoundOrGone = "no open void request found with this id for this contract"
 )
 
+// VoidRequestStatus is where a void request stands: the
+// contract_void_request_status enum of 00099.
+type VoidRequestStatus string
+
+// The three values of contract_void_request_status.
+const (
+	VoidRequestOpen     VoidRequestStatus = "open"
+	VoidRequestVoided   VoidRequestStatus = "voided"
+	VoidRequestDeclined VoidRequestStatus = "declined"
+)
+
 // VoidRequestSummary is one row of a Contract's void-request history --
 // #971's own record of who asked to void a Signed Contract, when, why,
 // and (once decided) whether an Owner or an Admin voided it or declined
 // with a reason of their own. Carries no price: unlike Values, nothing
 // here needs ADR-0008's contractor redaction.
 type VoidRequestSummary struct {
-	ID              string     `json:"id"`
-	RequestedBy     string     `json:"requestedBy"`
-	RequestedByName string     `json:"requestedByName"`
-	Reason          string     `json:"reason"`
-	Status          string     `json:"status"`
-	DeclineReason   string     `json:"declineReason,omitempty"`
-	DecidedBy       string     `json:"decidedBy,omitempty"`
-	DecidedAt       *time.Time `json:"decidedAt,omitempty"`
-	CreatedAt       time.Time  `json:"createdAt"`
+	ID              string            `json:"id"`
+	RequestedBy     string            `json:"requestedBy"`
+	RequestedByName string            `json:"requestedByName"`
+	Reason          string            `json:"reason"`
+	Status          VoidRequestStatus `json:"status"`
+	DeclineReason   string            `json:"declineReason,omitempty"`
+	DecidedBy       string            `json:"decidedBy,omitempty"`
+	DecidedAt       *time.Time        `json:"decidedAt,omitempty"`
+	CreatedAt       time.Time         `json:"createdAt"`
 }
 
 // postVoidRequestBody and postVoidRequestDeclineBody are the two write

@@ -85,8 +85,8 @@ async function setup({
 	activityStatus = 200,
 	detailStatus = 200,
 	detailError,
-	eligibility = { unsettledInvoices: [] },
-	hold = { held: false },
+	eligibility = { unsettledInvoices: [], holdsClaim: false },
+	hold = { held: false, awaitingPayment: false, canFinish: false },
 	eligibilityStatus = 200,
 	eligibilityError,
 	more ={ items: [], hasMore: false },
@@ -865,7 +865,8 @@ describe('Erase data', () => {
 			eligibility: {
 				unsettledInvoices: [
 					{ invoiceId: 'invoice-1', engagementId: 'engagement-1', status: 'open', amountCents: 450_000, currency: 'usd', createdAt: '2026-08-01T00:00:00Z' }
-				]
+				],
+				holdsClaim: false
 			}
 		});
 
@@ -885,7 +886,7 @@ describe('Erase data', () => {
 		await setup({
 			isOwner: true,
 			roles: ['owner'],
-			eligibility: { unsettledInvoices: [] }
+			eligibility: { unsettledInvoices: [], holdsClaim: false }
 		});
 
 		await expect.element(testPage.getByText(/and deletes the notes on Persephone's record/)).toBeVisible();

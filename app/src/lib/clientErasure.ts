@@ -6,91 +6,24 @@
  */
 
 import type { Fetcher } from './fetcher.js';
+import type {
+	ClientEraseEligibility,
+	ClientErasureResponse,
+	ClientHeldFields,
+	ClientHeldSummary,
+	ClientHold,
+	ClientUnsettledInvoiceSummary
+} from './bff.generated.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readJson } from './readJson.js';
 
-/** One of a Client's still-draft-or-open invoices, blocking her erasure
- * -- mirrors client.UnsettledInvoiceSummary. Enough for the confirmation
- * screen to name what has to be settled or voided first, without
- * exposing the wider Invoice history ADR-0008 reserves for Owner and
- * Admin -- this precheck is Owner-only in its own right (mirroring
- * EraseHandler's own gate), not a general Invoice read. */
-export interface UnsettledInvoice {
-	invoiceId: string;
-	/**
-	The care the Invoice belongs to, so the screen can link to it.
-	*/
-	engagementId: string;
-	status: string;
-	amountCents: number;
-	currency: string;
-	createdAt: string;
-}
-
-/** What an Owner reads before she can reach #691's confirmation step --
- * mirrors client.EraseEligibility. `erasedAt` set means the act already
- * ran; a non-empty `unsettledInvoices` means it cannot run yet, and
- * names exactly what EraseHandler's own 409 would otherwise be the only
- * way to learn. */
-export interface EraseEligibility {
-	erasedAt?: string;
-	unsettledInvoices: UnsettledInvoice[];
-	/** A Claim was submitted on one of her Engagements, so erasing holds her
-	 * name, date of birth, address and member ID until the payer's retention
-	 * period ends (#3479). */
-	holdsClaim?: boolean;
-}
-
-/** What an Erasure that held fields tells the Owner -- mirrors
- * client.HeldSummary. `until` is a date; it is absent while the Claim is
- * unpaid, because the period counts from the payment. */
-export interface HeldSummary {
-	until?: string;
-	awaitingPayment: boolean;
-	notice: string;
-}
-
-/**
-The values an Erasure held, mirrors client.HeldFields.
-*/
-export interface HeldFields {
-	givenName?: string;
-	familyName?: string;
-	preferredName?: string;
-	dateOfBirth?: string;
-	addressLine1?: string;
-	addressLine2?: string;
-	addressLocality?: string;
-	addressRegion?: string;
-	addressPostalCode?: string;
-}
-
-/** What an Owner reads of an erased Client's held records -- mirrors
- * client.Hold. `held` is false when nothing was held or the Erasure was
- * finished. */
-export interface ErasureHold {
-	held: boolean;
-	heldAt?: string;
-	until?: string;
-	awaitingPayment?: boolean;
-	canFinish?: boolean;
-	finishedAt?: string;
-	notice?: string;
-	fields?: HeldFields;
-	memberIds?: string[];
-}
-
-/** What a successful erasure returns -- mirrors client.ErasureResponse.
- * The confirmation screen merges this straight into the Client's own
- * detail state rather than re-fetching, the same "update from the
- * response" pattern the Client detail screen's handleWithdraw already
- * uses for a different mutation. */
-export interface ErasureOutcome {
-	erasedAt: string;
-	portalAccountQueued: boolean;
-	held?: HeldSummary;
-}
+export type UnsettledInvoice = ClientUnsettledInvoiceSummary;
+export type EraseEligibility = ClientEraseEligibility;
+export type HeldSummary = ClientHeldSummary;
+export type HeldFields = ClientHeldFields;
+export type ErasureHold = ClientHold;
+export type ErasureOutcome = ClientErasureResponse;
 
 function erasurePath(practiceId: string, clientId: string): string {
 	return `/api/practices/${practiceId}/clients/${clientId}/erasure`;
