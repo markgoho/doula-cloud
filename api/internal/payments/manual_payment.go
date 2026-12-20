@@ -108,7 +108,7 @@ type PaymentView struct {
 	// "refund" for a row this package's handlers return -- so a caller
 	// never has to infer a Refund from the sign of AmountCents, which it
 	// shares with a reversal.
-	Kind            string        `json:"kind"`
+	Kind            PaymentKind   `json:"kind"`
 	AmountCents     int64         `json:"amountCents"`
 	Method          PaymentMethod `json:"method,omitempty"`
 	Note            *string       `json:"note,omitempty"`
@@ -325,7 +325,7 @@ func PostManualPaymentHandler(client Client) http.Handler {
 		view := PaymentView{
 			ID:          paymentID,
 			InvoiceID:   invoiceID,
-			Kind:        paymentKindManual,
+			Kind:        PaymentManual,
 			AmountCents: amountCents,
 			Method:      req.Method,
 			PaidAt:      paidOn,
@@ -546,7 +546,7 @@ func PostReversePaymentHandler() http.Handler {
 		view := PaymentView{
 			ID:              reversalID,
 			InvoiceID:       invoiceID,
-			Kind:            paymentKindReversal,
+			Kind:            PaymentReversal,
 			AmountCents:     -target.amountCents,
 			TargetPaymentID: &paymentID,
 			Reason:          &req.Reason,

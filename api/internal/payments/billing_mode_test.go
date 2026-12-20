@@ -74,10 +74,10 @@ func TestPutBillingModeHandler_OwnerCanChangeEstablishedMode(t *testing.T) {
 func TestPutBillingModeHandler_SameModeRecordsNothing(t *testing.T) {
 	e := newEnv(t, withBillingMode(payments.BillingModeStripe))
 
-	out := reqtest.Expect[payments.BillingModeView](t, http.MethodPut, e.PracticeURL(billingModePath), http.StatusOK,
+	out := reqtest.Expect[payments.SavedBillingMode](t, http.MethodPut, e.PracticeURL(billingModePath), http.StatusOK,
 		e.SignedIn, reqtest.JSON(payments.PutBillingModeRequest{BillingMode: string(payments.BillingModeStripe)}))
 
-	if out.BillingMode == nil || *out.BillingMode != payments.BillingModeStripe {
+	if out.BillingMode != payments.BillingModeStripe {
 		t.Fatalf("billingMode = %v, want %q", out.BillingMode, payments.BillingModeStripe)
 	}
 	if got := e.billingModeChangedRows(); got != 0 {

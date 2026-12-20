@@ -6,6 +6,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachmentstate"
+	"doula-cloud/api/internal/engagementstatus"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visitrequest"
@@ -21,9 +22,9 @@ const doulaRole = "doula"
 // own move tables against the same literals this file switches on,
 // rather than a second hand-copied set.
 const (
-	StatusIntake    = "intake"
-	StatusActive    = "active"
-	StatusCompleted = "completed"
+	StatusIntake    = string(engagementstatus.Intake)
+	StatusActive    = string(engagementstatus.Active)
+	StatusCompleted = string(engagementstatus.Completed)
 )
 
 // endingReasons is ADR-0015's fixed six-value vocabulary for

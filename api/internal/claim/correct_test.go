@@ -139,7 +139,10 @@ func TestEditLine_IsRefusedToAStranger(t *testing.T) {
 }
 
 func TestCorrect_TheNamedFieldComesFromThePayersCodesThenItsWords(t *testing.T) {
-	cases := map[string]struct{ code, words, want string }{
+	cases := map[string]struct {
+		code, words string
+		want        claim.NamedField
+	}{
 		"a code":       {"4", "", "code"},
 		"its words":    {unknownCode, "The member ID is not on file", "client"},
 		"neither says": {unknownCode, "", ""},

@@ -9,51 +9,20 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readJson } from './readJson.js';
+import type {
+	BillingBalanceResponse,
+	BillingComingCreditPrice,
+	BillingCreditPrice,
+	BillingLedgerEntry,
+	BillingLedgerPage,
+	BillingPurchaseResponse
+} from './bff.generated.js';
 
-export interface LedgerEntry {
-	origin: string;
-	quantity: number;
-	createdAt: string;
-	/** The care a spent Credit went to and its Client's name (#3651). Both are
-	 * absent for any other row, and for a Client who has been erased. */
-	engagementId?: string;
-	clientName?: string;
-}
-
-/** One page of the ledger -- the cursor-pagination envelope from
- * docs/api-design.md section 4, mirroring billing.LedgerPage (#446). */
-export interface LedgerPage {
-	items: LedgerEntry[];
-	nextCursor?: string;
-	hasMore: boolean;
-}
-
-/** What one Credit costs at checkout today, mirroring billing.CreditPrice
- * (#285, #1834): an integer minor unit plus an ISO 4217 currency code,
- * the price the version of the Terms in force states -- the same reading
- * checkout makes, so the screen and the charge cannot disagree. Never a
- * float and never a pre-formatted string. */
-export interface CreditPrice {
-	unitAmountCents: number;
-	currency: string;
-}
-
-/** A new price of a Credit that has been announced and has not started,
- * mirroring billing.ComingCreditPrice (#1834): the price, and the date
- * (YYYY-MM-DD) of the version of the Terms it starts with. */
-export interface ComingCreditPrice extends CreditPrice {
-	effective: string;
-}
-
-export interface Balance {
-	balance: number;
-	ledger: LedgerPage;
-	price: CreditPrice;
-	/**
-	Present only while a new price is announced and has not started.
-	*/
-	comingPrice?: ComingCreditPrice;
-}
+export type LedgerEntry = BillingLedgerEntry;
+export type LedgerPage = BillingLedgerPage;
+export type CreditPrice = BillingCreditPrice;
+export type ComingCreditPrice = BillingComingCreditPrice;
+export type Balance = BillingBalanceResponse;
 
 /** What each `credit_ledger` origin is called on the Billing screen.
  *
@@ -179,6 +148,6 @@ export async function purchaseCredits(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: { checkoutUrl: string } = await readJson(response);
+	const body: BillingPurchaseResponse = await readJson(response);
 	return body.checkoutUrl;
 }

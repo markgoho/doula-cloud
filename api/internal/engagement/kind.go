@@ -7,6 +7,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -15,12 +16,12 @@ import (
 // (00042_client_intake_schema.sql), mutable in both directions per
 // ADR-0015, and staff-only: GLOSSARY.md gives it no Client word, so no
 // value of this type may reach a Client-facing response.
-type Kind string
+type Kind = engagementkind.Kind
 
 // The two values Kind can hold, per GLOSSARY.md's Engagement entry.
 const (
-	KindBirth      Kind = "birth"
-	KindPostpartum Kind = "postpartum"
+	KindBirth      = engagementkind.Birth
+	KindPostpartum = engagementkind.Postpartum
 )
 
 // BirthPlanInputs holds what OffersBirthPlan needs to know about an

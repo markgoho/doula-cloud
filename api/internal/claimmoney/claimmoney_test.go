@@ -125,7 +125,7 @@ func TestList_APaidAndAPartlyPaidClaimShowByPayerAndDayAndTouchNoInvoice(t *test
 	if first.TraceNumber != "TRN-1" || first.PayerName != nyOurs || first.PaidOn != "2027-03-18" || first.TotalCents != 14375 || len(first.Claims) != 2 {
 		t.Fatalf("newest deposit = %+v", first)
 	}
-	states := map[string]string{}
+	states := map[string]claimmoney.State{}
 	for _, c := range first.Claims {
 		states[c.ClaimID] = c.State
 		if c.ServiceOn != "2027-03-10" || c.ExpectedCents != 9375 || c.ClientName == "" || c.EngagementID != e.Engagement.ID {
@@ -217,7 +217,7 @@ func TestList_APartPaymentCompletedByALaterOneIsPaidAndAReversalIsNamed(t *testi
 
 	got := e.list("", http.StatusOK)
 
-	want := map[string]string{"TRN-A": claimmoney.StatePaidInPart, "TRN-B": claimmoney.StatePaid, "TRN-C": claimmoney.StateReversed}
+	want := map[string]claimmoney.State{"TRN-A": claimmoney.StatePaidInPart, "TRN-B": claimmoney.StatePaid, "TRN-C": claimmoney.StateReversed}
 	for _, d := range got.Deposits {
 		if len(d.Claims) != 1 || d.Claims[0].State != want[d.TraceNumber] {
 			t.Errorf("deposit %s = %+v", d.TraceNumber, d)

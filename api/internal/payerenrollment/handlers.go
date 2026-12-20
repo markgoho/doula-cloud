@@ -112,7 +112,7 @@ func SendAgainHandler(client clearinghouse.Client) http.Handler {
 			return
 		}
 		payer, known := enrollablePayer(payerID)
-		if !isClosed(status) || !known {
+		if !isClosed(clearinghouse.EnrollmentStatus(status)) || !known {
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgNothingToSend, nil)
 			return
 		}

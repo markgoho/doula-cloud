@@ -14,27 +14,33 @@ import (
 	"doula-cloud/api/internal/superbill"
 )
 
+// State is where a Claim stands.
+type State string
+
+// ActionCode names the one action a status offers.
+type ActionCode string
+
 // The states a Claim stands in, derived from its newest version and what came
 // back (spec #3461, user story 59).
 const (
-	StateNotSent     = "not_sent"
-	StateNotAccepted = "not_accepted"
-	StateWithPayer   = "with_payer"
-	StatePaid        = "paid"
-	StatePaidInPart  = "paid_in_part"
-	StateNotPaid     = "not_paid"
-	StateCannotSend  = "cannot_send_again"
-	StateVoided      = "voided"
+	StateNotSent     State = "not_sent"
+	StateNotAccepted State = "not_accepted"
+	StateWithPayer   State = "with_payer"
+	StatePaid        State = "paid"
+	StatePaidInPart  State = "paid_in_part"
+	StateNotPaid     State = "not_paid"
+	StateCannotSend  State = "cannot_send_again"
+	StateVoided      State = "voided"
 )
 
 // The one action a status offers. The screen turns a code it can act on into a
 // button and shows the rest as words.
 const (
-	ActionSend        = "send"
-	ActionSendAgain   = "send_again"
-	ActionRefile      = "refile"
-	ActionCheckStatus = "check_status"
-	ActionCorrect     = "correct"
+	ActionSend        ActionCode = "send"
+	ActionSendAgain   ActionCode = "send_again"
+	ActionRefile      ActionCode = "refile"
+	ActionCheckStatus ActionCode = "check_status"
+	ActionCorrect     ActionCode = "correct"
 )
 
 const (
@@ -44,8 +50,8 @@ const (
 
 // StatusAction is the one next step.
 type StatusAction struct {
-	Code string `json:"code"`
-	Text string `json:"text"`
+	Code ActionCode `json:"code"`
+	Text string     `json:"text"`
 }
 
 // StatusDeadline is the one date to act by, from the rates file.
@@ -65,7 +71,7 @@ type StatusCheck struct {
 // one action and one deadline. Action and Deadline are absent where there is
 // nothing to do or the rates file states no date.
 type Standing struct {
-	State         string          `json:"state"`
+	State         State           `json:"state"`
 	Label         string          `json:"label"`
 	Since         string          `json:"since,omitempty"`
 	Reason        string          `json:"reason"`
@@ -81,9 +87,10 @@ type Standing struct {
 }
 
 type statusInput struct {
-	practiceID, claimID, versionID, versionStatus, frequency string
-	lines                                                    []Line
-	submission                                               *Submission
+	practiceID, claimID, versionID, frequency string
+	versionStatus                             Status
+	lines                                     []Line
+	submission                                *Submission
 }
 
 type returned struct {
@@ -277,6 +284,7 @@ func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, er
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
+	//nolint:exhaustive // only a Claim the payer has taken in can be withdrawn
 	switch st.State {
 	case StateWithPayer, StatePaid, StatePaidInPart, StateNotPaid, StateCannotSend:
 		if in.frequency != FrequencyVoid {

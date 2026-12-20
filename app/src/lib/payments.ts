@@ -11,13 +11,14 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readJson } from './readJson.js';
+import type {
+	CardpaymentsStatus,
+	PaymentsConnectResponse,
+	PaymentsConnectStatus,
+	PaymentsConnectStatusResponse
+} from './bff.generated.js';
 
-export type ConnectStatus =
-	| 'not_connected'
-	| 'onboarding_incomplete'
-	| 'pending'
-	| 'payouts_restricted'
-	| 'active';
+export type ConnectStatus = PaymentsConnectStatus;
 
 /**
  * The words and badge color for each Connect state (#1589). The Practice
@@ -39,21 +40,9 @@ export const CONNECT_STATUS_BADGES: Record<
  * configuration. Accounts v1 reported booleans; v2 reports four values, and
  * `pending` is the one a boolean could not express -- Stripe is reviewing,
  * and there is nothing left for the Owner to do (#247). */
-export type CapabilityStatus = 'active' | 'pending' | 'restricted' | 'unsupported';
+export type CapabilityStatus = CardpaymentsStatus;
 
-export interface ConnectStatusResult {
-	status: ConnectStatus;
-	/**
-	Whether the Practice can be paid by card at all.
-	*/
-	cardPaymentsStatus: CapabilityStatus;
-	/** Whether that money can reach the Practice's bank. Moves
-	 * independently of cardPaymentsStatus. */
-	payoutsStatus: CapabilityStatus;
-	/** Stripe field paths still awaiting the Owner. Always present -- the
-	 * backend sends an empty list rather than omitting it. */
-	requirementsDue: string[];
-}
+export type ConnectStatusResult = PaymentsConnectStatusResponse;
 
 function connectPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/payments/connect`;
@@ -240,7 +229,7 @@ export async function connect(fetcher: Fetcher, practiceId: string): Promise<str
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: { onboardingUrl: string } = await readJson(response);
+	const body: PaymentsConnectResponse = await readJson(response);
 	return body.onboardingUrl;
 }
 

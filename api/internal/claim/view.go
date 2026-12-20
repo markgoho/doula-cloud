@@ -123,7 +123,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 
 // summaryStatus is a Claim's standing for a list row, without the Check a full
 // read runs.
-func summaryStatus(ctx context.Context, tx *sql.Tx, practiceID, claimID, versionID, versionStatus, frequency string) (Standing, error) {
+func summaryStatus(ctx context.Context, tx *sql.Tx, practiceID, claimID, versionID string, versionStatus Status, frequency string) (Standing, error) {
 	lines, err := loadLines(ctx, tx, versionID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -288,7 +288,7 @@ func AttestHandler() http.Handler {
 			return
 		}
 		var line Line
-		var status string
+		var status Status
 		var claimEngagement string
 		var attested bool
 		err := c.Tx.QueryRowContext(r.Context(),

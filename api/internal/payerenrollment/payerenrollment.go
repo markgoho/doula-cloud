@@ -34,21 +34,36 @@ var TransactionTypes = []string{
 	clearinghouse.TransactionRemittance,
 }
 
-// Waiting says whom an enrollment waits on.
+// TransactionType is a transaction a Payer enrollment covers, spelled as
+// clearinghouse's Transaction constants spell it.
+type TransactionType string
+
+// The four transaction types, one for each of TransactionTypes.
 const (
-	WaitingOnYou           = "you"
-	WaitingOnClearinghouse = "clearinghouse"
-	WaitingOnPayer         = "payer"
+	TransactionEligibility TransactionType = "eligibility"
+	TransactionClaimStatus TransactionType = "claim_status"
+	TransactionClaims      TransactionType = "claims"
+	TransactionRemittance  TransactionType = "remittance"
+)
+
+// WaitingOn says whom an enrollment waits on.
+type WaitingOn string
+
+// The three parties an enrollment can wait on.
+const (
+	WaitingOnYou           WaitingOn = "you"
+	WaitingOnClearinghouse WaitingOn = "clearinghouse"
+	WaitingOnPayer         WaitingOn = "payer"
 )
 
 // Row is one enrollment as Billing setup reads it.
 type Row struct {
-	ID              string `json:"id"`
-	TransactionType string `json:"transactionType"`
-	Status          string `json:"status"`
-	// WaitingOn is "you", "clearinghouse" or "payer" while the enrollment
-	// waits, empty when it does not.
-	WaitingOn string `json:"waitingOn"`
+	ID              string                         `json:"id"`
+	TransactionType TransactionType                `json:"transactionType"`
+	Status          clearinghouse.EnrollmentStatus `json:"status"`
+	// WaitingOn is whom the enrollment waits on; absent when it waits on no
+	// one.
+	WaitingOn WaitingOn `json:"waitingOn,omitempty"`
 	// Since is when the enrollment reached this status (RFC 3339).
 	Since string `json:"since"`
 	// Note is the clearinghouse's explanation, which for a rejection is the
@@ -74,9 +89,9 @@ type Overview struct {
 	Payers  []PayerView `json:"payers"`
 }
 
-func waitingOn(status string) string {
+func waitingOn(status clearinghouse.EnrollmentStatus) WaitingOn {
 	//nolint:exhaustive // only the three statuses that wait on someone name a party
-	switch clearinghouse.EnrollmentStatus(status) {
+	switch status {
 	case clearinghouse.EnrollmentProviderAction:
 		return WaitingOnYou
 	case clearinghouse.EnrollmentClearinghouseAction:
@@ -87,8 +102,8 @@ func waitingOn(status string) string {
 	return ""
 }
 
-func isClosed(status string) bool {
-	return status == string(clearinghouse.EnrollmentRejected) || status == string(clearinghouse.EnrollmentCanceled)
+func isClosed(status clearinghouse.EnrollmentStatus) bool {
+	return status == clearinghouse.EnrollmentRejected || status == clearinghouse.EnrollmentCanceled
 }
 
 // enrollable lists the payers a Practice can ask to enroll with: the ones the
@@ -220,7 +235,7 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Overview, error) 
 		s.row.Since = since.UTC().Format(time.RFC3339)
 		s.row.WaitingOn = waitingOn(s.row.Status)
 		if !isClosed(s.row.Status) {
-			open[s.payerID+"|"+s.row.TransactionType] = true
+			open[s.payerID+"|"+string(s.row.TransactionType)] = true
 		}
 		all = append(all, s)
 	}
@@ -233,7 +248,7 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Overview, error) 
 		for _, kind := range TransactionTypes {
 			var shown *Row
 			for _, s := range all {
-				if s.payerID == p.ID && s.row.TransactionType == kind && (shown == nil || !isClosed(s.row.Status) || isClosed(shown.Status)) {
+				if s.payerID == p.ID && s.row.TransactionType == TransactionType(kind) && (shown == nil || !isClosed(s.row.Status) || isClosed(shown.Status)) {
 					r := s.row
 					shown = &r
 				}

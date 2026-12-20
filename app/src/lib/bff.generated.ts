@@ -6,6 +6,272 @@ export interface ActivitypageStamp {
 	by: string;
 }
 
+export interface BillingBalanceResponse {
+	balance: number;
+	ledger: BillingLedgerPage;
+	price: BillingCreditPrice;
+	comingPrice?: BillingComingCreditPrice;
+}
+
+export interface BillingComingCreditPrice {
+	unitAmountCents: number;
+	currency: string;
+	effective: string;
+}
+
+export interface BillingCreditPrice {
+	unitAmountCents: number;
+	currency: string;
+}
+
+export interface BillingLedgerEntry {
+	origin: string;
+	quantity: number;
+	createdAt: string;
+	engagementId?: string;
+	clientName?: string;
+}
+
+export interface BillingLedgerPage {
+	items: BillingLedgerEntry[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+export interface BillingPurchaseResponse {
+	checkoutUrl: string;
+}
+
+export type BillingneedsDateKind = 'certification_statement' | 'revalidation';
+
+export interface BillingneedsDueDate {
+	kind: BillingneedsDateKind;
+	staffId: string;
+	doulaName: string;
+	payerName: string;
+	dueOn: string;
+	daysLeft: number;
+}
+
+export interface BillingneedsRejection {
+	id: string;
+	payerName: string;
+	transactionType: string;
+	note: string;
+}
+
+export interface BillingneedsResponse {
+	tasks: BillingneedsTask[];
+	rejections: BillingneedsRejection[];
+	dates: BillingneedsDueDate[];
+}
+
+export interface BillingneedsTask {
+	id: string;
+	payerName: string;
+	assignedTo: string;
+}
+
+export type CardpaymentsStatus = 'active' | 'pending' | 'restricted' | 'unsupported';
+
+export type ClaimActionCode = 'send' | 'send_again' | 'refile' | 'check_status' | 'correct';
+
+export interface ClaimCorrection {
+	ofVersion: number;
+	namedField?: ClaimNamedField;
+	namedBecause?: string;
+}
+
+export interface ClaimLine {
+	lineId: string;
+	visitId: string;
+	serviceDate: string;
+	serviceId: ClaimServiceID;
+	procedureCode: string;
+	modifiers: string[];
+	units: number;
+	placeOfService: string;
+	diagnosisCode: string;
+	renderingStaffId: string;
+	renderingName: string;
+	renderingNpi?: string;
+	minutes?: number;
+	payerId: string;
+	payerName: string;
+	region: string;
+	regionPlace?: string;
+	rateCents?: number;
+	expectedCents?: number;
+	rateEffectiveFrom?: string;
+	limits: PayerratesLimit[];
+	practitionerAttestedAt?: string;
+	practitionerAttestedByName?: string;
+	timelyBy?: string;
+	daysLeft?: number;
+}
+
+export interface ClaimListResponse {
+	items: ClaimSummary[];
+}
+
+export type ClaimNamedField = 'code' | 'client' | 'placeOfService' | 'units' | 'diagnosis' | 'rendering' | 'serviceDate';
+
+export interface ClaimProblem {
+	code: string;
+	text: string;
+	lineId?: string;
+	overridable: boolean;
+}
+
+export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';
+
+export type ClaimServiceID = 'birth' | 'perinatal';
+
+export interface ClaimStanding {
+	state: ClaimState;
+	label: string;
+	since?: string;
+	reason: string;
+	action?: ClaimStatusAction;
+	deadline?: ClaimStatusDeadline;
+	correctionsLeft?: number;
+	paidCents?: number;
+	expectedCents: number;
+	lastCheck?: ClaimStatusCheck;
+	canVoid: boolean;
+}
+
+export type ClaimState = 'not_sent' | 'not_accepted' | 'with_payer' | 'paid' | 'paid_in_part' | 'not_paid' | 'cannot_send_again' | 'voided';
+
+export type ClaimStatus = 'draft' | 'frozen';
+
+export interface ClaimStatusAction {
+	code: ClaimActionCode;
+	text: string;
+}
+
+export interface ClaimStatusCheck {
+	checkedAt: string;
+	found: boolean;
+	text: string;
+}
+
+export interface ClaimStatusDeadline {
+	label: string;
+	date: string;
+}
+
+export interface ClaimSubmission {
+	status: ClaimSubmissionStatus;
+	requestedAt: string;
+	requestedByName?: string;
+	answeredAt?: string;
+	notSentReasons?: string[];
+	timelyBy?: string;
+	canSendAgain: boolean;
+	eligibilityOverriddenByName?: string;
+	eligibilityOverriddenAt?: string;
+}
+
+export type ClaimSubmissionStatus = 'sending' | 'sent' | 'not_sent' | 'failed';
+
+export interface ClaimSummary {
+	claimId: string;
+	version: number;
+	status: ClaimStatus;
+	lineCount: number;
+	createdAt: string;
+	firstServiceDate: string;
+	lastServiceDate: string;
+	expectedCents?: number;
+	statusState: ClaimState;
+	statusLabel: string;
+	statusSince?: string;
+}
+
+export interface ClaimView {
+	claimId: string;
+	engagementId: string;
+	versionId: string;
+	version: number;
+	frequencyCode: string;
+	patientControlNumber: string;
+	status: ClaimStatus;
+	createdAt: string;
+	lines: ClaimLine[];
+	problems: ClaimProblem[];
+	warnings: string[];
+	enrollmentPending: boolean;
+	submission?: ClaimSubmission;
+	claimStatus: ClaimStanding;
+	correction?: ClaimCorrection;
+}
+
+export interface ClaimVisitOption {
+	visitId: string;
+	serviceDate: string;
+	renderingStaffId: string;
+	renderingName: string;
+	minutes?: number;
+	payerName?: string;
+	pickable: boolean;
+	reasonCode?: ClaimReasonCode;
+	reason?: string;
+}
+
+export interface ClaimVisitsResponse {
+	items: ClaimVisitOption[];
+}
+
+export interface ClaimmoneyDeposit {
+	traceNumber: string;
+	payerName: string;
+	paidOn: string;
+	totalCents: number;
+	claims: ClaimmoneyDepositClaim[];
+}
+
+export interface ClaimmoneyDepositClaim {
+	claimId: string;
+	engagementId: string;
+	clientName: string;
+	serviceOn: string;
+	paidCents: number;
+	expectedCents: number;
+	state: ClaimmoneyState;
+}
+
+export interface ClaimmoneyPayerTotal {
+	payerName: string;
+	totalCents: number;
+	claimCount: number;
+}
+
+export interface ClaimmoneyResponse {
+	items: ClaimmoneyDeposit[];
+	nextCursor?: string;
+	hasMore: boolean;
+	totalCents: number;
+	depositCount: number;
+	payers: ClaimmoneyPayerTotal[];
+}
+
+export type ClaimmoneyState = 'paid' | 'paid_in_part' | 'reversed';
+
+export interface ClaimsagreementStatus {
+	accepted: boolean;
+	consentWithdrawn: boolean;
+	baaVersion: string;
+	consentVersion: string;
+	consentText: string;
+	acceptedBy: string;
+	acceptedAt: string;
+	withdrawnBy: string;
+	withdrawnAt: string;
+}
+
+export type ClearinghouseEnrollmentStatus = 'draft' | 'clearinghouse_action_required' | 'provider_action_required' | 'provisioning' | 'live' | 'rejected' | 'canceled';
+
 export type ClientAttention = 'gap' | 'no-doula' | 'reply' | 'request' | 'overdue' | 'unsigned';
 
 export type ClientCareGroup = 'onCall' | 'dueLater' | 'ongoing' | 'notYet' | 'past';
@@ -113,7 +379,7 @@ export interface ClientListItem {
 	portalInviteStatus?: PortalinviteState;
 	portalInviteDelivery?: PortalinviteDelivery;
 	emailSuppressed: boolean;
-	pendingRequestKinds?: string[];
+	pendingRequestKinds?: EngagementkindKind[];
 	openEngagements?: ClientOpenEngagement[];
 	owedCents?: number;
 	owedInvoiceCount?: number;
@@ -194,8 +460,8 @@ export interface ClientMergeResponse {
 
 export interface ClientOpenEngagement {
 	engagementId: string;
-	kind: string;
-	engagementStatus: string;
+	kind: EngagementkindKind;
+	engagementStatus: EngagementstatusStatus;
 	dueDate?: string;
 	birthOutcome?: string;
 	pregnancyEndedOn?: string;
@@ -273,7 +539,7 @@ export interface ContractListItem {
 	engagementId: string;
 	clientId: string;
 	clientName: string;
-	engagementKind: string;
+	engagementKind: EngagementkindKind;
 	status: ContractsStatus;
 	steppedOn: string;
 	daysWaiting?: number;
@@ -383,6 +649,10 @@ export interface ContractsVoidRequestsAwaitingResponse {
 	hasMore: boolean;
 	total: number;
 }
+
+export type EngagementkindKind = 'birth' | 'postpartum';
+
+export type EngagementstatusStatus = 'intake' | 'active' | 'completed';
 
 export interface MailsuppressListResponse {
 	suppressions: MailsuppressSuppressionDTO[];
@@ -494,6 +764,44 @@ export interface OncallWindow {
 	end: string;
 }
 
+export interface PayerenrollmentOverview {
+	missing: string[];
+	payers: PayerenrollmentPayerView[];
+}
+
+export interface PayerenrollmentPayerView {
+	id: string;
+	name: string;
+	enrollments: PayerenrollmentRow[];
+}
+
+export interface PayerenrollmentRow {
+	id: string;
+	transactionType: PayerenrollmentTransactionType;
+	status: ClearinghouseEnrollmentStatus;
+	waitingOn?: PayerenrollmentWaitingOn;
+	since: string;
+	note: string;
+	canSendAgain: boolean;
+}
+
+export type PayerenrollmentTransactionType = 'eligibility' | 'claim_status' | 'claims' | 'remittance';
+
+export type PayerenrollmentWaitingOn = 'you' | 'clearinghouse' | 'payer';
+
+export interface PayerratesLimit {
+	kind: PayerratesLimitKind;
+	max?: number;
+	per?: PayerratesPeriod;
+	min?: number;
+}
+
+export type PayerratesLimitKind = 'count' | 'minimum-minutes';
+
+export type PayerratesPeriod = 'pregnancy' | 'year';
+
+export type PaymentKind = 'manual' | 'reversal' | 'refund';
+
 export type PaymentMethod = 'check' | 'bank_transfer' | 'cash' | 'other';
 
 export interface PaymentTermsResponse {
@@ -504,7 +812,7 @@ export interface PaymentTermsResponse {
 export interface PaymentView {
 	id: string;
 	invoiceId: string;
-	kind: string;
+	kind: PaymentKind;
 	amountCents: number;
 	method?: PaymentMethod;
 	note?: string;
@@ -520,6 +828,19 @@ export type PaymentsBillingMode = 'stripe' | 'by_hand';
 
 export interface PaymentsBillingModeView {
 	billingMode?: PaymentsBillingMode;
+}
+
+export interface PaymentsConnectResponse {
+	onboardingUrl: string;
+}
+
+export type PaymentsConnectStatus = 'not_connected' | 'onboarding_incomplete' | 'pending' | 'payouts_restricted' | 'active';
+
+export interface PaymentsConnectStatusResponse {
+	status: PaymentsConnectStatus;
+	cardPaymentsStatus: CardpaymentsStatus;
+	payoutsStatus: CardpaymentsStatus;
+	requirementsDue: string[];
 }
 
 export interface PaymentsContractBilling {
@@ -606,7 +927,7 @@ export interface PaymentsPracticeInvoiceView {
 	clientId: string;
 	contractId: string;
 	clientName: string;
-	engagementKind: string;
+	engagementKind: EngagementkindKind;
 	engagementDueDate?: string;
 	status: string;
 	amountCents: number;
@@ -640,6 +961,16 @@ export interface PaymentsPracticeInvoicesResponse {
 	clientsCanPay: boolean;
 }
 
+export interface PaymentsRaisedInvoice {
+	id: string;
+	status: string;
+	billingMode: PaymentsBillingMode;
+}
+
+export interface PaymentsSavedBillingMode {
+	billingMode: PaymentsBillingMode;
+}
+
 export interface PlansClientGlance {
 	acknowledgedAt?: string;
 }
@@ -666,6 +997,18 @@ export interface PortalDetail {
 export type PortalinviteDelivery = 'pending' | 'sent' | 'skipped' | 'bounced' | 'dead_lettered' | 'complained';
 
 export type PortalinviteState = 'invited' | 'refused' | 'accepted' | 'revoked' | 'unlinked' | 'expired';
+
+export interface PracticebillingDetails {
+	billingName: string;
+	addressLine1: string;
+	addressLine2: string;
+	addressLocality: string;
+	addressRegion: string;
+	addressPostalCode: string;
+	phone: string;
+	ein: string;
+	npi: string;
+}
 
 export interface PracticedeletionInitiateResponse {
 	deletionRequestedAt: string;
@@ -769,6 +1112,119 @@ export interface StaffauthWorkStateHistory {
 	items: StaffauthWorkStateChange[];
 	nextCursor?: string;
 	hasMore: boolean;
+}
+
+export interface SuperbillClient {
+	givenName: string;
+	familyName?: string;
+	dateOfBirth?: string;
+	addressLine1?: string;
+	addressLine2?: string;
+	addressLocality?: string;
+	addressRegion?: string;
+	addressPostalCode?: string;
+}
+
+export interface SuperbillDoulaOption {
+	staffId: string;
+	name: string;
+}
+
+export interface SuperbillDraftView {
+	superbillId: string;
+	engagementId: string;
+	status: SuperbillStatus;
+	reference?: string;
+	createdAt: string;
+	voidedAt?: string;
+	voidedByName?: string;
+	voidReason?: string;
+	lines: SuperbillLine[];
+	amountPaidCents: number;
+	onLinesCents: number;
+	onOtherSuperbillsCents: number;
+	leftCents: number;
+	options: SuperbillOptions;
+}
+
+export interface SuperbillLine {
+	lineId: string;
+	visitId?: string;
+	serviceDate: string;
+	serviceType: SuperbillServiceType;
+	procedureCode: string;
+	modifier?: string;
+	minutes?: number;
+	units: number;
+	placeOfService: string;
+	diagnosisCode: string;
+	chargeCents: number;
+	staffId?: string;
+	staffName?: string;
+	staffNpi?: string;
+	staffCertification?: string;
+}
+
+export interface SuperbillLineDefaults {
+	serviceType: SuperbillServiceType;
+	procedureCode: string;
+	placeOfService: string;
+	diagnosisCode: string;
+}
+
+export interface SuperbillListResponse {
+	items: SuperbillSummary[];
+	amountPaidCents: number;
+	issuedChargesCents: number;
+	outOfDate: boolean;
+}
+
+export interface SuperbillOption {
+	value: string;
+	label: string;
+}
+
+export interface SuperbillOptions {
+	serviceTypes: SuperbillOption[];
+	placesOfService: SuperbillOption[];
+	diagnosisCodes: SuperbillOption[];
+	procedureCodes: string[];
+	doulas: SuperbillDoulaOption[];
+	defaults: SuperbillLineDefaults;
+}
+
+export interface SuperbillPreviewResponse {
+	draft: SuperbillDraftView;
+	client: SuperbillClient;
+	provider: SuperbillProvider;
+}
+
+export interface SuperbillProvider {
+	billingName?: string;
+	addressLine1?: string;
+	addressLine2?: string;
+	addressLocality?: string;
+	addressRegion?: string;
+	addressPostalCode?: string;
+	phone?: string;
+	ein?: string;
+	npi?: string;
+}
+
+export type SuperbillServiceType = 'prenatal' | 'labor_and_birth' | 'postpartum';
+
+export type SuperbillStatus = 'draft' | 'issued' | 'voided';
+
+export interface SuperbillSummary {
+	superbillId: string;
+	status: SuperbillStatus;
+	reference?: string;
+	createdAt: string;
+	issuedAt?: string;
+	voidedAt?: string;
+	voidReason?: string;
+	lineCount: number;
+	totalCents: number;
 }
 
 export type WebsiteMode = 'own' | 'hosted' | 'undeclared';

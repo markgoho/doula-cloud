@@ -86,7 +86,7 @@ func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, engagementID string)
 	return f, nil
 }
 
-func serviceFor(f engagementFacts, at time.Time) string {
+func serviceFor(f engagementFacts, at time.Time) ServiceID {
 	if f.kind != "postpartum" && visit.DeriveType(at, f.endedOn, f.zone) == visit.TypeBirth {
 		return serviceBirth
 	}
@@ -102,7 +102,7 @@ func isPostpartum(f engagementFacts, at time.Time) bool {
 // on that date, kept on the line so a later change to the file never rewrites
 // it.
 func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visitRow) (Line, bool) {
-	service, ok := payer.Service(serviceFor(f, v.at))
+	service, ok := payer.Service(string(serviceFor(f, v.at)))
 	if !ok || len(service.Codes) == 0 {
 		// coverage:ignore reason: a payer with a clearinghouse id (New York) lists both services, so only a rates-file edit reaches this
 		return Line{}, false
@@ -114,12 +114,12 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 		region = payer.RegionFor(f.zip)
 	}
 	l := Line{
-		VisitID: v.id, ServiceDate: date, ServiceID: service.ID, ProcedureCode: service.Codes[0],
+		VisitID: v.id, ServiceDate: date, ServiceID: ServiceID(service.ID), ProcedureCode: service.Codes[0],
 		Modifiers: append([]string{}, service.Modifiers...), Units: 1, PlaceOfService: placeHome,
 		DiagnosisCode: diagnosisPrenatal, RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
 		Region: region, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
 	}
-	if service.ID == serviceBirth {
+	if ServiceID(service.ID) == serviceBirth {
 		l.PlaceOfService = placeHospital
 	}
 	if isPostpartum(f, v.at) {

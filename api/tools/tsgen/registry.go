@@ -4,17 +4,25 @@ import (
 	"path/filepath"
 	"reflect"
 
+	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/billingneeds"
+	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/claimmoney"
+	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/mailsuppress"
 	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/portal"
+	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/practicename"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/superbill"
 	"doula-cloud/api/internal/website"
 )
 
@@ -83,5 +91,22 @@ func Responses() []reflect.Type {
 		reflect.TypeFor[client.SearchResponse](),
 		reflect.TypeFor[client.MergeResponse](),
 		reflect.TypeFor[client.Record](),
+		reflect.TypeFor[payments.RaisedInvoice](),
+		reflect.TypeFor[payments.SavedBillingMode](),
+		reflect.TypeFor[payments.ConnectStatusResponse](),
+		reflect.TypeFor[payments.ConnectResponse](),
+		reflect.TypeFor[billing.BalanceResponse](),
+		reflect.TypeFor[billing.PurchaseResponse](),
+		reflect.TypeFor[practicebilling.Details](),
+		reflect.TypeFor[claimmoney.Response](),
+		reflect.TypeFor[claimsagreement.Status](),
+		reflect.TypeFor[payerenrollment.Overview](),
+		reflect.TypeFor[billingneeds.Response](),
+		reflect.TypeFor[superbill.ListResponse](),
+		reflect.TypeFor[superbill.DraftView](),
+		reflect.TypeFor[superbill.PreviewResponse](),
+		reflect.TypeFor[claim.View](),
+		reflect.TypeFor[claim.ListResponse](),
+		reflect.TypeFor[claim.VisitsResponse](),
 	}
 }

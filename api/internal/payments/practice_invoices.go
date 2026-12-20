@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/overdue"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/personname"
@@ -47,7 +48,7 @@ type PracticeInvoiceView struct {
 	// EngagementKind (#2746) is the care the Invoice bills for, birth or
 	// postpartum, so the list reads as a doula Practice's book and two
 	// Invoices of one Client for different Engagements read apart.
-	EngagementKind string `json:"engagementKind"`
+	EngagementKind engagementkind.Kind `json:"engagementKind"`
 	// EngagementDueDate is the due day of a birth still under way, for the
 	// weeks along the Overview says under the Client's name; a postpartum
 	// Engagement or an ended pregnancy has none.

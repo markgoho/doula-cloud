@@ -17,13 +17,24 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// The payments.kind values a PaymentView reports, paymentstanding's names
-// for the schema's enum (00095, 00103, 00115).
+// The payments.kind values the SQL here compares against, paymentstanding's
+// names for the schema's enum (00095, 00103, 00115).
 const (
-	paymentKindManual   = paymentstanding.KindManual
-	paymentKindStripe   = paymentstanding.KindStripe
-	paymentKindReversal = paymentstanding.KindReversal
-	paymentKindRefund   = paymentstanding.KindRefund
+	paymentKindManual = paymentstanding.KindManual
+	paymentKindStripe = paymentstanding.KindStripe
+)
+
+// PaymentKind is the kind of a payments row a PaymentView reports: one
+// recorded by hand, the reversal of it, or a Refund of it. A card Payment's
+// own row is the ActivePaymentKind of the Invoice it covers, not a
+// PaymentView.
+type PaymentKind string
+
+// The three kinds of payments row a PaymentView reports.
+const (
+	PaymentManual   PaymentKind = "manual"
+	PaymentReversal PaymentKind = "reversal"
+	PaymentRefund   PaymentKind = "refund"
 )
 
 // ActivePaymentKind is the kind of the Payment covering an Invoice, as
@@ -229,7 +240,7 @@ func PostRefundPaymentHandler(client Client) http.Handler {
 		view := PaymentView{
 			ID:              refundID,
 			InvoiceID:       invoiceID,
-			Kind:            paymentKindRefund,
+			Kind:            PaymentRefund,
 			AmountCents:     -req.AmountCents,
 			Method:          PaymentMethod(method.String),
 			TargetPaymentID: &paymentID,

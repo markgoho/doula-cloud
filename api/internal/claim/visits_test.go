@@ -30,7 +30,7 @@ func TestVisits_SaysWhichVisitsCanBePickedAndWhyNot(t *testing.T) {
 	for _, o := range items {
 		byID[o.VisitID] = o
 	}
-	want := map[string]string{free: "", onClaim: claim.ReasonOnClaim, onSuperbill: claim.ReasonOnSuperbill, beforePayer: claim.ReasonNoPayer, notYet: claim.ReasonNotYet}
+	want := map[string]claim.ReasonCode{free: "", onClaim: claim.ReasonOnClaim, onSuperbill: claim.ReasonOnSuperbill, beforePayer: claim.ReasonNoPayer, notYet: claim.ReasonNotYet}
 	for id, reason := range want {
 		o := byID[id]
 		if o.ReasonCode != reason || o.Pickable != (reason == "") || (reason != "") != (o.Reason != nil) {

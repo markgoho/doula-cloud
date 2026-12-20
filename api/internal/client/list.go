@@ -14,6 +14,8 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
+	"doula-cloud/api/internal/engagementstatus"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/overdue"
 	"doula-cloud/api/internal/pagecursor"
@@ -69,7 +71,7 @@ type ListItem struct {
 	// of each kind at the same time (ADR-0017). This is what makes a
 	// pending Request visible on the list row (#499) without a second
 	// round trip to her detail history.
-	PendingRequestKinds []string `json:"pendingRequestKinds,omitempty"`
+	PendingRequestKinds []engagementkind.Kind `json:"pendingRequestKinds,omitempty"`
 
 	// OpenEngagements is one line per open (non-`completed`) Engagement
 	// this Client holds -- #264 (RA-G6): "what needs me today" without
@@ -137,8 +139,8 @@ type OpenEngagement struct {
 	// Kind is 'birth' or 'postpartum'. A Client can hold one open
 	// Engagement of each kind at once (ADR-0017), so the kind is what
 	// names a rollup line and its link to the Engagement (#1511).
-	Kind             string `json:"kind"`
-	EngagementStatus string `json:"engagementStatus"`
+	Kind             engagementkind.Kind     `json:"kind"`
+	EngagementStatus engagementstatus.Status `json:"engagementStatus"`
 	// DueDate is the Engagement's due date as YYYY-MM-DD, absent when none
 	// is on file. It is not money, so no role is barred from it.
 	DueDate *string `json:"dueDate,omitempty"`
@@ -1109,8 +1111,8 @@ func fetchOpenEngagements(ctx context.Context, tx *sql.Tx, clientIDs []string, s
 func shapeOpenEngagement(reader staffauth.Reader, raw rawOpenEngagement, days invoiceDays) OpenEngagement {
 	oe := OpenEngagement{
 		EngagementID:     raw.engagementID,
-		Kind:             raw.kind,
-		EngagementStatus: raw.engagementStatus,
+		Kind:             engagementkind.Kind(raw.kind),
+		EngagementStatus: engagementstatus.Status(raw.engagementStatus),
 	}
 	if raw.dueDate.Valid {
 		due := raw.dueDate.String
@@ -1189,7 +1191,9 @@ func scanListItems(ctx context.Context, rows *sql.Rows) ([]ListItem, error) {
 		item.Name = personname.Full(givenName, preferredName.String, familyName.String)
 		item.PortalInviteStatus, item.PortalInviteDelivery = portalinvite.Derive(accessState, expiresAt, delivery, now).Fields()
 		if pendingKinds.Valid {
-			item.PendingRequestKinds = strings.Split(pendingKinds.String, ",")
+			for kind := range strings.SplitSeq(pendingKinds.String, ",") {
+				item.PendingRequestKinds = append(item.PendingRequestKinds, engagementkind.Kind(kind))
+			}
 		}
 		item.sortAt = sortAt
 		item.sortName = sortName

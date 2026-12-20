@@ -36,12 +36,15 @@ const TableSubmissions = "claim_submissions"
 
 const outcomeAccepted = "accepted"
 
+// SubmissionStatus is where the newest version's send stands.
+type SubmissionStatus string
+
 // Submission states a Claim's screen reads.
 const (
-	SubmissionSending = "sending"
-	SubmissionSent    = "sent"
-	SubmissionNotSent = "not_sent"
-	SubmissionFailed  = "failed"
+	SubmissionSending SubmissionStatus = "sending"
+	SubmissionSent    SubmissionStatus = "sent"
+	SubmissionNotSent SubmissionStatus = "not_sent"
+	SubmissionFailed  SubmissionStatus = "failed"
 )
 
 // Submission is what became of the newest version's send. NotSentReasons are
@@ -49,15 +52,15 @@ const (
 // the earliest filing deadline among the lines. CanSendAgain is true when the
 // send never got through, so nothing was filed.
 type Submission struct {
-	Status         string     `json:"status"`
-	RequestedAt    time.Time  `json:"requestedAt"`
-	RequestedBy    string     `json:"requestedByName,omitempty"`
-	AnsweredAt     *time.Time `json:"answeredAt,omitempty"`
-	NotSentReasons []string   `json:"notSentReasons,omitempty"`
-	TimelyBy       *string    `json:"timelyBy,omitempty"`
-	CanSendAgain   bool       `json:"canSendAgain"`
-	OverriddenBy   string     `json:"eligibilityOverriddenByName,omitempty"`
-	OverriddenAt   *time.Time `json:"eligibilityOverriddenAt,omitempty"`
+	Status         SubmissionStatus `json:"status"`
+	RequestedAt    time.Time        `json:"requestedAt"`
+	RequestedBy    string           `json:"requestedByName,omitempty"`
+	AnsweredAt     *time.Time       `json:"answeredAt,omitempty"`
+	NotSentReasons []string         `json:"notSentReasons,omitempty"`
+	TimelyBy       *string          `json:"timelyBy,omitempty"`
+	CanSendAgain   bool             `json:"canSendAgain"`
+	OverriddenBy   string           `json:"eligibilityOverriddenByName,omitempty"`
+	OverriddenAt   *time.Time       `json:"eligibilityOverriddenAt,omitempty"`
 }
 
 func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []Line) (Submission, bool, error) {

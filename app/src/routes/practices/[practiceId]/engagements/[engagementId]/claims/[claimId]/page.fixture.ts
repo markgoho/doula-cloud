@@ -26,6 +26,7 @@ const line = (index: number, overrides: Partial<ClaimLine> = {}): ClaimLine => (
 	renderingName: longDoula,
 	renderingNpi: '1245319599',
 	minutes: 45,
+	payerId: 'ny-medicaid',
 	payerName: 'New York Medicaid',
 	region: 'rest-of-state',
 	regionPlace: '14604',
@@ -44,7 +45,10 @@ const line = (index: number, overrides: Partial<ClaimLine> = {}): ClaimLine => (
 export const draft: ClaimDraft = {
 	claimId: 'claim-1',
 	engagementId: 'engagement-1',
+	versionId: 'version-1',
 	version: 1,
+	patientControlNumber: 'PCN-1',
+	createdAt: '2027-03-09T15:00:00Z',
 	frequencyCode: '1',
 	status: 'draft',
 	lines: [
@@ -53,12 +57,13 @@ export const draft: ClaimDraft = {
 		line(3, { expectedCents: undefined, rateCents: undefined, daysLeft: undefined, timelyBy: undefined })
 	],
 	problems: [
-		{ code: 'enrollment_not_live', text: 'Your Practice has no live claims enrollment with New York Medicaid yet' },
-		{ code: 'birth_attestation_missing', text: `${longDoula} has not attested that a licensed practitioner attended the birth`, lineId: 'line-2' }
+		{ code: 'enrollment_not_live', text: 'Your Practice has no live claims enrollment with New York Medicaid yet', overridable: false },
+		{ code: 'birth_attestation_missing', text: `${longDoula} has not attested that a licensed practitioner attended the birth`, lineId: 'line-2', overridable: false }
 	],
 	warnings: ['A visit that is not kept is not reimbursed.'],
 	enrollmentPending: true,
 	claimStatus: {
+		canVoid: false,
 		state: 'not_sent',
 		label: 'Not sent',
 		reason: '',
@@ -101,6 +106,7 @@ export const withPayer: ClaimDraft = {
 	status: 'frozen',
 	submission: { status: 'sent', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: false },
 	claimStatus: {
+		canVoid: false,
 		state: 'with_payer',
 		label: 'With New York Medicaid',
 		since: 'Mar 20, 2027',
@@ -113,6 +119,7 @@ export const withPayer: ClaimDraft = {
 export const paidInPart: ClaimDraft = {
 	...withPayer,
 	claimStatus: {
+		canVoid: false,
 		state: 'paid_in_part',
 		label: 'Paid in part ($50.00 of $84.37)',
 		reason: 'The payer counts this service as part of another service it already paid.',
@@ -130,6 +137,7 @@ export const correctionDraft: ClaimDraft = {
 	frequencyCode: '7',
 	correction: { ofVersion: 1, namedField: 'units', namedBecause: 'The payer counts this service as part of another service it already paid.' },
 	claimStatus: {
+		canVoid: false,
 		state: 'not_sent',
 		label: 'Not sent',
 		reason: '',
@@ -158,6 +166,7 @@ export const withdrawn: ClaimDraft = {
 export const notAccepted: ClaimDraft = {
 	...withPayer,
 	claimStatus: {
+		canVoid: false,
 		state: 'not_accepted',
 		label: 'Not accepted',
 		reason: 'Subscriber ID is not on file',

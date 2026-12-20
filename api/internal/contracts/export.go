@@ -98,19 +98,12 @@ func writeContractsCSV(items []ContractListItem) []byte {
 			requested = "yes"
 		}
 		_ = cw.Write([]string{
-			it.ClientName, exportCare(it.EngagementKind), exportStatus(string(it.Status)), it.SteppedOn, it.sentOn, waiting,
+			it.ClientName, it.EngagementKind.Title(), exportStatus(string(it.Status)), it.SteppedOn, it.sentOn, waiting,
 			exportWho(it), strings.Join(it.DoulaNames, "; "), fee, requested,
 		})
 	}
 	cw.Flush()
 	return body.Bytes()
-}
-
-func exportCare(kind string) string {
-	if kind == "postpartum" {
-		return "Postpartum"
-	}
-	return "Birth"
 }
 
 func exportStatus(status string) string {

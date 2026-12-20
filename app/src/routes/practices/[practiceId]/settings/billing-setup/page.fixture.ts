@@ -103,13 +103,12 @@ export const payerEnrollments: PayerEnrollments = {
 			id: 'medicaid-ny',
 			name: 'New York Medicaid fee-for-service (eMedNY)',
 			enrollments: [
-				{ id: 'enr-1', transactionType: 'eligibility', status: 'live', waitingOn: '', since: '2027-01-12T15:00:00Z', note: '', canSendAgain: false },
+				{ id: 'enr-1', transactionType: 'eligibility', status: 'live', since: '2027-01-12T15:00:00Z', note: '', canSendAgain: false },
 				{ id: 'enr-2', transactionType: 'claim_status', status: 'provisioning', waitingOn: 'payer', since: '2027-01-05T15:00:00Z', note: '', canSendAgain: false },
 				{
 					id: 'enr-3',
 					transactionType: 'claims',
 					status: 'rejected',
-					waitingOn: '',
 					since: '2027-01-08T15:00:00Z',
 					note: 'The NPI on the request does not match the tax ID the state has on file for this provider. Correct the NPI or the EIN in Billing details, then send it again.',
 					canSendAgain: true

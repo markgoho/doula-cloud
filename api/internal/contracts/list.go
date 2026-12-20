@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
@@ -33,12 +34,12 @@ const (
 // it stands. The amount and the Signed PDF are the Practice's money and its
 // rendered document, so a plain contractor Doula's row carries neither.
 type ContractListItem struct {
-	ContractID     string `json:"contractId"`
-	EngagementID   string `json:"engagementId"`
-	ClientID       string `json:"clientId"`
-	ClientName     string `json:"clientName"`
-	EngagementKind string `json:"engagementKind"`
-	Status         Status `json:"status"`
+	ContractID     string              `json:"contractId"`
+	EngagementID   string              `json:"engagementId"`
+	ClientID       string              `json:"clientId"`
+	ClientName     string              `json:"clientName"`
+	EngagementKind engagementkind.Kind `json:"engagementKind"`
+	Status         Status              `json:"status"`
 	// SteppedOn is the Practice-zone day of the Contract's current step:
 	// made for a Draft, sent for a Sent one, signed, or voided.
 	SteppedOn string `json:"steppedOn"`

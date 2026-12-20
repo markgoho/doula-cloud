@@ -84,7 +84,7 @@ describe('careLine', () => {
 	});
 
 	it('says how long ago a live birth was, and never calls a loss postpartum', () => {
-		const live = { engagementId: 'e', kind: 'postpartum', engagementStatus: 'active', birthOutcome: 'live_birth', pregnancyEndedOn: '2026-11-30' };
+		const live = { engagementId: 'e', kind: 'postpartum' as const, engagementStatus: 'active' as const, birthOutcome: 'live_birth', pregnancyEndedOn: '2026-11-30' };
 		const loss = { ...live, birthOutcome: 'loss' };
 
 		expect(careLine(client({ openEngagements: [live] }), ZONE, NOW)).toMatch(/postpartum/);
