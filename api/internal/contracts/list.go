@@ -118,8 +118,8 @@ type ListRequest struct {
 // on those days, which leaves out a Draft, since it was never sent. A GET that carries ?search is refused, since a search can be
 // a Client's name and a URL is logged (#1829). Must be mounted behind
 // staffauth.Middleware.
-func ListContractsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListContractsHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
 		if query.Has("search") {
 			apierr.WriteError(w, msgSearchInGet, http.StatusBadRequest)
@@ -141,8 +141,8 @@ func ListContractsHandler() http.Handler {
 // and search in a request body, so a Client's name never reaches a URL, a
 // request log or a Referer. It writes nothing. Must be mounted behind
 // staffauth.Middleware.
-func SearchContractsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func SearchContractsHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		var req ListRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -279,7 +279,7 @@ func practiceZoneAndNow(w http.ResponseWriter, r *http.Request, c staffauth.Call
 	return zone, clock.Now(ctx), true
 }
 
-func serveContracts(w http.ResponseWriter, r *http.Request, c staffauth.Call, req ListRequest) {
+func serveContracts(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call, req ListRequest) {
 	ctx := r.Context()
 	zone, now, ok := practiceZoneAndNow(w, r, c)
 	if !ok {
@@ -306,7 +306,7 @@ func serveContracts(w http.ResponseWriter, r *http.Request, c staffauth.Call, re
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, ListResponse{Items: page.Items, NextCursor: page.Next, HasMore: page.HasMore, Total: total})
+	w.JSON(http.StatusOK, ListResponse{Items: page.Items, NextCursor: page.Next, HasMore: page.HasMore, Total: total})
 }
 
 // read fetches one page past the cursor, one row more than a page so the

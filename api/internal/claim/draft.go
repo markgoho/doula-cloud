@@ -148,8 +148,8 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 // Superbill that is not void, or has no Payer or a Payer DoulaCloud cannot
 // send to); everything else a Claim needs before it is sent comes back as a
 // Problem, so a draft can wait for an enrollment (spec story 55).
-func PostHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
 			return
 		}
@@ -198,7 +198,7 @@ func PostHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusCreated, view)
+		w.JSON(http.StatusCreated, view)
 	}, staffauth.EngagementReach("engagement not found"))
 }
 

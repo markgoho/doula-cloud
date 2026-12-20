@@ -162,15 +162,15 @@ func invoiceDueAt(ctx context.Context, tx *sql.Tx, practiceID string) (raisedAt,
 // gives for the sibling billing-rail fact: a Doula meets the due date on
 // every Invoice she looks at, so the terms behind it are not a number
 // only an Owner may see. Must be mounted behind staffauth.Middleware.
-func GetPaymentTermsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetPaymentTermsHandler() apierr.Endpoint[PaymentTermsResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PaymentTermsResponse], r *http.Request, c staffauth.Call) {
 		netDays, set, err := fetchPaymentTerms(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, PaymentTermsResponse{NetDays: netDays, IsDefault: !set})
+		w.JSON(http.StatusOK, PaymentTermsResponse{NetDays: netDays, IsDefault: !set})
 	})
 }
 
@@ -187,8 +187,8 @@ func GetPaymentTermsHandler() http.Handler {
 // it keeps the rail it was born on.
 //
 // Must be mounted behind staffauth.Middleware.
-func PutPaymentTermsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutPaymentTermsHandler() apierr.Endpoint[PaymentTermsResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PaymentTermsResponse], r *http.Request, c staffauth.Call) {
 		var req PaymentTermsPutRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -218,7 +218,7 @@ func PutPaymentTermsHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, PaymentTermsResponse{NetDays: req.NetDays, IsDefault: false})
+		w.JSON(http.StatusOK, PaymentTermsResponse{NetDays: req.NetDays, IsDefault: false})
 	})
 }
 

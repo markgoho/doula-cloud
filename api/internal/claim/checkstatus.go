@@ -31,13 +31,15 @@ const (
 // Claim stands. The answer is kept as a file with who asked and when, and
 // shows on the Claim. It changes nothing a payer decided: only an answer that
 // comes back by webhook moves the Claim to paid or refused.
-func CheckStatusHandler(client clearinghouse.Client) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+// jscpd:ignore-start -- the opening every Handler of its kind shares
+func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
 			return
 		}
 		view, ok := loadForSend(ctx, w, c)
+		// jscpd:ignore-end
 		if !ok || !agreementHolds(ctx, w, c) {
 			return
 		}

@@ -69,8 +69,8 @@ func medicaidPayer(ctx context.Context, tx *sql.Tx, engagementID string) (progra
 }
 
 // GetMedicaidBlockHandler answers MedicaidBlock for :engagementId.
-func GetMedicaidBlockHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetMedicaidBlockHandler() apierr.Endpoint[MedicaidBlock] {
+	return staffauth.HandlerOf(func(w apierr.Reply[MedicaidBlock], r *http.Request, c staffauth.Call) {
 		program, blocked, err := medicaidPayer(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -82,7 +82,7 @@ func GetMedicaidBlockHandler() http.Handler {
 			out.CanOverride = c.Reader.Has("owner")
 			out.NotCovered = append(out.NotCovered, program.NotCovered...)
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	}, staffauth.Engagement())
 }
 

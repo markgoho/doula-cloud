@@ -18,22 +18,22 @@ import (
 // GetHandler reports the Practice's request link. Owner and Admin read
 // it: an Admin starts work for the Practice and may need the link to
 // give a Client, but only an Owner turns it on or off.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		writeCurrent(w, r, c)
 	})
 }
 
 // writeCurrent answers with what the Practice's request link now reads as.
 // jscpd:ignore-start -- the read-then-answer shape every GET handler in the BFF has
-func writeCurrent(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func writeCurrent(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 	resp, err := Read(r.Context(), c.Tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, resp)
+	w.JSON(http.StatusOK, resp)
 }
 
 // jscpd:ignore-end
@@ -49,8 +49,8 @@ func writeCurrent(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 // retry, so the slug is the same kind of address a hosted page has), puts
 // the page at pending until a probe confirms it, and queues a site
 // rebuild. Turning it off queues one too: the page goes at the next build.
-func PutHandler(nudge tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutHandler(nudge tasknudge.Enqueuer) apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		var req Request
 		if !apierr.DecodeJSON(w, r, &req) {
 			return

@@ -1,0 +1,56 @@
+package main
+
+import (
+	"flag"
+	"os"
+	"strings"
+	"testing"
+
+	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/tools/tsgen"
+)
+
+var updateBFFTypes = flag.Bool("update-bff-types", false, "write app/src/lib/bff.generated.ts from the route table")
+
+// bffRoutes is every route that declares the body its handler encodes, from
+// both registries a route can land in.
+func bffRoutes(gated []staffauth.GatedRoute, writes []idempotency.Route) []tsgen.Route {
+	var out []tsgen.Route
+	for _, route := range gated {
+		if len(route.Responses) > 0 {
+			out = append(out, tsgen.Route{Method: route.Method, Path: route.Pattern, Responses: route.Responses})
+		}
+	}
+	for _, route := range writes {
+		if len(route.Responses) > 0 {
+			method, path, _ := strings.Cut(route.Pattern, " ")
+			out = append(out, tsgen.Route{Method: method, Path: path, Responses: route.Responses})
+		}
+	}
+	return out
+}
+
+// TestResponses_AreCurrent is the drift check (ADR-0081): the module the app
+// reads its response types from is what the route table gives now. A change to
+// a DTO a route declares fails here until the module is written again, and the
+// app's own type check then fails where it read the old shape.
+func TestResponses_AreCurrent(t *testing.T) {
+	_, gated, writes := routes(testDeps())
+	want, err := tsgen.Render(".", bffRoutes(gated, writes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *updateBFFTypes {
+		if err := os.WriteFile(tsgen.OutputPath("."), []byte(want), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := os.ReadFile(tsgen.OutputPath("."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Fatal("app/src/lib/bff.generated.ts is out of date with the route table: run `go test -run TestResponses_AreCurrent -update-bff-types .` in api/ and commit the result")
+	}
+}

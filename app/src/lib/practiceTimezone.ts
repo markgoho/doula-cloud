@@ -13,13 +13,12 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
 import type { PracticetimezoneResponse } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 export type PracticeTimezone = PracticetimezoneResponse;
 
-function timezonePath(practiceId: string): string {
-	return `/api/practices/${practiceId}/timezone`;
-}
+const READ = 'GET /api/practices/{practiceId}/timezone' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/timezone' as const;
 
 /** Reads the zone the Practice keeps its calendar days in. Throws a
  * RefusalError on a non-2xx response, so the screen can read the field
@@ -28,11 +27,11 @@ export async function loadPracticeTimezone(
 	fetcher: Fetcher,
 	practiceId: string
 ): Promise<PracticeTimezone> {
-	const response = await fetcher(timezonePath(practiceId));
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(READ, response);
 }
 
 /** States the Practice's zone. Only an Owner's or Admin's session reaches
@@ -44,11 +43,12 @@ export async function savePracticeTimezone(
 	practiceId: string,
 	timezone: string
 ): Promise<PracticeTimezone> {
-	const response = await fetcher(timezonePath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ timezone })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ timezone })
+		})
+	);
 	if (!response.ok) {
 		// A RefusalError rather than a plain Error: the BFF keys its
 		// refusal to the `timezone` field (docs/api-design.md section 7
@@ -57,5 +57,5 @@ export async function savePracticeTimezone(
 		// the caller.
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(SAVE, response);
 }

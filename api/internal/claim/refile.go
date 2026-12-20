@@ -1,6 +1,7 @@
 package claim
 
 import (
+	"doula-cloud/api/internal/apierr"
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
@@ -26,8 +27,8 @@ SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, 
 // same lines and the same patient control number, because no payer ever
 // adjudicated the first. The person sends it the way she sends any draft, with
 // a new Idempotency-Key. A repeat finds the draft already made.
-func RefileHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RefileHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
 			return

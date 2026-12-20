@@ -47,8 +47,8 @@ type VoidRequestsAwaitingResponse struct {
 // on them". Owner and Admin only: void itself is Owner/Admin-only (#970), so
 // nobody else has anything to act on here. Must be mounted behind
 // staffauth.Middleware.
-func VoidRequestsAwaitingHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func VoidRequestsAwaitingHandler() apierr.Endpoint[VoidRequestsAwaitingResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		zone, now, ok := practiceZoneAndNow(w, r, c)
 		if !ok {
@@ -72,7 +72,7 @@ func VoidRequestsAwaitingHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, VoidRequestsAwaitingResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Total: total})
+		w.JSON(http.StatusOK, VoidRequestsAwaitingResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Total: total})
 	})
 }
 

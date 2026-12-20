@@ -38,8 +38,8 @@ type Effect struct {
 // Owner and Admin only, as the rule is. A read only; nothing is saved.
 //
 // Must be mounted behind staffauth.Middleware.
-func GetEffectHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetEffectHandler() apierr.Endpoint[Effect] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Effect], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
 		typed := Settings{
 			StartRule: StartRule(query.Get("startRule")),
@@ -63,7 +63,7 @@ func GetEffectHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, effect)
+		w.JSON(http.StatusOK, effect)
 	})
 }
 

@@ -71,15 +71,15 @@ type Response struct {
 // Handler serves GET .../billing-needs-you for the Overview. The mount holds
 // it to Owners and Admins; nothing is stored, so a task closed or a date
 // changed is gone from the next read.
-func Handler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func Handler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		out, err := read(r.Context(), c.Tx, c.PracticeID, clock.Now(r.Context()))
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	})
 }
 

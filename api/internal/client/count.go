@@ -44,22 +44,22 @@ const countAttachedClientsQuery = `SELECT count(*)
 // the contractor narrowing happens inside, through staffauth.Reader, the
 // same seat ListHandler decides it from. Must be mounted behind
 // staffauth.Middleware.
-func CountHandler() http.Handler {
+func CountHandler() apierr.Endpoint[CountResponse] {
 	return countHandler(countClients)
 }
 
 // countHandler serves what count reads for the caller: her Practice, her
 // id, and whether she is narrowed to her own Clients. Shared by
 // CountHandler and DoulaCountsHandler, which differ only in the count.
-func countHandler[T any](count func(ctx context.Context, tx *sql.Tx, practiceID, staffID string, narrowed bool) (T, error)) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func countHandler[T any](count func(ctx context.Context, tx *sql.Tx, practiceID, staffID string, narrowed bool) (T, error)) apierr.Endpoint[T] {
+	return staffauth.HandlerOf(func(w apierr.Reply[T], r *http.Request, c staffauth.Call) {
 		resp, err := count(r.Context(), c.Tx, c.PracticeID, c.StaffID, c.Reader.IsAmbientContractor())
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	})
 }
 

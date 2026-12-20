@@ -17,8 +17,8 @@ type PreviewResponse struct {
 }
 
 // PreviewHandler reads a draft with the details it would freeze today.
-func PreviewHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PreviewHandler() apierr.Endpoint[PreviewResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PreviewResponse], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		status, ok := resolveDraft(w, r, c)
 		if !ok {
@@ -40,7 +40,7 @@ func PreviewHandler() http.Handler {
 			internalError(w)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
 

@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"reflect"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -43,6 +45,9 @@ type Route struct {
 	// under /api/public/ (ADR-0070), answered to a person with no
 	// session of either population.
 	Public bool
+	// Responses are the bodies the handler declares it encodes
+	// (apierr.Endpoint), the first being the route's own.
+	Responses []reflect.Type
 }
 
 // Router closes mutating-route registration until each route declares its
@@ -108,7 +113,7 @@ func (rt *Router) Replayable(pattern string, attaching bool, h http.Handler) {
 	if attaching {
 		wrapped = staffauth.AttachingWrite(wrapped)
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching})
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, staffauth.Middleware(rt.db)(wrapped))
 }
 
@@ -131,7 +136,7 @@ func (rt *Router) ReplayableGated(pattern string, attaching bool, roles []string
 	if attaching {
 		wrapped = staffauth.AttachingWrite(wrapped)
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching, Roles: roles})
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching, Roles: roles, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.GatedWrite(pattern, roles, wrapped)
 }
 
@@ -151,7 +156,7 @@ func (rt *Router) Exempt(pattern, reason string, attaching bool, h http.Handler)
 	if attaching {
 		wrapped = staffauth.AttachingWrite(wrapped)
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching})
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, staffauth.Middleware(rt.db)(wrapped))
 }
 
@@ -177,7 +182,7 @@ func (rt *Router) ExemptGated(pattern, reason string, attaching bool, roles []st
 	if attaching {
 		wrapped = staffauth.AttachingWrite(wrapped)
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching, Roles: roles})
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching, Roles: roles, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.GatedWrite(pattern, roles, wrapped)
 }
 
@@ -187,7 +192,7 @@ func (rt *Router) ExemptGated(pattern, reason string, attaching bool, roles []st
 // Replayable. The key is scoped to the calling Client and her own
 // Practice, never a Staff member's.
 func (rt *Router) PortalReplayable(pattern string, h http.Handler) {
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Portal: true})
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Portal: true, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, clientauth.Middleware(rt.db)(WrapClient(h)))
 }
 
@@ -203,7 +208,7 @@ func (rt *Router) PortalExempt(pattern, reason string, h http.Handler) {
 	if reason == "" {
 		panic(fmt.Sprintf("idempotency: Router.PortalExempt(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Portal: true})
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Portal: true, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, h)
 }
 
@@ -216,7 +221,7 @@ func (rt *Router) PublicExempt(pattern, reason string, h http.Handler) {
 	if reason == "" {
 		panic(fmt.Sprintf("idempotency: Router.PublicExempt(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Public: true})
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Public: true, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, h)
 }
 

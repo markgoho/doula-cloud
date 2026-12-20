@@ -116,8 +116,8 @@ type Roster struct {
 // roster; enforced by the "owner","admin" role declaration on this
 // route's GatedRouter mount in main.go, not inside this handler. Must be
 // mounted behind staffauth.Middleware.
-func ListStaffHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func ListStaffHandler() apierr.Endpoint[Roster] {
+	return HandlerOf(func(w apierr.Reply[Roster], r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
@@ -143,7 +143,7 @@ func ListStaffHandler() http.Handler {
 		})
 		invitationPage := InvitationPage{Items: invitations, HasMore: hasMore, NextCursor: next}
 
-		apierr.WriteJSON(w, http.StatusOK, Roster{Members: members, Invitations: invitationPage})
+		w.JSON(http.StatusOK, Roster{Members: members, Invitations: invitationPage})
 	})
 }
 

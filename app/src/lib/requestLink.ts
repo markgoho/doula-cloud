@@ -7,7 +7,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { RequestlinkResponse, RequestlinkState } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
 `off` is a link that is off, and also a Practice in its deletion window.
@@ -18,16 +18,15 @@ export type RequestLinkState = RequestlinkState;
 
 export type RequestLink = RequestlinkResponse;
 
-function requestLinkPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/request-link`;
-}
+const ROUTE = 'GET /api/practices/{practiceId}/request-link' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/request-link' as const;
 
 export async function loadRequestLink(fetcher: Fetcher, practiceId: string): Promise<RequestLink> {
-	const response = await fetcher(requestLinkPath(practiceId));
+	const response = await fetcher(...routeRequest(ROUTE, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(ROUTE, response);
 }
 
 /**
@@ -39,15 +38,16 @@ export async function setRequestLink(
 	practiceId: string,
 	isEnabled: boolean
 ): Promise<RequestLink> {
-	const response = await fetcher(requestLinkPath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ enabled: isEnabled })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ enabled: isEnabled })
+		})
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(SAVE, response);
 }
 
 /**

@@ -161,8 +161,8 @@ func hasUnsettledInvoices(ctx context.Context, tx *sql.Tx, practiceID string) (b
 // final, when the window closes, and whether an initiation would be
 // refused right now. Owner-only, the same seat as every other act here.
 // Must be mounted behind staffauth.Middleware.
-func StatusHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func StatusHandler() apierr.Endpoint[StatusResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[StatusResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		state, err := readDeletionState(r.Context(), tx, practiceID, false)
@@ -187,7 +187,7 @@ func StatusHandler() http.Handler {
 			t := state.finalizeAt.Time
 			out.FinalizeAt = &t
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	})
 }
 
@@ -211,8 +211,8 @@ func StatusHandler() http.Handler {
 // staffauth.RequireOwner, because an Admin or a Doula is refused by the
 // gate before it runs. Widening or narrowing this route means editing
 // its role list in mount.go.
-func InitiateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func InitiateHandler() apierr.Endpoint[InitiateResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[InitiateResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, staffID := c.Tx, c.PracticeID, c.StaffID
 
 		// coverage:ignore reason: unreachable through the real mount -- staffauth.Middleware refuses a deleted Practice to everyone and a pending one to every route but GET/DELETE, so a second initiate is refused only by racing a first one onto this row's FOR UPDATE lock; TestTransition_CheckSpeaksToThePerson proves the refusal it writes
@@ -268,7 +268,7 @@ func InitiateHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, InitiateResponse{DeletionRequestedAt: now, FinalizeAt: finalizeAt})
+		w.JSON(http.StatusOK, InitiateResponse{DeletionRequestedAt: now, FinalizeAt: finalizeAt})
 	}, staffauth.Confirmed())
 }
 

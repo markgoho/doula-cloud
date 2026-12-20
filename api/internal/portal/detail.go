@@ -118,8 +118,8 @@ type Detail struct {
 
 // DetailHandler views the caller's Engagement's basic detail. Must be
 // mounted behind clientauth.Middleware.
-func DetailHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func DetailHandler() apierr.Endpoint[Detail] {
+	return clientauth.HandlerOf(func(w apierr.Reply[Detail], r *http.Request, c clientauth.Call) {
 		tx, clientID, engagementID := c.Tx, c.ClientID, c.EngagementID
 
 		var d Detail
@@ -178,7 +178,7 @@ func DetailHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, d)
+		w.JSON(http.StatusOK, d)
 	})
 }
 

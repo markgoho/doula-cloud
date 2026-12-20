@@ -187,8 +187,8 @@ type PracticeInvoicesResponse struct {
 // where the per-Engagement Contract read already puts it.
 //
 // Must be mounted behind staffauth.Middleware.
-func GetPracticeInvoicesHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PracticeInvoicesResponse], r *http.Request, c staffauth.Call) {
 		// The search can be a Client's name, and a URL is logged (#1829): it
 		// travels in ListPracticeInvoicesHandler's body only, so a GET that
 		// carries one is refused rather than answered with the whole book.
@@ -241,8 +241,8 @@ const maxSearchRunes = 100
 // matches the search: a check "for invoice INV-0012", or a bank transfer
 // that names the Client (#2746). It writes nothing. Must be mounted behind
 // staffauth.Middleware.
-func ListPracticeInvoicesHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PracticeInvoicesResponse], r *http.Request, c staffauth.Call) {
 		var req PracticeInvoicesListRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return

@@ -111,8 +111,8 @@ type ComingVersionsResponse struct {
 //
 // Open to anyone: it says only what /terms and /privacy already print,
 // reads no input and no database, and holds a few entries.
-func ComingVersionsHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func ComingVersionsHandler() apierr.Endpoint[ComingVersionsResponse] {
+	return apierr.Respond(func(w apierr.Reply[ComingVersionsResponse], r *http.Request) {
 		now := clock.Now(r.Context())
 		out := ComingVersionsResponse{Coming: []ComingVersion{}}
 		for _, doc := range AgreementDocuments {
@@ -125,7 +125,7 @@ func ComingVersionsHandler() http.Handler {
 				})
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	})
 }
 

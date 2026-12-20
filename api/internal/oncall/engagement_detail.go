@@ -139,8 +139,9 @@ type EngagementDoula struct {
 // same 404 an Engagement at another Practice gets.
 //
 // Must be mounted behind staffauth.Middleware.
-func EngagementHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
+	// jscpd:ignore-start -- the opening every Handler of its kind shares
+	return staffauth.HandlerOf(func(w apierr.Reply[EngagementOnCall], r *http.Request, c staffauth.Call) {
 		canAccess, err := c.Reader.CanAccessEngagement(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -149,6 +150,7 @@ func EngagementHandler() http.Handler {
 		}
 
 		var kind, status string
+		// jscpd:ignore-end
 		var overridden bool
 		err = c.Tx.QueryRowContext(r.Context(),
 			`SELECT kind::text, status::text, on_call_start_rule IS NOT NULL
@@ -187,7 +189,7 @@ func EngagementHandler() http.Handler {
 		if len(engagements) == 0 {
 			// Not a live birth with anyone granted: DeriveWindow says which.
 			_, resp.NoWindowReason = DeriveWindow(WindowInput{Kind: kind, Status: status})
-			apierr.WriteJSON(w, http.StatusOK, resp)
+			w.JSON(http.StatusOK, resp)
 			return
 		}
 
@@ -226,6 +228,6 @@ func EngagementHandler() http.Handler {
 				resp.Doulas[i].OtherBirthsTonight = held[resp.Doulas[i].StaffID]
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, staffauth.EngagementID())
 }

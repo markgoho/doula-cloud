@@ -46,8 +46,8 @@ type SignContractRequest struct {
 // UPDATE itself scoped to a 'sent' Contract on the caller's own Engagement
 // even if a future bug skipped that check. Must be mounted behind
 // clientauth.Middleware.
-func ClientPostSignContractHandler(store objectstore.ObjectStore) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoint[ContractResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[ContractResponse], r *http.Request, c clientauth.Call) {
 		var req SignContractRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return

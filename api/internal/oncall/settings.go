@@ -89,8 +89,8 @@ func validateSettings(s Settings) map[string]string {
 // meets the rule's effect, on the roster and on the Engagement panel.
 //
 // Must be mounted behind staffauth.Middleware.
-func GetSettingsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetSettingsHandler() apierr.Endpoint[SettingsResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[SettingsResponse], r *http.Request, c staffauth.Call) {
 		s, err := loadPracticeSettings(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -101,14 +101,14 @@ func GetSettingsHandler() http.Handler {
 	})
 }
 
-func writeSettingsResponse(w http.ResponseWriter, r *http.Request, c staffauth.Call, settings Settings) {
+func writeSettingsResponse(w apierr.Reply[SettingsResponse], r *http.Request, c staffauth.Call, settings Settings) {
 	changed, err := lastChanged(r.Context(), c.Tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, http.StatusOK, SettingsResponse{Settings: settings, LastChanged: changed})
+	w.JSON(http.StatusOK, SettingsResponse{Settings: settings, LastChanged: changed})
 }
 
 // PutSettingsHandler states a Practice's on-call rule. Idempotent by
@@ -117,8 +117,8 @@ func writeSettingsResponse(w http.ResponseWriter, r *http.Request, c staffauth.C
 // once, because nothing stores a window.
 //
 // Must be mounted behind staffauth.Middleware.
-func PutSettingsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutSettingsHandler() apierr.Endpoint[SettingsResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[SettingsResponse], r *http.Request, c staffauth.Call) {
 		var req Settings
 		if !apierr.DecodeJSON(w, r, &req) {
 			return

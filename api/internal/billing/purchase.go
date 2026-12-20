@@ -41,8 +41,8 @@ type PurchaseResponse struct {
 //
 // terms is the version history the price of a Credit is read from:
 // legal.Terms in production, a fixture in a test.
-func PostPurchaseHandler(stripeClient StripeClient, terms legal.Document) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostPurchaseHandler(stripeClient StripeClient, terms legal.Document) apierr.Endpoint[PurchaseResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PurchaseResponse], r *http.Request, c staffauth.Call) {
 		var req PurchaseRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -127,6 +127,6 @@ func PostPurchaseHandler(stripeClient StripeClient, terms legal.Document) http.H
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, PurchaseResponse{CheckoutURL: checkoutURL})
+		w.JSON(http.StatusOK, PurchaseResponse{CheckoutURL: checkoutURL})
 	})
 }

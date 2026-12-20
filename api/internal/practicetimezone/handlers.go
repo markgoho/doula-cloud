@@ -56,15 +56,15 @@ type timezoneDiff struct {
 // stays Owner-and-Admin).
 //
 // Must be mounted behind staffauth.Middleware.
-func GetHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		name, err := readName(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, Response{Timezone: name})
+		w.JSON(http.StatusOK, Response{Timezone: name})
 	})
 }
 
@@ -85,10 +85,11 @@ func GetHandler() http.Handler {
 // The screen says so before the press; a Practice that needs its old
 // Visits typed in the old zone needs the per-Visit time model parked on
 // #330, not a second column here.
+// jscpd:ignore-start -- the opening every Handler of its kind shares
 //
 // Must be mounted behind staffauth.Middleware.
-func PutHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutHandler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		var req PutRequest
@@ -96,6 +97,7 @@ func PutHandler() http.Handler {
 			return
 		}
 		if _, err := ianazone.Parse(req.Timezone); err != nil {
+			// jscpd:ignore-end
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
 				fmt.Sprintf("timezone %q is not an IANA zone name", req.Timezone),
 				map[string]string{fieldTimezone: ianazone.MsgNotRecognized})
@@ -111,6 +113,7 @@ func PutHandler() http.Handler {
 		}
 
 		if before != after {
+			// jscpd:ignore-start -- the opening every Handler of its kind shares
 			if err := write(r.Context(), tx, practiceID, c.StaffID, before, after); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -118,7 +121,8 @@ func PutHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, Response{Timezone: after})
+		w.JSON(http.StatusOK, Response{Timezone: after})
+		// jscpd:ignore-end
 	})
 }
 

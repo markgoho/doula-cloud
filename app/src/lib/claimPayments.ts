@@ -10,7 +10,7 @@ import type {
 } from './bff.generated.js';
 import { isCalendarDay } from './dayRange.js';
 import type { SentDays } from './sentPeriod.js';
-import { readJson } from './readJson.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
 What a deposit's payment did to its Claim, as the BFF names it.
@@ -45,6 +45,8 @@ export function paidPeriodQuery(days: SentDays | undefined): string {
 	return days ? `?${new URLSearchParams({ from: days.from, to: days.to }).toString()}` : '';
 }
 
+const CLAIM_PAYMENTS = 'GET /api/practices/{practiceId}/claim-payments' as const;
+
 export function claimPaymentsPath(practiceId: string, cursor?: string, days?: SentDays): string {
 	const query = new URLSearchParams();
 	if (days) {
@@ -52,7 +54,7 @@ export function claimPaymentsPath(practiceId: string, cursor?: string, days?: Se
 		query.set('paidTo', days.to);
 	}
 	if (cursor) query.set('cursor', cursor);
-	const path = `/api/practices/${practiceId}/claim-payments`;
+	const [path] = routeRequest(CLAIM_PAYMENTS, { practiceId });
 	return query.size > 0 ? `${path}?${query.toString()}` : path;
 }
 
@@ -61,7 +63,7 @@ export async function loadClaimPayments(fetcher: Fetcher, practiceId: string, cu
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(CLAIM_PAYMENTS, response);
 }
 
 const STATE_WORDS: Record<DepositClaimState, string> = {

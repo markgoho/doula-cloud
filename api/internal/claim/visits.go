@@ -87,8 +87,8 @@ func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visi
 // VisitsHandler lists the Engagement's Visits with whether each can go on a
 // new Claim, mirroring the refusals PostHandler gives so the picker can say
 // why a Visit is not offered.
-func VisitsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func VisitsHandler() apierr.Endpoint[VisitsResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
 			return
 		}
@@ -145,6 +145,6 @@ func VisitsHandler() http.Handler {
 			opt.Pickable = code == ""
 			items = append(items, opt)
 		}
-		apierr.WriteJSON(w, http.StatusOK, VisitsResponse{Items: items})
+		w.JSON(http.StatusOK, VisitsResponse{Items: items})
 	}, staffauth.EngagementReach("engagement not found"))
 }

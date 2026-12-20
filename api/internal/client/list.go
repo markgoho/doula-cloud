@@ -237,8 +237,8 @@ type ListResponse struct {
 // (#446), so pagecursor.Keyed carries it, bound to the order it was minted
 // for. An unknown order is a 400, and so is "owed" from a contractor Doula,
 // who sees no money.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
 		// The name is a Client's, and a URL is logged (#1829): it travels in
 		// ListByNameHandler's body only, so a GET that carries one is refused
@@ -296,8 +296,8 @@ type ListRequest struct {
 // Client's name never reaches a URL, a request log or a Referer (#1829).
 // It runs the same query with the same filters, cursor, order and role
 // narrowing, and writes nothing. Must be mounted behind staffauth.Middleware.
-func ListByNameHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListByNameHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		req, ok := decodeListRequest(w, r)
 		if !ok {
 			return

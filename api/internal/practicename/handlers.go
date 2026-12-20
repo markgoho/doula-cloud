@@ -69,8 +69,8 @@ type nameDiff struct {
 // stored value, writes nothing, and records nothing new.
 //
 // Must be mounted behind staffauth.Middleware.
-func PutHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutHandler() apierr.Endpoint[Response] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		var req PutRequest
@@ -101,7 +101,7 @@ func PutHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, Response{Name: after})
+		w.JSON(http.StatusOK, Response{Name: after})
 	})
 }
 

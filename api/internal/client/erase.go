@@ -150,8 +150,8 @@ type erasureScope struct {
 // staffauth.RequireOwner, because an Admin or a Doula is refused by the
 // gate before this runs. Widening or narrowing this route means editing
 // its role list in mount.go.
-func EraseHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func EraseHandler() apierr.Endpoint[ErasureResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ErasureResponse], r *http.Request, c staffauth.Call) {
 		clientID := c.ID("clientId")
 		// Already erased is CONFLICT, the gate's own code. A tombstone is
 		// refused too: it is erased only by its survivor's erasure
@@ -192,7 +192,7 @@ func EraseHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	}, staffauth.PathID("client", "clientId"))
 }
 
@@ -246,8 +246,8 @@ type EraseEligibility struct {
 // names are exactly what ADR-0008's read table reserves for Owner and
 // Admin, and this is a precheck of an Owner-only act, not a wider read.
 // Must be mounted behind staffauth.Middleware.
-func EraseEligibilityHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func EraseEligibilityHandler() apierr.Endpoint[EraseEligibility] {
+	return staffauth.HandlerOf(func(w apierr.Reply[EraseEligibility], r *http.Request, c staffauth.Call) {
 		clientID := c.ID("clientId")
 		erasedAt, ok := lookupErasedAt(w, r, c.Tx, clientID, c.PracticeID, false)
 		if !ok {
@@ -274,7 +274,7 @@ func EraseEligibilityHandler() http.Handler {
 			out.HoldsClaim = len(claims) > 0
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, out)
+		w.JSON(http.StatusOK, out)
 	}, staffauth.PathID("client", "clientId"))
 }
 

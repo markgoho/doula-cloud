@@ -159,15 +159,15 @@ func billingModeView(mode BillingMode, ok bool) BillingModeView {
 // Practice can raise an Invoice at all": a Doula meets this fact on the
 // Invoice section she may already see). Must be mounted behind
 // staffauth.Middleware with staffauth.AnyStaff.
-func GetBillingModeHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetBillingModeHandler() apierr.Endpoint[BillingModeView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[BillingModeView], r *http.Request, c staffauth.Call) {
 		mode, has, err := fetchBillingMode(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, billingModeView(mode, has))
+		w.JSON(http.StatusOK, billingModeView(mode, has))
 	})
 }
 
@@ -188,8 +188,8 @@ type PutBillingModeRequest struct {
 // staffauth.RequireOwner, because an Admin or a Doula is refused by the
 // gate before this runs. Widening or narrowing this route means editing
 // its ir.ExemptGated role list in mount.go.
-func PutBillingModeHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutBillingModeHandler() apierr.Endpoint[SavedBillingMode] {
+	return staffauth.HandlerOf(func(w apierr.Reply[SavedBillingMode], r *http.Request, c staffauth.Call) {
 		var req PutBillingModeRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -218,6 +218,6 @@ func PutBillingModeHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, SavedBillingMode{BillingMode: mode})
+		w.JSON(http.StatusOK, SavedBillingMode{BillingMode: mode})
 	})
 }

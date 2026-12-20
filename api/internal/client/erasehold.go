@@ -239,8 +239,8 @@ func heldMemberIDs(ctx context.Context, tx *sql.Tx, clientID string) ([]string, 
 // until when. Owner-only like the Erasure: the held values are the personal
 // data the rest of the product no longer shows. Must be mounted behind
 // staffauth.Middleware.
-func HoldHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func HoldHandler() apierr.Endpoint[Hold] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
 		if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); !ok {
 			return
 		}
@@ -250,7 +250,7 @@ func HoldHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, hold)
+		w.JSON(http.StatusOK, hold)
 	}, staffauth.PathID("client", "clientId"))
 }
 
@@ -259,8 +259,8 @@ func HoldHandler() http.Handler {
 // thing that destroys the held values. Nothing runs it on a timer, because a
 // period can be tolled by an audit the product cannot see (ADR-0031's
 // amendment). Must be mounted behind staffauth.Middleware.
-func FinishErasureHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func FinishErasureHandler() apierr.Endpoint[Hold] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		clientID := c.ID("clientId")
 		if _, ok := lookupErasedAt(w, r, c.Tx, clientID, c.PracticeID, false); !ok {
@@ -300,7 +300,7 @@ func FinishErasureHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, finished)
+		w.JSON(http.StatusOK, finished)
 	}, staffauth.PathID("client", "clientId"))
 }
 

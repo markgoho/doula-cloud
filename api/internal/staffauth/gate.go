@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -35,6 +36,9 @@ type GatedRoute struct {
 	// it from that map as they mount the route, and place the act's seam
 	// (requireSecondFactor) in front of its handler (#1532).
 	SecondFactorAct string
+	// Responses are the bodies the handler declares it encodes (apierr.Endpoint),
+	// the first being the route's own. Empty for a handler that declares none.
+	Responses []reflect.Type
 }
 
 // AnyStaff is the explicit opt-out for an endpoint every Staff member may
@@ -114,7 +118,7 @@ func (g *GatedRouter) Get(pattern string, roles []string, h http.Handler) {
 		panic(fmt.Sprintf("staffauth: GatedRouter.Get(%q): no roles declared -- pass staffauth.AnyStaff to open this endpoint on purpose", pattern))
 	}
 	act := SecondFactorActs[http.MethodGet+" "+pattern]
-	g.routes = append(g.routes, GatedRoute{Method: http.MethodGet, Pattern: pattern, Roles: roles, SecondFactorAct: act})
+	g.routes = append(g.routes, GatedRoute{Method: http.MethodGet, Pattern: pattern, Roles: roles, SecondFactorAct: act, Responses: apierr.ResponsesOf(h)})
 	g.mux.Handle("GET "+pattern, g.gated(act, roles, h))
 }
 
@@ -141,7 +145,7 @@ func (g *GatedRouter) OpenGet(pattern, reason string, h http.Handler) {
 	if reason == "" {
 		panic(fmt.Sprintf("staffauth: GatedRouter.OpenGet(%q): no reason given -- an ungated GET must say why it is ungated", pattern))
 	}
-	g.routes = append(g.routes, GatedRoute{Method: http.MethodGet, Pattern: pattern, Exempt: true, Reason: reason})
+	g.routes = append(g.routes, GatedRoute{Method: http.MethodGet, Pattern: pattern, Exempt: true, Reason: reason, Responses: apierr.ResponsesOf(h)})
 	g.mux.Handle("GET "+pattern, h)
 }
 
@@ -159,7 +163,7 @@ func (g *GatedRouter) OpenGet(pattern, reason string, h http.Handler) {
 // read table can see it.
 func (g *GatedRouter) Write(pattern string, h http.Handler) {
 	method, path := g.cutWritePattern("Write", pattern)
-	g.routes = append(g.routes, GatedRoute{Method: method, Pattern: path, Write: true})
+	g.routes = append(g.routes, GatedRoute{Method: method, Pattern: path, Write: true, Responses: apierr.ResponsesOf(h)})
 	g.mux.Handle(pattern, h)
 }
 
@@ -204,7 +208,7 @@ func (g *GatedRouter) GatedWrite(pattern string, roles []string, h http.Handler)
 		panic(fmt.Sprintf("staffauth: GatedRouter.GatedWrite(%q): no roles declared -- pass staffauth.AnyStaff to open this write to any Staff member on purpose", pattern))
 	}
 	act := SecondFactorActs[pattern]
-	g.routes = append(g.routes, GatedRoute{Method: method, Pattern: path, Write: true, Roles: roles, SecondFactorAct: act})
+	g.routes = append(g.routes, GatedRoute{Method: method, Pattern: path, Write: true, Roles: roles, SecondFactorAct: act, Responses: apierr.ResponsesOf(h)})
 	g.mux.Handle(pattern, g.gated(act, roles, h))
 }
 

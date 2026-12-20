@@ -64,8 +64,8 @@ type MergeResponse struct {
 // (ADR-0027: never a merge target) or already merged into a third row
 // (no chains); or when the two ids are the same. Must be mounted behind
 // staffauth.Middleware.
-func MergeHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func MergeHandler() apierr.Endpoint[MergeResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[MergeResponse], r *http.Request, c staffauth.Call) {
 		sourceOnFile, ok := requireMergeSource(w, r, c)
 		if !ok {
 			return
@@ -149,7 +149,7 @@ func MergeHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, MergeResponse{Record: merged, MergedFrom: absorbedID, Moved: moved})
+		w.JSON(http.StatusOK, MergeResponse{Record: merged, MergedFrom: absorbedID, Moved: moved})
 	}, staffauth.Client())
 }
 

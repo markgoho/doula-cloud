@@ -273,8 +273,8 @@ func ReadRecordPaymentRequest(w http.ResponseWriter, r *http.Request, tx *sql.Tx
 // calls staffauth.RequireOwnerOrAdmin, because a Doula is refused by the
 // gate before this runs. Widening or narrowing this route means editing
 // its ir.ReplayableGated role list in mount.go.
-func PostManualPaymentHandler(client Client) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostManualPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PaymentView], r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID := c.Tx, c.PracticeID, c.ID("invoiceId")
 
 		req, paidOn, ok := ReadRecordPaymentRequest(w, r, tx, practiceID, DateReceived)
@@ -334,7 +334,7 @@ func PostManualPaymentHandler(client Client) http.Handler {
 		if note.Valid {
 			view.Note = &note.String
 		}
-		apierr.WriteJSON(w, http.StatusCreated, view)
+		w.JSON(http.StatusCreated, view)
 	}, staffauth.PathID("invoice", "invoiceId"))
 }
 
@@ -386,8 +386,8 @@ type InvoiceTransitionView struct {
 // because a Doula is refused by the gate before either PostVoidInvoiceHandler
 // or PostWriteOffInvoiceHandler ever runs. Widening or narrowing either
 // route means editing its own ir.ExemptGated role list in mount.go.
-func transitionByHandInvoice(client Client, t InvoiceTransition, action activity.EngagementAction) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func transitionByHandInvoice(client Client, t InvoiceTransition, action activity.EngagementAction) apierr.Endpoint[InvoiceTransitionView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[InvoiceTransitionView], r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID := c.Tx, c.PracticeID, c.ID("invoiceId")
 
 		status, _, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
@@ -413,7 +413,7 @@ func transitionByHandInvoice(client Client, t InvoiceTransition, action activity
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, InvoiceTransitionView{Status: string(t.To)})
+		w.JSON(http.StatusOK, InvoiceTransitionView{Status: string(t.To)})
 	}, staffauth.PathID("invoice", "invoiceId"))
 }
 
@@ -471,8 +471,8 @@ type ReversePaymentRequest struct {
 // pattern, matching PostManualPaymentHandler above): widening or
 // narrowing this route means editing its ir.ReplayableGated role list in
 // mount.go.
-func PostReversePaymentHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostReversePaymentHandler() apierr.Endpoint[PaymentView] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PaymentView], r *http.Request, c staffauth.Call) {
 		tx, practiceID, invoiceID, paymentID := c.Tx, c.PracticeID, c.ID("invoiceId"), c.ID("paymentId")
 
 		var req ReversePaymentRequest
@@ -553,6 +553,6 @@ func PostReversePaymentHandler() http.Handler {
 			PaidAt:          reversedAt,
 			CreatedAt:       createdAt,
 		}
-		apierr.WriteJSON(w, http.StatusCreated, view)
+		w.JSON(http.StatusCreated, view)
 	}, staffauth.PathID("invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
 }
