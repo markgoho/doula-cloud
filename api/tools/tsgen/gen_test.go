@@ -88,6 +88,8 @@ func TestGenerate_RefusesWhatItCannotRead(t *testing.T) {
 		"a missing source directory": {"nowhere", reflect.TypeFor[tsgenfixture.Mood](), "read"},
 		"a pointer field":            {moduleRoot, reflect.TypeFor[tsgenfixture.WithNullPointer](), neverNull},
 		"an any field":               {moduleRoot, reflect.TypeFor[tsgenfixture.WithNullValue](), neverNull},
+		"a map of the bare any":      {moduleRoot, reflect.TypeFor[tsgenfixture.WithBareAnyMap](), "bare any"},
+		"a list of the bare any":     {moduleRoot, reflect.TypeFor[tsgenfixture.WithBareAnyList](), "bare any"},
 		"a list of pointers":         {moduleRoot, reflect.TypeFor[tsgenfixture.WithPointerList](), neverNull},
 		"a map of pointers":          {moduleRoot, reflect.TypeFor[tsgenfixture.WithPointerMap](), neverNull},
 		"the emitnull format":        {moduleRoot, reflect.TypeFor[tsgenfixture.WithEmitNull](), neverNull},
@@ -177,6 +179,17 @@ func renderBothRows(target tsgen.Target) (string, error) {
 	return out, nil
 }
 
+func TestRenderFor_WritesWhatANamedInterfaceHolds(t *testing.T) {
+	routes := []tsgen.Route{{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.WithReplies]()}}}
+	got, err := tsgen.RenderFor(moduleRoot, routes, tsgen.Target{Values: map[reflect.Type]string{reflect.TypeFor[tsgenfixture.Reply](): "string | number"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "replies: Record<string, string | number>;") || !strings.Contains(got, "also: (string | number)[];") {
+		t.Errorf("a named interface is not what the target says it holds:\n%s", got)
+	}
+}
+
 func TestRenderFor_RefusesTwoTypesThatMeetUnderOneBareName(t *testing.T) {
 	_, err := renderBothRows(tsgen.Target{})
 	if err == nil || !strings.Contains(err.Error(), "both called") {
@@ -224,6 +237,7 @@ func TestRender_RefusesARouteThatDeclaresTwoBodies(t *testing.T) {
 
 const (
 	kindTag   = "kind"
+	plainTag  = "plain"
 	twiceWord = "twice"
 )
 
@@ -318,7 +332,7 @@ func renderMarked(union tsgen.Union) (string, error) {
 
 func TestGenerate_RendersAFlatUnionWithEachVariantCarryingOnlyItsFields(t *testing.T) {
 	got, err := renderMarked(markedUnion(
-		tsgen.Variant{Tag: "plain"},
+		tsgen.Variant{Tag: plainTag},
 		tsgen.Variant{Tag: "set", Fields: []string{"at"}},
 		tsgen.Variant{Tag: "ended", Fields: []string{"at", "until"}, Maybe: []string{"loud"}},
 	))
@@ -374,7 +388,7 @@ func TestGenerate_RefusesAFlatUnionItCannotBuild(t *testing.T) {
 
 func TestGenerate_RendersATypedUnionWithAVariantThatIsAStructOfItsOwn(t *testing.T) {
 	got, err := renderMarked(markedUnion(
-		tsgen.Variant{Tag: "plain"},
+		tsgen.Variant{Tag: plainTag},
 		tsgen.Variant{Tag: "shut", Type: reflect.TypeFor[tsgenfixture.Shut]()},
 	))
 	if err != nil {
@@ -399,6 +413,24 @@ export interface TsgenfixtureMarkedShut {
 `
 	if !strings.Contains(got, want) {
 		t.Errorf("generated:\n%s\nwant it to contain:\n%s", got, want)
+	}
+}
+
+func TestRenderFor_DeclaresAVariantsStructOnceNotAlsoAsAnotherBody(t *testing.T) {
+	union := markedUnion(
+		tsgen.Variant{Tag: plainTag},
+		tsgen.Variant{Tag: "shut", Type: reflect.TypeFor[tsgenfixture.Shut]()},
+	)
+	routes := []tsgen.Route{{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Marked](), reflect.TypeFor[tsgenfixture.Shut]()}}}
+	got, err := tsgen.RenderFor(moduleRoot, routes, tsgen.Target{Unions: []tsgen.Union{union}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(got, "BffAlsoBodies") || strings.Contains(got, "interface TsgenfixtureShut ") {
+		t.Errorf("a variant's struct is declared a second time:\n%s", got)
+	}
+	if !strings.Contains(got, "interface TsgenfixtureMarkedShut {") {
+		t.Errorf("the union lost its variant:\n%s", got)
 	}
 }
 

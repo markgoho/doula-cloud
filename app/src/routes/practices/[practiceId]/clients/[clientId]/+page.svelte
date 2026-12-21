@@ -87,9 +87,9 @@
 	const title = $derived(detail ? fullName(detail) : '');
 	const name = $derived(detail ? firstName(detail) : '');
 	const zone = $derived(practiceTimeZone());
-	const isEditable = $derived(detail?.can?.changeDetails ?? false);
+	const isEditable = $derived(detail?.can.changeDetails ?? false);
 	const isLiveRecord = $derived(isLive(detail));
-	const canStartWork = $derived(Boolean(detail && !detail.erasedAt && detail.can?.startWork));
+	const canStartWork = $derived(Boolean(detail && !detail.erasedAt && detail.can.startWork));
 	const newWorkHref = $derived(`/practices/${practiceId}/clients/${clientId}/engagement-requests/new`);
 
 	const activity = new PaginatedList<RecordActivityEntry>({
@@ -265,7 +265,7 @@
 
 	const isHeldShown = $derived(isOwner && hold?.held === true);
 	const isUndelivered = $derived(detail ? isInviteUndelivered(detail, isBlockedInvite(detail)) : false);
-	const hasCare = $derived((detail?.engagements.length ?? 0) > 0 || (detail?.requests?.waiting.length ?? 0) > 0);
+	const hasCare = $derived((detail?.engagements.length ?? 0) > 0 || (detail?.requests.waiting.length ?? 0) > 0);
 
 	const reach = $derived.by((): RecordFact[] => {
 		if (!detail || detail.erasedAt) return [];
@@ -474,7 +474,7 @@
 					{clientId}
 					{isEditable}
 					canActOnInvite={isEditable}
-					canJoin={detail.can?.join ?? false}
+					canJoin={detail.can.join}
 					hasCare={detail.engagements.length > 0}
 					{isInviteBusy}
 					{inviteSent}

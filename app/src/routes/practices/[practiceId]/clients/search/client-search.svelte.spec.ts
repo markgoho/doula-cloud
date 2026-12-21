@@ -9,7 +9,7 @@ import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
-import { pageState } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
@@ -21,6 +21,8 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
+
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 const practiceId = defined(fixture.params['practiceId']);
 // The load's own `data.pairedId` -- what `+page.ts` hands the route as a
@@ -505,6 +507,12 @@ describe('the record being paired (#2754, ADR-0040)', () => {
 
 		await expect.element(testPage.getByText('Find the record that is the same person as Mary Kate.')).toBeVisible();
 		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Mary Kate');
+	});
+
+	it('searches again for the survivor when the open record was joined to another', async () => {
+		await setup({ detail: () => jsonResponse({ id: pairedId, standing: 'merged', mergedInto: 'client-9' }) });
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`/practices/${practiceId}/clients/search?for=client-9`, { replace: true }));
 	});
 
 	it('keeps what the reader types over that name out of the address', async () => {

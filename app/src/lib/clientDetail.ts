@@ -178,14 +178,26 @@ export function recordOf(read: ClientDetailRead | undefined): ClientDetail | und
 	return read?.standing === 'live' || read?.standing === 'erased' ? read : undefined;
 }
 
-/** Loads one Client's record for a screen that has nothing to draw for a merged
- * one: that read is refused as a record that is not there. */
-export async function loadClientRecord(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ClientDetail> {
-	const record = recordOf(await loadClientDetail(fetcher, practiceId, clientId));
-	if (record === undefined) {
-		throw new ClientReadError('This record was joined to another.', 404);
+/**
+A record that was joined to another: the read is refused as not there, and says where the survivor is.
+*/
+export class MergedClientError extends ClientReadError {
+	readonly survivorId: string;
+
+	constructor(survivorId: string) {
+		super('This record was joined to another.', 404);
+		this.survivorId = survivorId;
 	}
-	return record;
+}
+
+/** Loads one Client's record for a screen that has nothing to draw for a merged
+ * one: that read is refused with the survivor to go to (`MergedClientError`). */
+export async function loadClientRecord(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ClientDetail> {
+	const read = await loadClientDetail(fetcher, practiceId, clientId);
+	if (read.standing === 'merged' || read.standing === 'merged_then_erased') {
+		throw new MergedClientError(read.mergedInto);
+	}
+	return read;
 }
 
 /**

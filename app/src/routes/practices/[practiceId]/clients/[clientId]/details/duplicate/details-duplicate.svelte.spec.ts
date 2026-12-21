@@ -166,7 +166,7 @@ describe('when gate two names a possible duplicate', () => {
 		await expect
 			.element(testPage.getByText(`${keptWords}, Client since Nov 2023, birth and postpartum care with Bethany Kroll and Priya Raman`))
 			.toBeVisible();
-		await expect.element(testPage.getByText(`${keptWords}, no care yet`)).toBeVisible();
+		await expect.element(testPage.getByText(`${keptWords}, Client since Sep 2024, no care yet`)).toBeVisible();
 
 		const landing = captureLanding(goto);
 		await testPage.getByRole('button', { name: 'Join the two records' }).click();
@@ -204,7 +204,7 @@ describe('when gate two names a possible duplicate', () => {
 		editMergeDraft.open(clientId, survivorFields, [absorbed]);
 		await setup({ search: `?match=${absorbed.id}${pending}`, respond: jsonResponse({ id: clientId, ...survivorFields }) });
 
-		await expect.element(testPage.getByText(`${keptWords}, no care yet`)).toBeVisible();
+		await expect.element(testPage.getByText(`${keptWords}, Client since Sep 2024, no care yet`)).toBeVisible();
 		await expect.element(testPage.getByText('Anne-Marie Okafor-Reid, Client since Oct 2026, no care yet')).toBeVisible();
 		await expect.element(testPage.getByText('Stays Okafor. Okafor-Reid on the other record is not kept.')).toBeVisible();
 		await expect.element(testPage.getByText('Not set → 555-0199')).toBeVisible();

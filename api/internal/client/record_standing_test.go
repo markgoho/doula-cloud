@@ -53,7 +53,7 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 		t.Run(reader.Name, func(t *testing.T) {
 			out := c.detailOf(t, reader.UID, f.ClientID)
 
-			if out.CreatedAt == nil || out.CreatedAt.IsZero() {
+			if out.CreatedAt.IsZero() {
 				t.Fatalf("createdAt = %v, want the record's own", out.CreatedAt)
 			}
 			if len(out.Engagements) != 2 || out.Engagements[0].EngagementID != f.Open || out.Engagements[1].EngagementID != f.Finished {
@@ -247,10 +247,7 @@ func TestDetailHandler_RequestsSetWaitingAndStandingRefusalsApart(t *testing.T) 
 
 	read := func(id string) client.RecordRequests {
 		out := c.detailOf(t, c.OwnerUID, id)
-		if out.Requests == nil {
-			t.Fatal("requests is absent")
-		}
-		return *out.Requests
+		return out.Requests
 	}
 
 	got := read(clientID)
@@ -275,7 +272,7 @@ func TestDetailHandler_ContractorReadsNoWaitingOrRefusedRequests(t *testing.T) {
 	seedRefusedRequest(t, c.DB, c.PracticeID, f.ClientID, c.OwnerID, kindPostpartum)
 
 	out := c.detailOf(t, c.AttachedUID, f.ClientID)
-	if out.Requests == nil || len(out.Requests.Waiting) != 0 || len(out.Requests.Refused) != 0 {
+	if len(out.Requests.Waiting) != 0 || len(out.Requests.Refused) != 0 {
 		t.Fatalf("requests = %+v, want both empty: they have no Engagement for her to be attached to", out.Requests)
 	}
 	if out.Requests.Waiting == nil || out.Requests.Refused == nil {

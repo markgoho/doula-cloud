@@ -5637,6 +5637,13 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 		expect(testPage.getByRole('link', { name: /^Call / }).elements()).toHaveLength(0);
 	});
 
+	it('sends a Client whose record was joined to another to the one it was joined to', async () => {
+		await renderWithFixtureResponder((path: string) =>
+			/\/clients\/[^/]+$/.test(path) ? Promise.resolve(jsonResponse({ id: 'client-1', standing: 'merged', mergedInto: 'client-9' })) : undefined
+		);
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/practices/practice-1/clients/client-9', { replace: true }));
+	});
 });
 
 const visitsResponder = (path: string, init?: unknown) => {

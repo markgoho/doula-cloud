@@ -425,7 +425,7 @@ func detail(kind activity.Kind, diff map[string]jsontext.Value, names map[string
 	if kind.Detail == activity.DetailNone || diff == nil {
 		return nil
 	}
-	values := map[string]any{}
+	values := map[string]activitypage.Value{}
 	if kind.Detail == activity.DetailExport {
 		for k, v := range diff {
 			values[k] = v

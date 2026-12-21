@@ -3,7 +3,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import { type ClientDetail, type RecordEngagement } from '#lib/clientDetail.js';
+import { type ClientDetailRead, type RecordEngagement } from '#lib/clientDetail.js';
 import { firstName, fullName } from '#lib/personName.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../../../routeFixture.js';
@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 interface MockOptions {
-	detail?: ClientDetail;
+	detail?: ClientDetailRead;
 	roles?: string[];
 	balance?: number;
 	// The ledger's rows. None by default, which reads as "N Credits".
@@ -132,19 +132,27 @@ function postedBody(): PostedBody {
 	return sentJson(call?.[1]) as PostedBody;
 }
 
+describe('a record that was joined to another', () => {
+	it('goes to the survivor the same form', async () => {
+		mockFetches({ detail: { id: baseDetail.id, standing: 'merged', mergedInto: 'client-2' } });
+		await render(Page, {});
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`/practices/${practiceId}/clients/client-2/engagement-requests/new`, { replace: true }));
+	});
+
+	it('still reads an erased record as it is', async () => {
+		await setup({ detail: { ...baseDetail, standing: 'erased' } });
+
+		expect(goto).not.toHaveBeenCalled();
+	});
+});
+
 describe('the line under the title, and the way back', () => {
 	it('names her in full with the month she became a Client, and leads back to her record', async () => {
-		await setup({ detail: { ...baseDetail, createdAt: '2024-09-12T15:00:00Z' } });
+		await setup();
 
 		await expect.element(testPage.getByText(`${clientFullName} · Client since Sep 2024`, { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Back', exact: true })).toHaveAttribute('href', `${clientDetailHref}#care`);
-	});
-
-	it('names her with no month when her record has none', async () => {
-		await setup({ detail: { ...baseDetail, createdAt: undefined } });
-
-		await expect.element(testPage.getByText(clientFullName, { exact: true }).first()).toBeVisible();
-		await expect.element(testPage.getByText(/Client since/)).not.toBeInTheDocument();
 	});
 });
 

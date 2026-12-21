@@ -75,7 +75,7 @@ The Client detail's Engagement Contract is `{state, sentAt?, signedAt?, voidedBy
 
 ## A union can have a variant that is a struct of its own (2026-12-20, #3837)
 
-A flat union cannot say that a variant sends less than the struct it is built on: the fields no variant names are shared by all of them. A `Variant` with a `Type` is that struct's fields beside the tag, in place of `Of`'s, and a union with one is typed: a variant without a `Type` is `Of` itself. The Client detail is one on `standing`: a live or erased record is `DetailResponse`, and a merged one (`merged`, `merged_then_erased`) is `MergedDetailResponse`, `{id, standing, mergedInto}`, which the handler writes with `Endpoint.Also`. The app narrows on `standing`, so a field blank on a merged record cannot be read.
+A flat union cannot say that a variant sends less than the struct it is built on: the fields no variant names are shared by all of them. A `Variant` with a `Type` is that struct's fields beside the tag, in place of `Of`'s, and a union with one is typed: a variant without a `Type` is `Of` itself. The Client detail is one on `standing`: a live or erased record is `DetailResponse`, and a merged one (`merged`, `merged_then_erased`) is `MergedDetailResponse`, `{id, standing, mergedInto}`, which the handler writes with `Endpoint.Also`, as the writer's check needs. An `Also` body that is a variant's struct is not declared a second time (#3846): the union holds it, so the module has one merged type and no wider copy beside it. The app narrows on `standing`, so a field blank on a merged record cannot be read.
 
 ## The BFF never sends null (2026-12-20, #3837)
 
@@ -85,7 +85,7 @@ A missing value is left out, never sent as `null`, so a generated `?:` is the wh
 - A field of `any` or `jsontext.Value` without `omitzero`. A blank one is left nil, and a stored JSON `null` is made nil where the value is read (`resolveFields`).
 - A nil slice or map already encodes as `[]` and `{}` under `encoding/json/v2`, so a list that means "none" is sent as an empty list and needs no tag.
 
-Not refused: a map or list whose elements are `any` (`plans.Answers`). Its values are the Practice's own, and `Answers.nonEmpty` leaves a null answer out; typing an answer is its own redesign.
+A map or list whose elements are the bare `any` is refused too (#3846). Its elements are a named type, and `Target.Values` says what that type holds: `plans.Answer` is `string | string[] | boolean`, the closed set of what a question's type can answer (a short or long text, a single select, a multi select, a checkbox), and `activitypage.Value` is `unknown`, because an Activity detail's values are the Practice's own. An answer is not typed by its question: which of the three it is depends on the field the key names, and the field is data in the same body, so the app narrows it beside the field's type. `Answers.nonEmpty` still leaves a null answer out.
 
 A request body is not covered: a pointer there says "not given", and the generator reads responses only.
 

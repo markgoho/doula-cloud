@@ -142,8 +142,8 @@ describe('an invite that was not delivered', () => {
 });
 
 describe('a request card', () => {
-	const named = defined(detail.requests!.waiting[0]);
-	const unnamed = defined(detail.requests!.waiting[1]);
+	const named = defined(detail.requests.waiting[0]);
+	const unnamed = defined(detail.requests.waiting[1]);
 	const otherReader = 'staff-9';
 	const labels = (request: typeof named) => requestRows(request, zone, otherReader).map((r) => r.label);
 

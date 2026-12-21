@@ -54,7 +54,8 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { creditCount, loadBalance } from '#lib/billing.js';
-	import { loadClientRecord, type ClientDetail } from '#lib/clientDetail.js';
+	import type { ClientDetail } from '#lib/clientDetail.js';
+	import { loadClientRecordOrFollow } from '#lib/clientSurvivor.js';
 	import { firstName, fullName } from '#lib/personName.js';
 	import { formatClientSince } from '#lib/dates.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
@@ -174,7 +175,7 @@
 	const isBalanceNoticeShown = $derived(isBalanceEmpty && !isCreditRefusalShown);
 	const caption = $derived(
 		detail
-			? `${fullName(detail)}${detail.createdAt ? ` · Client since ${formatClientSince(detail.createdAt, practiceTimeZone())}` : ''}`
+			? `${fullName(detail)} · Client since ${formatClientSince(detail.createdAt, practiceTimeZone())}`
 			: ''
 	);
 	const hasIntroContent = $derived(
@@ -283,7 +284,9 @@
 	async function loadRecord() {
 		const isLoaded = await detailRead.load(async () => {
 			const [client, roster] = await Promise.all([
-				loadClientRecord(apiFetchWithSession, page.params.practiceId!, page.params.clientId!),
+				loadClientRecordOrFollow(apiFetchWithSession, page.params.practiceId!, page.params.clientId!, (survivorId) =>
+					resolve('/practices/[practiceId]/clients/[clientId]/engagement-requests/new', { practiceId: page.params.practiceId!, clientId: survivorId })
+				),
 				loadRequestDoulas(apiFetchWithSession, page.params.practiceId!)
 			]);
 			// A restored draft keeps its answer where the list still offers

@@ -41,6 +41,14 @@ type Variant struct {
 
 const emptyPayload = "Record<string, never>"
 
+// isVariantType is whether t is the struct of one of a union's variants, which
+// the union already renders, so it is not a body of its own beside it.
+func (g *Generator) isVariantType(t reflect.Type) bool {
+	return slices.ContainsFunc(g.Unions, func(u Union) bool {
+		return slices.ContainsFunc(u.Variants, func(v Variant) bool { return v.Type == t })
+	})
+}
+
 func (g *Generator) unionOf(t reflect.Type) (Union, bool) {
 	for _, u := range g.Unions {
 		if u.Of == t {

@@ -36,7 +36,13 @@ func (r Route) Key() string {
 // what the route table says, and the table says it only for a handler that
 // declared its type.
 func Render(root string, routes []Route, unions ...Union) (string, error) {
-	return RenderFor(root, routes, Target{Command: "go test -run TestResponses_AreCurrent -update-bff-types .", Where: "api/", Unions: unions})
+	return RenderFor(root, routes, AppTarget(unions, nil))
+}
+
+// AppTarget is the app's module: the unions it narrows on, and what each named
+// interface type of values holds.
+func AppTarget(unions []Union, values map[reflect.Type]string) Target {
+	return Target{Command: "go test -run TestResponses_AreCurrent -update-bff-types .", Where: "api/", Unions: unions, Values: values}
 }
 
 // Target is the module a set of routes is written to: what writes it again, and
@@ -44,6 +50,7 @@ func Render(root string, routes []Route, unions ...Union) (string, error) {
 type Target struct {
 	Unions     []Union
 	Names      map[reflect.Type]string
+	Values     map[reflect.Type]string
 	Command    string
 	Where      string
 	Unprefixed bool
@@ -55,7 +62,7 @@ func RenderFor(root string, routes []Route, target Target) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	generator := Generator{ModulePath: ModulePath, Root: root, Command: target.Command, Where: target.Where, Unprefixed: target.Unprefixed, Unions: target.Unions, Names: target.Names}
+	generator := Generator{ModulePath: ModulePath, Root: root, Command: target.Command, Where: target.Where, Unprefixed: target.Unprefixed, Unions: target.Unions, Names: target.Names, Values: target.Values}
 	return generator.GenerateRoutes(declared)
 }
 

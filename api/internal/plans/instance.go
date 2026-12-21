@@ -20,12 +20,15 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// Answers is a Plan Instance's filled-in values, keyed by field id. Value
-// shape depends on the field's type: string for short_text/long_text/
-// single_select (the chosen option), []any of string for multi_select
-// (the chosen options), bool for checkbox. A section_header field never
-// has an answer -- it's a display-only divider, not something to fill in.
-type Answers map[string]any
+// Answer is one answer, its shape by the field's type: string for
+// short_text/long_text/single_select (the chosen option), []any of string for
+// multi_select (the chosen options), bool for checkbox. The set is closed
+// (bffValues in api/bff_types_test.go gives the generated union). A
+// section_header field never has an answer.
+type Answer any
+
+// Answers is a Plan Instance's filled-in values, keyed by field id.
+type Answers map[string]Answer
 
 // InstanceResponse is the body of the POST/GET/PUT Plan Instance
 // responses: the field snapshot the instance was created against, plus

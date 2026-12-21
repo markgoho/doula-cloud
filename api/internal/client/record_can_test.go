@@ -23,7 +23,7 @@ func TestDetailHandler_CanFollowsTheRulesOfTheRoutesItNames(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := c.detailOf(t, tc.uid, f.ClientID).Can
-			if got == nil || *got != tc.want {
+			if got != tc.want {
 				t.Fatalf("can = %+v, want %+v", got, tc.want)
 			}
 		})
@@ -38,7 +38,7 @@ func TestDetailHandler_CanIsFalseOnEveryCountForAnErasedClient(t *testing.T) {
 	}
 
 	got := c.detailOf(t, c.OwnerUID, erased).Can
-	if got == nil || *got != (client.RecordCan{}) {
+	if got != (client.RecordCan{}) {
 		t.Fatalf("can = %+v, want nothing", got)
 	}
 }

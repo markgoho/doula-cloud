@@ -8,10 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/plans"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/tools/tsgen"
 )
@@ -82,13 +84,22 @@ func bffUnions(t *testing.T) []tsgen.Union {
 	return []tsgen.Union{union, detail}
 }
 
+// bffValues says what each named interface type of values holds. An answer is
+// one of three, by the question's type; an activity value is the Practice's own.
+func bffValues() map[reflect.Type]string {
+	return map[reflect.Type]string{
+		reflect.TypeFor[plans.Answer]():       "string | string[] | boolean",
+		reflect.TypeFor[activitypage.Value](): "unknown",
+	}
+}
+
 // TestResponses_AreCurrent is the drift check (ADR-0081): the module the app
 // reads its response types from is what the route table gives now. A change to
 // a DTO a route declares fails here until the module is written again, and the
 // app's own type check then fails where it read the old shape.
 func TestResponses_AreCurrent(t *testing.T) {
 	_, gated, writes := routes(testDeps())
-	want, err := tsgen.Render(".", bffRoutes(gated, writes), bffUnions(t)...)
+	want, err := tsgen.RenderFor(".", bffRoutes(gated, writes), tsgen.AppTarget(bffUnions(t), bffValues()))
 	if err != nil {
 		t.Fatal(err)
 	}
