@@ -20,7 +20,7 @@
 	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
 	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { portalPushSubscriptionsPath, unregisterPushSubscription } from '#lib/pushRegistration.js';
+	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
 	import { bestEffort, UNREGISTER_TIMEOUT_MS } from '#lib/signOut.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -72,7 +72,7 @@
 		isSigningOutEverywhere = true;
 		try {
 			await bestEffort(
-				() => unregisterPushSubscription(portalPushSubscriptionsPath(page.params.engagementId!), apiFetch),
+				() => unregisterPushSubscription({ engagementId: page.params.engagementId! }, apiFetch),
 				UNREGISTER_TIMEOUT_MS
 			);
 			const response = await apiFetchWithSession(...routeRequest('DELETE /api/portal/sessions', {}));

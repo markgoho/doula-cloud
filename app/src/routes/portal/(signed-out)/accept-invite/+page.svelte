@@ -2,6 +2,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import {
 		isUnusableLink,
 		LINK_EXPIRED_OR_USED,
@@ -9,7 +10,7 @@
 		refusalOrConfirmable
 	} from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
-	import { decidePortalLanding, type PortalSessionInfo } from '#lib/portalLanding.js';
+	import { decidePortalLanding } from '#lib/portalLanding.js';
 	import { landInPortal, postContinue } from '#lib/portalContinue.js';
 	import ContinueWithWarning from '#lib/components/molecules/ContinueWithWarning.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -40,9 +41,9 @@
 	let alreadyHere = $state<{ message: string; next: UnusableLinkNext }>();
 
 	async function wayOnToHerCare(): Promise<UnusableLinkNext> {
-		const sessionResponse = await apiFetch('/api/portal/session');
+		const sessionResponse = await apiFetch(...routeRequest('GET /api/portal/session', {}));
 		if (!sessionResponse.ok) return { label: 'Sign in', href: resolve('/portal/(signed-out)/login') };
-		const landing = decidePortalLanding((await sessionResponse.json()) as PortalSessionInfo);
+		const landing = decidePortalLanding(await readRoute('GET /api/portal/session', sessionResponse));
 		const href =
 			landing.type === 'redirect'
 				? resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId: landing.engagementId })
@@ -57,7 +58,7 @@
 	// (#610 hangs its cross-tier eviction warning on this same button).
 	async function handleContinue() {
 		await submission.run(async () => {
-			const acceptResponse = await postContinue('/api/portal/accept-invite', { inviteToken }, !!signOutWarning);
+			const acceptResponse = await postContinue('POST /api/portal/accept-invite', { inviteToken }, !!signOutWarning);
 			if (await isUnusableLink(acceptResponse)) {
 				isLinkUnusable = true;
 				return;

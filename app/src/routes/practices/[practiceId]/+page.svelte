@@ -6,7 +6,6 @@
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
 	import {
 		isHomeScreenRequiredForPush,
-		practicePushSubscriptionsPath,
 		registerPushSubscription
 	} from '#lib/pushRegistration.js';
 	import { decideOffer, isOpen, type DecisionOutcome } from '#lib/offer.js';
@@ -141,7 +140,7 @@
 	onMount(async () => {
 		isHomeScreenRequired = isHomeScreenRequiredForPush();
 		await overviewRead.load(readOverview, 'Failed to load your Practice');
-		void registerPushSubscription(practicePushSubscriptionsPath(page.params.practiceId!), apiFetch);
+		void registerPushSubscription({ practiceId: page.params.practiceId! }, apiFetch);
 	});
 
 	async function closeRecommendation() {

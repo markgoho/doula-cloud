@@ -163,7 +163,7 @@ describe('the account route layout', () => {
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
 		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({ unsubscribeURL: undefined, fetcher: apiFetch })
+			expect.objectContaining({ pushOwner: undefined, fetcher: apiFetch })
 		);
 		expect(goto).toHaveBeenCalledWith('/login');
 	});

@@ -16,7 +16,8 @@
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
-	import { apiBaseURL, apiFetchWithSession } from '#lib/api.js';
+	import { apiFetchWithSession } from '#lib/api.js';
+import { practiceExportHref } from '#lib/practiceExport.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner as checkIsOwner } from '#lib/roles.js';
 	import {
 		loadDeletionStatus,
@@ -111,7 +112,7 @@
 
 	// #288: a download the browser fetches on its own, so the BFF's own
 	// address, as the Settings index draws it.
-	const exportHref = $derived(`${apiBaseURL()}/api/practices/${page.params.practiceId}/export`);
+	const exportHref = $derived(practiceExportHref(page.params.practiceId!));
 
 	// A non-Owner has nothing further to read: her page is loaded as it is.
 	const read = $derived(isOwner ? statusRead.frame('Loading this setting') : LOADED_PAGE);

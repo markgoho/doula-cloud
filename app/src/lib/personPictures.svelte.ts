@@ -10,7 +10,8 @@
  *
  * Held in memory for the life of the tab and forgotten at sign-out.
  */
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteURLSearchParams } from 'svelte/reactivity';
+import { routePath } from './bffRoute.js';
 
 const addresses = new SvelteMap<string, string>();
 
@@ -40,7 +41,7 @@ export function rememberPracticePictures(
 	addresses.clear();
 	const listed = pictures ?? [];
 	for (const { staffId, version } of listed) {
-		addresses.set(staffId, `/api/practices/${practiceId}/staff/${staffId}/picture?v=${version}`);
+		addresses.set(staffId, routePath('GET /api/practices/{practiceId}/staff/{staffId}/picture', { practiceId, staffId }, new SvelteURLSearchParams({ v: version })));
 	}
 }
 
@@ -49,7 +50,7 @@ export function rememberPracticePictures(
  * to no Practice. A version of nothing forgets it.
  */
 export function rememberOwnPicture(staffId: string, version: string | undefined): void {
-	if (version) addresses.set(staffId, `/api/staff/picture?v=${version}`);
+	if (version) addresses.set(staffId, routePath('GET /api/staff/picture', {}, new SvelteURLSearchParams({ v: version })));
 	else addresses.delete(staffId);
 }
 
@@ -59,7 +60,12 @@ export function rememberOwnPicture(staffId: string, version: string | undefined)
  */
 export function rememberPortalPictures(engagementId: string, versions: Iterable<string | undefined>): void {
 	for (const version of versions) {
-		if (version) addresses.set(version, `/api/portal/engagements/${engagementId}/doula-pictures/${version}?v=${version}`);
+		if (version) {
+			addresses.set(
+				version,
+				routePath('GET /api/portal/engagements/{engagementId}/doula-pictures/{version}', { engagementId, version }, new SvelteURLSearchParams({ v: version }))
+			);
+		}
 	}
 }
 

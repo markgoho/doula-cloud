@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
+import { routeRequest } from '#lib/bffRoute.js';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -75,12 +76,14 @@
 			}
 
 			const response = await apiFetchWithSession(
-				`/api/practices/${page.params.practiceId}/staff/invitations`,
-				{
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ email, roles, employmentType })
-				}
+				...routeRequest(
+					'POST /api/practices/{practiceId}/staff/invitations',
+					{ practiceId: page.params.practiceId! },
+					{
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ email, roles, employmentType })
+					}
+				)
 			);
 			if (!response.ok) {
 				return await refusalErrors(response, inviteFieldIds);

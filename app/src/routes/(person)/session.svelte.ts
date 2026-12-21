@@ -1,4 +1,5 @@
 import { apiFetchWithSession } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import type { SessionInfo } from '#lib/landing.js';
 
@@ -16,9 +17,9 @@ let inFlight = $state<Promise<AccountSessionResult> | undefined>(undefined);
 
 export function loadAccountSession(): Promise<AccountSessionResult> {
 	inFlight ??= (async () => {
-		const response = await apiFetchWithSession('/api/staff/session');
+		const response = await apiFetchWithSession(...routeRequest('GET /api/staff/session', {}));
 		if (!response.ok) return { ok: false, message: await apiErrorMessage(response) };
-		return { ok: true, session: (await response.json()) as SessionInfo };
+		return { ok: true, session: await readRoute('GET /api/staff/session', response) };
 	})();
 	return inFlight;
 }

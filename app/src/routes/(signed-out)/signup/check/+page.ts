@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { apiFetch } from '#lib/api.js';
 import type { StaffauthComingVersionsResponse } from '#lib/bff.generated.js';
-import { comingVersionsPath, type ComingVersion } from '#lib/legal.js';
-import { readRoute } from '#lib/bffRoute.js';
+import type { ComingVersion } from '#lib/legal.js';
+import { readRoute, routePath } from '#lib/bffRoute.js';
 import type { PageLoad } from './$types';
 
 export interface SignupData {
@@ -30,7 +30,7 @@ const unread = 'the coming versions of the Terms could not be read';
 export const load: PageLoad = async ({ fetch }): Promise<SignupData> => {
 	let response: Response;
 	try {
-		response = await apiFetch(comingVersionsPath, {}, fetch);
+		response = await apiFetch(routePath('GET /api/legal/coming', {}), {}, fetch);
 	} catch {
 		error(503, unread);
 	}

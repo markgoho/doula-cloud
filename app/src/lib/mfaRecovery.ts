@@ -18,15 +18,11 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalMessage } from './formErrors.js';
 import type { StaffauthRotateSavedCodesResponse } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
-function vouchPath(practiceId: string, staffId: string): string {
-	return `/api/practices/${practiceId}/staff/${staffId}/mfa-recovery/vouch`;
-}
-
-const rotatePath = '/api/staff/mfa-recovery/saved-codes/rotate';
-
-const spendPath = '/api/staff/mfa-recovery/spend';
+const VOUCH = 'POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch' as const;
+const ROTATE = 'POST /api/staff/mfa-recovery/saved-codes/rotate' as const;
+const SPEND = 'POST /api/staff/mfa-recovery/spend' as const;
 
 /**
  * Throws whatever the BFF said, for the three calls below that all report
@@ -64,10 +60,9 @@ export async function vouchForStaff(
 	staffId: string,
 	idToken: string
 ): Promise<void> {
-	const response = await fetcher(vouchPath(practiceId, staffId), {
-		method: 'POST',
-		headers: { Authorization: `Bearer ${idToken}`, 'X-Confirmed': 'true' }
-	});
+	const response = await fetcher(
+		...routeRequest(VOUCH, { practiceId, staffId }, { headers: { Authorization: `Bearer ${idToken}`, 'X-Confirmed': 'true' } })
+	);
 	if (!response.ok) {
 		await throwRefusal(response);
 	}
@@ -87,11 +82,11 @@ export async function vouchForStaff(
  * 403s anyone who is not currently the sole Owner of some Practice.
  */
 export async function rotateSavedCodes(fetcher: Fetcher): Promise<string[]> {
-	const response = await fetcher(rotatePath, { method: 'POST' });
+	const response = await fetcher(...routeRequest(ROTATE, {}));
 	if (!response.ok) {
 		await throwRefusal(response);
 	}
-	const body: StaffauthRotateSavedCodesResponse = await readRoute('POST /api/staff/mfa-recovery/saved-codes/rotate', response);
+	const body: StaffauthRotateSavedCodesResponse = await readRoute(ROTATE, response);
 	return body.codes;
 }
 
@@ -114,11 +109,9 @@ export async function spendRecoveryCode(
 	email: string,
 	code: string
 ): Promise<void> {
-	const response = await fetcher(spendPath, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ email, code })
-	});
+	const response = await fetcher(
+		...routeRequest(SPEND, {}, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code }) })
+	);
 	if (!response.ok) {
 		await throwRefusal(response);
 	}

@@ -3,7 +3,8 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { getFirebaseAuth } from '#lib/firebase.js';
-	import { apiBaseURL, probeSession } from '#lib/api.js';
+	import { probeSession } from '#lib/api.js';
+import { postSignedOut } from '#lib/signedOutPost.js';
 	import type { SessionInfo } from '#lib/landing.js';
 	import {
 		isUnusableLink,
@@ -36,11 +37,7 @@
 			return;
 		}
 		try {
-			const response = await fetch(`${apiBaseURL()}/api/staff/verify-email`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ token })
-			});
+			const response = await postSignedOut('POST /api/staff/verify-email', { token });
 			if (await isUnusableLink(response)) {
 				errorMessage = LINK_EXPIRED_OR_USED;
 				status = 'unusable';
@@ -64,7 +61,7 @@
 				await user.reload();
 				await user.getIdToken(true);
 			}
-			isSignedIn = (await probeSession<SessionInfo>('/api/staff/session')) !== undefined;
+			isSignedIn = (await probeSession('GET /api/staff/session')) !== undefined;
 			status = 'verified';
 		} catch {
 			errorMessage = SERVICE_PROBLEM;

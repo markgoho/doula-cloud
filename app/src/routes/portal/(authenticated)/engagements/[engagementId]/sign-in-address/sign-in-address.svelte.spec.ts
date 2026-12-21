@@ -27,11 +27,7 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // and the Service Worker/Push APIs it drives have nothing to do with
 // this screen's own behavior.
 const unregisterPushSubscription = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock('#lib/pushRegistration.js', () => ({
-	unregisterPushSubscription,
-	portalPushSubscriptionsPath: (engagementId: string) =>
-		`/api/portal/engagements/${engagementId}/push-subscriptions`
-}));
+vi.mock('#lib/pushRegistration.js', () => ({ unregisterPushSubscription }));
 vi.mock('#lib/signOut.js', () => ({
 	bestEffort: (work: () => Promise<void>) => work(),
 	UNREGISTER_TIMEOUT_MS: 3000
@@ -156,10 +152,7 @@ describe('the Client-portal sign-out-everywhere control', () => {
 		await signOutEverywhereButton().click();
 		await signOutEverywhereDialog().getByRole('button', { name: 'Sign out of every device' }).click();
 
-		expect(unregisterPushSubscription).toHaveBeenCalledWith(
-			'/api/portal/engagements/engagement-1/push-subscriptions',
-			expect.anything()
-		);
+		expect(unregisterPushSubscription).toHaveBeenCalledWith({ engagementId: 'engagement-1' }, expect.anything());
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/portal/sessions', { method: 'DELETE' });
 		// #487: a Back press to this exact URL must not reuse the
 		// still-signed-in load result instead of re-checking the session.

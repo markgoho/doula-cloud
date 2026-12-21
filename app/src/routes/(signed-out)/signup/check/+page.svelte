@@ -22,6 +22,7 @@
 	import { resolve } from '$app/paths';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL } from '#lib/api.js';
+import { routeRequest } from '#lib/bffRoute.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { legalVersionUrl, privacyPolicyUrl, termsOfServiceUrl } from '#lib/legal.js';
 	import { formatCalendarDay } from '#lib/dates.js';
@@ -171,22 +172,26 @@
 		// (sign-in drops it, #149), so the cookie is the credential and the
 		// route is the one that reads it.
 		const isSignedIn = identity !== undefined;
-		return fetch(`${apiBaseURL()}${isSignedIn ? '/api/staff/practice' : '/api/staff/signup'}`, {
-			method: 'POST',
-			credentials: 'include',
-			headers: {
-				'Content-Type': 'application/json',
-				...(!isSignedIn && { Authorization: `Bearer ${idToken}` }),
-				...(isConfirmed && { 'X-Confirmed': 'true' })
-			},
-			body: JSON.stringify({
-				practiceName: answers.practiceName,
-				firstName: answers.firstName,
-				lastName: answers.lastName,
-				workState: workStateCode(answers.workStateName),
-				timezone: answers.timezone
-			})
-		});
+		const [path, init] = routeRequest(
+			isSignedIn ? 'POST /api/staff/practice' : 'POST /api/staff/signup',
+			{},
+			{
+				credentials: 'include',
+				headers: {
+					'Content-Type': 'application/json',
+					...(!isSignedIn && { Authorization: `Bearer ${idToken}` }),
+					...(isConfirmed && { 'X-Confirmed': 'true' })
+				},
+				body: JSON.stringify({
+					practiceName: answers.practiceName,
+					firstName: answers.firstName,
+					lastName: answers.lastName,
+					workState: workStateCode(answers.workStateName),
+					timezone: answers.timezone
+				})
+			}
+		);
+		return fetch(`${apiBaseURL()}${path}`, init);
 	}
 
 	async function land(response: Response) {

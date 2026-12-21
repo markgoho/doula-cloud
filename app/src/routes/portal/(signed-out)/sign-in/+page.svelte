@@ -9,7 +9,8 @@
 		refusalOrConfirmable
 	} from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
-	import { landInPortal, postContinue } from '#lib/portalContinue.js';
+	import { readRoute } from '#lib/bffRoute.js';
+import { landInPortal, postContinue } from '#lib/portalContinue.js';
 	import { sameOriginPath, withPriorLink } from '#lib/returnTo.js';
 	import ContinueWithWarning from '#lib/components/molecules/ContinueWithWarning.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -46,7 +47,7 @@
 	// the mail.
 	async function handleContinue() {
 		await submission.run(async () => {
-			const response = await postContinue('/api/portal/magic-link', { token }, !!signOutWarning);
+			const response = await postContinue('POST /api/portal/magic-link', { token }, !!signOutWarning);
 			if (await isUnusableLink(response)) {
 				isLinkUnusable = true;
 				return;
@@ -61,7 +62,7 @@
 			}
 
 			// #2496: the page she opened signed out, bound to this link by the BFF.
-			const redeemed: { returnTo?: string } = await response.json();
+			const redeemed = await readRoute('POST /api/portal/magic-link', response);
 			const returnTo = sameOriginPath(redeemed.returnTo, page.url.origin);
 			if (returnTo) {
 				try {

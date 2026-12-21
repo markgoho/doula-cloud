@@ -138,7 +138,7 @@ describe('The agreement screen (#1549)', () => {
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
 		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({ unsubscribeURL: '/api/practices/practice-1/push-subscriptions' })
+			expect.objectContaining({ pushOwner: { practiceId: 'practice-1' } })
 		);
 	});
 

@@ -357,7 +357,7 @@ describe('apiFetch', () => {
 		const loadFetch = vi.fn(async () => new Response(undefined, { status: 200 }));
 
 		await apiFetch('/api/staff/session', {}, loadFetch);
-		await probeSession('/api/staff/session', loadFetch);
+		await probeSession('GET /api/staff/session', loadFetch);
 
 		expect(loadFetch).toHaveBeenCalledTimes(2);
 		expect(windowFetch).not.toHaveBeenCalled();
@@ -421,7 +421,7 @@ describe('probeSession', () => {
 			vi.fn(async () => Response.json({ memberships: [] }))
 		);
 
-		await expect(probeSession('/api/staff/session')).resolves.toEqual({ memberships: [] });
+		await expect(probeSession('GET /api/staff/session')).resolves.toEqual({ memberships: [] });
 	});
 
 	it('reads a non-OK response as no session of this kind, not a failure', async () => {
@@ -430,7 +430,7 @@ describe('probeSession', () => {
 			vi.fn(async () => new Response('no session', { status: 401 }))
 		);
 
-		await expect(probeSession('/api/staff/session')).resolves.toBeUndefined();
+		await expect(probeSession('GET /api/staff/session')).resolves.toBeUndefined();
 	});
 
 	it('reads a thrown fetch the same way as no session', async () => {
@@ -441,6 +441,6 @@ describe('probeSession', () => {
 			})
 		);
 
-		await expect(probeSession('/api/staff/session')).resolves.toBeUndefined();
+		await expect(probeSession('GET /api/staff/session')).resolves.toBeUndefined();
 	});
 });

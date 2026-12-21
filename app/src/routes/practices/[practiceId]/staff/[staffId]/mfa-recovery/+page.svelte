@@ -32,6 +32,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner as checkIsOwner } from '#lib/roles.js';
 	import { loadStaff, type StaffSummary } from '#lib/staff.js';
@@ -94,14 +95,14 @@
 			 */
 			const [roster, response] = await Promise.all([
 				loadStaff(apiFetchWithSession, practiceId),
-				apiFetchWithSession('/api/staff/session')
+				apiFetchWithSession(...routeRequest('GET /api/staff/session', {}))
 			]);
 
 			member = roster.members.find((entry) => entry.staffId === staffId);
 			if (!member) throw new Error('That Staff member is not on this Practice roster.');
 
 			if (!response.ok) throw new Error(await apiErrorMessage(response));
-			const own: SessionInfo = await response.json();
+			const own = await readRoute('GET /api/staff/session', response);
 			ownAddress = own.email;
 		}, 'Failed to load this Staff member');
 	});

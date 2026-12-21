@@ -25,7 +25,6 @@
 	import {
 		isHomeScreenRequiredForPush,
 		isPushPermissionGranted,
-		portalPushSubscriptionsPath,
 		registerPushSubscription,
 		unregisterPushSubscription
 	} from '#lib/pushRegistration.js';
@@ -108,15 +107,15 @@
 			}
 			const saved = await readRoute(SAVE_PREFERENCE, response);
 
-			const subscriptionsURL = portalPushSubscriptionsPath(page.params.engagementId!);
+			const owner = { engagementId: page.params.engagementId! };
 			if (saved.enabled) {
-				const isSubscribed = await registerPushSubscription(subscriptionsURL, apiFetchWithSession);
+				const isSubscribed = await registerPushSubscription(owner, apiFetchWithSession);
 				notificationStatus = isSubscribed ? 'on' : 'blocked';
 				// A failed subscribe attempt must never claim success (#715) --
 				// the status snippet below shows the device-level caveat instead.
 				savedNotice = isSubscribed ? 'Notifications are on for this device.' : '';
 			} else {
-				await unregisterPushSubscription(subscriptionsURL, apiFetchWithSession);
+				await unregisterPushSubscription(owner, apiFetchWithSession);
 				notificationStatus = 'off';
 				savedNotice = 'Notifications are off.';
 			}

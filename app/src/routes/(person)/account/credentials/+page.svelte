@@ -11,6 +11,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { refusalErrors } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
@@ -41,16 +42,18 @@
 	});
 
 	async function saveCredentials(): Promise<FormError[] | undefined> {
-		const response = await apiFetchWithSession('/api/staff/credentials', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ npi, certification })
-		});
+		const response = await apiFetchWithSession(
+			...routeRequest(
+				'PUT /api/staff/credentials',
+				{},
+				{ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ npi, certification }) }
+			)
+		);
 		if (!response.ok) {
 			return await refusalErrors(response, { npi: npiId, certification: certificationId });
 		}
 
-		const saved: { npi: string; certification: string } = await response.json();
+		const saved = await readRoute('PUT /api/staff/credentials', response);
 		resetAccountSession();
 		await gotoWithOutcome(
 			accountHref,

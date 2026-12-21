@@ -86,7 +86,7 @@
 			// /account never carries a Practice, so there is no push
 			// subscription scope to unregister here (contrast
 			// practices/+layout.svelte's pushUnsubscribeURL()).
-			unsubscribeURL: undefined,
+			pushOwner: undefined,
 			fetcher: apiFetch,
 			unregisterPush: unregisterPushSubscription
 		});

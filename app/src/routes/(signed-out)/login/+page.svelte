@@ -13,6 +13,7 @@
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { answerChallenge, challengeOf, type MfaChallenge } from '#lib/mfaChallenge.js';
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
 	import { didSessionEnd } from '#lib/sessionEnded.js';
 	import { readReturnTo } from '#lib/returnTo.js';
@@ -105,7 +106,7 @@
 	onMount(async () => {
 		// #2233: the Overview's code loads while she types, not after she presses Sign in.
 		void preloadCode('/practices/[practiceId]');
-		const session = await probeSession<SessionInfo>('/api/staff/session');
+		const session = await probeSession('GET /api/staff/session');
 		if (!session) return;
 
 		await land(session);
@@ -263,14 +264,15 @@
 		// never arriving. It is a no-op on the same origin, which is what
 		// production serves (the /api/** rewrite), so this costs nothing
 		// and matches both apiFetch and the accept-invite exchange.
-		const exchangeResponse = await fetch(`${apiBaseURL()}/api/session`, {
-			method: 'POST',
-			credentials: 'include',
-			headers: {
-				Authorization: `Bearer ${idToken}`,
-				...(isConfirmed && { 'X-Confirmed': 'true' })
+		const [exchangePath, exchangeInit] = routeRequest(
+			'POST /api/session',
+			{},
+			{
+				credentials: 'include',
+				headers: { Authorization: `Bearer ${idToken}`, ...(isConfirmed && { 'X-Confirmed': 'true' }) }
 			}
-		});
+		);
+		const exchangeResponse = await fetch(`${apiBaseURL()}${exchangePath}`, exchangeInit);
 		if (!exchangeResponse.ok) {
 			const refusal = await refusalOrConfirmable(exchangeResponse);
 			if (refusal.kind === 'confirmable') {
@@ -289,13 +291,13 @@
 		// #2434: the exchange answers with the Staff session, so she lands
 		// without a second request. It is absent only when the identity
 		// holds no Staff row, which the read below says what to do about.
-		const exchanged: { staff?: SessionInfo } = await exchangeResponse.json();
+		const exchanged = await readRoute('POST /api/session', exchangeResponse);
 		if (exchanged.staff) {
 			await land(exchanged.staff);
 			return undefined;
 		}
 
-		const response = await apiFetchWithSession('/api/staff/session');
+		const response = await apiFetchWithSession(...routeRequest('GET /api/staff/session', {}));
 		if (!response.ok) {
 			/*
 			 * A 404 here means the credential was good and the identity
@@ -307,7 +309,7 @@
 			 * to do instead.
 			 */
 			if (response.status === 404) {
-				const portal = await probeSession('/api/portal/session');
+				const portal = await probeSession('GET /api/portal/session');
 				if (!portal) {
 					await goto(resolve('/(signed-out)/no-practice'));
 					return undefined;
@@ -316,7 +318,7 @@
 			return await refusalErrors(response);
 		}
 
-		const session: SessionInfo = await response.json();
+		const session = await readRoute('GET /api/staff/session', response);
 		await land(session);
 		return undefined;
 	}

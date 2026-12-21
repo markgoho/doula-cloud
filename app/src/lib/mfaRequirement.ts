@@ -18,17 +18,12 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalMessage } from './formErrors.js';
 import type { StaffauthMFAImpactResponse } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 export type MfaRequirementImpact = StaffauthMFAImpactResponse;
 
-function impactPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/mfa-required/impact`;
-}
-
-function switchPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/mfa-required`;
-}
+const IMPACT = 'GET /api/practices/{practiceId}/mfa-required/impact' as const;
+const SWITCH = 'PUT /api/practices/{practiceId}/mfa-required' as const;
 
 /** Loads the switch's current value and how many Staff it would bar if
  * turned on. Throws on a non-2xx response, read through `refusalMessage`
@@ -37,11 +32,11 @@ export async function loadMfaRequirementImpact(
 	fetcher: Fetcher,
 	practiceId: string
 ): Promise<MfaRequirementImpact> {
-	const response = await fetcher(impactPath(practiceId));
+	const response = await fetcher(...routeRequest(IMPACT, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await refusalMessage(response));
 	}
-	return readRoute('GET /api/practices/{practiceId}/mfa-required/impact', response);
+	return readRoute(IMPACT, response);
 }
 
 /**
@@ -53,11 +48,16 @@ export async function loadMfaRequirementImpact(
  * non-2xx response, same as `loadMfaRequirementImpact`.
  */
 export async function setMfaRequired(fetcher: Fetcher, practiceId: string, isRequired: boolean): Promise<void> {
-	const response = await fetcher(switchPath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' },
-		body: JSON.stringify({ required: isRequired })
-	});
+	const response = await fetcher(
+		...routeRequest(
+			SWITCH,
+			{ practiceId },
+			{
+				headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' },
+				body: JSON.stringify({ required: isRequired })
+			}
+		)
+	);
 	if (!response.ok) {
 		throw new Error(await refusalMessage(response));
 	}

@@ -11,6 +11,7 @@
  * posts with no translation step on either side.
  */
 import type { Fetcher } from './fetcher.js';
+import { routeRequest } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
 import type { ReadonlyNonEmpty } from './nonEmpty.js';
 
@@ -72,11 +73,9 @@ export interface StaffFeedbackInput extends ClientInput {
  * `confirm()` does, and keeps the drafted text in the drawer either way.
  */
 export async function sendStaffFeedback(fetcher: Fetcher, input: StaffFeedbackInput): Promise<void> {
-	const response = await fetcher('/api/staff/feedback', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(input)
-	});
+	const response = await fetcher(
+		...routeRequest('POST /api/staff/feedback', {}, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) })
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -98,11 +97,9 @@ export interface PortalFeedbackInput extends ClientInput {
  * refusal shape as `sendStaffFeedback`.
  */
 export async function sendPortalFeedback(fetcher: Fetcher, input: PortalFeedbackInput): Promise<void> {
-	const response = await fetcher('/api/portal/feedback', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(input)
-	});
+	const response = await fetcher(
+		...routeRequest('POST /api/portal/feedback', {}, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) })
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}

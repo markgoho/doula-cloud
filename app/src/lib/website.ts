@@ -13,7 +13,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { WebsiteMode as BffWebsiteMode, WebsitePageState, WebsiteResponse } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /** `undeclared` is a Practice that has not answered yet. It is a shape
  * the API reports, never one the app sends. */
@@ -64,18 +64,17 @@ export class WebsiteValidationError extends Error {
 	}
 }
 
-function websitePath(practiceId: string): string {
-	return `/api/practices/${practiceId}/website`;
-}
+const LOAD = 'GET /api/practices/{practiceId}/website' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/website' as const;
 
 /** Reads what a Practice has declared. Never throws for a Practice that
  * has not answered -- that reads as mode `undeclared`. */
 export async function loadWebsite(fetcher: Fetcher, practiceId: string): Promise<PracticeWebsite> {
-	const response = await fetcher(websitePath(practiceId));
+	const response = await fetcher(...routeRequest(LOAD, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readRoute('GET /api/practices/{practiceId}/website', response);
+	return readRoute(LOAD, response);
 }
 
 /** Writes a Practice's declaration, whole. A PUT rather than a POST: one
@@ -89,13 +88,11 @@ export async function saveWebsite(
 	practiceId: string,
 	declaration: WebsiteDeclaration
 ): Promise<PracticeWebsite> {
-	const response = await fetcher(websitePath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(declaration)
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(declaration) })
+	);
 	if (response.ok) {
-		return readRoute('PUT /api/practices/{practiceId}/website', response);
+		return readRoute(SAVE, response);
 	}
 
 	if (response.status === 400) {

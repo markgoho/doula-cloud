@@ -6,12 +6,11 @@
 	import { heldReadState } from '#lib/heldReads.svelte.js';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
 	import {
-		portalNotificationPreferencePath,
-		portalPushSubscriptionsPath,
 		registerPushSubscriptionIfEnabled,
 		unregisterPushSubscription
 	} from '#lib/pushRegistration.js';
 	import { apiBaseURL } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
 	import { sendPortalFeedback } from '#lib/feedback.js';
@@ -58,10 +57,10 @@
 
 	async function loadSignInAddress(): Promise<void> {
 		try {
-			const response = await apiFetchWithSession('/api/portal/session');
+			const response = await apiFetchWithSession(...routeRequest('GET /api/portal/session', {}));
 			if (!response.ok) return;
-			const session: { signInAddress?: string } = await response.json();
-			signInAddress = session.signInAddress ?? '';
+			const session = await readRoute('GET /api/portal/session', response);
+			signInAddress = session.signInAddress;
 		} catch {
 			// Best effort -- see the doc comment above.
 		}
@@ -104,11 +103,7 @@
 		// only that screen's explicit "Turn on" action does that.
 		//
 		// Fire-and-forget -- see credentialedFetch's own doc comment above.
-		void registerPushSubscriptionIfEnabled(
-			portalNotificationPreferencePath(engagementId),
-			portalPushSubscriptionsPath(engagementId),
-			credentialedFetch
-		);
+		void registerPushSubscriptionIfEnabled(engagementId, credentialedFetch);
 		void loadSignInAddress();
 	});
 
@@ -186,7 +181,7 @@
 			// portal screen sits under engagements/[engagementId], so the
 			// Engagement-scoped unregister endpoint always has its scope off
 			// the route -- there is no scope-less screen to guard against.
-			unsubscribeURL: portalPushSubscriptionsPath(engagementId),
+			pushOwner: { engagementId },
 			// apiFetch, not apiFetchWithSession: that helper's 401 handling
 			// would navigate to the login screen on a failure sign-out is
 			// supposed to report in place, and an end-session request that has

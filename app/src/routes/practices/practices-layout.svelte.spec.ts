@@ -168,7 +168,7 @@ describe('Staff authenticated layout', () => {
 
 		expect(signOutOfSession).toHaveBeenCalledWith(
 			expect.objectContaining({
-				unsubscribeURL: '/api/practices/practice-1/push-subscriptions'
+				pushOwner: { practiceId: 'practice-1' }
 			})
 		);
 		expect(goto).toHaveBeenCalledWith('/login');
@@ -181,7 +181,7 @@ describe('Staff authenticated layout', () => {
 		await signOutButton.click();
 
 		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({ unsubscribeURL: undefined })
+			expect.objectContaining({ pushOwner: undefined })
 		);
 		expect(goto).toHaveBeenCalledWith('/login');
 	});

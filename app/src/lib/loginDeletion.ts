@@ -14,6 +14,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { routeRequest } from './bffRoute.js';
 
 /**
  * Deletes the caller's own login (staffauth.DeleteLoginHandler). Sends
@@ -31,10 +32,7 @@ import { apiErrorMessage } from './apiErrorMessage.js';
  * reconstructing them.
  */
 export async function deleteOwnLogin(fetcher: Fetcher): Promise<void> {
-	const response = await fetcher('/api/staff/account', {
-		method: 'DELETE',
-		headers: { 'X-Confirmed': 'true' }
-	});
+	const response = await fetcher(...routeRequest('DELETE /api/staff/account', {}, { headers: { 'X-Confirmed': 'true' } }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

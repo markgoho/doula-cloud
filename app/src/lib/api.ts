@@ -3,6 +3,8 @@ import { resolve } from '$app/paths';
 import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from './firebase.js';
 import { forgetHeldReads, noteWrite } from './heldReads.svelte.js';
+import type { BffRoutes } from './bff.generated.js';
+import { readRoute, routePath } from './bffRoute.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
 import { noteSessionHeld, portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
@@ -194,6 +196,11 @@ async function handleExpiredSession(): Promise<void> {
 }
 
 /**
+The reads of who is signed in, which take no wildcard.
+*/
+export type SessionRoute = 'GET /api/staff/session' | 'GET /api/portal/session' | 'GET /api/staff/identity';
+
+/**
 Reads a session endpoint (`/api/staff/session` or `/api/portal/session`)
 without treating an absent session as a failure. `apiFetchWithSession`
 is the wrong tool for this: it treats every non-OK response as an
@@ -205,14 +212,14 @@ rather than a redirect. A thrown fetch (offline, the wrong host, a
 non-JSON body from a rewrite miss) reads the same way, so the caller can
 treat every one of these outcomes as "can't tell, proceed as signed out".
 */
-export async function probeSession<Session>(
-	path: string,
+export async function probeSession<R extends SessionRoute>(
+	route: R,
 	fetcher?: typeof globalThis.fetch
-): Promise<Session | undefined> {
+): Promise<BffRoutes[R] | undefined> {
 	try {
-		const response = await apiFetch(path, {}, fetcher);
+		const response = await apiFetch(routePath<SessionRoute>(route, {}), {}, fetcher);
 		if (!response.ok) return undefined;
-		return (await response.json()) as Session;
+		return await readRoute(route, response);
 	} catch {
 		return undefined;
 	}

@@ -20,6 +20,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { refusalErrors } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
@@ -66,16 +67,19 @@
 			 * only is enforced where it can actually be enforced -- an Owner
 			 * reads a work state on the roster and cannot write it (#415).
 			 */
-			const response = await apiFetchWithSession('/api/staff/work-state', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ workState: workStateCode(selectedState) })
-			});
+			const workState = workStateCode(selectedState);
+			const response = await apiFetchWithSession(
+				...routeRequest(
+					'PUT /api/staff/work-state',
+					{},
+					{ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workState }) }
+				)
+			);
 			if (!response.ok) {
 				return await refusalErrors(response, { workState: workStateId });
 			}
 
-			const saved: { workState: string } = await response.json();
+			const saved = await readRoute('PUT /api/staff/work-state', response);
 			resetAccountSession();
 			await gotoWithOutcome(accountHref, `You work from ${workStateName(saved.workState)}.`);
 		}, orServiceProblem);

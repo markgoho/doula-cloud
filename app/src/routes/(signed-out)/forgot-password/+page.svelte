@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { apiBaseURL } from '#lib/api.js';
+	import { postSignedOut } from '#lib/signedOutPost.js';
 	import { refusalErrors } from '#lib/formErrors.js';
 	import { EmailRequestForm } from '#lib/emailRequestForm.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -12,11 +12,7 @@
 	const emailId = 'forgot-password-email';
 
 	const form = new EmailRequestForm(emailId, async (email) => {
-		const response = await fetch(`${apiBaseURL()}/api/staff/password-reset/request`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email })
-		});
+		const response = await postSignedOut('POST /api/staff/password-reset/request', { email });
 		// #168/#613: same response whether or not the address names an
 		// account, so this only reads whether the request itself failed.
 		if (!response.ok) {
