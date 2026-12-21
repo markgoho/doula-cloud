@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers a null amount for a line it could not read */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -9,7 +8,7 @@ function answering(status: number, body: unknown) {
 	return vi.fn<typeof fetch>(async () => Response.json(body, { status }));
 }
 
-const gcp = { vendor: 'GCP', kind: 'platform', source: 'measured', amountCents: 3000, note: '', enteredBy: null, enteredAt: null };
+const gcp = { vendor: 'GCP', kind: 'platform', source: 'measured', amountCents: 3000, note: '' };
 const mail = {
 	vendor: 'Example Mail',
 	kind: 'platform',
@@ -42,7 +41,7 @@ const proof = {
 	forTesting: true,
 	creditsSpent: 0,
 	marginalCents: 40,
-	marginalPerEngagementCents: null
+	marginalPerEngagementCents: undefined
 };
 
 const october = {
@@ -133,7 +132,7 @@ describe('UnitCost', () => {
 			...october,
 			engagements: { creditsSpent: 0, granted: 0 },
 			revenueCents: 0,
-			perEngagement: { revenueCents: null, platformCents: null, overheadCents: null, marginalCents: null }
+			perEngagement: {}
 		};
 
 		await render(UnitCost, { month: undefined, fetcher: answering(200, none), onsignedout: vi.fn() });
@@ -149,7 +148,7 @@ describe('UnitCost', () => {
 	it('says a line is not connected and that the Platform figure is without it', async () => {
 		const down = {
 			...october,
-			lines: [{ ...gcp, amountCents: null }, mail, registrar],
+			lines: [{ ...gcp, amountCents: undefined }, mail, registrar],
 			totals: { platformCents: 1500, overheadCents: 600, platformComplete: false, marginalCents: 150 },
 			perEngagement: { revenueCents: 1333, platformCents: 500, overheadCents: 200, marginalCents: 50 }
 		};

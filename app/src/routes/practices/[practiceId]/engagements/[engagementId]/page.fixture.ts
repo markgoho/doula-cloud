@@ -669,10 +669,8 @@ export const withNoRate: RouteVariant<RouteParameters> = {
 		if (path.endsWith('/rates')) {
 			return jsonResponse({
 				rates: [
-					// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-					{ kind: 'birth', amountCents: null },
-					// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-					{ kind: 'postpartum', amountCents: null }
+					{ kind: 'birth' },
+					{ kind: 'postpartum' }
 				]
 			});
 		}

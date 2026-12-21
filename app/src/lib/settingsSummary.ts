@@ -174,7 +174,7 @@ export function ratesValue(rates: readonly Rate[]): string {
 	return rates
 		.map((rate, index) => {
 			const kind = index === 0 ? KIND_NAMES[rate.kind] : KIND_NAMES[rate.kind].toLowerCase();
-			return `${kind} ${rate.amountCents === null ? 'none' : formatAmount(rate.amountCents)}`;
+			return `${kind} ${rate.amountCents === undefined ? 'none' : formatAmount(rate.amountCents)}`;
 		})
 		.join(', ');
 }

@@ -120,7 +120,7 @@
 								variant="pill"
 							/>
 						</li>
-						{#if practice.forTesting && practice.deletion === null}
+						{#if practice.forTesting && practice.deletion === undefined}
 							<li>
 								<Link href={resolve('/practices/[practiceId]/deletion', { practiceId: practice.id })} label="Delete" variant="error" />
 							</li>

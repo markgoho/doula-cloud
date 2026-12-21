@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { describe, expect, it, vi } from 'vitest';
 import { dormantFacts, readDormantPractices, type DormantPractice } from './dormantPractices.ts';
 
@@ -27,7 +26,7 @@ describe('dormantFacts', () => {
 	});
 
 	it('says nobody has ever been seen at a Practice with no contact on record', () => {
-		expect(dormantFacts({ ...quiet, balance: 1, lastContactAt: null })).toEqual([
+		expect(dormantFacts({ ...quiet, balance: 1, lastContactAt: undefined })).toEqual([
 			{ label: 'Signed up', value: 'May 1, 2023' },
 			{ label: 'Credits held', icon: 'coins', value: '1 Credit' },
 			{ label: 'Last contact', value: 'Never' }

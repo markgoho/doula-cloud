@@ -58,8 +58,8 @@
 
 	function fill(rates: readonly Rate[]) {
 		for (const rate of rates) {
-			dollars[rate.kind] = rate.amountCents === null ? '' : centsToDollars(rate.amountCents);
-			stored[rate.kind] = rate.amountCents ?? undefined;
+			dollars[rate.kind] = rate.amountCents === undefined ? '' : centsToDollars(rate.amountCents);
+			stored[rate.kind] = rate.amountCents;
 		}
 	}
 

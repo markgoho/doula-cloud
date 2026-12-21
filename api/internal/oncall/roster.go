@@ -45,7 +45,7 @@ type NextBirth struct {
 type RosterWindow struct {
 	EngagementID  string         `json:"engagementId"`
 	ClientName    string         `json:"clientName"`
-	DueDate       *string        `json:"dueDate"`
+	DueDate       *string        `json:"dueDate,omitzero"`
 	Window        Window         `json:"window"`
 	OwnStart      *OwnStart      `json:"ownStart,omitempty"`
 	NoDoula       bool           `json:"noDoula"`

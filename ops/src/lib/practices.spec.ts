@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { describe, expect, it, vi } from 'vitest';
 import {
 	practiceBadge,
@@ -37,8 +36,6 @@ const rooted: PracticeRow = {
 	creditsHeld: 12,
 	engagementsStarted: 2,
 	foundingGrant: { credits: 9, givenBy: 'Mark Goho', givenAt: '2026-09-15T10:00:00Z' },
-	deletion: null,
-	source: null,
 	openFeedback: 2,
 	forTesting: false
 };
@@ -47,10 +44,10 @@ const brandNew: PracticeRow = {
 	...rooted,
 	owners: [],
 	staffCount: 0,
-	stripeConnect: { connected: false, cardPayments: 'unsupported', payouts: 'unsupported', requirementsDue: [], updatedAt: null },
+	stripeConnect: { connected: false, cardPayments: 'unsupported', payouts: 'unsupported', requirementsDue: [] },
 	creditsHeld: 1,
 	engagementsStarted: 0,
-	foundingGrant: null,
+	foundingGrant: undefined,
 	openFeedback: 0,
 	forTesting: false
 };
@@ -63,7 +60,7 @@ describe('practiceLabel', () => {
 });
 
 describe('practiceNeeds', () => {
-	const asked = { requestedAt: '2026-12-01T10:00:00Z', finalizesAt: '2026-12-31T10:00:00Z', deletedAt: null } as const;
+	const asked = { requestedAt: '2026-12-01T10:00:00Z', finalizesAt: '2026-12-31T10:00:00Z' } as const;
 
 	it('names nothing for a Practice that needs nobody', () => {
 		expect(practiceNeeds({ ...rooted, openFeedback: 0 })).toEqual([]);
@@ -140,8 +137,8 @@ describe('practiceFacts', () => {
 				staffCount: 1,
 				engagementsStarted: 1,
 				source: 'a referral',
-				stripeConnect: { ...rooted.stripeConnect, requirementsDue: [], updatedAt: null },
-				foundingGrant: { credits: 6, givenBy: null, givenAt: '2026-09-15T10:00:00Z' }
+				stripeConnect: { ...rooted.stripeConnect, requirementsDue: [], updatedAt: undefined },
+				foundingGrant: { credits: 6, givenAt: '2026-09-15T10:00:00Z' }
 			}).map((fact) => [fact.label, fact.value])
 		);
 
@@ -155,8 +152,8 @@ describe('practiceFacts', () => {
 
 	it('states a Deletion in its window, one past its date, and a finalized one, toned by what it asks', () => {
 		const asked = { requestedAt: '2026-09-15T10:00:00Z', finalizesAt: '2026-10-15T10:00:00Z' };
-		const pending = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'pending_deletion', deletedAt: null } });
-		const overdue = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'finalize_overdue', deletedAt: null } });
+		const pending = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'pending_deletion' } });
+		const overdue = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'finalize_overdue' } });
 		const deleted = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'deleted', deletedAt: '2026-10-15T10:05:00Z' } });
 
 		expect(pending).toContainEqual({
@@ -176,8 +173,7 @@ describe('practiceFacts', () => {
 
 	it('says a deleted Practice is deleted when the BFF names no date', () => {
 		const asked = { requestedAt: '2026-09-15T10:00:00Z', finalizesAt: '2026-10-15T10:00:00Z' };
-		// eslint-disable-next-line unicorn/no-null -- the BFF answers null for a deletion date it has not recorded
-		const facts = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'deleted', deletedAt: null } });
+		const facts = practiceFacts({ ...rooted, deletion: { ...asked, standing: 'deleted' } });
 
 		expect(facts).toContainEqual({ label: 'Deletion', icon: 'calendar-x', value: 'Deleted', tone: undefined });
 	});
@@ -198,7 +194,7 @@ describe('practiceRowStatus and practiceBadge', () => {
 describe('readPracticeListings', () => {
 	it('draws a live Practice with its acts, a deleted one without, and a dormant one from its own read', async () => {
 		const page = { items: [rooted], hasMore: false };
-		const dormant = { id: 'q-1', name: 'Quiet', signedUpAt: '2023-05-01T14:00:00Z', balance: 1, lastContactAt: null, forTesting: false };
+		const dormant = { id: 'q-1', name: 'Quiet', signedUpAt: '2023-05-01T14:00:00Z', balance: 1, forTesting: false };
 
 		const liveRead = await readPracticeListings('live', undefined, answering(200, page));
 		const deletedRead = await readPracticeListings('deleted', undefined, answering(200, page));

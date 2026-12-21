@@ -38,11 +38,11 @@ export function outboxLabel(name: string): string {
 	return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/\bmfa\b/, 'MFA');
 }
 
-export function arrivalLabel(instant: Instant | null): string {
+export function arrivalLabel(instant: Instant | undefined): string {
 	return instant ? sentAt(instant) : 'Nothing yet';
 }
 
-export function typeArrivalLabel(instant: Instant | null): string {
+export function typeArrivalLabel(instant: Instant | undefined): string {
 	return instant ? sentAt(instant) : 'Not seen yet';
 }
 

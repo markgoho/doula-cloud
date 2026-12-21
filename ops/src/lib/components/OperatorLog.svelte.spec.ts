@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -6,7 +5,7 @@ import OperatorLog from './OperatorLog.svelte';
 import type { LogRow } from '../operatorLog.ts';
 import { SERVICE_PROBLEM } from '../session.ts';
 
-const common = { at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', subject: null };
+const common = { at: '2026-11-02T14:05:00Z', operator: 'Mark Goho' };
 
 function row(id: string, action: 'sign_in' | 'sign_out' = 'sign_in'): LogRow {
 	return { ...common, id, action, details: {} };
@@ -72,7 +71,7 @@ describe('OperatorLog', () => {
 						...common,
 						id: 'a-1',
 						action: 'feedback_read',
-						subject: { kind: 'feedback', id: 'f-1', name: null, deleted: false },
+						subject: { kind: 'feedback', id: 'f-1', deleted: false },
 						details: {}
 					}
 				],

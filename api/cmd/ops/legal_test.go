@@ -118,7 +118,7 @@ func TestLegalPublish_EmailsTheOwnersTheCheckPageCounted(t *testing.T) {
 	s.now = s.now.Add(time.Minute)
 
 	check := s.send(http.MethodGet, legalVersionPath("privacy", "2026-12-15"), cookie, nil, nil)
-	want := `{"document":"privacy","documentName":"Privacy Policy","version":"2026-12-15","change":"Names a new processor of your data.","material":true,"owners":4,"publishedAt":null}`
+	want := `{"document":"privacy","documentName":"Privacy Policy","version":"2026-12-15","change":"Names a new processor of your data.","material":true,"owners":4}`
 	if check.Code != http.StatusOK || strings.TrimSpace(check.Body.String()) != want {
 		t.Fatalf("check = %d %s\nwant 200 %s", check.Code, check.Body, want)
 	}

@@ -163,6 +163,19 @@ func TestPutInstanceHandler_OmittedAnswersNormalizesToEmptyObject(t *testing.T) 
 	}
 }
 
+// TestPutInstanceHandler_LeavesOutAnAnswerThatIsNull proves an answer sent as
+// null is not stored or answered, so no answer on the wire is null.
+func TestPutInstanceHandler_LeavesOutAnAnswerThatIsNull(t *testing.T) {
+	e := newEnv(t)
+	e.seedInstance(carePlanType, f1Fields, `{}`)
+
+	out := reqtest.Expect[plans.InstanceResponse](t, http.MethodPut, e.instanceURL(carePlanType, ""), http.StatusOK, e.SignedIn, reqtest.RawJSON([]byte(`{"answers":{"f1":null}}`)))
+
+	if out.Answers == nil || len(out.Answers) != 0 {
+		t.Fatalf("answers = %+v, want no answers", out.Answers)
+	}
+}
+
 // TestPutInstanceHandler_Success proves a full Answers replacement
 // round-trips through GET, that the Fields snapshot is unchanged by the
 // PUT, and that a second PUT with a smaller Answers map wipes the answer

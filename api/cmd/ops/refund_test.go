@@ -112,7 +112,7 @@ func TestRefundCheck_SaysWhenNothingCanBeRefunded(t *testing.T) {
 
 	w := s.send(http.MethodGet, "/api/practices/"+other+"/refund", s.signedInCookie(), nil, nil)
 
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"owners":[],"quote":null`) {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"owners":[]}`) {
 		t.Errorf("status = %d, body = %s, want 200 with no Owners and no quote", w.Code, w.Body)
 	}
 }

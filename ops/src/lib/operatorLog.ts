@@ -100,7 +100,7 @@ export function logDetail(row: LogRow): string | undefined {
 
 export function subjectFact(subject: LogSubject): { label: string; value: string } {
 	const label = SUBJECT_LABELS[subject.kind];
-	if (subject.name === null) return { label, value: `No longer on file (${subject.id})` };
+	if (subject.name === undefined) return { label, value: `No longer on file (${subject.id})` };
 	return { label, value: subject.deleted ? `${subject.name} (deleted)` : subject.name };
 }
 

@@ -13,7 +13,7 @@ import (
 
 const (
 	logPath   = "/api/operator-log"
-	noSubject = "null"
+	noSubject = ""
 )
 
 // act writes one operator_acts row by the signed-in operator, as the
@@ -39,9 +39,9 @@ func TestOperatorLog_ShowsEachRowNewestFirstWithItsOperatorAndTime(t *testing.T)
 
 	got, _ := json.Marshal(page.Items)
 	want := compactJSON(t, `[
-		{"id": `+string(page.Items[0]["id"])+`, "at": "2026-11-02T09:02:00Z", "operator": "Mark Goho", "action": "sign_out", "subject": null, "details": {}},
-		{"id": `+string(page.Items[1]["id"])+`, "at": "2026-11-02T09:01:00Z", "operator": "Mark Goho", "action": "step_up_refused", "subject": null, "details": {"reason": "stale_sign_in"}},
-		{"id": `+string(page.Items[2]["id"])+`, "at": "2026-11-02T09:00:00Z", "operator": "Mark Goho", "action": "sign_in", "subject": null, "details": {}}
+		{"id": `+string(page.Items[0]["id"])+`, "at": "2026-11-02T09:02:00Z", "operator": "Mark Goho", "action": "sign_out", "details": {}},
+		{"id": `+string(page.Items[1]["id"])+`, "at": "2026-11-02T09:01:00Z", "operator": "Mark Goho", "action": "step_up_refused", "details": {"reason": "stale_sign_in"}},
+		{"id": `+string(page.Items[2]["id"])+`, "at": "2026-11-02T09:00:00Z", "operator": "Mark Goho", "action": "sign_in", "details": {}}
 	]`)
 	if compactJSON(t, string(got)) != want {
 		t.Errorf("items =\n%s\nwant\n%s", got, want)
@@ -105,8 +105,8 @@ func TestOperatorLog_NamesEachSubjectAndTheOwnerWhoAskedForARefund(t *testing.T)
 	wants := []struct{ subject, requestedBy string }{
 		{`{"kind":"practice","id":"` + practiceID + `","name":"Rooted Birth Collective","deleted":false}`, `{"id":"` + ownerID + `","name":"Renata Alvarez"}`},
 		{`{"kind":"practice","id":"` + gone + `","name":"Gone Births","deleted":true}`, ``},
-		{`{"kind":"staff","id":"` + missingStaff + `","name":null,"deleted":false}`, ``},
-		{`{"kind":"feedback","id":"` + feedbackID + `","name":null,"deleted":false}`, ``},
+		{`{"kind":"staff","id":"` + missingStaff + `","deleted":false}`, ``},
+		{`{"kind":"feedback","id":"` + feedbackID + `","deleted":false}`, ``},
 		{noSubject, ``},
 	}
 	for i, want := range wants {
@@ -132,7 +132,7 @@ func TestOperatorLog_ARefundWhoseOwnerIsNotOnFileStillShowsTheId(t *testing.T) {
 		RequestedBy jsontext.Value `json:"requestedBy"`
 	}
 	_ = json.Unmarshal(page.Items[0]["details"], &details)
-	if got := string(details.RequestedBy); got != `{"id":"`+missingOwner+`","name":null}` {
+	if got := string(details.RequestedBy); got != `{"id":"`+missingOwner+`"}` {
 		t.Errorf("requestedBy = %s, want the id with no name", got)
 	}
 }

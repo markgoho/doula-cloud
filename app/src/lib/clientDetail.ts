@@ -175,11 +175,11 @@ export async function loadClientActivityPage(
 
 /** Renders a resolved Practice-defined field's stored value as text, per
  * ADR-0001's field-type palette -- a `section_header` carries no value
- * and is never passed here. Undefined/null (a blank active field) reads
+ * and is never passed here. Undefined (a blank active field, which the BFF leaves out) reads
  * as an empty string, so the row still renders, blank, per ADR-0017's
  * "every active field appears even when blank". */
 export function resolvedFieldValueText(field: ResolvedField): string {
-	if (field.value === undefined || field.value === null) {
+	if (field.value === undefined) {
 		return '';
 	}
 	if (field.type === 'checkbox') {

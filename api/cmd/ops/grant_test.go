@@ -55,7 +55,7 @@ func TestFoundingGrantCheck_StatesThePracticeAndTheGrantItsRosterSizes(t *testin
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
 	}
-	want := `{"practiceName":"` + grantPracticeName + `","staffCount":4,"credits":12,"grantedCredits":null}`
+	want := `{"practiceName":"` + grantPracticeName + `","staffCount":4,"credits":12}`
 	if got := strings.TrimSpace(w.Body.String()); got != want {
 		t.Errorf("body = %s\nwant %s", got, want)
 	}

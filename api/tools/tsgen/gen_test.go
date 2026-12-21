@@ -16,6 +16,7 @@ const (
 	moduleRoot = "../.."
 	thingsPath = "/api/things"
 	otherPath  = "/api/other"
+	neverNull  = "never sends null"
 )
 
 const wantEverything = `
@@ -24,21 +25,20 @@ export interface TsgenfixtureEverything {
 	deep?: number;
 	id: string;
 	name: string;
-	maybe: string | null;
+	maybe?: string;
 	skipped?: string;
 	zero?: string;
 	rows: TsgenfixtureRow[];
-	pointers?: (TsgenfixtureRow | null)[];
-	emitted: string[] | null;
+	optional?: TsgenfixtureRow[];
 	byName: Record<string, TsgenfixtureMood>;
 	anon: { A: number };
 	empty: {};
 	blob: string;
-	any: unknown;
+	any?: unknown;
 	count: string;
 	mood: TsgenfixtureMood;
 	plain: string;
-	union: (TsgenfixtureMood | null)[];
+	union: TsgenfixtureMood[];
 	'a-b': string;
 	NoTag: boolean;
 	kept: number;
@@ -85,6 +85,12 @@ func TestGenerate_RefusesWhatItCannotRead(t *testing.T) {
 		"a repeated name":            {moduleRoot, reflect.TypeFor[tsgenfixture.Twice](), twiceWord},
 		"a generic instance":         {moduleRoot, reflect.TypeFor[tsgenfixture.WithBox](), "generic"},
 		"a missing source directory": {"nowhere", reflect.TypeFor[tsgenfixture.Mood](), "read"},
+		"a pointer field":            {moduleRoot, reflect.TypeFor[tsgenfixture.WithNullPointer](), neverNull},
+		"an any field":               {moduleRoot, reflect.TypeFor[tsgenfixture.WithNullValue](), neverNull},
+		"a list of pointers":         {moduleRoot, reflect.TypeFor[tsgenfixture.WithPointerList](), neverNull},
+		"a map of pointers":          {moduleRoot, reflect.TypeFor[tsgenfixture.WithPointerMap](), neverNull},
+		"the emitnull format":        {moduleRoot, reflect.TypeFor[tsgenfixture.WithEmitNull](), neverNull},
+		"a pointer body":             {moduleRoot, reflect.TypeFor[*tsgenfixture.Row](), neverNull},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := generate(c.root, c.typ)

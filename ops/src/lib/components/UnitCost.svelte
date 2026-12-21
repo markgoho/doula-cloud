@@ -38,7 +38,7 @@
 	const platform = (lines: CostLine[]) => lines.filter((line) => line.kind === 'platform');
 	const overhead = (lines: CostLine[]) => lines.filter((line) => line.kind === 'overhead');
 	const estimated = (lines: CostLine[]) => lines.filter((line) => line.source === 'estimated');
-	const sourcesOf = (lines: CostLine[]): CostSource[] => lines.filter((line) => line.amountCents !== null).map((line) => line.source);
+	const sourcesOf = (lines: CostLine[]): CostSource[] => lines.filter((line) => line.amountCents !== undefined).map((line) => line.source);
 
 	interface Figure {
 		figure: string;
@@ -86,9 +86,9 @@
 				...(line.note ? [line.note] : [])
 			],
 			kind: kindLabel(line.kind),
-			amount: line.amountCents === null ? 'Not connected' : money(line.amountCents),
+			amount: line.amountCents === undefined ? 'Not connected' : money(line.amountCents),
 			estimate: line.estimateCents === undefined ? undefined : `Estimated ${money(line.estimateCents)}`,
-			source: line.amountCents === null ? '' : sourceLabel([line.source])
+			source: line.amountCents === undefined ? '' : sourceLabel([line.source])
 		})),
 		{
 			vendor: 'Platform total',

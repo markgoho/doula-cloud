@@ -56,13 +56,13 @@ type FeedbackPiece struct {
 type LogSubject struct {
 	Kind    SubjectKind `json:"kind"`
 	ID      string      `json:"id"`
-	Name    *string     `json:"name"`
+	Name    *string     `json:"name,omitzero"`
 	Deleted bool        `json:"deleted"`
 }
 
 type LogOwner struct {
 	ID   string  `json:"id"`
-	Name *string `json:"name"`
+	Name *string `json:"name,omitzero"`
 }
 
 type LogRow struct {
@@ -70,7 +70,7 @@ type LogRow struct {
 	At       time.Time   `json:"at"`
 	Operator string      `json:"operator"`
 	Action   LogAction   `json:"action"`
-	Subject  *LogSubject `json:"subject"`
+	Subject  *LogSubject `json:"subject,omitzero"`
 	Details  ActDetails  `json:"details"`
 }
 
@@ -88,7 +88,7 @@ type RefundOwner struct {
 type RefundCheck struct {
 	PracticeName string               `json:"practiceName"`
 	Owners       []RefundOwner        `json:"owners"`
-	Quote        *billing.RefundQuote `json:"quote"`
+	Quote        *billing.RefundQuote `json:"quote,omitzero"`
 }
 
 type RefundResult struct {
@@ -122,7 +122,7 @@ type LegalVersion struct {
 	Version      string            `json:"version"`
 	Change       string            `json:"change"`
 	Material     bool              `json:"material"`
-	PublishedAt  *time.Time        `json:"publishedAt"`
+	PublishedAt  *time.Time        `json:"publishedAt,omitzero"`
 }
 
 type LegalVersionList struct {
@@ -136,7 +136,7 @@ type LegalVersionCheck struct {
 	Change       string            `json:"change"`
 	Material     bool              `json:"material"`
 	Owners       int               `json:"owners"`
-	PublishedAt  *time.Time        `json:"publishedAt"`
+	PublishedAt  *time.Time        `json:"publishedAt,omitzero"`
 }
 
 type LegalPublication struct {

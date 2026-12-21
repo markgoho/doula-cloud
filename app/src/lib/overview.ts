@@ -126,7 +126,7 @@ const LAST_PREGNANCY_WEEK = 42;
 /**
 The weeks along and the due day, as one short line under a Client's name: "37 weeks, due Jan 4".
 */
-export function dueLine(dueDate: string | null | undefined, timeZone: string, now: Date): string | undefined {
+export function dueLine(dueDate: string | undefined, timeZone: string, now: Date): string | undefined {
 	if (!dueDate) return undefined;
 	const weeks = weeksAlong(dueDate, timeZone, now);
 	const due = formatCalendarDayNear(dueDate, timeZone, now);

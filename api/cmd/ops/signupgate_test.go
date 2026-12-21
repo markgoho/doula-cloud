@@ -196,8 +196,8 @@ func TestSignupGateRead_SaysWhetherTheGateIsOpen(t *testing.T) {
 	cookie := s.signedInCookie()
 
 	closed := s.send(http.MethodGet, signupGatePath, cookie, nil, nil)
-	if closed.Code != http.StatusOK || strings.TrimSpace(closed.Body.String()) != `{"openedAt":null}` {
-		t.Fatalf("closed = %d %s, want 200 {\"openedAt\":null}", closed.Code, closed.Body)
+	if closed.Code != http.StatusOK || strings.TrimSpace(closed.Body.String()) != `{}` {
+		t.Fatalf("closed = %d %s, want 200 {}", closed.Code, closed.Body)
 	}
 
 	s.openSignupGate(s.steppedUpCookie(), "gate-key-1", map[string]any{})

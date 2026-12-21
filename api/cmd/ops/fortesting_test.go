@@ -13,6 +13,7 @@ import (
 const (
 	forTestingPracticeName = "Bounce Loop Proof"
 	fieldForTesting        = "forTesting"
+	creditsHeldField       = "creditsHeld"
 )
 
 type forTestingStack struct {

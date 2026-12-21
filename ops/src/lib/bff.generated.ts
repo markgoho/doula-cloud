@@ -5,7 +5,7 @@ export interface AllowlistEntry {
 	address: string;
 	forTesting: boolean;
 	addedAt: string;
-	addedBy: string | null;
+	addedBy?: string;
 }
 
 export interface AllowlistView {
@@ -21,10 +21,10 @@ export interface CostLine {
 	vendor: string;
 	kind: CostKind;
 	source: CostSource;
-	amountCents: number | null;
+	amountCents?: number;
 	note: string;
-	enteredBy: string | null;
-	enteredAt: string | null;
+	enteredBy?: string;
+	enteredAt?: string;
 	estimateCents?: number;
 }
 
@@ -78,7 +78,7 @@ export interface DormantPractice {
 	name: string;
 	signedUpAt: string;
 	balance: number;
-	lastContactAt: string | null;
+	lastContactAt?: string;
 	forTesting: boolean;
 }
 
@@ -101,7 +101,7 @@ export interface EnteredCostLine {
 export interface EventTypeView {
 	route: string;
 	type: string;
-	lastArrivalAt: string | null;
+	lastArrivalAt?: string;
 }
 
 export type FeedbackKind = 'not_working' | 'idea_or_request' | 'something_else';
@@ -158,7 +158,7 @@ export interface FoundingGrantCheck {
 	practiceName: string;
 	staffCount: number;
 	credits: number;
-	grantedCredits: number | null;
+	grantedCredits?: number;
 }
 
 export interface FoundingGrantDetails {
@@ -174,8 +174,8 @@ export interface FoundingGrantResult {
 }
 
 export interface GateView {
-	openedAt: string | null;
-	openedBy: string | null;
+	openedAt?: string;
+	openedBy?: string;
 }
 
 export interface Health {
@@ -210,7 +210,7 @@ export interface LegalVersion {
 	version: string;
 	change: string;
 	material: boolean;
-	publishedAt: string | null;
+	publishedAt?: string;
 }
 
 export interface LegalVersionCheck {
@@ -220,7 +220,7 @@ export interface LegalVersionCheck {
 	change: string;
 	material: boolean;
 	owners: number;
-	publishedAt: string | null;
+	publishedAt?: string;
 }
 
 export interface LegalVersionList {
@@ -236,7 +236,7 @@ export interface LegalVersionPublishedDetails {
 
 export interface LogOwner {
 	id: string;
-	name: string | null;
+	name?: string;
 }
 
 export interface LogPage {
@@ -251,7 +251,7 @@ export interface LogRowCostLineRecorded {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'cost_line_recorded';
 	details: CostLineRecordedDetails;
 }
@@ -260,7 +260,7 @@ export interface LogRowFeedbackRead {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'feedback_read';
 	details: Record<string, never>;
 }
@@ -269,7 +269,7 @@ export interface LogRowFoundingGrant {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'founding_grant';
 	details: FoundingGrantDetails;
 }
@@ -278,7 +278,7 @@ export interface LogRowLegalVersionPublished {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'legal_version_published';
 	details: LegalVersionPublishedDetails;
 }
@@ -287,7 +287,7 @@ export interface LogRowOwnerContactRead {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'owner_contact_read';
 	details: OwnerContactReadDetails;
 }
@@ -296,7 +296,7 @@ export interface LogRowPracticeDeletionRequested {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'practice_deletion_requested';
 	details: DeletionRequestedDetails;
 }
@@ -305,7 +305,7 @@ export interface LogRowPracticeMarkedForTesting {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'practice_marked_for_testing';
 	details: MarkedForTestingDetails;
 }
@@ -314,7 +314,7 @@ export interface LogRowPracticeUnmarkedForTesting {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'practice_unmarked_for_testing';
 	details: UnmarkedForTestingDetails;
 }
@@ -323,7 +323,7 @@ export interface LogRowRefund {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'refund';
 	details: RefundDetails;
 }
@@ -332,7 +332,7 @@ export interface LogRowSecondFactorCleared {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'second_factor_cleared';
 	details: SecondFactorClearedDetails;
 }
@@ -341,7 +341,7 @@ export interface LogRowSignIn {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'sign_in';
 	details: Record<string, never>;
 }
@@ -350,7 +350,7 @@ export interface LogRowSignOut {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'sign_out';
 	details: Record<string, never>;
 }
@@ -359,7 +359,7 @@ export interface LogRowSignupAddressAdded {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'signup_address_added';
 	details: SignupAddressAddedDetails;
 }
@@ -368,7 +368,7 @@ export interface LogRowSignupGateOpened {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'signup_gate_opened';
 	details: SignupGateOpenedDetails;
 }
@@ -377,7 +377,7 @@ export interface LogRowStaffLookup {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'staff_lookup';
 	details: StaffLookupDetails;
 }
@@ -386,7 +386,7 @@ export interface LogRowStepUpRefused {
 	id: string;
 	at: string;
 	operator: string;
-	subject: LogSubject | null;
+	subject?: LogSubject;
 	action: 'step_up_refused';
 	details: StepUpRefusedDetails;
 }
@@ -394,7 +394,7 @@ export interface LogRowStepUpRefused {
 export interface LogSubject {
 	kind: SubjectKind;
 	id: string;
-	name: string | null;
+	name?: string;
 	deleted: boolean;
 }
 
@@ -423,7 +423,7 @@ export interface OutboxView {
 	deadLettered: number;
 	bounced: number;
 	complained: number;
-	oldestDueAt: string | null;
+	oldestDueAt?: string;
 }
 
 export interface OwnerContactReadDetails {
@@ -432,10 +432,10 @@ export interface OwnerContactReadDetails {
 }
 
 export interface PerEngagement {
-	revenueCents: number | null;
-	platformCents: number | null;
-	overheadCents: number | null;
-	marginalCents: number | null;
+	revenueCents?: number;
+	platformCents?: number;
+	overheadCents?: number;
+	marginalCents?: number;
 }
 
 export interface PracticeConnect {
@@ -443,7 +443,7 @@ export interface PracticeConnect {
 	cardPayments: string;
 	payouts: string;
 	requirementsDue: string[];
-	updatedAt: string | null;
+	updatedAt?: string;
 }
 
 export interface PracticeCost {
@@ -460,19 +460,19 @@ export interface PracticeCost {
 	stediCents: number;
 	emailCents: number;
 	marginalCents: number;
-	marginalPerEngagementCents: number | null;
+	marginalPerEngagementCents?: number;
 }
 
 export interface PracticeDeletion {
 	standing: DeletionStanding;
 	requestedAt: string;
 	finalizesAt: string;
-	deletedAt: string | null;
+	deletedAt?: string;
 }
 
 export interface PracticeGrant {
 	credits: number;
-	givenBy: string | null;
+	givenBy?: string;
 	givenAt: string;
 }
 
@@ -505,9 +505,9 @@ export interface PracticeRow {
 	stripeConnect: PracticeConnect;
 	creditsHeld: number;
 	engagementsStarted: number;
-	foundingGrant: PracticeGrant | null;
-	deletion: PracticeDeletion | null;
-	source: string | null;
+	foundingGrant?: PracticeGrant;
+	deletion?: PracticeDeletion;
+	source?: string;
 	openFeedback: number;
 	forTesting: boolean;
 }
@@ -515,7 +515,7 @@ export interface PracticeRow {
 export interface RefundCheck {
 	practiceName: string;
 	owners: RefundOwner[];
-	quote: RefundQuote | null;
+	quote?: RefundQuote;
 }
 
 export interface RefundDetails {
@@ -582,7 +582,7 @@ export interface SignupGateOpenedDetails {
 }
 
 export interface SignupGateState {
-	openedAt: string | null;
+	openedAt?: string;
 }
 
 export interface SignupView {
@@ -609,8 +609,8 @@ export type StripeMode = '' | 'test' | 'live';
 
 export interface StripeView {
 	mode: StripeMode;
-	platformAccountId: string | null;
-	undelivered: UndeliveredEvents | null;
+	platformAccountId?: string;
+	undelivered?: UndeliveredEvents;
 }
 
 export type SubjectKind = 'practice' | 'staff' | 'feedback';
@@ -654,7 +654,7 @@ export interface WebhookRefusals {
 
 export interface WebhookRoute {
 	route: string;
-	lastArrivalAt: string | null;
+	lastArrivalAt?: string;
 	refusals: WebhookRefusals;
 }
 

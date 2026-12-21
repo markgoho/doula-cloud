@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- a figure with nothing to divide by is null in what doula-ops answers */
 import { describe, expect, it, vi } from 'vitest';
 import {
 	amountCents,
@@ -23,8 +22,8 @@ function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(async () => new Response(body === undefined ? undefined : JSON.stringify(body), { status }));
 }
 
-const line = (vendor: string, kind: 'platform' | 'overhead', cents: number | null) =>
-	({ vendor, kind, source: 'measured', amountCents: cents, note: '', enteredBy: null, enteredAt: null }) as const;
+const line = (vendor: string, kind: 'platform' | 'overhead', cents: number | undefined) =>
+	({ vendor, kind, source: 'measured', amountCents: cents, note: '' }) as const;
 
 const practice = (isTesting: boolean) => ({
 	id: 'p',
@@ -94,8 +93,8 @@ describe('how a figure is worded', () => {
 
 	it('names the Platform lines a total is without', () => {
 		expect(withoutLabel([line('GCP', 'platform', 1), line('Stripe', 'platform', 2)])).toBe('');
-		expect(withoutLabel([line('GCP', 'platform', null), line('Stripe', 'platform', 2)])).toBe('Without GCP');
-		expect(withoutLabel([line('GCP', 'platform', null), line('Stripe', 'platform', null), line('Rent', 'overhead', null)])).toBe(
+		expect(withoutLabel([line('GCP', 'platform', undefined), line('Stripe', 'platform', 2)])).toBe('Without GCP');
+		expect(withoutLabel([line('GCP', 'platform', undefined), line('Stripe', 'platform', undefined), line('Rent', 'overhead', undefined)])).toBe(
 			'Without GCP and Stripe'
 		);
 	});
@@ -116,7 +115,7 @@ describe('how a figure is worded', () => {
 	});
 
 	it('shows a dash for a figure with nothing to divide by', () => {
-		expect(perEngagement(null)).toBe(DASH);
+		expect(perEngagement(undefined)).toBe(DASH);
 		expect(perEngagement(1333)).toBe('$13.33');
 	});
 });

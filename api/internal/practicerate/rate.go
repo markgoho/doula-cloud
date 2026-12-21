@@ -58,7 +58,7 @@ func validKind(kind string) bool {
 // than having to infer absence from a missing map key or a zero amount.
 type Rate struct {
 	Kind        engagementkind.Kind `json:"kind"`
-	AmountCents *int64              `json:"amountCents"`
+	AmountCents *int64              `json:"amountCents,omitzero"`
 }
 
 // RatesResponse is GetRatesHandler's body: always both Engagement kinds,

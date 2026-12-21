@@ -16,8 +16,7 @@ describe('credits', () => {
 
 describe('readFoundingGrantCheck', () => {
 	it('reads the Practice and the grant its Staff size', async () => {
-		// eslint-disable-next-line unicorn/no-null -- doula-ops answers null for a Practice with no grant yet
-		const check = { practiceName: 'Rooted', staffCount: 4, credits: 12, grantedCredits: null };
+		const check = { practiceName: 'Rooted', staffCount: 4, credits: 12 };
 		const fetcher = answering(200, check);
 
 		expect(await readFoundingGrantCheck('p-1', fetcher)).toEqual({ kind: 'ok', value: check });

@@ -117,8 +117,7 @@ describe('the on-call rule screen', () => {
 	});
 
 	it('says so when the rule has never changed', async () => {
-		// eslint-disable-next-line unicorn/no-null -- the BFF sends null when the rule never changed
-		await setup(jsonResponse({ ...settings, lastChanged: null }));
+		await setup(jsonResponse({ ...settings, lastChanged: undefined }));
 
 		await expect
 			.element(testPage.getByText('Not changed since this Practice was set up.'))

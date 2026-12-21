@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers a null quote when nothing is refundable */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -43,7 +42,7 @@ describe('refunding Credits', () => {
 	it('says nothing is refundable when the quote is gone by Continue', async () => {
 		fetcher
 			.mockResolvedValueOnce(Response.json({ practiceName: 'Lakeside', owners, quote }))
-			.mockResolvedValueOnce(Response.json({ practiceName: 'Lakeside', owners, quote: null }));
+			.mockResolvedValueOnce(Response.json({ practiceName: 'Lakeside', owners }));
 		await render(Page);
 		await expect.element(page.getByLabelText('Number of Credits')).toHaveValue('5');
 

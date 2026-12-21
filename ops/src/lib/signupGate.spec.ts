@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a gate still closed */
 import { describe, expect, it, vi } from 'vitest';
 import { readSignupGate, sendSignupGateOpening } from './signupGate.ts';
 
@@ -10,9 +9,9 @@ function answering(status: number, body?: unknown) {
 
 describe('readSignupGate', () => {
 	it('reads whether the gate is open', async () => {
-		const fetcher = answering(200, { openedAt: null });
+		const fetcher = answering(200, {});
 
-		expect(await readSignupGate(fetcher)).toEqual({ kind: 'ok', value: { openedAt: null } });
+		expect(await readSignupGate(fetcher)).toEqual({ kind: 'ok', value: {} });
 		expect(fetcher).toHaveBeenCalledWith('/api/signup-gate', { credentials: 'include' });
 	});
 

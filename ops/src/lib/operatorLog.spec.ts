@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +31,7 @@ function checkedActions(): string[] {
 type Act<A extends LogRow['action']> = Extract<LogRow, { action: A }>;
 
 function row<A extends LogRow['action']>(action: A, details: Act<A>['details']): Act<A> {
-	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', subject: null, action, details } as Act<A>;
+	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', action, details } as Act<A>;
 }
 
 describe('ACTION_LABELS', () => {
@@ -77,7 +76,7 @@ describe('logDetail', () => {
 			credits: 1,
 			amountCents: 2500,
 			taxCents: 0,
-			requestedBy: { id: 's-1', name: null }
+			requestedBy: { id: 's-1' }
 		});
 
 		expect(logDetail(refund)).toBe(
@@ -164,11 +163,11 @@ describe('subjectFact', () => {
 			label: 'Staff member',
 			value: 'Priya Raman'
 		});
-		expect(subjectFact({ kind: 'staff', id: 's-2', name: null, deleted: false })).toEqual({
+		expect(subjectFact({ kind: 'staff', id: 's-2', deleted: false })).toEqual({
 			label: 'Staff member',
 			value: 'No longer on file (s-2)'
 		});
-		expect(subjectFact({ kind: 'practice', id: 'p-3', name: null, deleted: false })).toEqual({
+		expect(subjectFact({ kind: 'practice', id: 'p-3', deleted: false })).toEqual({
 			label: 'Practice',
 			value: 'No longer on file (p-3)'
 		});
@@ -186,6 +185,7 @@ describe('readOperatorLog', () => {
 	});
 
 	it('answers signed-out when the session has ended', async () => {
+		// eslint-disable-next-line unicorn/no-null -- a Response with no body takes null
 		const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 401 }));
 
 		expect(await readOperatorLog(undefined, fetcher)).toEqual({ kind: 'signed-out' });

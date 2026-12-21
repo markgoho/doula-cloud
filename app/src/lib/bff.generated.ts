@@ -515,7 +515,7 @@ export interface ClientMergePreview {
 export interface ClientMergeQuestion {
 	fieldId: string;
 	label: string;
-	value: unknown;
+	value?: unknown;
 	from?: ClientMergeOrigin;
 }
 
@@ -672,7 +672,7 @@ export interface ClientResolvedField {
 	fieldId: string;
 	label: string;
 	type: TemplatefieldType;
-	value: unknown;
+	value?: unknown;
 	note?: string;
 }
 
@@ -1337,7 +1337,7 @@ export interface OncallRosterResponse {
 export interface OncallRosterWindow {
 	engagementId: string;
 	clientName: string;
-	dueDate: string | null;
+	dueDate?: string;
 	window: OncallWindow;
 	ownStart?: OncallOwnStart;
 	noDoula: boolean;
@@ -1365,7 +1365,7 @@ export interface OncallSettingsResponse {
 	startRule: OncallStartRule;
 	startWeek: number;
 	graceDays: number;
-	lastChanged: OncallLastChanged | null;
+	lastChanged?: OncallLastChanged;
 }
 
 export interface OncallStaffReference {
@@ -1714,7 +1714,7 @@ export interface PracticenameResponse {
 
 export interface PracticerateRate {
 	kind: EngagementkindKind;
-	amountCents: number | null;
+	amountCents?: number;
 }
 
 export interface PracticerateRatesResponse {
