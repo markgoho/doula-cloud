@@ -125,11 +125,20 @@ The writes the reader may make on a Client record.
 */
 export type ClientCan = ClientRecordCan;
 
-/** A Client's full detail read. `mergedInto` is the survivor's id, present only
- * once this row has been absorbed into another Client (ADR-0017's amendment,
- * #814): every other field is then meaningless placeholder data, so a reader
- * redirects to the survivor rather than rendering anything here. */
-export type ClientDetail = ClientDetailResponse;
+/** What the detail read answers, narrowed on `standing`. A merged record
+ * (ADR-0017's amendment, #814) sends only `{id, standing, mergedInto}`, so a
+ * reader redirects to the survivor rather than rendering anything here. */
+export type ClientDetailRead = ClientDetailResponse;
+
+/**
+A Client's full detail: the record of a live or an erased Client.
+*/
+export type ClientDetail = Extract<ClientDetailRead, { standing: 'live' | 'erased' }>;
+
+/**
+A merged record's answer: the survivor to go to.
+*/
+export type MergedClientDetail = Extract<ClientDetailRead, { mergedInto: string }>;
 
 /**
 A refused detail read, with the status the BFF answered, so the screen can tell a Client
@@ -147,12 +156,36 @@ export class ClientReadError extends Error {
 /** Loads one Client's full detail read. Throws with the response body
  * text on a non-2xx response, mirroring loadClients' error-surfacing
  * convention. */
-export async function loadClientDetail(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ClientDetail> {
+export async function loadClientDetail(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ClientDetailRead> {
 	const response = await fetcher(...routeRequest(DETAIL, { practiceId, clientId }));
 	if (!response.ok) {
 		throw new ClientReadError(await apiErrorMessage(response), response.status);
 	}
 	return readRoute(DETAIL, response);
+}
+
+/**
+The survivor's id when the read is a merged record's, which has no record to draw.
+*/
+export function survivorOf(read: ClientDetailRead | undefined): string | undefined {
+	return read?.standing === 'merged' || read?.standing === 'merged_then_erased' ? read.mergedInto : undefined;
+}
+
+/**
+The detail read narrowed to a record to draw: undefined for a merged one.
+*/
+export function recordOf(read: ClientDetailRead | undefined): ClientDetail | undefined {
+	return read?.standing === 'live' || read?.standing === 'erased' ? read : undefined;
+}
+
+/** Loads one Client's record for a screen that has nothing to draw for a merged
+ * one: that read is refused as a record that is not there. */
+export async function loadClientRecord(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ClientDetail> {
+	const record = recordOf(await loadClientDetail(fetcher, practiceId, clientId));
+	if (record === undefined) {
+		throw new ClientReadError('This record was joined to another.', 404);
+	}
+	return record;
 }
 
 /**

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffauth"
@@ -51,7 +52,15 @@ func bffUnions(t *testing.T) []tsgen.Union {
 		}
 		union.Variants = append(union.Variants, tsgen.Variant{Tag: string(status), Fields: carries.Always, Maybe: carries.Maybe})
 	}
-	return []tsgen.Union{union}
+	detail := tsgen.Union{Of: reflect.TypeFor[client.DetailResponse](), Tag: "standing"}
+	for _, standing := range clientstanding.Standings {
+		variant := tsgen.Variant{Tag: string(standing)}
+		if standing.IsTombstone() {
+			variant.Type = reflect.TypeFor[client.MergedDetailResponse]()
+		}
+		detail.Variants = append(detail.Variants, variant)
+	}
+	return []tsgen.Union{union, detail}
 }
 
 // TestResponses_AreCurrent is the drift check (ADR-0081): the module the app

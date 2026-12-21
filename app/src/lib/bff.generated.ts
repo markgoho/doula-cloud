@@ -315,7 +315,10 @@ export interface ClientCreateResponse {
 	conflict?: ClientCreateConflict;
 }
 
-export interface ClientDetailResponse {
+export type ClientDetailResponse = ClientDetailResponseLive | ClientDetailResponseMerged | ClientDetailResponseErased | ClientDetailResponseMergedThenErased;
+
+export interface ClientDetailResponseErased {
+	standing: 'erased';
 	id: string;
 	givenName: string;
 	familyName: string;
@@ -334,9 +337,7 @@ export interface ClientDetailResponse {
 	createdAt?: string;
 	owed?: ClientOwedTotal;
 	requests?: ClientRecordRequests;
-	standing: ClientstandingStanding;
 	erasedAt?: string;
-	mergedInto?: string;
 	mergedFrom?: ClientMergedRecord[];
 	portalInviteStatus?: PortalinviteState;
 	portalInviteDelivery?: PortalinviteDelivery;
@@ -344,6 +345,48 @@ export interface ClientDetailResponse {
 	emailSuppressed?: boolean;
 	consultationRequests?: ClientLinkedConsultationRequest[];
 	can?: ClientRecordCan;
+}
+
+export interface ClientDetailResponseLive {
+	standing: 'live';
+	id: string;
+	givenName: string;
+	familyName: string;
+	preferredName: string;
+	email: string;
+	phone: string;
+	addressLine1: string;
+	addressLine2: string;
+	addressLocality: string;
+	addressRegion: string;
+	addressPostalCode: string;
+	dateOfBirth: string;
+	fieldValues?: unknown;
+	resolvedFields: ClientResolvedField[];
+	engagements: ClientRecordEngagement[];
+	createdAt?: string;
+	owed?: ClientOwedTotal;
+	requests?: ClientRecordRequests;
+	erasedAt?: string;
+	mergedFrom?: ClientMergedRecord[];
+	portalInviteStatus?: PortalinviteState;
+	portalInviteDelivery?: PortalinviteDelivery;
+	portalInvite?: ClientPortalInviteDates;
+	emailSuppressed?: boolean;
+	consultationRequests?: ClientLinkedConsultationRequest[];
+	can?: ClientRecordCan;
+}
+
+export interface ClientDetailResponseMerged {
+	standing: 'merged';
+	id: string;
+	mergedInto: string;
+}
+
+export interface ClientDetailResponseMergedThenErased {
+	standing: 'merged_then_erased';
+	id: string;
+	mergedInto: string;
 }
 
 export interface ClientDoulaCountsResponse {
@@ -535,6 +578,12 @@ export interface ClientMergeResponse {
 	fieldValues?: unknown;
 	mergedFrom: string;
 	moved: ClientmovedCounts;
+}
+
+export interface ClientMergedDetailResponse {
+	id: string;
+	standing: ClientstandingStanding;
+	mergedInto: string;
 }
 
 export interface ClientMergedRecord {

@@ -12,7 +12,9 @@
 		loadClientActivityPage,
 		type RecordActivityPage,
 		loadClientDetail,
-		type ClientDetail,
+		type ClientDetailRead,
+		recordOf,
+		survivorOf,
 		type RecordActivityEntry
 	} from '#lib/clientDetail.js';
 	import { detailsLinkLabel } from '#lib/clientDetailsJourney.js';
@@ -78,8 +80,8 @@
 	const savedDetails = saved && !saved.slug.startsWith('sections') ? saved : undefined;
 	const savedQuestions = saved && !savedDetails ? saved : undefined;
 
-	const detailRead = new PageRead<ClientDetail>({ hold: 'client', holdSearch: [] });
-	const detail = $derived(detailRead.value);
+	const detailRead = new PageRead<ClientDetailRead>({ hold: 'client', holdSearch: [] });
+	const detail = $derived(recordOf(detailRead.value));
 	let isMissing = $state(false);
 
 	const title = $derived(detail ? fullName(detail) : '');
@@ -245,7 +247,7 @@
 		editMergeDraft.forgetStored(clientId);
 		void loadActivity();
 		await loadRecord();
-		const survivor = detailRead.value?.mergedInto;
+		const survivor = survivorOf(detailRead.value);
 		if (survivor) {
 			await goto(`/practices/${page.params.practiceId}/clients/${survivor}`);
 			return;

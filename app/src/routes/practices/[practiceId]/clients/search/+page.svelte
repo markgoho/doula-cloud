@@ -15,7 +15,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { ClientSearchMatch, ClientSearchFields } from '#lib/client.js';
-	import { loadClientDetail } from '#lib/clientDetail.js';
+	import { loadClientRecord } from '#lib/clientDetail.js';
 	import { CONNECTION_PROBLEM, RefusalError } from '#lib/formErrors.js';
 	import { fullName } from '#lib/personName.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
@@ -58,7 +58,7 @@
 	let pairedName = $state('');
 	async function readPairedName(id: string): Promise<void> {
 		try {
-			const record = await loadClientDetail(apiFetchWithSession, practiceId, id);
+			const record = await loadClientRecord(apiFetchWithSession, practiceId, id);
 			if (pairedId === id) {
 				pairedName = fullName(record);
 				if (name === '') name = pairedName;

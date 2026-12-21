@@ -265,11 +265,12 @@ describe('canAddDetails', () => {
 		expect(canAddDetails(detail())).toBe(true);
 	});
 
-	it.each<[string, Partial<ClientDetail>]>([
-		['an erased record', { standing: 'erased', erasedAt: '2026-09-01T00:00:00Z' }],
-		['a merged record', { standing: 'merged', mergedInto: 'client-2' }]
-	])('is false for %s', (_kind, partial) => {
-		expect(canAddDetails(detail(partial))).toBe(false);
+	it('is false for an erased record', () => {
+		expect(canAddDetails(detail({ standing: 'erased', erasedAt: '2026-09-01T00:00:00Z' }))).toBe(false);
+	});
+
+	it('is false for a merged record', () => {
+		expect(canAddDetails({ id: 'client-1', standing: 'merged', mergedInto: 'client-2' })).toBe(false);
 	});
 });
 

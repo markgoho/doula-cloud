@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isErased, isLive, isTombstone, type ClientStanding } from './clientStanding.js';
+import type { ClientstandingStanding } from './bff.generated.js';
+import { isErased, isLive, isTombstone } from './clientStanding.js';
 
 describe('the standing questions', () => {
-	it.each<[ClientStanding, boolean, boolean, boolean]>([
+	it.each<[ClientstandingStanding, boolean, boolean, boolean]>([
 		['live', true, false, false],
 		['merged', false, false, true],
 		['erased', false, true, false],

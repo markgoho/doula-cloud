@@ -347,6 +347,43 @@ func TestGenerate_RefusesAFlatUnionItCannotBuild(t *testing.T) {
 	}
 }
 
+func TestGenerate_RendersATypedUnionWithAVariantThatIsAStructOfItsOwn(t *testing.T) {
+	got, err := renderMarked(markedUnion(
+		tsgen.Variant{Tag: "plain"},
+		tsgen.Variant{Tag: "shut", Type: reflect.TypeFor[tsgenfixture.Shut]()},
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `
+export type TsgenfixtureMarked = TsgenfixtureMarkedPlain | TsgenfixtureMarkedShut;
+
+export interface TsgenfixtureMarkedPlain {
+	kind: 'plain';
+	id: string;
+	at?: string;
+	until?: string;
+	loud?: boolean;
+}
+
+export interface TsgenfixtureMarkedShut {
+	kind: 'shut';
+	id: string;
+	reason: string;
+}
+`
+	if !strings.Contains(got, want) {
+		t.Errorf("generated:\n%s\nwant it to contain:\n%s", got, want)
+	}
+}
+
+func TestGenerate_RefusesATypedUnionWhoseVariantLacksTheTag(t *testing.T) {
+	_, err := renderMarked(markedUnion(tsgen.Variant{Tag: "a", Type: reflect.TypeFor[tsgenfixture.Row]()}))
+	if err == nil || !strings.Contains(err.Error(), `no field "kind"`) {
+		t.Errorf("err = %v, want one naming the missing tag", err)
+	}
+}
+
 func TestRender_NamesTheRouteWhoseBodyItCannotRead(t *testing.T) {
 	_, err := tsgen.Render(moduleRoot, []tsgen.Route{
 		{Method: http.MethodGet, Path: "/api/broken", Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.WithChannel]()}},

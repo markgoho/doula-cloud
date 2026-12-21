@@ -73,6 +73,10 @@ The Client detail's Engagement Contract is `{state, sentAt?, signedAt?, voidedBy
 - **A field is sent only in the state it means something in.** `voidedByErasure` was sent as `false` on every state and is now `omitzero`, sent on a voided Contract only.
 - **`omitempty` on a bool is not `omitzero`.** Under `encoding/json/v2` it drops nothing, so `unreadable` on an Activity entry went out on every line; it is `omitzero` now.
 
+## A union can have a variant that is a struct of its own (2026-12-20, #3837)
+
+A flat union cannot say that a variant sends less than the struct it is built on: the fields no variant names are shared by all of them. A `Variant` with a `Type` is that struct's fields beside the tag, in place of `Of`'s, and a union with one is typed: a variant without a `Type` is `Of` itself. The Client detail is one on `standing`: a live or erased record is `DetailResponse`, and a merged one (`merged`, `merged_then_erased`) is `MergedDetailResponse`, `{id, standing, mergedInto}`, which the handler writes with `Endpoint.Also`. The app narrows on `standing`, so a field blank on a merged record cannot be read.
+
 ## The BFF never sends null (2026-12-20, #3837)
 
 A missing value is left out, never sent as `null`, so a generated `?:` is the whole truth and the app tests for `undefined` alone. The generator refuses what can encode as `null`:

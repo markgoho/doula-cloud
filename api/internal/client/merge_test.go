@@ -110,8 +110,8 @@ func TestMergeHandler_AbsorbsUnattachedIntoAttachedMatch(t *testing.T) {
 		}
 	}
 
-	detail := reqtest.Expect[client.DetailResponse](t, http.MethodGet, e.clientURL(stubID, ""), http.StatusOK, e.SignedIn)
-	if detail.MergedInto == nil || *detail.MergedInto != survivorID {
+	detail := reqtest.Expect[client.MergedDetailResponse](t, http.MethodGet, e.clientURL(stubID, ""), http.StatusOK, e.SignedIn)
+	if detail.MergedInto != survivorID {
 		t.Fatalf("stub detail mergedInto = %v, want %q", detail.MergedInto, survivorID)
 	}
 }

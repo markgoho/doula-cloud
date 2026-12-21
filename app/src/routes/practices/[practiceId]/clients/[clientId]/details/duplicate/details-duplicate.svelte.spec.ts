@@ -352,7 +352,7 @@ function answerJoin() {
 		jsonResponse(
 			url.includes('merge-preview')
 				? preview
-				: { ...firstMatch, engagements: firstMatch.engagements.map((engagement) => ({ ...engagement, doulas: [], newMessages: 0 })), resolvedFields: [] }
+				: { ...firstMatch, standing: 'live', engagements: firstMatch.engagements.map((engagement) => ({ ...engagement, doulas: [], newMessages: 0 })), resolvedFields: [] }
 		)
 	);
 }

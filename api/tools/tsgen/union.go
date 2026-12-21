@@ -25,11 +25,18 @@ type Union struct {
 // the tag, and a variant names the ones it carries. Fields are always sent in
 // that variant, Maybe ones may be left out, and any other field the union
 // does not share is absent from it.
+//
+// A Variant with a Type is that struct's fields beside the tag, in place of
+// Of's own: a variant that sends less than the rest is a type of its own, so
+// it cannot be read as holding what it does not send. A Union with such a
+// variant is typed, every variant is whole, and a variant without a Type is
+// Of itself.
 type Variant struct {
 	Tag     string
 	Payload reflect.Type
 	Fields  []string
 	Maybe   []string
+	Type    reflect.Type
 }
 
 const emptyPayload = "Record<string, never>"
@@ -80,6 +87,9 @@ func (g *Generator) unionRef(name string, t reflect.Type, u Union) (string, erro
 // lines one variant adds after its tag: its payload, or for a flat union the
 // fields it carries.
 func (g *Generator) unionParts(t reflect.Type, u Union) ([]string, func(Variant) ([]string, error), error) {
+	if slices.ContainsFunc(u.Variants, func(v Variant) bool { return v.Type != nil }) {
+		return g.typedParts(t, u)
+	}
 	if u.Payload == "" {
 		return g.flatParts(t, u)
 	}
@@ -98,6 +108,27 @@ func (g *Generator) unionParts(t reflect.Type, u Union) ([]string, func(Variant)
 			return nil, fmt.Errorf("%s %q: %w", t, v.Tag, err)
 		}
 		return []string{quoteName(u.Payload) + ": " + payload}, nil
+	}, nil
+}
+
+func (g *Generator) typedParts(t reflect.Type, u Union) ([]string, func(Variant) ([]string, error), error) {
+	if !hasJSONName(t, u.Tag) {
+		return nil, nil, fmt.Errorf("%w: %s has no field %q for its union", errUnsupported, t, u.Tag)
+	}
+	return nil, func(v Variant) ([]string, error) {
+		of := t
+		if v.Type != nil {
+			of = v.Type
+			if !hasJSONName(of, u.Tag) {
+				return nil, fmt.Errorf("%w: %s has no field %q for the variant %q", errUnsupported, of, u.Tag, v.Tag)
+			}
+		}
+		return g.fieldsOf(of, func(field string) fieldMode {
+			if field == u.Tag {
+				return fieldLeft
+			}
+			return fieldAsTagged
+		})
 	}, nil
 }
 

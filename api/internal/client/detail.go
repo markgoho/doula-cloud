@@ -6,6 +6,7 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"net/http"
+	"reflect"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -68,31 +69,25 @@ type DetailResponse struct {
 	ResolvedFields []ResolvedField    `json:"resolvedFields"`
 	Engagements    []RecordEngagement `json:"engagements"`
 	// CreatedAt is when the record was made (#2754), what "Client since"
-	// reads. Absent on a merged record's redirect.
+	// reads.
 	CreatedAt *time.Time `json:"createdAt,omitempty"`
 	// Owed is what she owes across every Engagement, finished ones
-	// included. Absent for a contractor Doula (ADR-0008) and on a merged
-	// record's redirect.
+	// included. Absent for a contractor Doula (ADR-0008).
 	Owed *OwedTotal `json:"owed,omitempty"`
 	// Requests sets her waiting and refused Engagement Requests apart from
-	// the Activity (#2754). Absent on a merged record's redirect.
+	// the Activity (#2754).
 	Requests *RecordRequests `json:"requests,omitempty"`
 	// Standing is the record's one named standing (clients.standing,
 	// 00171): what a screen reads to decide whether the record can take a
-	// write, rather than testing ErasedAt and MergedInto itself. Present
-	// on every response, the tombstone's included.
+	// write, rather than testing ErasedAt itself. A merged record answers
+	// with MergedDetailResponse instead (the union on this field). Present
+	// on every response.
 	Standing clientstanding.Standing `json:"standing"`
 	// ErasedAt is when this Client's data was erased on her own request
 	// (ADR-0027), absent for every Client who has not asked. It is what a
 	// screen reads to explain why her record shows a placeholder instead
 	// of a name, and why editing her is refused.
 	ErasedAt *time.Time `json:"erasedAt,omitempty"`
-	// MergedInto is the survivor's id when this row has been absorbed
-	// (ADR-0017's amendment tombstone), absent otherwise. It is what
-	// tells the detail screen to redirect rather than render -- her own
-	// data is still here (activity holds links to this id), but this is
-	// no longer the current record of her.
-	MergedInto *string `json:"mergedInto,omitempty"`
 	// MergedFrom names every record absorbed into this one (#813), in the
 	// order they were absorbed. Empty for the ordinary Client, which is
 	// almost all of them. A chain resolves into a flat list here: if A
@@ -114,7 +109,7 @@ type DetailResponse struct {
 	// a Doula who reads her record is not told they exist.
 	ConsultationRequests []LinkedConsultationRequest `json:"consultationRequests,omitempty"`
 	// Can is what the reader may do on this record, decided here so a screen
-	// decides nothing. Absent on a merged record's redirect.
+	// decides nothing.
 	Can *RecordCan `json:"can,omitempty"`
 }
 
@@ -202,7 +197,7 @@ func DetailHandler() apierr.Endpoint[DetailResponse] {
 			// Absorbed: the screen redirects rather than renders, so
 			// nothing past this point (history, resolved fields, erasure
 			// state) is worth reading.
-			w.JSON(http.StatusOK, DetailResponse{ID: c.ClientID, Standing: standing, MergedInto: mergedInto})
+			apierr.WriteJSON(w, http.StatusOK, MergedDetailResponse{ID: c.ClientID, Standing: standing, MergedInto: *mergedInto})
 			return
 		}
 
@@ -284,7 +279,18 @@ func DetailHandler() apierr.Endpoint[DetailResponse] {
 			}
 		}
 		w.JSON(http.StatusOK, out)
-	}, staffauth.Client())
+	}, staffauth.Client()).Also(reflect.TypeFor[MergedDetailResponse]())
+}
+
+// MergedDetailResponse is what a merged record answers the detail read with:
+// the survivor's id, which tells the screen to redirect rather than render.
+// Her own data is still held (activity holds links to this id), but this is no
+// longer the current record of her, so none of it is sent. It is the
+// DetailResponse variant whose Standing is a tombstone's.
+type MergedDetailResponse struct {
+	ID         string                  `json:"id"`
+	Standing   clientstanding.Standing `json:"standing"`
+	MergedInto string                  `json:"mergedInto"`
 }
 
 // listMergedRecords reads every record absorbed into clientID (#813),

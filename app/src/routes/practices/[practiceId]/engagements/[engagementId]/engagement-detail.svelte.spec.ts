@@ -5603,7 +5603,7 @@ function clientRead(phone: string | undefined, extra: Record<string, unknown> = 
 						email: 'client@example.test',
 						resolvedFields: [],
 						engagements: [],
-						standing: 'active',
+						standing: 'live',
 						...extra
 					})
 				)

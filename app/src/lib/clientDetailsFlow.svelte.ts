@@ -12,7 +12,7 @@
  */
 
 import type { Fetcher } from './fetcher.js';
-import { ClientReadError, loadClientDetail, type ClientDetail } from './clientDetail.js';
+import { ClientReadError, loadClientDetail, recordOf, survivorOf, type ClientDetail, type ClientDetailRead } from './clientDetail.js';
 import { answersOnFile, canAddDetails } from './clientDetailsJourney.js';
 import { formatPhoneNumber } from './contactDetails.js';
 import { IntakeDraft } from './intakeDraft.svelte.js';
@@ -30,7 +30,7 @@ export class ClientDetailsFlow {
 	 * read when the journey opened, or failed. One value, where a status
 	 * and an error string beside it were two (#2258's shape).
 	 */
-	readonly read = new PageRead<ClientDetail>();
+	readonly read = new PageRead<ClientDetailRead>();
 	/**
 	Whether the read was refused because no such Client exists here.
 	*/
@@ -79,7 +79,7 @@ export class ClientDetailsFlow {
 			const record = await loadClientDetail(fetcher, practiceId, clientId);
 			// The draft is seeded before the read lands, so a question mounted
 			// on the read's arrival already holds the value on file. A merged
-			// row carries only `{id, mergedInto}` (detail.go), and an erased
+			// row carries only `{id, standing, mergedInto}`, and an erased
 			// one only placeholders: neither is a record to start from.
 			if (this.#readingFor === clientId && canAddDetails(record)) {
 				this.draft.start(clientId, { ...answersOnFile(record), phone: formatPhoneNumber(record.phone) });
@@ -96,8 +96,16 @@ export class ClientDetailsFlow {
 	The record on file, once read.
 	*/
 	get record(): ClientDetail | undefined {
-		return this.read.value;
+		return recordOf(this.read.value);
 	}
+
+	/**
+	The record this one was merged into, when it was.
+	*/
+	get survivor(): string | undefined {
+		return survivorOf(this.read.value);
+	}
+
 }
 
 /**

@@ -51,6 +51,7 @@ beforeEach(() => {
 
 interface SetupOptions {
 	overrides?: Partial<ClientDetail>;
+	mergedInto?: string;
 	roles?: string[];
 	isOwner?: boolean;
 	isContractor?: boolean;
@@ -74,6 +75,7 @@ interface SetupOptions {
 
 async function setup({
 	overrides = {},
+	mergedInto,
 	roles = ['doula'],
 	isOwner = false,
 	isContractor = false,
@@ -114,7 +116,7 @@ async function setup({
 		if (path.endsWith('/activity')) return Promise.resolve(jsonResponse(activity, activityStatus));
 		if (path.includes('/engagement-requests/') || path.includes('/requests/')) return Promise.resolve(jsonResponse({}));
 		if (detailError) return Promise.reject(detailError);
-		return Promise.resolve(jsonResponse({ ...baseDetail, ...overrides }, detailStatus));
+		return Promise.resolve(jsonResponse(mergedInto === undefined ? { ...baseDetail, ...overrides } : { id: baseDetail.id, standing: 'merged', mergedInto }, detailStatus));
 	});
 	pageState.data = { session: sessionOf(roles, hasMultipleDoulas === undefined ? {} : { hasMultipleDoulas }) };
 	return render(Page, {
@@ -969,7 +971,7 @@ describe('states and outcomes', () => {
 	});
 
 	it('follows a joined record to the survivor', async () => {
-		await setup({ overrides: { mergedInto: 'client-2' } });
+		await setup({ mergedInto: 'client-2' });
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`/practices/${practiceId}/clients/client-2`));
 	});
