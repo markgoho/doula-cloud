@@ -3,8 +3,8 @@ import {
 	ON_CALL_READ,
 	onCallViewFromParameters,
 	resolveOnCallRead,
-	rosterPath,
 	rosterRangeErrors,
+	rosterSearch,
 	type OnCallFilters,
 	type OnCallView,
 	type Roster
@@ -23,7 +23,11 @@ export const _ON_CALL_READ = ON_CALL_READ;
  */
 async function readTonight(practiceId: string, today: string, fetch: typeof globalThis.fetch): Promise<Roster | undefined> {
 	try {
-		const landed = await streamRead('GET /api/practices/{practiceId}/on-call', rosterPath(practiceId, { from: today, to: today }), fetch);
+		const landed = await streamRead(
+			'GET /api/practices/{practiceId}/on-call',
+			{ practiceId },
+			{ fetcher: fetch, query: rosterSearch({ from: today, to: today }) }
+		);
 		return landed.isLoaded ? landed.value : undefined;
 	} catch {
 		return undefined;
@@ -93,7 +97,11 @@ export const load: PageLoad = async ({
 	if (!filters) return { read: Promise.resolve({ isLoaded: true, value: { view, now, rangeErrors: errors } }) };
 	const read = async (): Promise<StreamedRead<OnCallPageData>> => {
 		const isTonightShown = filters.from === today && !filters.staffId && !filters.needsCover;
-		const reading = streamRead('GET /api/practices/{practiceId}/on-call', rosterPath(params.practiceId, filters), fetch);
+		const reading = streamRead(
+			'GET /api/practices/{practiceId}/on-call',
+			{ practiceId: params.practiceId },
+			{ fetcher: fetch, query: rosterSearch(filters) }
+		);
 		const tonight = isTonightShown ? undefined : readTonight(params.practiceId, today, fetch);
 		const landed = await reading;
 		if (landed.isLoaded) {

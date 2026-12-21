@@ -26,7 +26,7 @@ import { visitTypeLabel } from './engagementDetail.js';
 import { addDays, isCalendarDay, rangeErrors, type RangeErrors } from './dayRange.js';
 import { isMonth, monthAt, monthDays, weekOf } from './scheduleMonth.js';
 import { dayIn, startOfDayIn } from './zonedTime.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routePath } from './bffRoute.js';
 
 export { addDays, ENTER_FROM_DAY, ENTER_TO_DAY, isCalendarDay, TO_BEFORE_FROM } from './dayRange.js';
 
@@ -230,14 +230,18 @@ export function toInstantRange(from: string, to: string, timeZone: string): { fr
 
 /** The BFF path for one page of the schedule, with the calendar days
  * already turned into the instants the endpoint takes. */
-export function practiceSchedulePath(practiceId: string, filters: ResolvedScheduleFilters, cursor = ''): string {
+export function scheduleSearch(filters: ResolvedScheduleFilters, cursor = ''): URLSearchParams {
 	const range = toInstantRange(filters.from, filters.to, filters.timeZone);
 	const parameters = new URLSearchParams({ from: range.from, to: range.to, limit: String(SCHEDULE_PAGE_SIZE) });
 	if (filters.staffId) parameters.set('staffId', filters.staffId);
 	if (filters.needsDoula) parameters.set('offEngagement', 'true');
 	if (filters.type) parameters.set('type', filters.type);
 	if (cursor) parameters.set('cursor', cursor);
-	return `/api/practices/${practiceId}/visits?${parameters.toString()}`;
+	return parameters;
+}
+
+export function practiceSchedulePath(practiceId: string, filters: ResolvedScheduleFilters, cursor = ''): string {
+	return routePath('GET /api/practices/{practiceId}/visits', { practiceId }, scheduleSearch(filters, cursor));
 }
 
 /** Loads one page of the Practice's schedule. Throws with the response body

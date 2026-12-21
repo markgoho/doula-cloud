@@ -1,5 +1,5 @@
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
-import { billingPath, type Balance } from '#lib/billing.js';
+import type { Balance } from '#lib/billing.js';
 import type { PageLoad } from './$types';
 
 /**
@@ -10,5 +10,5 @@ import type { PageLoad } from './$types';
  * `practices/+error.svelte` would.
  */
 export const load: PageLoad = ({ params, fetch }): { read: Promise<StreamedRead<Balance>> } => ({
-	read: streamRead('GET /api/practices/{practiceId}/billing', billingPath(params.practiceId), fetch)
+	read: streamRead('GET /api/practices/{practiceId}/billing', { practiceId: params.practiceId }, { fetcher: fetch })
 });

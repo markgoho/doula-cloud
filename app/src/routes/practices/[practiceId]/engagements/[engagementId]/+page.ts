@@ -1,5 +1,5 @@
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
-import { engagementURL, type EngagementSummary } from '#lib/engagementDetail.js';
+import type { EngagementSummary } from '#lib/engagementDetail.js';
 import type { PageLoad } from './$types';
 
 /**
@@ -17,8 +17,9 @@ import type { PageLoad } from './$types';
  * would.
  */
 export const load: PageLoad = ({ params, fetch }): { read: Promise<StreamedRead<EngagementSummary>> } => ({
-	read: streamRead('GET /api/practices/{practiceId}/engagements/{engagementId}', 
-		engagementURL({ practiceId: params.practiceId, engagementId: params.engagementId }),
-		fetch
+	read: streamRead(
+		'GET /api/practices/{practiceId}/engagements/{engagementId}',
+		{ practiceId: params.practiceId, engagementId: params.engagementId },
+		{ fetcher: fetch }
 	)
 });

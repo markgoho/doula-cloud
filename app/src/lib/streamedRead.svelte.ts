@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import type { BffRoutes } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routePath, type GetRoute, type RouteParameters } from './bffRoute.js';
 import { apiFetch, didFollowSessionRefusal } from './api.js';
 import { errorKindForStatus, type ErrorKind } from './errorPage.js';
 import { parseRefusal } from './formErrors.js';
@@ -33,18 +33,19 @@ export type StreamedRead<Value> =
 /**
 Reads an API path for a route's `load`, through plain `apiFetch`: a `load`
 also runs for a hovered link, which must not navigate anywhere. `route` is
-the BFF route the path belongs to (ADR-0081), which gives the type of what
-lands. Never rejects, so a read nobody consumes -- the hovered link that was
+the BFF route (ADR-0081) and `parameters` fill its wildcards, so the path and
+the type of what lands come from the one string. `query` is the cursor and the
+filters. Never rejects, so a read nobody consumes -- the hovered link that was
 never clicked -- leaves no unhandled rejection behind. `fetcher` is the
 `load`'s own `fetch`.
 */
-export async function streamRead<R extends keyof BffRoutes>(
+export async function streamRead<R extends GetRoute>(
 	route: R,
-	path: string,
-	fetcher?: typeof globalThis.fetch
+	parameters: RouteParameters<R>,
+	{ fetcher, query }: { fetcher?: typeof globalThis.fetch; query?: URLSearchParams } = {}
 ): Promise<StreamedRead<BffRoutes[R]>> {
 	try {
-		const response = await apiFetch(path, {}, fetcher);
+		const response = await apiFetch(routePath(route, parameters, query), {}, fetcher);
 		if (!response.ok) return { isLoaded: false, response };
 		return { isLoaded: true, value: await readRoute(route, response) };
 	} catch {

@@ -6,6 +6,7 @@
  * section, decoupled from SvelteKit and the DOM so it can be
  * unit-tested directly -- mirrors planInstance.ts.
  */
+import { routePath } from './bffRoute.js';
 import { dayParts } from './dayParts.js';
 import type { Fetcher } from './fetcher.js';
 
@@ -475,7 +476,7 @@ function contractsBase(practiceId: string): string {
 	return `/api/practices/${practiceId}/contracts`;
 }
 
-export function practiceContractsPath(practiceId: string, query: ContractsQuery, cursor?: string): string {
+export function contractsSearch(query: ContractsQuery, cursor?: string): URLSearchParams {
 	const search = new URLSearchParams();
 	if (query.view !== 'not-signed') search.set('view', query.view);
 	if (query.order) search.set('order', query.order);
@@ -486,8 +487,11 @@ export function practiceContractsPath(practiceId: string, query: ContractsQuery,
 		search.set('sentTo', query.days.to);
 	}
 	if (cursor) search.set('cursor', cursor);
-	const text = search.toString();
-	return text ? `${contractsBase(practiceId)}?${text}` : contractsBase(practiceId);
+	return search;
+}
+
+export function practiceContractsPath(practiceId: string, query: ContractsQuery, cursor?: string): string {
+	return routePath('GET /api/practices/{practiceId}/contracts', { practiceId }, contractsSearch(query, cursor));
 }
 
 export async function loadPracticeContracts(
@@ -519,8 +523,11 @@ export async function loadPracticeContracts(
 }
 
 export function practiceVoidRequestsPath(practiceId: string, cursor?: string): string {
-	const path = `${contractsBase(practiceId)}/void-requests`;
-	return cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path;
+	return routePath(
+		'GET /api/practices/{practiceId}/contracts/void-requests',
+		{ practiceId },
+		cursor ? new URLSearchParams({ cursor }) : undefined
+	);
 }
 
 export async function loadPracticeVoidRequests(

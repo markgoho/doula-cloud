@@ -8,6 +8,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { routePath } from './bffRoute.js';
 import { readJson } from './readJson.js';
 import type {
 	BillingBalanceResponse,
@@ -93,14 +94,10 @@ export function formatSignedQuantity(quantity: number): string {
 	return `${quantity > 0 ? '+' : ''}${quantity}`;
 }
 
-/** Exported for `billing/+page.ts` (#471), which needs the response's raw
- * status to distinguish a role refusal (403) from any other failure --
- * `loadBalance` below discards it. `cursor` is for `loadLedgerPage`
- * below -- the balance-and-ledger endpoint doubles as the ledger's own
- * paged read, mirroring `practiceInvoicesPath`'s optional cursor. */
-export function billingPath(practiceId: string, cursor?: string): string {
-	const path = `/api/practices/${practiceId}/billing`;
-	return cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path;
+/** `cursor` is for `loadLedgerPage` below -- the balance-and-ledger
+ * endpoint doubles as the ledger's own paged read. */
+function billingPath(practiceId: string, cursor?: string): string {
+	return routePath('GET /api/practices/{practiceId}/billing', { practiceId }, cursor ? new URLSearchParams({ cursor }) : undefined);
 }
 
 /** Loads a Practice's current balance and ledger history. Throws with the

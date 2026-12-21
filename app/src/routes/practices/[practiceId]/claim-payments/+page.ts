@@ -1,5 +1,5 @@
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
-import { claimPaymentsPath, paidPeriodOf, type ClaimPaymentsPage } from '#lib/claimPayments.js';
+import { claimPaymentsSearch, paidPeriodOf, type ClaimPaymentsPage } from '#lib/claimPayments.js';
 import type { PageLoad } from './$types';
 
 export const _CLAIM_PAYMENTS_READ = 'app:claim-payments';
@@ -11,6 +11,8 @@ export const _CLAIM_PAYMENTS_READ = 'app:claim-payments';
  */
 export const load: PageLoad = ({ params, url, fetch, depends }): { read: Promise<StreamedRead<ClaimPaymentsPage>> } => {
 	depends(_CLAIM_PAYMENTS_READ);
-	const path = claimPaymentsPath(params.practiceId, undefined, paidPeriodOf(url.searchParams));
-	return { read: streamRead('GET /api/practices/{practiceId}/claim-payments', path, fetch) };
+	const query = claimPaymentsSearch(undefined, paidPeriodOf(url.searchParams));
+	return {
+		read: streamRead('GET /api/practices/{practiceId}/claim-payments', { practiceId: params.practiceId }, { fetcher: fetch, query })
+	};
 };

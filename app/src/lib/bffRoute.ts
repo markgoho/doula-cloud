@@ -22,12 +22,25 @@ export type RouteParameters<R extends keyof BffRoutes> = R extends `${string} ${
 export function routeRequest<R extends keyof BffRoutes>(
 	route: R,
 	parameters: RouteParameters<R>,
-	init?: RequestInit
+	init?: RequestInit,
+	query?: URLSearchParams
 ): [path: string, init?: RequestInit] {
 	const [method, template] = route.split(' ') as [string, string];
 	const values = parameters as Record<string, string>;
 	const path = template.replaceAll(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(String(values[name])));
-	return method === 'GET' && !init ? [path] : [path, { ...init, method }];
+	const search = query?.toString();
+	const target = search ? `${path}?${search}` : path;
+	return method === 'GET' && !init ? [target] : [target, { ...init, method }];
+}
+
+export type GetRoute = Extract<keyof BffRoutes, `GET ${string}`>;
+
+/**
+ * The address of a GET route, with its wildcards filled in and the query
+ * string, if any, after it.
+ */
+export function routePath<R extends GetRoute>(route: R, parameters: RouteParameters<R>, query?: URLSearchParams): string {
+	return routeRequest(route, parameters, undefined, query)[0];
 }
 
 /**

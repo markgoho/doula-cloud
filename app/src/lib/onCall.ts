@@ -11,6 +11,7 @@
  * (ADR-0036). A coverage gap is the one thing with a clock on it -- "a
  * few drinks on Saturday night" -- so it alone carries instants.
  */
+import { routePath } from './bffRoute.js';
 import { showAllLabel } from './emptyFilter.js';
 import type { Fetcher } from './fetcher.js';
 import { shortDay } from './onCallBar.js';
@@ -271,11 +272,15 @@ export function resolveOnCallRead(
 	return { days: read.days, filters, isEmpty: view.isMine && view.doula !== '' && view.doula !== ownStaffId };
 }
 
-export function rosterPath(practiceId: string, filters: OnCallFilters): string {
+export function rosterSearch(filters: OnCallFilters): URLSearchParams {
 	const parameters = new URLSearchParams({ from: filters.from, to: filters.to });
 	if (filters.staffId) parameters.set('staffId', filters.staffId);
 	if (filters.needsCover) parameters.set('cover', 'needed');
-	return `/api/practices/${practiceId}/on-call?${parameters.toString()}`;
+	return parameters;
+}
+
+export function rosterPath(practiceId: string, filters: OnCallFilters): string {
+	return routePath('GET /api/practices/{practiceId}/on-call', { practiceId }, rosterSearch(filters));
 }
 
 /**

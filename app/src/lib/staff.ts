@@ -13,7 +13,7 @@ import type { LabeledValue } from './roles.js';
 import { soleOf } from './nonEmpty.js';
 import type { VisitAssignee as VisitAssigneeRow, VisitNameableReason, StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
 import { readJson } from './readJson.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const ASSIGNEES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/visit-assignees' as const;
 
@@ -31,8 +31,8 @@ export type InvitationSummary = StaffauthInvitationSummary;
  * Invitations half grows, so it carries the cursor. */
 export type Roster = StaffauthRoster;
 
-export function staffPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/staff`;
+function staffPath(practiceId: string): string {
+	return routePath('GET /api/practices/{practiceId}/staff', { practiceId });
 }
 
 /** Loads the roster: every Member, and one page of pending Invitations.
