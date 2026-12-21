@@ -5358,6 +5358,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 				path.includes('/visits')
 					? Promise.resolve(
 							jsonResponse({
+								upcoming: [],
 								items: [],
 								hasMore: false,
 								next: {

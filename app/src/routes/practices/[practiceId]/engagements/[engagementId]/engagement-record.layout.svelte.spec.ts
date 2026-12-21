@@ -104,7 +104,8 @@ const states: { name: string; detail: Record<string, unknown>; respond: Respond 
 			hasDoulaFees: false
 		},
 		respond: (path) => {
-			if (/\/(visits|messages|offers|doula-fees)/.test(path)) return jsonResponse({ items: [], hasMore: false });
+			if (path.includes('/visits')) return jsonResponse({ upcoming: [], items: [], hasMore: false });
+			if (/\/(messages|offers|doula-fees)/.test(path)) return jsonResponse({ items: [], hasMore: false });
 			if (path.endsWith('/contract/invoices')) return jsonResponse({ items: [], hasMore: false });
 			if (/\/(contract|plans\/[a-z_]+)$/.test(path)) return jsonResponse({ message: 'Not found.' }, 404);
 			return;
