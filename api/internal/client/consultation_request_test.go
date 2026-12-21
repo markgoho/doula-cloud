@@ -95,7 +95,7 @@ func TestCreateHandler_RunsTheDuplicateCheckOnTheRequestsOwnContactDetails(t *te
 	requestID := e.seedRequest()
 	clientsBefore := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM clients`)
 
-	matches := decodeBody[client.CreateResponse](t, e.createFromRequest(requestID, "Dana", http.StatusConflict, false))
+	matches := decodeBody[client.CreateResponse](t, e.createFromRequest(requestID, "Dana", http.StatusConflict, false)).Conflict
 
 	if len(matches.Matches) != 1 || matches.Matches[0].ID != existing {
 		t.Fatalf("matches = %+v, want the Client who has the request's email", matches.Matches)

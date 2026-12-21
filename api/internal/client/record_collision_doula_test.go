@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -16,14 +17,14 @@ const (
 	givenWren   = "Wren"
 )
 
-func (c *cast) collide(t *testing.T, uid, editingID string, req client.EditRequest) client.EditConflictResponse {
+func (c *cast) collide(t *testing.T, uid, editingID string, req client.EditRequest) client.EditConflict {
 	t.Helper()
 	srv, session := c.serve(t, uid)
 	defer srv.Close()
 	return requireEditConflict(t, session, c.url(srv, "/clients/"+editingID), req)
 }
 
-func requireEditConflict(t *testing.T, session, url string, req client.EditRequest) client.EditConflictResponse {
+func requireEditConflict(t *testing.T, session, url string, req client.EditRequest) client.EditConflict {
 	t.Helper()
 	resp := authedJSON(t, session, http.MethodPut, url, req)
 	defer resp.Body.Close()
@@ -32,7 +33,10 @@ func requireEditConflict(t *testing.T, session, url string, req client.EditReque
 	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	return out
+	if out.Code != apierr.CodeConflict {
+		t.Fatalf("code = %q, want %q", out.Code, apierr.CodeConflict)
+	}
+	return out.Conflict
 }
 
 func TestEditHandler_AMatchedRecordNamesEveryDoulaWhoHeldItsCare(t *testing.T) {

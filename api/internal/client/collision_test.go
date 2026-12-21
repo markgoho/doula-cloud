@@ -98,7 +98,7 @@ func TestEditHandler_CollisionPredicate_SharedDateOfBirthWithNameWordAsks(t *tes
 	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if out.Substitution {
+	if out.Conflict.Substitution {
 		t.Fatalf("substitution = true, want gate two (possible duplicate), not gate one")
 	}
 }

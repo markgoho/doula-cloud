@@ -386,7 +386,7 @@ describe('a question a Change on her record opened', () => {
 	it('asks whether a matching name is the same person', async () => {
 		await setup({
 			search: fromRecord,
-			responses: [jsonResponse({ matches: [match], substitution: false }, 409)]
+			responses: [jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [match], substitution: false } }, 409)]
 		});
 
 		await saveIntoDuplicatePage();
@@ -397,7 +397,7 @@ describe('a question a Change on her record opened', () => {
 	it('asks the substitution question in the layout’s dialog', async () => {
 		await setup({
 			search: fromRecord,
-			responses: [jsonResponse({ matches: [match], substitution: true }, 409), jsonResponse(record)]
+			responses: [jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [match], substitution: true } }, 409), jsonResponse(record)]
 		});
 
 		expect(await saveAsDifferentPerson()).toEqual({ href: paneHref, message: savedLine });
@@ -662,7 +662,7 @@ describe('the check page', () => {
 	// Gate two: a possible duplicate is asked on the journey's own page,
 	// with Back to this one.
 	it('opens the journey’s duplicate page for a possible duplicate', async () => {
-		await setup({ responses: [jsonResponse({ matches: [match], substitution: false }, 409)] });
+		await setup({ responses: [jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [match], substitution: false } }, 409)] });
 
 		await saveIntoDuplicatePage();
 
@@ -673,7 +673,7 @@ describe('the check page', () => {
 	// Gate one: the name on file now exactly matches another Client's.
 	it('saves with the one override once a substitution is answered', async () => {
 		const { sent } = await setup({
-			responses: [jsonResponse({ matches: [match], substitution: true }, 409), jsonResponse(record)]
+			responses: [jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [match], substitution: true } }, 409), jsonResponse(record)]
 		});
 
 		await saveAsDifferentPerson();
@@ -684,8 +684,8 @@ describe('the check page', () => {
 	it('keeps the dialog open over a refused override', async () => {
 		await setup({
 			responses: [
-				jsonResponse({ matches: [match], substitution: true }, 409),
-				jsonResponse({ matches: [match], substitution: true }, 409)
+				jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [match], substitution: true } }, 409),
+				jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [match], substitution: true } }, 409)
 			]
 		});
 
@@ -699,7 +699,7 @@ describe('the check page', () => {
 	});
 
 	it('clears a refusal when the dialog is canceled', async () => {
-		await setup({ responses: [jsonResponse({ matches: [match], substitution: true }, 409)] });
+		await setup({ responses: [jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [match], substitution: true } }, 409)] });
 
 		await testPage.getByRole('button', { name: 'Save' }).click();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();

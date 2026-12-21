@@ -6,6 +6,8 @@ export interface ActivitypageStamp {
 	by: string;
 }
 
+export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING';
+
 export interface BillingBalanceResponse {
 	balance: number;
 	ledger: BillingLedgerPage;
@@ -302,8 +304,15 @@ export interface ClientCountResponse {
 	records: number;
 }
 
-export interface ClientCreateResponse {
+export interface ClientCreateConflict {
 	matches: ClientMatch[];
+}
+
+export interface ClientCreateResponse {
+	code: ApierrCode;
+	message: string;
+	details?: Record<string, string>;
+	conflict?: ClientCreateConflict;
 }
 
 export interface ClientDetailResponse {
@@ -342,9 +351,16 @@ export interface ClientDoulaCountsResponse {
 	doulas: Record<string, number>;
 }
 
-export interface ClientEditConflictResponse {
+export interface ClientEditConflict {
 	matches: ClientCollisionMatch[];
 	substitution: boolean;
+}
+
+export interface ClientEditConflictResponse {
+	code: ApierrCode;
+	message: string;
+	details?: Record<string, string>;
+	conflict?: ClientEditConflict;
 }
 
 export type ClientEngagementContract = ClientEngagementContractDraft | ClientEngagementContractSent | ClientEngagementContractSigned | ClientEngagementContractVoided;

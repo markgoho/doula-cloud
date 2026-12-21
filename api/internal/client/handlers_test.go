@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/portalinvite"
@@ -162,7 +163,11 @@ func TestCreateHandler_RefusesOnMatchAndOverrideProceeds(t *testing.T) {
 		client.CreateRequest{GivenName: testSarah, Email: "sarah@example.com"})
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusConflict)
-	out := reqtest.Decode[client.CreateResponse](t, resp)
+	refused := reqtest.Decode[client.CreateResponse](t, resp)
+	if refused.Code != apierr.CodeConflict || refused.Message == "" {
+		t.Fatalf("envelope = %q %q, want a CONFLICT with a message", refused.Code, refused.Message)
+	}
+	out := refused.Conflict
 	if len(out.Matches) != 1 || out.Matches[0].ID != existingID {
 		t.Fatalf("matches = %+v, want one match on %q", out.Matches, existingID)
 	}
