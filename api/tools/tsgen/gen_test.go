@@ -237,6 +237,7 @@ func TestRender_RefusesARouteThatDeclaresTwoBodies(t *testing.T) {
 
 const (
 	kindTag   = "kind"
+	plainTag  = "plain"
 	twiceWord = "twice"
 )
 
@@ -331,7 +332,7 @@ func renderMarked(union tsgen.Union) (string, error) {
 
 func TestGenerate_RendersAFlatUnionWithEachVariantCarryingOnlyItsFields(t *testing.T) {
 	got, err := renderMarked(markedUnion(
-		tsgen.Variant{Tag: "plain"},
+		tsgen.Variant{Tag: plainTag},
 		tsgen.Variant{Tag: "set", Fields: []string{"at"}},
 		tsgen.Variant{Tag: "ended", Fields: []string{"at", "until"}, Maybe: []string{"loud"}},
 	))
@@ -387,7 +388,7 @@ func TestGenerate_RefusesAFlatUnionItCannotBuild(t *testing.T) {
 
 func TestGenerate_RendersATypedUnionWithAVariantThatIsAStructOfItsOwn(t *testing.T) {
 	got, err := renderMarked(markedUnion(
-		tsgen.Variant{Tag: "plain"},
+		tsgen.Variant{Tag: plainTag},
 		tsgen.Variant{Tag: "shut", Type: reflect.TypeFor[tsgenfixture.Shut]()},
 	))
 	if err != nil {
@@ -417,7 +418,7 @@ export interface TsgenfixtureMarkedShut {
 
 func TestRenderFor_DeclaresAVariantsStructOnceNotAlsoAsAnotherBody(t *testing.T) {
 	union := markedUnion(
-		tsgen.Variant{Tag: "plain"},
+		tsgen.Variant{Tag: plainTag},
 		tsgen.Variant{Tag: "shut", Type: reflect.TypeFor[tsgenfixture.Shut]()},
 	)
 	routes := []tsgen.Route{{Method: http.MethodGet, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[tsgenfixture.Marked](), reflect.TypeFor[tsgenfixture.Shut]()}}}
