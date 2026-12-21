@@ -6,7 +6,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type { PayerenrollmentPerson, PayerenrollmentTask } from './bff.generated.js';
 
 export type TaskPerson = PayerenrollmentPerson;
@@ -52,11 +52,10 @@ async function refuse(response: Response): Promise<void> {
 Every task the Practice has. Owner and Admin only.
 */
 export async function loadAllTasks(fetcher: Fetcher, practiceId: string): Promise<EnrollmentTask[]> {
-	const [url] = routeRequest(ALL, { practiceId });
 	const tasks: EnrollmentTask[] = [];
 	let cursor: string | undefined;
 	do {
-		const response = await fetcher(cursor ? `${url}?cursor=${encodeURIComponent(cursor)}` : url);
+		const response = await fetcher(routePath(ALL, { practiceId }, cursor ? new URLSearchParams({ cursor }) : undefined));
 		await refuse(response);
 		const page = await readRoute(ALL, response);
 		tasks.push(...page.items);

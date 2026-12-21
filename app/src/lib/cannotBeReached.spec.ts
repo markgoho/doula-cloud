@@ -6,7 +6,6 @@ import {
 	coverAnswer,
 	coverFor,
 	coverRequired,
-	coverageGapPreviewPath,
 	isAsked,
 	isWritable,
 	journeyAddressFrom,
@@ -120,8 +119,9 @@ describe('the reads and the write', () => {
 		const got = await previewGaps(fetcher, 'p1', 's1', new Date('2026-11-14T23:00:00Z'), new Date('2026-11-15T14:00:00Z'));
 
 		expect(got.births).toHaveLength(1);
-		expect(fetcher).toHaveBeenCalledWith(coverageGapPreviewPath('p1', 's1', new Date('2026-11-14T23:00:00Z'), new Date('2026-11-15T14:00:00Z')));
-		expect(String(fetcher.mock.calls[0]?.[0])).toContain('startsAt=2026-11-14T23%3A00%3A00.000Z');
+				expect(String(fetcher.mock.calls[0]?.[0])).toBe(
+			'/api/practices/p1/coverage-gaps/preview?staffId=s1&startsAt=2026-11-14T23%3A00%3A00.000Z&endsAt=2026-11-15T14%3A00%3A00.000Z'
+		);
 	});
 
 	it('throws what the BFF refused', async () => {

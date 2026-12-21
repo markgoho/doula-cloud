@@ -20,13 +20,14 @@ import type {
 	EngagementrequestRequestDoula,
 	EngagementrequestRequestResponse
 } from './bff.generated.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const DOULAS = 'GET /api/practices/{practiceId}/engagement-request-doulas' as const;
 const REQUEST = 'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests' as const;
 const DETAIL = 'GET /api/practices/{practiceId}/engagement-requests/{requestId}' as const;
 const APPROVE = 'POST /api/practices/{practiceId}/engagement-requests/{requestId}/approve' as const;
 const LIST = 'GET /api/practices/{practiceId}/engagement-requests' as const;
+const SEEN = 'PUT /api/practices/{practiceId}/my-engagement-requests/seen' as const;
 const MINE = 'GET /api/practices/{practiceId}/my-engagement-requests' as const;
 
 /** The body a new Request submits: the kind and due date the requester
@@ -333,8 +334,7 @@ export async function loadPendingRequests(
 	practiceId: string,
 	cursor = ''
 ): Promise<PendingRequestPage> {
-	const [path] = routeRequest(LIST, { practiceId });
-	const response = await fetcher(cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path);
+	const response = await fetcher(routePath(LIST, { practiceId }, cursor ? new URLSearchParams({ cursor }) : undefined));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -389,11 +389,9 @@ export async function markMyRequestsSeen(
 	const decided = items.filter((item) => item.isNew && Boolean(item.decidedAt)).map((item) => item.decidedAt!);
 	if (decided.length === 0) return;
 	const through = decided.toSorted((a, b) => Date.parse(b) - Date.parse(a))[0];
-	await fetcher(`/api/practices/${practiceId}/my-engagement-requests/seen`, {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ through })
-	});
+	await fetcher(
+		...routeRequest(SEEN, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ through }) })
+	);
 }
 
 /** The words under a Client's name in "Your requests": the work, the day

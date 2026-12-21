@@ -11,7 +11,7 @@ import type { ClientRecord } from './clientDetail.js';
 import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { ANY_DUE, dueWhen, isDueApplied, type ClientsDue } from './clientsDue.js';
-import { readRoute, readRouteAlso } from './bffRoute.js';
+import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientDoulaCountsResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
 
 export type { ClientListItem } from './bff.generated.js';
@@ -20,9 +20,14 @@ export type CareGroup = ClientCareGroup;
 export type Attention = ClientAttention;
 export type ClientListPage = ClientListResponse;
 
-function clientsPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/clients`;
-}
+const LIST = 'GET /api/practices/{practiceId}/clients' as const;
+const LIST_BY_NAME = 'POST /api/practices/{practiceId}/clients/list' as const;
+const COUNT = 'GET /api/practices/{practiceId}/clients/count' as const;
+const DOULA_COUNTS = 'GET /api/practices/{practiceId}/clients/doula-counts' as const;
+const CREATE = 'POST /api/practices/{practiceId}/clients' as const;
+const SEARCH = 'POST /api/practices/{practiceId}/clients/search' as const;
+const EDIT = 'PUT /api/practices/{practiceId}/clients/{clientId}' as const;
+const MERGE = 'POST /api/practices/{practiceId}/clients/{clientId}/merge' as const;
 
 /** The two axes `loadClients` reads: the default filter, Clients in care
  * flips to everyone with `showAll` (ListHandler's `?all=true`, #499), and
@@ -105,20 +110,23 @@ export function clientOrderFrom(value: string | null): ClientOrder {
 	return CLIENT_ORDER_OPTIONS.find((option) => option.value === value)?.value ?? '';
 }
 
-function clientsQuery({ cursor, showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, care }: LoadClientsOptions): string {
-	const parts: string[] = [];
-	if (showAll) parts.push('all=true');
-	if (needs) parts.push('needs=true');
-	if (care) parts.push(`care=${care}`);
-	if (showMine) parts.push('mine=true');
-	if (showOwing) parts.push('owes=true');
-	if (showNoContract) parts.push('noContract=true');
-	if (doula) parts.push(`doula=${encodeURIComponent(doula)}`);
-	if (due) parts.push(`due=${due}`);
-	else if (dueFrom && dueTo) parts.push(`dueFrom=${dueFrom}`, `dueTo=${dueTo}`);
-	if (order) parts.push(`order=${order}`);
-	if (cursor) parts.push(`cursor=${encodeURIComponent(cursor)}`);
-	return parts.length > 0 ? `?${parts.join('&')}` : '';
+function clientsQuery({ cursor, showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, care }: LoadClientsOptions): URLSearchParams {
+	const parts = new URLSearchParams();
+	if (showAll) parts.set('all', 'true');
+	if (needs) parts.set('needs', 'true');
+	if (care) parts.set('care', care);
+	if (showMine) parts.set('mine', 'true');
+	if (showOwing) parts.set('owes', 'true');
+	if (showNoContract) parts.set('noContract', 'true');
+	if (doula) parts.set('doula', doula);
+	if (due) parts.set('due', due);
+	else if (dueFrom && dueTo) {
+		parts.set('dueFrom', dueFrom);
+		parts.set('dueTo', dueTo);
+	}
+	if (order) parts.set('order', order);
+	if (cursor) parts.set('cursor', cursor);
+	return parts;
 }
 
 /** Loads one page of a Practice's Clients, Client-shaped -- ListHandler's
@@ -132,10 +140,10 @@ export async function loadClients(
 	options: LoadClientsOptions = {}
 ): Promise<ClientListPage> {
 	const response = options.name
-		? await fetcher(`${clientsPath(practiceId)}/list`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
+		? await fetcher(
+				...routeRequest(LIST_BY_NAME, { practiceId }, {
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
 					name: options.name,
 					all: options.showAll ?? false,
 					mine: options.showMine ?? false,
@@ -149,16 +157,14 @@ export async function loadClients(
 					needs: options.needs ?? false,
 					care: options.care ?? '',
 					cursor: options.cursor ?? ''
+					})
 				})
-			})
-		: await fetcher(`${clientsPath(practiceId)}${clientsQuery(options)}`);
+			)
+		: await fetcher(routePath(LIST, { practiceId }, clientsQuery(options)));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(
-		options.name ? 'POST /api/practices/{practiceId}/clients/list' : 'GET /api/practices/{practiceId}/clients',
-		response
-	);
+	return readRoute(options.name ? LIST_BY_NAME : LIST, response);
 }
 
 /*
@@ -192,11 +198,11 @@ export async function hasAnyClient(fetcher: Fetcher, practiceId: string): Promis
 export type ClientCount = ClientCountResponse;
 
 export async function loadClientCount(fetcher: Fetcher, practiceId: string): Promise<ClientCount> {
-	const response = await fetcher(`${clientsPath(practiceId)}/count`);
+	const response = await fetcher(routePath(COUNT, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/clients/count', response);
+	return readRoute(COUNT, response);
 }
 
 /**
@@ -208,11 +214,11 @@ export async function loadClientCount(fetcher: Fetcher, practiceId: string): Pro
 export type DoulaCounts = ClientDoulaCountsResponse;
 
 export async function loadDoulaCounts(fetcher: Fetcher, practiceId: string): Promise<DoulaCounts> {
-	const response = await fetcher(`${clientsPath(practiceId)}/doula-counts`);
+	const response = await fetcher(routePath(DOULA_COUNTS, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/clients/doula-counts', response);
+	return readRoute(DOULA_COUNTS, response);
 }
 
 const ORDER_WORDS: Record<ClientOrder, string> = {
@@ -406,17 +412,18 @@ export async function createClient(
 	shouldOverride: boolean,
 	consultationRequestId?: string
 ): Promise<CreateClientResult> {
-	const response = await fetcher(clientsPath(practiceId), {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({
-			...fields,
-			override: shouldOverride,
-			...(consultationRequestId && { consultationRequestId })
+	const response = await fetcher(
+		...routeRequest(CREATE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				...fields,
+				override: shouldOverride,
+				...(consultationRequestId && { consultationRequestId })
+			})
 		})
-	});
+	);
 	if (response.status === 409) {
-		const body = await readRouteAlso('POST /api/practices/{practiceId}/clients', response);
+		const body = await readRouteAlso(CREATE, response);
 		if (!body.conflict) {
 			throw new RefusalError(body.message, body.details, response.status, body.code);
 		}
@@ -425,7 +432,7 @@ export async function createClient(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { conflict: false, record: await readRoute('POST /api/practices/{practiceId}/clients', response) };
+	return { conflict: false, record: await readRoute(CREATE, response) };
 }
 
 /** What the search that fronts intake (#498, ADR-0017) collects -- the
@@ -469,15 +476,13 @@ export async function searchClients(
 	practiceId: string,
 	fields: ClientSearchFields
 ): Promise<ClientSearchResult> {
-	const response = await fetcher(`${clientsPath(practiceId)}/search`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(fields)
-	});
+	const response = await fetcher(
+		...routeRequest(SEARCH, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) })
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/clients/search', response);
+	return readRoute(SEARCH, response);
 }
 
 /** The full structural core an edit submits -- every column but `id`,
@@ -518,10 +523,6 @@ export type EditClientResult =
 	| { conflict: false; record: ClientRecord }
 	| { conflict: true; matches: CollisionMatch[]; substitution: boolean };
 
-function clientPath(practiceId: string, clientId: string): string {
-	return `${clientsPath(practiceId)}/${clientId}`;
-}
-
 /** Saves an edit to an existing Client -- a full-object PUT
  * (api/internal/client/edit.go). `shouldOverride`, when true, is
  * ADR-0017's single deliberate "No, a different person" act: send it
@@ -539,13 +540,14 @@ export async function editClient(
 	fields: ClientEditFields,
 	shouldOverride: boolean
 ): Promise<EditClientResult> {
-	const response = await fetcher(clientPath(practiceId, clientId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ ...fields, override: shouldOverride })
-	});
+	const response = await fetcher(
+		...routeRequest(EDIT, { practiceId, clientId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ ...fields, override: shouldOverride })
+		})
+	);
 	if (response.status === 409) {
-		const body = await readRouteAlso('PUT /api/practices/{practiceId}/clients/{clientId}', response);
+		const body = await readRouteAlso(EDIT, response);
 		// edit.go also answers 409 for an erased or a merged record, with a
 		// message and no conflict (#1610): a refusal, not either gate.
 		if (!body.conflict) {
@@ -560,7 +562,7 @@ export async function editClient(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { conflict: false, record: await readRoute('PUT /api/practices/{practiceId}/clients/{clientId}', response) };
+	return { conflict: false, record: await readRoute(EDIT, response) };
 }
 
 /** Answers gate two's "This is her": absorbs the record open for editing
@@ -581,15 +583,16 @@ export async function mergeClient(
 	fields: ClientEditFields,
 	otherClientId: string
 ): Promise<ClientMergeResponse> {
-	const response = await fetcher(`${clientPath(practiceId, clientId)}/merge`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ ...fields, otherClientId })
-	});
+	const response = await fetcher(
+		...routeRequest(MERGE, { practiceId, clientId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ ...fields, otherClientId })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/clients/{clientId}/merge', response);
+	return readRoute(MERGE, response);
 }
 
 export interface DueParts {

@@ -5,8 +5,7 @@ import {
 	isTypedRuleSavable,
 	loadOnCallEffect,
 	loadOnCallSettings,
-	saveOnCallSettings,
-	settingsPath
+	saveOnCallSettings
 } from './onCallRule.js';
 import { jsonResponse } from './testResponse.js';
 
@@ -120,10 +119,6 @@ describe('the calls the settings screen makes', () => {
 		).rejects.toThrow('Enter a week');
 	});
 
-	it('names the BFF path the rule lives at', () => {
-		expect(settingsPath('practice-1')).toBe('/api/practices/practice-1/on-call-settings');
-	});
-
 	it('reads the effect of a typed rule from the effect path', async () => {
 		const effect = { stopToday: [], startToday: [], keepOwnStart: [] };
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(effect));
@@ -134,7 +129,7 @@ describe('the calls the settings screen makes', () => {
 		).resolves.toEqual(effect);
 		expect(fetcher).toHaveBeenCalledWith(
 			'/api/practices/practice-1/on-call-settings/effect?startRule=gestational_week&startWeek=38&graceDays=14',
-			{ signal }
+			{ method: 'GET', signal }
 		);
 	});
 

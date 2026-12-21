@@ -12,6 +12,7 @@
 import { dayParts } from './dayParts.js';
 import { nonEmptyOf, type NonEmpty } from './nonEmpty.js';
 import type { Fetcher } from './fetcher.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import { CONNECTION_PROBLEM, refusalError } from './formErrors.js';
 import { IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from './idempotencyKey.js';
 
@@ -57,12 +58,17 @@ export class RequestMovedOn extends Error {
 	}
 }
 
-const requestPath = (engagementId: string) => `/api/portal/engagements/${engagementId}/visit-request`;
+const READ = 'GET /api/portal/engagements/{engagementId}/visit-request' as const;
+const SEND = {
+	POST: 'POST /api/portal/engagements/{engagementId}/visit-request',
+	PUT: 'PUT /api/portal/engagements/{engagementId}/visit-request',
+	DELETE: 'DELETE /api/portal/engagements/{engagementId}/visit-request'
+} as const;
 
 export async function loadVisitRequest(fetcher: Fetcher, engagementId: string): Promise<VisitRequestState> {
-	const response = await fetcher(requestPath(engagementId));
+	const response = await fetcher(routePath(READ, { engagementId }));
 	if (!response.ok) throw await refusalError(response);
-	const state = (await response.json()) as Omit<VisitRequestState, 'askableDays'> & { askableDays: string[]; request?: VisitRequest | undefined };
+	const state = (await readRoute(READ, response)) as Omit<VisitRequestState, 'askableDays'> & { askableDays: string[]; request?: VisitRequest | undefined };
 	const askableDays = nonEmptyOf(state.askableDays);
 	if (askableDays === undefined) throw new Error('The Visit request listed no day to ask for');
 	return { ...state, askableDays, request: state.request ?? undefined };
@@ -77,7 +83,7 @@ export async function loadVisitRequest(fetcher: Fetcher, engagementId: string): 
 const pendingKeys = new Map<string, string>();
 
 async function send(fetcher: Fetcher, method: 'POST' | 'PUT' | 'DELETE', engagementId: string, input?: VisitRequestInput): Promise<Response> {
-	const path = requestPath(engagementId);
+	const [path, init] = routeRequest(SEND[method], { engagementId });
 	const body = input ? JSON.stringify(input) : undefined;
 	const identity = `${method} ${path} ${body ?? ''}`;
 	const headers: Record<string, string> = {};
@@ -89,7 +95,7 @@ async function send(fetcher: Fetcher, method: 'POST' | 'PUT' | 'DELETE', engagem
 	}
 	let response: Response;
 	try {
-		response = await fetcher(path, { method, headers, body });
+		response = await fetcher(path, { ...init, headers, body });
 	} catch {
 		throw new Error(CONNECTION_PROBLEM);
 	}
@@ -104,12 +110,12 @@ async function send(fetcher: Fetcher, method: 'POST' | 'PUT' | 'DELETE', engagem
 
 export async function askForVisit(fetcher: Fetcher, engagementId: string, input: VisitRequestInput): Promise<VisitRequest> {
 	const response = await send(fetcher, 'POST', engagementId, input);
-	return (await response.json()) as VisitRequest;
+	return (await readRoute(SEND.POST, response)) as VisitRequest;
 }
 
 export async function changeVisitRequest(fetcher: Fetcher, engagementId: string, input: VisitRequestInput): Promise<VisitRequest> {
 	const response = await send(fetcher, 'PUT', engagementId, input);
-	return (await response.json()) as VisitRequest;
+	return (await readRoute(SEND.PUT, response)) as VisitRequest;
 }
 
 export async function cancelVisitRequest(fetcher: Fetcher, engagementId: string): Promise<void> {

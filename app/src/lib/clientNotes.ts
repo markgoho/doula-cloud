@@ -7,6 +7,8 @@ nothing.
 */
 import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
+import type { BffRoutes } from './bff.generated.js';
+import { readRoute, routePath, routeRequest, type JsonRoute } from './bffRoute.js';
 import { ClientReadError } from './clientDetail.js';
 
 /**
@@ -44,9 +46,10 @@ export interface ClientNotesPage {
 	hasMore: boolean;
 }
 
-function notesPath(practiceId: string, clientId: string): string {
-	return `/api/practices/${practiceId}/clients/${clientId}/notes`;
-}
+const LIST = 'GET /api/practices/{practiceId}/clients/{clientId}/notes' as const;
+const ADD = 'POST /api/practices/{practiceId}/clients/{clientId}/notes' as const;
+const CHANGE = 'PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}' as const;
+const REMOVE = 'DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}' as const;
 
 function jsonBody(body: string): RequestInit {
 	return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body }) };
@@ -56,9 +59,9 @@ async function refused(response: Response): Promise<ClientReadError> {
 	return new ClientReadError(await apiErrorMessage(response), response.status);
 }
 
-async function readBody<Body>(response: Response): Promise<Body> {
+async function readBody<R extends JsonRoute>(route: R, response: Response): Promise<BffRoutes[R]> {
 	try {
-		return (await response.json()) as Body;
+		return await readRoute(route, response);
 	} catch {
 		throw new ClientReadError('', response.status);
 	}
@@ -73,12 +76,13 @@ export async function loadClientNotes(
 	clientId: string,
 	cursor = ''
 ): Promise<ClientNotesPage> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`${notesPath(practiceId, clientId)}${query}`);
+	const response = await fetcher(
+		routePath(LIST, { practiceId, clientId }, cursor ? new URLSearchParams({ cursor }) : undefined)
+	);
 	if (!response.ok) {
 		throw await refused(response);
 	}
-	return readBody<ClientNotesPage>(response);
+	return readBody(LIST, response);
 }
 
 /**
@@ -90,11 +94,11 @@ export async function addClientNote(
 	clientId: string,
 	body: string
 ): Promise<ClientNote> {
-	const response = await fetcher(notesPath(practiceId, clientId), { method: 'POST', ...jsonBody(body) });
+	const response = await fetcher(...routeRequest(ADD, { practiceId, clientId }, jsonBody(body)));
 	if (!response.ok) {
 		throw await refused(response);
 	}
-	return readBody<ClientNote>(response);
+	return readBody(ADD, response);
 }
 
 /**
@@ -107,14 +111,11 @@ export async function changeClientNote(
 	noteId: string,
 	body: string
 ): Promise<ClientNote> {
-	const response = await fetcher(`${notesPath(practiceId, clientId)}/${noteId}`, {
-		method: 'PATCH',
-		...jsonBody(body)
-	});
+	const response = await fetcher(...routeRequest(CHANGE, { practiceId, clientId, noteId }, jsonBody(body)));
 	if (!response.ok) {
 		throw await refused(response);
 	}
-	return readBody<ClientNote>(response);
+	return readBody(CHANGE, response);
 }
 
 /**
@@ -126,7 +127,7 @@ export async function removeClientNote(
 	clientId: string,
 	noteId: string
 ): Promise<void> {
-	const response = await fetcher(`${notesPath(practiceId, clientId)}/${noteId}`, { method: 'DELETE' });
+	const response = await fetcher(...routeRequest(REMOVE, { practiceId, clientId, noteId }));
 	if (!response.ok) {
 		throw await refused(response);
 	}

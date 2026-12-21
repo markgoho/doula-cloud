@@ -11,13 +11,15 @@ import type { Field,  } from './planTemplate.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { PlansInstanceResponse, PlansMasthead } from './bff.generated.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const INSTANCE = 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
 const REPLACE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
 const ANSWER = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}' as const;
 const CLIENT_BIRTH_PLAN = 'GET /api/portal/engagements/{engagementId}/birth-plan' as const;
+const CLIENT_BIRTH_PLAN_PDF = 'GET /api/portal/engagements/{engagementId}/birth-plan/pdf' as const;
+const PLAN_PDF = 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/pdf' as const;
 const ACKNOWLEDGE = 'POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge' as const;
 
 /** A Plan Instance's filled-in values, keyed by field id. Value shape
@@ -60,14 +62,6 @@ export function isAnswerChecked(answers: Answers, fieldId: string): boolean {
 export function answerOptions(answers: Answers, fieldId: string): string[] {
 	const value = answers[fieldId];
 	return Array.isArray(value) ? (value as string[]) : [];
-}
-
-function instancePath(practiceId: string, engagementId: string, planType: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/plans/${planType}`;
-}
-
-function clientBirthPlanPath(engagementId: string): string {
-	return `/api/portal/engagements/${engagementId}/birth-plan`;
 }
 
 /** Loads the Plan Instance for engagementId + planType, or null if none
@@ -208,7 +202,7 @@ export async function acknowledgeClientBirthPlan(fetcher: Fetcher, engagementId:
  * answers. Throws with the response body text on a non-2xx response
  * (e.g. no Birth Plan created yet). */
 export async function downloadClientBirthPlanPdf(fetcher: Fetcher, engagementId: string): Promise<Blob> {
-	return fetchBlob(fetcher, `${clientBirthPlanPath(engagementId)}/pdf`);
+	return fetchBlob(fetcher, routePath(CLIENT_BIRTH_PLAN_PDF, { engagementId }));
 }
 
 /** Downloads a rendered PDF of the Birth Plan for engagementId from the
@@ -218,7 +212,7 @@ export async function downloadClientBirthPlanPdf(fetcher: Fetcher, engagementId:
  * refuses anything but birth_plan (api/internal/plans/pdf.go), and this
  * function never gives a caller the chance to ask for another type. */
 export async function downloadBirthPlanPdf(fetcher: Fetcher, practiceId: string, engagementId: string): Promise<Blob> {
-	return fetchBlob(fetcher, `${instancePath(practiceId, engagementId, 'birth_plan')}/pdf`);
+	return fetchBlob(fetcher, routePath(PLAN_PDF, { practiceId, engagementId, planType: 'birth_plan' }));
 }
 
 /** How far a Plan is answered, in the words the Engagement page's read

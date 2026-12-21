@@ -10,7 +10,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type {
 	ClientDetailResponse,
 	ClientEngagementContract,
@@ -197,9 +197,9 @@ export async function loadClientActivityPage(
 	clientId: string,
 	cursor: string
 ): Promise<RecordActivityPage> {
-	const [path] = routeRequest(ACTIVITY, { practiceId, clientId });
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`${path}${query}`);
+	const response = await fetcher(
+		routePath(ACTIVITY, { practiceId, clientId }, cursor ? new URLSearchParams({ cursor }) : undefined)
+	);
 	if (!response.ok) {
 		throw new ClientReadError(await apiErrorMessage(response), response.status);
 	}

@@ -240,10 +240,6 @@ export function scheduleSearch(filters: ResolvedScheduleFilters, cursor = ''): U
 	return parameters;
 }
 
-export function practiceSchedulePath(practiceId: string, filters: ResolvedScheduleFilters, cursor = ''): string {
-	return routePath('GET /api/practices/{practiceId}/visits', { practiceId }, scheduleSearch(filters, cursor));
-}
-
 /** Loads one page of the Practice's schedule. Throws with the response body
  * text on a non-2xx response. */
 export async function loadPracticeSchedule(
@@ -252,7 +248,7 @@ export async function loadPracticeSchedule(
 	filters: ResolvedScheduleFilters,
 	cursor = ''
 ): Promise<SchedulePage> {
-	const response = await fetcher(practiceSchedulePath(practiceId, filters, cursor));
+	const response = await fetcher(routePath(SCHEDULE, { practiceId }, scheduleSearch(filters, cursor)));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

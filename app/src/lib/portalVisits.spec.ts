@@ -33,7 +33,7 @@ describe('loadPortalVisitsPage', () => {
 
 		await loadPortalVisitsPage(fetcher, 'engagement-1', 'a b/c');
 
-		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/visits?cursor=a%20b%2Fc');
+		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/visits?cursor=a+b%2Fc');
 	});
 
 	it('throws a refusal, so PaginatedList can catch it', async () => {

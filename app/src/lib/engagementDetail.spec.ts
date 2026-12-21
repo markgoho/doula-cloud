@@ -22,7 +22,6 @@ import {
 	loadEngagementOffersOrNone,
 	loadMessagesPage,
 	loadVisitsPage,
-	messagesURL,
 	reassignVisit,
 	recordBirthOutcome,
 	parseDurationMinutes,
@@ -35,7 +34,6 @@ import {
 	takeOffDoula,
 	takeOffWords,
 	visitDoulaText,
-	visitsURL,
 	visitTimingText,
 	visitTypeLabel,
 	yourFeeRows,
@@ -216,7 +214,7 @@ describe('loadAttachmentPreviews', () => {
 		);
 
 		expect(fetcher).toHaveBeenCalledTimes(1);
-		expect(fetcher).toHaveBeenCalledWith(`${messagesURL(reference)}/has-image/attachment`);
+		expect(fetcher).toHaveBeenCalledWith(`${base}/messages/has-image/attachment`);
 		expect(Object.keys(loaded)).toEqual(['has-image']);
 	});
 
@@ -955,13 +953,6 @@ describe('birthOutcomeLabel', () => {
 
 	it('prints an outcome this build has not labeled rather than hiding it', () => {
 		expect(birthOutcomeLabel('stillbirth')).toBe('stillbirth');
-	});
-});
-
-describe('URL builders', () => {
-	it('build every path off the one Engagement reference', () => {
-		expect(visitsURL(reference)).toBe(`${base}/visits`);
-		expect(messagesURL(reference)).toBe(`${base}/messages`);
 	});
 });
 

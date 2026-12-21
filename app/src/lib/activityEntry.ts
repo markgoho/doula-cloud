@@ -13,6 +13,7 @@ import type { ActivityEntry, ActivityGroup, ActivityOpens } from './activityLedg
 
 import { activityIcon } from './activityLedger.js';
 import { actorWords } from './actorWords.js';
+import { readRoute, routePath } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
 import { clientsExportedDetail } from './clientExport.js';
 import { contractsExportedDetail } from './contractExport.js';
@@ -516,14 +517,18 @@ export interface ActivityNarrowing {
 The query a narrowing reads, in the address and on the wire alike.
 */
 export function narrowingQuery(narrowing: ActivityNarrowing, cursor = ''): string {
+	const query = narrowingSearch(narrowing, cursor).toString();
+	return query ? `?${query}` : '';
+}
+
+function narrowingSearch(narrowing: ActivityNarrowing, cursor: string): URLSearchParams {
 	const parameters = new URLSearchParams();
 	if (narrowing.kind) parameters.set('kind', narrowing.kind);
 	if (narrowing.person) parameters.set('person', narrowing.person);
 	if (narrowing.client) parameters.set('client', narrowing.client);
 	if (narrowing.engagement) parameters.set('engagement', narrowing.engagement);
 	if (cursor) parameters.set('cursor', cursor);
-	const query = parameters.toString();
-	return query ? `?${query}` : '';
+	return parameters;
 }
 
 /**
@@ -535,18 +540,21 @@ export async function loadActivityPage(
 	narrowing: ActivityNarrowing,
 	cursor = ''
 ): Promise<CursorPage<ActivityEntry>> {
-	const response = await fetcher(`/api/practices/${practiceId}/activity${narrowingQuery(narrowing, cursor)}`);
+	const route = 'GET /api/practices/{practiceId}/activity';
+	const response = await fetcher(routePath(route, { practiceId }, narrowingSearch(narrowing, cursor)));
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as CursorPage<ActivityEntry>;
+	return (await readRoute(route, response)) as CursorPage<ActivityEntry>;
 }
 
 /**
 A Client's three latest moments across all of her care.
 */
 export async function loadClientMoments(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ActivityEntry[]> {
-	const response = await fetcher(`/api/practices/${practiceId}/clients/${clientId}/moments`);
+	const route = 'GET /api/practices/{practiceId}/clients/{clientId}/moments';
+	const response = await fetcher(routePath(route, { practiceId, clientId }));
 	if (!response.ok) throw await refusalError(response);
-	return ((await response.json()) as CursorPage<ActivityEntry>).items;
+	const page = await readRoute(route, response);
+	return page.items as ActivityEntry[];
 }
 
 /**

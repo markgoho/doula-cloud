@@ -17,6 +17,7 @@
 
 import type { Fetcher } from './fetcher.js';
 
+import { readRoute, routePath } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
 import { formatPortalVisit } from './dates.js';
 import { rememberPortalPictures } from './personPictures.svelte.js';
@@ -162,10 +163,10 @@ export async function loadPortalVisitsPage(
 	engagementId: string,
 	cursor: string
 ): Promise<CursorPage<PortalVisit>> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`/api/portal/engagements/${engagementId}/visits${query}`);
+	const route = 'GET /api/portal/engagements/{engagementId}/visits';
+	const response = await fetcher(routePath(route, { engagementId }, cursor ? new URLSearchParams({ cursor }) : undefined));
 	if (!response.ok) throw await refusalError(response);
-	const page = (await response.json()) as CursorPage<PortalVisit>;
+	const page = await readRoute(route, response);
 	rememberPortalPictures(
 		engagementId,
 		page.items.map((visit) => visit.doulaPicture)

@@ -12,11 +12,11 @@ import {
 	MOST_ON_CALL_DAYS,
 	onCallHref,
 	onCallViewFromParameters,
-	rosterPath,
+	rosterSearch,
 	type CoverageGap
 } from './onCall.js';
 import { firstWord } from './nonEmpty.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type { OncallGapPreview, OncallGapPreviewBirth, OncallStaffReference } from './bff.generated.js';
 
 /**
@@ -157,13 +157,9 @@ export function coverFor(birth: PreviewBirth, answers: Partial<Record<string, st
 	return birth.coverOptions.some((option) => option.staffId === answer) ? answer : undefined;
 }
 
-export function coverageGapPreviewPath(practiceId: string, staffId: string, startsAt: Date, endsAt: Date): string {
-	const parameters = new URLSearchParams({ staffId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() });
-	return `${routeRequest(PREVIEW, { practiceId })[0]}?${parameters.toString()}`;
-}
-
 export async function previewGaps(fetcher: Fetcher, practiceId: string, staffId: string, startsAt: Date, endsAt: Date): Promise<GapPreview> {
-	const response = await fetcher(coverageGapPreviewPath(practiceId, staffId, startsAt, endsAt));
+	const parameters = new URLSearchParams({ staffId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() });
+	const response = await fetcher(routePath(PREVIEW, { practiceId }, parameters));
 	if (!response.ok) throw await refusalError(response);
 	return readRoute(PREVIEW, response);
 }
@@ -173,7 +169,8 @@ export async function previewGaps(fetcher: Fetcher, practiceId: string, staffId:
  * roster's longest range from `today`, read from the roster itself.
  */
 export async function loadDoulaChoices(fetcher: Fetcher, practiceId: string, today: string): Promise<CoverOption[]> {
-	const response = await fetcher(rosterPath(practiceId, { from: today, to: addDays(today, MOST_ON_CALL_DAYS - 1) }));
+	const days = rosterSearch({ from: today, to: addDays(today, MOST_ON_CALL_DAYS - 1) });
+	const response = await fetcher(routePath(ON_CALL, { practiceId }, days));
 	if (!response.ok) throw await refusalError(response);
 	const roster = await readRoute(ON_CALL, response);
 	return roster.doulas.filter((doula) => doula.births.length > 0).map((doula) => ({ staffId: doula.staffId, name: doula.name }));

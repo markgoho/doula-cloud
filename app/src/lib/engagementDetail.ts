@@ -44,6 +44,10 @@ const CHANGE_KIND = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/
 const CHANGE_DUE_DATE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date' as const;
 const CHANGE_STATUS = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status' as const;
 const LIST_VISITS ='GET /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
+const SCHEDULE_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule' as const;
+const SAVE_VISIT_NOTES = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes' as const;
+const SAVE_VISIT_TIMING = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing' as const;
+const MESSAGE_ATTACHMENT = 'GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment' as const;
 const LIST_MESSAGES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/messages' as const;
 const SEND_MESSAGE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/messages' as const;
 const SEND_PORTAL_INVITE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite' as const;
@@ -313,18 +317,6 @@ export function visitTypeLabel(type: string): string {
 export interface MessageReference {
 	messageId: string;
 	attachmentContentType?: string;
-}
-
-export function engagementURL({ practiceId, engagementId }: EngagementReference): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}`;
-}
-
-export function visitsURL(reference: EngagementReference): string {
-	return `${engagementURL(reference)}/visits`;
-}
-
-export function messagesURL(reference: EngagementReference): string {
-	return `${engagementURL(reference)}/messages`;
 }
 
 /**
@@ -677,11 +669,12 @@ export async function scheduleVisit(
 	visitId: string,
 	scheduledAt: string | undefined
 ): Promise<void> {
-	const response = await fetcher(`${visitsURL(reference)}/${visitId}/schedule`, {
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ scheduledAt })
-	});
+	const response = await fetcher(
+		...routeRequest(SCHEDULE_VISIT, { ...reference, visitId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ scheduledAt })
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
 }
 
@@ -697,11 +690,12 @@ export async function saveVisitNotes(
 	visitId: string,
 	notes: string
 ): Promise<void> {
-	const response = await fetcher(`${visitsURL(reference)}/${visitId}/notes`, {
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ notes })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE_VISIT_NOTES, { ...reference, visitId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ notes })
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
 }
 
@@ -720,11 +714,12 @@ export async function saveVisitTiming(
 	const { clear = [], ...given } = timing;
 	// eslint-disable-next-line unicorn/no-null -- the BFF clears a field on an explicit JSON null; an absent key keeps it
 	const body = { ...given, ...Object.fromEntries(clear.map((field) => [field, null])) };
-	const response = await fetcher(`${visitsURL(reference)}/${visitId}/timing`, {
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body)
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE_VISIT_TIMING, { ...reference, visitId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(body)
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
 }
 
@@ -795,7 +790,7 @@ export async function downloadAttachment(
 	reference: EngagementReference,
 	messageId: string
 ): Promise<Blob> {
-	const response = await fetcher(`${messagesURL(reference)}/${messageId}/attachment`);
+	const response = await fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId }));
 	if (!response.ok) throw await refusalError(response);
 	return response.blob();
 }
@@ -827,7 +822,7 @@ export async function loadAttachmentPreviews(
 	const loaded: Record<string, string> = {};
 	await Promise.all(
 		wanted.map(async (message) => {
-			const response = await fetcher(`${messagesURL(reference)}/${message.messageId}/attachment`);
+			const response = await fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId: message.messageId }));
 			if (!response.ok) return;
 			loaded[message.messageId] = URL.createObjectURL(await response.blob());
 		})
