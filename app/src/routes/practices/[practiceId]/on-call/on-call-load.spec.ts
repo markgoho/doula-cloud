@@ -32,6 +32,7 @@ const roster: Roster = {
 			engagementId: 'eng-1',
 			clientName: 'Anne-Marie Ochieng-Whitfield',
 			dueDate: '2026-10-30',
+			noDoula: false,
 			window: { start: '2026-10-09', end: '2026-11-13' },
 			onCall: [],
 			gaps: [],

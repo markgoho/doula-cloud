@@ -1,4 +1,5 @@
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { readRoute } from '#lib/bffRoute.js';
 import { daysIn } from '#lib/dayRange.js';
 import { attachDoula } from '#lib/engagementDetail.js';
 import type { Fetcher } from '#lib/fetcher.js';
@@ -115,7 +116,7 @@ export async function loadAvailableDoulas(fetcher: Fetcher, target: HoleTarget):
 		fetcher(rosterPath(target.practiceId, { from: target.start, to: target.end }))
 	]);
 	if (!rosterResponse.ok) throw new Error(await apiErrorMessage(rosterResponse));
-	return availableDoulas(staff.members, (await rosterResponse.json()) as Roster, target);
+	return availableDoulas(staff.members, await readRoute('GET /api/practices/{practiceId}/on-call', rosterResponse), target);
 }
 
 async function putJson(fetcher: Fetcher, path: string, body: unknown): Promise<void> {

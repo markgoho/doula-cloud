@@ -12,5 +12,5 @@ export const _CLAIM_PAYMENTS_READ = 'app:claim-payments';
 export const load: PageLoad = ({ params, url, fetch, depends }): { read: Promise<StreamedRead<ClaimPaymentsPage>> } => {
 	depends(_CLAIM_PAYMENTS_READ);
 	const path = claimPaymentsPath(params.practiceId, undefined, paidPeriodOf(url.searchParams));
-	return { read: streamRead<ClaimPaymentsPage>(path, fetch) };
+	return { read: streamRead('GET /api/practices/{practiceId}/claim-payments', path, fetch) };
 };

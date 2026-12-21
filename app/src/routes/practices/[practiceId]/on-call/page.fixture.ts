@@ -66,6 +66,7 @@ const windows: RosterWindow[] = [
 		engagementId: 'eng-1',
 		clientName: 'Anne-Marie Ochieng-Whitfield',
 		dueDate: '2026-11-25',
+		noDoula: false,
 		window: { start: '2026-11-04', end: '2026-12-09' },
 		onCall: [
 			onCall(0, '2026-11-04', '2026-12-09', {
@@ -81,6 +82,7 @@ const windows: RosterWindow[] = [
 		engagementId: 'eng-2',
 		clientName: 'Bea Okafor',
 		dueDate: '2026-11-20',
+		noDoula: false,
 		window: { start: '2026-11-01', end: '2026-12-04' },
 		onCall: [
 			onCall(0, '2026-11-01', '2026-11-22', {
@@ -127,6 +129,7 @@ const windows: RosterWindow[] = [
 		engagementId: 'eng-4',
 		clientName: 'Cleo Marsh',
 		dueDate: '2026-11-26',
+		noDoula: false,
 		window: { start: '2026-11-05', end: '2026-12-10' },
 		ownStart: { startRule: 'gestational_week', startWeek: 38 },
 		onCall: [onCall(3, '2026-11-05', '2026-12-10')],
@@ -148,6 +151,7 @@ const windows: RosterWindow[] = [
 		engagementId: 'eng-6',
 		clientName: 'Casey Estrada',
 		dueDate: '2026-12-12',
+		noDoula: false,
 		window: { start: '2026-11-10', end: '2026-12-26' },
 		onCall: [onCall(6, '2026-11-10', '2026-12-26')],
 		gaps: [],
@@ -159,6 +163,7 @@ const windows: RosterWindow[] = [
 		engagementId: 'eng-5',
 		clientName: 'Dot Nakamura',
 		dueDate: '2026-12-20',
+		noDoula: false,
 		window: { start: '2026-11-29', end: '2027-01-03' },
 		ownStart: { startRule: 'attachment_granted' },
 		onCall: [onCall(4, '2026-12-04', '2027-01-03')],
@@ -250,6 +255,7 @@ const typicalWindows: RosterWindow[] = TYPICAL_CLIENTS.slice(0, 6).map((person, 
 		engagementId: `eng-${index + 1}`,
 		clientName: person.name,
 		dueDate: new Date(Date.UTC(2026, 10, index * 4 + 20)).toISOString().slice(0, 10),
+		noDoula: false,
 		window: { start: `2026-11-${isTonight ? '04' : day}`, end: `2026-12-${String(index + 10).padStart(2, '0')}` },
 		onCall: [{ ...primary, from: '2026-11-04', to: '2026-12-10', narrowed: false }],
 		gaps:

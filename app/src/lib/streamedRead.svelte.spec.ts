@@ -23,7 +23,7 @@ describe('streamRead', () => {
 	it('reads the body of a response that landed', async () => {
 		apiFetch.mockResolvedValue(jsonResponse({ balance: 3 }));
 
-		await expect(streamRead('/api/practices/practice-1/billing')).resolves.toEqual({
+		await expect(streamRead('GET /api/practices/{practiceId}/billing', '/api/practices/practice-1/billing')).resolves.toEqual({
 			isLoaded: true,
 			value: { balance: 3 }
 		});
@@ -34,7 +34,7 @@ describe('streamRead', () => {
 		const loadFetch = vi.fn();
 		apiFetch.mockImplementation(async () => Response.json({ balance: 3 }));
 
-		await streamRead('/api/practices/practice-1/billing', loadFetch);
+		await streamRead('GET /api/practices/{practiceId}/billing', '/api/practices/practice-1/billing', loadFetch);
 
 		expect(apiFetch).toHaveBeenCalledWith('/api/practices/practice-1/billing', {}, loadFetch);
 	});
@@ -43,7 +43,7 @@ describe('streamRead', () => {
 		const response = jsonResponse('no', 403);
 		apiFetch.mockResolvedValue(response);
 
-		await expect(streamRead('/api/practices/practice-1/billing')).resolves.toEqual({ isLoaded: false, response });
+		await expect(streamRead('GET /api/practices/{practiceId}/billing', '/api/practices/practice-1/billing')).resolves.toEqual({ isLoaded: false, response });
 	});
 
 	// A hovered link that was never clicked leaves its read unconsumed, so
@@ -51,7 +51,7 @@ describe('streamRead', () => {
 	it('reads a fetch that threw as a failure with no response', async () => {
 		apiFetch.mockRejectedValue(new TypeError('offline'));
 
-		await expect(streamRead('/api/practices/practice-1/billing')).resolves.toEqual({ isLoaded: false });
+		await expect(streamRead('GET /api/practices/{practiceId}/billing', '/api/practices/practice-1/billing')).resolves.toEqual({ isLoaded: false });
 	});
 });
 

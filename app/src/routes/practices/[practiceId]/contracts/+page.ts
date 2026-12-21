@@ -6,7 +6,6 @@ import {
 	practiceVoidRequestsPath,
 	type ContractGroupsData,
 	type ContractGroupPages,
-	type ContractsPage,
 	type VoidRequestsPage
 } from '#lib/contract.js';
 import { readGroups } from '#lib/groupedRead.js';
@@ -30,11 +29,11 @@ export const load: PageLoad = async ({ params, url, fetch, depends, parent }): P
 	const doula = url.searchParams.get('doula') ?? '';
 	const isQueueRead = isOwnerOrAdmin(session);
 	const reads = CONTRACT_GROUPS.map((view) =>
-		streamRead<ContractsPage>(practiceContractsPath(params.practiceId, { view, order: '', isMine, doula }), fetch)
+		streamRead('GET /api/practices/{practiceId}/contracts', practiceContractsPath(params.practiceId, { view, order: '', isMine, doula }), fetch)
 	);
 	return {
 		read: readGroups(CONTRACT_GROUPS, reads, (groups: ContractGroupPages) => ({ groups, isMine, doula })),
-		voidRequests: isQueueRead ? streamRead<VoidRequestsPage>(practiceVoidRequestsPath(params.practiceId), fetch) : undefined,
+		voidRequests: isQueueRead ? streamRead('GET /api/practices/{practiceId}/contracts/void-requests', practiceVoidRequestsPath(params.practiceId), fetch) : undefined,
 		doulas: isQueueRead ? loadDoulaRoster((path, init) => apiFetch(path, init, fetch), params.practiceId) : Promise.resolve([])
 	};
 };
