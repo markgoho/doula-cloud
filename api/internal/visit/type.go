@@ -2,15 +2,18 @@ package visit
 
 import "time"
 
+// Type is a Visit's derived type, the closed set the wire carries.
+type Type string
+
 // The three Visit type values ADR-0015 names: prenatal before the
 // Engagement's pregnancy ended, birth on that date, postpartum after.
 // Exported so any future caller elsewhere in the BFF names the same
 // values DeriveType returns rather than hand-copying string literals --
 // the same reasoning engagement.OutcomeLiveBirth's own doc comment gives.
 const (
-	TypePrenatal   = "prenatal"
-	TypeBirth      = "birth"
-	TypePostpartum = "postpartum"
+	TypePrenatal   Type = "prenatal"
+	TypeBirth      Type = "birth"
+	TypePostpartum Type = "postpartum"
 )
 
 // dateLayout matches engagement.dateLayout: the plain YYYY-MM-DD shape
@@ -62,7 +65,7 @@ const dateLayout = "2006-01-02"
 // standing in UTC for it. Standing in UTC is the exact answer ADR-0036
 // forbids -- the wrong day, with nothing said about it -- so a caller
 // that has no zone is a programming error and should read as one.
-func DeriveType(at time.Time, pregnancyEndedOn *string, zone *time.Location) string {
+func DeriveType(at time.Time, pregnancyEndedOn *string, zone *time.Location) Type {
 	if pregnancyEndedOn == nil || *pregnancyEndedOn == "" {
 		return TypePrenatal
 	}

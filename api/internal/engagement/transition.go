@@ -17,14 +17,17 @@ import (
 // four legal moves; reopening (completed -> active) is Owner/Admin only.
 const doulaRole = "doula"
 
+// Status is an Engagement's lifecycle stage, the type its wire fields carry.
+type Status = engagementstatus.Status
+
 // The three engagement_status enum members (00005_client_engagement.sql)
 // this file names, exported so a test in engagement_test can build its
 // own move tables against the same literals this file switches on,
 // rather than a second hand-copied set.
 const (
-	StatusIntake    = string(engagementstatus.Intake)
-	StatusActive    = string(engagementstatus.Active)
-	StatusCompleted = string(engagementstatus.Completed)
+	StatusIntake    = engagementstatus.Intake
+	StatusActive    = engagementstatus.Active
+	StatusCompleted = engagementstatus.Completed
 )
 
 // endingReasons is ADR-0015's fixed six-value vocabulary for
@@ -48,8 +51,8 @@ var endingReasons = map[string]bool{
 // regardless of status -- ADR-0015's cell is a flat outright refusal, not
 // a per-move one. Never nil, matching Reader.Roles()'s own reasoning: a
 // caller that JSON-encodes the result sends "[]", not "null".
-func legalMoves(reader staffauth.Reader, current string) []string {
-	none := []string{}
+func legalMoves(reader staffauth.Reader, current Status) []Status {
+	none := []Status{}
 	if reader.IsAmbientContractor() {
 		return none
 	}
@@ -59,12 +62,12 @@ func legalMoves(reader staffauth.Reader, current string) []string {
 	}
 	switch current {
 	case StatusIntake:
-		return []string{StatusActive, StatusCompleted}
+		return []Status{StatusActive, StatusCompleted}
 	case StatusActive:
-		return []string{StatusCompleted}
+		return []Status{StatusCompleted}
 	case StatusCompleted:
 		if reader.IsOwnerOrAdmin() {
-			return []string{StatusActive}
+			return []Status{StatusActive}
 		}
 	}
 	return none
@@ -96,7 +99,7 @@ func refuseFactWrite(w http.ResponseWriter, reader staffauth.Reader, contractorM
 // ignored for any other target -- the six-move table is the contract,
 // not a generic field PATCH a caller could half-apply.
 type TransitionRequest struct {
-	Status       string  `json:"status"`
+	Status       Status  `json:"status"`
 	EndingReason *string `json:"endingReason,omitempty"`
 	EndingNote   *string `json:"endingNote,omitempty"`
 }
@@ -106,8 +109,8 @@ type TransitionRequest struct {
 // read, the moves the same caller may make from there.
 type TransitionResponse struct {
 	EngagementID string   `json:"engagementId"`
-	Status       string   `json:"status"`
-	StatusMoves  []string `json:"statusMoves"`
+	Status       Status   `json:"status"`
+	StatusMoves  []Status `json:"statusMoves"`
 }
 
 // engagementStatusRow is what TransitionHandler reads before writing --
@@ -115,7 +118,7 @@ type TransitionResponse struct {
 // ending_note) and enough to answer "was this a real move" and "what did
 // the audit row's previous side hold".
 type engagementStatusRow struct {
-	status       string
+	status       Status
 	endingReason *string
 	endingNote   *string
 	// birthOutcome is read but never written here (#940): it decides
@@ -146,7 +149,7 @@ type engagementStatusRow struct {
 // the control that answers it already on her screen: #943 put the
 // birth-outcome section on the same Engagement hub as the completion
 // question.
-func refuseUnexplainedCompletion(w http.ResponseWriter, current engagementStatusRow, target string) bool {
+func refuseUnexplainedCompletion(w http.ResponseWriter, current engagementStatusRow, target Status) bool {
 	if target != StatusCompleted || current.birthOutcome != nil {
 		return false
 	}

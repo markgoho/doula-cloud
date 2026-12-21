@@ -23,7 +23,7 @@ import (
 // move since #1423 folded engagement_events' 'status_changed' row into
 // it.
 type activationRows struct {
-	status           string
+	status           engagement.Status
 	carePhaseEntries int
 	carePhaseActor   *string
 }
@@ -80,7 +80,7 @@ func TestActivateFromIntake_MovesIntakeToActive(t *testing.T) {
 // exactly as it is, and nothing is written -- no second status move for a
 // second scheduled Visit, and never a reopening of a completed record.
 func TestActivateFromIntake_LeavesAnEngagementPastIntakeAlone(t *testing.T) {
-	for _, status := range []string{engagement.StatusActive, engagement.StatusCompleted} {
+	for _, status := range []string{string(engagement.StatusActive), string(engagement.StatusCompleted)} {
 		t.Run(status, func(t *testing.T) {
 			db := testdb.New(t)
 			p := fixture.Practice(t, db)
@@ -97,7 +97,7 @@ func TestActivateFromIntake_LeavesAnEngagementPastIntakeAlone(t *testing.T) {
 			}
 
 			got := readActivationRows(t, tx, e.ID)
-			if got.status != status {
+			if string(got.status) != status {
 				t.Fatalf("status = %q, want it untouched at %q", got.status, status)
 			}
 			if got.carePhaseEntries != 0 {

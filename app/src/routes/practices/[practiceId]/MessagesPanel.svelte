@@ -52,7 +52,7 @@
 	$effect(() => {
 		void read.load(
 			async () => {
-				const loaded = await loadMessagesPage<Message>(apiFetchWithSession, { practiceId, engagementId }, '');
+				const loaded = await loadMessagesPage(apiFetchWithSession, { practiceId, engagementId }, '');
 				return loaded.items;
 			},
 			'We could not load the Messages.',
@@ -70,7 +70,7 @@
 	});
 
 	async function send(body: string, attachment: File | undefined): Promise<void> {
-		const created = await sendMessage<Message>(apiFetchWithSession, reference, body, attachment);
+		const created = await sendMessage(apiFetchWithSession, reference, body, attachment);
 		read.set([...messages, created]);
 		onReplied();
 	}

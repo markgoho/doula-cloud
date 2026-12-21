@@ -80,8 +80,8 @@ type attachmentInfo struct {
 // since #58's thread has no per-Staff-member sub-threads. On success,
 // notifies the Client's registered push subscription(s) (#61) before
 // responding. Must be mounted behind staffauth.Middleware.
-func CreateHandler(store objectstore.ObjectStore, pusher push.Pusher) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func CreateHandler(store objectstore.ObjectStore, pusher push.Pusher) apierr.Endpoint[Message] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Message], r *http.Request, c staffauth.Call) {
 		postMessage(w, r, c.Tx, store, pusher, c.EngagementID, senderTypeStaff, c.StaffID)
 	}, staffauth.Engagement())
 }
@@ -89,7 +89,7 @@ func CreateHandler(store objectstore.ObjectStore, pusher push.Pusher) http.Handl
 // postMessage decodes a create-Message request, stores the Message on
 // engagementID's thread as senderID, notifies the recipient and answers
 // 201. Shared by CreateHandler and ClientCreateHandler.
-func postMessage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store objectstore.ObjectStore, pusher push.Pusher, engagementID, senderType, senderID string) {
+func postMessage(w apierr.Reply[Message], r *http.Request, tx *sql.Tx, store objectstore.ObjectStore, pusher push.Pusher, engagementID string, senderType SenderType, senderID string) {
 	// Before the body is read, so a refused Message stores no attachment.
 	// A Client of an erased or merged record already cannot reach this
 	// thread (her portal link is removed or moved), so for her this is
@@ -286,8 +286,8 @@ func decodeCreateRequest(w http.ResponseWriter, r *http.Request) (CreateRequest,
 
 // writeCreated writes item as a 201 JSON response, shared by CreateHandler
 // and ClientCreateHandler.
-func writeCreated(w http.ResponseWriter, item Message) {
-	apierr.WriteJSON(w, http.StatusCreated, item)
+func writeCreated(w apierr.Reply[Message], item Message) {
+	w.JSON(http.StatusCreated, item)
 }
 
 // insertMessage writes a Message row from the calling Staff or Client
@@ -299,7 +299,7 @@ func writeCreated(w http.ResponseWriter, item Message) {
 // attachment is nil for a text-only Message; body is stored as NULL
 // (rather than an empty string) for an attachment-only Message, matching
 // 00008_messaging.sql's "body nullable if attachment-only" intent.
-func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID, senderType, senderID, body string, attachment *attachmentInfo) (Message, error) {
+func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID string, senderType SenderType, senderID, body string, attachment *attachmentInfo) (Message, error) {
 	msg := Message{
 		MessageID:  messageID,
 		SenderType: senderType,
@@ -350,7 +350,7 @@ func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID, sen
 // sent a Message. A Client's is her preferred name -- the conversation
 // name every Message thread reads, per ADR-0017's read table -- computed
 // by personname.Preferred rather than a second inline COALESCE.
-func resolveSenderName(ctx context.Context, tx *sql.Tx, senderType, senderID string) (string, error) {
+func resolveSenderName(ctx context.Context, tx *sql.Tx, senderType SenderType, senderID string) (string, error) {
 	if senderType == senderTypeClient {
 		var givenName string
 		var preferredName sql.NullString

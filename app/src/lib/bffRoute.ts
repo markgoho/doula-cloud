@@ -1,4 +1,5 @@
-import type { BffRoutes } from './bff.generated.js';
+import type { BffAlsoBodies, BffRoutes } from './bff.generated.js';
+import { readJson } from './readJson.js';
 
 type PathParameters<Path extends string> = Path extends `${string}{${infer Name}}${infer Rest}`
 	? { [K in Name]: string } & PathParameters<Rest>
@@ -44,13 +45,25 @@ export function routePath<R extends GetRoute>(route: R, parameters: RouteParamet
 }
 
 /**
- * Reads a response body as the type the route answers with. A typed cast, as
- * `readJson` is: what makes it right is the route's declaration in `api/`.
+ * Reads a response body as the type the route answers with, through the one cast; what
+ * makes it right is the route's declaration in `api/`.
  */
-export async function readRoute<R extends keyof BffRoutes>(
+export function readRoute<R extends keyof BffRoutes>(
 	_route: R,
 	source: { json(): Promise<unknown> }
 ): Promise<BffRoutes[R]> {
-	const body: unknown = await source.json();
-	return body as BffRoutes[R];
+	return readJson<BffRoutes[R]>(source);
+}
+
+/**
+ * Reads the other body a route is declared to send (`.Also` in `api/`): the
+ * 409 that carries the matches, the contractor's cut of an Invoice list. The
+ * caller says which by the status or the role it tested, as the route's
+ * declaration names the type and not the condition.
+ */
+export function readRouteAlso<R extends keyof BffAlsoBodies>(
+	_route: R,
+	source: { json(): Promise<unknown> }
+): Promise<BffAlsoBodies[R]> {
+	return readJson<BffAlsoBodies[R]>(source);
 }

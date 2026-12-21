@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/push"
@@ -24,8 +25,8 @@ import (
 // Visits screen. ListHandler, the Staff-side sibling, passes "" and is
 // unchanged -- see listMessages' own doc comment for what that side
 // actually shows today, which is not what this ticket assumed.
-func ClientListHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientListHandler() apierr.Endpoint[ListResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c clientauth.Call) {
 		writeThreadPage(w, r, c.Tx, c.EngagementID, activity.StaffActorDisplayName, true)
 	})
 }
@@ -40,8 +41,8 @@ func ClientListHandler() http.Handler {
 // wraps it in idempotency.WrapClient: a retry carrying the same
 // Idempotency-Key replays the first response, keyed to the calling Client,
 // instead of posting the Message twice.
-func ClientCreateHandler(store objectstore.ObjectStore, pusher push.Pusher) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientCreateHandler(store objectstore.ObjectStore, pusher push.Pusher) apierr.Endpoint[Message] {
+	return clientauth.HandlerOf(func(w apierr.Reply[Message], r *http.Request, c clientauth.Call) {
 		postMessage(w, r, c.Tx, store, pusher, c.EngagementID, senderTypeClient, c.ClientID)
 	})
 }

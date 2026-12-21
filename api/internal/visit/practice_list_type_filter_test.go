@@ -20,7 +20,7 @@ type typeCase struct {
 	name   string
 	at     time.Time
 	endsOn string
-	want   string
+	want   visit.Type
 }
 
 // typeCases is the one table the Go rule and the SQL are both held to. The
@@ -39,14 +39,14 @@ func typeCases() []typeCase {
 	}
 }
 
-func visitTypes() []string {
-	return []string{visit.TypePrenatal, visit.TypeBirth, visit.TypePostpartum}
+func visitTypes() []visit.Type {
+	return []visit.Type{visit.TypePrenatal, visit.TypeBirth, visit.TypePostpartum}
 }
 
-func (f *scheduleEnv) readType(visitType string) visit.PracticeScheduleResponse {
+func (f *scheduleEnv) readType(visitType visit.Type) visit.PracticeScheduleResponse {
 	f.T.Helper()
 	params := typeWindow()
-	params.Set(typeParameter, visitType)
+	params.Set(typeParameter, string(visitType))
 	return f.readSchedule(params)
 }
 
@@ -60,7 +60,7 @@ func TestPracticeSchedule_TypeSelectsWhatDeriveTypeSays(t *testing.T) {
 	}
 	setPregnancyEnded(t, f.DB, f.engagementA, "live_birth", "2026-03-15")
 
-	byType := map[string][]string{}
+	byType := map[visit.Type][]string{}
 	for _, c := range typeCases() {
 		engagement := f.engagementA
 		var endsOn *string
@@ -77,7 +77,7 @@ func TestPracticeSchedule_TypeSelectsWhatDeriveTypeSays(t *testing.T) {
 	}
 
 	for _, visitType := range visitTypes() {
-		t.Run(visitType, func(t *testing.T) {
+		t.Run(string(visitType), func(t *testing.T) {
 			page := f.readType(visitType)
 			got := visitIDs(page)
 			want := byType[visitType]
@@ -128,7 +128,7 @@ func TestPracticeSchedule_TypeCountAgreesWithEveryRowAcrossPagesAndOrders(t *tes
 	f.seedOverOnePage()
 
 	for _, order := range []string{"", latestFirst().Get(orderParameter)} {
-		params := url.Values{typeParameter: {visit.TypePostpartum}, "order": {order}}
+		params := url.Values{typeParameter: {string(visit.TypePostpartum)}, "order": {order}}
 		first := f.readSchedule(params)
 		if !first.HasMore {
 			t.Fatalf("order %q: first page hasMore = false, want a second page", order)
@@ -138,7 +138,7 @@ func TestPracticeSchedule_TypeCountAgreesWithEveryRowAcrossPagesAndOrders(t *tes
 			t.Fatalf("order %q: rows paged = %d, want the count 32", order, rows)
 		}
 	}
-	wantVisitCount(t, f.readSchedule(url.Values{typeParameter: {visit.TypePrenatal}}), 1)
+	wantVisitCount(t, f.readSchedule(url.Values{typeParameter: {string(visit.TypePrenatal)}}), 1)
 }
 
 func TestPracticeSchedule_AnUnknownTypeIsA400(t *testing.T) {

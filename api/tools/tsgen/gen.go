@@ -83,11 +83,12 @@ func (g *Generator) Generate(roots ...reflect.Type) (string, error) {
 func (g *Generator) GenerateRoutes(routes []Route) (string, error) {
 	g.decls = map[string]string{}
 	g.owners = map[string]reflect.Type{}
-	var table strings.Builder
+	var table, also strings.Builder
 	table.WriteString("\nexport interface BffRoutes {\n")
 	var problems []error
 	for _, route := range routes {
 		var answer string
+		var others []string
 		for i, body := range route.Responses {
 			name, err := g.body(body)
 			if err != nil {
@@ -96,15 +97,23 @@ func (g *Generator) GenerateRoutes(routes []Route) (string, error) {
 			}
 			if i == 0 {
 				answer = name
+			} else {
+				others = append(others, name)
 			}
 		}
 		table.WriteString("\t'" + route.Key() + "': " + answer + ";\n")
+		if len(others) > 0 {
+			also.WriteString("\t'" + route.Key() + "': " + strings.Join(others, " | ") + ";\n")
+		}
 	}
 	if err := errors.Join(problems...); err != nil {
 		return "", err
 	}
 	table.WriteString("}\n")
-	return g.render(table.String()), nil
+	if also.Len() == 0 {
+		return g.render(table.String()), nil
+	}
+	return g.render("\n/**\nThe other bodies a route is declared to send, under another role or status.\n*/\nexport interface BffAlsoBodies {\n" + also.String() + "}\n" + table.String()), nil
 }
 
 func (g *Generator) render(tail string) string {

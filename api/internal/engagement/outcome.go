@@ -118,7 +118,7 @@ type birthOutcomeRow struct {
 	// 'completed' Engagement, which 00094's
 	// engagements_completed_is_explained forbids -- see
 	// refuseClearOnCompleted.
-	status string
+	status Status
 }
 
 // RecordBirthOutcomeHandler records ADR-0015's birth outcome and the
@@ -140,8 +140,8 @@ type birthOutcomeRow struct {
 // write, no audit row, 200 -- which is what lets this endpoint be PUT
 // and carry no Idempotency-Key. Must be mounted behind
 // staffauth.Middleware.
-func RecordBirthOutcomeHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[BirthOutcomeResponse], r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot record a birth outcome on this work") {
 			return
 		}
@@ -213,7 +213,7 @@ func RecordBirthOutcomeHandler() http.Handler {
 
 // writeBirthOutcome answers with the pair the Engagement holds and who
 // recorded it, read after any write above so a correction names its maker.
-func writeBirthOutcome(ctx context.Context, w http.ResponseWriter, c staffauth.Call, outcome, endedOn *string) {
+func writeBirthOutcome(ctx context.Context, w apierr.Reply[BirthOutcomeResponse], c staffauth.Call, outcome, endedOn *string) {
 	resp := BirthOutcomeResponse{EngagementID: c.EngagementID, BirthOutcome: outcome, PregnancyEndedOn: endedOn}
 	if outcome != nil {
 		record, err := readBirthOutcomeRecord(ctx, c.Tx, c.PracticeID, c.EngagementID)
@@ -224,7 +224,7 @@ func writeBirthOutcome(ctx context.Context, w http.ResponseWriter, c staffauth.C
 		}
 		resp.RecordedBy, resp.RecordedAt = record.by, record.at
 	}
-	apierr.WriteJSON(w, http.StatusOK, resp)
+	w.JSON(http.StatusOK, resp)
 }
 
 // validateOutcome checks req against ADR-0015's vocabulary and its

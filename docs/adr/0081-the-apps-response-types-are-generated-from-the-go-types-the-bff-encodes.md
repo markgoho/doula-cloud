@@ -85,6 +85,14 @@ Not refused: a map or list whose elements are `any` (`plans.Answers`). Its value
 
 A request body is not covered: a pointer there says "not given", and the generator reads responses only.
 
+## A route's other bodies are read by route (2026-12-20, #3841)
+
+`readRoute` names a route's primary body only, so the three reads of an `.Also` body (the 409 that carries a Client match, the contractor's cut of the Invoice list) stayed casts under a generated type. The generator now writes `BffAlsoBodies` beside `BffRoutes`, keyed by the same route string, and `readRouteAlso(route, response)` reads one. The key is the route and not the status because a route's other body is not always under another status: the contractor's Invoice list and the raised Invoice answer 200 and 201 like the bodies they stand beside, and differ by who asked. The caller says which it tested.
+
+- **`grep -n "readJson(" app/src` finds nothing outside `readJson.ts`.** `readRoute` and `readRouteAlso` are the only callers; `e2e/` and `scripts/` outside `src/` still import it.
+- **The Engagement detail's writes and pages are route-bound:** the Visits page, the Messages page and send (the portal's thread answers with the same types), who is on (attach, attach self, take off), the birth outcome and the portal invite. The Visit's `type`, a Message's `senderType`, an Engagement's `kind` and `status` and its `statusMoves` are named Go types (`visit.Type`, `message.SenderType`, `engagementkind.Kind`, `engagementstatus.Status`) and unions in the app.
+- **What it found:** the Visits page's `upcoming` was optional in the app and is always sent; the birth-outcome clear test sent `pregnancyEndedOn: null`, which the BFF never does.
+
 ## What the first move found
 
 Replacing the hand-written interfaces with the generated ones failed the app's type check at once, in five places, each a copy that had drifted:

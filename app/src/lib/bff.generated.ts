@@ -916,10 +916,24 @@ export interface EngagementAgreedFee {
 	paid?: OfferFeePaid;
 }
 
+export interface EngagementAttachSelfResponse {
+	engagementId: string;
+	doulas: EngagementAttachedDoula[];
+	canAttachSelf: boolean;
+}
+
 export interface EngagementAttachedDoula {
 	staffId: string;
 	name: string;
 	openVisits: number;
+}
+
+export interface EngagementBirthOutcomeResponse {
+	engagementId: string;
+	birthOutcome: string | null;
+	pregnancyEndedOn?: string;
+	birthOutcomeRecordedBy?: string;
+	birthOutcomeRecordedAt?: string;
 }
 
 export interface EngagementDetail {
@@ -927,9 +941,9 @@ export interface EngagementDetail {
 	clientId: string;
 	clientName: string;
 	clientDisplayName: string;
-	status: string;
+	status: EngagementstatusStatus;
 	createdAt: string;
-	kind: string;
+	kind: EngagementkindKind;
 	dueDate?: string;
 	birthOutcome?: string;
 	pregnancyEndedOn?: string;
@@ -937,7 +951,7 @@ export interface EngagementDetail {
 	birthOutcomeRecordedAt?: string;
 	offersBirthPlanToStart: boolean;
 	offersBirthPlan: boolean;
-	statusMoves: string[];
+	statusMoves: EngagementstatusStatus[];
 	clientPortalInviteStatus?: PortalinviteState;
 	clientPortalInviteDelivery?: PortalinviteDelivery;
 	clientEmailSuppressed: boolean;
@@ -982,7 +996,7 @@ export type EngagementEligibilityStatus = 'covered' | 'not_covered' | 'plan_not_
 
 export interface EngagementKindChangeResponse {
 	engagementId: string;
-	kind: string;
+	kind: EngagementkindKind;
 }
 
 export interface EngagementOnCallWindow {
@@ -1034,8 +1048,8 @@ export interface EngagementStartNote {
 
 export interface EngagementTransitionResponse {
 	engagementId: string;
-	status: string;
-	statusMoves: string[];
+	status: EngagementstatusStatus;
+	statusMoves: EngagementstatusStatus[];
 }
 
 export type EngagementkindKind = 'birth' | 'postpartum';
@@ -1149,7 +1163,7 @@ export interface MailsuppressSuppressionDTO {
 
 export interface Message {
 	messageId: string;
-	senderType: string;
+	senderType: MessageSenderType;
 	senderId: string;
 	senderName: string;
 	body: string;
@@ -1173,6 +1187,14 @@ export interface MessageAwaitingReplyResponse {
 	nextCursor?: string;
 	hasMore: boolean;
 }
+
+export interface MessageListResponse {
+	items: Message[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+export type MessageSenderType = 'staff' | 'client';
 
 export interface OfferFeePaid {
 	amountCents: number;
@@ -1682,6 +1704,11 @@ export interface PortalDetail {
 
 export type PortalinviteDelivery = 'pending' | 'sent' | 'skipped' | 'bounced' | 'dead_lettered' | 'complained';
 
+export interface PortalinviteInviteResponse {
+	clientPortalUserId: string;
+	inviteToken: string;
+}
+
 export type PortalinviteState = 'invited' | 'refused' | 'accepted' | 'revoked' | 'unlinked' | 'expired';
 
 export interface PracticebillingDetails {
@@ -2062,6 +2089,19 @@ export interface SuperbillSummary {
 
 export type TemplatefieldType = 'short_text' | 'long_text' | 'single_select' | 'multi_select' | 'checkbox' | 'section_header';
 
+export interface Visit {
+	visitId: string;
+	staffId: string;
+	staffName: string;
+	createdAt: string;
+	scheduledAt?: string;
+	notes?: string;
+	startedAt?: string;
+	durationMinutes?: number;
+	type: VisitType;
+	isOffEngagement: boolean;
+}
+
 export interface VisitAssignee {
 	staffId: string;
 	name: string;
@@ -2079,6 +2119,15 @@ export interface VisitCreateResponse {
 	staffId: string;
 	scheduledAt?: string;
 	notifiedStaffIds: string[];
+}
+
+export interface VisitListResponse {
+	upcoming: Visit[];
+	items: Visit[];
+	nextCursor?: string;
+	hasMore: boolean;
+	next?: Visit;
+	last?: Visit;
 }
 
 export type VisitNameableReason = 'not_at_practice' | 'not_a_doula' | 'contractor_without_accepted_offer';
@@ -2105,8 +2154,10 @@ export interface VisitScheduledVisit {
 	staffName: string;
 	scheduledAt: string;
 	isOffEngagement: boolean;
-	type: string;
+	type: VisitType;
 }
+
+export type VisitType = 'prenatal' | 'birth' | 'postpartum';
 
 export interface VisitWaitingEngagement {
 	engagementId: string;
@@ -2141,7 +2192,18 @@ export interface WebsiteResponse {
 	pageUrl: string;
 }
 
+/**
+The other bodies a route is declared to send, under another role or status.
+*/
+export interface BffAlsoBodies {
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsContractorInvoicesResponse;
+	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
+	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientEditConflictResponse;
+}
+
 export interface BffRoutes {
+	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}': EngagementAttachSelfResponse;
 	'DELETE /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
 	'GET /api/legal/coming': StaffauthComingVersionsResponse;
 	'GET /api/portal/engagements/{engagementId}': PortalDetail;
@@ -2182,6 +2244,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsListInvoicesResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block': PaymentsMedicaidBlock;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages': MessageListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call': OncallEngagementOnCall;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-offer': EngagementPayerOfferResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-periods': EngagementPayerListResponse;
@@ -2190,6 +2253,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': SuperbillDraftView;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check': SuperbillPreviewResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/visit-assignees': VisitAssigneesResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitListResponse;
 	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}': PayerenrollmentTask;
 	'GET /api/practices/{practiceId}/invoices': PaymentsPracticeInvoicesResponse;
 	'GET /api/practices/{practiceId}/messages/awaiting-reply': MessageAwaitingReplyResponse;
@@ -2221,6 +2285,7 @@ export interface BffRoutes {
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitReassignResponse;
 	'POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge': PlansInstanceResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractResponse;
+	'POST /api/portal/engagements/{engagementId}/messages': Message;
 	'POST /api/practices/{practiceId}/billing-setup/agreement': ClaimsagreementStatus;
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again': PayerenrollmentOverview;
@@ -2257,10 +2322,12 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps': OncallGap;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/messages': Message;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods': EngagementPayerPeriod;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/eligibility-check': EngagementPayerPeriod;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/end': EngagementPayerPeriod;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite': PortalinviteInviteResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void': SuperbillDraftView;
@@ -2279,6 +2346,9 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientRecord;
 	'PUT /api/practices/{practiceId}/contract-template': ContractsTemplateResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me': EngagementAttachSelfResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}': EngagementAttachSelfResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome': EngagementBirthOutcomeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;

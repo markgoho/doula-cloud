@@ -29,8 +29,8 @@ func seedTypedVisits(t *testing.T, f *scheduleEnv) (prenatal, birth, postpartum 
 	return prenatal, birth, postpartum
 }
 
-func typesByID(page visit.PracticeScheduleResponse) map[string]string {
-	types := map[string]string{}
+func typesByID(page visit.PracticeScheduleResponse) map[string]visit.Type {
+	types := map[string]visit.Type{}
 	for _, item := range page.Items {
 		types[item.VisitID] = item.Type
 	}
@@ -46,7 +46,7 @@ func TestPracticeSchedule_RowsCarryTheVisitType(t *testing.T) {
 	elsewhere := seedScheduledVisit(t, f.DB, f.engagementB, f.otherDoula.ID, time.Date(2026, 3, 20, 14, 0, 0, 0, time.UTC))
 
 	got := typesByID(f.readSchedule(typeWindow()))
-	want := map[string]string{
+	want := map[string]visit.Type{
 		prenatal:   visit.TypePrenatal,
 		birth:      visit.TypeBirth,
 		postpartum: visit.TypePostpartum,
@@ -67,7 +67,7 @@ func TestPracticeSchedule_AContractorsRowsCarryTheVisitType(t *testing.T) {
 	prenatal, birth, postpartum := seedTypedVisits(t, f)
 
 	got := typesByID(f.readSchedule(typeWindow()))
-	want := map[string]string{
+	want := map[string]visit.Type{
 		prenatal:   visit.TypePrenatal,
 		birth:      visit.TypeBirth,
 		postpartum: visit.TypePostpartum,

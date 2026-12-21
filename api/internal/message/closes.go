@@ -22,7 +22,7 @@ const msgClosesFromStaffOnly = "Only your practice can close a request"
 // is a UUID, and the request still waits on this Engagement. A request
 // someone else answered is the 409 the screen keys on, and nothing is stored.
 // It writes the refusal itself and reports whether the request may go on.
-func lockRequestToClose(w http.ResponseWriter, r *http.Request, tx *sql.Tx, senderType, engagementID, requestID string) bool {
+func lockRequestToClose(w http.ResponseWriter, r *http.Request, tx *sql.Tx, senderType SenderType, engagementID, requestID string) bool {
 	if senderType != senderTypeStaff {
 		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, closesFormField, msgClosesFromStaffOnly)
 		return false

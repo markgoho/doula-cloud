@@ -23,7 +23,7 @@ const visit = (
 	clientName: string,
 	staff: { staffId: string; staffName: string },
 	scheduledAt: string,
-	type = 'prenatal',
+	type: ScheduledVisit['type'] = 'prenatal',
 	isOffEngagement = false
 ): ScheduledVisit => ({
 	visitId: `visit-${number}`,

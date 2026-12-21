@@ -5,7 +5,6 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachment"
-	"doula-cloud/api/internal/staffauth"
 )
 
 // TakeOffDoulaHandler takes a named Doula off an Engagement: the Doula
@@ -27,13 +26,8 @@ import (
 // 200 and nothing is written. It carries no staffauth.AttachingWrite, for
 // AttachSelfHandler's reason. Must be mounted behind staffauth.Middleware,
 // and the mount admits only an Owner or an Admin (staffauth.OwnerAndAdmin).
-func TakeOffDoulaHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, call staffauth.Call) {
-		c, ok := beginDoulaChange(w, r, call)
-		if !ok {
-			return
-		}
-
+func TakeOffDoulaHandler() apierr.Endpoint[AttachSelfResponse] {
+	return doulaChangeHandler(func(w apierr.Reply[AttachSelfResponse], r *http.Request, c doulaChange) {
 		if _, err := attachment.TakeOff(r.Context(), c.tx, c.practiceID, c.engagementID, c.doulaID, c.callerID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -47,5 +41,5 @@ func TakeOffDoulaHandler() http.Handler {
 		}
 
 		writeAttachState(w, c.engagementID, c.reader, c.callerID, c.status, c.standing, doulas)
-	}, staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))
+	})
 }

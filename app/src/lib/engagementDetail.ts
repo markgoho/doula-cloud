@@ -26,20 +26,31 @@
  * first change deleted thirteen of.
  */
 
-import type { EngagementAgreedFee, EngagementDetail } from './bff.generated.js';
+import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
 import { NO_DOULA_YET_LABEL } from './engagementRequest.js';
 import { refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
-import type { CursorPage } from './paginatedList.svelte.js';
 import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest, type RouteParameters } from './bffRoute.js';
 
 const CREATE_VISIT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
 const REASSIGN_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}' as const;
+const LOAD_ENGAGEMENT = 'GET /api/practices/{practiceId}/engagements/{engagementId}' as const;
+const CHANGE_KIND = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/kind' as const;
+const CHANGE_DUE_DATE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date' as const;
+const CHANGE_STATUS = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status' as const;
+const LIST_VISITS ='GET /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
+const LIST_MESSAGES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/messages' as const;
+const SEND_MESSAGE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/messages' as const;
+const SEND_PORTAL_INVITE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite' as const;
+const RECORD_BIRTH_OUTCOME = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome' as const;
+const ATTACH_SELF = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me' as const;
+const ATTACH_DOULA = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}' as const;
+const TAKE_OFF_DOULA = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}' as const;
 
 /** Which Engagement, at which Practice. Passed as one value because every
  * function here needs both and neither is ever meaningful alone. */
@@ -147,14 +158,14 @@ export function attachDoulaWords(doulas: readonly AttachedDoula[]): { question: 
 	return { question: `Who joins ${named}?`, button: 'Add this Doula' };
 }
 
-export function ownAttachmentURL(reference: EngagementReference): string {
-	return `${engagementURL(reference)}/attachments/me`;
-}
-
-async function changeWhoIsOn(fetcher: Fetcher, url: string, method: 'PUT' | 'DELETE'): Promise<WhoIsOn> {
-	const response = await fetcher(url, { method });
+async function changeWhoIsOn(
+	fetcher: Fetcher,
+	route: typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA,
+	parameters: RouteParameters<typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA>
+): Promise<WhoIsOn> {
+	const response = await fetcher(...routeRequest(route, parameters));
 	if (!response.ok) throw await refusalError(response);
-	const { doulas, canAttachSelf } = (await response.json()) as WhoIsOn;
+	const { doulas, canAttachSelf } = await readRoute(route, response);
 	return { doulas, canAttachSelf };
 }
 
@@ -166,7 +177,7 @@ async function changeWhoIsOn(fetcher: Fetcher, url: string, method: 'PUT' | 'DEL
  * (docs/api-design.md rule 4).
  */
 export async function attachSelf(fetcher: Fetcher, reference: EngagementReference): Promise<WhoIsOn> {
-	return changeWhoIsOn(fetcher, ownAttachmentURL(reference), 'PUT');
+	return changeWhoIsOn(fetcher, ATTACH_SELF, reference);
 }
 
 /**
@@ -180,7 +191,7 @@ export async function attachDoula(
 	reference: EngagementReference,
 	staffId: string
 ): Promise<WhoIsOn> {
-	return changeWhoIsOn(fetcher, `${engagementURL(reference)}/attachments/${encodeURIComponent(staffId)}`, 'PUT');
+	return changeWhoIsOn(fetcher, ATTACH_DOULA, { ...reference, staffId });
 }
 
 /** Takes a Doula off an Engagement (#2596). An Owner or an Admin only; the
@@ -190,7 +201,7 @@ export async function takeOffDoula(
 	reference: EngagementReference,
 	staffId: string
 ): Promise<WhoIsOn> {
-	return changeWhoIsOn(fetcher, `${engagementURL(reference)}/attachments/${encodeURIComponent(staffId)}`, 'DELETE');
+	return changeWhoIsOn(fetcher, TAKE_OFF_DOULA, { ...reference, staffId });
 }
 
 /** The confirm dialog's words for taking a Doula off (#2596). Names repeat
@@ -247,32 +258,7 @@ export const endingReasons: NonEmpty<{ value: string; label: string }> = [
 	{ value: 'entered_in_error', label: 'Added by mistake' }
 ];
 
-export interface Visit {
-	visitId: string;
-	staffId: string;
-	staffName: string;
-	createdAt: string;
-	/** When the Visit itself happens, distinct from createdAt (#250) --
-	 * absent for a Visit not yet scheduled. */
-	scheduledAt?: string;
-	/** Free-text notes any Staff member who may read this Visit may also
-	 * write (#251). `undefined` for a Visit that has never had notes
-	 * written -- distinct from `''`, a Visit whose notes were written and
-	 * then deliberately cleared. */
-	notes?: string;
-	/** When the Visit began and how long it lasted, as given by whoever
-	 * recorded it (#3472). Absent until recorded. */
-	startedAt?: string;
-	durationMinutes?: number;
-	/** ADR-0015's derived Visit type (#281). Never chosen and never
-	 * stored: the BFF computes it fresh on every read from this Visit's
-	 * own instant and the Engagement's pregnancy-end date, so this screen
-	 * renders it rather than deriving its own copy of the same rule. */
-	type: 'prenatal' | 'birth' | 'postpartum';
-	/** A booked Visit whose Doula has been taken off this Engagement
-	 * (#2596). It stays hers until someone reassigns it. */
-	isOffEngagement: boolean;
-}
+export type Visit = BffVisit;
 
 /** What Staff screens say beside a booked Visit whose Doula was taken off
  * its Engagement (#2596). */
@@ -341,14 +327,6 @@ export function messagesURL(reference: EngagementReference): string {
 	return `${engagementURL(reference)}/messages`;
 }
 
-export function portalInviteURL(reference: EngagementReference): string {
-	return `${engagementURL(reference)}/portal-invite`;
-}
-
-export function kindURL(reference: EngagementReference): string {
-	return `${engagementURL(reference)}/kind`;
-}
-
 /**
  * Changes what the Practice sold (#874, ADR-0015): 'birth' or
  * 'postpartum', mutable in both directions for the life of the
@@ -362,13 +340,14 @@ export async function changeEngagementKind(
 	reference: EngagementReference,
 	kind: string
 ): Promise<Pick<EngagementSummary, 'kind'>> {
-	const response = await fetcher(kindURL(reference), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ kind })
-	});
+	const response = await fetcher(
+		...routeRequest(CHANGE_KIND, reference, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ kind })
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
-	return readRoute('PUT /api/practices/{practiceId}/engagements/{engagementId}/kind', response);
+	return readRoute(CHANGE_KIND, response);
 }
 
 /**
@@ -383,13 +362,14 @@ export async function changeEngagementDueDate(
 	reference: EngagementReference,
 	dueDate: string
 ): Promise<{ dueDate: string }> {
-	const response = await fetcher(`${engagementURL(reference)}/due-date`, {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ dueDate })
-	});
+	const response = await fetcher(
+		...routeRequest(CHANGE_DUE_DATE, reference, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ dueDate })
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
-	const body = await readRoute('PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date', response);
+	const body = await readRoute(CHANGE_DUE_DATE, response);
 	return { dueDate: body.dueDate };
 }
 
@@ -405,9 +385,9 @@ export async function loadEngagement(
 	fetcher: Fetcher,
 	reference: EngagementReference
 ): Promise<EngagementSummary> {
-	const response = await fetcher(engagementURL(reference));
+	const response = await fetcher(routePath(LOAD_ENGAGEMENT, reference));
 	if (!response.ok) throw await refusalError(response);
-	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}', response);
+	return readRoute(LOAD_ENGAGEMENT, response);
 }
 
 /** A page of Visits (#2755). `upcoming` is every Visit still to come and
@@ -417,12 +397,7 @@ export async function loadEngagement(
  * that is next and the one that was last (#2991), over every Visit.
  *
  * `items` is the Earlier run as the BFF sends it, and `earlier` is the same run. */
-export type VisitsPage = CursorPage<Visit> & {
-	upcoming: Visit[];
-	earlier: Visit[];
-	next?: Visit;
-	last?: Visit;
-};
+export type VisitsPage = VisitListResponse & { earlier: Visit[] };
 
 /**
  * One page of Visits from the BFF (#446, #2755): the Earlier run by the day
@@ -436,12 +411,11 @@ export async function loadVisitsPage(
 	reference: EngagementReference,
 	cursor: string
 ): Promise<VisitsPage> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`${visitsURL(reference)}${query}`);
+	const query = cursor ? new URLSearchParams({ cursor }) : undefined;
+	const response = await fetcher(routePath(LIST_VISITS, reference, query));
 	if (!response.ok) throw await refusalError(response);
-	const wire = (await response.json()) as Omit<VisitsPage, 'upcoming' | 'earlier'> & { upcoming?: Visit[] };
-	const upcoming = wire.upcoming ?? [];
-	return { ...wire, upcoming, earlier: wire.items };
+	const wire = await readRoute(LIST_VISITS, response);
+	return { ...wire, earlier: wire.items };
 }
 
 /**
@@ -453,15 +427,15 @@ export async function loadVisitsPage(
  * does not use `PaginatedList`. The reversal lived inline in the route as
  * a bare `.toReversed()`, where nothing said why.
  */
-export async function loadMessagesPage<M>(
+export async function loadMessagesPage(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	cursor: string
-): Promise<CursorPage<M>> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`${messagesURL(reference)}${query}`);
+): Promise<MessageListResponse> {
+	const query = cursor ? new URLSearchParams({ cursor }) : undefined;
+	const response = await fetcher(routePath(LIST_MESSAGES, reference, query));
 	if (!response.ok) throw await refusalError(response);
-	const page = (await response.json()) as CursorPage<M>;
+	const page = await readRoute(LIST_MESSAGES, response);
 	return { ...page, items: page.items.toReversed() };
 }
 
@@ -479,13 +453,14 @@ export async function changeEngagementStatus(
 	endingReason?: string,
 	endingNote?: string
 ): Promise<Pick<EngagementSummary, 'status' | 'statusMoves'>> {
-	const response = await fetcher(`${engagementURL(reference)}/status`, {
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ status, endingReason, endingNote })
-	});
+	const response = await fetcher(
+		...routeRequest(CHANGE_STATUS, reference, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ status, endingReason, endingNote })
+		})
+	);
 	if (!response.ok) throw await refusalError(response);
-	return readRoute('PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', response);
+	return readRoute(CHANGE_STATUS, response);
 }
 
 /**
@@ -570,10 +545,6 @@ export interface BirthOutcomeRequest {
  */
 export type BirthOutcomeResult = Refusal | { kind: 'recorded'; facts: BirthOutcomeFacts };
 
-export function birthOutcomeURL(reference: EngagementReference): string {
-	return `${engagementURL(reference)}/birth-outcome`;
-}
-
 /**
  * Records what happened to the pregnancy, and when (#293, #943).
  *
@@ -603,11 +574,12 @@ export async function recordBirthOutcome(
 	 */
 	fieldIds: Record<string, string> = {}
 ): Promise<BirthOutcomeResult> {
-	const response = await fetcher(birthOutcomeURL(reference), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(request)
-	});
+	const response = await fetcher(
+		...routeRequest(RECORD_BIRTH_OUTCOME, reference, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(request)
+		})
+	);
 	if (!response.ok) {
 		return refusalOrConfirmable(response, fieldIds, 'BIRTH_OUTCOME_FROZEN');
 	}
@@ -622,17 +594,12 @@ export async function recordBirthOutcome(
 	 * the BFF answers with the 409 that is *not* a press-through. One
 	 * shape reaches the page, whichever of the two endpoints it came from.
 	 */
-	const body = (await response.json()) as {
-		birthOutcome?: string | null;
-		pregnancyEndedOn?: string | null;
-		birthOutcomeRecordedBy?: string;
-		birthOutcomeRecordedAt?: string;
-	};
+	const body = await readRoute(RECORD_BIRTH_OUTCOME, response);
 	return {
 		kind: 'recorded',
 		facts: {
 			birthOutcome: body.birthOutcome ?? undefined,
-			pregnancyEndedOn: body.pregnancyEndedOn ?? undefined,
+			pregnancyEndedOn: body.pregnancyEndedOn,
 			birthOutcomeRecordedBy: body.birthOutcomeRecordedBy,
 			birthOutcomeRecordedAt: body.birthOutcomeRecordedAt
 		}
@@ -648,9 +615,10 @@ export async function sendPortalInvite(
 	fetcher: Fetcher,
 	reference: EngagementReference
 ): Promise<{ inviteToken: string }> {
-	const response = await fetcher(portalInviteURL(reference), { method: 'POST' });
+	const response = await fetcher(...routeRequest(SEND_PORTAL_INVITE, reference));
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as { inviteToken: string };
+	const { inviteToken } = await readRoute(SEND_PORTAL_INVITE, response);
+	return { inviteToken };
 }
 
 /**
@@ -801,31 +769,31 @@ export function visitTimingText(
  * `MessageThread`'s composer can produce. Returns the created Message so
  * the caller can append it and fetch its attachment preview.
  */
-export async function sendMessage<M>(
+export async function sendMessage(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	body: string,
 	attachment: File | undefined,
 	closesVisitRequestId?: string
-): Promise<M> {
-	let response: Response;
+): Promise<Message> {
+	let init: RequestInit;
 	if (attachment) {
 		const form = new FormData();
 		form.set('body', body);
 		form.set('attachment', attachment);
 		if (closesVisitRequestId) form.set('closesVisitRequestId', closesVisitRequestId);
-		response = await fetcher(messagesURL(reference), { method: 'POST', body: form });
+		init = { body: form };
 	} else {
-		response = await fetcher(messagesURL(reference), {
-			method: 'POST',
+		init = {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ body, closesVisitRequestId })
-		});
+		};
 	}
+	const response = await fetcher(...routeRequest(SEND_MESSAGE, reference, init));
 	// A RefusalError, so the BFF's `details` reach the compose form and
 	// land against the field they name (#1952).
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as M;
+	return readRoute(SEND_MESSAGE, response);
 }
 
 /**

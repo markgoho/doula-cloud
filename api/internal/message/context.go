@@ -14,13 +14,15 @@
 // push.Pusher (push.go, #61).
 package message
 
-import ()
+// SenderType is which population wrote a Message, so a Message's wire field
+// is the closed set the thread draws sides from.
+type SenderType string
 
 // senderTypeStaff and senderTypeClient are the two values messages.sender_type
 // (the actor_type Postgres enum from 00008_messaging.sql) can hold. Shared
 // across create.go and list.go so the two populations' names live in one
 // place rather than as repeated string literals.
 const (
-	senderTypeStaff  = "staff"
-	senderTypeClient = "client"
+	senderTypeStaff  SenderType = "staff"
+	senderTypeClient SenderType = "client"
 )

@@ -810,7 +810,7 @@
 	// older" spinner. Both write the one Notice the thread renders. A
 	// send is the compose form's own: MessageThread holds its refusals and
 	// its busy state, against the field each names (#1952).
-	const messagesLoad = new SectionState<Awaited<ReturnType<typeof loadMessagesPage<Message>>> | undefined>(undefined);
+	const messagesLoad = new SectionState<Awaited<ReturnType<typeof loadMessagesPage>> | undefined>(undefined);
 	const messagesDownload = new SectionState<void>(undefined);
 	// "Show earlier" reads older Messages: its failure stays beside its
 	// button and never takes the thread's rows away.
@@ -1294,7 +1294,7 @@
 	}
 
 	async function loadMessages() {
-		await messagesLoad.load(() => loadMessagesPage<Message>(apiFetchWithSession, reference, ''), 'We could not load the Messages.', {
+		await messagesLoad.load(() => loadMessagesPage(apiFetchWithSession, reference, ''), 'We could not load the Messages.', {
 			hold: 'messages',
 			apply: async (loaded) => {
 				messages = loaded.items;
@@ -2295,7 +2295,7 @@ if (contractBilling) {
 	// same read, just prepended instead of replacing.
 	async function handleLoadOlderMessages() {
 		await messagesOlder.mutate(async () => {
-			const older = await loadMessagesPage<Message>(apiFetchWithSession, reference, messagesCursor);
+			const older = await loadMessagesPage(apiFetchWithSession, reference, messagesCursor);
 			messages = [...older.items, ...messages];
 			messagesCursor = older.nextCursor ?? '';
 			isMessagesHasMore = older.hasMore;
@@ -2320,7 +2320,7 @@ if (contractBilling) {
 
 	// Throws on a refusal; MessageThread shows it against its field.
 	async function sendThreadMessage(body: string, attachment: File | undefined): Promise<void> {
-		const created = await sendMessage<Message>(apiFetchWithSession, reference, body, attachment);
+		const created = await sendMessage(apiFetchWithSession, reference, body, attachment);
 		messages = [...messages, created];
 		await refreshAttachmentPreviews([created]);
 	}

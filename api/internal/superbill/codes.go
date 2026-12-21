@@ -157,9 +157,9 @@ func DefaultServiceType(at time.Time, pregnancyEndedOn *string, zone *time.Locat
 		return LaborAndBirth
 	case visit.TypePostpartum:
 		return Postpartum
-	default:
-		return Prenatal
+	case visit.TypePrenatal:
 	}
+	return Prenatal
 }
 
 // DefaultProcedureCode is T1033 for labor and birth support and T1032 for a
