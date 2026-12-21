@@ -37,7 +37,7 @@ describe('loadClientNotes', () => {
 
 		await loadClientNotes(fetcher, 'practice-1', 'client-1', 'a b+c');
 
-		expect(fetcher).toHaveBeenCalledWith(`${base}?cursor=a%20b%2Bc`);
+		expect(fetcher).toHaveBeenCalledWith(`${base}?cursor=a+b%2Bc`);
 	});
 
 	it('throws the BFF message with the status it answered', async () => {

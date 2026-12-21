@@ -26,7 +26,7 @@ describe('reading Consultation Requests', () => {
 		await loadConsultationRequests(fetcher, 'practice-1');
 		await loadConsultationRequests(fetcher, 'practice-1', 'a b');
 
-		expect(sentRequests(fetcher).map(([path]) => path)).toEqual([base, `${base}?cursor=a%20b`]);
+		expect(sentRequests(fetcher).map(([path]) => path)).toEqual([base, `${base}?cursor=a+b`]);
 	});
 
 	it('reads one request by its id', async () => {

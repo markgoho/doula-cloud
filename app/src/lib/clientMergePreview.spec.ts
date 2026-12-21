@@ -31,7 +31,7 @@ describe('loadMergePreview', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(preview));
 
 		expect(await loadMergePreview(fetcher, 'practice-1', 'a', 'b c')).toEqual(preview);
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients/a/merge-preview?other=b%20c');
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients/a/merge-preview?other=b+c');
 	});
 
 	it('throws the sentence it was refused with', async () => {

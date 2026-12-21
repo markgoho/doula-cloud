@@ -67,7 +67,7 @@ describe('loadPortalActivityPage', () => {
 
 		await loadPortalActivityPage(fetcher, 'engagement-1', 'a b/c');
 
-		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/activity?cursor=a%20b%2Fc');
+		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/activity?cursor=a+b%2Fc');
 	});
 
 	it('throws a refusal, so PaginatedList can catch it', async () => {

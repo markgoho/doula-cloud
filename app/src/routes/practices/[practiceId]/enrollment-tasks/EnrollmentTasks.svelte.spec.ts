@@ -48,7 +48,7 @@ describe('Enrollment tasks', () => {
 		await render(EnrollmentTasks, { practiceId: 'practice-1', timezone: 'America/New_York' });
 
 		await expect.element(testPage.getByText(/Done Jan 7, 2027/)).toBeVisible();
-		expect(apiFetchWithSession).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/billing-setup/enrollment-tasks?cursor=next%20page');
+		expect(apiFetchWithSession).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/billing-setup/enrollment-tasks?cursor=next+page');
 	});
 
 	it('says nothing is waiting when there is no task', async () => {
