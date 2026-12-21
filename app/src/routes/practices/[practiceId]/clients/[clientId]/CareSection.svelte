@@ -25,8 +25,8 @@
 
 	let { detail, fullName, zone, practiceId, staffId, canDecide, isDoulaShown, onWithdrawn }: Properties = $props();
 
-	const waiting = $derived(detail.requests?.waiting ?? []);
-	const refused = $derived(detail.requests?.refused ?? []);
+	const waiting = $derived(detail.requests.waiting);
+	const refused = $derived(detail.requests.refused);
 	const current = $derived(currentCare(detail.engagements));
 	const past = $derived(pastCare(detail.engagements));
 	$effect(() => {

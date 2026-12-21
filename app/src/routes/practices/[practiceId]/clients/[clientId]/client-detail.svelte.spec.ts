@@ -462,9 +462,9 @@ describe('Details', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
 	});
 
-	it('draws nothing to change when the read carries no permissions', async () => {
+	it('draws nothing to change when the read allows no change', async () => {
 		atSection('details');
-		await setup({ overrides: { can: undefined } });
+		await setup({ overrides: { can: { changeDetails: false, startWork: false, join: false } } });
 
 		await expect.element(testPage.getByText('Not given').first()).toBeVisible();
 		await expect.element(testPage.getByRole('dialog', { name: 'Details' }).getByRole('link', { name: 'Change' })).not.toBeInTheDocument();

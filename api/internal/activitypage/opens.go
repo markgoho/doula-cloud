@@ -20,12 +20,16 @@ type Opens struct {
 	Section      string          `json:"section,omitempty"`
 }
 
+// Value is one value of a Detail: whatever the diff held under its key, which
+// is the Practice's own to shape, so the set is open.
+type Value any
+
 // Detail is a Staff reader's entry's structured detail: its kind and its
 // values, by the diff's own keys. A Doula's id key is joined by her name
 // under the same key with Id turned to Name.
 type Detail struct {
 	Kind   activity.DetailKind `json:"kind"`
-	Values map[string]any      `json:"values"`
+	Values map[string]Value    `json:"values"`
 }
 
 // OpenEntry is one row a reader is already allowed to see: activitygate

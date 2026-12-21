@@ -411,9 +411,9 @@ export interface ClientDetailResponseErased {
 	fieldValues?: unknown;
 	resolvedFields: ClientResolvedField[];
 	engagements: ClientRecordEngagement[];
-	createdAt?: string;
+	createdAt: string;
 	owed?: ClientOwedTotal;
-	requests?: ClientRecordRequests;
+	requests: ClientRecordRequests;
 	erasedAt?: string;
 	mergedFrom?: ClientMergedRecord[];
 	portalInviteStatus?: PortalinviteState;
@@ -421,7 +421,7 @@ export interface ClientDetailResponseErased {
 	portalInvite?: ClientPortalInviteDates;
 	emailSuppressed?: boolean;
 	consultationRequests?: ClientLinkedConsultationRequest[];
-	can?: ClientRecordCan;
+	can: ClientRecordCan;
 }
 
 export interface ClientDetailResponseLive {
@@ -441,9 +441,9 @@ export interface ClientDetailResponseLive {
 	fieldValues?: unknown;
 	resolvedFields: ClientResolvedField[];
 	engagements: ClientRecordEngagement[];
-	createdAt?: string;
+	createdAt: string;
 	owed?: ClientOwedTotal;
-	requests?: ClientRecordRequests;
+	requests: ClientRecordRequests;
 	erasedAt?: string;
 	mergedFrom?: ClientMergedRecord[];
 	portalInviteStatus?: PortalinviteState;
@@ -451,7 +451,7 @@ export interface ClientDetailResponseLive {
 	portalInvite?: ClientPortalInviteDates;
 	emailSuppressed?: boolean;
 	consultationRequests?: ClientLinkedConsultationRequest[];
-	can?: ClientRecordCan;
+	can: ClientRecordCan;
 }
 
 export interface ClientDetailResponseMerged {
@@ -655,12 +655,6 @@ export interface ClientMergeResponse {
 	fieldValues?: unknown;
 	mergedFrom: string;
 	moved: ClientmovedCounts;
-}
-
-export interface ClientMergedDetailResponse {
-	id: string;
-	standing: ClientstandingStanding;
-	mergedInto: string;
 }
 
 export interface ClientMergedRecord {
@@ -2000,7 +1994,7 @@ export interface PlansInstanceResponse {
 	engagementId: string;
 	planType: string;
 	fields: PlansField[];
-	answers: Record<string, unknown>;
+	answers: Record<string, string | string[] | boolean>;
 	clientAcknowledgedAt?: string;
 	lastEdited?: ActivitypageStamp;
 	started?: ActivitypageStamp;
@@ -2690,7 +2684,6 @@ export interface WebsiteResponse {
 The other bodies a route is declared to send, under another role or status.
 */
 export interface BffAlsoBodies {
-	'GET /api/practices/{practiceId}/clients/{clientId}': ClientMergedDetailResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsContractorInvoicesResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;

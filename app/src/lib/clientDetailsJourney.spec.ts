@@ -35,6 +35,9 @@ function detail(partial: Partial<ClientDetail> = {}): ClientDetail {
 		resolvedFields: [],
 		engagements: [],
 		standing: 'live',
+		createdAt: '2024-09-12T15:00:00Z',
+		requests: { waiting: [], refused: [] },
+		can: { changeDetails: true, startWork: true, join: false },
 		...partial
 	};
 }

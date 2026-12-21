@@ -62,6 +62,25 @@ type WithNullValue struct {
 	Value any `json:"value"`
 }
 
+// Reply is one value of a WithReplies: a string or a number.
+type Reply any
+
+// WithReplies holds values of a named interface type.
+type WithReplies struct {
+	Replies map[string]Reply `json:"replies"`
+	Also    []Reply          `json:"also"`
+}
+
+// WithBareAnyMap holds values of any type at all.
+type WithBareAnyMap struct {
+	Values map[string]any `json:"values"`
+}
+
+// WithBareAnyList holds elements of any type at all.
+type WithBareAnyList struct {
+	Values []any `json:"values"`
+}
+
 // WithPointerList sends null for a nil element.
 type WithPointerList struct {
 	Rows []*Row `json:"rows"`

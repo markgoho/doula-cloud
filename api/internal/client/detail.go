@@ -70,13 +70,13 @@ type DetailResponse struct {
 	Engagements    []RecordEngagement `json:"engagements"`
 	// CreatedAt is when the record was made (#2754), what "Client since"
 	// reads.
-	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
 	// Owed is what she owes across every Engagement, finished ones
 	// included. Absent for a contractor Doula (ADR-0008).
 	Owed *OwedTotal `json:"owed,omitempty"`
 	// Requests sets her waiting and refused Engagement Requests apart from
 	// the Activity (#2754).
-	Requests *RecordRequests `json:"requests,omitempty"`
+	Requests RecordRequests `json:"requests"`
 	// Standing is the record's one named standing (clients.standing,
 	// 00171): what a screen reads to decide whether the record can take a
 	// write, rather than testing ErasedAt itself. A merged record answers
@@ -110,7 +110,7 @@ type DetailResponse struct {
 	ConsultationRequests []LinkedConsultationRequest `json:"consultationRequests,omitempty"`
 	// Can is what the reader may do on this record, decided here so a screen
 	// decides nothing.
-	Can *RecordCan `json:"can,omitempty"`
+	Can RecordCan `json:"can"`
 }
 
 // RecordCan is the writes the reader may make on a Client record, each the
@@ -124,11 +124,11 @@ type RecordCan struct {
 	Join          bool `json:"join"`
 }
 
-func recordCan(reader staffauth.Reader, standing clientstanding.Standing) *RecordCan {
+func recordCan(reader staffauth.Reader, standing clientstanding.Standing) RecordCan {
 	canEdit, _ := clientstanding.ActEdit.Check(standing)
 	canRequest, _ := clientstanding.ActRequestEngagement.Check(standing)
 	canMerge, _ := clientstanding.ActMerge.Check(standing)
-	return &RecordCan{
+	return RecordCan{
 		ChangeDetails: canEdit,
 		StartWork:     canRequest && !reader.IsAmbientContractor(),
 		Join:          canMerge && reader.IsOwnerOrAdmin(),
@@ -258,9 +258,9 @@ func DetailHandler() apierr.Endpoint[DetailResponse] {
 			Record:               rec,
 			ResolvedFields:       resolvedFields,
 			Engagements:          engagements,
-			CreatedAt:            &createdAt,
+			CreatedAt:            createdAt,
 			Owed:                 owed,
-			Requests:             &requests,
+			Requests:             requests,
 			Standing:             standing,
 			MergedFrom:           mergedFrom,
 			ErasedAt:             erasedAt,

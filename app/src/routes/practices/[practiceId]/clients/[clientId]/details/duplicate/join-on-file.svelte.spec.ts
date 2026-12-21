@@ -56,11 +56,11 @@ const other = {
 /**
 Answers each read by its address, the way the BFF does.
 */
-function answer({ previewResponse = jsonResponse(preview), mergeResponse = jsonResponse({ id: clientId }) } = {}) {
+function answer({ previewResponse = jsonResponse(preview), mergeResponse = jsonResponse({ id: clientId }), otherBody = other }: { previewResponse?: Response; mergeResponse?: Response; otherBody?: unknown } = {}) {
 	apiFetchWithSession.mockImplementation(async (url: string) => {
 		if (url.includes('merge-preview')) return previewResponse;
 		if (url.endsWith('/merge')) return mergeResponse;
-		return jsonResponse(other);
+		return jsonResponse(otherBody);
 	});
 }
 
@@ -90,12 +90,28 @@ beforeEach(() => {
 	seedDetails();
 });
 
+describe('a record that was joined to another since the match was found', () => {
+	it('goes to the join with the survivor', async () => {
+		answer({ otherBody: { id: otherId, standing: 'merged', mergedInto: 'client-3' } });
+		await setup();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${recordHref}/details/duplicate?match=client-3`, { replace: true }));
+	});
+
+	it('goes to the open record when it is the survivor', async () => {
+		answer({ otherBody: { id: otherId, standing: 'merged', mergedInto: clientId } });
+		await setup();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(recordHref, { replace: true }));
+	});
+});
+
 describe('the join page', () => {
 	it('lists both records, the one kept, what moves and what is withdrawn before anything is done', async () => {
 		answer();
 		await setup();
 
-		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield, no care yet')).toBeVisible();
+		await expect.element(testPage.getByText('Anne-Marie Ochieng-Whitfield, Client since Sep 2024, no care yet')).toBeVisible();
 		await expect.element(testPage.getByText('Annie Ochieng, Client since Jan 2025, birth care with Rowan Petrosyan')).toBeVisible();
 		await expect.element(testPage.getByText('Record kept')).toBeVisible();
 		await expect.element(testPage.getByText('Record closed')).toBeVisible();

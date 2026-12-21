@@ -2,7 +2,8 @@
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { loadClientRecord as readClientRecord, type ClientDetail } from '#lib/clientDetail.js';
+	import type { ClientDetail } from '#lib/clientDetail.js';
+	import { loadClientRecordOrFollow } from '#lib/clientSurvivor.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission, orThrownErrors, orThrownMessage } from '#lib/formSubmission.svelte.js';
@@ -2227,7 +2228,9 @@ if (contractBilling) {
 	const callAddress = $derived(clientRecord?.phone ? callHref(clientRecord.phone) : undefined); // contact:ignore -- tested for presence, a dialing address, not a drawn number
 	async function loadClientRecord() {
 		try {
-			clientRecord = await readClientRecord(apiFetchWithSession, page.params.practiceId!, detail.clientId);
+			clientRecord = await loadClientRecordOrFollow(apiFetchWithSession, page.params.practiceId!, detail.clientId, (survivorId) =>
+				resolve('/practices/[practiceId]/clients/[clientId]', { practiceId: page.params.practiceId!, clientId: survivorId })
+			);
 		} catch {
 			// The link stays off; the Phone fact says it could not be read.
 		}

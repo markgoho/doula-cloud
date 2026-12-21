@@ -16,7 +16,8 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { mergeClient } from '#lib/client.js';
-	import { loadClientRecord, type ClientDetail, type MergePreview } from '#lib/clientDetail.js';
+	import type { ClientDetail, MergePreview } from '#lib/clientDetail.js';
+	import { loadClientRecordOrFollow } from '#lib/clientSurvivor.js';
 	import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
 	import { answersOnFile } from '#lib/clientDetailsJourney.js';
 	import { loadMergePreview, movedWords } from '#lib/clientMergePreview.js';
@@ -58,9 +59,15 @@
 		return `${resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: id })}${hash}`;
 	}
 
+	function survivorHref(survivorId: string): string {
+		if (survivorId === clientId) return recordHref(clientId);
+		const base = resolve('/practices/[practiceId]/clients/[clientId]/details/duplicate', { practiceId, clientId });
+		return `${base}?match=${encodeURIComponent(survivorId)}`;
+	}
+
 	function read(): void {
 		void preview.load(() => loadMergePreview(apiFetchWithSession, practiceId, clientId, otherId), 'We could not load what joining would do.');
-		void other.load(() => loadClientRecord(apiFetchWithSession, practiceId, otherId), 'We could not load the other record.');
+		void other.load(() => loadClientRecordOrFollow(apiFetchWithSession, practiceId, otherId, survivorHref), 'We could not load the other record.');
 	}
 
 	onMount(read);

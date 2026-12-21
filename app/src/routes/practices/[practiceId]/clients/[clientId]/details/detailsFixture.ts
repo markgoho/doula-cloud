@@ -115,7 +115,10 @@ export const record: ClientDetail = {
 		retired: 'Answered before the Practice stopped asking'
 	},
 	resolvedFields: [],
-	engagements: []
+	engagements: [],
+	createdAt: '2024-09-12T15:00:00Z',
+	requests: { waiting: [], refused: [] },
+	can: { changeDetails: true, startWork: true, join: false }
 };
 
 /** Fills the module state `details/+layout.svelte` fills. Called at

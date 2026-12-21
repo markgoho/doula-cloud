@@ -63,6 +63,10 @@ type Generator struct {
 	// own, such as `StripeMode` for a `Mode` of another package. A name two
 	// types would share is refused, as it is for any other.
 	Names map[reflect.Type]string
+	// Values says what a named interface type holds, as the TypeScript it
+	// renders to. A list or map of the bare `any` is refused: its elements
+	// must be a named type whose values are written here.
+	Values map[reflect.Type]string
 
 	decls  map[string]string
 	owners map[string]reflect.Type
@@ -92,6 +96,9 @@ func (g *Generator) GenerateRoutes(routes []Route) (string, error) {
 		var answer string
 		var others []string
 		for i, body := range route.Responses {
+			if i > 0 && g.isVariantType(body) {
+				continue
+			}
 			name, err := g.body(body)
 			if err != nil {
 				problems = append(problems, fmt.Errorf("%s: %w", route.Key(), err))
@@ -161,6 +168,8 @@ func (g *Generator) ref(t reflect.Type) (string, error) {
 		return tsString, nil
 	case t == jsonValueType:
 		return tsUnknown, nil
+	case g.Values[t] != "":
+		return g.Values[t], nil
 	case t.Kind() == reflect.Pointer:
 		inner, err := g.ref(t.Elem())
 		if err != nil {
@@ -230,6 +239,9 @@ func (g *Generator) list(t reflect.Type) (string, error) {
 	if t.Elem().Kind() == reflect.Uint8 {
 		return tsString, nil
 	}
+	if err := bareAny(t); err != nil {
+		return "", err
+	}
 	element, err := g.ref(t.Elem())
 	if err != nil {
 		return "", err
@@ -243,10 +255,20 @@ func (g *Generator) list(t reflect.Type) (string, error) {
 	return element + "[]", nil
 }
 
+func bareAny(t reflect.Type) error {
+	if t.Elem().Kind() == reflect.Interface && t.Elem().Name() == "" {
+		return fmt.Errorf("%w: %s holds the bare any; name the type of its values and say what it holds in Target.Values", errUnsupported, t)
+	}
+	return nil
+}
+
 func (g *Generator) dictionary(t reflect.Type) (string, error) {
 	key := t.Key()
 	if key.Kind() != reflect.String && !reflect.PointerTo(key).Implements(textMarshaler) {
 		return "", fmt.Errorf("%w: %s has a map key JSON cannot name", errUnsupported, t)
+	}
+	if err := bareAny(t); err != nil {
+		return "", err
 	}
 	value, err := g.ref(t.Elem())
 	if err != nil {

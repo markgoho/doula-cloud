@@ -35,10 +35,10 @@ describe('a merged record', () => {
 		expect(recordOf(merged)).toBeUndefined();
 	});
 
-	it('is a read that finds no record where a screen has nothing for a merged one', async () => {
+	it('is a read that finds no record, and names the survivor, where a screen has nothing for a merged one', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response(merged));
 
-		await expect(loadClientRecord(fetcher, 'practice-1', 'client-1')).rejects.toMatchObject({ status: 404 });
+		await expect(loadClientRecord(fetcher, 'practice-1', 'client-1')).rejects.toMatchObject({ status: 404, survivorId: 'client-2' });
 	});
 
 	it('gives the record of a live Client', async () => {

@@ -88,7 +88,7 @@ export const detailsQuestions: QuestionJourney = {
 	get caption() {
 		const record = clientDetails.record;
 		if (!record) return;
-		const since = record.createdAt ? ` · Client since ${formatClientSince(record.createdAt, practiceTimeZone())}` : '';
+		const since = ` · Client since ${formatClientSince(record.createdAt, practiceTimeZone())}`;
 		return `${fullName(record)}${since}`;
 	},
 	draft: clientDetails.draft,
