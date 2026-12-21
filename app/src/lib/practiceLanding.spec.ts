@@ -570,7 +570,7 @@ describe('loadWaitingOnReplyPage', () => {
 		await loadWaitingOnReplyPage(fetcher, 'practice-1', 'a b/c');
 
 		expect(fetcher).toHaveBeenCalledWith(
-			'/api/practices/practice-1/messages/awaiting-reply?cursor=a%20b%2Fc'
+			'/api/practices/practice-1/messages/awaiting-reply?cursor=a+b%2Fc'
 		);
 	});
 
