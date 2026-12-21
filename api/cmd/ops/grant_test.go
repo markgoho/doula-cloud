@@ -47,18 +47,23 @@ func (s *grantStack) grant(cookie, key string, body any) *httptest.ResponseRecor
 	return s.postKeyed("/api/practices/"+s.practiceID+"/founding-grants", cookie, key, body)
 }
 
+const rosterBody = `{"practiceName":"` + grantPracticeName + `","staffCount":4,"credits":12}`
+
+func requireRosterBody(t *testing.T, w *httptest.ResponseRecorder) {
+	t.Helper()
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
+	}
+	if got := strings.TrimSpace(w.Body.String()); got != rosterBody {
+		t.Errorf("body = %s\nwant %s", got, rosterBody)
+	}
+}
+
 func TestFoundingGrantCheck_StatesThePracticeAndTheGrantItsRosterSizes(t *testing.T) {
 	s := newGrantStack(t)
 
 	w := s.check(s.signedInCookie())
-
-	if w.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
-	}
-	want := `{"practiceName":"` + grantPracticeName + `","staffCount":4,"credits":12}`
-	if got := strings.TrimSpace(w.Body.String()); got != want {
-		t.Errorf("body = %s\nwant %s", got, want)
-	}
+	requireRosterBody(t, w)
 }
 
 func TestFoundingGrantCheck_SaysWhatAGrantedPracticeAlreadyHolds(t *testing.T) {
@@ -90,13 +95,7 @@ func TestFoundingGrant_GivesTheRosterSizedGrantAndRecordsWhoGaveIt(t *testing.T)
 
 	w := s.grant(cookie, "grant-key-1", map[string]any{})
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200; body %s", w.Code, w.Body)
-	}
-	want := `{"practiceName":"` + grantPracticeName + `","staffCount":4,"credits":12}`
-	if got := strings.TrimSpace(w.Body.String()); got != want {
-		t.Errorf("body = %s\nwant %s", got, want)
-	}
+	requireRosterBody(t, w)
 
 	act := s.requireAct("founding_grant", wantAct{
 		subjectKind: string(opsapi.SubjectPractice), subjectID: s.practiceID, at: s.now,
