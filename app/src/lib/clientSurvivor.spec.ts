@@ -12,33 +12,18 @@ beforeEach(() => {
 });
 
 describe('loadClientRecordOrFollow', () => {
-	it('sends a merged record to its survivor, and still refuses it as a record', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response({ id: 'client-1', standing: 'merged', mergedInto: 'client-2' }));
+	it.each(['merged', 'merged_then_erased'])('sends a %s record to its survivor, and still refuses it as a record', async (standing) => {
+		const fetcher = vi.fn().mockResolvedValue(response({ id: 'client-1', standing, mergedInto: 'client-2' }));
 
 		await expect(loadClientRecordOrFollow(fetcher, 'practice-1', 'client-1', hrefFor)).rejects.toMatchObject({ survivorId: 'client-2' });
 		expect(goto).toHaveBeenCalledWith('/survivor/client-2', { replace: true });
 	});
 
-	it('sends a merged record that was then erased to its survivor', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response({ id: 'client-1', standing: 'merged_then_erased', mergedInto: 'client-2' }));
+	it.each(['live', 'erased'])('gives a %s record as it is and goes nowhere', async (standing) => {
+		const record = { id: 'client-1', standing, givenName: 'Ada', resolvedFields: [], engagements: [] };
+		const fetcher = vi.fn().mockResolvedValue(response(record));
 
-		await expect(loadClientRecordOrFollow(fetcher, 'practice-1', 'client-1', hrefFor)).rejects.toMatchObject({ survivorId: 'client-2' });
-		expect(goto).toHaveBeenCalledWith('/survivor/client-2', { replace: true });
-	});
-
-	it('gives a live record and goes nowhere', async () => {
-		const live = { id: 'client-1', standing: 'live', givenName: 'Ada', resolvedFields: [], engagements: [] };
-		const fetcher = vi.fn().mockResolvedValue(response(live));
-
-		await expect(loadClientRecordOrFollow(fetcher, 'practice-1', 'client-1', hrefFor)).resolves.toEqual(live);
-		expect(goto).not.toHaveBeenCalled();
-	});
-
-	it('gives an erased record as it is, which is not a survivor to follow', async () => {
-		const erased = { id: 'client-1', standing: 'erased', givenName: 'Erased', resolvedFields: [], engagements: [] };
-		const fetcher = vi.fn().mockResolvedValue(response(erased));
-
-		await expect(loadClientRecordOrFollow(fetcher, 'practice-1', 'client-1', hrefFor)).resolves.toEqual(erased);
+		await expect(loadClientRecordOrFollow(fetcher, 'practice-1', 'client-1', hrefFor)).resolves.toEqual(record);
 		expect(goto).not.toHaveBeenCalled();
 	});
 
