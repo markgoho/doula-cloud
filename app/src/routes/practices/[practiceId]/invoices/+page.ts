@@ -2,18 +2,18 @@ import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import { readGroups } from '#lib/groupedRead.js';
 import {
 	INVOICE_GROUPS,
-	practiceInvoicesPath,
+	invoicesSearch,
 	type InvoiceGroupPages,
 	type PracticeInvoiceGroupsData
 } from '#lib/invoice.js';
-import { claimPaymentsPath, type ClaimPaymentsPage } from '#lib/claimPayments.js';
+import type { ClaimPaymentsPage } from '#lib/claimPayments.js';
 import { isOwnerOrAdmin } from '#lib/roles.js';
 import type { PageLoad } from './$types';
 
 export const _INVOICES_READ = 'app:invoices';
 
-async function readPayerPayments(path: string, fetcher: typeof globalThis.fetch): Promise<ClaimPaymentsPage | undefined> {
-	const read = await streamRead('GET /api/practices/{practiceId}/claim-payments', path, fetcher);
+async function readPayerPayments(practiceId: string, fetcher: typeof globalThis.fetch): Promise<ClaimPaymentsPage | undefined> {
+	const read = await streamRead('GET /api/practices/{practiceId}/claim-payments', { practiceId }, { fetcher });
 	return read.isLoaded ? read.value : undefined;
 }
 
@@ -39,10 +39,14 @@ export const load: PageLoad = async ({
 	depends(_INVOICES_READ);
 	const { session } = await parent();
 	const payerPayments = isOwnerOrAdmin(session)
-		? readPayerPayments(claimPaymentsPath(params.practiceId), fetch)
+		? readPayerPayments(params.practiceId, fetch)
 		: undefined;
 	const reads = INVOICE_GROUPS.map((group) =>
-		streamRead('GET /api/practices/{practiceId}/invoices', practiceInvoicesPath(params.practiceId, undefined, group), fetch)
+		streamRead(
+			'GET /api/practices/{practiceId}/invoices',
+			{ practiceId: params.practiceId },
+			{ fetcher: fetch, query: invoicesSearch(undefined, group) }
+		)
 	);
 	return {
 		read: readGroups(INVOICE_GROUPS, reads, (groups: InvoiceGroupPages) => ({ groups, payerPayments }))

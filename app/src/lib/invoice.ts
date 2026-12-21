@@ -7,6 +7,7 @@
  * contract.ts.
  */
 
+import { routePath } from './bffRoute.js';
 import { dayParts } from './dayParts.js';
 import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
@@ -132,12 +133,7 @@ const INVOICE_ORDER_NAMES = Object.keys(INVOICE_ORDERS) as NamedInvoiceOrder[];
  * `load` can call `apiFetch` on it directly and handle 401/403 the way
  * SvelteKit needs (see the billing route's `+page.ts` for why a
  * role-gated read loads there rather than in `onMount`). */
-export function practiceInvoicesPath(
-	practiceId: string,
-	cursor?: string,
-	view: InvoicesView | InvoiceGroup = 'all'
-): string {
-	const path = `/api/practices/${practiceId}/invoices`;
+export function invoicesSearch(cursor: string | undefined, view: InvoicesView | InvoiceGroup): URLSearchParams {
 	const query = new URLSearchParams();
 	if (view !== 'all') {
 		query.set(view, 'true');
@@ -145,8 +141,15 @@ export function practiceInvoicesPath(
 	if (cursor) {
 		query.set('cursor', cursor);
 	}
-	const search = query.toString();
-	return search ? `${path}?${search}` : path;
+	return query;
+}
+
+export function practiceInvoicesPath(
+	practiceId: string,
+	cursor?: string,
+	view: InvoicesView | InvoiceGroup = 'all'
+): string {
+	return routePath('GET /api/practices/{practiceId}/invoices', { practiceId }, invoicesSearch(cursor, view));
 }
 
 /** Loads one page of the Practice's Invoices in a view. A search -- a
