@@ -11,7 +11,6 @@
  * (ADR-0036). A coverage gap is the one thing with a clock on it -- "a
  * few drinks on Saturday night" -- so it alone carries instants.
  */
-import { routePath } from './bffRoute.js';
 import { showAllLabel } from './emptyFilter.js';
 import type { Fetcher } from './fetcher.js';
 import { shortDay } from './onCallBar.js';
@@ -47,7 +46,7 @@ import type {
 	OncallUnreachable,
 	OncallWindow
 } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
 The load dependency the roster is read under, so an act that changes it can read it again.
@@ -279,10 +278,6 @@ export function rosterSearch(filters: OnCallFilters): URLSearchParams {
 	return parameters;
 }
 
-export function rosterPath(practiceId: string, filters: OnCallFilters): string {
-	return routePath('GET /api/practices/{practiceId}/on-call', { practiceId }, rosterSearch(filters));
-}
-
 /**
  * Why the BFF refused a roster's days, per field, from a 400's `details`.
  * Nothing for a refusal that is not about the days.
@@ -341,24 +336,11 @@ export function onCallFromToday(view: OnCallView, timeZone: string, now: Date): 
 	return { ...view, chosen: days };
 }
 
-export function engagementOnCallPath(
-	practiceId: string,
-	engagementId: string
-): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/on-call`;
-}
-
-export function gapsPath(practiceId: string, engagementId: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/coverage-gaps`;
-}
-
-export function narrowingPath(
-	practiceId: string,
-	engagementId: string,
-	staffId: string
-): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/attachments/${staffId}/on-call`;
-}
+const ENGAGEMENT_ON_CALL = 'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call' as const;
+const RECORD_GAP = 'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps' as const;
+const CHANGE_GAP = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}' as const;
+const CLEAR_GAP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}' as const;
+const NARROW = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}/on-call' as const;
 
 /**
  * Why a birth has no on-call days, said to the person reading the roster
@@ -459,13 +441,11 @@ export async function loadEngagementOnCall(
 	practiceId: string,
 	engagementId: string
 ): Promise<EngagementOnCall> {
-	const response = await fetcher(
-		engagementOnCallPath(practiceId, engagementId)
-	);
+	const response = await fetcher(...routeRequest(ENGAGEMENT_ON_CALL, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/on-call', response);
+	return readRoute(ENGAGEMENT_ON_CALL, response);
 }
 
 /**
@@ -489,21 +469,13 @@ export async function saveGap(
 	draft: GapDraft,
 	gapId?: string
 ): Promise<CoverageGap> {
-	const path = gapsPath(practiceId, engagementId);
-	const response = await fetcher(gapId ? `${path}/${gapId}` : path, {
-		method: gapId ? 'PUT' : 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(draft),
-	});
+	const init = { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) };
+	const route = gapId ? CHANGE_GAP : RECORD_GAP;
+	const response = await fetcher(...routeRequest(route, { practiceId, engagementId, gapId: gapId ?? '' }, init));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(
-		gapId
-			? 'PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}'
-			: 'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps',
-		response
-	);
+	return readRoute(route, response);
 }
 
 /**
@@ -515,12 +487,7 @@ export async function clearGap(
 	engagementId: string,
 	gapId: string
 ): Promise<void> {
-	const response = await fetcher(
-		`${gapsPath(practiceId, engagementId)}/${gapId}`,
-		{
-			method: 'DELETE',
-		}
-	);
+	const response = await fetcher(...routeRequest(CLEAR_GAP, { practiceId, engagementId, gapId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -537,12 +504,10 @@ export async function saveNarrowing(
 	days: { from?: string; to?: string }
 ): Promise<void> {
 	const response = await fetcher(
-		narrowingPath(practiceId, engagementId, staffId),
-		{
-			method: 'PUT',
+		...routeRequest(NARROW, { practiceId, engagementId, staffId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(days),
-		}
+			body: JSON.stringify(days)
+		})
 	);
 	if (!response.ok) {
 		throw await refusalError(response);

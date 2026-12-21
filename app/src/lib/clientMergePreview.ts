@@ -11,7 +11,7 @@
 import type { MergePreview } from './clientDetail.js';
 import { refusalError } from './formErrors.js';
 import type { Fetcher } from './fetcher.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routePath } from './bffRoute.js';
 
 export async function loadMergePreview(
 	fetcher: Fetcher,
@@ -19,11 +19,10 @@ export async function loadMergePreview(
 	clientId: string,
 	otherClientId: string
 ): Promise<MergePreview> {
-	const response = await fetcher(
-		`/api/practices/${practiceId}/clients/${clientId}/merge-preview?other=${encodeURIComponent(otherClientId)}`
-	);
+	const route = 'GET /api/practices/{practiceId}/clients/{clientId}/merge-preview';
+	const response = await fetcher(routePath(route, { practiceId, clientId }, new URLSearchParams({ other: otherClientId })));
 	if (!response.ok) throw await refusalError(response);
-	return readRoute('GET /api/practices/{practiceId}/clients/{clientId}/merge-preview', response);
+	return readRoute(route, response);
 }
 
 function count(n: number, one: string, many: string): string {

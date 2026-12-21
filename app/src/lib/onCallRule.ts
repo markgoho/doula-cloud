@@ -7,7 +7,7 @@
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
 import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
  * A Practice's on-call rule.
@@ -38,9 +38,9 @@ const START_WEEK_TO = 42;
 const GRACE_DAYS_FROM = 0;
 const GRACE_DAYS_TO = 42;
 
-export function settingsPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/on-call-settings`;
-}
+const READ = 'GET /api/practices/{practiceId}/on-call-settings' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/on-call-settings' as const;
+const EFFECT = 'GET /api/practices/{practiceId}/on-call-settings/effect' as const;
 
 function isWholeNumberFrom(value: string, from: number, to: number): boolean {
 	return /^\d{1,3}$/.test(value.trim()) && Number(value) >= from && Number(value) <= to;
@@ -121,11 +121,11 @@ export async function loadOnCallSettings(
 	fetcher: Fetcher,
 	practiceId: string
 ): Promise<OnCallSettingsRead> {
-	const response = await fetcher(settingsPath(practiceId));
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/on-call-settings', response);
+	return readRoute(READ, response);
 }
 
 /** States the Practice's on-call rule. A RefusalError, so the screen can
@@ -135,15 +135,13 @@ export async function saveOnCallSettings(
 	practiceId: string,
 	settings: OnCallSettings
 ): Promise<OnCallSettingsRead> {
-	const response = await fetcher(settingsPath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(settings),
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) })
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('PUT /api/practices/{practiceId}/on-call-settings', response);
+	return readRoute(SAVE, response);
 }
 
 /**
@@ -162,9 +160,9 @@ export async function loadOnCallEffect(
 		startWeek: String(rule.startWeek),
 		graceDays: String(rule.graceDays)
 	});
-	const response = await fetcher(`${settingsPath(practiceId)}/effect?${query}`, { signal });
+	const response = await fetcher(...routeRequest(EFFECT, { practiceId }, { signal }, query));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/on-call-settings/effect', response);
+	return readRoute(EFFECT, response);
 }

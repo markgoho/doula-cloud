@@ -5,8 +5,7 @@ import {
 	isTypedRuleSavable,
 	loadOnCallEffect,
 	loadOnCallSettings,
-	saveOnCallSettings,
-	settingsPath
+	saveOnCallSettings
 } from './onCallRule.js';
 import { jsonResponse } from './testResponse.js';
 
@@ -118,10 +117,6 @@ describe('the calls the settings screen makes', () => {
 		await expect(
 			saveOnCallSettings(fetcher, 'practice-1', { ...settings, startWeek: 12 })
 		).rejects.toThrow('Enter a week');
-	});
-
-	it('names the BFF path the rule lives at', () => {
-		expect(settingsPath('practice-1')).toBe('/api/practices/practice-1/on-call-settings');
 	});
 
 	it('reads the effect of a typed rule from the effect path', async () => {

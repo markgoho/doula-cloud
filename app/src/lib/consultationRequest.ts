@@ -14,7 +14,7 @@ import type {
 	ConsultationrequestListResponse,
 	ConsultationrequestState
 } from './bff.generated.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type { BffRoutes } from './bff.generated.js';
 
 /** A waiting request, whole: the Overview deals with it in its panel. A phone
@@ -67,13 +67,10 @@ export async function loadConsultationRequests(
 	cursor = '',
 	isUnrepliedOnly = false
 ): Promise<ConsultationRequestPage> {
-	const parameters = [
-		...(cursor ? [`cursor=${encodeURIComponent(cursor)}`] : []),
-		...(isUnrepliedOnly ? ['unreplied=true'] : [])
-	];
-	const query = parameters.length > 0 ? `?${parameters.join('&')}` : '';
-	const [path] = routeRequest(LIST, { practiceId });
-	const response = await fetcher(`${path}${query}`);
+	const parameters = new URLSearchParams();
+	if (cursor) parameters.set('cursor', cursor);
+	if (isUnrepliedOnly) parameters.set('unreplied', 'true');
+	const response = await fetcher(routePath(LIST, { practiceId }, parameters));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}

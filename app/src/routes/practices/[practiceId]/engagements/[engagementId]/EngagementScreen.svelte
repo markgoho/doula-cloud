@@ -29,7 +29,6 @@
 		sendMessage,
 		sendPortalInvite,
 		engagementStatusText,
-		engagementURL,
 		yourFeeRows,
 		YOUR_FEE_LINE,
 		birthOutcomeWords,
@@ -454,9 +453,7 @@
 
 	async function refreshBirthPlanOffer() {
 		try {
-			const response = await apiFetchWithSession(engagementURL(reference));
-			if (!response.ok) return;
-			const fresh: EngagementSummary = await response.json();
+			const fresh = await loadEngagement(apiFetchWithSession, reference);
 			birthPlanOfferOverride = {
 				offersBirthPlanToStart: fresh.offersBirthPlanToStart,
 				offersBirthPlan: fresh.offersBirthPlan

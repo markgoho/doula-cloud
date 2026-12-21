@@ -12,6 +12,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
 	import { portalZoneNote } from '#lib/portalVisits.js';
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
@@ -60,9 +61,9 @@
 		unsubscribePushMessages();
 	});
 
-	function messagesURL() {
-		return `/api/portal/engagements/${page.params.engagementId}/messages`;
-	}
+	const LIST = 'GET /api/portal/engagements/{engagementId}/messages' as const;
+	const SEND = 'POST /api/portal/engagements/{engagementId}/messages' as const;
+	const ATTACHMENT = 'GET /api/portal/engagements/{engagementId}/messages/{messageId}/attachment' as const;
 
 	async function loadAttachmentPreviews(items: Message[]) {
 		await Promise.all(
@@ -73,7 +74,7 @@
 						!Object.hasOwn(attachmentPreviewURLs, m.messageId)
 				)
 				.map(async (m) => {
-					const response = await apiFetchWithSession(`${messagesURL()}/${m.messageId}/attachment`);
+					const response = await apiFetchWithSession(routePath(ATTACHMENT, { engagementId: page.params.engagementId!, messageId: m.messageId }));
 					if (!response.ok) return;
 					const blob = await response.blob();
 					attachmentPreviewURLs[m.messageId] = URL.createObjectURL(blob);
@@ -89,11 +90,11 @@
 	}
 
 	async function fetchThread(): Promise<Thread> {
-		const response = await apiFetchWithSession(messagesURL());
+		const response = await apiFetchWithSession(routePath(LIST, { engagementId: page.params.engagementId! }));
 		if (!response.ok) {
 			throw await refusalError(response);
 		}
-		const data = await response.json();
+		const data = await readRoute(LIST, response);
 		rememberThreadPictures(data.items);
 		return { items: data.items.toReversed(), cursor: data.nextCursor ?? '', hasMore: data.hasMore };
 	}
@@ -120,14 +121,14 @@
 		isLoadingOlderMessages = true;
 		try {
 			const response = await apiFetchWithSession(
-				`${messagesURL()}?cursor=${encodeURIComponent(thread.value?.cursor ?? '')}`
+				routePath(LIST, { engagementId: page.params.engagementId! }, new URLSearchParams({ cursor: thread.value?.cursor ?? '' }))
 			);
 			if (!response.ok) {
 				messagesError = await apiErrorMessage(response);
 				return;
 			}
 
-			const data = await response.json();
+			const data = await readRoute(LIST, response);
 			rememberThreadPictures(data.items);
 			thread.set({
 				items: [...data.items.toReversed(), ...messages],
@@ -154,7 +155,7 @@
 	 */
 	async function postMessage(init: RequestInit): Promise<Response> {
 		try {
-			return await apiFetchWithSession(messagesURL(), { method: 'POST', ...init });
+			return await apiFetchWithSession(...routeRequest(SEND, { engagementId: page.params.engagementId! }, init));
 		} catch {
 			throw new Error(CONNECTION_PROBLEM);
 		}
@@ -175,7 +176,7 @@
 		}
 		if (!response.ok) throw await refusalError(response);
 
-		const created = await response.json();
+		const created = await readRoute(SEND, response);
 		thread.set({
 			items: [...messages, created],
 			cursor: thread.value?.cursor ?? '',
@@ -184,7 +185,7 @@
 	}
 
 	async function handleDownloadAttachment(messageId: string, filename: string) {
-		const response = await apiFetchWithSession(`${messagesURL()}/${messageId}/attachment`);
+		const response = await apiFetchWithSession(routePath(ATTACHMENT, { engagementId: page.params.engagementId!, messageId }));
 		if (!response.ok) {
 			messagesError = await apiErrorMessage(response);
 			return;

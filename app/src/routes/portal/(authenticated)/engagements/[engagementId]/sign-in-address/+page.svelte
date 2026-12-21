@@ -17,6 +17,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
 	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { portalPushSubscriptionsPath, unregisterPushSubscription } from '#lib/pushRegistration.js';
@@ -49,10 +50,10 @@
 	// unreached, is worded as the service's.
 	onMount(() =>
 		address.load(async () => {
-			const response = await apiFetchWithSession('/api/portal/session');
+			const response = await apiFetchWithSession(routePath('GET /api/portal/session', {}));
 			if (!response.ok) throw Object.assign(new Error(SERVICE_PROBLEM), { status: response.status });
-			const session: { signInAddress?: string } = await response.json();
-			return session.signInAddress ?? '';
+			const session = await readRoute('GET /api/portal/session', response);
+			return session.signInAddress;
 		}, () => SERVICE_PROBLEM)
 	);
 
@@ -74,7 +75,7 @@
 				() => unregisterPushSubscription(portalPushSubscriptionsPath(page.params.engagementId!), apiFetch),
 				UNREGISTER_TIMEOUT_MS
 			);
-			const response = await apiFetchWithSession('/api/portal/sessions', { method: 'DELETE' });
+			const response = await apiFetchWithSession(...routeRequest('DELETE /api/portal/sessions', {}));
 			if (!response.ok) {
 				throw new Error(await apiErrorMessage(response));
 			}

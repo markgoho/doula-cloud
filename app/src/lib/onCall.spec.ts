@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	clearGap,
 	describeNoWindow,
-	engagementOnCallPath,
 	FROM_BEFORE_TODAY,
 	isOnCallNarrowed,
 	loadEngagementOnCall,
@@ -13,7 +12,7 @@ import {
 	onCallStep,
 	onCallViewFromParameters,
 	resolveOnCallRead,
-	rosterPath,
+	rosterSearch,
 	rosterRangeErrors,
 	saveGap,
 	saveNarrowing,
@@ -145,12 +144,10 @@ describe('the address for a view', () => {
 	});
 
 	it('asks the BFF for exactly those births', () => {
-		expect(rosterPath('practice-1', { from: '2026-10-01', to: '2026-10-31' })).toBe(
-			'/api/practices/practice-1/on-call?from=2026-10-01&to=2026-10-31'
+		expect(rosterSearch({ from: '2026-10-01', to: '2026-10-31' }).toString()).toBe('from=2026-10-01&to=2026-10-31');
+		expect(rosterSearch({ from: TODAY, to: TODAY, staffId: 'staff-2', needsCover: true }).toString()).toBe(
+			`from=${TODAY}&to=${TODAY}&staffId=staff-2&cover=needed`
 		);
-		expect(
-			rosterPath('practice-1', { from: TODAY, to: TODAY, staffId: 'staff-2', needsCover: true })
-		).toBe(`/api/practices/practice-1/on-call?from=${TODAY}&to=${TODAY}&staffId=staff-2&cover=needed`);
 	});
 });
 
@@ -403,9 +400,7 @@ describe('the calls the screens make', () => {
 
 		await loadEngagementOnCall(fetcher, 'practice-1', 'eng-1');
 
-		expect(fetcher).toHaveBeenCalledWith(
-			engagementOnCallPath('practice-1', 'eng-1')
-		);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/on-call');
 	});
 
 	it('throws a refusal the panel can read a field off', async () => {

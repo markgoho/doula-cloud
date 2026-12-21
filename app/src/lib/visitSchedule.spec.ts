@@ -6,7 +6,7 @@ import {
 	SCHEDULE_TYPE_OPTIONS,
 	isScheduleNarrowed,
 	loadPracticeSchedule,
-	practiceSchedulePath,
+	scheduleSearch,
 	resolveScheduleRead,
 	scheduleHref,
 	scheduleRangeErrors,
@@ -150,18 +150,15 @@ describe('the BFF read', () => {
 	});
 
 	it('asks for the largest page, and names only what is narrowed', () => {
-		const path = practiceSchedulePath('p1', read({ doula: 'd1', needsDoula: true, type: 'birth' }), 'abc');
-		const parameters = new URL(`https://x.test${path}`).searchParams;
+		const parameters = scheduleSearch(read({ doula: 'd1', needsDoula: true, type: 'birth' }), 'abc');
 
-		expect(path.startsWith('/api/practices/p1/visits?')).toBe(true);
 		expect(parameters.get('limit')).toBe(String(SCHEDULE_PAGE_SIZE));
 		expect(parameters.get('staffId')).toBe('d1');
 		expect(parameters.get('offEngagement')).toBe('true');
 		expect(parameters.get('type')).toBe('birth');
 		expect(parameters.get('cursor')).toBe('abc');
-		const bareUrl = new URL(`https://x.test${practiceSchedulePath('p1', read())}`);
 
-		expect(bareUrl.searchParams.has('staffId')).toBe(false);
+		expect(scheduleSearch(read()).has('staffId')).toBe(false);
 	});
 
 	it('loads a page', async () => {
@@ -169,7 +166,7 @@ describe('the BFF read', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(page));
 
 		expect(await loadPracticeSchedule(fetcher, 'p1', read())).toEqual(page);
-		expect(fetcher).toHaveBeenCalledWith(practiceSchedulePath('p1', read()));
+		expect(String(fetcher.mock.calls[0]?.[0]).startsWith('/api/practices/p1/visits?')).toBe(true);
 	});
 
 	it('throws the refusal', async () => {

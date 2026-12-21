@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RefusalError } from './formErrors.js';
-import { doulaNames, isAlreadyAnswered, loadVisitRequests, visitRequestsPath, type StaffVisitRequest } from './staffVisitRequest.js';
+import { doulaNames, isAlreadyAnswered, loadVisitRequests, type StaffVisitRequest } from './staffVisitRequest.js';
 
 // jscpd:ignore-start -- a Response stand-in, as the Client side's spec has
 function reply(status: number, body: unknown = {}): Response {
@@ -12,14 +12,6 @@ function reply(status: number, body: unknown = {}): Response {
 	} as Response;
 }
 // jscpd:ignore-end
-
-describe('the path of the waiting requests', () => {
-	it('is the Practice alone, or narrowed to a Client or a Doula', () => {
-		expect(visitRequestsPath('p1')).toBe('/api/practices/p1/visit-requests');
-		expect(visitRequestsPath('p1', { clientId: 'c1', staffId: 's1' })).toBe('/api/practices/p1/visit-requests?clientId=c1&staffId=s1');
-		expect(visitRequestsPath('p1', { staffId: undefined })).toBe('/api/practices/p1/visit-requests');
-	});
-});
 
 describe('reading the waiting requests', () => {
 	it('returns the items', async () => {

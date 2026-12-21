@@ -1,14 +1,14 @@
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-import { readRoute } from '#lib/bffRoute.js';
+import { readRoute, routePath } from '#lib/bffRoute.js';
 import { daysIn } from '#lib/dayRange.js';
 import { attachDoula } from '#lib/engagementDetail.js';
 import type { Fetcher } from '#lib/fetcher.js';
 import { createOffer, type NewOffer } from '#lib/offer.js';
 import {
 	loadEngagementOnCall,
-	narrowingPath,
-	rosterPath,
+	rosterSearch,
 	saveGap,
+	saveNarrowing,
 	type Roster
 } from '#lib/onCall.js';
 import type { BarSegment } from '#lib/onCallBar.js';
@@ -111,21 +111,14 @@ export function availableDoulas(staff: readonly StaffSummary[], roster: Roster, 
 The reads a drawer opens on: the Practice's Staff and a roster over the target's days, no narrowing.
 */
 export async function loadAvailableDoulas(fetcher: Fetcher, target: HoleTarget): Promise<AvailableDoula[]> {
-	const [staff, rosterResponse] = await Promise.all([
-		loadStaff(fetcher, target.practiceId),
-		fetcher(rosterPath(target.practiceId, { from: target.start, to: target.end }))
-	]);
+	const rosterPath = routePath(
+		'GET /api/practices/{practiceId}/on-call',
+		{ practiceId: target.practiceId },
+		rosterSearch({ from: target.start, to: target.end })
+	);
+	const [staff, rosterResponse] = await Promise.all([loadStaff(fetcher, target.practiceId), fetcher(rosterPath)]);
 	if (!rosterResponse.ok) throw new Error(await apiErrorMessage(rosterResponse));
 	return availableDoulas(staff.members, await readRoute('GET /api/practices/{practiceId}/on-call', rosterResponse), target);
-}
-
-async function putJson(fetcher: Fetcher, path: string, body: unknown): Promise<void> {
-	const response = await fetcher(path, {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body)
-	});
-	if (!response.ok) throw new Error(await apiErrorMessage(response));
 }
 
 /**
@@ -138,7 +131,7 @@ async function putJson(fetcher: Fetcher, path: string, body: unknown): Promise<v
 export async function putOnCall(fetcher: Fetcher, target: HoleTarget, staffId: string): Promise<void> {
 	const { practiceId, engagementId } = target;
 	await attachDoula(fetcher, { practiceId, engagementId }, staffId);
-	await putJson(fetcher, narrowingPath(practiceId, engagementId, staffId), { from: target.start, to: target.end });
+	await saveNarrowing(fetcher, practiceId, engagementId, staffId, { from: target.start, to: target.end });
 	if (target.gapIds.length === 0) return;
 	const panel = await loadEngagementOnCall(fetcher, practiceId, engagementId);
 	const named = panel.gaps.filter((each) => target.gapIds.includes(each.id));

@@ -19,12 +19,12 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
 	import { RefusalError, refusalMessage, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
 		isHomeScreenRequiredForPush,
 		isPushPermissionGranted,
-		portalNotificationPreferencePath,
 		portalPushSubscriptionsPath,
 		registerPushSubscription,
 		unregisterPushSubscription
@@ -52,17 +52,16 @@
 
 	const isEnabled = $derived(notificationStatus !== 'off');
 
-	function preferenceURL(): string {
-		return portalNotificationPreferencePath(page.params.engagementId!);
-	}
+	const READ_PREFERENCE = 'GET /api/portal/engagements/{engagementId}/notification-preference' as const;
+	const SAVE_PREFERENCE = 'PUT /api/portal/engagements/{engagementId}/notification-preference' as const;
 
 	// A refusal says what the server said; a read that never answered --
 	// a dropped connection, an unreadable body -- is the service's problem,
 	// the same as the sibling Sign-in address screen words it.
 	async function loadPreference() {
-		const response = await apiFetchWithSession(preferenceURL());
+		const response = await apiFetchWithSession(routePath(READ_PREFERENCE, { engagementId: page.params.engagementId! }));
 		if (!response.ok) throw new RefusalError(await refusalMessage(response));
-		const data: { enabled: boolean } = await response.json();
+		const data = await readRoute(READ_PREFERENCE, response);
 		if (data.enabled) {
 			// A read of the device's current permission, never a subscribe
 			// attempt -- catches permission having been revoked since this
@@ -97,16 +96,17 @@
 		savedNotice = '';
 		isSaving = true;
 		try {
-			const response = await apiFetchWithSession(preferenceURL(), {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ enabled: shouldEnable })
-			});
+			const response = await apiFetchWithSession(
+				...routeRequest(SAVE_PREFERENCE, { engagementId: page.params.engagementId! }, {
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ enabled: shouldEnable })
+				})
+			);
 			if (!response.ok) {
 				saveError = await refusalMessage(response);
 				return;
 			}
-			const saved: { enabled: boolean } = await response.json();
+			const saved = await readRoute(SAVE_PREFERENCE, response);
 
 			const subscriptionsURL = portalPushSubscriptionsPath(page.params.engagementId!);
 			if (saved.enabled) {

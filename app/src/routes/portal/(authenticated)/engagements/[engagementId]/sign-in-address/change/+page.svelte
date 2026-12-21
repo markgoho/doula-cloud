@@ -22,6 +22,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { routeRequest } from '#lib/bffRoute.js';
 	import { emailFormatError, refusalErrors } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
@@ -59,11 +60,12 @@
 			}
 
 			const sentTo = newAddress.trim();
-			const response = await apiFetchWithSession('/api/portal/sign-in-address/request', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ email: sentTo })
-			});
+			const response = await apiFetchWithSession(
+				...routeRequest('POST /api/portal/sign-in-address/request', {}, {
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ email: sentTo })
+				})
+			);
 			if (!response.ok) {
 				return await refusalErrors(response, { email: fieldId });
 			}

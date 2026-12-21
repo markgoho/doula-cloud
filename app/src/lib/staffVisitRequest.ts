@@ -8,6 +8,7 @@
  */
 
 import type { Fetcher } from './fetcher.js';
+import { readRoute, routePath } from './bffRoute.js';
 import { refusalError, RefusalError } from './formErrors.js';
 import type { VisitRequest } from './visitRequest.js';
 
@@ -31,19 +32,15 @@ export interface RequestFilter {
 	staffId?: string;
 }
 
-export function visitRequestsPath(practiceId: string, filter: RequestFilter = {}): string {
+export async function loadVisitRequests(fetcher: Fetcher, practiceId: string, filter: RequestFilter = {}): Promise<StaffVisitRequest[]> {
 	const query = new URLSearchParams();
 	if (filter.clientId) query.set('clientId', filter.clientId);
 	if (filter.staffId) query.set('staffId', filter.staffId);
-	const text = query.toString();
-	return `/api/practices/${practiceId}/visit-requests${text ? `?${text}` : ''}`;
-}
-
-export async function loadVisitRequests(fetcher: Fetcher, practiceId: string, filter: RequestFilter = {}): Promise<StaffVisitRequest[]> {
-	const response = await fetcher(visitRequestsPath(practiceId, filter));
+	const route = 'GET /api/practices/{practiceId}/visit-requests';
+	const response = await fetcher(routePath(route, { practiceId }, query));
 	if (!response.ok) throw await refusalError(response);
-	const body = (await response.json()) as { items?: StaffVisitRequest[] };
-	return body.items ?? [];
+	const body = await readRoute(route, response);
+	return body.items as StaffVisitRequest[];
 }
 
 /**
