@@ -198,9 +198,6 @@ export type ApprovalOutcome = EngagementrequestApproveResponse;
  * outcome with a real next step (Buy Credits), not a thrown error. */
 export type ApproveRequestResult = { noCredits: false; outcome: ApprovalOutcome } | { noCredits: true };
 
-function requestPath(practiceId: string, requestId: string): string {	return `/api/practices/${practiceId}/engagement-requests/${requestId}`;
-}
-
 /** Loads one pending Request's full approval context
  * (engagementrequest.DetailHandler). Throws with the response body text
  * on any refusal -- a Doula's 403, an unknown id's 404, or the 409 a
@@ -239,11 +236,12 @@ export async function refuseRequest(
 	requestId: string,
 	reason: string
 ): Promise<void> {
-	const response = await fetcher(`${requestPath(practiceId, requestId)}/refuse`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ reason })
-	});
+	const response = await fetcher(
+		...routeRequest('POST /api/practices/{practiceId}/engagement-requests/{requestId}/refuse', { practiceId, requestId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ reason })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -259,7 +257,9 @@ export async function refuseRequest(
  * stale page still let through, or the 409 a Request somebody else
  * already decided answers with. */
 export async function withdrawRequest(fetcher: Fetcher, practiceId: string, requestId: string): Promise<void> {
-	const response = await fetcher(`${requestPath(practiceId, requestId)}/withdraw`, { method: 'POST' });
+	const response = await fetcher(
+		...routeRequest('POST /api/practices/{practiceId}/engagement-requests/{requestId}/withdraw', { practiceId, requestId })
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}

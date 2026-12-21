@@ -368,7 +368,7 @@ export async function changeEngagementKind(
 		body: JSON.stringify({ kind })
 	});
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as Pick<EngagementSummary, 'kind'>;
+	return readRoute('PUT /api/practices/{practiceId}/engagements/{engagementId}/kind', response);
 }
 
 /**
@@ -389,7 +389,7 @@ export async function changeEngagementDueDate(
 		body: JSON.stringify({ dueDate })
 	});
 	if (!response.ok) throw await refusalError(response);
-	const body = (await response.json()) as { dueDate: string };
+	const body = await readRoute('PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date', response);
 	return { dueDate: body.dueDate };
 }
 
@@ -407,7 +407,7 @@ export async function loadEngagement(
 ): Promise<EngagementSummary> {
 	const response = await fetcher(engagementURL(reference));
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as EngagementSummary;
+	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}', response);
 }
 
 /** A page of Visits (#2755). `upcoming` is every Visit still to come and
@@ -485,7 +485,7 @@ export async function changeEngagementStatus(
 		body: JSON.stringify({ status, endingReason, endingNote })
 	});
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as Pick<EngagementSummary, 'status' | 'statusMoves'>;
+	return readRoute('PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', response);
 }
 
 /**

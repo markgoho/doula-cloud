@@ -18,7 +18,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalMessage } from './formErrors.js';
 import type { StaffauthMFAImpactResponse } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 export type MfaRequirementImpact = StaffauthMFAImpactResponse;
 
@@ -41,7 +41,7 @@ export async function loadMfaRequirementImpact(
 	if (!response.ok) {
 		throw new Error(await refusalMessage(response));
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/mfa-required/impact', response);
 }
 
 /**

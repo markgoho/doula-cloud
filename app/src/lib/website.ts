@@ -13,7 +13,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { WebsiteMode as BffWebsiteMode, WebsitePageState, WebsiteResponse } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 /** `undeclared` is a Practice that has not answered yet. It is a shape
  * the API reports, never one the app sends. */
@@ -75,7 +75,7 @@ export async function loadWebsite(fetcher: Fetcher, practiceId: string): Promise
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/website', response);
 }
 
 /** Writes a Practice's declaration, whole. A PUT rather than a POST: one
@@ -95,7 +95,7 @@ export async function saveWebsite(
 		body: JSON.stringify(declaration)
 	});
 	if (response.ok) {
-		return readJson(response);
+		return readRoute('PUT /api/practices/{practiceId}/website', response);
 	}
 
 	if (response.status === 400) {

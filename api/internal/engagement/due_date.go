@@ -71,8 +71,8 @@ type DueDateChangeResponse struct {
 // be.
 //
 // Must be mounted behind staffauth.Middleware.
-func ChangeDueDateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ChangeDueDateHandler() apierr.Endpoint[DueDateChangeResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DueDateChangeResponse], r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "A contractor Doula cannot change the due date of this work") {
 			return
 		}
@@ -106,7 +106,7 @@ func ChangeDueDateHandler() http.Handler {
 		}
 
 		if current != nil && *current == target {
-			apierr.WriteJSON(w, http.StatusOK, DueDateChangeResponse{EngagementID: c.EngagementID, DueDate: target})
+			w.JSON(http.StatusOK, DueDateChangeResponse{EngagementID: c.EngagementID, DueDate: target})
 			return
 		}
 
@@ -133,6 +133,6 @@ func ChangeDueDateHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, DueDateChangeResponse{EngagementID: c.EngagementID, DueDate: target})
+		w.JSON(http.StatusOK, DueDateChangeResponse{EngagementID: c.EngagementID, DueDate: target})
 	}, staffauth.EngagementID())
 }

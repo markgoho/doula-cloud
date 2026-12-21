@@ -1,6 +1,6 @@
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type { BillingneedsDueDate, BillingneedsResponse } from './bff.generated.js';
 
 /** What claims billing asks of an Owner or Admin (#3471), derived by the BFF
@@ -14,7 +14,7 @@ export async function loadBillingNeeds(fetcher: Fetcher, practiceId: string): Pr
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/billing-needs-you', response);
 }
 
 /** Drawn only when something needs her; a failed read still draws, so the

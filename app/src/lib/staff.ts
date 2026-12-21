@@ -8,12 +8,11 @@
 
 import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
-import type { CursorPage } from './paginatedList.svelte.js';
 import type { LabeledValue } from './roles.js';
 import { soleOf } from './nonEmpty.js';
-import type { VisitAssignee as VisitAssigneeRow, VisitNameableReason, StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import type { VisitAssignee as VisitAssigneeRow, VisitNameableReason, StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthMembershipChange, StaffauthMembershipHistory, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
+import type { BffRoutes } from './bff.generated.js';
 
 const ASSIGNEES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/visit-assignees' as const;
 
@@ -51,7 +50,7 @@ export async function loadStaff(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response), { cause: response.status });
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/staff', response);
 }
 
 /** One entry of a Member's "Works from" history (#459): a first
@@ -66,10 +65,10 @@ export type WorkStateHistory = StaffauthWorkStateHistory;
 
 /**
  * One page of one Member's history of some kind, from the endpoint
- * `segment` names under her own roster path.
+ * `route` names under her own roster path.
  *
  * The two histories a roster row carries -- work state (#459) and
- * Membership (#872) -- differ in nothing but that segment and the shape
+ * Membership (#872) -- differ in nothing but that route and the shape
  * they answer with, so they read through one function rather than two
  * that would drift. Both are fetched only when a disclosure is opened,
  * never with the roster, which would otherwise grow with every
@@ -78,19 +77,24 @@ export type WorkStateHistory = StaffauthWorkStateHistory;
  * `cursor` is the empty string for the first page. Throws with the
  * response body text on a non-2xx response.
  */
-async function loadHistoryPage<Page>(
+type HistoryRoute =
+	| 'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history'
+	| 'GET /api/practices/{practiceId}/staff/{staffId}/membership-history';
+
+async function loadHistoryPage<R extends HistoryRoute>(
 	fetcher: Fetcher,
 	practiceId: string,
 	staffId: string,
-	segment: string,
+	route: R,
 	cursor: string
-): Promise<Page> {
+): Promise<BffRoutes[R]> {
 	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`${staffPath(practiceId)}/${staffId}/${segment}${query}`);
+	const [path] = routeRequest<HistoryRoute>(route, { practiceId, staffId });
+	const response = await fetcher(`${path}${query}`);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(route, response);
 }
 
 /**
@@ -102,7 +106,7 @@ export function loadWorkStateHistory(
 	staffId: string,
 	cursor = ''
 ): Promise<WorkStateHistory> {
-	return loadHistoryPage(fetcher, practiceId, staffId, 'work-state-history', cursor);
+	return loadHistoryPage(fetcher, practiceId, staffId, 'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history', cursor);
 }
 
 /** One entry of a Member's Membership history (#872): what happened to
@@ -120,21 +124,12 @@ export function loadWorkStateHistory(
  * neither employment field, and `sessions_ended` (#473) carries none of
  * the four -- it names something done to the Membership rather than a
  * change to what it is. */
-export interface MembershipChange {
-	eventId: string;
-	action: string;
-	actorName: string;
-	previousRoles?: string[];
-	roles?: string[];
-	previousEmploymentType?: string;
-	employmentType?: string;
-	createdAt: string;
-}
+export type MembershipChange = StaffauthMembershipChange;
 
 /** One page of a Member's Membership history. Unlike the work-state
  * history it needs no `memberSince`: every entry is recorded against
  * this Practice, so none of them was made anywhere else. */
-export type MembershipHistory = CursorPage<MembershipChange>;
+export type MembershipHistory = StaffauthMembershipHistory;
 
 /**
  * Loads one page of a Member's Membership history (#872).
@@ -145,7 +140,7 @@ export function loadMembershipHistory(
 	staffId: string,
 	cursor = ''
 ): Promise<MembershipHistory> {
-	return loadHistoryPage(fetcher, practiceId, staffId, 'membership-history', cursor);
+	return loadHistoryPage(fetcher, practiceId, staffId, 'GET /api/practices/{practiceId}/staff/{staffId}/membership-history', cursor);
 }
 
 /** Saves a Membership's roles and employment type together, one change

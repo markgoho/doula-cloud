@@ -1,7 +1,7 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
-import { readJson } from '#lib/readJson.js';
+import { readRoute } from '#lib/bffRoute.js';
 import type {
 	ClaimListResponse,
 	ClaimNamedField,
@@ -91,20 +91,20 @@ export function claimsPath(practiceId: string, engagementId: string): string {
 export async function loadClaim(practiceId: string, engagementId: string, claimId: string): Promise<ClaimDraft> {
 	const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/${claimId}`);
 	if (!response.ok) throw await refusalError(response);
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}', response);
 }
 
 export async function loadClaims(practiceId: string, engagementId: string): Promise<ClaimSummary[]> {
 	const response = await apiFetchWithSession(claimsPath(practiceId, engagementId));
 	if (!response.ok) throw await refusalError(response);
-	const body: ClaimListResponse = await readJson(response);
+	const body: ClaimListResponse = await readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/claims', response);
 	return body.items;
 }
 
 export async function loadClaimVisits(practiceId: string, engagementId: string): Promise<ClaimVisitOption[]> {
 	const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/visits`);
 	if (!response.ok) throw await refusalError(response);
-	const body: ClaimVisitsResponse = await readJson(response);
+	const body: ClaimVisitsResponse = await readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/claims/visits', response);
 	return body.items;
 }
 

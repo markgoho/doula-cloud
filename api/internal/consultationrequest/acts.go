@@ -65,8 +65,8 @@ type dismissedDiff struct {
 // It deletes the name, the contact details and the message in the same
 // UPDATE that records who and when, keeps the row, and sends nobody
 // anything. Owner and Admin only, declared at the mount.
-func DismissHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DismissHandler() apierr.Endpoint[DismissResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DismissResponse], r *http.Request, c staffauth.Call) {
 		var body DismissRequest
 		if !apierr.DecodeJSON(w, r, &body) {
 			return
@@ -102,7 +102,7 @@ func DismissHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, DismissResponse{RequestID: requestID, State: StateDismissed})
+		w.JSON(http.StatusOK, DismissResponse{RequestID: requestID, State: StateDismissed})
 	}, staffauth.PathID("request", "requestId"))
 }
 
@@ -121,8 +121,8 @@ type LinkResponse struct {
 // LinkHandler adds a waiting request to a Client the Practice already has,
 // creating none: the duplicate page's "Use the existing Client". Owner and
 // Admin only, declared at the mount.
-func LinkHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func LinkHandler() apierr.Endpoint[LinkResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[LinkResponse], r *http.Request, c staffauth.Call) {
 		var body LinkRequest
 		if !apierr.DecodeJSON(w, r, &body) {
 			return
@@ -152,6 +152,6 @@ func LinkHandler() http.Handler {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, LinkResponse{RequestID: requestID, State: StateAdded, ClientID: body.ClientID})
+		w.JSON(http.StatusOK, LinkResponse{RequestID: requestID, State: StateAdded, ClientID: body.ClientID})
 	}, staffauth.PathID("request", "requestId"))
 }

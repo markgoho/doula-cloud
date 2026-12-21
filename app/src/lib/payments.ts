@@ -10,7 +10,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type {
 	CardpaymentsStatus,
 	PaymentsConnectResponse,
@@ -56,7 +56,7 @@ export async function loadConnectStatus(fetcher: Fetcher, practiceId: string): P
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/payments/connect', response);
 }
 
 /** Whether a Connect status read on the return from Stripe can still
@@ -229,7 +229,7 @@ export async function connect(fetcher: Fetcher, practiceId: string): Promise<str
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: PaymentsConnectResponse = await readJson(response);
+	const body: PaymentsConnectResponse = await readRoute('POST /api/practices/{practiceId}/payments/connect', response);
 	return body.onboardingUrl;
 }
 

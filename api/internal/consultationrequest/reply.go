@@ -131,16 +131,16 @@ func applyReply(w http.ResponseWriter, r *http.Request, c staffauth.Call, isRepl
 // by the same person changes nothing and answers the same; a press by
 // another is a 409 naming the first. Owner and Admin only, declared at the
 // mount.
-func ReplyHandler() http.Handler { return replyHandler(true) }
+func ReplyHandler() apierr.Endpoint[ReplyResponse] { return replyHandler(true) }
 
 // UnreplyHandler takes the reply mark back, whoever put it there: a request
 // that nobody has replied to is the state it leaves, so taking it back from
 // one that has no mark changes nothing and answers the same. Owner and
 // Admin only, declared at the mount.
-func UnreplyHandler() http.Handler { return replyHandler(false) }
+func UnreplyHandler() apierr.Endpoint[ReplyResponse] { return replyHandler(false) }
 
-func replyHandler(isReplying bool) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func replyHandler(isReplying bool) apierr.Endpoint[ReplyResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ReplyResponse], r *http.Request, c staffauth.Call) {
 		mark, ok := lockForReply(w, r, c)
 		if !ok {
 			return
@@ -150,9 +150,9 @@ func replyHandler(isReplying bool) http.Handler {
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, MsgAlreadyReplied(mark.byName),
 				map[string]string{DetailRepliedByName: mark.byName})
 		case isReplying && mark.isSet:
-			apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: c.ID("requestId"), RepliedAt: &mark.at})
+			w.JSON(http.StatusOK, ReplyResponse{RequestID: c.ID("requestId"), RepliedAt: &mark.at})
 		case !isReplying && !mark.isSet:
-			apierr.WriteJSON(w, http.StatusOK, ReplyResponse{RequestID: c.ID("requestId")})
+			w.JSON(http.StatusOK, ReplyResponse{RequestID: c.ID("requestId")})
 		default:
 			applyReply(w, r, c, isReplying)
 		}

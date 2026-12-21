@@ -21,7 +21,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { MailsuppressListResponse, MailsuppressSuppressionDTO } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 /**
  * One blocked address -- mirrors the Go BFF's mailsuppress.suppressionDTO.
@@ -46,7 +46,7 @@ export async function loadEmailSuppressions(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: MailsuppressListResponse = await readJson(response);
+	const body: MailsuppressListResponse = await readRoute('GET /api/practices/{practiceId}/email-suppressions', response);
 	return body.suppressions;
 }
 

@@ -24,8 +24,8 @@ import (
 // (ADR-0038).
 //
 // Must be mounted behind staffauth.Middleware and AttachingWrite.
-func CreateGapHandler(enq tasknudge.Enqueuer) http.Handler {
-	return gapHandler(func(w http.ResponseWriter, r *http.Request, _ staffauth.Call, c gapWrite) {
+func CreateGapHandler(enq tasknudge.Enqueuer) apierr.Endpoint[Gap] {
+	return gapHandler(func(w apierr.Reply[Gap], r *http.Request, _ staffauth.Call, c gapWrite) {
 		var req GapRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -54,8 +54,8 @@ func CreateGapHandler(enq tasknudge.Enqueuer) http.Handler {
 // Notification again, because the hole it describes may have moved.
 //
 // Must be mounted behind staffauth.Middleware and AttachingWrite.
-func UpdateGapHandler(enq tasknudge.Enqueuer) http.Handler {
-	return gapHandler(func(w http.ResponseWriter, r *http.Request, call staffauth.Call, c gapWrite) {
+func UpdateGapHandler(enq tasknudge.Enqueuer) apierr.Endpoint[Gap] {
+	return gapHandler(func(w apierr.Reply[Gap], r *http.Request, call staffauth.Call, c gapWrite) {
 		gapID := call.ID("gapId")
 		var req GapRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -95,8 +95,8 @@ func UpdateGapHandler(enq tasknudge.Enqueuer) http.Handler {
 // history still answers "was she covered that night".
 //
 // Must be mounted behind staffauth.Middleware and AttachingWrite.
-func ClearGapHandler() http.Handler {
-	return gapHandler(func(w http.ResponseWriter, r *http.Request, call staffauth.Call, c gapWrite) {
+func ClearGapHandler() apierr.Endpoint[apierr.NoBody] {
+	return gapHandler(func(w apierr.Reply[apierr.NoBody], r *http.Request, call staffauth.Call, c gapWrite) {
 		gapID := call.ID("gapId")
 		before, ok := lockGapFor(w, r, c, gapID)
 		if !ok {
@@ -121,11 +121,11 @@ func ClearGapHandler() http.Handler {
 	}, staffauth.EngagementID(), staffauth.PathID("gap", "gapId"))
 }
 
-// gapHandler is staffauth.Handler for a route that writes a coverage gap:
+// gapHandler is staffauth.HandlerOf for a route that writes a coverage gap:
 // beginGapWrite has already resolved the Engagement's window and the
 // caller's standing, and refused when there is none, before fn runs.
-func gapHandler(fn func(w http.ResponseWriter, r *http.Request, call staffauth.Call, c gapWrite), opts ...staffauth.Option) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, call staffauth.Call) {
+func gapHandler[T any](fn func(w apierr.Reply[T], r *http.Request, call staffauth.Call, c gapWrite), opts ...staffauth.Option) apierr.Endpoint[T] {
+	return staffauth.HandlerOf(func(w apierr.Reply[T], r *http.Request, call staffauth.Call) {
 		c, ok := beginGapWrite(w, r, call)
 		if !ok {
 			return
@@ -201,12 +201,12 @@ func (c gapWrite) recordSaved(ctx context.Context, gapID string, action activity
 }
 
 // writeGap re-reads the saved gap and writes it as the response.
-func writeGap(w http.ResponseWriter, r *http.Request, tx *sql.Tx, gapID string, status int) {
+func writeGap(w apierr.Reply[Gap], r *http.Request, tx *sql.Tx, gapID string, status int) {
 	g, err := readGap(r.Context(), tx, gapID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	apierr.WriteJSON(w, status, g)
+	w.JSON(status, g)
 }

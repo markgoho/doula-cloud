@@ -7,7 +7,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type { ClaimsagreementStatus } from './bff.generated.js';
 
 export type ClaimsAgreement = ClaimsagreementStatus;
@@ -16,18 +16,23 @@ function agreementPath(practiceId: string): string {
 	return `/api/practices/${practiceId}/billing-setup/agreement`;
 }
 
-async function readAgreement(response: Response): Promise<ClaimsAgreement> {
+type AgreementRoute =
+	| 'GET /api/practices/{practiceId}/billing-setup/agreement'
+	| 'POST /api/practices/{practiceId}/billing-setup/agreement'
+	| 'POST /api/practices/{practiceId}/billing-setup/signing-consent/withdraw';
+
+async function readAgreement(route: AgreementRoute, response: Response): Promise<ClaimsAgreement> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(route, response);
 }
 
 /**
 Reads the Practice's agreement status. Owner and Admin only.
 */
 export async function loadClaimsAgreement(fetcher: Fetcher, practiceId: string): Promise<ClaimsAgreement> {
-	return readAgreement(await fetcher(agreementPath(practiceId)));
+	return readAgreement('GET /api/practices/{practiceId}/billing-setup/agreement', await fetcher(agreementPath(practiceId)));
 }
 
 /**
@@ -39,6 +44,7 @@ export async function acceptClaimsAgreement(
 	read: Pick<ClaimsAgreement, 'baaVersion' | 'consentVersion'>
 ): Promise<ClaimsAgreement> {
 	return readAgreement(
+		'POST /api/practices/{practiceId}/billing-setup/agreement',
 		await fetcher(agreementPath(practiceId), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -52,6 +58,7 @@ Takes the clearinghouse signing consent back. The agreement itself stands.
 */
 export async function withdrawSigningConsent(fetcher: Fetcher, practiceId: string): Promise<ClaimsAgreement> {
 	return readAgreement(
+		'POST /api/practices/{practiceId}/billing-setup/signing-consent/withdraw',
 		await fetcher(`/api/practices/${practiceId}/billing-setup/signing-consent/withdraw`, { method: 'POST' })
 	);
 }

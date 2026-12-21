@@ -9,7 +9,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type { PracticebillingDetails } from './bff.generated.js';
 
 export type PracticeBilling = PracticebillingDetails;
@@ -29,7 +29,7 @@ export async function loadPracticeBilling(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/billing-details', response);
 }
 
 /**
@@ -48,5 +48,5 @@ export async function savePracticeBilling(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('PUT /api/practices/{practiceId}/billing-details', response);
 }

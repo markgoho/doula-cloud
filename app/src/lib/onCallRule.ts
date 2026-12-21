@@ -7,7 +7,7 @@
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
 import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 /**
  * A Practice's on-call rule.
@@ -125,7 +125,7 @@ export async function loadOnCallSettings(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/on-call-settings', response);
 }
 
 /** States the Practice's on-call rule. A RefusalError, so the screen can
@@ -143,7 +143,7 @@ export async function saveOnCallSettings(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('PUT /api/practices/{practiceId}/on-call-settings', response);
 }
 
 /**
@@ -166,5 +166,5 @@ export async function loadOnCallEffect(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/on-call-settings/effect', response);
 }

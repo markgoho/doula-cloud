@@ -16,7 +16,7 @@ import type {
 } from './bff.generated.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 export type UnsettledInvoice = ClientUnsettledInvoiceSummary;
 export type EraseEligibility = ClientEraseEligibility;
@@ -44,7 +44,7 @@ export async function loadEraseEligibility(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/clients/{clientId}/erasure', response);
 }
 
 /** Runs the erasure itself (client.EraseHandler). Throws with the
@@ -61,7 +61,7 @@ export async function eraseClient(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/clients/{clientId}/erasure', response);
 }
 
 /** Reads what an erased Client's Erasure held (client.HoldHandler).
@@ -71,7 +71,7 @@ export async function loadErasureHold(fetcher: Fetcher, practiceId: string, clie
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/clients/{clientId}/erasure-hold', response);
 }
 
 /** Finishes the Erasure once the retention period has ended
@@ -82,5 +82,5 @@ export async function finishErasure(fetcher: Fetcher, practiceId: string, client
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/finish', response);
 }

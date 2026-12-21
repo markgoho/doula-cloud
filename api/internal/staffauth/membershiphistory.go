@@ -84,8 +84,8 @@ type MembershipHistory struct {
 // whose practice_id is the current Practice, and the query filters to
 // this Practice again in the app layer, so a bug in either alone cannot
 // reach another Practice's rows. Must be mounted behind Middleware.
-func ListMembershipHistoryHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func ListMembershipHistoryHandler() apierr.Endpoint[MembershipHistory] {
+	return HandlerOf(func(w apierr.Reply[MembershipHistory], r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		staffID := c.ID("staffId")
@@ -111,7 +111,7 @@ func ListMembershipHistoryHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, MembershipHistory{
+		w.JSON(http.StatusOK, MembershipHistory{
 			Items:      page.Items,
 			NextCursor: page.NextCursor,
 			HasMore:    page.HasMore,

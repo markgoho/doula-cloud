@@ -12,6 +12,7 @@ import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { ANY_DUE, dueWhen, isDueApplied, type ClientsDue } from './clientsDue.js';
 import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientCreateResponse, ClientDoulaCountsResponse, ClientEditConflictResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
 
 export type { ClientListItem } from './bff.generated.js';
@@ -155,7 +156,10 @@ export async function loadClients(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(
+		options.name ? 'POST /api/practices/{practiceId}/clients/list' : 'GET /api/practices/{practiceId}/clients',
+		response
+	);
 }
 
 /*
@@ -193,7 +197,7 @@ export async function loadClientCount(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/clients/count', response);
 }
 
 /**
@@ -209,7 +213,7 @@ export async function loadDoulaCounts(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/clients/doula-counts', response);
 }
 
 const ORDER_WORDS: Record<ClientOrder, string> = {
@@ -422,7 +426,7 @@ export async function createClient(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { conflict: false, record: await readJson(response) };
+	return { conflict: false, record: await readRoute('POST /api/practices/{practiceId}/clients', response) };
 }
 
 /** What the search that fronts intake (#498, ADR-0017) collects -- the
@@ -474,7 +478,7 @@ export async function searchClients(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/clients/search', response);
 }
 
 /** The full structural core an edit submits -- every column but `id`,
@@ -557,7 +561,7 @@ export async function editClient(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return { conflict: false, record: await readJson(response) };
+	return { conflict: false, record: await readRoute('PUT /api/practices/{practiceId}/clients/{clientId}', response) };
 }
 
 /** Answers gate two's "This is her": absorbs the record open for editing
@@ -586,7 +590,7 @@ export async function mergeClient(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/clients/{clientId}/merge', response);
 }
 
 export interface DueParts {
