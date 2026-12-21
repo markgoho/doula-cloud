@@ -308,8 +308,11 @@ func TestEditHandler_RefusesAnErasedClient(t *testing.T) {
 
 	e.erase()
 
-	reqtest.ExpectStatus(t, http.MethodPut, e.clientURL(e.ClientID, ""), http.StatusConflict, e.SignedIn,
+	body := reqtest.ExpectBody(t, http.MethodPut, e.clientURL(e.ClientID, ""), http.StatusConflict, e.SignedIn,
 		reqtest.JSON(client.EditRequest{GivenName: "Ada", Override: true}))
+	if strings.Contains(string(body), `"conflict"`) {
+		t.Fatalf("body = %s, want the plain refusal with no conflict field", body)
+	}
 }
 
 // containsSealed reports whether a row's text carries a sealed envelope

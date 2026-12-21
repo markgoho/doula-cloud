@@ -294,7 +294,7 @@ describe('createClient', () => {
 
 	it('decodes a 409 into a named conflict rather than throwing', async () => {
 		const matches = [{ id: 'client-2', ...editFields, givenName: 'Ada', engagements: [] }];
-		const fetcher = vi.fn().mockResolvedValue(response({ matches }, 409));
+		const fetcher = vi.fn().mockResolvedValue(response({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches } }, 409));
 
 		const result = await createClient(fetcher, 'practice-1', createFields, false);
 
@@ -384,7 +384,7 @@ describe('editClient', () => {
 		const matches = [{ id: 'client-2', ...editFields, givenName: 'Ada', engagements: [], wouldSurvive: true }];
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(response({ matches, substitution: false }, 409));
+			.mockResolvedValue(response({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches, substitution: false } }, 409));
 
 		const result = await editClient(fetcher, 'practice-1', 'client-1', editFields, false);
 
@@ -406,19 +406,17 @@ describe('editClient', () => {
 		);
 	});
 
-	it('says the record could not be saved where a 409 names nothing at all', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response({}, 409));
+	it('throws a create 409 that carries no conflict, with its own message', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response({ code: 'CONFLICT', message: 'That request is already added.' }, 409));
 
-		await expect(editClient(fetcher, 'practice-1', 'client-1', editFields, false)).rejects.toThrow(
-			'The Client record could not be saved.'
-		);
+		await expect(createClient(fetcher, 'practice-1', createFields, false)).rejects.toThrow('That request is already added.');
 	});
 
 	it('decodes gate one (substitution: true, which offers no merge)', async () => {
 		const matches = [{ id: 'client-2', ...editFields, givenName: 'Ada', engagements: [], wouldSurvive: false }];
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(response({ matches, substitution: true }, 409));
+			.mockResolvedValue(response({ code: 'CONFLICT', message: 'Another Client on file has that name.', conflict: { matches, substitution: true } }, 409));
 
 		const result = await editClient(fetcher, 'practice-1', 'client-1', editFields, false);
 

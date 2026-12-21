@@ -27,7 +27,7 @@ type EditRequest struct {
 	Override bool `json:"override"`
 }
 
-// EditConflictResponse is a refused edit's body -- ADR-0017's amendment,
+// EditConflict is a refused edit's data -- ADR-0017's amendment,
 // one wire shape for both gates. Substitution true is gate one: a name
 // column changed and the result is exactly another Client's given and
 // family name; Matches is just the substituted-into record(s), and
@@ -44,10 +44,24 @@ type EditRequest struct {
 // Request and no portal account" -- which is exactly the case the true
 // merge now covers. Attachment decides which record survives; it no
 // longer decides whether the question may be asked.
-type EditConflictResponse struct {
+type EditConflict struct {
 	Matches      []CollisionMatch `json:"matches"`
 	Substitution bool             `json:"substitution"`
 }
+
+// EditConflictResponse is the 409 body an edit answers with: the shared
+// error envelope (docs/api-design.md), so an erased or merged record's
+// plain refusal is this type with no Conflict, and a gate's refusal
+// carries its data in Conflict.
+type EditConflictResponse struct {
+	apierr.APIError
+	Conflict EditConflict `json:"conflict,omitzero"`
+}
+
+const (
+	msgEditSubstitution  = "Another Client on file has that name."
+	msgPossibleDuplicate = "A Client on file may be the same person."
+)
 
 // CollisionMatch is one Match FindCollisions turned up, plus whether it
 // would survive a merge -- meaningless (and left false) on gate one,
@@ -76,10 +90,17 @@ func collisionMatch(ctx context.Context, c staffauth.Call, col Collision) (Colli
 	return out, nil
 }
 
+func conflictEnvelope(message string) apierr.APIError {
+	return apierr.APIError{Code: apierr.CodeConflict, Message: message}
+}
+
 // writeConflict writes a 409 EditConflictResponse, the shared tail of
 // both gates below.
-func writeConflict(w http.ResponseWriter, body EditConflictResponse) {
-	apierr.WriteJSON(w, http.StatusConflict, body)
+func writeConflict(w http.ResponseWriter, message string, conflict EditConflict) {
+	apierr.WriteJSON(w, http.StatusConflict, EditConflictResponse{
+		APIError: conflictEnvelope(message),
+		Conflict: conflict,
+	})
 }
 
 // EditHandler saves changes to an existing Client. Whoever may read a
@@ -148,7 +169,7 @@ func EditHandler() apierr.Endpoint[Record] {
 					}
 				}
 				if len(substitutions) > 0 {
-					writeConflict(w, EditConflictResponse{Matches: substitutions, Substitution: true})
+					writeConflict(w, msgEditSubstitution, EditConflict{Matches: substitutions, Substitution: true})
 					return
 				}
 			}
@@ -177,7 +198,7 @@ func EditHandler() apierr.Endpoint[Record] {
 					}
 					matches[i].WouldSurvive = resolveMergeDirection(sourceAttached, otherAttached, sourceCreatedAt, col.CreatedAt)
 				}
-				writeConflict(w, EditConflictResponse{Matches: matches})
+				writeConflict(w, msgPossibleDuplicate, EditConflict{Matches: matches})
 				return
 			}
 		}

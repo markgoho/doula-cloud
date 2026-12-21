@@ -12,7 +12,7 @@ import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { ANY_DUE, dueWhen, isDueApplied, type ClientsDue } from './clientsDue.js';
 import { readJson } from './readJson.js';
-import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientCreateResponse, ClientDoulaCountsResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
+import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientCreateResponse, ClientDoulaCountsResponse, ClientEditConflictResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
 
 export type { ClientListItem } from './bff.generated.js';
 export type OpenEngagement = ClientOpenEngagement;
@@ -414,7 +414,10 @@ export async function createClient(
 	});
 	if (response.status === 409) {
 		const body: ClientCreateResponse = await readJson(response);
-		return { conflict: true, matches: body.matches };
+		if (!body.conflict) {
+			throw new RefusalError(body.message, body.details, response.status, body.code);
+		}
+		return { conflict: true, matches: body.conflict.matches };
 	}
 	if (!response.ok) {
 		throw await refusalError(response);
@@ -539,17 +542,16 @@ export async function editClient(
 		body: JSON.stringify({ ...fields, override: shouldOverride })
 	});
 	if (response.status === 409) {
-		const body: { matches?: CollisionMatch[]; substitution: boolean; message?: string } =
-			await readJson(response);
+		const body: ClientEditConflictResponse = await readJson(response);
 		// edit.go also answers 409 for an erased or a merged record, with a
-		// message and no matches (#1610): a refusal, not either gate.
-		if (!Array.isArray(body.matches)) {
-			throw new RefusalError(body.message ?? 'The Client record could not be saved.');
+		// message and no conflict (#1610): a refusal, not either gate.
+		if (!body.conflict) {
+			throw new RefusalError(body.message, body.details, response.status, body.code);
 		}
 		return {
 			conflict: true,
-			matches: body.matches,
-			substitution: body.substitution
+			matches: body.conflict.matches,
+			substitution: body.conflict.substitution
 		};
 	}
 	if (!response.ok) {

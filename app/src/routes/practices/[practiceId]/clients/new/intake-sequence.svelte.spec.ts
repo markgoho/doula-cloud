@@ -221,7 +221,7 @@ describe('the name question', () => {
 	});
 
 	it('sends a save with a match to the duplicate check rather than showing an error', async () => {
-		await setup({ respond: jsonResponse({ matches: [{ id: 'client-1' }] }, 409) });
+		await setup({ respond: jsonResponse({ code: 'CONFLICT', message: 'A Client on file may be the same person.', conflict: { matches: [{ id: 'client-1' }] } }, 409) });
 
 		await testPage.getByRole('button', { name: 'Save and continue' }).click();
 

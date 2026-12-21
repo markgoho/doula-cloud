@@ -34,11 +34,19 @@ type CreateRequest struct {
 	ConsultationRequestID string `json:"consultationRequestId,omitempty"`
 }
 
-// CreateResponse is a refused create's body: the matches that stopped the
+// CreateConflict is a refused create's data: the matches that stopped the
 // write, so the screen can print "this is her" / "no, a different
 // person" -- the matches are what the prompt needs, per ADR-0017.
-type CreateResponse struct {
+type CreateConflict struct {
 	Matches []Match `json:"matches"`
+}
+
+// CreateResponse is the 409 body a create answers with: the shared error
+// envelope, with the matches in Conflict when they are what refused it, and
+// without them for any other 409 (docs/api-design.md).
+type CreateResponse struct {
+	apierr.APIError
+	Conflict CreateConflict `json:"conflict,omitzero"`
 }
 
 // CreateHandler saves a free-standing Client: lookup-before-insert, no
@@ -87,7 +95,10 @@ func CreateHandler() apierr.Endpoint[Record] {
 				for i, col := range collisions {
 					matches[i] = col.Match
 				}
-				apierr.WriteJSON(w, http.StatusConflict, CreateResponse{Matches: matches})
+				apierr.WriteJSON(w, http.StatusConflict, CreateResponse{
+					APIError: conflictEnvelope(msgPossibleDuplicate),
+					Conflict: CreateConflict{Matches: matches},
+				})
 				return
 			}
 		}
