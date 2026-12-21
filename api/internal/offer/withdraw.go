@@ -61,7 +61,7 @@ func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{OfferID: offerID, State: string(StateWithdrawn)})
+		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{OfferID: offerID, State: StateWithdrawn})
 	}, staffauth.PathID("offer", "offerId"))
 }
 

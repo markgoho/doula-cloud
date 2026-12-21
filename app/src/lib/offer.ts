@@ -11,67 +11,29 @@
  * account yet.
  */
 
-import type { FeePaid } from './doulaFee.js';
 import type { Fetcher } from './fetcher.js';
 
+import { readRoute, routePath, routeRequest, type JsonRoute } from './bffRoute.js';
+import type {
+	BffRoutes,
+	OfferDecisionResponse,
+	OfferPreAccountOffer,
+	OfferState as BffOfferState,
+	OfferSummary
+} from './bff.generated.js';
 import { refusalError } from './formErrors.js';
 import { formatCalendarDay, formatCalendarMonth, formatInstantWithClock } from './dates.js';
 import { formatMoney } from './money.js';
 
-/** One Offer as either side reads it. targetName/targetAddress are filled
- * only on the Practice-side read: her own inbox does not need to tell her
- * who she is. */
-export interface Offer {
-	offerId: string;
-	state: OfferState;
-	/** The three fields #230 calls the Client's own. They come back empty
-	 * once the Offer reaches a terminal state: the record of the asking
-	 * survives, the Client's details stop being served. */
-	clientFirstInitial: string;
-	clientArea: string;
-	dueDate: string;
-	/** The due date's month, `YYYY-MM` (#2383): only on her own inbox and
-	 * only on an accepted Offer, so she can tell one birth she worked from
-	 * another after the fields above have lapsed. */
-	dueMonth?: string;
-	amountCents?: number;
-	terms?: string;
-	employmentType: string;
-	offeredAt: string;
-	expiresAt: string;
-	decidedAt?: string;
-	targetName?: string;
-	targetAddress?: string;
-	/** What the Practice recorded paying her for this job (#2271): only
-	 * on her own inbox, only on an accepted Offer, and only once recorded. */
-	feePaid?: FeePaid;
-	/** The Engagement an accepted Offer put her on (#2269): only on her
-	 * own inbox, and only while she still reaches it. */
-	engagementId?: string;
-	/** `YYYY-MM-DD`, the Practice's day the Attachment this accepted
-	 * Offer granted ended (#2270): only on her own inbox. */
-	endedOn?: string;
-	/** `YYYY-MM-DD`, the Practice's day an accepted Offer was accepted
-	 * (#2513, ADR-0036): only on her own inbox. */
-	acceptedOn?: string;
-}
+export type Offer = OfferSummary;
 
 /** The six states an Offer's lifecycle passes through -- the offer_state
  * enum (00030), mirrored so a typo is a type error. */
-export type OfferState = 'offered' | 'accepted' | 'declined' | 'withdrawn' | 'superseded' | 'expired';
+export type OfferState = BffOfferState;
 
 /** What the pre-account read serves: the same decidable facts, and
  * nothing that would name the Client, the Practice, or the Engagement. */
-export interface PreAccountOffer {
-	offerId: string;
-	state: OfferState;
-	clientFirstInitial: string;
-	clientArea: string;
-	dueDate: string;
-	amountCents?: number;
-	terms?: string;
-	expiresAt: string;
-}
+export type PreAccountOffer = OfferPreAccountOffer;
 
 /** The body of a make-an-offer request. Exactly one of staffId and email
  * is set. Employment type is never sent: it is read off her Membership
@@ -109,19 +71,20 @@ export const offerStateLabels: Record<OfferState, string> = {
 	expired: 'Expired'
 };
 
-function engagementOffersPath(practiceId: string, engagementId: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/offers`;
-}
+const ENGAGEMENT_OFFERS = 'GET /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
+const INBOX = 'GET /api/practices/{practiceId}/offers' as const;
+const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
+const ACCEPT = 'POST /api/practices/{practiceId}/offers/{offerId}/accept' as const;
+const DECLINE = 'POST /api/practices/{practiceId}/offers/{offerId}/decline' as const;
+const WITHDRAW = 'POST /api/practices/{practiceId}/offers/{offerId}/withdraw' as const;
+const PRE_ACCOUNT = 'GET /api/offers/{offerId}' as const;
+const PRE_ACCOUNT_DECLINE = 'POST /api/offers/{offerId}/decline' as const;
 
-function offerActionPath(practiceId: string, offerId: string, action: string): string {
-	return `/api/practices/${practiceId}/offers/${offerId}/${action}`;
-}
-
-async function readOrThrow<T>(response: Response): Promise<T> {
+async function readOrThrow<R extends JsonRoute>(route: R, response: Response): Promise<BffRoutes[R]> {
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return response.json() as Promise<T>;
+	return readRoute(route, response);
 }
 
 /** Loads every Offer made on one Engagement, newest first -- the
@@ -134,8 +97,9 @@ export async function loadEngagementOffers(
 	practiceId: string,
 	engagementId: string
 ): Promise<Offer[]> {
-	const body = await readOrThrow<{ items: Offer[] }>(
-		await fetcher(engagementOffersPath(practiceId, engagementId))
+	const body = await readOrThrow(
+		ENGAGEMENT_OFFERS,
+		await fetcher(routePath(ENGAGEMENT_OFFERS, { practiceId, engagementId }))
 	);
 	return body.items;
 }
@@ -145,7 +109,7 @@ export async function loadEngagementOffers(
  * only, same as loadEngagementOffers.
  */
 export async function loadInbox(fetcher: Fetcher, practiceId: string): Promise<Offer[]> {
-	const body = await readOrThrow<{ items: Offer[] }>(await fetcher(`/api/practices/${practiceId}/offers`));
+	const body = await readOrThrow(INBOX, await fetcher(routePath(INBOX, { practiceId })));
 	return body.items;
 }
 
@@ -158,24 +122,18 @@ export async function createOffer(
 	engagementId: string,
 	offer: NewOffer
 ): Promise<{ offerId: string; expiresAt: string }> {
-	return readOrThrow(
-		await fetcher(engagementOffersPath(practiceId, engagementId), {
-			method: 'POST',
+	const response = await fetcher(
+		...routeRequest(CREATE, { practiceId, engagementId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(offer)
 		})
 	);
+	return readOrThrow(CREATE, response);
 }
 
 /** What answering an Offer did. An accept also names the Engagement and
  * its Client, whom her new Attachment lets her read (#2268). */
-export interface OfferDecision {
-	offerId: string;
-	state: OfferState;
-	engagementId?: string;
-	engagementKind?: 'birth' | 'postpartum';
-	clientName?: string;
-}
+export type OfferDecision = OfferDecisionResponse;
 
 /** What the screen says an answer to an Offer did (#2268), with the
  * link to the work when it is now hers. */
@@ -214,7 +172,8 @@ export async function decideOffer(
 	offerId: string,
 	action: 'accept' | 'decline'
 ): Promise<OfferDecision> {
-	return readOrThrow(await fetcher(offerActionPath(practiceId, offerId, action), { method: 'POST' }));
+	const route = action === 'accept' ? ACCEPT : DECLINE;
+	return readOrThrow(route, await fetcher(...routeRequest(route, { practiceId, offerId })));
 }
 
 /** Takes an Offer back. The Practice's answer to a fact that moved: an
@@ -225,7 +184,7 @@ export async function withdrawOffer(
 	practiceId: string,
 	offerId: string
 ): Promise<{ offerId: string; state: OfferState }> {
-	return readOrThrow(await fetcher(offerActionPath(practiceId, offerId, 'withdraw'), { method: 'POST' }));
+	return readOrThrow(WITHDRAW, await fetcher(...routeRequest(WITHDRAW, { practiceId, offerId })));
 }
 
 /** Reads an Offer with the emailed link's token and the six-digit code,
@@ -238,7 +197,7 @@ export async function loadPreAccountOffer(
 	code: string
 ): Promise<PreAccountOffer> {
 	const query = new URLSearchParams({ token, code });
-	return readOrThrow(await fetcher(`/api/offers/${offerId}?${query.toString()}`));
+	return readOrThrow(PRE_ACCOUNT, await fetcher(routePath(PRE_ACCOUNT, { offerId }, query)));
 }
 
 /** Declines an Offer with the same two credentials, without joining the
@@ -250,13 +209,13 @@ export async function declinePreAccountOffer(
 	token: string,
 	code: string
 ): Promise<{ offerId: string; state: OfferState }> {
-	return readOrThrow(
-		await fetcher(`/api/offers/${offerId}/decline`, {
-			method: 'POST',
+	const response = await fetcher(
+		...routeRequest(PRE_ACCOUNT_DECLINE, { offerId }, {
 			headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' },
 			body: JSON.stringify({ token, code })
 		})
 	);
+	return readOrThrow(PRE_ACCOUNT_DECLINE, response);
 }
 
 /** Formats an Offer's fee for display, or says so when there isn't one --

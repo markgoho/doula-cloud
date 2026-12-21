@@ -9,32 +9,23 @@ import type { Fetcher } from './fetcher.js';
 import { formatCalendarDay } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatAmount, type PaymentMethod, type RecordPaymentInput } from './invoice.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
+import type { FeepaymentDoulaFee, FeepaymentPaid } from './bff.generated.js';
 
 /**
 The Fee Payment that stands on a fee: recorded and not reversed.
 */
-export interface DoulaFeePaid {
-	id: string;
-	amountCents: number;
-	method: PaymentMethod;
-	note?: string;
-	paidOn: string;
-	recordedBy: string;
-	recordedAt: string;
-}
+export type DoulaFeePaid = FeepaymentPaid;
 
 /**
 One contractor's accepted fee on the Engagement, open or ended.
 */
-export interface DoulaFee {
-	attachmentId: string;
-	staffId: string;
-	doulaName: string;
-	amountCents: number;
-	acceptedOn: string;
-	endedOn?: string;
-	paid?: DoulaFeePaid;
-}
+export type DoulaFee = FeepaymentDoulaFee;
+
+const LIST = 'GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees' as const;
+const RECORD = 'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments' as const;
+const REVERSE =
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments/{paymentId}/reverse' as const;
 
 /**
 The names of the Doulas on the work whom no fee is owed, matched by Staff id.
@@ -44,18 +35,6 @@ export function doulasWithoutFee(doulas: { staffId: string; name: string }[], fe
 	return doulas.filter((doula) => !owed.has(doula.staffId)).map((doula) => doula.name);
 }
 
-/**
-What she reads of her own Fee Payment on Your offers.
-*/
-export interface FeePaid {
-	amountCents: number;
-	method: PaymentMethod;
-	paidOn: string;
-}
-
-function feesPath(practiceId: string, engagementId: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/doula-fees`;
-}
 
 /** Every contractor fee on the Engagement, or undefined for a reader who
  * is not an Owner or Admin: the BFF refuses her (403), and the section is
@@ -65,14 +44,14 @@ export async function loadDoulaFees(
 	practiceId: string,
 	engagementId: string
 ): Promise<DoulaFee[] | undefined> {
-	const response = await fetcher(feesPath(practiceId, engagementId));
+	const response = await fetcher(routePath(LIST, { practiceId, engagementId }));
 	if (response.status === 403) {
 		return undefined;
 	}
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body = (await response.json()) as { items: DoulaFee[] };
+	const body = await readRoute(LIST, response);
 	return body.items;
 }
 
@@ -85,11 +64,12 @@ export async function recordDoulaFeePaid(
 	attachmentId: string,
 	input: RecordPaymentInput
 ): Promise<void> {
-	const response = await fetcher(`${feesPath(practiceId, engagementId)}/${attachmentId}/payments`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(input)
-	});
+	const response = await fetcher(
+		...routeRequest(RECORD, { practiceId, engagementId, attachmentId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(input)
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -107,12 +87,10 @@ export async function removeDoulaFeePaid(
 	reason: string
 ): Promise<void> {
 	const response = await fetcher(
-		`${feesPath(practiceId, engagementId)}/${attachmentId}/payments/${paymentId}/reverse`,
-		{
-			method: 'POST',
+		...routeRequest(REVERSE, { practiceId, engagementId, attachmentId, paymentId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ reason })
-		}
+		})
 	);
 	if (!response.ok) {
 		throw await refusalError(response);

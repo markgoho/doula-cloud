@@ -7,21 +7,19 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 import type { ClaimsagreementStatus } from './bff.generated.js';
 
 export type ClaimsAgreement = ClaimsagreementStatus;
 
-function agreementPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/billing-setup/agreement`;
-}
+const READ = 'GET /api/practices/{practiceId}/billing-setup/agreement' as const;
+const ACCEPT = 'POST /api/practices/{practiceId}/billing-setup/agreement' as const;
+const WITHDRAW = 'POST /api/practices/{practiceId}/billing-setup/signing-consent/withdraw' as const;
 
-type AgreementRoute =
-	| 'GET /api/practices/{practiceId}/billing-setup/agreement'
-	| 'POST /api/practices/{practiceId}/billing-setup/agreement'
-	| 'POST /api/practices/{practiceId}/billing-setup/signing-consent/withdraw';
-
-async function readAgreement(route: AgreementRoute, response: Response): Promise<ClaimsAgreement> {
+async function readAgreement(
+	route: typeof READ | typeof ACCEPT | typeof WITHDRAW,
+	response: Response
+): Promise<ClaimsAgreement> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -32,7 +30,7 @@ async function readAgreement(route: AgreementRoute, response: Response): Promise
 Reads the Practice's agreement status. Owner and Admin only.
 */
 export async function loadClaimsAgreement(fetcher: Fetcher, practiceId: string): Promise<ClaimsAgreement> {
-	return readAgreement('GET /api/practices/{practiceId}/billing-setup/agreement', await fetcher(agreementPath(practiceId)));
+	return readAgreement(READ, await fetcher(...routeRequest(READ, { practiceId })));
 }
 
 /**
@@ -43,14 +41,13 @@ export async function acceptClaimsAgreement(
 	practiceId: string,
 	read: Pick<ClaimsAgreement, 'baaVersion' | 'consentVersion'>
 ): Promise<ClaimsAgreement> {
-	return readAgreement(
-		'POST /api/practices/{practiceId}/billing-setup/agreement',
-		await fetcher(agreementPath(practiceId), {
-			method: 'POST',
+	const response = await fetcher(
+		...routeRequest(ACCEPT, { practiceId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ baaVersion: read.baaVersion, consentVersion: read.consentVersion })
 		})
 	);
+	return readAgreement(ACCEPT, response);
 }
 
 /**
@@ -58,8 +55,8 @@ Takes the clearinghouse signing consent back. The agreement itself stands.
 */
 export async function withdrawSigningConsent(fetcher: Fetcher, practiceId: string): Promise<ClaimsAgreement> {
 	return readAgreement(
-		'POST /api/practices/{practiceId}/billing-setup/signing-consent/withdraw',
-		await fetcher(`/api/practices/${practiceId}/billing-setup/signing-consent/withdraw`, { method: 'POST' })
+		WITHDRAW,
+		await fetcher(...routeRequest(WITHDRAW, { practiceId }))
 	);
 }
 

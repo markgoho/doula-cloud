@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -8,15 +6,15 @@
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import VoidClaim from './VoidClaim.svelte';
-	import type { ClaimDraft } from '../claim.js';
+	import { stepClaim, type ClaimDraft, type ClaimReference, type ClaimStep } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
-		claimPath: string;
+		reference: ClaimReference;
 		onChange: (claim: ClaimDraft) => void;
 	}
 
-	let { claim, claimPath, onChange }: Properties = $props();
+	let { claim, reference, onChange }: Properties = $props();
 
 	let isWorking = $state(false);
 	let refusal = $state('');
@@ -43,21 +41,21 @@
 		return facts;
 	});
 
-	function stepFor(code: string): 'check-status' | 'refile' | 'correct' {
+	function stepFor(code: string): ClaimStep {
 		if (code === 'refile') return 'refile';
 		return code === 'correct' ? 'correct' : 'check-status';
 	}
 
-	async function act(step: 'check-status' | 'refile' | 'correct') {
+	async function act(step: ClaimStep) {
 		refusal = '';
 		isWorking = true;
-		const response = await apiFetchWithSession(`${claimPath}/${step}`, { method: 'POST' });
+		const result = await stepClaim(reference, step);
 		isWorking = false;
-		if (!response.ok) {
-			refusal = await apiErrorMessage(response);
+		if ('refusal' in result) {
+			refusal = result.refusal;
 			return;
 		}
-		onChange((await response.json()) as ClaimDraft);
+		onChange(result.claim);
 	}
 </script>
 
@@ -84,7 +82,7 @@
 		{/if}
 	{/if}
 	{#if standing.canVoid}
-		<VoidClaim {claimPath} {onChange} />
+		<VoidClaim {reference} {onChange} />
 	{/if}
 	{#if refusal}
 		<Notice variant="error" message={refusal} />

@@ -2,8 +2,6 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -16,7 +14,7 @@
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import {
 		claimBadgeVariant,
-		claimsPath,
+		draftClaim,
 		loadClaimVisits,
 		loadClaims,
 		type ClaimSummary,
@@ -87,17 +85,12 @@
 		pickError = '';
 		error = '';
 		try {
-			const response = await apiFetchWithSession(claimsPath(practiceId, engagementId), {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ visitIds: chosen })
-			});
-			if (!response.ok) {
-				error = await apiErrorMessage(response);
+			const result = await draftClaim(practiceId, engagementId, chosen);
+			if ('refusal' in result) {
+				error = result.refusal;
 				return;
 			}
-			const created = (await response.json()) as { claimId: string };
-			await goto(claimHref(created.claimId));
+			await goto(claimHref(result.claim.claimId));
 		} finally {
 			isDrafting = false;
 		}

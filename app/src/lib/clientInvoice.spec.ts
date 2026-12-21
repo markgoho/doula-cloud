@@ -20,7 +20,9 @@ const base: ClientInvoice = {
 	billingMode: 'stripe',
 	createdAt: '2027-01-01T12:00:00Z',
 	raisedOn: '2027-01-01',
-	refundedCents: 0
+	refundedCents: 0,
+	paymentProcessing: false,
+	paymentFailed: false
 };
 
 describe('the money sections', () => {

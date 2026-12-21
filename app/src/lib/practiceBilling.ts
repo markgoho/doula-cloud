@@ -9,14 +9,13 @@
 import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 import type { PracticebillingDetails } from './bff.generated.js';
 
 export type PracticeBilling = PracticebillingDetails;
 
-function billingPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/billing-details`;
-}
+const READ = 'GET /api/practices/{practiceId}/billing-details' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/billing-details' as const;
 
 /**
 Reads the Practice's billing details. Owner and Admin only.
@@ -25,11 +24,11 @@ export async function loadPracticeBilling(
 	fetcher: Fetcher,
 	practiceId: string
 ): Promise<PracticeBilling> {
-	const response = await fetcher(billingPath(practiceId));
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/billing-details', response);
+	return readRoute(READ, response);
 }
 
 /**
@@ -40,13 +39,14 @@ export async function savePracticeBilling(
 	practiceId: string,
 	billing: PracticeBilling
 ): Promise<PracticeBilling> {
-	const response = await fetcher(billingPath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(billing)
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(billing)
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('PUT /api/practices/{practiceId}/billing-details', response);
+	return readRoute(SAVE, response);
 }

@@ -31,6 +31,8 @@ function sentDay(days: Pick<ClientInvoice, 'createdAt' | 'raisedOn'>): string | 
 		reference: 'INV-1',
 		billingMode: 'stripe',
 		refundedCents: 0,
+		paymentProcessing: false,
+		paymentFailed: false,
 		...days
 	};
 	return invoiceFacts(invoice).find((fact) => fact.label === 'Sent')?.value;

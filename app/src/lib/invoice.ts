@@ -7,7 +7,6 @@
  * contract.ts.
  */
 
-import { routePath } from './bffRoute.js';
 import { dayParts } from './dayParts.js';
 import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
@@ -17,7 +16,7 @@ import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty } from './nonEmpty.js';
-import { readRoute, readRouteAlso } from './bffRoute.js';
+import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
 	PaymentMethod as BffPaymentMethod,
 	PaymentsActivePaymentKind,
@@ -143,13 +142,21 @@ export function invoicesSearch(cursor: string | undefined, view: InvoicesView | 
 	return query;
 }
 
-export function practiceInvoicesPath(
-	practiceId: string,
-	cursor?: string,
-	view: InvoicesView | InvoiceGroup = 'all'
-): string {
-	return routePath('GET /api/practices/{practiceId}/invoices', { practiceId }, invoicesSearch(cursor, view));
-}
+const LIST = 'GET /api/practices/{practiceId}/invoices' as const;
+const SEARCH = 'POST /api/practices/{practiceId}/invoices/list' as const;
+const CONTRACT_INVOICES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices' as const;
+const RAISE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices' as const;
+const MEDICAID_BLOCK =
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block' as const;
+const READ_BILLING_MODE = 'GET /api/practices/{practiceId}/payments/billing-mode' as const;
+const SAVE_BILLING_MODE = 'PUT /api/practices/{practiceId}/payments/billing-mode' as const;
+const RECORD_PAYMENT = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments' as const;
+const REVERSE_PAYMENT = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse' as const;
+const REFUND_PAYMENT = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund' as const;
+const VOID = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/void' as const;
+const WRITE_OFF = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off' as const;
+const READ_TERMS = 'GET /api/practices/{practiceId}/payments/payment-terms' as const;
+const SAVE_TERMS = 'PUT /api/practices/{practiceId}/payments/payment-terms' as const;
 
 /** Loads one page of the Practice's Invoices in a view. A search -- a
  * reference, or a Client's name -- makes it a POST with the view and the
@@ -165,19 +172,17 @@ export async function loadPracticeInvoices(
 	search = ''
 ): Promise<PracticeInvoicePage> {
 	const response = search
-		? await fetcher(`/api/practices/${practiceId}/invoices/list`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ view, search, cursor: cursor ?? '' })
-			})
-		: await fetcher(practiceInvoicesPath(practiceId, cursor, view));
+		? await fetcher(
+				...routeRequest(SEARCH, { practiceId }, {
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ view, search, cursor: cursor ?? '' })
+				})
+			)
+		: await fetcher(routePath(LIST, { practiceId }, invoicesSearch(cursor, view)));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(
-		search ? 'POST /api/practices/{practiceId}/invoices/list' : 'GET /api/practices/{practiceId}/invoices',
-		response
-	);
+	return readRoute(search ? SEARCH : LIST, response);
 }
 
 /**
@@ -189,10 +194,6 @@ export async function loadInvoiceGroups(fetcher: Fetcher, practiceId: string, se
 		INVOICE_GROUPS.map((group) => loadPracticeInvoices(fetcher, practiceId, undefined, group, search))
 	);
 	return Object.fromEntries(INVOICE_GROUPS.map((group, index) => [group, pages[index]])) as InvoiceGroupPages;
-}
-
-function invoicesPath(practiceId: string, engagementId: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/contract/invoices`;
 }
 
 /** Loads every Invoice billed against engagementId's Contract(s), newest
@@ -211,11 +212,11 @@ export async function loadInvoices(
 	practiceId: string,
 	engagementId: string
 ): Promise<{ invoices: Invoice[]; billing?: ContractBilling; owed?: OwedSummary }> {
-	const response = await fetcher(invoicesPath(practiceId, engagementId));
+	const response = await fetcher(routePath(CONTRACT_INVOICES, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: PaymentsListInvoicesResponse = await readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', response);
+	const body: PaymentsListInvoicesResponse = await readRoute(CONTRACT_INVOICES, response);
 	return { invoices: body.items, billing: body.contractBilling, owed: body.owed };
 }
 
@@ -240,11 +241,11 @@ export async function loadContractorInvoices(
 	practiceId: string,
 	engagementId: string
 ): Promise<{ invoices: ContractorInvoice[]; hasUnbilled: boolean; open: ContractorOpenSummary }> {
-	const response = await fetcher(invoicesPath(practiceId, engagementId));
+	const response = await fetcher(routePath(CONTRACT_INVOICES, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body = await readRouteAlso('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', response);
+	const body = await readRouteAlso(CONTRACT_INVOICES, response);
 	return {
 		invoices: body.items,
 		hasUnbilled: body.hasUnbilled,
@@ -326,18 +327,19 @@ export async function createInvoice(
 	amountCents?: number,
 	notCoveredService?: string
 ): Promise<Invoice | RaisedInvoice> {
-	const response = await fetcher(invoicesPath(practiceId, engagementId), {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ billingMode, amountCents, notCoveredService, ...due })
-	});
+	const response = await fetcher(
+		...routeRequest(RAISE, { practiceId, engagementId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ billingMode, amountCents, notCoveredService, ...due })
+		})
+	);
 	// refusalError, matching recordPayment below: InvoiceSection reads
 	// PostInvoiceHandler's `details.billingMode` (#1775) onto the
 	// billing-mode question, and apiErrorMessage would discard it.
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', response);
+	return readRoute(RAISE, response);
 }
 
 export const MEDICAID_REFUSAL =
@@ -353,15 +355,11 @@ export async function loadMedicaidBlock(
 	practiceId: string,
 	engagementId: string
 ): Promise<MedicaidBlock> {
-	const response = await fetcher(`${invoicesPath(practiceId, engagementId)}/medicaid-block`);
+	const response = await fetcher(routePath(MEDICAID_BLOCK, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block', response);
-}
-
-function billingModePath(practiceId: string): string {
-	return `/api/practices/${practiceId}/payments/billing-mode`;
+	return readRoute(MEDICAID_BLOCK, response);
 }
 
 /** Loads a Practice's current billing mode, undefined when it has never
@@ -369,11 +367,11 @@ function billingModePath(practiceId: string): string {
  * reasoning for the sibling "can this Practice raise an Invoice at all"
  * fact. */
 export async function loadBillingMode(fetcher: Fetcher, practiceId: string): Promise<BillingMode | undefined> {
-	const response = await fetcher(billingModePath(practiceId));
+	const response = await fetcher(routePath(READ_BILLING_MODE, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: PaymentsBillingModeView = await readRoute('GET /api/practices/{practiceId}/payments/billing-mode', response);
+	const body: PaymentsBillingModeView = await readRoute(READ_BILLING_MODE, response);
 	return body.billingMode;
 }
 
@@ -385,15 +383,16 @@ export async function setBillingMode(
 	practiceId: string,
 	billingMode: BillingMode
 ): Promise<BillingMode> {
-	const response = await fetcher(billingModePath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ billingMode })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE_BILLING_MODE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ billingMode })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: PaymentsSavedBillingMode = await readRoute('PUT /api/practices/{practiceId}/payments/billing-mode', response);
+	const body: PaymentsSavedBillingMode = await readRoute(SAVE_BILLING_MODE, response);
 	return body.billingMode;
 }
 
@@ -428,10 +427,6 @@ export interface RecordPaymentInput {
 	paidOn: string;
 }
 
-function invoiceActionPath(practiceId: string, invoiceId: string, action: string): string {
-	return `/api/practices/${practiceId}/invoices/${invoiceId}/${action}`;
-}
-
 /** Records a Payment that did not come through Stripe against invoiceId
  * (#271) -- Owner and Admin only; refused (409) unless the Invoice is
  * currently 'open'. It first cancels an unfinished card payment, and is
@@ -443,18 +438,19 @@ export async function recordPayment(
 	invoiceId: string,
 	input: RecordPaymentInput
 ): Promise<Payment> {
-	const response = await fetcher(invoiceActionPath(practiceId, invoiceId, 'payments'), {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(input)
-	});
+	const response = await fetcher(
+		...routeRequest(RECORD_PAYMENT, { practiceId, invoiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(input)
+		})
+	);
 	// refusalError, not apiErrorMessage: #1038's field-level wiring in
 	// InvoiceSection needs PostManualPaymentHandler's own `details` map
 	// (#1037), which apiErrorMessage discards down to a single string.
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/invoices/{invoiceId}/payments', response);
+	return readRoute(RECORD_PAYMENT, response);
 }
 
 /** Reverses a manually recorded Payment (#945): a new, additive
@@ -473,12 +469,10 @@ export async function reversePayment(
 	reason: string
 ): Promise<Payment> {
 	const response = await fetcher(
-		`${invoiceActionPath(practiceId, invoiceId, 'payments')}/${paymentId}/reverse`,
-		{
-			method: 'POST',
+		...routeRequest(REVERSE_PAYMENT, { practiceId, invoiceId, paymentId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ reason })
-		}
+		})
 	);
 	// refusalError, matching recordPayment above: PostReversePaymentHandler's
 	// blank-reason refusal carries a `reason` details entry (#945) that
@@ -486,7 +480,7 @@ export async function reversePayment(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse', response);
+	return readRoute(REVERSE_PAYMENT, response);
 }
 
 /** What refundPayment sends (#1009). amountCents is supplied, unlike
@@ -524,17 +518,18 @@ export async function refundPayment(
 	paymentId: string,
 	input: RefundPaymentInput
 ): Promise<Payment> {
-	const response = await fetcher(`${invoiceActionPath(practiceId, invoiceId, 'payments')}/${paymentId}/refund`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(input)
-	});
+	const response = await fetcher(
+		...routeRequest(REFUND_PAYMENT, { practiceId, invoiceId, paymentId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(input)
+		})
+	);
 	// refusalError, matching recordPayment: the handler's field refusals
 	// carry `amountCents`, `method` and `note` details entries.
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund', response);
+	return readRoute(REFUND_PAYMENT, response);
 }
 
 /** voidInvoice and writeOffInvoice (#271) move an open Invoice
@@ -547,20 +542,17 @@ async function transitionInvoice(
 	invoiceId: string,
 	action: 'void' | 'write-off'
 ): Promise<InvoiceTransition> {
-	const response = await fetcher(invoiceActionPath(practiceId, invoiceId, action), {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: '{}'
-	});
+	const route = action === 'void' ? VOID : WRITE_OFF;
+	const response = await fetcher(
+		...routeRequest(route, { practiceId, invoiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: '{}'
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(
-		action === 'void'
-			? 'POST /api/practices/{practiceId}/invoices/{invoiceId}/void'
-			: 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off',
-		response
-	);
+	return readRoute(route, response);
 }
 
 export function voidInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<InvoiceTransition> {
@@ -807,18 +799,14 @@ export function invoiceOrderPhrase(name: string): string | undefined {
 	return named && INVOICE_ORDERS[named].words;
 }
 
-function paymentTermsPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/payments/payment-terms`;
-}
-
 /** Loads a Practice's payment terms. Any Staff member may read them --
  * she meets the due date on every Invoice she looks at. */
 export async function loadPaymentTerms(fetcher: Fetcher, practiceId: string): Promise<PaymentTerms> {
-	const response = await fetcher(paymentTermsPath(practiceId));
+	const response = await fetcher(routePath(READ_TERMS, { practiceId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/payments/payment-terms', response);
+	return readRoute(READ_TERMS, response);
 }
 
 /** Sets a Practice's payment terms -- Owner and Admin only. An Invoice
@@ -829,15 +817,16 @@ export async function setPaymentTerms(
 	practiceId: string,
 	netDays: number
 ): Promise<PaymentTerms> {
-	const response = await fetcher(paymentTermsPath(practiceId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ netDays })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE_TERMS, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ netDays })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('PUT /api/practices/{practiceId}/payments/payment-terms', response);
+	return readRoute(SAVE_TERMS, response);
 }
 
 /** The narrowest and widest payment terms a Practice may set (#768).

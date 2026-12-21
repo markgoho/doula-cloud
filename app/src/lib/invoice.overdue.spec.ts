@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	invoiceStateWord,
 	loadPaymentTerms,
-	practiceInvoicesPath,
+	loadPracticeInvoices,
 	setPaymentTerms
 } from './invoice.js';
 
@@ -33,13 +33,15 @@ describe('invoiceStateWord', () => {
 	});
 });
 
-describe('practiceInvoicesPath with a view', () => {
-	it('asks for the narrowing, and carries it alongside a cursor', () => {
-		expect(practiceInvoicesPath('practice-1', undefined, 'overdue')).toBe(
-			'/api/practices/practice-1/invoices?overdue=true'
-		);
-		expect(practiceInvoicesPath('practice-1', 'cursor-1', 'unpaid')).toContain('cursor=cursor-1');
-		expect(practiceInvoicesPath('practice-1', 'cursor-1', 'unpaid')).toContain('unpaid=true');
+describe('loadPracticeInvoices with a view', () => {
+	it('asks for the narrowing, and carries it alongside a cursor', async () => {
+		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false }));
+		await loadPracticeInvoices(fetcher, 'practice-1', undefined, 'overdue');
+		await loadPracticeInvoices(fetcher, 'practice-1', 'cursor-1', 'unpaid');
+		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/invoices?overdue=true');
+		const second = String(fetcher.mock.calls[1]?.[0]);
+		expect(second).toContain('cursor=cursor-1');
+		expect(second).toContain('unpaid=true');
 	});
 });
 

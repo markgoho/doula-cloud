@@ -1,6 +1,6 @@
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 import type { BillingneedsDueDate, BillingneedsResponse } from './bff.generated.js';
 
 /** What claims billing asks of an Owner or Admin (#3471), derived by the BFF
@@ -9,12 +9,14 @@ export type BillingNeeds = BillingneedsResponse;
 
 export type BillingDate = BillingneedsDueDate;
 
+const READ = 'GET /api/practices/{practiceId}/billing-needs-you' as const;
+
 export async function loadBillingNeeds(fetcher: Fetcher, practiceId: string): Promise<BillingNeeds> {
-	const response = await fetcher(`/api/practices/${practiceId}/billing-needs-you`);
+	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readRoute('GET /api/practices/{practiceId}/billing-needs-you', response);
+	return readRoute(READ, response);
 }
 
 /** Drawn only when something needs her; a failed read still draws, so the

@@ -2,8 +2,6 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -17,7 +15,7 @@
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { claimsPath, daysLeftWords, limitWords, loadClaim, namedFieldHelp, problemLink, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, dropClaimCorrection, limitWords, loadClaim, namedFieldHelp, problemLink, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -30,6 +28,7 @@
 	const practiceId = $derived(page.params.practiceId!);
 	const engagementId = $derived(page.params.engagementId!);
 	const claimId = $derived(page.params.claimId!);
+	const reference = $derived({ practiceId, engagementId, claimId });
 	const engagementHref = $derived(resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId }));
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const hrefs = $derived({
@@ -92,9 +91,9 @@
 
 	async function dropCorrection() {
 		dropError = '';
-		const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/${claimId}`, { method: 'DELETE' });
-		if (!response.ok) {
-			dropError = await apiErrorMessage(response);
+		const refused = await dropClaimCorrection(reference);
+		if (refused) {
+			dropError = refused.refusal;
 			return;
 		}
 		await reloadClaim();
@@ -106,15 +105,12 @@
 
 	async function attest(line: ClaimLine) {
 		attestError = '';
-		const response = await apiFetchWithSession(
-			`${claimsPath(practiceId, engagementId)}/${claimId}/lines/${line.lineId}/practitioner-attestation`,
-			{ method: 'PUT' }
-		);
-		if (!response.ok) {
-			attestError = await apiErrorMessage(response);
+		const result = await attestClaimLine(reference, line.lineId);
+		if ('refusal' in result) {
+			attestError = result.refusal;
 			return;
 		}
-		draft = (await response.json()) as ClaimDraft;
+		draft = result.claim;
 	}
 </script>
 
@@ -138,7 +134,7 @@
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
 				{#if claim.status === 'frozen' || isCorrection}
-					<ClaimStanding {claim} claimPath="{claimsPath(practiceId, engagementId)}/{claimId}" onChange={(next) => (draft = next)} />
+					<ClaimStanding {claim} {reference} onChange={(next) => (draft = next)} />
 				{/if}
 				{#if isCorrection}
 					{#if claim.correction?.namedBecause}
@@ -174,7 +170,7 @@
 							<CorrectionLine
 								{line}
 								position={index + 1}
-								linePath="{claimsPath(practiceId, engagementId)}/{claimId}/lines/{line.lineId}"
+								{reference}
 								onChange={(next) => (draft = next)}
 							/>
 						{/if}
@@ -204,7 +200,7 @@
 					{/if}
 				{/if}
 				{#if !isClosed}
-					<SendClaim {claim} sendPath="{claimsPath(practiceId, engagementId)}/{claimId}/send" onChange={(next) => (draft = next)} reload={reloadClaim} />
+					<SendClaim {claim} {reference} onChange={(next) => (draft = next)} reload={reloadClaim} />
 				{/if}
 				{#if attestError}
 					<Notice variant="error" message={attestError} />

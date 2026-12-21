@@ -2,9 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-	import { BlobDownload, fetchBlob } from '#lib/blobDownload.js';
+	import { BlobDownload } from '#lib/blobDownload.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -16,9 +14,11 @@
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import {
 		VOID_REASON_LIMIT,
+		downloadSuperbillPdf,
 		loadSuperbills,
-		superbillsPath,
+		startSuperbill,
 		voidReasonFault,
+		voidSuperbill,
 		type SuperbillList,
 		type SuperbillStatus,
 		type SuperbillSummary
@@ -48,7 +48,7 @@
 
 	const download = (item: SuperbillSummary) =>
 		pdf.start(
-			() => fetchBlob(apiFetchWithSession, `${superbillsPath(practiceId, engagementId)}/${item.superbillId}/pdf`),
+			() => downloadSuperbillPdf(practiceId, engagementId, item.superbillId),
 			`superbill-${item.reference}.pdf`,
 			'We could not download the Superbill.'
 		);
@@ -74,13 +74,9 @@
 	async function voidIt(item: SuperbillSummary, reason: string) {
 		voidError = voidReasonFault(reason) ?? '';
 		if (voidError) return;
-		const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${item.superbillId}/void`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ reason: reason.trim() })
-		});
-		if (!response.ok) {
-			voidError = await apiErrorMessage(response);
+		const refusal = await voidSuperbill(practiceId, engagementId, item.superbillId, reason);
+		if (refusal) {
+			voidError = refusal;
 			return;
 		}
 		voidingId = '';
@@ -93,13 +89,12 @@
 		isStarting = true;
 		error = '';
 		try {
-			const response = await apiFetchWithSession(superbillsPath(practiceId, engagementId), { method: 'POST' });
-			if (!response.ok) {
-				error = await apiErrorMessage(response);
+			const started = await startSuperbill(practiceId, engagementId);
+			if ('refusal' in started) {
+				error = started.refusal;
 				return;
 			}
-			const draft = (await response.json()) as { superbillId: string };
-			await goto(prepareHref(draft.superbillId));
+			await goto(prepareHref(started.superbillId));
 		} finally {
 			isStarting = false;
 		}

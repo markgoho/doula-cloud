@@ -57,12 +57,8 @@ export function claimPaymentsSearch(cursor?: string, days?: SentDays): URLSearch
 	return query;
 }
 
-export function claimPaymentsPath(practiceId: string, cursor?: string, days?: SentDays): string {
-	return routePath(CLAIM_PAYMENTS, { practiceId }, claimPaymentsSearch(cursor, days));
-}
-
 export async function loadClaimPayments(fetcher: Fetcher, practiceId: string, cursor?: string, days?: SentDays): Promise<ClaimPaymentsPage> {
-	const response = await fetcher(claimPaymentsPath(practiceId, cursor, days));
+	const response = await fetcher(routePath(CLAIM_PAYMENTS, { practiceId }, claimPaymentsSearch(cursor, days)));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

@@ -4,7 +4,6 @@ import {
 	INVOICE_GROUPS,
 	invoiceRowLine,
 	loadInvoiceGroups,
-	practiceInvoicesPath,
 	type PracticeInvoice
 } from './invoice.js';
 
@@ -53,8 +52,10 @@ describe('the line under a name', () => {
 });
 
 describe('reading the groups', () => {
-	it('names each group as the BFF\'s view, in the order they are drawn', () => {
-		expect(INVOICE_GROUPS.map((group) => practiceInvoicesPath('p-1', undefined, group))).toEqual([
+	it('names each group as the BFF\'s view, in the order they are drawn', async () => {
+		const { calls, fetcher } = recordingFetcher();
+		await loadInvoiceGroups(fetcher, 'p-1');
+		expect(calls.map(([path]) => path)).toEqual([
 			'/api/practices/p-1/invoices?overdue=true',
 			'/api/practices/p-1/invoices?owed=true',
 			'/api/practices/p-1/invoices?paid=true',

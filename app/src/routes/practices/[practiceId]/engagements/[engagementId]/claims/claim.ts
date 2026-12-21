@@ -1,7 +1,8 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
-import { readRoute } from '#lib/bffRoute.js';
+import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
 	ClaimListResponse,
 	ClaimNamedField,
@@ -84,28 +85,98 @@ export function problemLink(
 	return undefined;
 }
 
-export function claimsPath(practiceId: string, engagementId: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/claims`;
+const LIST = 'GET /api/practices/{practiceId}/engagements/{engagementId}/claims' as const;
+const READ = 'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}' as const;
+const VISITS = 'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/visits' as const;
+const DRAFT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims' as const;
+const DROP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}' as const;
+const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send' as const;
+const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
+const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
+const ATTEST = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation' as const;
+const STEPS = {
+	'check-status': 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status',
+	refile: 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/refile',
+	correct: 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/correct'
+} as const;
+
+export interface ClaimReference {
+	practiceId: string;
+	engagementId: string;
+	claimId: string;
 }
 
+export type ClaimStep = keyof typeof STEPS;
+
+/**
+What a write on a Claim answers: the Claim as it now stands, or the refusal in words.
+*/
+export type ClaimResult = { claim: ClaimDraft } | { refusal: string };
+
+type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof VOID | typeof SAVE_LINE | typeof ATTEST;
+
+async function change<R extends ClaimViewRoute>(route: R, parameters: RouteParameters<R>, init?: RequestInit): Promise<ClaimResult> {
+	const response = await apiFetchWithSession(...routeRequest(route, parameters, init));
+	if (!response.ok) return { refusal: await apiErrorMessage(response) };
+	return { claim: await readRoute(route, response) };
+}
+
+const asJson = (body: unknown): RequestInit => ({
+	headers: { 'Content-Type': 'application/json' },
+	body: JSON.stringify(body)
+});
+
 export async function loadClaim(practiceId: string, engagementId: string, claimId: string): Promise<ClaimDraft> {
-	const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/${claimId}`);
+	const response = await apiFetchWithSession(routePath(READ, { practiceId, engagementId, claimId }));
 	if (!response.ok) throw await refusalError(response);
-	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}', response);
+	return readRoute(READ, response);
 }
 
 export async function loadClaims(practiceId: string, engagementId: string): Promise<ClaimSummary[]> {
-	const response = await apiFetchWithSession(claimsPath(practiceId, engagementId));
+	const response = await apiFetchWithSession(routePath(LIST, { practiceId, engagementId }));
 	if (!response.ok) throw await refusalError(response);
-	const body: ClaimListResponse = await readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/claims', response);
+	const body: ClaimListResponse = await readRoute(LIST, response);
 	return body.items;
 }
 
 export async function loadClaimVisits(practiceId: string, engagementId: string): Promise<ClaimVisitOption[]> {
-	const response = await apiFetchWithSession(`${claimsPath(practiceId, engagementId)}/visits`);
+	const response = await apiFetchWithSession(routePath(VISITS, { practiceId, engagementId }));
 	if (!response.ok) throw await refusalError(response);
-	const body: ClaimVisitsResponse = await readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/claims/visits', response);
+	const body: ClaimVisitsResponse = await readRoute(VISITS, response);
 	return body.items;
+}
+
+export async function draftClaim(practiceId: string, engagementId: string, visitIds: string[]): Promise<ClaimResult> {
+	return change(DRAFT, { practiceId, engagementId }, asJson({ visitIds }));
+}
+
+export async function dropClaimCorrection(reference: ClaimReference): Promise<{ refusal: string } | undefined> {
+	const response = await apiFetchWithSession(...routeRequest(DROP, reference));
+	return response.ok ? undefined : { refusal: await apiErrorMessage(response) };
+}
+
+export async function stepClaim(reference: ClaimReference, step: ClaimStep): Promise<ClaimResult> {
+	return change(STEPS[step], reference);
+}
+
+export async function sendClaim(reference: ClaimReference, isCoverageConfirmedElsewhere: boolean): Promise<ClaimResult> {
+	return change(SEND, reference, asJson({ coverageConfirmedElsewhere: isCoverageConfirmedElsewhere }));
+}
+
+export async function withdrawClaim(reference: ClaimReference, reason: string): Promise<ClaimResult> {
+	return change(VOID, reference, asJson({ reason }));
+}
+
+export async function saveClaimLine(
+	reference: ClaimReference,
+	lineId: string,
+	line: { units: number; placeOfService: string; diagnosisCode: string; modifiers: string[] }
+): Promise<ClaimResult> {
+	return change(SAVE_LINE, { ...reference, lineId }, asJson(line));
+}
+
+export async function attestClaimLine(reference: ClaimReference, lineId: string): Promise<ClaimResult> {
+	return change(ATTEST, { ...reference, lineId });
 }
 
 /**

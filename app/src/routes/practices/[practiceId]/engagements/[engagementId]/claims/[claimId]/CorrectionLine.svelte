@@ -1,22 +1,20 @@
 <script lang="ts">
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
-	import { diagnoses, placesOfService, type ClaimDraft, type ClaimLine } from '../claim.js';
+	import { diagnoses, placesOfService, saveClaimLine, type ClaimDraft, type ClaimLine, type ClaimReference } from '../claim.js';
 
 	interface Properties {
 		line: ClaimLine;
 		position: number;
-		linePath: string;
+		reference: ClaimReference;
 		onChange: (claim: ClaimDraft) => void;
 	}
 
-	let { line, position, linePath, onChange }: Properties = $props();
+	let { line, position, reference, onChange }: Properties = $props();
 
 	// svelte-ignore state_referenced_locally
 	let units = $state(String(line.units));
@@ -32,22 +30,18 @@
 	async function save() {
 		refusal = '';
 		isSaving = true;
-		const response = await apiFetchWithSession(linePath, {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				units: Number(units),
-				placeOfService: place,
-				diagnosisCode: diagnosis,
-				modifiers: modifiers.split(/\s+/).filter(Boolean)
-			})
+		const result = await saveClaimLine(reference, line.lineId, {
+			units: Number(units),
+			placeOfService: place,
+			diagnosisCode: diagnosis,
+			modifiers: modifiers.split(/\s+/).filter(Boolean)
 		});
 		isSaving = false;
-		if (!response.ok) {
-			refusal = await apiErrorMessage(response);
+		if ('refusal' in result) {
+			refusal = result.refusal;
 			return;
 		}
-		onChange((await response.json()) as ClaimDraft);
+		onChange(result.claim);
 	}
 </script>
 

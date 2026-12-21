@@ -10,7 +10,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type {
 	CardpaymentsStatus,
 	PaymentsConnectResponse,
@@ -44,19 +44,20 @@ export type CapabilityStatus = CardpaymentsStatus;
 
 export type ConnectStatusResult = PaymentsConnectStatusResponse;
 
-function connectPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/payments/connect`;
-}
+const STATUS = 'GET /api/practices/{practiceId}/payments/connect' as const;
+const CONNECT = 'POST /api/practices/{practiceId}/payments/connect' as const;
+const NUDGE = 'POST /api/practices/{practiceId}/payments/connect/nudge' as const;
+const RETURN = 'POST /api/practices/{practiceId}/payments/connect/return' as const;
 
 /** Loads a Practice's current Stripe Connect status. Throws with the
  * response body's message on a non-2xx response, mirroring loadBalance's
  * error-surfacing convention. */
 export async function loadConnectStatus(fetcher: Fetcher, practiceId: string): Promise<ConnectStatusResult> {
-	const response = await fetcher(connectPath(practiceId));
+	const response = await fetcher(routePath(STATUS, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readRoute('GET /api/practices/{practiceId}/payments/connect', response);
+	return readRoute(STATUS, response);
 }
 
 /** Whether a Connect status read on the return from Stripe can still
@@ -225,11 +226,11 @@ export function pollConnectStatus(
  * `apiErrorMessage` rather than as raw text, so the second of those
  * reaches the screen as a sentence and not as JSON. */
 export async function connect(fetcher: Fetcher, practiceId: string): Promise<string> {
-	const response = await fetcher(connectPath(practiceId), { method: 'POST' });
+	const response = await fetcher(...routeRequest(CONNECT, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: PaymentsConnectResponse = await readRoute('POST /api/practices/{practiceId}/payments/connect', response);
+	const body: PaymentsConnectResponse = await readRoute(CONNECT, response);
 	return body.onboardingUrl;
 }
 
@@ -276,7 +277,7 @@ export const CONNECT_OWNERS_ALREADY_EMAILED_MESSAGE =
  * sentences a person reads, so they come back through `apiErrorMessage`
  * like every other refusal on this screen. */
 export async function nudgeOwnersToConnect(fetcher: Fetcher, practiceId: string): Promise<void> {
-	const response = await fetcher(`${connectPath(practiceId)}/nudge`, { method: 'POST' });
+	const response = await fetcher(...routeRequest(NUDGE, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -291,7 +292,7 @@ export async function nudgeOwnersToConnect(fetcher: Fetcher, practiceId: string)
  * screen goes on as if nothing was asked. */
 export async function recordConnectReturn(fetcher: Fetcher, practiceId: string): Promise<void> {
 	try {
-		await fetcher(`${connectPath(practiceId)}/return`, { method: 'POST' });
+		await fetcher(...routeRequest(RETURN, { practiceId }));
 	} catch {
 		// A lost record changes nothing she can see or do.
 	}
