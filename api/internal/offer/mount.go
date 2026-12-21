@@ -80,7 +80,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 
 	g.OpenGet("/api/offers/{offerId}",
 		"pre-account Offer read (ADR-0008, #230): no session exists yet -- authenticated by the Invitation token and the emailed access code",
-		ratelimit.Wrap(db, "offer_read", offerRules)(ReadHandler(db)))
+		ReadHandler(db).Through(ratelimit.Wrap(db, "offer_read", offerRules)))
 	g.Write("POST /api/offers/{offerId}/decline",
-		ratelimit.Wrap(db, "offer_decline", offerRules)(DeclineByTokenHandler(db)))
+		DeclineByTokenHandler(db).Through(ratelimit.Wrap(db, "offer_decline", offerRules)))
 }

@@ -188,8 +188,8 @@ func writeTermsAgreementRequired(w http.ResponseWriter) {
 // When nothing is due -- a second Owner after the first agreed, or a
 // press repeated -- it writes nothing and answers the same 204, so the
 // first Owner who agrees settles it for the Practice.
-func AgreeToTermsHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func AgreeToTermsHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		if len(agreementDueFrom(r.Context())) > 0 {
 			staffID := c.StaffID
@@ -200,5 +200,5 @@ func AgreeToTermsHandler() http.Handler {
 			}
 		}
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }

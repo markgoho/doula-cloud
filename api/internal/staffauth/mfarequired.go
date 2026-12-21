@@ -32,8 +32,8 @@ type mfaRequiredRequest struct {
 // RequireOwner, because an Admin or a Doula is refused by the gate
 // before it runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func PutMFARequiredHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func PutMFARequiredHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 
 		var req mfaRequiredRequest
@@ -84,7 +84,7 @@ func PutMFARequiredHandler() http.Handler {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	}, Confirmed())
+	}, Confirmed()))
 }
 
 // MFAImpactResponse is GetMFAImpactHandler's body. Required carries the

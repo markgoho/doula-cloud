@@ -149,8 +149,8 @@ func serveBirthPlanPDF(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engag
 // Care Plan has no Client-facing surface for this PDF to mirror, so this
 // handler refuses it the same way a nonexistent instance 404s, rather
 // than rendering one. Must be mounted behind staffauth.Middleware.
-func GetBirthPlanPDFHandler() apierr.Endpoint[apierr.NoBody] {
-	return instanceHandler(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call, planType string) {
+func GetBirthPlanPDFHandler() apierr.Endpoint[apierr.Blob] {
+	return instanceHandler(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call, planType string) {
 		if planType != birthPlanType {
 			apierr.WriteError(w, noPlanInstanceFound, http.StatusNotFound)
 			return
@@ -170,8 +170,8 @@ func GetBirthPlanPDFHandler() apierr.Endpoint[apierr.NoBody] {
 // hardcoded to birth_plan the same way ClientGetBirthPlanHandler is, so
 // Care Plan stays structurally unreachable from the Client-portal
 // population. Must be mounted behind clientauth.Middleware.
-func ClientGetBirthPlanPDFHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientGetBirthPlanPDFHandler() apierr.Endpoint[apierr.Blob] {
+	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		fields, answers, _, ok := requireOfferedBirthPlan(w, r, c)
 		if !ok {
 			return

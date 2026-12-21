@@ -47,8 +47,8 @@ type exportScope struct {
 // and the Owner gets a 500 instead of the half-written archive.
 //
 // Must be mounted behind staffauth.Middleware.
-func Handler(store objectstore.ObjectStore) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return apierr.Bind[apierr.Blob](staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, staffID := c.Tx, c.PracticeID, c.StaffID
 
 		var practiceName string
@@ -111,7 +111,7 @@ func Handler(store objectstore.ObjectStore) http.Handler {
 			// coverage:ignore reason: response streaming failure, not exercised by unit tests
 			log.Printf("export: close: %v", err)
 		}
-	})
+	}))
 }
 
 // writeEntity writes one entity's rows as a CSV file inside zw. e.query

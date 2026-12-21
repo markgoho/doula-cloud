@@ -39,8 +39,8 @@ type NotesResponse struct {
 // staffauth.AttachingWrite (mounted in mount.go with attaching=true), the
 // exact seam ADR-0008's write table already reuses for this Engagement.
 // Must be mounted behind staffauth.Middleware.
-func NotesHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func NotesHandler() apierr.Endpoint[NotesResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[NotesResponse], r *http.Request, c staffauth.Call) {
 		tx, engagementID, visitID := c.Tx, c.EngagementID, c.ID("visitId")
 
 		var req NotesRequest

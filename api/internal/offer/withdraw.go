@@ -25,8 +25,8 @@ import (
 // staffauth.RequireOwnerOrAdmin, because a Doula is refused by the gate
 // before this runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func WithdrawHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, actorStaffID, offerID := c.Tx, c.PracticeID, c.StaffID, c.ID("offerId")
 
 		if err := recordLapses(r.Context(), tx, byID, offerID); err != nil {

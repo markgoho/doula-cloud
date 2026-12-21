@@ -25,6 +25,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"reflect"
 	"time"
 
 	"doula-cloud/api/internal/apierr"
@@ -314,10 +315,14 @@ func writeRefusal(w http.ResponseWriter, tx *sql.Tx, ref *Refusal) (committed bo
 	return committed
 }
 
-// writeBody writes status, defaulting a zero value to 200, then body.
+// writeBody writes status, defaulting a zero value to 200, then body, or what
+// body points to: a step may build its body after the mint, in a Finish.
 func writeBody(w http.ResponseWriter, status int, body any) {
 	if status == 0 {
 		status = http.StatusOK
+	}
+	if v := reflect.ValueOf(body); v.Kind() == reflect.Pointer {
+		body = v.Elem().Interface()
 	}
 	apierr.WriteJSON(w, status, body)
 }

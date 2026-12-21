@@ -103,8 +103,8 @@ type ownMembership struct {
 // login belongs to no Practice, so app.current_practice_id starts unset
 // -- the window 00044's and 00101's policies are both scoped to. The
 // per-Practice writes below set and unset it around themselves.
-func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objectstore.ObjectStore) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		if !RequireConfirmed(w, r) {
 			return
 		}
@@ -223,7 +223,7 @@ func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objects
 		// ordinary sign-out.
 		http.SetCookie(w, authn.ExpiredSessionCookie())
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }
 
 // lockOwnStaffRow resolves uid to her staff row and locks it, writing the

@@ -47,8 +47,8 @@ func PreviewHandler() apierr.Endpoint[PreviewResponse] {
 // PDFHandler serves an issued Superbill's PDF to Staff and records the
 // download with the Staff member as its actor. The portal serves the same
 // bytes through LoadFrozen and ServePDF.
-func PDFHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PDFHandler() apierr.Endpoint[apierr.Blob] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if _, ok := resolveDraft(w, r, c); !ok {
 			return

@@ -114,8 +114,8 @@ var (
 // and the bound on repeats.
 //
 // Must be mounted behind staffauth.Middleware.
-func PostConnectNudgeHandler(enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PostConnectNudgeHandler(enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call) {
 		err := queueConnectNudge(r.Context(), c.Tx, c.PracticeID, c.StaffID)
 		switch {
 		case errors.Is(err, errConnectNudgeAlreadyConnected):

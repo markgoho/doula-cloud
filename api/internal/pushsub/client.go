@@ -19,8 +19,8 @@ const ownerTypeClient = "client"
 // Client-portal endpoint -- subscriptions are scoped to the Client
 // identity, not a single Engagement. Must be mounted behind
 // clientauth.Middleware.
-func ClientRegisterHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientRegisterHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
 		req, ok := decodeSubscribeRequest(w, r)
 		if !ok {
 			return
@@ -28,13 +28,13 @@ func ClientRegisterHandler() http.Handler {
 
 		registered, err := upsertSubscription(r, c.Tx, ownerTypeClient, req)
 		writeRegistration(w, registered, err)
-	})
+	}))
 }
 
 // ClientUnregisterHandler mirrors UnregisterHandler for the Client-portal
 // population. Must be mounted behind clientauth.Middleware.
-func ClientUnregisterHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientUnregisterHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
 		endpoint, ok := requireEndpointQueryParam(w, r)
 		if !ok {
 			return
@@ -47,5 +47,5 @@ func ClientUnregisterHandler() http.Handler {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }

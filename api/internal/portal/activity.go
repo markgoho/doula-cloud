@@ -102,8 +102,8 @@ func redactStaffActorNames(items []activityfeed.Entry) {
 // so nothing enforces it beyond that; the reason is written here so the
 // next person to widen this call knows it was a decision and not an
 // omission.
-func ActivityHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ActivityHandler() apierr.Endpoint[activityfeed.ListResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[activityfeed.ListResponse], r *http.Request, c clientauth.Call) {
 		tx, engagementID := c.Tx, c.EngagementID
 
 		practiceID, birthPlan, err := engagementPracticeID(r.Context(), tx, engagementID)

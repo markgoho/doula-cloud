@@ -33,7 +33,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	g.Get("/api/practices/{practiceId}/visit-requests", staffauth.AnyStaff, ListHandler())
 
 	g.OpenGet("/api/portal/engagements/{engagementId}/visit-request", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(GetHandler()))
+		GetHandler().Through(clientauth.Middleware(db)))
 	ir.PortalReplayable("POST /api/portal/engagements/{engagementId}/visit-request", AskHandler())
 	ir.PortalReplayable("PUT /api/portal/engagements/{engagementId}/visit-request", ChangeHandler())
 	ir.PortalReplayable("DELETE /api/portal/engagements/{engagementId}/visit-request", CancelHandler())

@@ -4,6 +4,7 @@ import (
 	"flag"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,22 +18,40 @@ import (
 
 var updateBFFTypes = flag.Bool("update-bff-types", false, "write app/src/lib/bff.generated.ts from the route table")
 
-// bffRoutes is every route that declares the body its handler encodes, from
-// both registries a route can land in.
+// bffRoutes is every mounted route and the body its handler declares it
+// encodes, from both registries a route can land in.
 func bffRoutes(gated []staffauth.GatedRoute, writes []idempotency.Route) []tsgen.Route {
 	var out []tsgen.Route
 	for _, route := range gated {
-		if len(route.Responses) > 0 {
-			out = append(out, tsgen.Route{Method: route.Method, Path: route.Pattern, Responses: route.Responses})
-		}
+		out = append(out, tsgen.Route{Method: route.Method, Path: route.Pattern, Responses: route.Responses})
 	}
 	for _, route := range writes {
-		if len(route.Responses) > 0 {
-			method, path, _ := strings.Cut(route.Pattern, " ")
-			out = append(out, tsgen.Route{Method: method, Path: path, Responses: route.Responses})
-		}
+		method, path, _ := strings.Cut(route.Pattern, " ")
+		out = append(out, tsgen.Route{Method: method, Path: path, Responses: route.Responses})
 	}
 	return out
+}
+
+// TestRoutes_EveryMountedRouteDeclaresItsBody fails for a route mounted with a
+// handler that does not say what it answers with (ADR-0081), so the app cannot
+// name it. A route with no body is apierr.NoBody; a download is apierr.Blob.
+func TestRoutes_EveryMountedRouteDeclaresItsBody(t *testing.T) {
+	_, gated, writes := routes(testDeps())
+	declared := map[string]bool{}
+	var mounted []string
+	for _, route := range bffRoutes(gated, writes) {
+		mounted = append(mounted, route.Key())
+		declared[route.Key()] = declared[route.Key()] || len(route.Responses) > 0
+	}
+	var undeclared []string
+	for _, key := range slices.Compact(slices.Sorted(slices.Values(mounted))) {
+		if !declared[key] {
+			undeclared = append(undeclared, key)
+		}
+	}
+	if len(undeclared) > 0 {
+		t.Errorf("%d mounted routes declare no body (build the handler with apierr.Bind, Respond or HandlerOf; apierr.NoBody or apierr.Blob where there is no JSON):\n%s", len(undeclared), strings.Join(undeclared, "\n"))
+	}
 }
 
 // bffUnions are the structs the app narrows on a tag rather than reads whole.

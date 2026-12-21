@@ -35,8 +35,8 @@ type RequestResetRequest struct {
 // applied by the route table, keyed on this request's own email field
 // (ratelimit.JSONFieldRule) since there is no Bearer token or session to
 // key on this early.
-func RequestResetHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func RequestResetHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req RequestResetRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -68,7 +68,7 @@ func RequestResetHandler(accounts authn.AccountManager, db *sql.DB) http.Handler
 		defer dbtx.Rollback(tx)
 
 		queueLinkAndAccept(w, r, tx, uid, authtoken.PurposeStaffPasswordReset, authmail.ResetLinkLifetime, authmail.KindPasswordReset)
-	})
+	}))
 }
 
 // SpendResetRequest is the body of a password-reset spend: the token
@@ -90,8 +90,8 @@ type SpendResetRequest struct {
 // for the identity (endAllSessionsAndNotify, shared with
 // EndSessionsHandler), because a password only a compromised session
 // away from being reset is not meaningfully reset at all.
-func SpendResetHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func SpendResetHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req, ok := authtoken.DecodeSpend(w, r, func(q *SpendResetRequest) *string { return &q.Token })
 		if !ok {
 			return
@@ -135,5 +135,5 @@ func SpendResetHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusNoContent)
-	})
+	}))
 }

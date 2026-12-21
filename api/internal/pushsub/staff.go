@@ -17,8 +17,8 @@ const ownerTypeStaff = "staff"
 // present in the URL because staffauth.Middleware requires it, the same
 // as every other Staff-side endpoint. Must be mounted behind
 // staffauth.Middleware.
-func RegisterHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RegisterHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		req, ok := decodeSubscribeRequest(w, r)
 		if !ok {
 			return
@@ -26,13 +26,13 @@ func RegisterHandler() http.Handler {
 
 		registered, err := upsertSubscription(r, c.Tx, ownerTypeStaff, req)
 		writeRegistration(w, registered, err)
-	})
+	}))
 }
 
 // UnregisterHandler removes the calling Staff member's push subscription
 // for a given endpoint. Must be mounted behind staffauth.Middleware.
-func UnregisterHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func UnregisterHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		endpoint, ok := requireEndpointQueryParam(w, r)
 		if !ok {
 			return
@@ -45,5 +45,5 @@ func UnregisterHandler() http.Handler {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }

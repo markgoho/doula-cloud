@@ -22,8 +22,8 @@ import (
 // record the audit row -- with AuthEventRemoved marking this as
 // self-caused (actor_staff_id = staff_id) rather than one of the three
 // recovery paths.
-func RemoveSecondFactorHandler(verifier authn.Verifier, accounts authn.AccountManager, db *sql.DB) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func RemoveSecondFactorHandler(verifier authn.Verifier, accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		// #1182: this route used to answer 403 here, alone with
 		// FinishEnrollmentHandler, where the other six pre-Practice
 		// routes answered 404. It answers the family's 404 now -- see
@@ -45,5 +45,5 @@ func RemoveSecondFactorHandler(verifier authn.Verifier, accounts authn.AccountMa
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusNoContent)
-	})
+	}))
 }

@@ -22,7 +22,7 @@ Status: accepted, 2026-12-20. Built on [#3790](https://github.com/markgoho/doula
 
 ## What it does not check
 
-- **A route that declares no body.** Most of the app's BFF routes still build their handler from `http.Handler`, so they have no entry in the route table and the app reads them as a cast. Moving one is the handler constructor's signature and its `w.JSON` calls ([#3815](https://github.com/markgoho/doula-cloud/issues/3815) lists the remaining app sites).
+- **A route that declares no body.** None is mounted since [#3847](https://github.com/markgoho/doula-cloud/issues/3847) (see "Every mounted route declares what it answers"); a handler declared with `Bind` is checked at run time by the first test that reaches its `WriteJSON`, where `Respond` and `HandlerOf` are checked by the compiler.
 - **`ops/`.** The operator's app at ops.doula.cloud reads its routes as casts: the DTOs sit in `package main` under `api/cmd/ops`, which the generator cannot import ([#3818](https://github.com/markgoho/doula-cloud/issues/3818)).
 - **A field the app does not read, and a hand-written interface that is not an alias.** A read that names its own interface is still a cast. The rule from here: a response body is typed from `bff.generated.ts`, and a screen reads a route by its name (`readRoute('GET /api/...', response)`), so the type is the route's.
 
@@ -96,6 +96,15 @@ A request body is not covered: a pointer there says "not given", and the generat
 - **`grep -n "readJson(" app/src` finds nothing outside `readJson.ts`.** `readRoute` and `readRouteAlso` are the only callers; `e2e/` and `scripts/` outside `src/` still import it.
 - **The Engagement detail's writes and pages are route-bound:** the Visits page, the Messages page and send (the portal's thread answers with the same types), who is on (attach, attach self, take off), the birth outcome and the portal invite. The Visit's `type`, a Message's `senderType`, an Engagement's `kind` and `status` and its `statusMoves` are named Go types (`visit.Type`, `message.SenderType`, `engagementkind.Kind`, `engagementstatus.Status`) and unions in the app.
 - **What it found:** the Visits page's `upcoming` was optional in the app and is always sent; the birth-outcome clear test sent `pregnancyEndedOn: null`, which the BFF never does.
+
+## Every mounted route declares what it answers (2026-12-20, #3847)
+
+`BffRoutes` held only the routes that declared a body, so a fetch to any other route could not name it, and the bulk of the app's remaining path strings were those. The upstream fix is that no route is mounted without a declaration, so the table is the route list and there is no second table and no `unknown`.
+
+- **`apierr.NoBody` is in the table as `void`.** `Endpoint[NoBody].Responses()` used to be empty, so a route that answers nothing looked like a route that declared nothing. It now names `NoBody`, and the generator writes `void`. The internal outbox endpoints, the drain, the site verify probe and the five webhooks (`webhookarrival.Record` keeps the declaration through `Endpoint.Through`) are `NoBody`.
+- **`apierr.Blob` is a download, written as the app's `Blob`.** A PDF, a picture, an export file or an attachment answers bytes, which the handler writes itself, so nothing is checked against the type; the declaration is what lets the app name the route and know it is not read as JSON. The birth plan PDF had been declared `NoBody`, which said the opposite.
+- **The app cannot read what is not JSON.** `readRoute` takes a `JsonRoute`, the routes whose body is neither `void` nor `Blob`; `routeRequest`, `routePath` and `RouteParameters` take any route.
+- **A test fails for a mounted route with no declaration.** `TestRoutes_EveryMountedRouteDeclaresItsBody` (in `api/`, beside the drift test) walks both registries `routes()` returns, merged by route, and lists every route with no declared body. A route mounted without one fails it.
 
 ## What the first move found
 

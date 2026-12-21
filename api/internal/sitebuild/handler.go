@@ -27,7 +27,7 @@ import (
 // It is now one entry in the BFF's outbox list and runs through
 // outbox.ProcessHandler like every other, which is why what remains here
 // serves one endpoint rather than two.
-func VerifyHandler(db *sql.DB, verifier Verifier, auth *internalauth.Guard) http.Handler {
+func VerifyHandler(db *sql.DB, verifier Verifier, auth *internalauth.Guard) apierr.Endpoint[apierr.NoBody] {
 	return internalHandler(db, auth, verifier.Verify)
 }
 
@@ -35,8 +35,8 @@ func VerifyHandler(db *sql.DB, verifier Verifier, auth *internalauth.Guard) http
 // endpoint runs on. It always opens the site worker door, which licenses
 // 00049's policies on practice_websites -- the probe is the only thing
 // left here and it is the only thing that ever needed it.
-func internalHandler(db *sql.DB, auth *internalauth.Guard, run func(context.Context, *sql.Tx) error) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func internalHandler(db *sql.DB, auth *internalauth.Guard, run func(context.Context, *sql.Tx) error) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		if !auth.Require(w, r) {
 			return
 		}

@@ -58,7 +58,7 @@ type clientsExportScope struct {
 // never counted twice by a spreadsheet's sum and the file's rows are the
 // list's Clients. Must be mounted behind staffauth.Middleware, for the Owner
 // and Admin roles.
-func ExportHandler() http.Handler {
+func ExportHandler() apierr.Endpoint[apierr.Blob] {
 	spec := csvexport.Spec{Limit: "clients_export", Action: activity.ActionClientsExported, File: "clients"}
 	return csvexport.Handler(spec, func(w http.ResponseWriter, r *http.Request, c staffauth.Call, _ csvexport.Env) (csvexport.File, bool) {
 		req, ok := decodeListRequest(w, r)

@@ -99,8 +99,8 @@ type VisitsResponse struct {
 // The client-tier RLS policy (00105_visits_client_visibility.sql) is the
 // second fence behind that, the same shape her Birth Plan and Contract
 // reads already sit behind.
-func VisitsHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func VisitsHandler() apierr.Endpoint[VisitsResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call) {
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", visitPageSize,
 			func(after *pagecursor.Cursor) ([]Visit, error) {
 				return listPortalVisits(r.Context(), c.Tx, c.EngagementID, after)

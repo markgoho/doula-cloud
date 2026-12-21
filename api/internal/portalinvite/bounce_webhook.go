@@ -82,8 +82,8 @@ func alreadySuppressed(reason string) bool {
 // package-specific half and this is where the signature check and its
 // tests already are; the endpoint itself is platform-level, mounted at
 // one path Mailgun's console is configured against.
-func PostBounceWebhookHandler(db *sql.DB, signingKey string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func PostBounceWebhookHandler(db *sql.DB, signingKey string) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxMailgunWebhookBodyBytes))
 		if err != nil {
 			webhookarrival.Mark(r.Context(), webhookarrival.BodyRefused)

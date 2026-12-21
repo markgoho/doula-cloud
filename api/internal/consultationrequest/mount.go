@@ -29,11 +29,12 @@ const idempotencyReason = "a repeat of the same request within 24 hours is answe
 // Mount registers the public endpoint (#3175). It sits outside both
 // sessions: the person has none, and the handler reads no cookie.
 func Mount(ir *idempotency.Router, db *sql.DB) {
-	chain := Handler(db)
-	chain = ratelimit.Wrap(db, BucketPracticeHour, practiceHourRules)(chain)
-	chain = ratelimit.Wrap(db, BucketIPDay, ipDayRules)(chain)
-	chain = ratelimit.Wrap(db, BucketIPHour, ipHourRules)(chain)
-	ir.PublicExempt(EndpointPattern, idempotencyReason, formRefusalsToPages(chain))
+	chain := Handler(db).
+		Through(ratelimit.Wrap(db, BucketPracticeHour, practiceHourRules)).
+		Through(ratelimit.Wrap(db, BucketIPDay, ipDayRules)).
+		Through(ratelimit.Wrap(db, BucketIPHour, ipHourRules)).
+		Through(formRefusalsToPages)
+	ir.PublicExempt(EndpointPattern, idempotencyReason, chain)
 }
 
 // formRefusalsToPages turns the 429 that ratelimit.Wrap writes into the

@@ -56,8 +56,8 @@ type File struct {
 // returning false; a read that failed answers 500 with no file and no row.
 // The CSV is built whole before anything is written: the Activity row goes in
 // the same transaction as the read, and nothing is sent until it is in.
-func Handler(spec Spec, build func(w http.ResponseWriter, r *http.Request, c staffauth.Call, env Env) (File, bool)) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func Handler(spec Spec, build func(w http.ResponseWriter, r *http.Request, c staffauth.Call, env Env) (File, bool)) apierr.Endpoint[apierr.Blob] {
+	return apierr.Bind[apierr.Blob](staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		if !ratelimit.Enforce(w, r, c.Tx, spec.Limit, Rules) {
 			return
 		}
@@ -92,5 +92,5 @@ func Handler(spec Spec, build func(w http.ResponseWriter, r *http.Request, c sta
 			w.Header().Set(k, v)
 		}
 		_, _ = w.Write(file.Body)
-	}, staffauth.NotAmbientContractor())
+	}, staffauth.NotAmbientContractor()))
 }

@@ -32,8 +32,8 @@ import (
 // RequireOwner, because an Admin or a Doula is refused by the gate
 // before it runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func EndSessionsHandler(enq tasknudge.Enqueuer) http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func EndSessionsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		actorStaffID := c.StaffID
 		targetStaffID := r.PathValue("staffId")
@@ -92,7 +92,7 @@ func EndSessionsHandler(enq tasknudge.Enqueuer) http.Handler {
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.SessionNotice))
 
 		w.WriteHeader(http.StatusNoContent)
-	}, Confirmed())
+	}, Confirmed()))
 }
 
 // endAllSessionsAndNotify ends every session identityUID holds and

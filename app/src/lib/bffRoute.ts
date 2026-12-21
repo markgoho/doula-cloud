@@ -34,7 +34,15 @@ export function routeRequest<R extends keyof BffRoutes>(
 	return method === 'GET' && !init ? [target] : [target, { ...init, method }];
 }
 
-export type GetRoute = Extract<keyof BffRoutes, `GET ${string}`>;
+/**
+The routes that answer with a JSON body. A route that answers nothing is `void`
+in `BffRoutes` and a download is `Blob`; neither is read with `readRoute`.
+*/
+export type JsonRoute = {
+	[R in keyof BffRoutes]: BffRoutes[R] extends void | Blob ? never : R;
+}[keyof BffRoutes];
+
+export type GetRoute =Extract<keyof BffRoutes, `GET ${string}`>;
 
 /**
  * The address of a GET route, with its wildcards filled in and the query
@@ -48,7 +56,7 @@ export function routePath<R extends GetRoute>(route: R, parameters: RouteParamet
  * Reads a response body as the type the route answers with, through the one cast; what
  * makes it right is the route's declaration in `api/`.
  */
-export function readRoute<R extends keyof BffRoutes>(
+export function readRoute<R extends JsonRoute>(
 	_route: R,
 	source: { json(): Promise<unknown> }
 ): Promise<BffRoutes[R]> {

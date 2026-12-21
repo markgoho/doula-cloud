@@ -32,8 +32,8 @@ type Processor interface {
 // door is the Postgres session variable to set for the length of the
 // transaction, or empty for none -- see Registration.Door. Callers
 // normally reach this through Register rather than directly.
-func ProcessHandler(db *sql.DB, worker Processor, auth *internalauth.Guard, door string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func ProcessHandler(db *sql.DB, worker Processor, auth *internalauth.Guard, door string) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		if !auth.Require(w, r) {
 			return
 		}

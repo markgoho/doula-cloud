@@ -49,8 +49,8 @@ type AcceptInviteResponse struct {
 // Client sign-in and #610's cross-population check applies here exactly
 // as it does to every later one -- enq is the nudge for the notice an
 // evicted Staff session queues.
-func AcceptInviteHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func AcceptInviteHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[AcceptInviteResponse] {
+	return apierr.Bind[AcceptInviteResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req AcceptInviteRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -112,7 +112,7 @@ func AcceptInviteHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 		}
 
 		sessionmint.IssueFromDB(w, r, db, enq, sessionmint.Portal(), step, finish)
-	})
+	}))
 }
 
 // refuseAccessAlreadyHere is ADR-0015's refusal of an accept whose

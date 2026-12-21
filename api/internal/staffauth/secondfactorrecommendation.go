@@ -126,8 +126,8 @@ func GetSecondFactorRecommendationHandler() apierr.Endpoint[SecondFactorRecommen
 // notice comes back only at an act she has not reached yet, once for
 // each. A row per act says who closed it and when; a repeated close
 // finds its rows already there and writes nothing.
-func CloseSecondFactorRecommendationHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func CloseSecondFactorRecommendationHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		staffID := c.StaffID
 
@@ -151,5 +151,5 @@ func CloseSecondFactorRecommendationHandler() http.Handler {
 			}
 		}
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }

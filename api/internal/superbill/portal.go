@@ -19,8 +19,8 @@ const portalBase = "/api/portal/engagements/{engagementId}/superbills"
 // a voided Superbill never reach her, by the table's own policy and by the
 // handlers' status filter.
 func MountPortal(g *staffauth.GatedRouter, _ *idempotency.Router, db *sql.DB) {
-	g.OpenGet(portalBase, clientauth.PortalPopulation, clientauth.Middleware(db)(PortalListHandler()))
-	g.OpenGet(portalBase+"/{superbillId}/pdf", clientauth.PortalPopulation, clientauth.Middleware(db)(PortalPDFHandler()))
+	g.OpenGet(portalBase, clientauth.PortalPopulation, PortalListHandler().Through(clientauth.Middleware(db)))
+	g.OpenGet(portalBase+"/{superbillId}/pdf", clientauth.PortalPopulation, PortalPDFHandler().Through(clientauth.Middleware(db)))
 }
 
 // PortalItem is one issued Superbill in the Client's list.
@@ -41,8 +41,8 @@ type PortalList struct {
 }
 
 // PortalListHandler lists the Client's issued Superbills.
-func PortalListHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func PortalListHandler() apierr.Endpoint[PortalList] {
+	return clientauth.HandlerOf(func(w apierr.Reply[PortalList], r *http.Request, c clientauth.Call) {
 		standing, ok := standingOrFail(r.Context(), w, c.Tx, c.EngagementID)
 		if !ok {
 			// coverage:ignore reason: standingOrFail already wrote the failure response, reached only on a DB failure
@@ -68,8 +68,8 @@ func PortalListHandler() http.Handler {
 // PortalPDFHandler serves one issued Superbill of the Client's own
 // Engagement, the same bytes Staff get, and records the download with the
 // Client as its actor.
-func PortalPDFHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func PortalPDFHandler() apierr.Endpoint[apierr.Blob] {
+	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		ctx := r.Context()
 		f, err := LoadFrozen(ctx, c.Tx, c.ID("superbillId"))
 		if err == nil && f.EngagementID != c.EngagementID {

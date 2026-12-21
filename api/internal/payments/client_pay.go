@@ -102,8 +102,8 @@ func paymentIntentKey(invoiceID string, attempt int) string {
 // platform's public key from configuration.
 //
 // Must be mounted behind clientauth.Middleware.
-func ClientGetPaymentHandler(client Client, publishableKey string) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientGetPaymentHandler(client Client, publishableKey string) apierr.Endpoint[ClientPaymentResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[ClientPaymentResponse], r *http.Request, c clientauth.Call) {
 		invoiceID, ok := clientInvoiceID(w, r)
 		if !ok {
 			return

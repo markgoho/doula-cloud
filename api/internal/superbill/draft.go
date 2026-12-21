@@ -505,8 +505,8 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 }
 
 // DeleteHandler deletes a draft.
-func DeleteHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call) {
 		status, ok := resolveDraft(w, r, c)
 		if !ok {
 			return

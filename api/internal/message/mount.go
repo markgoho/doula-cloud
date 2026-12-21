@@ -33,11 +33,11 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment", staffauth.AnyStaff, AttachmentHandler(store))
 
 	g.OpenGet("/api/portal/engagements/{engagementId}/messages", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ClientListHandler()))
+		ClientListHandler().Through(clientauth.Middleware(db)))
 	// #1924: the portal's own Message create is the same unconditional
 	// INSERT as the Staff one, so it is Replayable too, keyed to the
 	// calling Client. PortalReplayable applies clientauth.Middleware.
 	ir.PortalReplayable("POST /api/portal/engagements/{engagementId}/messages", ClientCreateHandler(store, pusher))
 	g.OpenGet("/api/portal/engagements/{engagementId}/messages/{messageId}/attachment", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ClientAttachmentHandler(store)))
+		ClientAttachmentHandler(store).Through(clientauth.Middleware(db)))
 }

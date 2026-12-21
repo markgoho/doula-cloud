@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/tools/tsgen"
 	"doula-cloud/api/tools/tsgen/tsgenfixture"
 	"doula-cloud/api/tools/tsgen/tsgenfixture/other"
@@ -126,6 +127,26 @@ export interface BffRoutes {
 	const wantAlso = "export interface BffAlsoBodies {\n\t'PUT /api/things/{id}': TsgenfixtureMood;\n}\n"
 	if !strings.Contains(got, wantAlso) {
 		t.Errorf("the bodies a route also sends are not named by route:\n%s", got)
+	}
+}
+
+func TestRender_WritesARouteWithNoBodyAsVoidAndADownloadAsBlob(t *testing.T) {
+	routes := []tsgen.Route{
+		{Method: http.MethodDelete, Path: thingsPath, Responses: []reflect.Type{reflect.TypeFor[apierr.NoBody]()}},
+		{Method: http.MethodGet, Path: "/api/things/pdf", Responses: []reflect.Type{reflect.TypeFor[apierr.Blob]()}},
+	}
+	got, err := tsgen.Render(moduleRoot, routes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `
+export interface BffRoutes {
+	'DELETE /api/things': void;
+	'GET /api/things/pdf': Blob;
+}
+`
+	if !strings.HasSuffix(got, want) {
+		t.Errorf("generated:\n%s\nwant it to end with:\n%s", got, want)
 	}
 }
 

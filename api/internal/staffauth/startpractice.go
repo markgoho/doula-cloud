@@ -58,8 +58,8 @@ func signedIn(accounts authn.AccountManager, db *sql.DB, fn func(w http.Response
 // IdentityHandler reads the signed-in identity's address off Identity
 // Platform, and its name off the Staff row when there is one. It reads the
 // session cookie, so it answers only the person who holds one.
-func IdentityHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
-	return signedIn(accounts, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
+func IdentityHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[IdentityResponse] {
+	return apierr.Bind[IdentityResponse](signedIn(accounts, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
 		out := IdentityResponse{Email: NormalizeAddress(verified.Email)}
 		self, found, err := resolveSelf(r.Context(), tx, verified.UID)
 		if err != nil {
@@ -71,7 +71,7 @@ func IdentityHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
 			out.FirstName, out.LastName = self.FirstName, self.LastName
 		}
 		apierr.WriteJSON(w, http.StatusOK, out)
-	})
+	}))
 }
 
 // StartPracticeHandler is POST /api/staff/signup for a person who is
@@ -85,8 +85,8 @@ func IdentityHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
 //
 // The new session replaces the one this request came with, and carries
 // the second-factor fact that session held.
-func StartPracticeHandler(accounts authn.AccountManager, db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return signedIn(accounts, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
+func StartPracticeHandler(accounts authn.AccountManager, db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[SignupResponse] {
+	return apierr.Bind[SignupResponse](signedIn(accounts, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
 		createPractice(w, r, tx, enq, verified, true)
-	})
+	}))
 }

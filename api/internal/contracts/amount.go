@@ -44,8 +44,8 @@ type ContractAmountResponse struct {
 // by the gate before this runs. Widening or narrowing this route means
 // editing its ir.ExemptGated role list in mount.go, the same way
 // PutTemplateHandler's Owner-only rule moved there.
-func PutContractAmountHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutContractAmountHandler() apierr.Endpoint[ContractAmountResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ContractAmountResponse], r *http.Request, c staffauth.Call) {
 		var req PutContractAmountRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return

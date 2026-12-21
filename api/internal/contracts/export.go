@@ -45,7 +45,7 @@ type contractsExportScope struct {
 // row contracts_exported and the response are csvexport's. Must be mounted
 // behind staffauth.Middleware, for the Owner and Admin roles: the Fee column
 // is the Practice's money, and no contractor Doula reaches this route.
-func ExportContractsHandler() http.Handler {
+func ExportContractsHandler() apierr.Endpoint[apierr.Blob] {
 	spec := csvexport.Spec{Limit: "contracts_export", Action: activity.ActionContractsExported, File: "contracts"}
 	return csvexport.Handler(spec, func(w http.ResponseWriter, r *http.Request, c staffauth.Call, env csvexport.Env) (csvexport.File, bool) {
 		var req ListRequest

@@ -11,6 +11,11 @@ import (
 	"doula-cloud/api/internal/tasknudge"
 )
 
+// EnrollmentResponse is the answer to a finished enrollment.
+type EnrollmentResponse struct {
+	OK bool `json:"ok"`
+}
+
 // FinishEnrollmentHandler lets a signed-in Staff member exchange a
 // just-enrolled ID token for a session that shows her new second factor,
 // and records the enrollment in #615's audit table (staff_auth_events).
@@ -29,8 +34,8 @@ import (
 // SDK hands back a fresh ID token. Self-only, same "no {practiceId}, no
 // staff id" shape as UpdateWorkStateHandler: enrollment is per person
 // (#606's brief), not per Practice.
-func FinishEnrollmentHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return authn.BootstrapHandler(verifier, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
+func FinishEnrollmentHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[EnrollmentResponse] {
+	return apierr.Bind[EnrollmentResponse](authn.BootstrapHandler(verifier, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
 		if !verified.SecondFactor {
 			// The token this call was handed does not show a second
 			// factor -- enroll() did not actually finish, or the token
@@ -74,9 +79,7 @@ func FinishEnrollmentHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return sessionmint.Result{}, err
 			}
-			return sessionmint.Result{IdentityUID: verified.UID, Body: struct {
-				OK bool `json:"ok"`
-			}{true}}, nil
+			return sessionmint.Result{IdentityUID: verified.UID, Body: EnrollmentResponse{OK: true}}, nil
 		}
 
 		// #816's own AC: this seam used to mint over its own
@@ -91,5 +94,5 @@ func FinishEnrollmentHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.
 		adapter := sessionmint.Staff(verified)
 		adapter.ReplaceSameTier = true
 		sessionmint.Issue(w, r, tx, enq, adapter, step, nil)
-	})
+	}))
 }

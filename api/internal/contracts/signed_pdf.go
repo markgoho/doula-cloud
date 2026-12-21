@@ -55,8 +55,8 @@ func SignedPDFObjectPath(engagementID, contractID string) string {
 // attachment she holds, since the whole document is money-bearing and
 // her own fee is never on it. Voiding changes none of that. Must be
 // mounted behind staffauth.Middleware.
-func GetSignedContractPDFHandler(store objectstore.ObjectStore) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func GetSignedContractPDFHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call) {
 		serveSignedPDF(w, r, c.Tx, store, c.EngagementID, apierr.MsgInternalError)
 	}, staffauth.Engagement(), staffauth.NotAmbientContractor())
 }
@@ -69,8 +69,8 @@ func GetSignedContractPDFHandler(store objectstore.ObjectStore) http.Handler {
 // the portal has always carried -- the Client of that Engagement and
 // nobody else -- and a void neither widens nor narrows it. Must be
 // mounted behind clientauth.Middleware.
-func ClientGetSignedContractPDFHandler(store objectstore.ObjectStore) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientGetSignedContractPDFHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		serveSignedPDF(w, r, c.Tx, store, c.EngagementID, apierr.MsgInternalError)
 	})
 }

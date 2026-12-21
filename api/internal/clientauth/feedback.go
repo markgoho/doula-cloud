@@ -63,8 +63,8 @@ type PortalFeedbackResponse struct {
 // clientauth.Middleware tx or Client id to key a retry on, and Q2's own
 // resolution -- "redundant feedback is better than no feedback" (#1498)
 // -- is why it is not worth building one here.
-func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return portalAccountHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[PortalFeedbackResponse] {
+	return apierr.Bind[PortalFeedbackResponse](portalAccountHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req PortalFeedbackRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -123,7 +123,7 @@ func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 		}
 
 		apierr.WriteJSON(w, http.StatusCreated, PortalFeedbackResponse{ID: id})
-	})
+	}))
 }
 
 // practiceIDOfEngagement reads which Practice engagementID belongs to.

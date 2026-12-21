@@ -96,8 +96,8 @@ func sameInt(a, b *int) bool {
 // value already there writes nothing and records nothing, so a queued write
 // replayed after the signal returns changes no history (ADR-0059). Must be
 // mounted behind staffauth.Middleware.
-func TimingHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func TimingHandler() apierr.Endpoint[TimingResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TimingResponse], r *http.Request, c staffauth.Call) {
 		engagementID, visitID := c.EngagementID, c.ID("visitId")
 
 		var req TimingRequest

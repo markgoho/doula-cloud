@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import type { BffRoutes } from './bff.generated.js';
-import { readRoute, routePath, type GetRoute, type RouteParameters } from './bffRoute.js';
+import { readRoute, routePath, type GetRoute, type JsonRoute, type RouteParameters } from './bffRoute.js';
 import { apiFetch, didFollowSessionRefusal } from './api.js';
 import { errorKindForStatus, type ErrorKind } from './errorPage.js';
 import { parseRefusal } from './formErrors.js';
@@ -39,7 +39,7 @@ filters. Never rejects, so a read nobody consumes -- the hovered link that was
 never clicked -- leaves no unhandled rejection behind. `fetcher` is the
 `load`'s own `fetch`.
 */
-export async function streamRead<R extends GetRoute>(
+export async function streamRead<R extends GetRoute & JsonRoute>(
 	route: R,
 	parameters: RouteParameters<R>,
 	{ fetcher, query }: { fetcher?: typeof globalThis.fetch; query?: URLSearchParams } = {}

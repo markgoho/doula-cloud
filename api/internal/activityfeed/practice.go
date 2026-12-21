@@ -51,8 +51,8 @@ const practiceBatchSize = practicePageSize * 4
 // Staff member did; each entry says what it opens for this reader, carries
 // its detail, and a small edit folds into its run. #3624: ?client= narrows
 // to one Client's record and her care, ?engagement= to one piece of care.
-func PracticeHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PracticeHandler() apierr.Endpoint[PracticeListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PracticeListResponse], r *http.Request, c staffauth.Call) {
 		n, ok := readNarrowing(w, r, c)
 		if !ok {
 			return
@@ -85,8 +85,8 @@ func PracticeHandler() http.Handler {
 // care (#3623): her own record's entries and every Engagement's, of the
 // kinds activity.Kind.ClientPage names, three to a page. The Client's
 // page reads it. Each entry is gated as the Practice feed gates it.
-func ClientMomentsHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ClientMomentsHandler() apierr.Endpoint[PracticeListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[PracticeListResponse], r *http.Request, c staffauth.Call) {
 		n, ok := readNarrowing(w, r, c)
 		if !ok {
 			return

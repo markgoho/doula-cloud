@@ -96,8 +96,8 @@ func runOutbox(ctx context.Context, db *sql.DB, worker Processor, door string) e
 // The response tells Cloud Scheduler what the log tells a person: 200
 // only when every outbox succeeded, and 500 naming the ones that did not,
 // so the job shows red and its retry policy fires.
-func DrainHandler(db *sql.DB, auth *internalauth.Guard, registrations []Registration) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func DrainHandler(db *sql.DB, auth *internalauth.Guard, registrations []Registration) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		if !auth.Require(w, r) {
 			return
 		}

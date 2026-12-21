@@ -28,14 +28,20 @@ type RuleRequest struct {
 	StartWeek *int       `json:"startWeek"`
 }
 
+// RuleResponse is the rule as stored, a value left out when there is none.
+type RuleResponse struct {
+	StartRule *StartRule `json:"startRule,omitzero"`
+	StartWeek *int       `json:"startWeek,omitzero"`
+}
+
 // PutRuleHandler sets or clears an Engagement's own on-call start rule,
 // overriding the Practice's. Owner and Admin only, declared at the
 // mount: the Practice's rule is theirs to state, and so is a departure
 // from it. Recorded in the Engagement's Activity log.
 //
 // Must be mounted behind staffauth.Middleware.
-func PutRuleHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutRuleHandler() apierr.Endpoint[RuleResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[RuleResponse], r *http.Request, c staffauth.Call) {
 		var req RuleRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -93,7 +99,7 @@ func PutRuleHandler() http.Handler {
 				return
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, req)
+		w.JSON(http.StatusOK, RuleResponse(req))
 	}, staffauth.EngagementID())
 }
 
@@ -105,6 +111,12 @@ type NarrowingRequest struct {
 	To   *string `json:"to"`
 }
 
+// NarrowingResponse is the narrowing as stored, a date left out when open.
+type NarrowingResponse struct {
+	From *string `json:"from,omitzero"`
+	To   *string `json:"to,omitzero"`
+}
+
 // PutNarrowingHandler sets or clears one attached Doula's narrowing --
 // the part of the window she is on call for, which is what makes a
 // primary and a backup expressible with no second entity. Owner and
@@ -112,8 +124,8 @@ type NarrowingRequest struct {
 // in the Engagement's Activity log.
 //
 // Must be mounted behind staffauth.Middleware.
-func PutNarrowingHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func PutNarrowingHandler() apierr.Endpoint[NarrowingResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[NarrowingResponse], r *http.Request, c staffauth.Call) {
 		staffID := c.ID("staffId")
 		var req NarrowingRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -167,7 +179,7 @@ func PutNarrowingHandler() http.Handler {
 				return
 			}
 		}
-		apierr.WriteJSON(w, http.StatusOK, req)
+		w.JSON(http.StatusOK, NarrowingResponse(req))
 	}, staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))
 }
 

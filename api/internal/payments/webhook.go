@@ -112,8 +112,8 @@ func (o paymentIntentEventObject) failedMethodType() string {
 // outright (verified against the Sandbox, #247) -- so the v2 account
 // events go to PostAccountWebhookHandler on its own route, with its own
 // secret.
-func PostConnectWebhookHandler(db *sql.DB, client Client, webhookSecret string, mode stripemode.Mode, enq tasknudge.Enqueuer) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func PostConnectWebhookHandler(db *sql.DB, client Client, webhookSecret string, mode stripemode.Mode, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		event, ok := webhookarrival.OpenStripe(w, r, "payments: connect webhook", mode,
 			func(body []byte, sigHeader string) (WebhookEvent, error) {
 				return client.VerifyWebhookSignature(body, sigHeader, webhookSecret)
@@ -691,8 +691,8 @@ func handlePaymentIntentProcessing(w http.ResponseWriter, r *http.Request, db *s
 // stripe_webhook_events so a retry is a no-op, and an unrecognized
 // account or unhandled type logged and dropped with a 200 rather than
 // erroring, because Stripe retries indefinitely on anything else.
-func PostAccountWebhookHandler(db *sql.DB, client Client, webhookSecret string, mode stripemode.Mode, enq tasknudge.Enqueuer) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func PostAccountWebhookHandler(db *sql.DB, client Client, webhookSecret string, mode stripemode.Mode, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		event, ok := webhookarrival.OpenStripe(w, r, "payments: account webhook", mode,
 			func(body []byte, sigHeader string) (AccountEvent, error) {
 				return client.ParseAccountEvent(body, sigHeader, webhookSecret)

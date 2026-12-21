@@ -25,15 +25,17 @@ type Responder interface {
 // Responses is the route's type followed by any other body the route is
 // declared to send.
 func (e Endpoint[T]) Responses() []reflect.Type {
-	if reflect.TypeFor[T]() == reflect.TypeFor[NoBody]() {
-		return e.also
-	}
 	return append([]reflect.Type{reflect.TypeFor[T]()}, e.also...)
 }
 
 // NoBody is the type of a route that answers with no body. Reply[NoBody].JSON
 // takes a NoBody, so a handler that declares it cannot send anything else.
 type NoBody struct{}
+
+// Blob is the type of a route that answers with bytes rather than JSON: a PDF,
+// a picture, an export file. The generator writes it as the app's `Blob`. The
+// handler writes the bytes itself, so nothing is checked against it.
+type Blob struct{}
 
 // Also declares another body the route sends under another status, such as
 // a 409 that carries the Clients it matched. The generator emits it too.

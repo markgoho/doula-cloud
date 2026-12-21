@@ -137,8 +137,8 @@ type WorkStateResponse struct {
 // state is a fact about a person and not about a Membership (00043), so
 // it belongs to no Practice; app.current_practice_id stays unset, which
 // is the window both of 00044's policies are scoped to.
-func UpdateWorkStateHandler(db *sql.DB) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func UpdateWorkStateHandler(db *sql.DB) apierr.Endpoint[WorkStateResponse] {
+	return apierr.Bind[WorkStateResponse](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req UpdateWorkStateRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -172,7 +172,7 @@ func UpdateWorkStateHandler(db *sql.DB) http.Handler {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, resp)
-	})
+	}))
 }
 
 // updateWorkState reads the outgoing value, writes the new one, and

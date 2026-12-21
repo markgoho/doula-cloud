@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/apierrtest"
@@ -411,6 +412,22 @@ func TestIssueFromDB_RollsBackOnRefusal(t *testing.T) {
 
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
+	}
+}
+
+func TestIssue_WritesWhatABodyPointsTo(t *testing.T) {
+	db := testdb.New(t)
+	type body struct {
+		ID string `json:"id"`
+	}
+	step := func(context.Context, *sql.Tx) (sessionmint.Result, error) {
+		return sessionmint.Result{IdentityUID: "pointer-uid", Body: &body{ID: "x"}}, nil
+	}
+
+	rec, _, _ := issue(t, db, "", false, sessionmint.Portal(), step, nil)
+
+	if got := rec.Body.String(); !strings.Contains(got, `"id":"x"`) {
+		t.Fatalf("body = %s, want the pointed-to value", got)
 	}
 }
 

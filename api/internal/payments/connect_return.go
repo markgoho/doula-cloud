@@ -39,8 +39,8 @@ const MsgConnectReturnNoAccount = "You have not started connecting Stripe yet."
 // Owner-only is declared at the mount, for the reason PostConnectHandler
 // gives: only an Owner can open the form, so only an Owner comes back
 // from it. Must be mounted behind staffauth.Middleware.
-func PostConnectReturnHandler() http.Handler {
-	return connectAccountHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, accountID sql.NullString) {
+func PostConnectReturnHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](connectAccountHandler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call, accountID sql.NullString) {
 		if !accountID.Valid {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgConnectReturnNoAccount, nil)
 			return
@@ -62,5 +62,5 @@ func PostConnectReturnHandler() http.Handler {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }

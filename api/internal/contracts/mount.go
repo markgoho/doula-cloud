@@ -126,7 +126,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	ir.PortalReplayable("POST /api/portal/engagements/{engagementId}/contract/sign", ClientPostSignContractHandler(store))
 	ir.PortalExempt("POST /api/portal/engagements/{engagementId}/contract/open",
 		"guarded on opened_at being null, so a retry changes and records nothing",
-		clientauth.Middleware(db)(ClientPostOpenContractHandler()))
+		ClientPostOpenContractHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/contract/pdf", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ClientGetSignedContractPDFHandler(store)))
+		ClientGetSignedContractPDFHandler(store).Through(clientauth.Middleware(db)))
 }

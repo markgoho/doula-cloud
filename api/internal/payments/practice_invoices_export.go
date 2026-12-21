@@ -54,7 +54,7 @@ type invoicesExportScope struct {
 // The rate limit, the Activity row invoices_exported and the response are
 // csvexport's. Must be mounted behind staffauth.Middleware, for the Owner and
 // Admin roles.
-func ExportPracticeInvoicesHandler() http.Handler {
+func ExportPracticeInvoicesHandler() apierr.Endpoint[apierr.Blob] {
 	spec := csvexport.Spec{Limit: "invoices_export", Action: activity.ActionInvoicesExported, File: "invoices"}
 	return csvexport.Handler(spec, func(w http.ResponseWriter, r *http.Request, c staffauth.Call, env csvexport.Env) (csvexport.File, bool) {
 		var req PracticeInvoicesExportRequest

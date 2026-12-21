@@ -32,7 +32,7 @@ func registerSessionRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d D
 	// this service with the path unchanged, so a bare /hello would be
 	// unreachable from the browser. CI's two smoke tests curl this same path
 	// against the container and against the raw Cloud Run URL.
-	g.OpenGet("/api/hello", "no auth at all -- a health probe", http.HandlerFunc(helloHandler))
+	g.OpenGet("/api/hello", "no auth at all -- a health probe", apierr.Bind[helloResponse](http.HandlerFunc(helloHandler)))
 	session.Mount(g, d.DB, d.Verifier, d.NudgeEnqueuer)
 	staffauth.Mount(g, ir, d.DB, d.Verifier, d.AccountManager, d.NudgeEnqueuer,
 		func(ctx context.Context, tx *sql.Tx, address string) (bool, error) {

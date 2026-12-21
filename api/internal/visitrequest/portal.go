@@ -21,13 +21,13 @@ import (
 	"doula-cloud/api/internal/staffnotice"
 )
 
-// PortalState is what the Client's screen reads: her waiting request or
-// null, whether she may ask, and the days she may pick from. AskableDays are
+// PortalState is what the Client's screen reads: her waiting request, if any,
+// whether she may ask, and the days she may pick from. AskableDays are
 // the Practice's today and the 13 after, so the screen never works out a
 // day in the browser's own zone (ADR-0036). CanAsk is false while a request
 // waits and once care has ended.
 type PortalState struct {
-	Request     *Request `json:"request"`
+	Request     *Request `json:"request,omitzero"`
 	CanAsk      bool     `json:"canAsk"`
 	AskableDays []string `json:"askableDays"`
 }
@@ -86,7 +86,7 @@ func waitingFor(ctx context.Context, tx *sql.Tx, engagementID string) (req Reque
 }
 
 // answerWith writes the waiting request as it now stands.
-func answerWith(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, engagementID string, status int) {
+func answerWith(ctx context.Context, w apierr.Reply[Request], tx *sql.Tx, engagementID string, status int) {
 	req, found, err := waitingFor(ctx, tx, engagementID)
 	if err != nil || !found {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -97,10 +97,10 @@ func answerWith(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, engageme
 }
 
 // GetHandler is the Client's read of her own request on her own Engagement.
-// It answers 200 with a null request when none waits, so the screen never
+// It answers 200 with no request when none waits, so the screen never
 // asks for a record that is not there to find out.
-func GetHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func GetHandler() apierr.Endpoint[PortalState] {
+	return clientauth.HandlerOf(func(w apierr.Reply[PortalState], r *http.Request, c clientauth.Call) {
 		scope, err := scopeOf(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -124,8 +124,8 @@ func GetHandler() http.Handler {
 // AskHandler records a Client's request and tells the people who read it.
 // One request waits per Engagement: asking while one waits is a 409, and a
 // Client changes the one she has. Mounted through PortalReplayable.
-func AskHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func AskHandler() apierr.Endpoint[Request] {
+	return clientauth.HandlerOf(func(w apierr.Reply[Request], r *http.Request, c clientauth.Call) {
 		ctx, tx := r.Context(), c.Tx
 		if !clientstanding.ActRequestVisit.RequireForEngagement(w, r, tx, c.EngagementID) {
 			return
@@ -181,8 +181,8 @@ func AskHandler() http.Handler {
 // ChangeHandler replaces the days, times and note of the Client's waiting
 // request. A request answered since she opened the form is a 409 with its
 // own code. It tells nobody.
-func ChangeHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ChangeHandler() apierr.Endpoint[Request] {
+	return clientauth.HandlerOf(func(w apierr.Reply[Request], r *http.Request, c clientauth.Call) {
 		ctx, tx := r.Context(), c.Tx
 		if !clientstanding.ActChangeVisitRequest.RequireForEngagement(w, r, tx, c.EngagementID) {
 			return
@@ -212,8 +212,8 @@ func ChangeHandler() http.Handler {
 
 // CancelHandler withdraws the Client's waiting request. Canceling is an
 // ending, so it is allowed on any record the Client can still sign in to.
-func CancelHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func CancelHandler() apierr.Endpoint[apierr.NoBody] {
+	return clientauth.HandlerOf(func(w apierr.Reply[apierr.NoBody], r *http.Request, c clientauth.Call) {
 		ctx, tx := r.Context(), c.Tx
 		scope, err := scopeOf(ctx, tx, c.EngagementID)
 		if err != nil {
