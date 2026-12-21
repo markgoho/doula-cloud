@@ -22,9 +22,8 @@
  */
 
 import type { ClientEditFields } from './client.js';
-import type { ClientDetail, ClientRecord, ResolvedField } from './clientDetail.js';
+import type { ClientDetail, ClientDetailRead, ClientRecord, ResolvedField } from './clientDetail.js';
 import { firstName } from './personName.js';
-import { isLive } from './clientStanding.js';
 import type { ClientFactKey } from './clientOutcomes.js';
 import type { FieldValue, IntakeAnswers } from './intakeDraft.svelte.js';
 import type { Answer, AnswerSection } from './components/templates/CheckAnswers.types.js';
@@ -327,6 +326,6 @@ export function fieldSectionIndexes(fields: readonly ResolvedField[]): Map<strin
  * erased record has no key to seal an edit under (ADR-0027), and a merged
  * one is a tombstone (ADR-0040); `edit.go` refuses both, so neither shows
  * the link. */
-export function canAddDetails(record: ClientDetail): boolean {
-	return isLive(record);
+export function canAddDetails(record: ClientDetailRead): record is Extract<ClientDetailRead, { standing: 'live' }> {
+	return record.standing === 'live';
 }

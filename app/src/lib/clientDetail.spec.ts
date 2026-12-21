@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	loadClientDetail,
+	loadClientRecord,
+	recordOf,
 	resolvedFieldGroups,
 	resolvedFieldValueText,
+	survivorOf
 } from './clientDetail.js';
 import { jsonResponse as response } from './testResponse.js';
 
@@ -21,6 +24,29 @@ describe('loadClientDetail', () => {
 		const fetcher = vi.fn().mockResolvedValue(response('client not found', 404));
 
 		await expect(loadClientDetail(fetcher, 'practice-1', 'client-1')).rejects.toThrow('client not found');
+	});
+});
+
+describe('a merged record', () => {
+	const merged = { id: 'client-1', standing: 'merged', mergedInto: 'client-2' } as const;
+
+	it('names its survivor and has no record to draw', () => {
+		expect(survivorOf(merged)).toBe('client-2');
+		expect(recordOf(merged)).toBeUndefined();
+	});
+
+	it('is a read that finds no record where a screen has nothing for a merged one', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response(merged));
+
+		await expect(loadClientRecord(fetcher, 'practice-1', 'client-1')).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('gives the record of a live Client', async () => {
+		const live = { id: 'client-1', standing: 'live', givenName: 'Ada', resolvedFields: [], engagements: [] };
+		const fetcher = vi.fn().mockResolvedValue(response(live));
+
+		await expect(loadClientRecord(fetcher, 'practice-1', 'client-1')).resolves.toEqual(live);
+		expect(survivorOf(live as never)).toBeUndefined();
 	});
 });
 

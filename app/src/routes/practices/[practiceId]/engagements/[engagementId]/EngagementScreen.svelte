@@ -2,7 +2,7 @@
 	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { loadClientDetail, type ClientDetail } from '#lib/clientDetail.js';
+	import { loadClientRecord as readClientRecord, type ClientDetail } from '#lib/clientDetail.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission, orThrownErrors, orThrownMessage } from '#lib/formSubmission.svelte.js';
@@ -2230,7 +2230,7 @@ if (contractBilling) {
 	const callAddress = $derived(clientRecord?.phone ? callHref(clientRecord.phone) : undefined); // contact:ignore -- tested for presence, a dialing address, not a drawn number
 	async function loadClientRecord() {
 		try {
-			clientRecord = await loadClientDetail(apiFetchWithSession, page.params.practiceId!, detail.clientId);
+			clientRecord = await readClientRecord(apiFetchWithSession, page.params.practiceId!, detail.clientId);
 		} catch {
 			// The link stays off; the Phone fact says it could not be read.
 		}

@@ -54,7 +54,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { creditCount, loadBalance } from '#lib/billing.js';
-	import { loadClientDetail, type ClientDetail } from '#lib/clientDetail.js';
+	import { loadClientRecord, type ClientDetail } from '#lib/clientDetail.js';
 	import { firstName, fullName } from '#lib/personName.js';
 	import { formatClientSince } from '#lib/dates.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
@@ -283,7 +283,7 @@
 	async function loadRecord() {
 		const isLoaded = await detailRead.load(async () => {
 			const [client, roster] = await Promise.all([
-				loadClientDetail(apiFetchWithSession, page.params.practiceId!, page.params.clientId!),
+				loadClientRecord(apiFetchWithSession, page.params.practiceId!, page.params.clientId!),
 				loadRequestDoulas(apiFetchWithSession, page.params.practiceId!)
 			]);
 			// A restored draft keeps its answer where the list still offers

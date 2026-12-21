@@ -147,6 +147,13 @@ type Circle struct {
 // Dot is a Shape's body with nothing in it.
 type Dot struct{}
 
+// Shut is what a Marked sends when it is shut: its own struct, with the tag.
+type Shut struct {
+	ID     string `json:"id"`
+	Kind   string `json:"kind"`
+	Reason string `json:"reason"`
+}
+
 // Marked is a flat union's struct: Kind says which variant a value is, and
 // At, Until and Loud are the fields only some of them carry.
 type Marked struct {

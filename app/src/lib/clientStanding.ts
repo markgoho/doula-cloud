@@ -10,16 +10,13 @@
  * ran, and the record a tombstone points at.
  */
 
-/**
-Mirrors clientstanding.Standing.
-*/
-export type ClientStanding = 'live' | 'merged' | 'erased' | 'merged_then_erased';
+import type { ClientstandingStanding } from './bff.generated.js';
 
 /**
 Something that carries a standing, such as a ClientDetail.
 */
 export interface HasStanding {
-	standing: ClientStanding;
+	standing: ClientstandingStanding;
 }
 
 /** Whether the record can take a write: neither merged nor erased. Every

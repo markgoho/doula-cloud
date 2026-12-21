@@ -92,7 +92,8 @@ describe('ClientDetailsFlow', () => {
 		await flow.load(fetcherFor({ id: 'client-1', standing: 'merged', mergedInto: 'client-2' }), 'p1', 'client-1');
 
 		expect(flow.read.isLoaded).toBe(true);
-		expect(flow.record?.mergedInto).toBe('client-2');
+		expect(flow.survivor).toBe('client-2');
+		expect(flow.record).toBeUndefined();
 		expect(flow.draft.answers.givenName).toBe('');
 	});
 

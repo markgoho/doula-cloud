@@ -86,7 +86,7 @@
 	// A tombstoned row is redirected, never asked about (ADR-0017's
 	// amendment): its record is the one it was merged into.
 	$effect(() => {
-		const survivor = record?.mergedInto;
+		const survivor = clientDetails.survivor;
 		if (survivor) {
 			void goto(resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: survivor }));
 		}

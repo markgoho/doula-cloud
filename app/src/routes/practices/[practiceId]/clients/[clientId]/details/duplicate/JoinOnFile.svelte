@@ -16,7 +16,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { mergeClient } from '#lib/client.js';
-	import { loadClientDetail, type ClientDetail, type MergePreview } from '#lib/clientDetail.js';
+	import { loadClientRecord, type ClientDetail, type MergePreview } from '#lib/clientDetail.js';
 	import { clientDetails } from '#lib/clientDetailsFlow.svelte.js';
 	import { answersOnFile } from '#lib/clientDetailsJourney.js';
 	import { loadMergePreview, movedWords } from '#lib/clientMergePreview.js';
@@ -60,7 +60,7 @@
 
 	function read(): void {
 		void preview.load(() => loadMergePreview(apiFetchWithSession, practiceId, clientId, otherId), 'We could not load what joining would do.');
-		void other.load(() => loadClientDetail(apiFetchWithSession, practiceId, otherId), 'We could not load the other record.');
+		void other.load(() => loadClientRecord(apiFetchWithSession, practiceId, otherId), 'We could not load the other record.');
 	}
 
 	onMount(read);
