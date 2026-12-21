@@ -85,7 +85,7 @@ describe('the loaders', () => {
 	it('asks for the next page by cursor and returns the envelope', async () => {
 		const fetcher = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ items: [] }) });
 		await loadClientInvoicesPage(fetcher, 'e1', 'a b');
-		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/e1/invoices?cursor=a%20b');
+		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/e1/invoices?cursor=a+b');
 	});
 
 	it('throws the server message when a read is refused', async () => {

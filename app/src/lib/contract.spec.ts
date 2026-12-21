@@ -686,6 +686,6 @@ describe('the Contracts list narrowed to a period (#2954)', () => {
 		await loadPracticeContracts(fetcher, 'p1', { view: 'sent', order: '', isMine: false, doula: '', days: october });
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/p1/contracts?view=sent&sentFrom=2026-10-01&sentTo=2026-10-31');
 		await loadPracticeContracts(fetcher, 'p1', { view: 'sent', order: '', isMine: false, doula: '', search: 'q', days: october });
-		expect(sentJson(sentRequests(fetcher)[0]?.[1])).toMatchObject({ sentFrom: '2026-10-01', sentTo: '2026-10-31' });
+		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toMatchObject({ sentFrom: '2026-10-01', sentTo: '2026-10-31' });
 	});
 });
