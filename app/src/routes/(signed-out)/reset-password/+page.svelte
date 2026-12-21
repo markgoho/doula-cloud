@@ -2,7 +2,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { pushState } from '$app/navigation';
-	import { apiBaseURL } from '#lib/api.js';
+	import { postSignedOut } from '#lib/signedOutPost.js';
 	import { isUnusableLink, LINK_EXPIRED_OR_USED, refusalErrors } from '#lib/formErrors.js';
 	import {
 		PASSWORD_HINT,
@@ -73,11 +73,7 @@
 			const refusal = await passwordRefusal(newPassword);
 			if (refusal) return [{ message: refusal, targetId: passwordId }];
 
-			const response = await fetch(`${apiBaseURL()}/api/staff/password-reset`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ token, newPassword })
-			});
+			const response = await postSignedOut('POST /api/staff/password-reset', { token, newPassword });
 			if (await isUnusableLink(response)) {
 				isLinkUnusable = true;
 				return;

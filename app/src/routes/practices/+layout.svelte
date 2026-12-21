@@ -4,10 +4,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
-	import {
-		practicePushSubscriptionsPath,
-		unregisterPushSubscription
-	} from '#lib/pushRegistration.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
+	import { type PushOwner, unregisterPushSubscription } from '#lib/pushRegistration.js';
 		import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
@@ -71,9 +69,9 @@
 		// Who am I: the name and email the avatar menu shows, and the
 		// Memberships the Practice switcher is built from. Free -- this is
 		// the same endpoint login already calls to decide where to land.
-		const sessionResponse = await apiFetchWithSession('/api/staff/session');
+		const sessionResponse = await apiFetchWithSession(...routeRequest('GET /api/staff/session', {}));
 		if (sessionResponse.ok) {
-			session = await sessionResponse.json();
+			session = await readRoute('GET /api/staff/session', sessionResponse);
 			if (session) rememberOwnPicture(session.staffId, session.pictureVersion);
 		}
 	});
@@ -195,8 +193,8 @@
 		}))
 	);
 
-	function pushUnsubscribeURL(): string | undefined {
-		return practiceId === undefined ? undefined : practicePushSubscriptionsPath(practiceId);
+	function pushOwner(): PushOwner | undefined {
+		return practiceId === undefined ? undefined : { practiceId };
 	}
 
 	let feedback = $state<StaffFeedback>();
@@ -207,7 +205,7 @@
 			// practices/[practiceId], so the push unregister endpoint gets its
 			// scope straight off the route; a screen without one skips the
 			// unregister rather than blocking sign-out (#152).
-			unsubscribeURL: pushUnsubscribeURL(),
+			pushOwner: pushOwner(),
 			// apiFetch, not apiFetchWithSession: that helper's 401 handling
 			// would navigate to the login screen on a failure sign-out is
 			// supposed to report in place, and an end-session request that has

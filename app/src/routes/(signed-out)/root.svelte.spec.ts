@@ -39,7 +39,7 @@ async function signOutAndExpectLanding(landing: string) {
 	signOutOfSession.mockResolvedValue({ ok: true });
 	await testPage.getByRole('button', { name: 'Sign out' }).click();
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(landing));
-	expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ unsubscribeURL: undefined }));
+	expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ pushOwner: undefined }));
 	expect(refreshAll).toHaveBeenCalled();
 }
 

@@ -17,12 +17,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiBaseURL, apiFetch, apiFetchWithSession } from '#lib/api.js';
+	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
+import { routeRequest } from '#lib/bffRoute.js';
+import { practiceExportHref } from '#lib/practiceExport.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { legalVersionUrl, privacyPolicyUrl, termsOfServiceUrl } from '#lib/legal.js';
-	import { practicePushSubscriptionsPath, unregisterPushSubscription } from '#lib/pushRegistration.js';
+	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
 	import { hasSecondFactor as checkHasSecondFactor } from '#lib/roles.js';
 	import { signOutOfSession } from '#lib/signOut.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -63,7 +65,9 @@
 		isSubmitting = true;
 		failure = '';
 		try {
-			const response = await apiFetchWithSession(`/api/practices/${practiceId}/terms-agreement`, { method: 'POST' });
+			const response = await apiFetchWithSession(
+				...routeRequest('POST /api/practices/{practiceId}/terms-agreement', { practiceId })
+			);
 			if (!response.ok) {
 				failure = await apiErrorMessage(response);
 				return;
@@ -86,7 +90,7 @@
 	async function signOut() {
 		failure = '';
 		const outcome = await signOutOfSession({
-			unsubscribeURL: practicePushSubscriptionsPath(practiceId),
+			pushOwner: { practiceId },
 			fetcher: apiFetch,
 			unregisterPush: unregisterPushSubscription
 		});
@@ -127,7 +131,7 @@
 			<!-- Three actions, not a list (#2017): a cluster wraps them to a line each when the column is narrow. -->
 			<cluster-l space="var(--space-4)">
 				{#if hasSecondFactor}
-					<Link href={`${apiBaseURL()}/api/practices/${practiceId}/export`} label="Export your Practice's data" />
+					<Link href={practiceExportHref(practiceId)} label="Export your Practice's data" />
 				{:else}
 					<SecondFactorNeeded
 						message="You need two-factor authentication before you can export your Practice's data."

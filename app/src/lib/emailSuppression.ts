@@ -21,16 +21,15 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { MailsuppressListResponse, MailsuppressSuppressionDTO } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
  * One blocked address -- mirrors the Go BFF's mailsuppress.suppressionDTO.
  */
 export type EmailSuppression = MailsuppressSuppressionDTO;
 
-function suppressionsPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/email-suppressions`;
-}
+const LIST = 'GET /api/practices/{practiceId}/email-suppressions' as const;
+const CLEAR = 'POST /api/practices/{practiceId}/email-suppressions/clear' as const;
 
 /**
  * Every address this Practice is answerable for that DoulaCloud has
@@ -42,11 +41,11 @@ export async function loadEmailSuppressions(
 	fetcher: Fetcher,
 	practiceId: string
 ): Promise<EmailSuppression[]> {
-	const response = await fetcher(suppressionsPath(practiceId));
+	const response = await fetcher(...routeRequest(LIST, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: MailsuppressListResponse = await readRoute('GET /api/practices/{practiceId}/email-suppressions', response);
+	const body: MailsuppressListResponse = await readRoute(LIST, response);
 	return body.suppressions;
 }
 
@@ -68,11 +67,9 @@ export async function clearEmailSuppression(
 	practiceId: string,
 	address: string
 ): Promise<void> {
-	const response = await fetcher(`${suppressionsPath(practiceId)}/clear`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ address })
-	});
+	const response = await fetcher(
+		...routeRequest(CLEAR, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ address }) })
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

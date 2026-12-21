@@ -43,6 +43,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
+import { routeRequest } from '#lib/bffRoute.js';
 	import { readReturnTo } from '#lib/returnTo.js';
 	import {
 		isUnverifiedEmail,
@@ -99,7 +100,7 @@
 	let sessionProbe: Promise<SessionInfo | undefined> | undefined;
 
 	onMount(async () => {
-		sessionProbe = probeSession<SessionInfo>('/api/staff/session');
+		sessionProbe = probeSession('GET /api/staff/session');
 		const session = await sessionProbe;
 		if (!session) {
 			await goto(resolve('/(signed-out)/login'));
@@ -200,7 +201,7 @@
 	async function handleResendVerification(): Promise<void> {
 		resendNotice = '';
 		await submission.run(async () => {
-			const response = await apiFetchWithSession('/api/staff/verify-email/request', { method: 'POST' });
+			const response = await apiFetchWithSession(...routeRequest('POST /api/staff/verify-email/request', {}));
 			if (!response.ok) return [{ message: await refusalMessage(response) }];
 			resendNotice = `We've sent a new verification link to ${email}.`;
 		}, orServiceProblem);
@@ -212,14 +213,15 @@
 	 * X-Confirmed, on the same idToken.
 	 */
 	async function postFinishEnrollment(idToken: string, isConfirmed: boolean) {
-		return fetch(`${apiBaseURL()}/api/staff/mfa`, {
-			method: 'POST',
-			credentials: 'include',
-			headers: {
-				Authorization: `Bearer ${idToken}`,
-				...(isConfirmed && { 'X-Confirmed': 'true' })
+		const [path, init] = routeRequest(
+			'POST /api/staff/mfa',
+			{},
+			{
+				credentials: 'include',
+				headers: { Authorization: `Bearer ${idToken}`, ...(isConfirmed && { 'X-Confirmed': 'true' }) }
 			}
-		});
+		);
+		return fetch(`${apiBaseURL()}${path}`, init);
 	}
 
 	async function handleCodeSubmit(event: SubmitEvent): Promise<void> {

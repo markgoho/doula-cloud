@@ -7,7 +7,7 @@
 	 * that would land on the BFF's JSON.
 	 */
 	import { page } from '#lib/appState.svelte.js';
-	import { apiBaseURL } from '#lib/api.js';
+	import { practiceExportHref } from '#lib/practiceExport.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner } from '#lib/roles.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -19,7 +19,7 @@
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const canDownload = $derived(isOwner(session));
 	const hasSecondFactor = $derived(checkHasSecondFactor(session));
-	const exportHref = $derived(`${apiBaseURL()}/api/practices/${page.params.practiceId}/export`);
+	const exportHref = $derived(practiceExportHref(page.params.practiceId!));
 </script>
 
 {#snippet body()}

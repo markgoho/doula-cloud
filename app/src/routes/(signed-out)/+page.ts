@@ -1,8 +1,9 @@
 import { redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { apiFetch, probeSession } from '#lib/api.js';
-import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
-import { decidePortalLanding, type Engagement, type PortalSessionInfo } from '#lib/portalLanding.js';
+import { readRoute, routePath } from '#lib/bffRoute.js';
+import { decideLanding, type Membership } from '#lib/landing.js';
+import { decidePortalLanding, type Engagement } from '#lib/portalLanding.js';
 import type { PageLoad } from './$types';
 
 interface Person {
@@ -36,9 +37,9 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 	 * telling her to do the two things that have already stopped working
 	 * for her.
 	 */
-	const staffResponse = await readSession('/api/staff/session', fetch);
+	const staffResponse = await readSession(routePath('GET /api/staff/session', {}), fetch);
 	if (staffResponse?.ok) {
-		const session = (await staffResponse.json()) as SessionInfo;
+		const session = await readRoute('GET /api/staff/session', staffResponse);
 		const landing = decideLanding(session);
 		if (landing.type === 'redirect') {
 			redirect(303, resolve('/practices/[practiceId]', { practiceId: landing.practiceId }));
@@ -55,7 +56,7 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 		};
 	}
 
-	const portalSession = await probeSession<PortalSessionInfo>('/api/portal/session', fetch);
+	const portalSession = await probeSession('GET /api/portal/session', fetch);
 	if (portalSession) {
 		const landing = decidePortalLanding(portalSession);
 		if (landing.type === 'redirect') {

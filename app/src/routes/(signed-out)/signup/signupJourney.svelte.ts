@@ -45,7 +45,7 @@ import { TIMEZONE_NEEDED, detectTimezone } from '#lib/timezones.js';
 export async function signOutFromSignup(): Promise<SignOutOutcome> {
 	const outcome = await signOutOfSession({
 		// No Practice, so no push subscription scope to unregister.
-		unsubscribeURL: undefined,
+		pushOwner: undefined,
 		fetcher: apiFetch,
 		unregisterPush: unregisterPushSubscription
 	});

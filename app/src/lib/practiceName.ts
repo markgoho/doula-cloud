@@ -16,7 +16,9 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
 import type { PracticenameResponse } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
+
+const SAVE = 'PUT /api/practices/{practiceId}/name' as const;
 
 export type PracticeName = PracticenameResponse;
 
@@ -28,16 +30,14 @@ export async function savePracticeName(
 	practiceId: string,
 	name: string
 ): Promise<PracticeName> {
-	const response = await fetcher(`/api/practices/${practiceId}/name`, {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ name })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
+	);
 	if (!response.ok) {
 		// A RefusalError, not a plain Error: the BFF keys its refusal to
 		// the `name` field, and a plain Error would drop the sentence
 		// written for the person in favor of the one written for the caller.
 		throw await refusalError(response);
 	}
-	return readRoute('PUT /api/practices/{practiceId}/name', response);
+	return readRoute(SAVE, response);
 }

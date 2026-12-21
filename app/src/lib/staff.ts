@@ -30,8 +30,14 @@ export type InvitationSummary = StaffauthInvitationSummary;
  * Invitations half grows, so it carries the cursor. */
 export type Roster = StaffauthRoster;
 
-function staffPath(practiceId: string): string {
-	return routePath('GET /api/practices/{practiceId}/staff', { practiceId });
+const ROSTER = 'GET /api/practices/{practiceId}/staff' as const;
+const CHANGE_MEMBERSHIP = 'PATCH /api/practices/{practiceId}/staff/{staffId}/membership' as const;
+const REMOVE_MEMBER = 'DELETE /api/practices/{practiceId}/staff/{staffId}/membership' as const;
+const REVOKE_INVITATION = 'POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke' as const;
+const END_SESSIONS = 'DELETE /api/practices/{practiceId}/staff/{staffId}/sessions' as const;
+
+function cursorQuery(cursor: string): URLSearchParams | undefined {
+	return cursor ? new URLSearchParams({ cursor }) : undefined;
 }
 
 /** Loads the roster: every Member, and one page of pending Invitations.
@@ -45,12 +51,11 @@ export async function loadStaff(
 	practiceId: string,
 	cursor = ''
 ): Promise<Roster> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`${staffPath(practiceId)}${query}`);
+	const response = await fetcher(routePath(ROSTER, { practiceId }, cursorQuery(cursor)));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response), { cause: response.status });
 	}
-	return readRoute('GET /api/practices/{practiceId}/staff', response);
+	return readRoute(ROSTER, response);
 }
 
 /** One entry of a Member's "Works from" history (#459): a first
@@ -88,9 +93,7 @@ async function loadHistoryPage<R extends HistoryRoute>(
 	route: R,
 	cursor: string
 ): Promise<BffRoutes[R]> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const [path] = routeRequest<HistoryRoute>(route, { practiceId, staffId });
-	const response = await fetcher(`${path}${query}`);
+	const response = await fetcher(routePath<HistoryRoute>(route, { practiceId, staffId }, cursorQuery(cursor)));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -154,11 +157,13 @@ export async function updateMembership(
 	roles: string[],
 	employmentType: 'employee' | 'contractor'
 ): Promise<void> {
-	const response = await fetcher(`${staffPath(practiceId)}/${staffId}/membership`, {
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ roles, employmentType })
-	});
+	const response = await fetcher(
+		...routeRequest(
+			CHANGE_MEMBERSHIP,
+			{ practiceId, staffId },
+			{ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roles, employmentType }) }
+		)
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -174,10 +179,7 @@ export async function removeMember(
 	practiceId: string,
 	staffId: string
 ): Promise<void> {
-	const response = await fetcher(`${staffPath(practiceId)}/${staffId}/membership`, {
-		method: 'DELETE',
-		headers: { 'X-Confirmed': 'true' }
-	});
+	const response = await fetcher(...routeRequest(REMOVE_MEMBER, { practiceId, staffId }, { headers: { 'X-Confirmed': 'true' } }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -191,8 +193,7 @@ export async function revokeInvitation(
 	invitationId: string
 ): Promise<void> {
 	const response = await fetcher(
-		`${staffPath(practiceId)}/invitations/${invitationId}/revoke`,
-		{ method: 'POST', headers: { 'X-Confirmed': 'true' } }
+		...routeRequest(REVOKE_INVITATION, { practiceId, invitationId }, { headers: { 'X-Confirmed': 'true' } })
 	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
@@ -208,10 +209,7 @@ export async function endSessions(
 	practiceId: string,
 	staffId: string
 ): Promise<void> {
-	const response = await fetcher(`${staffPath(practiceId)}/${staffId}/sessions`, {
-		method: 'DELETE',
-		headers: { 'X-Confirmed': 'true' }
-	});
+	const response = await fetcher(...routeRequest(END_SESSIONS, { practiceId, staffId }, { headers: { 'X-Confirmed': 'true' } }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -354,9 +352,9 @@ const SELF_SUFFIX = ' (you)';
  * a further exclusion compose with this one rather than fight it. */
 export async function loadDoulaRoster(fetcher: Fetcher, practiceId: string): Promise<LabeledValue[]> {
 	try {
-		const response = await fetcher(staffPath(practiceId));
+		const response = await fetcher(...routeRequest(ROSTER, { practiceId }));
 		if (!response.ok) return [];
-		return doulaOptions(doulasOf(await readRoute('GET /api/practices/{practiceId}/staff', response)));
+		return doulaOptions(doulasOf(await readRoute(ROSTER, response)));
 	} catch {
 		return [];
 	}

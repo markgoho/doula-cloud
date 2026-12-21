@@ -1,4 +1,6 @@
 import type { Fetcher } from './fetcher.js';
+import { routeRequest } from './bffRoute.js';
+import type { PushOwner } from './pushRegistration.js';
 import { forgetSessionHeld } from './sessionEnded.js';
 import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
@@ -26,15 +28,12 @@ export const UNREGISTER_TIMEOUT_MS = 3000;
 
 export interface SignOutRequest {
 	/**
-	 * Where to take this device off push -- the push-subscriptions
-	 * endpoint scoped to whatever the current screen belongs to: a
-	 * Practice for Staff (#152), an Engagement for a Client (#153). Built
-	 * by the caller, the same way the register call sites build their own
-	 * subscribe URL, so this module stays out of the routing table.
-	 * Undefined where a screen carries no such scope, which skips the
-	 * unregister rather than blocking sign-out.
+	 * Whose push subscription to take this device off: whatever the current
+	 * screen belongs to, a Practice for Staff (#152), an Engagement for a
+	 * Client (#153). Undefined where a screen carries no such scope, which
+	 * skips the unregister rather than blocking sign-out.
 	 */
-	unsubscribeURL: string | undefined;
+	pushOwner: PushOwner | undefined;
 	/**
 	 * Sends the request with the browser's session cookie.
 	 */
@@ -43,7 +42,7 @@ export interface SignOutRequest {
 	 * pushRegistration.ts's unregisterPushSubscription, injected so the
 	 * ordering below is provable without the Service Worker APIs.
 	 */
-	unregisterPush: (unsubscribeURL: string, fetcher: Fetcher) => Promise<void>;
+	unregisterPush: (owner: PushOwner, fetcher: Fetcher) => Promise<void>;
 }
 
 /**
@@ -64,21 +63,21 @@ export interface SignOutRequest {
  * sign-out-everywhere (#618) -- built separately from this one.
  */
 export async function signOutOfSession({
-	unsubscribeURL,
+	pushOwner,
 	fetcher,
 	unregisterPush
 }: SignOutRequest): Promise<SignOutOutcome> {
-	if (unsubscribeURL !== undefined) {
+	if (pushOwner !== undefined) {
 		// Bounded, not merely guarded: a request that hangs -- the "no
 		// network, BFF down" case -- never rejects, so no catch rescues it,
 		// and this step runs before the end-session request. Left unbounded
 		// it would strand someone on a live session behind a disabled button
 		// with nothing to read.
-		await bestEffort(() => unregisterPush(unsubscribeURL, fetcher), UNREGISTER_TIMEOUT_MS);
+		await bestEffort(() => unregisterPush(pushOwner, fetcher), UNREGISTER_TIMEOUT_MS);
 	}
 
 	try {
-		const response = await fetcher('/api/session', { method: 'DELETE' });
+		const response = await fetcher(...routeRequest('DELETE /api/session', {}));
 		if (!response.ok) return { ok: false, message: SIGN_OUT_FAILED_MESSAGE };
 	} catch {
 		return { ok: false, message: SIGN_OUT_FAILED_MESSAGE };

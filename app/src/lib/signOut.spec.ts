@@ -3,11 +3,10 @@ import { knownName, rememberRecordNames } from './recordNames.svelte.js';
 import { SIGN_OUT_FAILED_MESSAGE, UNREGISTER_TIMEOUT_MS, signOutOfSession } from './signOut.js';
 
 /**
- * A push-subscriptions endpoint of the shape a caller passes in -- the
- * Staff one here; the module treats it as opaque, so the Client portal's
- * Engagement-scoped URL takes the same path through it.
+ * Whose push subscription to drop -- a Practice's Staff here; the module
+ * treats it as opaque, so a Client portal's Engagement takes the same path.
  */
-const UNSUBSCRIBE_URL = '/api/practices/practice-1/push-subscriptions';
+const PUSH_OWNER = { practiceId: 'practice-1' };
 
 function response(isOk: boolean): Response {
 	return { ok: isOk } as Response;
@@ -52,10 +51,10 @@ describe('signOutOfSession', () => {
 	it('unregisters this device push subscription before ending the session', async () => {
 		const { order, unregisterPush, fetcher } = stubs();
 
-		const outcome = await signOutOfSession({ unsubscribeURL: UNSUBSCRIBE_URL, fetcher, unregisterPush });
+		const outcome = await signOutOfSession({ pushOwner: PUSH_OWNER, fetcher, unregisterPush });
 
 		expect(outcome).toEqual({ ok: true });
-		expect(unregisterPush).toHaveBeenCalledWith(UNSUBSCRIBE_URL, fetcher);
+		expect(unregisterPush).toHaveBeenCalledWith(PUSH_OWNER, fetcher);
 		expect(fetcher).toHaveBeenCalledWith('/api/session', { method: 'DELETE' });
 		expect(order).toEqual(['unregister', 'end']);
 	});
@@ -63,17 +62,17 @@ describe('signOutOfSession', () => {
 	it('forgets the Client names the screens remembered, only once the session has ended', async () => {
 		rememberRecordNames([{ engagementId: 'e-1', name: 'Camille Boyd' }]);
 
-		await signOutOfSession({ unsubscribeURL: undefined, ...stubs({ endSessionOk: false }) });
+		await signOutOfSession({ pushOwner: undefined, ...stubs({ endSessionOk: false }) });
 		expect(knownName('e-1')).toBe('Camille Boyd');
 
-		await signOutOfSession({ unsubscribeURL: undefined, ...stubs() });
+		await signOutOfSession({ pushOwner: undefined, ...stubs() });
 		expect(knownName('e-1')).toBeUndefined();
 	});
 
 	it('skips the unregister when the screen carries no push scope', async () => {
 		const { order, unregisterPush, fetcher } = stubs();
 
-		const outcome = await signOutOfSession({ unsubscribeURL: undefined, fetcher, unregisterPush });
+		const outcome = await signOutOfSession({ pushOwner: undefined, fetcher, unregisterPush });
 
 		expect(outcome).toEqual({ ok: true });
 		expect(unregisterPush).not.toHaveBeenCalled();
@@ -83,7 +82,7 @@ describe('signOutOfSession', () => {
 	it('still ends the session when the unregister fails', async () => {
 		const { order, fetcher, unregisterPush } = stubs({ unregisterThrows: true });
 
-		const outcome = await signOutOfSession({ unsubscribeURL: UNSUBSCRIBE_URL, fetcher, unregisterPush });
+		const outcome = await signOutOfSession({ pushOwner: PUSH_OWNER, fetcher, unregisterPush });
 
 		expect(outcome).toEqual({ ok: true });
 		expect(order).toEqual(['unregister', 'end']);
@@ -93,7 +92,7 @@ describe('signOutOfSession', () => {
 		vi.useFakeTimers();
 		const { order, fetcher, unregisterPush } = stubs({ unregisterHangs: true });
 
-		const pending = signOutOfSession({ unsubscribeURL: UNSUBSCRIBE_URL, fetcher, unregisterPush });
+		const pending = signOutOfSession({ pushOwner: PUSH_OWNER, fetcher, unregisterPush });
 		await vi.advanceTimersByTimeAsync(UNREGISTER_TIMEOUT_MS);
 
 		await expect(pending).resolves.toEqual({ ok: true });
@@ -103,7 +102,7 @@ describe('signOutOfSession', () => {
 	it('reports a failure the BFF refuses rather than reporting success', async () => {
 		const { fetcher, unregisterPush } = stubs({ endSessionOk: false });
 
-		const outcome = await signOutOfSession({ unsubscribeURL: UNSUBSCRIBE_URL, fetcher, unregisterPush });
+		const outcome = await signOutOfSession({ pushOwner: PUSH_OWNER, fetcher, unregisterPush });
 
 		expect(outcome).toEqual({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
 	});
@@ -111,7 +110,7 @@ describe('signOutOfSession', () => {
 	it('reports a failure the network never delivered rather than reporting success', async () => {
 		const { fetcher, unregisterPush } = stubs({ endSessionThrows: true });
 
-		const outcome = await signOutOfSession({ unsubscribeURL: UNSUBSCRIBE_URL, fetcher, unregisterPush });
+		const outcome = await signOutOfSession({ pushOwner: PUSH_OWNER, fetcher, unregisterPush });
 
 		expect(outcome).toEqual({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
 	});

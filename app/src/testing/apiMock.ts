@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
-import type { apiFetchWithSession as realApiFetchWithSession } from '#lib/api.js';
+import type { apiFetchWithSession as realApiFetchWithSession, SessionRoute } from '#lib/api.js';
+import type { BffRoutes } from '#lib/bff.generated.js';
+import { readRoute, routePath } from '#lib/bffRoute.js';
 
 export type ApiFetchWithSession = (...arguments_: Parameters<typeof realApiFetchWithSession>) => Promise<Response | undefined> | Response | undefined;
 
@@ -19,11 +21,11 @@ The signed-out screens' fetch: `probeSession` reads through it, so a spec that a
 */
 export const apiFetch = vi.fn<(path: string) => Promise<Response | undefined>>();
 
-export async function probeSession<Session>(path: string): Promise<Session | undefined> {
+export async function probeSession<R extends SessionRoute>(route: R): Promise<BffRoutes[R] | undefined> {
 	try {
-		const response = await apiFetch(path);
+		const response = await apiFetch(routePath<SessionRoute>(route, {}));
 		if (!response?.ok) return undefined;
-		return (await response.json()) as Session;
+		return await readRoute(route, response);
 	} catch {
 		return undefined;
 	}

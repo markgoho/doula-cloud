@@ -22,6 +22,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import { decideLanding, type SessionInfo } from '#lib/landing.js';
@@ -40,7 +41,7 @@
 	onMount(async () => {
 		let response: Response;
 		try {
-			response = await apiFetch('/api/staff/session');
+			response = await apiFetch(...routeRequest('GET /api/staff/session', {}));
 		} catch {
 			// Offline, or a rewrite miss. The screen below is still true of
 			// whoever was sent here, so it stays.
@@ -52,7 +53,7 @@
 		}
 		if (!response.ok) return;
 
-		const session: SessionInfo = await response.json();
+		const session = await readRoute('GET /api/staff/session', response);
 		// She has a Practice after all -- a stale tab, or a bookmark kept
 		// after an invitation was accepted. Asked through `decideLanding`,
 		// which owns this question for every screen that asks it, and
@@ -64,7 +65,7 @@
 		const outcome = await signOutOfSession({
 			// No Practice, so no push subscription scope to unregister --
 			// same as /account's own layout.
-			unsubscribeURL: undefined,
+			pushOwner: undefined,
 			fetcher: apiFetch,
 			unregisterPush: unregisterPushSubscription
 		});

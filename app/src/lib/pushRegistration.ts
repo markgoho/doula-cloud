@@ -6,6 +6,8 @@
  */
 import type { Fetcher } from './fetcher.js';
 
+import { routeRequest } from './bffRoute.js';
+
 export function urlBase64ToUint8Array(base64String: string): Uint8Array {
 	const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
 	const base64 = (base64String + padding).replaceAll('-', '+').replaceAll('_', '/');
@@ -53,35 +55,30 @@ export function isHomeScreenRequiredForPush(): boolean {
 }
 
 /**
- * Where this device's push subscription lives for a Practice -- the one
- * endpoint both Staff call sites use: the landing page registers against
- * it (#61) and the authenticated layout unregisters against it on
- * sign-out (#152).
+ * Whose push subscription this is: a Practice's Staff (the landing page
+ * registers against it (#61), the authenticated layout unregisters on
+ * sign-out (#152)) or an Engagement's Client portal (register on the thread
+ * screen (#61), unregister on sign-out (#153)).
  */
-export function practicePushSubscriptionsPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/push-subscriptions`;
+export type PushOwner = { practiceId: string } | { engagementId: string };
+
+const PRACTICE_SUBSCRIBE = 'POST /api/practices/{practiceId}/push-subscriptions' as const;
+const PRACTICE_UNSUBSCRIBE = 'DELETE /api/practices/{practiceId}/push-subscriptions' as const;
+const PORTAL_SUBSCRIBE = 'POST /api/portal/engagements/{engagementId}/push-subscriptions' as const;
+const PORTAL_UNSUBSCRIBE = 'DELETE /api/portal/engagements/{engagementId}/push-subscriptions' as const;
+const PORTAL_PREFERENCE = 'GET /api/portal/engagements/{engagementId}/notification-preference' as const;
+
+function subscribeRequest(owner: PushOwner, init: RequestInit): [path: string, init?: RequestInit] {
+	return routeRequest('practiceId' in owner ? PRACTICE_SUBSCRIBE : PORTAL_SUBSCRIBE, owner, init);
+}
+
+function unsubscribeRequest(owner: PushOwner, endpoint: string): [path: string, init?: RequestInit] {
+	const query = new URLSearchParams({ endpoint });
+	return routeRequest('practiceId' in owner ? PRACTICE_UNSUBSCRIBE : PORTAL_UNSUBSCRIBE, owner, undefined, query);
 }
 
 /**
- * The same endpoint for an Engagement, which is what the Client portal is
- * scoped by -- register on the thread screen (#61), unregister on
- * sign-out (#153).
- */
-export function portalPushSubscriptionsPath(engagementId: string): string {
-	return `/api/portal/engagements/${engagementId}/push-subscriptions`;
-}
-
-/**
- * Where an Engagement's durable push preference lives (#303) -- read with
- * GET, written with PUT, both behind clientauth.Middleware the same as
- * portalPushSubscriptionsPath.
- */
-export function portalNotificationPreferencePath(engagementId: string): string {
-	return `/api/portal/engagements/${engagementId}/notification-preference`;
-}
-
-/**
- * Registers this device's push subscription with subscribeURL, via the
+ * Registers this device's push subscription for owner, via the
  * already-registered service worker's PushManager -- "once per device
  * after login" per #61's AC; safe to call on every landing-page mount
  * since the BFF's register endpoint upserts by endpoint. Best-effort and
@@ -97,7 +94,7 @@ export function portalNotificationPreferencePath(engagementId: string): string {
  */
 /* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, exercised by Playwright e2e not Vitest */
 // eslint-disable-next-line unicorn-js/consistent-boolean-name -- an action verb, not a predicate; renaming would break every established call site for a name no clearer than this one
-export async function registerPushSubscription(subscribeURL: string, fetcher: Fetcher): Promise<boolean> {
+export async function registerPushSubscription(owner: PushOwner, fetcher: Fetcher): Promise<boolean> {
 	try {
 		if (!('serviceWorker' in navigator) || !('PushManager' in globalThis)) return false;
 		const publicKey = vapidPublicKey();
@@ -118,11 +115,12 @@ export async function registerPushSubscription(subscribeURL: string, fetcher: Fe
 			}));
 
 		const json = subscription.toJSON();
-		const response = await fetcher(subscribeURL, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys })
-		});
+		const response = await fetcher(
+			...subscribeRequest(owner, {
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys })
+			})
+		);
 		return response.ok;
 	} catch {
 		// Best-effort registration -- see the doc comment above.
@@ -150,7 +148,7 @@ export function isPushPermissionGranted(): boolean {
 }
 
 /**
- * Consults preferenceURL before ever registering for push (#303 AC1/AC4):
+ * Consults the Engagement's notification preference before ever registering for push (#303 AC1/AC4):
  * a Client who has never turned notifications on, or who has turned them
  * off, must never see the browser's permission prompt fire on a mere page
  * load -- only the notification-settings screen's own explicit action does
@@ -165,15 +163,14 @@ export function isPushPermissionGranted(): boolean {
  * permission prompt.
  */
 export async function registerPushSubscriptionIfEnabled(
-	preferenceURL: string,
-	subscribeURL: string,
+	engagementId: string,
 	fetcher: Fetcher,
 	// eslint-disable-next-line unicorn-js/consistent-boolean-name -- mirrors registerPushSubscription's own name, its default value
-	register: (subscribeURL: string, fetcher: Fetcher) => Promise<boolean> = registerPushSubscription
+	register: (owner: PushOwner, fetcher: Fetcher) => Promise<boolean> = registerPushSubscription
 ): Promise<void> {
 	let isEnabled = false;
 	try {
-		const response = await fetcher(preferenceURL);
+		const response = await fetcher(...routeRequest(PORTAL_PREFERENCE, { engagementId }));
 		if (response.ok) {
 			const data: unknown = await response.json();
 			isEnabled = typeof data === 'object' && data !== null && (data as { enabled?: unknown }).enabled === true;
@@ -183,12 +180,12 @@ export async function registerPushSubscriptionIfEnabled(
 	}
 
 	if (isEnabled) {
-		await register(subscribeURL, fetcher);
+		await register({ engagementId }, fetcher);
 	}
 }
 
 /**
- * Takes this device off push for unsubscribeURL's owner, by deleting the
+ * Takes this device off push for owner, by deleting the
  * subscription the BFF holds for this browser's push endpoint. Called on
  * sign-out -- Staff (#152) and the Client portal (#153) alike -- so the
  * next person on a shared laptop or a borrowed phone does not see the
@@ -203,7 +200,7 @@ export async function registerPushSubscriptionIfEnabled(
  */
 /* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, which headless Vitest/Chromium does not give a subscription to drive */
 export async function unregisterPushSubscription(
-	unsubscribeURL: string,
+	owner: PushOwner,
 	fetcher: Fetcher
 ): Promise<void> {
 	try {
@@ -218,9 +215,7 @@ export async function unregisterPushSubscription(
 		const subscription = await registration?.pushManager.getSubscription();
 		if (!subscription) return;
 
-		await fetcher(`${unsubscribeURL}?endpoint=${encodeURIComponent(subscription.endpoint)}`, {
-			method: 'DELETE'
-		});
+		await fetcher(...unsubscribeRequest(owner, subscription.endpoint));
 	} catch {
 		// Best-effort unregistration -- see the doc comment above.
 	}

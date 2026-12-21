@@ -49,11 +49,7 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 const registerPushSubscriptionIfEnabled = vi.hoisted(() => vi.fn());
 vi.mock('#lib/pushRegistration.js', () => ({
 	registerPushSubscriptionIfEnabled,
-	unregisterPushSubscription: vi.fn(),
-	portalPushSubscriptionsPath: (engagementId: string) =>
-		`/api/portal/engagements/${engagementId}/push-subscriptions`,
-	portalNotificationPreferencePath: (engagementId: string) =>
-		`/api/portal/engagements/${engagementId}/notification-preference`
+	unregisterPushSubscription: vi.fn()
 }));
 
 interface SetupOptions {
@@ -209,11 +205,7 @@ describe('Client portal authenticated layout', () => {
 	it('consults the stored push preference once, wherever the Client happens to land', async () => {
 		await setup({ pathname: '/portal/engagements/engagement-1/contract' });
 
-		expect(registerPushSubscriptionIfEnabled).toHaveBeenCalledWith(
-			'/api/portal/engagements/engagement-1/notification-preference',
-			'/api/portal/engagements/engagement-1/push-subscriptions',
-			expect.any(Function)
-		);
+		expect(registerPushSubscriptionIfEnabled).toHaveBeenCalledWith('engagement-1', expect.any(Function));
 	});
 
 	it('signs out of the current Engagement and lands on the portal login screen', async () => {
@@ -225,7 +217,7 @@ describe('Client portal authenticated layout', () => {
 
 		expect(signOutOfSession).toHaveBeenCalledWith(
 			expect.objectContaining({
-				unsubscribeURL: '/api/portal/engagements/engagement-1/push-subscriptions'
+				pushOwner: { engagementId: 'engagement-1' }
 			})
 		);
 		// The portal door, not the Staff one -- a Client sent to /login

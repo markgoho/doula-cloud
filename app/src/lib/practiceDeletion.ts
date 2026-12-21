@@ -10,7 +10,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { PracticedeletionInitiateResponse, PracticedeletionStatusResponse } from './bff.generated.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 
 /** What an Owner reads before deleting, and while the 30-day window is
  * open -- mirrors practicedeletion.StatusResponse. `pending` false and
@@ -24,9 +24,9 @@ export type DeletionStatus = PracticedeletionStatusResponse;
  * practicedeletion.InitiateResponse. */
 export type DeletionOutcome = PracticedeletionInitiateResponse;
 
-function deletionPath(practiceId: string): string {
-	return `/api/practices/${practiceId}/deletion`;
-}
+const STATUS = 'GET /api/practices/{practiceId}/deletion' as const;
+const INITIATE = 'POST /api/practices/{practiceId}/deletion' as const;
+const RESTORE = 'DELETE /api/practices/{practiceId}/deletion' as const;
 
 /** Reads whether this Practice's deletion is pending, and whether an
  * unsettled Invoice would refuse starting one. Owner-only server-side,
@@ -34,11 +34,11 @@ function deletionPath(practiceId: string): string {
  * the response body text, and the caller renders it through Notice
  * rather than showing the delete control at all. */
 export async function loadDeletionStatus(fetcher: Fetcher, practiceId: string): Promise<DeletionStatus> {
-	const response = await fetcher(deletionPath(practiceId));
+	const response = await fetcher(...routeRequest(STATUS, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readRoute('GET /api/practices/{practiceId}/deletion', response);
+	return readRoute(STATUS, response);
 }
 
 /** Starts the 30-day window (practicedeletion.InitiateHandler). Sends
@@ -48,14 +48,11 @@ export async function loadDeletionStatus(fetcher: Fetcher, practiceId: string): 
  * response body text on a refusal -- already pending, already deleted,
  * or an unsettled Invoice. */
 export async function initiateDeletion(fetcher: Fetcher, practiceId: string): Promise<DeletionOutcome> {
-	const response = await fetcher(deletionPath(practiceId), {
-		method: 'POST',
-		headers: { 'X-Confirmed': 'true' }
-	});
+	const response = await fetcher(...routeRequest(INITIATE, { practiceId }, { headers: { 'X-Confirmed': 'true' } }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readRoute('POST /api/practices/{practiceId}/deletion', response);
+	return readRoute(INITIATE, response);
 }
 
 /** Restores a Practice pending deletion (practicedeletion.RestoreHandler).
@@ -64,7 +61,7 @@ export async function initiateDeletion(fetcher: Fetcher, practiceId: string): Pr
  * "stop requiring" direction sends nothing to confirm. Throws with the
  * response body text if nothing is pending to restore. */
 export async function restorePractice(fetcher: Fetcher, practiceId: string): Promise<void> {
-	const response = await fetcher(deletionPath(practiceId), { method: 'DELETE' });
+	const response = await fetcher(...routeRequest(RESTORE, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

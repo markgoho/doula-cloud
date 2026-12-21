@@ -25,6 +25,7 @@
 	import { resolve } from '$app/paths';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL, apiFetch, apiFetchWithSession } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import {
 		authRefusal,
 		isUnusableLink,
@@ -119,11 +120,13 @@
 	}
 
 	async function readInvitation() {
-		const response = await apiFetch('/api/staff/accept-invite/lookup', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ inviteToken })
-		});
+		const response = await apiFetch(
+			...routeRequest(
+				'POST /api/staff/accept-invite/lookup',
+				{},
+				{ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inviteToken }) }
+			)
+		);
 		if (response.ok) {
 			invitation = (await response.json()) as Invitation;
 			lookup = 'ready';
@@ -167,22 +170,26 @@
 
 	async function postAccept(isConfirmed: boolean) {
 		const idToken = await credential!.user.getIdToken();
-		return fetch(`${apiBaseURL()}/api/staff/accept-invite`, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${idToken}`,
-				...(isConfirmed && { 'X-Confirmed': 'true' })
-			},
-			// Empty when she already has a Staff record, which the server
-			// ignores there: what she asserted before stands.
-			body: JSON.stringify({
-				inviteToken,
-				firstName: isAskingDetails ? firstName : '',
-				lastName: isAskingDetails ? lastName : '',
-				workState: isAskingDetails ? workStateCode(workStateName_) : ''
-			})
-		});
+		const [path, init] = routeRequest(
+			'POST /api/staff/accept-invite',
+			{},
+			{
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${idToken}`,
+					...(isConfirmed && { 'X-Confirmed': 'true' })
+				},
+				// Empty when she already has a Staff record, which the server
+				// ignores there: what she asserted before stands.
+				body: JSON.stringify({
+					inviteToken,
+					firstName: isAskingDetails ? firstName : '',
+					lastName: isAskingDetails ? lastName : '',
+					workState: isAskingDetails ? workStateCode(workStateName_) : ''
+				})
+			}
+		);
+		return fetch(`${apiBaseURL()}${path}`, init);
 	}
 
 	async function land(response: Response): Promise<FormError[] | undefined> {
@@ -190,9 +197,9 @@
 		// AcceptInviteHandler set the session cookie on its own response
 		// (#145): drop the SDK credential before reading the session.
 		await signOut(getFirebaseAuth());
-		const sessionResponse = await apiFetchWithSession('/api/staff/session');
+		const sessionResponse = await apiFetchWithSession(...routeRequest('GET /api/staff/session', {}));
 		if (!sessionResponse.ok) return await refusalErrors(sessionResponse);
-		const session = (await sessionResponse.json()) as SessionInfo;
+		const session = await readRoute('GET /api/staff/session', sessionResponse);
 
 		// The Practice she just joined, not the one she used last (#2265),
 		// and the Overview says once what she joined as (#2239).

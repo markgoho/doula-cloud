@@ -41,6 +41,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiBaseURL, apiFetchWithSession } from '#lib/api.js';
+import { routeRequest } from '#lib/bffRoute.js';
 	import { staffLoginAfterSessionEnded } from '#lib/sessionEnded.js';
 	// A person's own account spans Practices, so the date is read in her own zone.
 	import { readerTimeZone } from '#lib/zonedTime.js';
@@ -150,7 +151,7 @@
 		resendError = '';
 		isResendingVerification = true;
 		try {
-			const response = await apiFetchWithSession('/api/staff/verify-email/request', { method: 'POST' });
+			const response = await apiFetchWithSession(...routeRequest('POST /api/staff/verify-email/request', {}));
 			if (!response.ok) {
 				resendError = await refusalMessage(response);
 				return;
@@ -284,11 +285,12 @@
 	 */
 	async function removeSecondFactor(user: User): Promise<void> {
 		const idToken = await user.getIdToken();
-		const response = await fetch(`${apiBaseURL()}/api/staff/mfa`, {
-			method: 'DELETE',
-			credentials: 'include',
-			headers: { Authorization: `Bearer ${idToken}` }
-		});
+		const [path, init] = routeRequest(
+			'DELETE /api/staff/mfa',
+			{},
+			{ credentials: 'include', headers: { Authorization: `Bearer ${idToken}` } }
+		);
+		const response = await fetch(`${apiBaseURL()}${path}`, init);
 
 		// Thrown rather than returned: `ReauthPrompt` reads a rejection as
 		// the act's own refusal and shows its words, which are the BFF's --

@@ -3,7 +3,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiBaseURL, apiFetch, probeSession } from '#lib/api.js';
+	import { apiFetch, probeSession } from '#lib/api.js';
+import { readRoute, routeRequest } from '#lib/bffRoute.js';
+import { postSignedOut } from '#lib/signedOutPost.js';
 	import { decidePortalLanding, type PortalSessionInfo } from '#lib/portalLanding.js';
 	import { didSessionEnd } from '#lib/sessionEnded.js';
 	import { readPriorLink, readReturnTo, sameOriginPath } from '#lib/returnTo.js';
@@ -54,13 +56,15 @@
 	async function priorLinkPage(): Promise<string | undefined> {
 		if (!priorToken) return undefined;
 		try {
-			const response = await apiFetch('/api/portal/session/prior-link', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ token: priorToken })
-			});
+			const response = await apiFetch(
+				...routeRequest(
+					'POST /api/portal/session/prior-link',
+					{},
+					{ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: priorToken }) }
+				)
+			);
 			if (!response.ok) return undefined;
-			const prior: { returnTo?: string } = await response.json();
+			const prior = await readRoute('POST /api/portal/session/prior-link', response);
 			return sameOriginPath(prior.returnTo, page.url.origin);
 		} catch {
 			return undefined;
@@ -68,7 +72,7 @@
 	}
 
 	onMount(async () => {
-		const session = await probeSession<PortalSessionInfo>('/api/portal/session');
+		const session = await probeSession('GET /api/portal/session');
 		if (!session) return;
 		const savedPage = returnTo ?? (await priorLinkPage());
 		if (savedPage) {
@@ -96,10 +100,10 @@
 		// The response is identical whether or not the address is on
 		// record (#168) -- there is nothing here for a refused submit to
 		// report.
-		await fetch(`${apiBaseURL()}/api/portal/magic-link/request`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email, ...(returnTo && { returnTo }), ...(priorToken && { priorToken }) })
+		await postSignedOut('POST /api/portal/magic-link/request', {
+			email,
+			...(returnTo && { returnTo }),
+			...(priorToken && { priorToken })
 		});
 	});
 	const submission = form.submission;

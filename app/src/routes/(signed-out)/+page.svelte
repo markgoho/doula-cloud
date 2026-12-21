@@ -121,7 +121,7 @@
 		const outcome = await signOutOfSession({
 			// No Practice or Engagement chosen, so no scoped push subscription
 			// to unregister.
-			unsubscribeURL: undefined,
+			pushOwner: undefined,
 			// apiFetch, not apiFetchWithSession: an end-session request that
 			// has already cleared the cookie must not read as an expired
 			// session and navigate on its own, since a failed sign-out is

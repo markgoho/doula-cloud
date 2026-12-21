@@ -20,5 +20,5 @@ export interface SignupLayoutData {
  * is the signed-out one it always was.
  */
 export const load: LayoutLoad = async ({ fetch }): Promise<SignupLayoutData> => {
-	return { identity: await probeSession<SignedInIdentity>('/api/staff/identity', fetch) };
+	return { identity: await probeSession('GET /api/staff/identity', fetch) };
 };

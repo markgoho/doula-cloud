@@ -15,7 +15,8 @@
 	 */
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiBaseURL } from '#lib/api.js';
+	import { readRoute } from '#lib/bffRoute.js';
+import { postSignedOut } from '#lib/signedOutPost.js';
 	import { isUnusableLink, LINK_EXPIRED_OR_USED, LINK_NOT_COMPLETE, refusalErrors } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -45,11 +46,7 @@
 
 	async function handleContinue() {
 		await submission.run(async () => {
-			const response = await fetch(`${apiBaseURL()}/api/portal/sign-in-address`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ token })
-			});
+			const response = await postSignedOut('POST /api/portal/sign-in-address', { token });
 			if (await isUnusableLink(response)) {
 				isLinkUnusable = true;
 				return;
@@ -57,7 +54,7 @@
 			if (!response.ok) {
 				return await refusalErrors(response);
 			}
-			const body: { signInAddress: string } = await response.json();
+			const body = await readRoute('POST /api/portal/sign-in-address', response);
 			confirmedAddress = body.signInAddress;
 		}, orServiceProblem);
 	}

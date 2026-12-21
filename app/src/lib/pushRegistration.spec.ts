@@ -3,9 +3,6 @@ import {
 	isHomeScreenRequiredForPush,
 	isPushPermissionGranted,
 	requiresHomeScreenForPush,
-	portalNotificationPreferencePath,
-	portalPushSubscriptionsPath,
-	practicePushSubscriptionsPath,
 	registerPushSubscriptionIfEnabled,
 	urlBase64ToUint8Array,
 	vapidPublicKey
@@ -33,41 +30,21 @@ describe('urlBase64ToUint8Array', () => {
 	});
 });
 
-describe('push-subscriptions paths', () => {
-	it('scopes the Staff endpoint by Practice', () => {
-		expect(practicePushSubscriptionsPath('practice-1')).toBe(
-			'/api/practices/practice-1/push-subscriptions'
-		);
-	});
-
-	it('scopes the Client portal endpoint by Engagement', () => {
-		expect(portalPushSubscriptionsPath('engagement-1')).toBe(
-			'/api/portal/engagements/engagement-1/push-subscriptions'
-		);
-	});
-
-	it('scopes the notification-preference endpoint by Engagement', () => {
-		expect(portalNotificationPreferencePath('engagement-1')).toBe(
-			'/api/portal/engagements/engagement-1/notification-preference'
-		);
-	});
-});
-
 describe('registerPushSubscriptionIfEnabled', () => {
 	it('falls back to the browser registration when none is passed, and never throws without a PushManager', async () => {
 		const fetcher = vi.fn(async () => Response.json({ enabled: true }));
 
-		await expect(registerPushSubscriptionIfEnabled('/preference', '/subscribe', fetcher)).resolves.toBeUndefined();
+		await expect(registerPushSubscriptionIfEnabled('engagement-1', fetcher)).resolves.toBeUndefined();
 
 		expect(fetcher).toHaveBeenCalledTimes(1);
-		expect(fetcher).toHaveBeenCalledWith('/preference');
+		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/notification-preference');
 	});
 
 	it('does not register when the stored preference is off', async () => {
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => Response.json({ enabled: false }));
 
-		await registerPushSubscriptionIfEnabled('/preference', '/subscribe', fetcher, register);
+		await registerPushSubscriptionIfEnabled('engagement-1', fetcher, register);
 
 		expect(register).not.toHaveBeenCalled();
 	});
@@ -76,9 +53,9 @@ describe('registerPushSubscriptionIfEnabled', () => {
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => Response.json({ enabled: true }));
 
-		await registerPushSubscriptionIfEnabled('/preference', '/subscribe', fetcher, register);
+		await registerPushSubscriptionIfEnabled('engagement-1', fetcher, register);
 
-		expect(register).toHaveBeenCalledWith('/subscribe', fetcher);
+		expect(register).toHaveBeenCalledWith({ engagementId: 'engagement-1' }, fetcher);
 	});
 
 	it('treats a failed preference read as off, never registering', async () => {
@@ -87,7 +64,7 @@ describe('registerPushSubscriptionIfEnabled', () => {
 			throw new Error('network down');
 		});
 
-		await registerPushSubscriptionIfEnabled('/preference', '/subscribe', fetcher, register);
+		await registerPushSubscriptionIfEnabled('engagement-1', fetcher, register);
 
 		expect(register).not.toHaveBeenCalled();
 	});
@@ -96,7 +73,7 @@ describe('registerPushSubscriptionIfEnabled', () => {
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => new Response('', { status: 401 }));
 
-		await registerPushSubscriptionIfEnabled('/preference', '/subscribe', fetcher, register);
+		await registerPushSubscriptionIfEnabled('engagement-1', fetcher, register);
 
 		expect(register).not.toHaveBeenCalled();
 	});

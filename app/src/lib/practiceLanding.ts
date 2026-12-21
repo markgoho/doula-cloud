@@ -32,11 +32,12 @@ import { loadNextVisits, loadOverdueInvoices, loadUnsignedContracts } from './ov
 import { opensOnMine } from './roles.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import type { MessageAwaitingReplyItem, OfferNoDoula } from './bff.generated.js';
-import { readRoute, routeRequest } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
 const AWAITING_REPLY = 'GET /api/practices/{practiceId}/messages/awaiting-reply' as const;
 const SECOND_FACTOR = 'GET /api/practices/{practiceId}/second-factor-recommendation' as const;
+const CLOSE_SECOND_FACTOR = 'POST /api/practices/{practiceId}/second-factor-recommendation/close' as const;
 const STAFF = 'GET /api/practices/{practiceId}/staff' as const;
 const ON_CALL = 'GET /api/practices/{practiceId}/on-call' as const;
 
@@ -208,9 +209,7 @@ export async function loadWaitingOnReplyPage(
 	practiceId: string,
 	cursor: string
 ): Promise<CursorPage<WaitingOnReply>> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const [path] = routeRequest(AWAITING_REPLY, { practiceId });
-	const response = await fetcher(`${path}${query}`);
+	const response = await fetcher(routePath(AWAITING_REPLY, { practiceId }, cursor ? new URLSearchParams({ cursor }) : undefined));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -277,9 +276,6 @@ export function canBeRecommendedASecondFactor(session: { roles: string[]; second
 	return isOwner(session) && !hasSecondFactor(session);
 }
 
-const secondFactorRecommendationPath = (practiceId: string) =>
-	`/api/practices/${practiceId}/second-factor-recommendation`;
-
 /** Whether the notice shows. A failed read shows nothing: the notice is a
  * recommendation, and the five acts that need a second factor say so on
  * their own screens whatever this answers. */
@@ -298,7 +294,7 @@ async function isSecondFactorRecommended(fetcher: Fetcher, practiceId: string): 
  * (#1533). The BFF keeps the close, so it holds on every device and
  * after sign-out, and the notice comes back once at each new act. */
 export async function closeSecondFactorRecommendation(fetcher: Fetcher, practiceId: string): Promise<void> {
-	const response = await fetcher(`${secondFactorRecommendationPath(practiceId)}/close`, { method: 'POST' });
+	const response = await fetcher(...routeRequest(CLOSE_SECOND_FACTOR, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

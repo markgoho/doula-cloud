@@ -3,6 +3,7 @@
  * the BFF, which decides what it accepts (api/internal/profileimage) and
  * says so in its own words.
  */
+import { readRoute, routeRequest } from './bffRoute.js';
 import { refusalMessage, SERVICE_PROBLEM } from './formErrors.js';
 
 /**
@@ -54,12 +55,13 @@ export async function savePicture(fetcher: Fetcher, file: File): Promise<string>
 	form.set('picture', await squareForUpload(file), 'picture.jpg');
 	let response: Response;
 	try {
-		response = await fetcher('/api/staff/picture', { method: 'PUT', body: form });
+		response = await fetcher(...routeRequest('PUT /api/staff/picture', {}, { body: form }));
 	} catch {
 		throw new Error(SERVICE_PROBLEM);
 	}
 	if (!response.ok) throw new Error(await refusalMessage(response));
-	return ((await response.json()) as { pictureVersion: string }).pictureVersion;
+	const saved = await readRoute('PUT /api/staff/picture', response);
+	return saved.pictureVersion;
 }
 
 /**
@@ -69,7 +71,7 @@ export async function savePicture(fetcher: Fetcher, file: File): Promise<string>
 export async function removePicture(fetcher: Fetcher): Promise<void> {
 	let response: Response;
 	try {
-		response = await fetcher('/api/staff/picture', { method: 'DELETE' });
+		response = await fetcher(...routeRequest('DELETE /api/staff/picture', {}));
 	} catch {
 		throw new Error(SERVICE_PROBLEM);
 	}

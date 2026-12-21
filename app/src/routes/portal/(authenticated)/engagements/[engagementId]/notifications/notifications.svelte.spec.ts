@@ -37,11 +37,7 @@ vi.mock('#lib/pushRegistration.js', () => ({
 	isHomeScreenRequiredForPush,
 	registerPushSubscription,
 	unregisterPushSubscription,
-	isPushPermissionGranted,
-	portalPushSubscriptionsPath: (engagementId: string) =>
-		`/api/portal/engagements/${engagementId}/push-subscriptions`,
-	portalNotificationPreferencePath: (engagementId: string) =>
-		`/api/portal/engagements/${engagementId}/notification-preference`
+	isPushPermissionGranted
 }));
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -160,10 +156,7 @@ describe('the Client portal Notifications settings screen', () => {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ enabled: true })
 		});
-		expect(registerPushSubscription).toHaveBeenCalledWith(
-			`/api/portal/engagements/${engagementId}/push-subscriptions`,
-			apiFetchWithSession
-		);
+		expect(registerPushSubscription).toHaveBeenCalledWith({ engagementId }, apiFetchWithSession);
 		expect(unregisterPushSubscription).not.toHaveBeenCalled();
 		await expect
 			.element(page.getByRole('status'))
@@ -198,10 +191,7 @@ describe('the Client portal Notifications settings screen', () => {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ enabled: false })
 		});
-		expect(unregisterPushSubscription).toHaveBeenCalledWith(
-			`/api/portal/engagements/${engagementId}/push-subscriptions`,
-			apiFetchWithSession
-		);
+		expect(unregisterPushSubscription).toHaveBeenCalledWith({ engagementId }, apiFetchWithSession);
 		expect(registerPushSubscription).not.toHaveBeenCalled();
 		await expect.element(page.getByRole('status')).toHaveTextContent('Notifications are off.');
 	});

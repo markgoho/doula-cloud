@@ -17,8 +17,8 @@ describe('postContinue', () => {
 	it('posts the body with the cookie, and the confirmation only on the second press', async () => {
 		const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
 
-		await postContinue('/api/portal/magic-link', { token: 't' }, false);
-		await postContinue('/api/portal/magic-link', { token: 't' }, true);
+		await postContinue('POST /api/portal/magic-link', { token: 't' }, false);
+		await postContinue('POST /api/portal/magic-link', { token: 't' }, true);
 
 		const [first, second] = fetchSpy.mock.calls;
 		expect(first?.[0]).toBe('https://api.example.test/api/portal/magic-link');

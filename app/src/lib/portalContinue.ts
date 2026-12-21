@@ -7,9 +7,10 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { apiBaseURL, apiFetchWithSession } from './api.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 import { refusalErrors } from './formErrors.js';
 import type { FormError } from './formSubmission.svelte.js';
-import { decidePortalLanding, type PortalSessionInfo } from './portalLanding.js';
+import { decidePortalLanding } from './portalLanding.js';
 
 /**
  * The press that spends a token. `credentials: 'include'` because #610
@@ -19,16 +20,24 @@ import { decidePortalLanding, type PortalSessionInfo } from './portalLanding.js'
  * same origin, which is what production serves. `isConfirmed` is the
  * second press, sent only once the BFF's warning has been read.
  */
-export function postContinue(path: string, body: object, isConfirmed: boolean): Promise<Response> {
-	return fetch(`${apiBaseURL()}${path}`, {
-		method: 'POST',
-		credentials: 'include',
-		headers: {
-			'Content-Type': 'application/json',
-			...(isConfirmed && { 'X-Confirmed': 'true' })
-		},
-		body: JSON.stringify(body)
-	});
+export function postContinue(
+	route: 'POST /api/portal/accept-invite' | 'POST /api/portal/magic-link',
+	body: object,
+	isConfirmed: boolean
+): Promise<Response> {
+	const [path, init] = routeRequest(
+		route,
+		{},
+		{
+			credentials: 'include',
+			headers: {
+				'Content-Type': 'application/json',
+				...(isConfirmed && { 'X-Confirmed': 'true' })
+			},
+			body: JSON.stringify(body)
+		}
+	);
+	return fetch(`${apiBaseURL()}${path}`, init);
 }
 
 /**
@@ -38,11 +47,11 @@ export function postContinue(path: string, body: object, isConfirmed: boolean): 
  * by `/`'s own probe order. Refused, it returns what to show.
  */
 export async function landInPortal(): Promise<FormError[] | undefined> {
-	const sessionResponse = await apiFetchWithSession('/api/portal/session');
+	const sessionResponse = await apiFetchWithSession(...routeRequest('GET /api/portal/session', {}));
 	if (!sessionResponse.ok) {
 		return refusalErrors(sessionResponse);
 	}
-	const landing = decidePortalLanding((await sessionResponse.json()) as PortalSessionInfo);
+	const landing = decidePortalLanding(await readRoute('GET /api/portal/session', sessionResponse));
 	await goto(
 		landing.type === 'redirect'
 			? resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId: landing.engagementId })
