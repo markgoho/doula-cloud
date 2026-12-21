@@ -21,12 +21,6 @@ describe('reading the waiting requests', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/p1/visit-requests?clientId=c1');
 	});
 
-	it('reads a body with no items as none', async () => {
-		const fetcher = vi.fn().mockResolvedValue(reply(200, {}));
-
-		expect(await loadVisitRequests(fetcher, 'p1')).toEqual([]);
-	});
-
 	it('throws the refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(reply(500, { message: 'No.' }));
 

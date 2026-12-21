@@ -129,7 +129,7 @@ describe('the calls the settings screen makes', () => {
 		).resolves.toEqual(effect);
 		expect(fetcher).toHaveBeenCalledWith(
 			'/api/practices/practice-1/on-call-settings/effect?startRule=gestational_week&startWeek=38&graceDays=14',
-			{ signal }
+			{ method: 'GET', signal }
 		);
 	});
 
