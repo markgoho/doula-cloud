@@ -121,12 +121,16 @@ type PutInstanceRequest struct {
 
 // nonEmpty normalizes a nil Answers to an empty (non-nil) map, so it
 // marshals to `{}` rather than JSON null -- both into the NOT NULL
-// answers column and into an HTTP response.
+// answers column and into an HTTP response -- and leaves out an answer
+// that is null, so no value on the wire is.
 func (a Answers) nonEmpty() Answers {
-	if a == nil {
-		return Answers{}
+	out := make(Answers, len(a))
+	for id, answer := range a {
+		if answer != nil {
+			out[id] = answer
+		}
 	}
-	return a
+	return out
 }
 
 // PostInstanceHandler creates a Plan Instance for :engagementId +

@@ -14,8 +14,8 @@ type UndeliveredEvents struct {
 // PlatformAccountID and Undelivered are null when Stripe could not be read.
 type StripeView struct {
 	Mode              stripemode.Mode    `json:"mode"`
-	PlatformAccountID *string            `json:"platformAccountId"`
-	Undelivered       *UndeliveredEvents `json:"undelivered"`
+	PlatformAccountID *string            `json:"platformAccountId,omitzero"`
+	Undelivered       *UndeliveredEvents `json:"undelivered,omitzero"`
 }
 
 type WebhookRefusals struct {
@@ -30,7 +30,7 @@ type WebhookRefusals struct {
 // LastArrivalAt is the last verified request; a refused one never moves it.
 type WebhookRoute struct {
 	Route         string          `json:"route"`
-	LastArrivalAt *time.Time      `json:"lastArrivalAt"`
+	LastArrivalAt *time.Time      `json:"lastArrivalAt,omitzero"`
 	Refusals      WebhookRefusals `json:"refusals"`
 }
 
@@ -38,7 +38,7 @@ type WebhookRoute struct {
 type EventTypeView struct {
 	Route         string     `json:"route"`
 	Type          string     `json:"type"`
-	LastArrivalAt *time.Time `json:"lastArrivalAt"`
+	LastArrivalAt *time.Time `json:"lastArrivalAt,omitzero"`
 }
 
 // One count per state of outbox.Status, so a send and a skip read apart; Bounced and Complained are only ever nonzero for portal_invite_outbox.
@@ -51,20 +51,20 @@ type OutboxView struct {
 	DeadLettered int        `json:"deadLettered"`
 	Bounced      int        `json:"bounced"`
 	Complained   int        `json:"complained"`
-	OldestDueAt  *time.Time `json:"oldestDueAt"`
+	OldestDueAt  *time.Time `json:"oldestDueAt,omitzero"`
 }
 
 // Both are null while the gate is closed; OpenedBy is also null for a gate opened before openings named an operator.
 type GateView struct {
-	OpenedAt *time.Time `json:"openedAt"`
-	OpenedBy *string    `json:"openedBy"`
+	OpenedAt *time.Time `json:"openedAt,omitzero"`
+	OpenedBy *string    `json:"openedBy,omitzero"`
 }
 
 type AllowlistEntry struct {
 	Address    string    `json:"address"`
 	ForTesting bool      `json:"forTesting"`
 	AddedAt    time.Time `json:"addedAt"`
-	AddedBy    *string   `json:"addedBy"`
+	AddedBy    *string   `json:"addedBy,omitzero"`
 }
 
 type AllowlistView struct {
@@ -86,7 +86,7 @@ type SystemView struct {
 }
 
 type SignupGateState struct {
-	OpenedAt *time.Time `json:"openedAt"`
+	OpenedAt *time.Time `json:"openedAt,omitzero"`
 }
 
 type SignupAddressResult struct {

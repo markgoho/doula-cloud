@@ -35,10 +35,8 @@ async function setup({ isLoadRefused = false, isPutRefused = false }: SetupOptio
 		if (init?.method === 'DELETE') {
 			const kind = path.split('/').at(-1)!;
 			removals.push(kind);
-			// eslint-disable-next-line unicorn/no-null -- the BFF's JSON null for a kind with no rate
-			stored.find((rate) => rate.kind === kind)!.amountCents = null;
-			// eslint-disable-next-line unicorn/no-null -- the BFF's JSON null for a kind with no rate
-			return Promise.resolve(jsonResponse({ kind, amountCents: null }));
+			delete stored.find((rate) => rate.kind === kind)!.amountCents;
+			return Promise.resolve(jsonResponse({ kind }));
 		}
 		if (init?.method === 'PUT') {
 			if (isPutRefused) return Promise.resolve(jsonResponse({ message: 'amountCents must be a positive integer' }, 400));

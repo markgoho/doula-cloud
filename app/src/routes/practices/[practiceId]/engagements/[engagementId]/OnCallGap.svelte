@@ -25,7 +25,7 @@
 		session: PageData['session'];
 		reference: { practiceId: string; engagementId: string };
 		clientName: string;
-		dueDate?: string | null;
+		dueDate?: string;
 		description: string;
 		onCall: EngagementOnCall;
 		cover: GapCover;

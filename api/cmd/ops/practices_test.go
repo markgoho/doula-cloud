@@ -134,8 +134,6 @@ func TestPracticeList_ShowsEachPracticesFields(t *testing.T) {
 		"creditsHeld": 12,
 		"engagementsStarted": 2,
 		"foundingGrant": {"credits": 9, "givenBy": "Mark Goho", "givenAt": "2026-09-15T10:00:00Z"},
-		"deletion": null,
-		"source": null,
 		"openFeedback": 2,
 		"forTesting": false
 	}`)
@@ -148,8 +146,10 @@ func TestPracticeList_CarriesNoClientPerStaffSignInBillingModeOrSubscriptionFiel
 	s := newListStack(t)
 	cookie := s.signedInCookie()
 	testdb.SeedPracticeDeletion(t, s.db, testdb.SeedPractice(t, s.db, "Gone"), listSignedUp, listGrantedAt, &listGrantedAt)
-
-	for _, path := range []string{"/api/practices", "/api/practices/deleted"} {
+	shared := []string{creditsHeldField, "engagementsStarted", fieldForTesting, "id", nameField, "openFeedback", "owners", "signedUpAt", "staffCount", "stripeConnect"}
+	for path, extra := range map[string]string{"/api/practices": "foundingGrant", "/api/practices/deleted": "deletion"} {
+		want := append(slices.Clone(shared), extra)
+		slices.Sort(want)
 		page := decodeList(t, s.list(path, cookie))
 		if len(page.Items) != 1 {
 			t.Fatalf("%s: %d items, want 1", path, len(page.Items))
@@ -159,7 +159,6 @@ func TestPracticeList_CarriesNoClientPerStaffSignInBillingModeOrSubscriptionFiel
 			keys = append(keys, k)
 		}
 		slices.Sort(keys)
-		want := []string{"creditsHeld", "deletion", "engagementsStarted", fieldForTesting, "foundingGrant", "id", "name", "openFeedback", "owners", "signedUpAt", "source", "staffCount", "stripeConnect"}
 		if !slices.Equal(keys, want) {
 			t.Errorf("%s fields = %v\nwant %v", path, keys, want)
 		}
@@ -191,11 +190,10 @@ func TestPracticeList_AFinalizedDeletionMovesToTheDeletedList(t *testing.T) {
 	if !slices.Equal(names, []string{"Pending Deletion", listPracticeName}) {
 		t.Errorf("live list = %v, want the pending Practice, newest first, and no deleted one", names)
 	}
-	if got := string(live.Items[0]["deletion"]); compactJSON(t, got) != compactJSON(t, `{"standing":"pending_deletion","requestedAt":"2026-11-01T09:00:00Z","finalizesAt":"2026-12-01T09:00:00Z","deletedAt":null}`) {
+	if got := string(live.Items[0]["deletion"]); compactJSON(t, got) != compactJSON(t, `{"standing":"pending_deletion","requestedAt":"2026-11-01T09:00:00Z","finalizesAt":"2026-12-01T09:00:00Z"}`) {
 		t.Errorf("pending deletion = %s", got)
 	}
-	var active *struct{}
-	if err := json.Unmarshal(live.Items[1]["deletion"], &active); err != nil || active != nil {
+	if len(live.Items[1]["deletion"]) != 0 {
 		t.Errorf("an active Practice's deletion = %s, want none", live.Items[1]["deletion"])
 	}
 
@@ -254,9 +252,9 @@ func TestPracticeList_APracticeWithNothingYetShowsEmptyFields(t *testing.T) {
 		"staffCount":         `0`,
 		"creditsHeld":        `0`,
 		"engagementsStarted": `0`,
-		"foundingGrant":      `null`,
+		"foundingGrant":      ``,
 		"openFeedback":       `0`,
-		"stripeConnect":      `{"connected":false,"cardPayments":"unsupported","payouts":"unsupported","requirementsDue":[],"updatedAt":null}`,
+		"stripeConnect":      `{"connected":false,"cardPayments":"unsupported","payouts":"unsupported","requirementsDue":[]}`,
 	} {
 		if got := string(item[field]); got != want {
 			t.Errorf("%s = %s, want %s", field, got, want)
@@ -272,7 +270,7 @@ func TestPracticeList_AGrantGivenBeforeOpsNamesNobody(t *testing.T) {
 
 	page := decodeList(t, s.list("/api/practices", s.signedInCookie()))
 
-	if got := string(page.Items[0]["foundingGrant"]); got != `{"credits":6,"givenBy":null,"givenAt":"2026-09-15T10:00:00Z"}` {
+	if got := string(page.Items[0]["foundingGrant"]); got != `{"credits":6,"givenAt":"2026-09-15T10:00:00Z"}` {
 		t.Errorf("foundingGrant = %s", got)
 	}
 }

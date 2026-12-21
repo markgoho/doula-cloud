@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a version not yet published */
 import { describe, expect, it, vi } from 'vitest';
 import {
 	groupLegalVersions,
@@ -9,7 +8,7 @@ import {
 	type LegalVersion
 } from './legalVersions.ts';
 
-function version(document: LegalVersion['document'], date: string, publishedAt: string | null = null): LegalVersion {
+function version(document: LegalVersion['document'], date: string, publishedAt?: string): LegalVersion {
 	return {
 		document,
 		documentName: document === 'terms' ? 'Terms of Service' : 'Privacy Policy',
@@ -20,8 +19,8 @@ function version(document: LegalVersion['document'], date: string, publishedAt: 
 	};
 }
 
-const terms = (date: string, publishedAt: string | null = null) => version('terms', date, publishedAt);
-const privacy = (date: string, publishedAt: string | null = null) => version('privacy', date, publishedAt);
+const terms = (date: string, publishedAt?: string) => version('terms', date, publishedAt);
+const privacy = (date: string, publishedAt?: string) => version('privacy', date, publishedAt);
 
 function answering(status: number, body?: unknown) {
 	return vi.fn<typeof fetch>(
@@ -121,7 +120,6 @@ describe('readLegalVersions', () => {
 				version: '2026-12-15',
 				change: 'Names a processor.',
 				material: true,
-				publishedAt: null
 			}
 		];
 		const fetcher = answering(200, { items });
@@ -146,7 +144,6 @@ describe('readLegalVersionCheck', () => {
 			change: 'Names a processor.',
 			material: true,
 			owners: 4,
-			publishedAt: null
 		};
 		const fetcher = answering(200, check);
 

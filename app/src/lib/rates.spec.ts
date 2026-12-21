@@ -7,8 +7,7 @@ describe('loadRates', () => {
 		const rates = {
 			rates: [
 				{ kind: 'birth', amountCents: 15_000 },
-				// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-				{ kind: 'postpartum', amountCents: null }
+				{ kind: 'postpartum' }
 			]
 		};
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(rates));
@@ -52,8 +51,7 @@ describe('saveRate', () => {
 
 describe('removeRate', () => {
 	it('DELETEs the practice/kind path and returns the kind with no rate', async () => {
-		// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-		const removed = { kind: 'postpartum', amountCents: null };
+		const removed = { kind: 'postpartum' };
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(removed));
 
 		const result = await removeRate(fetcher, 'practice-1', 'postpartum');

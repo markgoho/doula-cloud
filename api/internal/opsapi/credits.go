@@ -45,10 +45,10 @@ type CostLine struct {
 	Vendor      string     `json:"vendor"`
 	Kind        CostKind   `json:"kind"`
 	Source      CostSource `json:"source"`
-	AmountCents *int64     `json:"amountCents"`
+	AmountCents *int64     `json:"amountCents,omitzero"`
 	Note        string     `json:"note"`
-	EnteredBy   *string    `json:"enteredBy"`
-	EnteredAt   *time.Time `json:"enteredAt"`
+	EnteredBy   *string    `json:"enteredBy,omitzero"`
+	EnteredAt   *time.Time `json:"enteredAt,omitzero"`
 	// On an entered line that replaced an estimated one, what the estimate was, so the gap shows.
 	EstimateCents *int64 `json:"estimateCents,omitempty"`
 }
@@ -80,10 +80,10 @@ type CostTotals struct {
 
 // Each is null when no Credit was spent.
 type PerEngagement struct {
-	RevenueCents  *int64 `json:"revenueCents"`
-	PlatformCents *int64 `json:"platformCents"`
-	OverheadCents *int64 `json:"overheadCents"`
-	MarginalCents *int64 `json:"marginalCents"`
+	RevenueCents  *int64 `json:"revenueCents,omitzero"`
+	PlatformCents *int64 `json:"platformCents,omitzero"`
+	OverheadCents *int64 `json:"overheadCents,omitzero"`
+	MarginalCents *int64 `json:"marginalCents,omitzero"`
 }
 
 type PracticeCost struct {
@@ -102,7 +102,7 @@ type PracticeCost struct {
 	EmailCents                int64 `json:"emailCents"`
 	MarginalCents             int64 `json:"marginalCents"`
 	// Null when the Practice spent no Credit.
-	MarginalPerEngagementCents *int64 `json:"marginalPerEngagementCents"`
+	MarginalPerEngagementCents *int64 `json:"marginalPerEngagementCents,omitzero"`
 }
 
 type UnitCostRead struct {

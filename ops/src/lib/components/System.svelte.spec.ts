@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a value it has not got */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -16,13 +15,13 @@ const system: System = {
 	stripe: { mode: 'test', platformAccountId: 'acct_1Platform', undelivered: { count: 2, atLeast: false } },
 	webhooks: [
 		{ route: 'stripe_platform', lastArrivalAt: '2026-11-02T14:05:00Z', refusals: none },
-		{ route: 'stripe_connect', lastArrivalAt: null, refusals: { ...none, signature: 2, livemode: 1 } },
-		{ route: 'stripe_account', lastArrivalAt: null, refusals: none },
+		{ route: 'stripe_connect', refusals: { ...none, signature: 2, livemode: 1 } },
+		{ route: 'stripe_account', refusals: none },
 		{ route: 'mailgun', lastArrivalAt: '2026-11-01T20:00:00Z', refusals: none }
 	],
 	eventTypes: [
 		{ route: 'stripe_platform', type: 'checkout.session.completed', lastArrivalAt: '2026-11-02T14:05:00Z' },
-		{ route: 'stripe_connect', type: 'payment_intent.succeeded', lastArrivalAt: null }
+		{ route: 'stripe_connect', type: 'payment_intent.succeeded' }
 	],
 	outboxes: [
 		{
@@ -43,16 +42,15 @@ const system: System = {
 			deadLettered: 0,
 			bounced: 0,
 			complained: 0,
-			oldestDueAt: null
 		}
 	],
 	signup: {
-		gate: { openedAt: null, openedBy: null },
+		gate: {},
 		allowlist: {
 			total: 2,
 			items: [
 				{ address: 'ada@example.com', forTesting: true, addedAt: '2026-10-30T15:00:00Z', addedBy: 'Mark Goho' },
-				{ address: 'old@example.com', forTesting: false, addedAt: '2026-10-01T15:00:00Z', addedBy: null }
+				{ address: 'old@example.com', forTesting: false, addedAt: '2026-10-01T15:00:00Z' }
 			]
 		}
 	}
@@ -81,7 +79,7 @@ describe('System', () => {
 	});
 
 	it('says so when Stripe could not be read, and when the count is a floor', async () => {
-		await show({ ...system, stripe: { mode: 'live', platformAccountId: null, undelivered: null } });
+		await show({ ...system, stripe: { mode: 'live' } });
 
 		await expect.element(page.getByText('Live mode')).toBeVisible();
 		await expect.element(page.getByText('Stripe did not answer').first()).toBeVisible();
@@ -138,7 +136,7 @@ describe('System', () => {
 	});
 
 	it('does not name an opener the record does not have', async () => {
-		await show({ ...system, signup: { ...system.signup, gate: { openedAt: '2027-01-04T14:00:00Z', openedBy: null } } });
+		await show({ ...system, signup: { ...system.signup, gate: { openedAt: '2027-01-04T14:00:00Z' } } });
 
 		await expect.element(page.getByText('Open since January 4, 2027 at 9:00 AM EST.')).toBeVisible();
 	});

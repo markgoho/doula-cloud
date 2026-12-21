@@ -1,8 +1,9 @@
 // Package tsgen writes the TypeScript the app reads the BFF's responses
 // through, from the Go types the handlers encode (ADR-0081). It walks each
 // type with reflect and follows encoding/json/v2's rules for a struct: a
-// field's name and omission from its tag, a nil pointer as null, a nil slice
-// as [], an embedded struct inlined.
+// field's name and omission from its tag, a nil slice as [], an embedded
+// struct inlined. A field that can encode as null is refused: the BFF leaves a
+// missing value out and never sends null.
 package tsgen
 
 import (
@@ -17,9 +18,20 @@ import (
 	"unicode"
 )
 
-const tsString = "string"
+const (
+	tsString  = "string"
+	tsUnknown = "unknown"
+)
 
 var errUnsupported = errors.New("tsgen")
+
+const nullSuffix = " | null"
+
+// errNull refuses what would encode as JSON null: a missing value is left out,
+// never sent as null (ADR-0081).
+func errNull(what, fix string) error {
+	return fmt.Errorf("%w: %s can encode as null, and the BFF never sends null: %s", errUnsupported, what, fix)
+}
 
 var (
 	timeType        = reflect.TypeFor[time.Time]()
@@ -59,7 +71,7 @@ func (g *Generator) Generate(roots ...reflect.Type) (string, error) {
 	g.decls = map[string]string{}
 	g.owners = map[string]reflect.Type{}
 	for _, root := range roots {
-		if _, err := g.ref(root); err != nil {
+		if _, err := g.body(root); err != nil {
 			return "", err
 		}
 	}
@@ -73,18 +85,23 @@ func (g *Generator) GenerateRoutes(routes []Route) (string, error) {
 	g.owners = map[string]reflect.Type{}
 	var table strings.Builder
 	table.WriteString("\nexport interface BffRoutes {\n")
+	var problems []error
 	for _, route := range routes {
 		var answer string
 		for i, body := range route.Responses {
-			name, err := g.ref(body)
+			name, err := g.body(body)
 			if err != nil {
-				return "", fmt.Errorf("%s: %w", route.Key(), err)
+				problems = append(problems, fmt.Errorf("%s: %w", route.Key(), err))
+				continue
 			}
 			if i == 0 {
 				answer = name
 			}
 		}
 		table.WriteString("\t'" + route.Key() + "': " + answer + ";\n")
+	}
+	if err := errors.Join(problems...); err != nil {
+		return "", err
 	}
 	table.WriteString("}\n")
 	return g.render(table.String()), nil
@@ -108,13 +125,25 @@ func (g *Generator) render(tail string) string {
 	return out.String()
 }
 
+// body is ref for a whole response body, which is never null.
+func (g *Generator) body(t reflect.Type) (string, error) {
+	name, err := g.ref(t)
+	if err != nil {
+		return "", err
+	}
+	if strings.HasSuffix(name, nullSuffix) {
+		return "", errNull("a pointer body", "answer with the value")
+	}
+	return name, nil
+}
+
 // ref returns how TypeScript names t, declaring it when it has a name of its own.
 func (g *Generator) ref(t reflect.Type) (string, error) {
 	switch {
 	case t == timeType:
 		return tsString, nil
 	case t == jsonValueType:
-		return "unknown", nil
+		return tsUnknown, nil
 	case t.Kind() == reflect.Pointer:
 		inner, err := g.ref(t.Elem())
 		if err != nil {
@@ -137,7 +166,7 @@ func (g *Generator) ref(t reflect.Type) (string, error) {
 	case reflect.String:
 		return g.namedString(t)
 	case reflect.Interface:
-		return "unknown", nil
+		return tsUnknown, nil
 	case reflect.Slice, reflect.Array:
 		return g.list(t)
 	case reflect.Map:
@@ -188,6 +217,9 @@ func (g *Generator) list(t reflect.Type) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if strings.HasSuffix(element, nullSuffix) {
+		return "", errNull("a list of pointers", "list the values, and leave out one that is missing")
+	}
 	if strings.Contains(element, " ") {
 		element = "(" + element + ")"
 	}
@@ -202,6 +234,9 @@ func (g *Generator) dictionary(t reflect.Type) (string, error) {
 	value, err := g.ref(t.Elem())
 	if err != nil {
 		return "", err
+	}
+	if strings.HasSuffix(value, nullSuffix) {
+		return "", errNull("a map of pointers", "leave out the key whose value is missing")
 	}
 	return "Record<string, " + value + ">", nil
 }
@@ -280,6 +315,7 @@ const (
 func (g *Generator) fieldsOf(t reflect.Type, pick func(name string) fieldMode) ([]string, error) {
 	seen := map[string]bool{}
 	var lines []string
+	var problems []error
 	var walk func(reflect.Type, bool) error
 	walk = func(s reflect.Type, absent bool) error {
 		for field := range s.Fields() {
@@ -316,7 +352,8 @@ func (g *Generator) fieldsOf(t reflect.Type, pick func(name string) fieldMode) (
 			}
 			line, err := g.field(name, field.Type, tag, absent, mode)
 			if err != nil {
-				return fmt.Errorf("%s.%s: %w", t, field.Name, err)
+				problems = append(problems, fmt.Errorf("%s.%s: %w", t, field.Name, err))
+				continue
 			}
 			lines = append(lines, line)
 		}
@@ -325,11 +362,17 @@ func (g *Generator) fieldsOf(t reflect.Type, pick func(name string) fieldMode) (
 	if err := walk(t, false); err != nil {
 		return nil, err
 	}
+	if err := errors.Join(problems...); err != nil {
+		return nil, err
+	}
 	return lines, nil
 }
 
 func (g *Generator) field(name string, t reflect.Type, tag jsonTag, absent bool, mode fieldMode) (string, error) {
-	if tag.format != "" && tag.format != "emitnull" {
+	if tag.format == "emitnull" {
+		return "", errNull("the format emitnull", "drop it, so a nil list is sent as []")
+	}
+	if tag.format != "" {
 		return "", fmt.Errorf("%w: the format %q has no TypeScript reading here", errUnsupported, tag.format)
 	}
 	ts, err := g.ref(t)
@@ -337,6 +380,12 @@ func (g *Generator) field(name string, t reflect.Type, tag jsonTag, absent bool,
 		return "", err
 	}
 	omitted := tag.omitzero || (tag.omitempty && canEncodeEmpty(t))
+	if !omitted && strings.HasSuffix(ts, nullSuffix) {
+		return "", errNull("a pointer field", "add omitzero to its tag")
+	}
+	if !omitted && ts == tsUnknown {
+		return "", errNull("a field of any JSON value", "add omitzero to its tag, and leave it nil rather than null")
+	}
 	optional := omitted || absent
 	switch mode {
 	case fieldAlways:
@@ -347,9 +396,6 @@ func (g *Generator) field(name string, t reflect.Type, tag jsonTag, absent bool,
 	}
 	if omitted {
 		ts = strings.TrimSuffix(ts, " | null")
-	}
-	if tag.format == "emitnull" && (t.Kind() == reflect.Slice || t.Kind() == reflect.Map) {
-		ts += " | null"
 	}
 	if tag.asString {
 		ts = "string"

@@ -73,6 +73,18 @@ The Client detail's Engagement Contract is `{state, sentAt?, signedAt?, voidedBy
 - **A field is sent only in the state it means something in.** `voidedByErasure` was sent as `false` on every state and is now `omitzero`, sent on a voided Contract only.
 - **`omitempty` on a bool is not `omitzero`.** Under `encoding/json/v2` it drops nothing, so `unreadable` on an Activity entry went out on every line; it is `omitzero` now.
 
+## The BFF never sends null (2026-12-20, #3837)
+
+A missing value is left out, never sent as `null`, so a generated `?:` is the whole truth and the app tests for `undefined` alone. The generator refuses what can encode as `null`:
+
+- A pointer field without `omitzero` (or `omitempty`), a pointer body, a list of pointers, a map of pointers, and the `emitnull` format.
+- A field of `any` or `jsontext.Value` without `omitzero`. A blank one is left nil, and a stored JSON `null` is made nil where the value is read (`resolveFields`).
+- A nil slice or map already encodes as `[]` and `{}` under `encoding/json/v2`, so a list that means "none" is sent as an empty list and needs no tag.
+
+Not refused: a map or list whose elements are `any` (`plans.Answers`). Its values are the Practice's own, and `Answers.nonEmpty` leaves a null answer out; typing an answer is its own redesign.
+
+A request body is not covered: a pointer there says "not given", and the generator reads responses only.
+
 ## What the first move found
 
 Replacing the hand-written interfaces with the generated ones failed the app's type check at once, in five places, each a copy that had drifted:

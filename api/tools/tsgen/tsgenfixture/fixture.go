@@ -30,27 +30,51 @@ type Everything struct {
 	*Inner
 	ID       uuid.UUID       `json:"id"`
 	Name     string          `json:"name"`
-	Maybe    *string         `json:"maybe"`
+	Maybe    *string         `json:"maybe,omitzero"`
 	Skipped  *string         `json:"skipped,omitempty"`
 	Zero     time.Time       `json:"zero,omitzero"`
 	Rows     []Row           `json:"rows"`
-	Pointers []*Row          `json:"pointers,omitempty"`
-	Emitted  []string        `json:"emitted,format:emitnull"`
+	Optional []Row           `json:"optional,omitempty"`
 	ByName   map[string]Mood `json:"byName"`
 	Anon     struct{ A int } `json:"anon"`
 	Empty    struct{}        `json:"empty"`
 	Blob     []byte          `json:"blob"`
-	Any      any             `json:"any"`
+	Any      any             `json:"any,omitzero"`
 	Count    int64           `json:"count,string"`
 	Mood     Mood            `json:"mood"`
 	Plain    Plain           `json:"plain"`
-	Union    []*Mood         `json:"union"`
+	Union    []Mood          `json:"union"`
 	Hyphen   string          `json:"a-b"`
 	Dash     string          `json:"-"`
 	NoTag    bool
 	Kept     int               `json:"kept,omitempty"`
 	Flag     bool              `json:"flag,omitempty"`
 	ByID     map[uuid.UUID]int `json:"byId"`
+}
+
+// WithNullPointer sends null when Maybe is nil.
+type WithNullPointer struct {
+	Maybe *string `json:"maybe"`
+}
+
+// WithNullValue sends null when Value is nil.
+type WithNullValue struct {
+	Value any `json:"value"`
+}
+
+// WithPointerList sends null for a nil element.
+type WithPointerList struct {
+	Rows []*Row `json:"rows"`
+}
+
+// WithPointerMap sends null for a nil value.
+type WithPointerMap struct {
+	Rows map[string]*Row `json:"rows"`
+}
+
+// WithEmitNull sends null for a nil list.
+type WithEmitNull struct {
+	Rows []string `json:"rows,format:emitnull"`
 }
 
 // Inner is embedded by pointer.

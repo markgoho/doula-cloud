@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a version not yet published */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -15,14 +14,14 @@ function version(
 	document: string,
 	documentName: string,
 	days: number,
-	publishedAt: string | null
+	publishedAt?: string
 ): {
 	document: string;
 	documentName: string;
 	version: string;
 	change: string;
 	material: boolean;
-	publishedAt: string | null;
+	publishedAt?: string;
 } {
 	return {
 		document,
@@ -43,8 +42,8 @@ describe('the Legal versions page', () => {
 			vi.fn<typeof fetch>(async () =>
 				Response.json({
 					items: [
-						version('terms', 'Terms of Service', -30, null),
-						version('terms', 'Terms of Service', 30, null),
+						version('terms', 'Terms of Service', -30),
+						version('terms', 'Terms of Service', 30),
 						version('privacy', 'Privacy Policy', -1, '2026-12-17T18:00:00Z')
 					]
 				})

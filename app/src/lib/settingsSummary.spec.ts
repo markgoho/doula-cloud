@@ -53,8 +53,7 @@ describe('the Settings index values', () => {
 		expect(
 			ratesValue([
 				{ kind: 'birth', amountCents: 180_000 },
-				// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-				{ kind: 'postpartum', amountCents: null }
+				{ kind: 'postpartum' }
 			])
 		).toBe('Birth $1,800.00, postpartum none');
 		expect(blockedAddressesValue(0)).toBe('None');

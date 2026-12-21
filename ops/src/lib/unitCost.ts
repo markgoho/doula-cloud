@@ -40,7 +40,7 @@ export function sourceLabel(sources: Iterable<CostSource>): string {
  * What a Platform total leaves out: "Without GCP", "Without GCP and Stripe", or nothing.
  */
 export function withoutLabel(lines: CostLine[]): string {
-	const missing = lines.filter((line) => line.kind === 'platform' && line.amountCents === null).map((line) => line.vendor);
+	const missing = lines.filter((line) => line.kind === 'platform' && line.amountCents === undefined).map((line) => line.vendor);
 	return missing.length === 0 ? '' : `Without ${listed(missing)}`;
 }
 
@@ -65,8 +65,8 @@ export function engagements(count: number): string {
 
 export const DASH = '—';
 
-export function perEngagement(cents: number | null): string {
-	return cents === null ? DASH : money(cents);
+export function perEngagement(cents: number | undefined): string {
+	return cents === undefined ? DASH : money(cents);
 }
 
 export async function readUnitCost(month: string | undefined, fetcher: typeof fetch = fetch): Promise<Outcome<UnitCost>> {

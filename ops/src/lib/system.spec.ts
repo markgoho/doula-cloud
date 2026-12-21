@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a value it has not got */
 import { describe, expect, it, vi } from 'vitest';
 import {
 	arrivalLabel,
@@ -50,9 +49,9 @@ describe('labels', () => {
 
 	it('shows an arrival in New York time, or that none has come', () => {
 		expect(arrivalLabel('2026-11-02T14:05:00Z')).toBe('November 2, 2026 at 9:05 AM EST');
-		expect(arrivalLabel(null)).toBe('Nothing yet');
+		expect(arrivalLabel(undefined)).toBe('Nothing yet');
 		expect(typeArrivalLabel('2026-07-02T14:05:00Z')).toBe('July 2, 2026 at 10:05 AM EDT');
-		expect(typeArrivalLabel(null)).toBe('Not seen yet');
+		expect(typeArrivalLabel(undefined)).toBe('Not seen yet');
 	});
 });
 

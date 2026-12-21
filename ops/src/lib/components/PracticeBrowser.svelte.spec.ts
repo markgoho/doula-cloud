@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers null for a field with nothing in it */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -13,12 +12,9 @@ function row(id: string, name: string, changes: Partial<PracticeRow> = {}): Prac
 		signedUpAt: '2026-09-14T15:00:00Z',
 		owners: [{ name: 'Renata Alvarez', email: 'renata@example.com' }],
 		staffCount: 3,
-		stripeConnect: { connected: true, cardPayments: 'active', payouts: 'active', requirementsDue: [], updatedAt: null },
+		stripeConnect: { connected: true, cardPayments: 'active', payouts: 'active', requirementsDue: [] },
 		creditsHeld: 12,
 		engagementsStarted: 2,
-		foundingGrant: null,
-		deletion: null,
-		source: null,
 		openFeedback: 0,
 		forTesting: false,
 		...changes
@@ -69,7 +65,6 @@ describe('PracticeBrowser', () => {
 			standing: 'pending_deletion',
 			requestedAt: '2026-12-01T10:00:00Z',
 			finalizesAt: '2026-12-31T10:00:00Z',
-			deletedAt: null
 		} as const;
 		const needy = row('p-1', 'Needy', { deletion: pending, openFeedback: 2 });
 		const overdue = row('p-3', 'Overdue', { deletion: { ...pending, standing: 'finalize_overdue' } });
@@ -123,7 +118,7 @@ describe('PracticeBrowser', () => {
 	});
 
 	it('says Not connected to Stripe where there is no account', async () => {
-		const unconnected = { connected: false, cardPayments: 'unsupported', payouts: 'unsupported', requirementsDue: [], updatedAt: null };
+		const unconnected = { connected: false, cardPayments: 'unsupported', payouts: 'unsupported', requirementsDue: [] };
 		await render(PracticeBrowser, { ...live, selectedId: 'p-1', fetcher: onePage(row('p-1', 'New', { stripeConnect: unconnected })) });
 
 		await expect.element(page.getByText('Not connected to Stripe')).toBeVisible();
@@ -147,7 +142,6 @@ describe('PracticeBrowser', () => {
 			standing: 'pending_deletion',
 			requestedAt: '2026-12-01T10:00:00Z',
 			finalizesAt: '2026-12-31T10:00:00Z',
-			deletedAt: null
 		} as const;
 		await render(PracticeBrowser, {
 			...live,
@@ -231,7 +225,7 @@ describe('PracticeBrowser', () => {
 describe('PracticeBrowser, Dormant', () => {
 	beforeEach(() => page.viewport(1440, 800));
 
-	const quiet = { id: 'q-1', name: 'Quiet Hills Doulas', signedUpAt: '2023-05-01T14:00:00Z', balance: 4, lastContactAt: null, forTesting: true };
+	const quiet = { id: 'q-1', name: 'Quiet Hills Doulas', signedUpAt: '2023-05-01T14:00:00Z', balance: 4, forTesting: true };
 
 	it('lists a dormant Practice by its Credits and opens it to its three facts and a way to the Practice', async () => {
 		const fetcher = onePage(quiet);

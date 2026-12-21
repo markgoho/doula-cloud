@@ -2047,14 +2047,11 @@ function mockNoContract(rates: Rate[] | Response) {
 const ownerSession = sessionFor(['owner']);
 const birthRateOnly: Rate[] = [
 	{ kind: 'birth', amountCents: 150_000 },
-	// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-	{ kind: 'postpartum', amountCents: null }
+	{ kind: 'postpartum' }
 ];
 const noRates: Rate[] = [
-	// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-	{ kind: 'birth', amountCents: null },
-	// eslint-disable-next-line unicorn/no-null -- a real API response's JSON null, for a kind with no rate set
-	{ kind: 'postpartum', amountCents: null }
+	{ kind: 'birth' },
+	{ kind: 'postpartum' }
 ];
 
 describe('Create Draft Contract with no rate for the Engagement kind (#1885)', () => {

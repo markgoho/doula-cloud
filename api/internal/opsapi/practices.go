@@ -12,13 +12,13 @@ type PracticeConnect struct {
 	CardPayments    string     `json:"cardPayments"`
 	Payouts         string     `json:"payouts"`
 	RequirementsDue []string   `json:"requirementsDue"`
-	UpdatedAt       *time.Time `json:"updatedAt"`
+	UpdatedAt       *time.Time `json:"updatedAt,omitzero"`
 }
 
 // A grant given before ops has no giver: the column that named one is gone.
 type PracticeGrant struct {
 	Credits int       `json:"credits"`
-	GivenBy *string   `json:"givenBy"`
+	GivenBy *string   `json:"givenBy,omitzero"`
 	GivenAt time.Time `json:"givenAt"`
 }
 
@@ -37,7 +37,7 @@ type PracticeDeletion struct {
 	Standing    DeletionStanding `json:"standing"`
 	RequestedAt time.Time        `json:"requestedAt"`
 	FinalizesAt time.Time        `json:"finalizesAt"`
-	DeletedAt   *time.Time       `json:"deletedAt"`
+	DeletedAt   *time.Time       `json:"deletedAt,omitzero"`
 }
 
 // Source is always null until #1393 records one.
@@ -50,9 +50,9 @@ type PracticeRow struct {
 	StripeConnect      PracticeConnect   `json:"stripeConnect"`
 	CreditsHeld        int               `json:"creditsHeld"`
 	EngagementsStarted int               `json:"engagementsStarted"`
-	FoundingGrant      *PracticeGrant    `json:"foundingGrant"`
-	Deletion           *PracticeDeletion `json:"deletion"`
-	Source             *string           `json:"source"`
+	FoundingGrant      *PracticeGrant    `json:"foundingGrant,omitzero"`
+	Deletion           *PracticeDeletion `json:"deletion,omitzero"`
+	Source             *string           `json:"source,omitzero"`
 	OpenFeedback       int               `json:"openFeedback"`
 	ForTesting         bool              `json:"forTesting"`
 }
@@ -68,7 +68,7 @@ type DormantPractice struct {
 	Name          string     `json:"name"`
 	SignedUpAt    time.Time  `json:"signedUpAt"`
 	Balance       int        `json:"balance"`
-	LastContactAt *time.Time `json:"lastContactAt"`
+	LastContactAt *time.Time `json:"lastContactAt,omitzero"`
 	ForTesting    bool       `json:"forTesting"`
 }
 
@@ -100,7 +100,7 @@ type FoundingGrantCheck struct {
 	PracticeName   string `json:"practiceName"`
 	StaffCount     int    `json:"staffCount"`
 	Credits        int    `json:"credits"`
-	GrantedCredits *int   `json:"grantedCredits"`
+	GrantedCredits *int   `json:"grantedCredits,omitzero"`
 }
 
 type FoundingGrantResult struct {

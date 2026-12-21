@@ -77,7 +77,7 @@ func TestDormantList_CountsAPracticeNobodyHasEverSeen(t *testing.T) {
 
 	page := decodeList(t, s.list("/api/practices/dormant", s.signedInCookie()))
 
-	if len(page.Items) != 1 || string(page.Items[0]["lastContactAt"]) != "null" {
+	if len(page.Items) != 1 || len(page.Items[0]["lastContactAt"]) != 0 {
 		t.Fatalf("items = %+v, want one Practice with no recorded contact", page.Items)
 	}
 }

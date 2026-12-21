@@ -20,7 +20,7 @@
 		practiceId: string;
 		engagementId: string;
 		clientName: string;
-		dueDate?: string | null;
+		dueDate?: string;
 		description?: string;
 		onDone: (message: string) => void | Promise<void>;
 	}

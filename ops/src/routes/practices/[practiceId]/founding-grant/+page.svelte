@@ -52,7 +52,7 @@
 	<Heading level={1} text="Founding grant" focusOnAppearing />
 {:else if read.state.status === 'loaded'}
 	{@const check = read.state.value}
-	{#if check.grantedCredits !== null}
+	{#if check.grantedCredits !== undefined}
 		<Heading level={1} text="Founding grant" focusOnAppearing />
 		<p class="sub">{check.practiceName}</p>
 		<p>

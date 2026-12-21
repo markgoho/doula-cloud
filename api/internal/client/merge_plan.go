@@ -91,7 +91,7 @@ type MergeFact struct {
 type MergeQuestion struct {
 	FieldID string         `json:"fieldId"`
 	Label   string         `json:"label"`
-	Value   jsontext.Value `json:"value"`
+	Value   jsontext.Value `json:"value,omitzero"`
 	From    MergeOrigin    `json:"from,omitempty"`
 }
 

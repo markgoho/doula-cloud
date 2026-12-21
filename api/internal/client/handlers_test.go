@@ -548,7 +548,7 @@ func TestDetailHandler_ResolvedFieldsCoverActiveBlankArchivedHeldAndDropped(t *t
 	]`)
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`UPDATE clients SET field_values = $1 WHERE id = $2`,
-		`{"active_held":"She/her","archived_held":"Kept for the record"}`, clientID,
+		`{"active_blank":null,"active_held":"She/her","archived_held":"Kept for the record"}`, clientID,
 	); err != nil {
 		t.Fatalf("seed field values: %v", err)
 	}
@@ -571,8 +571,8 @@ func TestDetailHandler_ResolvedFieldsCoverActiveBlankArchivedHeldAndDropped(t *t
 	}
 
 	active := byID["active_blank"]
-	if active.Note != "" || string(active.Value) != "null" {
-		t.Fatalf("active_blank = %+v, want no note and a null value", active)
+	if active.Note != "" || len(active.Value) != 0 {
+		t.Fatalf("active_blank = %+v, want no note and no value, a stored null being left out", active)
 	}
 	held := byID["active_held"]
 	if held.Note != "" || string(held.Value) != `"She/her"` {

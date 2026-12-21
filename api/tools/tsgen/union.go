@@ -141,7 +141,7 @@ func (g *Generator) payloadRef(t reflect.Type) (string, error) {
 	if t == nil || (t.Kind() == reflect.Struct && t.NumField() == 0) {
 		return emptyPayload, nil
 	}
-	return g.ref(t)
+	return g.body(t)
 }
 
 func hasJSONName(t reflect.Type, name string) bool {

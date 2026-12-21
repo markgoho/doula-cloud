@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/no-null -- doula-ops answers a null openedAt for a gate still shut */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -45,7 +44,7 @@ describe('the signup gate', () => {
 
 	it('says the service has a problem when the opening throws', async () => {
 		fetcher
-			.mockResolvedValueOnce(Response.json({ openedAt: null }))
+			.mockResolvedValueOnce(Response.json({}))
 			.mockResolvedValueOnce(new Response(undefined, { status: 204 }))
 			.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 		await render(Page);
@@ -60,7 +59,7 @@ describe('the signup gate', () => {
 
 	it('asks for the code again when doula-ops does', async () => {
 		fetcher
-			.mockResolvedValueOnce(Response.json({ openedAt: null }))
+			.mockResolvedValueOnce(Response.json({}))
 			.mockResolvedValueOnce(new Response(undefined, { status: 204 }))
 			.mockResolvedValueOnce(Response.json({ code: 'SECOND_FACTOR_REQUIRED', message: 'Enter a new code.' }, { status: 403 }));
 		await render(Page);
@@ -76,7 +75,7 @@ describe('the signup gate', () => {
 
 	it('says the gate is open once it opens', async () => {
 		fetcher
-			.mockResolvedValueOnce(Response.json({ openedAt: null }))
+			.mockResolvedValueOnce(Response.json({}))
 			.mockResolvedValueOnce(new Response(undefined, { status: 204 }))
 			.mockResolvedValueOnce(Response.json({ openedAt: '2027-01-04T14:00:00Z' }));
 		await render(Page);

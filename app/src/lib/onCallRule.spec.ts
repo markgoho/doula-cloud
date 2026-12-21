@@ -98,8 +98,7 @@ describe('the calls the settings screen makes', () => {
 	};
 
 	it('reads and states the Practice s rule', async () => {
-		// eslint-disable-next-line unicorn/no-null -- the BFF sends null when the rule never changed
-		const read = { ...settings, lastChanged: null };
+		const read = { ...settings, lastChanged: undefined };
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(read));
 
 		await expect(loadOnCallSettings(fetcher, 'practice-1')).resolves.toEqual(read);

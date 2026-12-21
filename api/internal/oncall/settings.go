@@ -44,7 +44,7 @@ type Settings struct {
 // null while nobody has changed it since the Practice was set up.
 type SettingsResponse struct {
 	Settings
-	LastChanged *LastChanged `json:"lastChanged"`
+	LastChanged *LastChanged `json:"lastChanged,omitzero"`
 }
 
 // LastChanged is the latest recorded change to the rule: who, and when.

@@ -16,7 +16,7 @@ export interface BackupBirth {
 interface BirthWithBar {
 	engagementId: string;
 	clientName: string;
-	dueDate?: string | null;
+	dueDate?: string;
 	segments: readonly BarSegment[];
 }
 

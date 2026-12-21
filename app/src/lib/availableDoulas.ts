@@ -24,7 +24,7 @@ export interface HoleTarget {
 	timeZone: string;
 	engagementId: string;
 	clientName: string;
-	dueDate?: string | null;
+	dueDate?: string;
 	start: string;
 	end: string;
 	kind: 'nobody' | 'away';
@@ -34,7 +34,7 @@ export interface HoleTarget {
 export function holeTarget(
 	practiceId: string,
 	timeZone: string,
-	birth: { engagementId: string; clientName: string; dueDate?: string | null },
+	birth: { engagementId: string; clientName: string; dueDate?: string },
 	segment: Pick<BarSegment, 'kind' | 'start' | 'end' | 'gapIds'>
 ): HoleTarget {
 	return {
@@ -169,7 +169,7 @@ export interface OfferDetails {
 The facts an Offer copies from a birth, which are the Client's initial and the due date.
 */
 export function offerFacts(
-	birth: { clientName: string; dueDate?: string | null },
+	birth: { clientName: string; dueDate?: string },
 	details: OfferDetails
 ): Omit<NewOffer, 'staffId' | 'email'> | undefined {
 	if (!birth.dueDate) return undefined;

@@ -195,7 +195,7 @@ func TestOrigins_ReadsACommaSeparatedList(t *testing.T) {
 func TestIdentityOf_ReadsTheSecondFactorProvider(t *testing.T) {
 	got := identityOf("uid", map[string]any{
 		"email":    opEmail,
-		"name":     opName,
+		nameField:  opName,
 		"firebase": map[string]any{"tenant": "operators", "sign_in_second_factor": factorTOTP},
 	})
 	want := Identity{UID: "uid", Email: opEmail, Name: opName, SecondFactor: "totp"}
