@@ -15,6 +15,7 @@ import type {
 	ConsultationrequestState
 } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
+import type { BffRoutes } from './bff.generated.js';
 
 /** A waiting request, whole: the Overview deals with it in its panel. A phone
  * or message the person left blank is absent. `repliedAt` and `repliedByName`
@@ -55,9 +56,6 @@ export function dismissalReasonLabel(reason: DismissalReason): string {
 const LIST = 'GET /api/practices/{practiceId}/consultation-requests' as const;
 const DETAIL = 'GET /api/practices/{practiceId}/consultation-requests/{requestId}' as const;
 
-const consultationRequestsPath = (practiceId: string) =>
-	`/api/practices/${practiceId}/consultation-requests`;
-
 /** Loads one page of the requests still waiting, the one deleted soonest
  * first. `isUnrepliedOnly` leaves out the ones a Staff member has recorded a
  * reply to: the Overview reads that, so replied requests cannot fill the
@@ -94,12 +92,12 @@ export async function loadConsultationRequest(
 	return readRoute(DETAIL, response);
 }
 
-async function post(fetcher: Fetcher, url: string, body: object): Promise<void> {
-	const response = await fetcher(url, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body)
-	});
+type ActRoute = Extract<keyof BffRoutes, `POST /api/practices/{practiceId}/consultation-requests/{requestId}/${string}`>;
+
+async function post(fetcher: Fetcher, route: ActRoute, practiceId: string, requestId: string, body: object): Promise<void> {
+	const response = await fetcher(
+		...routeRequest(route, { practiceId, requestId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -110,14 +108,14 @@ Records that someone replied to a waiting request, by the signed-in Staff
 member. The request keeps waiting; nothing is deleted or moved.
 */
 export function replyToConsultationRequest(fetcher: Fetcher, practiceId: string, requestId: string): Promise<void> {
-	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/reply`, {});
+	return post(fetcher, 'POST /api/practices/{practiceId}/consultation-requests/{requestId}/reply', practiceId, requestId, {});
 }
 
 /**
 Takes a recorded reply back, whoever recorded it.
 */
 export function undoConsultationRequestReply(fetcher: Fetcher, practiceId: string, requestId: string): Promise<void> {
-	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/unreply`, {});
+	return post(fetcher, 'POST /api/practices/{practiceId}/consultation-requests/{requestId}/unreply', practiceId, requestId, {});
 }
 
 /**
@@ -129,7 +127,7 @@ export function dismissConsultationRequest(
 	requestId: string,
 	reason: DismissalReason
 ): Promise<void> {
-	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/dismiss`, { reason });
+	return post(fetcher, 'POST /api/practices/{practiceId}/consultation-requests/{requestId}/dismiss', practiceId, requestId, { reason });
 }
 
 /**
@@ -141,7 +139,7 @@ export function linkConsultationRequest(
 	requestId: string,
 	clientId: string
 ): Promise<void> {
-	return post(fetcher, `${consultationRequestsPath(practiceId)}/${requestId}/link`, { clientId });
+	return post(fetcher, 'POST /api/practices/{practiceId}/consultation-requests/{requestId}/link', practiceId, requestId, { clientId });
 }
 
 /** The count the Practice landing rolls up: the waiting requests, read as one

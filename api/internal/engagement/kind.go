@@ -178,8 +178,8 @@ type kindRow struct {
 // no separate flag to keep in step.
 //
 // Must be mounted behind staffauth.Middleware.
-func ChangeKindHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ChangeKindHandler() apierr.Endpoint[KindChangeResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[KindChangeResponse], r *http.Request, c staffauth.Call) {
 		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot change the kind of this work") {
 			return
 		}
@@ -205,7 +205,7 @@ func ChangeKindHandler() http.Handler {
 		}
 
 		if current.kind == req.Kind {
-			apierr.WriteJSON(w, http.StatusOK, KindChangeResponse{EngagementID: c.EngagementID, Kind: current.kind})
+			w.JSON(http.StatusOK, KindChangeResponse{EngagementID: c.EngagementID, Kind: current.kind})
 			return
 		}
 		if refuseUpgradeAfterBirth(w, current, req.Kind) {
@@ -234,7 +234,7 @@ func ChangeKindHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, KindChangeResponse{EngagementID: c.EngagementID, Kind: req.Kind})
+		w.JSON(http.StatusOK, KindChangeResponse{EngagementID: c.EngagementID, Kind: req.Kind})
 	}, staffauth.EngagementID())
 }
 

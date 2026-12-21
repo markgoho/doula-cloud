@@ -26,8 +26,8 @@ type RefuseRequest struct {
 // staffauth.RequireOwnerOrAdmin, because a Doula is refused by the gate
 // before this runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func RefuseHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RefuseHandler() apierr.Endpoint[DecisionResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call) {
 		tx, approverStaffID, requestID := c.Tx, c.StaffID, c.ID("requestId")
 
 		var body RefuseRequest
@@ -55,7 +55,7 @@ func RefuseHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{RequestID: requestID, State: stateRefused})
+		w.JSON(http.StatusOK, DecisionResponse{RequestID: requestID, State: stateRefused})
 	}, staffauth.PathID("request", "requestId"))
 }
 

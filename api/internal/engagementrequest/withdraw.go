@@ -14,8 +14,8 @@ import (
 // woman's permanent record. Any Staff member may call this, but only on
 // a Request she herself made -- unlike approve/refuse, no role gate here.
 // Must be mounted behind staffauth.Middleware.
-func WithdrawHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call) {
 		tx, staffID, requestID := c.Tx, c.StaffID, c.ID("requestId")
 
 		rows, ok := dbtx.ExecRows(r.Context(), w, tx,
@@ -35,6 +35,6 @@ func WithdrawHandler() http.Handler {
 			return
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, DecisionResponse{RequestID: requestID, State: stateWithdrawn})
+		w.JSON(http.StatusOK, DecisionResponse{RequestID: requestID, State: stateWithdrawn})
 	}, staffauth.PathID("request", "requestId"))
 }

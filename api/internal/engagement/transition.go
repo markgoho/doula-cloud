@@ -200,8 +200,8 @@ const MsgBirthOutcomeFirst = "Record what happened to the pregnancy first. If th
 // 00094's own comment for the full argument.
 //
 // Must be mounted behind staffauth.Middleware.
-func TransitionHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func TransitionHandler() apierr.Endpoint[TransitionResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[TransitionResponse], r *http.Request, c staffauth.Call) {
 		// The contractor refusal is outright (ADR-0015: "the contractor
 		// cell is refused every one of these moves"), so it is checked
 		// before the request body is even decoded -- the same ordering
@@ -356,7 +356,7 @@ func TransitionHandler() http.Handler {
 			}
 		}
 
-		apierr.WriteJSON(w, http.StatusOK, TransitionResponse{
+		w.JSON(http.StatusOK, TransitionResponse{
 			EngagementID: c.EngagementID,
 			Status:       req.Status,
 			StatusMoves:  legalMoves(c.Reader, req.Status),

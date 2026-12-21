@@ -751,7 +751,18 @@ export interface ConsultationrequestDetailResponse {
 	clientName?: string;
 }
 
+export interface ConsultationrequestDismissResponse {
+	requestId: string;
+	state: ConsultationrequestState;
+}
+
 export type ConsultationrequestDismissalReason = 'not_a_real_request' | 'duplicate' | 'not_going_ahead' | 'could_not_reach' | 'asked_to_be_deleted';
+
+export interface ConsultationrequestLinkResponse {
+	requestId: string;
+	state: ConsultationrequestState;
+	clientId: string;
+}
 
 export interface ConsultationrequestListItem {
 	requestId: string;
@@ -769,6 +780,11 @@ export interface ConsultationrequestListResponse {
 	items: ConsultationrequestListItem[];
 	nextCursor?: string;
 	hasMore: boolean;
+}
+
+export interface ConsultationrequestReplyResponse {
+	requestId: string;
+	repliedAt?: string;
 }
 
 export type ConsultationrequestState = 'waiting' | 'added' | 'dismissed' | 'expired';
@@ -946,6 +962,11 @@ export interface EngagementDetail {
 	startNote?: EngagementStartNote;
 }
 
+export interface EngagementDueDateChangeResponse {
+	engagementId: string;
+	dueDate: string;
+}
+
 export interface EngagementEligibilityOutcome {
 	outcome: EngagementEligibilityStatus;
 	reason?: string;
@@ -958,6 +979,11 @@ export interface EngagementEligibilityOutcome {
 }
 
 export type EngagementEligibilityStatus = 'covered' | 'not_covered' | 'plan_not_enrolled' | 'failed' | 'refused';
+
+export interface EngagementKindChangeResponse {
+	engagementId: string;
+	kind: string;
+}
 
 export interface EngagementOnCallWindow {
 	from: string;
@@ -1006,6 +1032,12 @@ export interface EngagementStartNote {
 	writtenAt: string;
 }
 
+export interface EngagementTransitionResponse {
+	engagementId: string;
+	status: string;
+	statusMoves: string[];
+}
+
 export type EngagementkindKind = 'birth' | 'postpartum';
 
 export interface EngagementrequestApproveResponse {
@@ -1021,6 +1053,11 @@ export interface EngagementrequestClientIdentity {
 	familyName: string;
 	preferredName: string;
 	isNewToPractice: boolean;
+}
+
+export interface EngagementrequestDecisionResponse {
+	requestId: string;
+	state: EngagementrequestState;
 }
 
 export interface EngagementrequestDetailResponse {
@@ -2180,6 +2217,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/visits/waiting': VisitWaitingVisitsResponse;
 	'GET /api/practices/{practiceId}/website': WebsiteResponse;
 	'GET /api/staff/session': StaffauthSessionResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status': EngagementTransitionResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitReassignResponse;
 	'POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge': PlansInstanceResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractResponse;
@@ -2195,10 +2233,16 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/clients/{clientId}/erasure': ClientErasureResponse;
 	'POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/finish': ClientHold;
 	'POST /api/practices/{practiceId}/clients/{clientId}/merge': ClientMergeResponse;
+	'POST /api/practices/{practiceId}/consultation-requests/{requestId}/dismiss': ConsultationrequestDismissResponse;
+	'POST /api/practices/{practiceId}/consultation-requests/{requestId}/link': ConsultationrequestLinkResponse;
+	'POST /api/practices/{practiceId}/consultation-requests/{requestId}/reply': ConsultationrequestReplyResponse;
+	'POST /api/practices/{practiceId}/consultation-requests/{requestId}/unreply': ConsultationrequestReplyResponse;
 	'POST /api/practices/{practiceId}/contracts/list': ContractsListResponse;
 	'POST /api/practices/{practiceId}/coverage-gaps': OncallBulkGapResponse;
 	'POST /api/practices/{practiceId}/deletion': PracticedeletionInitiateResponse;
 	'POST /api/practices/{practiceId}/engagement-requests/{requestId}/approve': EngagementrequestApproveResponse;
+	'POST /api/practices/{practiceId}/engagement-requests/{requestId}/refuse': EngagementrequestDecisionResponse;
+	'POST /api/practices/{practiceId}/engagement-requests/{requestId}/withdraw': EngagementrequestDecisionResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/correct': ClaimView;
@@ -2239,6 +2283,8 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}': OncallGap;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date': EngagementDueDateChangeResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/kind': EngagementKindChangeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
