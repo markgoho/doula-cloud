@@ -1163,7 +1163,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await renderWithFixtureResponder((path, init) => {
 			if (init !== undefined || !path.includes('/visits')) return;
 			return Promise.resolve(
-				jsonResponse({ items: [visitRow('v-1', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')], hasMore: false })
+				jsonResponse({ upcoming: [], items: [visitRow('v-1', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')], hasMore: false })
 			);
 		});
 
@@ -1194,8 +1194,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 				return Promise.resolve(
 					jsonResponse(
 						path.includes('cursor=c1')
-							? { items: [arrivalVisit('visit-9')], hasMore: false }
-							: { items: [arrivalVisit('visit-8')], hasMore: true, nextCursor: 'c1' }
+							? { upcoming: [], items: [arrivalVisit('visit-9')], hasMore: false }
+							: { upcoming: [], items: [arrivalVisit('visit-8')], hasMore: true, nextCursor: 'c1' }
 					)
 				);
 			});
@@ -2856,7 +2856,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 	});
 
 	// #2277, #2317: ADR-0015's create side, as the BFF answers it.
-	const expected = { kind: 'birth', birthOutcome: undefined, pregnancyEndedOn: undefined, offersBirthPlanToStart: true };
+	const expected = { kind: 'birth' as const, birthOutcome: undefined, pregnancyEndedOn: undefined, offersBirthPlanToStart: true };
 
 	it('offers to start the Birth Plan while the birth is still expected', async () => {
 		await setupPlans({}, undefined, undefined, expected);
@@ -5013,7 +5013,7 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		const respond = toApiResponder(fixture);
 		apiFetchWithSession.mockImplementation((path: string) => {
 			if (path.endsWith('/visit-assignees')) return Promise.resolve(aloneOnTheRoster());
-			if (path.includes('/visits')) return Promise.resolve(jsonResponse({ items: [leftVisit], hasMore: false }));
+			if (path.includes('/visits')) return Promise.resolve(jsonResponse({ upcoming: [], items: [leftVisit], hasMore: false }));
 			return respond(path);
 		});
 		await render(Page, {
@@ -5321,6 +5321,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 			path.includes('/visits')
 				? Promise.resolve(
 						jsonResponse({
+							upcoming: [],
 							items: [],
 							hasMore: false,
 							next: {
@@ -5344,7 +5345,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 
 	it('says no Visit is scheduled when the read names none', async () => {
 		await renderWithFixtureResponder((path) =>
-			path.includes('/visits') ? Promise.resolve(jsonResponse({ items: [], hasMore: false })) : undefined
+			path.includes('/visits') ? Promise.resolve(jsonResponse({ upcoming: [], items: [], hasMore: false })) : undefined
 		);
 
 		await openMore();
@@ -5357,6 +5358,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 				path.includes('/visits')
 					? Promise.resolve(
 							jsonResponse({
+								upcoming: [],
 								items: [],
 								hasMore: false,
 								next: {
@@ -5641,6 +5643,7 @@ const visitsResponder = (path: string, init?: unknown) => {
 	if (init !== undefined || !path.includes('/visits')) return;
 	return Promise.resolve(
 		jsonResponse({
+			upcoming: [],
 			items: [
 				visitRow('v-3', 'Logged Last', '2026-09-01T15:00:00Z'),
 				visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')
@@ -5709,9 +5712,10 @@ describe('the record after round 3 (#2991)', () => {
 		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
 		await renderWithFixtureResponder((path, init) => {
 			if (init !== undefined || !path.includes('/visits')) return;
-			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ items: [older], hasMore: false }));
+			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ upcoming: [], items: [older], hasMore: false }));
 			return Promise.resolve(
 				jsonResponse({
+					upcoming: [],
 					items: [visitRow('v-3', 'Logged Last', '2026-09-01T15:00:00Z')],
 					hasMore: true,
 					nextCursor: 'page-2',
@@ -5730,9 +5734,10 @@ describe('the record after round 3 (#2991)', () => {
 		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
 		await renderWithFixtureResponder((path, init) => {
 			if (init !== undefined || !path.includes('/visits')) return;
-			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ items: [older], hasMore: false }));
+			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ upcoming: [], items: [older], hasMore: false }));
 			return Promise.resolve(
 				jsonResponse({
+					upcoming: [],
 					items: [visitRow('v-3', 'Sep First', '2026-09-01T15:00:00Z', '2026-09-02T15:00:00Z')],
 					hasMore: true,
 					nextCursor: 'page-2'
@@ -5754,6 +5759,7 @@ describe('the record after round 3 (#2991)', () => {
 			if (path.includes('cursor=')) return Promise.resolve(jsonResponse('the page is down', 500));
 			return Promise.resolve(
 				jsonResponse({
+					upcoming: [],
 					items: [visitRow('v-3', 'Sep First', '2026-09-01T15:00:00Z', '2026-09-02T15:00:00Z')],
 					hasMore: true,
 					nextCursor: 'page-2'
@@ -5769,7 +5775,7 @@ describe('the record after round 3 (#2991)', () => {
 
 	it('says "No Visits yet." with Add a Visit when the Engagement has none (#3030)', async () => {
 		await renderWithFixtureResponder((path, init) =>
-			init || !path.includes('/visits') ? undefined : Promise.resolve(jsonResponse({ items: [], hasMore: false }))
+			init || !path.includes('/visits') ? undefined : Promise.resolve(jsonResponse({ upcoming: [], items: [], hasMore: false }))
 		);
 
 		await expect.element(visitsLog().getByText('No Visits yet.')).toBeVisible();

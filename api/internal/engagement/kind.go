@@ -101,25 +101,25 @@ func OffersBirthPlanToStart(in BirthPlanInputs) bool {
 // Engagement, and there is no correction flag and nothing to un-set,
 // because a kind is always one of the two members below, never absent.
 type KindChangeRequest struct {
-	Kind string `json:"kind"`
+	Kind Kind `json:"kind"`
 }
 
 // KindChangeResponse confirms the kind the Engagement now holds.
 type KindChangeResponse struct {
 	EngagementID string `json:"engagementId"`
-	Kind         string `json:"kind"`
+	Kind         Kind   `json:"kind"`
 }
 
 // kinds is Kind's own vocabulary, checked here so a caller gets a clean
 // 400 rather than the database's own enum-cast error -- the same
 // birthOutcomes/endingReasons shape outcome.go and transition.go use.
-var kinds = map[string]bool{string(KindBirth): true, string(KindPostpartum): true}
+var kinds = map[Kind]bool{KindBirth: true, KindPostpartum: true}
 
 // kindRow is the row ChangeKindHandler reads before it writes: the kind
 // held now, and the birth outcome that decides whether an upgrade to
 // 'birth' is still offered.
 type kindRow struct {
-	kind         string
+	kind         Kind
 	birthOutcome *string
 }
 
@@ -271,8 +271,8 @@ func engagementRead(w http.ResponseWriter, err error) bool {
 // the one 409 to answer with, so the generic apierr.CodeConflict is
 // enough (#692's tell-apart-by-code rule only bites once an endpoint
 // answers more than one 409).
-func refuseUpgradeAfterBirth(w http.ResponseWriter, current kindRow, target string) bool {
-	if current.kind != string(KindPostpartum) || target != string(KindBirth) || current.birthOutcome == nil {
+func refuseUpgradeAfterBirth(w http.ResponseWriter, current kindRow, target Kind) bool {
+	if current.kind != KindPostpartum || target != KindBirth || current.birthOutcome == nil {
 		return false
 	}
 	apierr.Write(w, http.StatusConflict, apierr.CodeConflict,

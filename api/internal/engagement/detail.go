@@ -41,13 +41,13 @@ type Detail struct {
 	// words her own Client record is titled with (#2111). ClientName stays
 	// the conversation name the page's sentences use.
 	ClientDisplayName string    `json:"clientDisplayName"`
-	Status            string    `json:"status"`
+	Status            Status    `json:"status"`
 	CreatedAt         time.Time `json:"createdAt"`
 	// Kind is ADR-0015's own fact (#874's write side): what the Practice
 	// sold, "birth" or "postpartum". Staff-only, per kind.go's own
 	// package comment -- portal.Detail never carries this column, only
 	// OffersBirthPlan's derived answer.
-	Kind string `json:"kind"`
+	Kind Kind `json:"kind"`
 	// DueDate is ADR-0017's `engagements.due_date`, nullable because a
 	// postpartum-only Engagement has none. Mirrors portal.Detail's own
 	// field (#505) -- same nullable-column read, same omitted-when-null
@@ -78,7 +78,7 @@ type Detail struct {
 	// answers the same call with the same function, so the Engagement hub
 	// renders exactly the controls the write endpoint will accept without
 	// copying the role table into Svelte.
-	StatusMoves []string `json:"statusMoves"`
+	StatusMoves []Status `json:"statusMoves"`
 
 	// ClientPortalInviteStatus/ClientEmailSuppressed/ClientHasEmail
 	// (#255) are the Client's portal-invite state, using
@@ -445,7 +445,7 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			d.BirthOutcomeRecordedBy, d.BirthOutcomeRecordedAt = record.by, record.at
 		}
 		d.StatusMoves = legalMoves(c.Reader, d.Status)
-		birthPlan := BirthPlanInputs{Kind: Kind(d.Kind), BirthOutcome: d.BirthOutcome}
+		birthPlan := BirthPlanInputs{Kind: d.Kind, BirthOutcome: d.BirthOutcome}
 		d.OffersBirthPlanToStart = OffersBirthPlanToStart(birthPlan)
 		d.OffersBirthPlan = OffersBirthPlan(birthPlan)
 

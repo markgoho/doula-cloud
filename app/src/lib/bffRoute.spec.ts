@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { readRoute, routePath, routeRequest } from './bffRoute.js';
+import type { ClientCreateResponse } from './bff.generated.js';
+import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 
 it('fills a route path from its params and takes the method from the route', () => {
 	const [path, init] = routeRequest('PUT /api/practices/{practiceId}/timezone', { practiceId: 'p1' }, { body: '{}' });
@@ -44,4 +45,22 @@ it('refuses a route whose wildcard the caller leaves out, and a parameter the ro
 it('reads a body as what the route answers with', async () => {
 	const body = await readRoute('GET /api/practices/{practiceId}/timezone', Response.json({ timezone: 'America/New_York' }));
 	expect(body.timezone).toBe('America/New_York');
+});
+
+it('reads the other body a route declares as the type that route names', async () => {
+	const conflict = await readRouteAlso(
+		'POST /api/practices/{practiceId}/clients',
+		Response.json({ message: 'a match', code: 'CONFLICT', conflict: { matches: [] } }, { status: 409 })
+	);
+	expect(conflict.conflict?.matches).toEqual([]);
+});
+
+it('refuses a route that declares no other body, and a body the route answers with', () => {
+	expect(() => {
+		// @ts-expect-error -- the timezone read declares no other body
+		void readRouteAlso('GET /api/practices/{practiceId}/timezone', Response.json({}));
+		// @ts-expect-error -- ClientCreateResponse is the other body, not what 'POST /clients' answers with
+		const answer: Awaited<ReturnType<typeof readRoute<'POST /api/practices/{practiceId}/clients'>>> = {} as ClientCreateResponse;
+		void answer;
+	}).not.toThrow();
 });

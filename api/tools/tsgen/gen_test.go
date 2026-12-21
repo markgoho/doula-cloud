@@ -123,6 +123,10 @@ export interface BffRoutes {
 	if !strings.Contains(got, "export type TsgenfixtureMood = ") {
 		t.Errorf("a body a route also sends is not declared:\n%s", got)
 	}
+	const wantAlso = "export interface BffAlsoBodies {\n\t'PUT /api/things/{id}': TsgenfixtureMood;\n}\n"
+	if !strings.Contains(got, wantAlso) {
+		t.Errorf("the bodies a route also sends are not named by route:\n%s", got)
+	}
 }
 
 func TestRenderFor_NamesTypesBareAndSaysHowToWriteTheModuleAgain(t *testing.T) {

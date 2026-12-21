@@ -752,7 +752,7 @@ func TestListHandler_ReturnsVisitType(t *testing.T) {
 		byID[v.VisitID] = v
 	}
 
-	for id, want := range map[string]string{
+	for id, want := range map[string]visit.Type{
 		before:  visit.TypePrenatal,
 		onPivot: visit.TypeBirth,
 		after:   visit.TypePostpartum,

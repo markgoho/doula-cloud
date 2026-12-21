@@ -1,17 +1,7 @@
-export interface Message {
-	messageId: string;
-	senderType: 'staff' | 'client';
-	senderId: string;
-	senderName: string;
-	body: string;
-	attachmentFilename?: string;
-	attachmentContentType?: string;
-	createdAt: string;
-	/**
-	 * The version of a Doula's picture, which only a Client's read carries.
-	 */
-	senderPicture?: string;
-}
+import type { Message as BffMessage } from '#lib/bff.generated.js';
+
+export type Message = BffMessage;
+
 
 export interface Properties {
 	messages: Message[];

@@ -64,8 +64,8 @@ type InviteResponse struct {
 // directly, since staffauth.Middleware's tx.Commit() -- which decides
 // whether the queued outbox row actually survives -- runs after this
 // handler (and idempotency.Wrap's response cache) has already returned.
-func InviteHandler(enq tasknudge.Enqueuer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func InviteHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InviteResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[InviteResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, engagementID := c.Tx, c.PracticeID, c.EngagementID
 
 		clientID, email, err := resolveEngagementClient(r.Context(), tx, engagementID, practiceID)
@@ -123,7 +123,7 @@ func InviteHandler(enq tasknudge.Enqueuer) http.Handler {
 		}
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.PortalInvite))
 
-		apierr.WriteJSON(w, status, resp)
+		w.JSON(status, resp)
 	}, staffauth.EngagementID())
 }
 

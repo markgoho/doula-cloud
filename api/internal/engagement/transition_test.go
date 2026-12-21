@@ -17,7 +17,7 @@ import (
 // endingReason/endingNote are omitted from the body entirely when "",
 // the same "absent, not empty-string" shape a real caller sends for a
 // non-completing move.
-func transitionBody(status, endingReason, endingNote string) map[string]any {
+func transitionBody(status engagement.Status, endingReason, endingNote string) map[string]any {
 	body := map[string]any{"status": status}
 	if endingReason != "" {
 		body["endingReason"] = endingReason
@@ -42,11 +42,11 @@ func transitionBody(status, endingReason, endingNote string) map[string]any {
 // fields. Code is apierr.Code so the enumerated constants still compare
 // without a conversion.
 type transitionResponseBody struct {
-	EngagementID string      `json:"engagementId"`
-	Status       string      `json:"status"`
-	StatusMoves  []string    `json:"statusMoves"`
-	Code         apierr.Code `json:"code"`
-	Message      string      `json:"message"`
+	EngagementID string              `json:"engagementId"`
+	Status       engagement.Status   `json:"status"`
+	StatusMoves  []engagement.Status `json:"statusMoves"`
+	Code         apierr.Code         `json:"code"`
+	Message      string              `json:"message"`
 }
 
 // transition sends a status transition for the Engagement as the Staff
@@ -78,7 +78,7 @@ func countOutcomeEvents(t *testing.T, db *testdb.DB, engagementID string) int {
 
 // readEngagementStatus is the raw row TestTransitionHandler_* assertions
 // check against, bypassing the API to prove the database itself agrees.
-func readEngagementStatus(t *testing.T, db *testdb.DB, engagementID string) (status string, endingReason, endingNote *string) {
+func readEngagementStatus(t *testing.T, db *testdb.DB, engagementID string) (status engagement.Status, endingReason, endingNote *string) {
 	t.Helper()
 	if err := db.Admin.QueryRowContext(t.Context(),
 		`SELECT status::text, ending_reason::text, ending_note FROM engagements WHERE id = $1`, engagementID,
@@ -183,8 +183,8 @@ const adminRole = "admin"
 func TestTransitionHandler_LegalMovesByRole(t *testing.T) {
 	moves := []struct {
 		name         string
-		from         string
-		to           string
+		from         engagement.Status
+		to           engagement.Status
 		endingReason string
 	}{
 		{"intake to active", engagement.StatusIntake, engagement.StatusActive, ""},
@@ -206,7 +206,7 @@ func TestTransitionHandler_LegalMovesByRole(t *testing.T) {
 	for _, move := range moves {
 		for _, role := range roles {
 			t.Run(move.name+"/"+role.Name, func(t *testing.T) {
-				e := newEnv(t, signedInAs(role.Opts...), withEngagement(fixture.Status(move.from)))
+				e := newEnv(t, signedInAs(role.Opts...), withEngagement(fixture.Status(string(move.from))))
 				if move.to == engagement.StatusCompleted {
 					testdb.SeedBirthOutcome(t, e.DB, e.Engagement.ID)
 				}
@@ -253,8 +253,8 @@ func TestTransitionHandler_ReopenClearsReasonAndNote(t *testing.T) {
 	// sides of every fact it moved, the ending it cleared included, and
 	// never a completion entry.
 	assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "engagement_reopened"), map[string]any{
-		diffStatusBefore:     engagement.StatusCompleted,
-		diffStatusAfter:      engagement.StatusActive,
+		diffStatusBefore:     string(engagement.StatusCompleted),
+		diffStatusAfter:      string(engagement.StatusActive),
 		"endingReasonBefore": careCompleteReason,
 		"endingReasonAfter":  nil,
 		"endingNoteBefore":   "left the area",
@@ -371,8 +371,8 @@ func TestTransitionHandler_CompletingPersistsEndingNote(t *testing.T) {
 	// #1423: the completion entry carries both sides of the status and of
 	// the ending it set -- what engagement_events' columns used to hold.
 	assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "engagement_completed"), map[string]any{
-		diffStatusBefore:     engagement.StatusActive,
-		diffStatusAfter:      engagement.StatusCompleted,
+		diffStatusBefore:     string(engagement.StatusActive),
+		diffStatusAfter:      string(engagement.StatusCompleted),
 		"endingReasonBefore": nil,
 		"endingReasonAfter":  careCompleteReason,
 		"endingNoteBefore":   nil,
@@ -465,7 +465,7 @@ func TestTransitionHandler_IntakeToActiveWritesCarePhaseChanged(t *testing.T) {
 		t.Fatalf("actor name = %q, want the acting Staff member %q", actorName, e.Staff.Name)
 	}
 	assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "care_phase_changed"), map[string]any{
-		diffStatusBefore: engagement.StatusIntake,
-		diffStatusAfter:  engagement.StatusActive,
+		diffStatusBefore: string(engagement.StatusIntake),
+		diffStatusAfter:  string(engagement.StatusActive),
 	})
 }

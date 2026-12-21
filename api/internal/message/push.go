@@ -37,7 +37,7 @@ type pushPayload struct {
 // every other write in this package), and push delivery is a best-effort
 // notification layer on top of it, not part of create's own success
 // criteria.
-func notifyRecipient(ctx context.Context, tx *sql.Tx, pusher push.Pusher, engagementID, senderType string) {
+func notifyRecipient(ctx context.Context, tx *sql.Tx, pusher push.Pusher, engagementID string, senderType SenderType) {
 	recipientType := senderTypeStaff
 	if senderType == senderTypeStaff {
 		recipientType = senderTypeClient
@@ -54,7 +54,7 @@ func notifyRecipient(ctx context.Context, tx *sql.Tx, pusher push.Pusher, engage
 		payload.PracticeID = practiceID
 	}
 
-	push.NotifyMessageRecipient(ctx, tx, pusher, "message: notify recipient", engagementID, recipientType, payload)
+	push.NotifyMessageRecipient(ctx, tx, pusher, "message: notify recipient", engagementID, string(recipientType), payload)
 }
 
 // fetchEngagementPracticeID looks up engagementID's Practice, for a Staff

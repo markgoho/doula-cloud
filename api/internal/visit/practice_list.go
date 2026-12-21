@@ -93,7 +93,7 @@ type ScheduledVisit struct {
 	// Type is DeriveType's own output (type.go), derived in the Practice's
 	// zone as ListHandler's rows are (ADR-0036): prenatal, birth or
 	// postpartum.
-	Type string `json:"type"`
+	Type Type `json:"type"`
 }
 
 // PracticeScheduleResponse is the standard cursor-pagination envelope from
@@ -137,7 +137,7 @@ type scheduleFilter struct {
 	offEngagement bool
 	// visitType narrows to one of the three types DeriveType returns, "" for
 	// any (#2888).
-	visitType string
+	visitType Type
 	// pageSize is how many Visits a page holds: the default, or the caller's limit.
 	pageSize int
 	// zone is the Practice's own, which the type is read in; the handler sets
@@ -159,7 +159,7 @@ type ScheduleListRequest struct {
 	// OffEngagement narrows to the Visits that wait for a new Doula (#2863).
 	OffEngagement bool `json:"offEngagement"`
 	// Type narrows to prenatal, birth or postpartum Visits (#2888).
-	Type string `json:"type"`
+	Type Type `json:"type"`
 	// Limit is how many Visits a page holds, 1 to 100; zero is the default of 30 (#3510).
 	Limit int `json:"limit"`
 }
@@ -235,7 +235,7 @@ func PracticeScheduleHandler() apierr.Endpoint[PracticeScheduleResponse] {
 		}
 		filter, ok := parseScheduleFilter(w, r, c, ScheduleListRequest{
 			From: query.Get("from"), To: query.Get("to"), StaffID: query.Get("staffId"), Order: query.Get("order"),
-			OffEngagement: query.Has("offEngagement"), Type: query.Get("type"), Limit: limit,
+			OffEngagement: query.Has("offEngagement"), Type: Type(query.Get("type")), Limit: limit,
 		})
 		if !ok {
 			return
@@ -444,10 +444,10 @@ var scheduleFromWhere = `
 	   AND ($6::text = '' OR ` + textmatch.ClientNameExpr("cl", 6) + `)
 	   AND (NOT $8::boolean OR ` + offEngagementBefore + `$7` + offEngagementAfter + `)
 	   AND ($9::text = '' OR (CASE
-	         WHEN e.pregnancy_ended_on IS NULL THEN '` + TypePrenatal + `'
-	         WHEN (v.scheduled_at AT TIME ZONE $10::text)::date < e.pregnancy_ended_on THEN '` + TypePrenatal + `'
-	         WHEN (v.scheduled_at AT TIME ZONE $10::text)::date = e.pregnancy_ended_on THEN '` + TypeBirth + `'
-	         ELSE '` + TypePostpartum + `' END) = $9::text)`
+	         WHEN e.pregnancy_ended_on IS NULL THEN '` + string(TypePrenatal) + `'
+	         WHEN (v.scheduled_at AT TIME ZONE $10::text)::date < e.pregnancy_ended_on THEN '` + string(TypePrenatal) + `'
+	         WHEN (v.scheduled_at AT TIME ZONE $10::text)::date = e.pregnancy_ended_on THEN '` + string(TypeBirth) + `'
+	         ELSE '` + string(TypePostpartum) + `' END) = $9::text)`
 
 // nullableID turns "the caller named none" into a real SQL NULL, which is
 // what the `$n::uuid IS NULL` halves above test. An empty string would be

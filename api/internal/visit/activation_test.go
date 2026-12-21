@@ -24,9 +24,9 @@ const firstScheduledAt = "2027-05-04T10:00:00Z"
 
 // engagementStatus reads an Engagement's status back on the superuser
 // connection -- the fact all of ADR-0015's automatic move is about.
-func engagementStatus(t *testing.T, db *testdb.DB, engagementID string) string {
+func engagementStatus(t *testing.T, db *testdb.DB, engagementID string) engagement.Status {
 	t.Helper()
-	var status string
+	var status engagement.Status
 	if err := db.Admin.QueryRowContext(t.Context(),
 		`SELECT status::text FROM engagements WHERE id = $1`, engagementID,
 	).Scan(&status); err != nil {
@@ -85,7 +85,7 @@ func (e *env) schedule(visitID, at string) {
 
 // requireEngagementAt proves the Engagement is at status with entries
 // care_phase_changed rows behind it.
-func (e *env) requireEngagementAt(status string, entries int) {
+func (e *env) requireEngagementAt(status engagement.Status, entries int) {
 	e.T.Helper()
 	if got := engagementStatus(e.T, e.DB, e.Engagement.ID); got != status {
 		e.T.Fatalf("engagement status = %q, want %q", got, status)
@@ -108,7 +108,7 @@ func TestCreateHandler_ActivatesOnlyOnAScheduledVisit(t *testing.T) {
 		name        string
 		caller      []fixture.StaffOption
 		request     func(e *env) visit.CreateRequest
-		wantStatus  string
+		wantStatus  engagement.Status
 		wantEntries int
 	}{
 		{"a scheduled Visit for herself", []fixture.StaffOption{fixture.Doula()}, func(*env) visit.CreateRequest {
@@ -185,7 +185,8 @@ func TestScheduleHandler_SecondScheduleWritesNoSecondMove(t *testing.T) {
 // Practice's record.
 func TestVisitWrites_LeaveAnEngagementPastIntakeAlone(t *testing.T) {
 	for _, tc := range []struct {
-		name, status string
+		name   string
+		status engagement.Status
 		// isCreated picks which write path books the Visit: creating one
 		// already scheduled, or scheduling one that already exists. Both
 		// leave a scheduled_at behind, so both would activate an
@@ -198,7 +199,7 @@ func TestVisitWrites_LeaveAnEngagementPastIntakeAlone(t *testing.T) {
 		{"creating a scheduled Visit on an already completed Engagement", engagement.StatusCompleted, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(t, withEngagement(fixture.Status(tc.status)))
+			e := newEnv(t, withEngagement(fixture.Status(string(tc.status))))
 
 			if tc.isCreated {
 				e.create(visit.CreateRequest{ScheduledAt: new(firstScheduledAt)})

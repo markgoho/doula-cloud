@@ -5,7 +5,6 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachment"
-	"doula-cloud/api/internal/staffauth"
 )
 
 // The refusals of AttachDoulaHandler. The Engagement hub prints each as
@@ -40,12 +39,8 @@ const (
 // staffauth.AttachingWrite, for AttachSelfHandler's reason. Must be
 // mounted behind staffauth.Middleware, and the mount admits only an
 // Owner or an Admin (staffauth.OwnerAndAdmin).
-func AttachDoulaHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, call staffauth.Call) {
-		c, ok := beginDoulaChange(w, r, call)
-		if !ok {
-			return
-		}
+func AttachDoulaHandler() apierr.Endpoint[AttachSelfResponse] {
+	return doulaChangeHandler(func(w apierr.Reply[AttachSelfResponse], r *http.Request, c doulaChange) {
 		if c.status == StatusCompleted {
 			apierr.WriteError(w, msgAttachSelfIsCompleted, http.StatusConflict)
 			return
@@ -77,5 +72,5 @@ func AttachDoulaHandler() http.Handler {
 		}
 
 		writeAttachState(w, c.engagementID, c.reader, c.callerID, c.status, c.standing, doulas)
-	}, staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))
+	})
 }

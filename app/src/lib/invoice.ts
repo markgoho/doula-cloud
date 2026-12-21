@@ -17,14 +17,12 @@ import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty } from './nonEmpty.js';
-import { readJson } from './readJson.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, readRouteAlso } from './bffRoute.js';
 import type {
 	PaymentMethod as BffPaymentMethod,
 	PaymentsActivePaymentKind,
 	BillingmodeBillingMode,
 	PaymentsBillingModeView,
-	PaymentsContractorInvoicesResponse,
 	PaymentsListInvoicesResponse,
 	PaymentsContractBilling,
 	PaymentsContractorInvoiceView,
@@ -246,7 +244,7 @@ export async function loadContractorInvoices(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: PaymentsContractorInvoicesResponse = await readJson(response);
+	const body = await readRouteAlso('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', response);
 	return {
 		invoices: body.items,
 		hasUnbilled: body.hasUnbilled,

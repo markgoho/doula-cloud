@@ -31,7 +31,7 @@
 	import { formatInstant, hasClockTime } from '#lib/dates.js';
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
-	import { portalInviteURL } from '#lib/engagementDetail.js';
+	import { sendPortalInvite } from '#lib/engagementDetail.js';
 	import { isBlockedInvite } from '#lib/portalInvite.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { isOffline } from '#lib/readWords.js';
@@ -211,17 +211,8 @@
 		inviteSent = '';
 		inviteLink = '';
 		try {
-			const response = await apiFetchWithSession(portalInviteURL({ practiceId, engagementId: target.engagementId }), {
-				method: 'POST'
-			});
-			if (!response.ok) throw new Error('refused');
-			let created: { inviteToken?: string } | undefined;
-			try {
-				created = (await response.json()) as { inviteToken?: string };
-			} catch {
-				created = undefined;
-			}
-			inviteLink = created?.inviteToken ? `${location.origin}/portal/accept-invite?token=${created.inviteToken}` : '';
+			const { inviteToken } = await sendPortalInvite(apiFetchWithSession, { practiceId, engagementId: target.engagementId });
+			inviteLink = `${location.origin}/portal/accept-invite?token=${inviteToken}`;
 			inviteSent = `Sent ${formatInstant(new Date().toISOString(), zone)}.`;
 			void refresh();
 			await tick();

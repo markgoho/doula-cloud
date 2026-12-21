@@ -9,7 +9,6 @@ import {
 	birthOutcomeEffects,
 	birthOutcomeLabel,
 	birthOutcomeWords,
-	birthOutcomeURL,
 	changeEngagementDueDate,
 	changeEngagementKind,
 	changeEngagementStatus,
@@ -24,7 +23,6 @@ import {
 	loadMessagesPage,
 	loadVisitsPage,
 	messagesURL,
-	portalInviteURL,
 	reassignVisit,
 	recordBirthOutcome,
 	parseDurationMinutes,
@@ -90,7 +88,7 @@ describe('loadVisitsPage', () => {
 
 		await loadVisitsPage(fetcher, reference, 'a b/c');
 
-		expect(fetcher).toHaveBeenCalledWith(`${base}/visits?cursor=a%20b%2Fc`);
+		expect(fetcher).toHaveBeenCalledWith(`${base}/visits?cursor=a+b%2Fc`);
 	});
 
 	it('throws a refusal, so PaginatedList can catch it', async () => {
@@ -161,7 +159,7 @@ describe('loadMessagesPage', () => {
 			})
 		);
 
-		const page = await loadMessagesPage<{ messageId: string }>(fetcher, reference, '');
+		const page = await loadMessagesPage(fetcher, reference, '');
 
 		expect(page.items.map((m) => m.messageId)).toEqual(['oldest', 'newest']);
 		expect(page.nextCursor).toBe('c1');
@@ -175,7 +173,7 @@ describe('loadMessagesPage', () => {
 
 		await loadMessagesPage(fetcher, reference, 'a b/c');
 
-		expect(fetcher).toHaveBeenCalledWith(`${base}/messages?cursor=a%20b%2Fc`);
+		expect(fetcher).toHaveBeenCalledWith(`${base}/messages?cursor=a+b%2Fc`);
 	});
 
 	it('names the request a Message closes, in either body', async () => {
@@ -838,14 +836,8 @@ describe('recordBirthOutcome', () => {
 		});
 	});
 
-	// The response body, not Detail: BirthOutcomeResponse carries no
-	// `omitempty`, so a clear really does answer `birthOutcome: null`, and
-	// the page's own "is anything recorded?" test is `=== undefined`.
-	it('normalizes a cleared pair to absent, so the page stops reading it as recorded', async () => {
-		const fetcher = vi.fn().mockResolvedValue(
-			// eslint-disable-next-line unicorn/no-null
-			jsonResponse({ engagementId: 'engagement-1', birthOutcome: null, pregnancyEndedOn: null })
-		);
+	it('reads a cleared pair as nothing recorded, so the page stops reading it as recorded', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ engagementId: 'engagement-1' }));
 
 		const result = await recordBirthOutcome(fetcher, reference, {
 			// eslint-disable-next-line unicorn/no-null -- the wire value for a clear.
@@ -970,8 +962,6 @@ describe('URL builders', () => {
 	it('build every path off the one Engagement reference', () => {
 		expect(visitsURL(reference)).toBe(`${base}/visits`);
 		expect(messagesURL(reference)).toBe(`${base}/messages`);
-		expect(portalInviteURL(reference)).toBe(`${base}/portal-invite`);
-		expect(birthOutcomeURL(reference)).toBe(`${base}/birth-outcome`);
 	});
 });
 

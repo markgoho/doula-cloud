@@ -943,6 +943,7 @@ export const typical: RouteVariant<RouteParameters> = {
 		}
 		if (path.includes('/visits')) {
 			return jsonResponse({
+				upcoming: [],
 				items: typicalNotes.map((notes, index) => ({
 					visitId: `visit-${index + 1}`,
 					staffId: typicalDoula.staffId,

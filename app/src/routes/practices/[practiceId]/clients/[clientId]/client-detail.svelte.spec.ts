@@ -585,20 +585,6 @@ describe('Details', () => {
 		await expect.element(testPage.getByText(/a-fresh-token/)).toBeVisible();
 	});
 
-	it('still says when an invite was sent where its answer carries no link', async () => {
-		atSection('details');
-		await setup({
-			roles: ['owner'],
-			isOwner: true,
-			inviteResponse: () => new Response('', { status: 200 }),
-			overrides: { portalInviteStatus: 'expired', portalInviteDelivery: undefined, emailSuppressed: false }
-		});
-		await testPage.getByRole('button', { name: 'Send again' }).click();
-
-		await expect.element(testPage.getByText(/^Sent .*\.$/)).toBeVisible();
-		expect(testPage.getByText(/Link to share/).elements()).toHaveLength(0);
-	});
-
 	it('says an invite was refused', async () => {
 		atSection('details');
 		await setup({

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -18,8 +19,18 @@ type doulaChange struct {
 	callerID     string
 	engagementID string
 	doulaID      string
-	status       string
+	status       Status
 	standing     clientstanding.Standing
+}
+
+// doulaChangeHandler is the route both handlers share: the Engagement and the
+// Doula named in the path, the Engagement locked, and the answer of who is on.
+func doulaChangeHandler(fn func(w apierr.Reply[AttachSelfResponse], r *http.Request, c doulaChange)) apierr.Endpoint[AttachSelfResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[AttachSelfResponse], r *http.Request, call staffauth.Call) {
+		if c, ok := beginDoulaChange(w, r, call); ok {
+			fn(w, r, c)
+		}
+	}, staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))
 }
 
 // beginDoulaChange takes the caller and the two path ids staffauth.Handler

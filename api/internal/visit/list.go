@@ -46,7 +46,7 @@ type Visit struct {
 	// every Visit at once with no separate write and no backfill. The
 	// calendar day each instant falls on is the Practice's own, not
 	// UTC's and not the reader's (#953).
-	Type string `json:"type"`
+	Type Type `json:"type"`
 	// IsOffEngagement is true for a Visit not yet happened (future or undated) whose Doula has been taken
 	// off the Engagement (#2596, off_engagement.go).
 	IsOffEngagement bool `json:"isOffEngagement"`
@@ -86,8 +86,8 @@ type ListResponse struct {
 // the Earlier run, (scheduled_at, id) DESC, the order the Practice Schedule
 // pages by. Before #2755 the page ran by created_at, so a Visit scheduled
 // for next week but created early fell off the first page.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		var next, last *Visit
 		upcoming := []Visit{}
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
@@ -123,7 +123,7 @@ func ListHandler() http.Handler {
 		}
 
 		resp := ListResponse{Upcoming: upcoming, Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Next: next, Last: last}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		w.JSON(http.StatusOK, resp)
 	}, staffauth.EngagementReach("engagement not found"))
 }
 

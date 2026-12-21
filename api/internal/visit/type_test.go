@@ -34,7 +34,7 @@ func TestDeriveType(t *testing.T) {
 		at               time.Time
 		pregnancyEndedOn *string
 		zone             *time.Location
-		want             string
+		want             visit.Type
 	}{
 		{
 			name:             "no pivot recorded yet",

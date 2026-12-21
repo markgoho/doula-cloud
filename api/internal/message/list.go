@@ -32,14 +32,14 @@ const pageSize = 30
 // response when empty (no attachment) so existing text-only consumers see
 // no shape change, per docs/api-design.md's additive-only rule.
 type Message struct {
-	MessageID             string    `json:"messageId"`
-	SenderType            string    `json:"senderType"`
-	SenderID              string    `json:"senderId"`
-	SenderName            string    `json:"senderName"`
-	Body                  string    `json:"body"`
-	AttachmentContentType string    `json:"attachmentContentType,omitempty"`
-	AttachmentFilename    string    `json:"attachmentFilename,omitempty"`
-	CreatedAt             time.Time `json:"createdAt"`
+	MessageID             string     `json:"messageId"`
+	SenderType            SenderType `json:"senderType"`
+	SenderID              string     `json:"senderId"`
+	SenderName            string     `json:"senderName"`
+	Body                  string     `json:"body"`
+	AttachmentContentType string     `json:"attachmentContentType,omitempty"`
+	AttachmentFilename    string     `json:"attachmentFilename,omitempty"`
+	CreatedAt             time.Time  `json:"createdAt"`
 	// SenderPicture is the version of a Staff sender's picture, set only on a
 	// Client's read and only where portalpicture lets her read it (#3700).
 	SenderPicture string `json:"senderPicture,omitempty"`
@@ -59,8 +59,8 @@ type ListResponse struct {
 // Engagement; the frontend reverses for display. Narrowed by ADR-0008's
 // attachment rule for a contractor Doula, same as engagement.ListHandler.
 // Must be mounted behind staffauth.Middleware.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		// activity.DepartedStaffName is the Staff-side reader's own
 		// fallback (#1322): a Staff reader who sees "a former colleague"
 		// elsewhere (activitypage, oncall, the Engagement's own Activity
@@ -74,7 +74,7 @@ func ListHandler() http.Handler {
 // writeThreadPage answers one page of an Engagement's thread, newest
 // first, for the cursor in the request. departedStaffName is what a
 // sender whose Membership has ended reads as to this reader.
-func writeThreadPage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID, departedStaffName string, forClient bool) {
+func writeThreadPage(w apierr.Reply[ListResponse], r *http.Request, tx *sql.Tx, engagementID, departedStaffName string, forClient bool) {
 	after, ok := pagecursor.FromQuery(w, r, decodeCursor, "invalid cursor")
 	if !ok {
 		return
@@ -93,7 +93,7 @@ func writeThreadPage(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagem
 		resp.NextCursor = &next
 	}
 
-	apierr.WriteJSON(w, http.StatusOK, resp)
+	w.JSON(http.StatusOK, resp)
 }
 
 // listMessagesQuery builds the read of a page, the first or the one after a

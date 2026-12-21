@@ -96,7 +96,7 @@ func isOn(doulas []AttachedDoula, staffID string) bool {
 // two presses at once are one after the other: the second reads the
 // Attachment the first wrote and writes nothing. An Engagement that is not
 // at this Practice is a 404 carrying notFound.
-func lockEngagementStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID, practiceID, notFound string) (status string, standing clientstanding.Standing, ok bool) {
+func lockEngagementStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID, practiceID, notFound string) (status Status, standing clientstanding.Standing, ok bool) {
 	err := tx.QueryRowContext(r.Context(),
 		`SELECT e.status::text, COALESCE(c.standing::text, 'live')
 		   FROM engagements e
@@ -159,15 +159,15 @@ func attachIfAbsent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practice
 // copy of the rule in Svelte -- what legalMoves does for StatusMoves.
 // writeAttachState answers an attach, a take-off or a self-attach with who
 // holds the Engagement now and whether the caller may still attach herself.
-func writeAttachState(w http.ResponseWriter, engagementID string, reader staffauth.Reader, callerID, status string, standing clientstanding.Standing, doulas []AttachedDoula) {
-	apierr.WriteJSON(w, http.StatusOK, AttachSelfResponse{
+func writeAttachState(w apierr.Reply[AttachSelfResponse], engagementID string, reader staffauth.Reader, callerID string, status Status, standing clientstanding.Standing, doulas []AttachedDoula) {
+	w.JSON(http.StatusOK, AttachSelfResponse{
 		EngagementID:  engagementID,
 		Doulas:        doulas,
 		CanAttachSelf: canAttachSelf(reader, callerID, status, standing, doulas),
 	})
 }
 
-func canAttachSelf(reader staffauth.Reader, staffID, status string, standing clientstanding.Standing, doulas []AttachedDoula) bool {
+func canAttachSelf(reader staffauth.Reader, staffID string, status Status, standing clientstanding.Standing, doulas []AttachedDoula) bool {
 	return attachment.OfReader(reader).WhyNotAttachable() == attachment.Attachable &&
 		canAddDoulas(status, standing) &&
 		!isOn(doulas, staffID)
@@ -176,7 +176,7 @@ func canAttachSelf(reader staffauth.Reader, staffID, status string, standing cli
 // canAddDoulas is whether anybody can be put on the Engagement: its work
 // has not completed and its Client is live. An erased Client's Engagement
 // takes no new Doula (ADR-0027, #3112); taking one off is not an Act.
-func canAddDoulas(status string, standing clientstanding.Standing) bool {
+func canAddDoulas(status Status, standing clientstanding.Standing) bool {
 	return status != StatusCompleted && standing == clientstanding.Live
 }
 
@@ -228,8 +228,8 @@ func refuseSelfAttach(w http.ResponseWriter, reader staffauth.Reader) bool {
 // It carries no staffauth.AttachingWrite: that seam mints accrued and
 // never granted, and it attaches nobody who holds Owner or Admin. Must
 // be mounted behind staffauth.Middleware.
-func AttachSelfHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func AttachSelfHandler() apierr.Endpoint[AttachSelfResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[AttachSelfResponse], r *http.Request, c staffauth.Call) {
 		if refuseSelfAttach(w, c.Reader) {
 			return
 		}
