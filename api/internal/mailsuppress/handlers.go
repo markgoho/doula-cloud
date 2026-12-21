@@ -74,8 +74,8 @@ type clearRequest struct {
 // mount (#1016, following #970's and #990's own move), not checked here:
 // the handler no longer calls staffauth.RequireOwnerOrAdmin, because a
 // Doula is refused by the gate before this runs.
-func ClearHandler(clearer BounceClearer) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ClearHandler(clearer BounceClearer) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, staffID := c.Tx, c.PracticeID, c.StaffID
 
 		var req clearRequest
@@ -119,5 +119,5 @@ func ClearHandler(clearer BounceClearer) http.Handler {
 			log.Printf("mailsuppress.ClearHandler: %v", err)
 			apierr.WriteError(w, "could not reach the email provider; nothing was changed", http.StatusBadGateway)
 		}
-	})
+	}))
 }

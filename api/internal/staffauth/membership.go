@@ -187,8 +187,8 @@ type UpdateMembershipResponse struct {
 // RequireOwner, because an Admin or a Doula is refused by the gate
 // before it runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func UpdateMembershipHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
+	return apierr.Bind[UpdateMembershipResponse](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		actorStaffID := c.StaffID
 		targetStaffID := c.ID("staffId")
@@ -283,7 +283,7 @@ func UpdateMembershipHandler() http.Handler {
 
 		updated := UpdateMembershipResponse{StaffID: targetStaffID, Roles: next.roles, EmploymentType: next.employmentType}
 		apierr.WriteJSON(w, http.StatusOK, updated)
-	}, PathID("staff", "staffId"))
+	}, PathID("staff", "staffId")))
 }
 
 // removesLastOwner reports whether applying nextRoles to targetStaffID's
@@ -327,8 +327,8 @@ func removesLastOwner(ctx context.Context, tx *sql.Tx, practiceID, targetStaffID
 // RequireOwner, because an Admin or a Doula is refused by the gate
 // before it runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func RemoveMembershipHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		targetStaffID := c.ID("staffId")
 
 		var roles, employmentType string
@@ -403,7 +403,7 @@ func RemoveMembershipHandler() http.Handler {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId"), Confirmed())
+	}, PathID("staff", "staffId"), Confirmed()))
 }
 
 // isSoleOwnerAnywhere reports whether staffID currently holds the

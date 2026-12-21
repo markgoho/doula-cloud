@@ -34,5 +34,5 @@ func Mount(_ *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 	// through any more, so the invitation token is the whole credential.
 	ir.PortalExempt("POST /api/portal/accept-invite",
 		"pre-session: no Client is signed in to key a retry to, and a second acceptance at the same Practice is refused (409) rather than making a second Portal Account",
-		ratelimit.Wrap(db, "portal_accept_invite", portalAcceptInviteRules)(AcceptInviteHandler(db, nudge)))
+		AcceptInviteHandler(db, nudge).Through(ratelimit.Wrap(db, "portal_accept_invite", portalAcceptInviteRules)))
 }

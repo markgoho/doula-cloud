@@ -102,10 +102,10 @@ type SignupResponse struct {
 // is known, so -- unlike Middleware -- it never sets
 // app.current_practice_id until the new Practice's id exists to set it
 // to.
-func SignupHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return authn.BootstrapHandler(verifier, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
+func SignupHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[SignupResponse] {
+	return apierr.Bind[SignupResponse](authn.BootstrapHandler(verifier, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
 		createPractice(w, r, tx, enq, verified, false)
-	})
+	}))
 }
 
 // createPractice is what both ways into signup run once the caller is

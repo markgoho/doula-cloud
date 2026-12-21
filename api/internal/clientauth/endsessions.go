@@ -24,8 +24,8 @@ import (
 // through clientauth.Middleware, because this acts on the whole Portal
 // Account (ADR-0015: "the person lives in the login"), not one
 // Engagement.
-func EndAllSessionsHandler(db *sql.DB) http.Handler {
-	return portalAccountHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func EndAllSessionsHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](portalAccountHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		if err := authn.EndAllSessions(r.Context(), tx, uid); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -59,5 +59,5 @@ func EndAllSessionsHandler(db *sql.DB) http.Handler {
 		// clearing session.EndHandler sends on ordinary sign-out.
 		http.SetCookie(w, authn.ExpiredSessionCookie())
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }

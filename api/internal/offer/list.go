@@ -84,8 +84,8 @@ type ListResponse struct {
 // taken". Open to every Staff role at the mount: it is scoped to the
 // caller's own staff_id in SQL, so there is nothing here a role
 // declaration could usefully narrow.
-func InboxHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func InboxHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		tx, staffID, reader := c.Tx, c.StaffID, c.Reader
 
 		if err := recordLapses(r.Context(), tx, byStaffID, staffID); err != nil {
@@ -153,8 +153,8 @@ func InboxHandler() http.Handler {
 // make-an-offer screen can show who has been asked and what each of them
 // said. Owner and Admin only: it names the people offered, which is
 // roster-shaped information ADR-0008's read table keeps from a Doula.
-func EngagementListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func EngagementListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		tx, engagementID := c.Tx, c.EngagementID
 		if err := recordLapses(r.Context(), tx, byEngagementID, engagementID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

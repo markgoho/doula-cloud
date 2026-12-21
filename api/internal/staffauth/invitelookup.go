@@ -38,8 +38,8 @@ type LookupInvitationResponse struct {
 // was mailed it, so the address and whether it has an account are hers to
 // read. It writes nothing: an expired Invitation answers 410 here, as it
 // does at accept, and neither writes its expiry down.
-func LookupInvitationHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func LookupInvitationHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[LookupInvitationResponse] {
+	return apierr.Bind[LookupInvitationResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req LookupInvitationRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -68,7 +68,7 @@ func LookupInvitationHandler(accounts authn.AccountManager, db *sql.DB) http.Han
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, resp)
-	})
+	}))
 }
 
 // msgLookupUnusable answers a token that opens no Invitation, an accepted

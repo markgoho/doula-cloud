@@ -68,8 +68,8 @@ type AcceptInviteResponse struct {
 // checked below -- so re-proving it with a mailed verification link
 // would be a second round-trip proving something already proven. No
 // verification mail is ever queued on this path.
-func AcceptInviteHandler(verifier authn.Verifier, accounts authn.AccountManager, db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return authn.BootstrapHandler(verifier, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
+func AcceptInviteHandler(verifier authn.Verifier, accounts authn.AccountManager, db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[AcceptInviteResponse] {
+	return apierr.Bind[AcceptInviteResponse](authn.BootstrapHandler(verifier, db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, verified authn.VerifiedToken) {
 		var req AcceptInviteRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -106,7 +106,7 @@ func AcceptInviteHandler(verifier authn.Verifier, accounts authn.AccountManager,
 		}
 
 		sessionmint.Issue(w, r, tx, enq, sessionmint.Staff(verified), step, nil)
-	})
+	}))
 }
 
 // invitation is one practice_invitations row, as the accept path reads

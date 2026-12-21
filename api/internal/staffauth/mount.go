@@ -266,7 +266,7 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// Not rate limited: gated by authn.Begin's own __session cookie check
 	// -- there is no bootstrap window here for an attacker to spend.
 	g.Write("POST /api/staff/signup",
-		ratelimit.Wrap(db, "staff_signup", bootstrapRules)(SignupHandler(verifier, db, enq)))
+		SignupHandler(verifier, db, enq).Through(ratelimit.Wrap(db, "staff_signup", bootstrapRules)))
 	// The same signup for a person who is already signed in and belongs to
 	// no Practice (#3377): the cookie is the credential, the browser holding
 	// no ID token to send. Not rate limited, for the reason above.
@@ -301,18 +301,18 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// self-edit only. PUT replaces it wholesale and DELETE of one that is
 	// already gone answers the same 204, so neither needs an Idempotency-Key.
 	g.Write("PUT /api/staff/picture",
-		ratelimit.Wrap(db, "staff_picture", pictureRules)(PutPictureHandler(db, store)))
+		PutPictureHandler(db, store).Through(ratelimit.Wrap(db, "staff_picture", pictureRules)))
 	g.Write("DELETE /api/staff/picture",
-		ratelimit.Wrap(db, "staff_picture_remove", pictureRules)(DeletePictureHandler(db, store)))
+		DeletePictureHandler(db, store).Through(ratelimit.Wrap(db, "staff_picture_remove", pictureRules)))
 	g.OpenGet("/api/staff/picture",
 		"her own picture, for the shell's avatar and /account before any {practiceId} is chosen -- the row is the one the session resolves to",
 		OwnPictureHandler(db, store))
 	g.Write("POST /api/staff/accept-invite",
-		ratelimit.Wrap(db, "staff_accept_invite", bootstrapRules)(AcceptInviteHandler(verifier, accounts, db, enq)))
+		AcceptInviteHandler(verifier, accounts, db, enq).Through(ratelimit.Wrap(db, "staff_accept_invite", bootstrapRules)))
 	// A read, but a POST so the token rides in the body and not the URL.
 	// Pre-account: the link's own token is the whole credential (#2238).
 	g.Write("POST /api/staff/accept-invite/lookup",
-		ratelimit.Wrap(db, "staff_accept_invite_lookup", inviteLookupRules)(LookupInvitationHandler(accounts, db)))
+		LookupInvitationHandler(accounts, db).Through(ratelimit.Wrap(db, "staff_accept_invite_lookup", inviteLookupRules)))
 	// #613: an email address, like a work state, is a fact about the
 	// person -- same "no {practiceId}, no staff id" shape as
 	// UpdateWorkStateHandler above. Not rate limited: gated by
@@ -325,30 +325,30 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// (ratelimit.SessionCookieRule) rather than a Bearer token -- there
 	// is no bootstrap window here, the caller is already signed in.
 	g.Write("POST /api/staff/verify-email/request",
-		ratelimit.Wrap(db, "staff_verify_email_request", verifyRequestRules)(RequestVerificationHandler(db)))
+		RequestVerificationHandler(db).Through(ratelimit.Wrap(db, "staff_verify_email_request", verifyRequestRules)))
 	// Public and pre-account: a verification link can be opened signed
 	// out of everything, so this reads no Bearer token and no session --
 	// the link's own token is the whole credential.
 	g.Write("POST /api/staff/verify-email",
-		ratelimit.Wrap(db, "staff_verify_email", tokenSpendRules)(SpendVerificationHandler(accounts, db)))
+		SpendVerificationHandler(accounts, db).Through(ratelimit.Wrap(db, "staff_verify_email", tokenSpendRules)))
 	// Public and unauthenticated -- a forgotten password is, by
 	// definition, no credential to present. Keyed on the request's own
 	// email field (ratelimit.JSONFieldRule) since there is nothing else
 	// to key on this early; answers identically whether or not the
 	// address exists (#168's account-enumeration rule).
 	g.Write("POST /api/staff/password-reset/request",
-		ratelimit.Wrap(db, "staff_password_reset_request", resetRequestRules)(RequestResetHandler(accounts, db)))
+		RequestResetHandler(accounts, db).Through(ratelimit.Wrap(db, "staff_password_reset_request", resetRequestRules)))
 	// Public and pre-account, same shape as verify-email above: the reset
 	// token is the whole credential.
 	g.Write("POST /api/staff/password-reset",
-		ratelimit.Wrap(db, "staff_password_reset", tokenSpendRules)(SpendResetHandler(accounts, db)))
+		SpendResetHandler(accounts, db).Through(ratelimit.Wrap(db, "staff_password_reset", tokenSpendRules)))
 	// #615: the one unauthenticated endpoint for all three MFA-recovery
 	// paths' spend. Public and pre-account -- a locked-out person cannot
 	// sign in first (#605's sequence) -- keyed on the request's own email
 	// field for #602's per-account throttle (mfaRecoverySpendRules), the
 	// same shape resetRequestRules uses.
 	g.Write("POST /api/staff/mfa-recovery/spend",
-		ratelimit.Wrap(db, "staff_mfa_recovery_spend", mfaRecoverySpendRules)(SpendMFARecoveryHandler(accounts, db)))
+		SpendMFARecoveryHandler(accounts, db).Through(ratelimit.Wrap(db, "staff_mfa_recovery_spend", mfaRecoverySpendRules)))
 	// Self-only, same "no {practiceId}, no staff id" shape as
 	// PUT /api/staff/work-state above -- who is currently a sole Owner is
 	// a fact about the person, not a Membership, and this is the only
@@ -363,12 +363,12 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// factor), the same "cached token reused, sign-in fires more than
 	// once" reasoning loginRules exists for.
 	g.Write("POST /api/staff/mfa",
-		ratelimit.Wrap(db, "staff_mfa_enroll", loginRules)(FinishEnrollmentHandler(verifier, db, enq)))
+		FinishEnrollmentHandler(verifier, db, enq).Through(ratelimit.Wrap(db, "staff_mfa_enroll", loginRules)))
 	// Voluntary removal, guarded by RequireRecentAuth's step-up rather
 	// than by rate limiting -- the same reasoning verifyRequestRules
 	// gives for a low-risk, already-signed-in self-service action.
 	g.Write("DELETE /api/staff/mfa",
-		ratelimit.Wrap(db, "staff_mfa_remove", verifyRequestRules)(RemoveSecondFactorHandler(verifier, accounts, db)))
+		RemoveSecondFactorHandler(verifier, accounts, db).Through(ratelimit.Wrap(db, "staff_mfa_remove", verifyRequestRules)))
 	// #892: deleting her own login. Self-only by the same shape as every
 	// route above it -- no {practiceId}, no staff id, so there is no path
 	// parameter that could redirect it at another person. Rate limited
@@ -376,12 +376,12 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// self-service act here takes: it is gated by a live session and by
 	// RequireConfirmed, and it can only ever succeed once.
 	g.Write("DELETE /api/staff/account",
-		ratelimit.Wrap(db, "staff_login_delete", verifyRequestRules)(DeleteLoginHandler(accounts, db, store)))
+		DeleteLoginHandler(accounts, db, store).Through(ratelimit.Wrap(db, "staff_login_delete", verifyRequestRules)))
 	// #1523: any signed-in Staff member sends a piece of Feedback from
 	// any screen. Same "no {practiceId}, no staff id" shape as
 	// PUT /api/staff/work-state above -- a practiceId, when the sending
 	// screen was under one, rides in the body and FeedbackHandler checks
 	// it itself against practice_memberships.
 	g.Write("POST /api/staff/feedback",
-		ratelimit.Wrap(db, "staff_feedback", feedbackRules)(FeedbackHandler(db, enq)))
+		FeedbackHandler(db, enq).Through(ratelimit.Wrap(db, "staff_feedback", feedbackRules)))
 }

@@ -46,7 +46,7 @@ type DecisionResponse struct {
 // otherwise each pass their own TransitionAccept guard.
 //
 // Must be mounted behind staffauth.Middleware.
-func AcceptHandler() http.Handler {
+func AcceptHandler() apierr.Endpoint[DecisionResponse] {
 	return decisionHandler(accept)
 }
 
@@ -55,14 +55,14 @@ func AcceptHandler() http.Handler {
 // a no into a negotiation. Declining does not bar a re-offer -- 00030's
 // partial index only covers an Offer stored as open, so the Practice may offer
 // the same Engagement again, and #229 explicitly wants it to be able to.
-func DeclineHandler() http.Handler {
+func DeclineHandler() apierr.Endpoint[DecisionResponse] {
 	return decisionHandler(decline)
 }
 
 // decisionHandler is the shape accept and decline share: resolve the
 // caller, lock the Engagement the Offer sits under, run the decision.
-func decisionHandler(decide func(context.Context, *sql.Tx, string, string, string, string) (DecisionResponse, int, string)) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func decisionHandler(decide func(context.Context, *sql.Tx, string, string, string, string) (DecisionResponse, int, string)) apierr.Endpoint[DecisionResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call) {
 		offerID := c.ID("offerId")
 		engagementID, status, msg := lockOwnOffer(r.Context(), c.Tx, offerID, c.StaffID)
 		if status != http.StatusOK {

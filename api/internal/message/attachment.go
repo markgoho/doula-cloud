@@ -17,8 +17,8 @@ import (
 // calling Staff member, narrowed by ADR-0008's attachment rule for a
 // contractor Doula, same as ListHandler. Must be mounted behind
 // staffauth.Middleware.
-func AttachmentHandler(store objectstore.ObjectStore) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func AttachmentHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call) {
 		serveAttachment(w, r, c.Tx, store, c.EngagementID, c.ID("messageId"))
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("message", "messageId"))
 }
@@ -28,8 +28,8 @@ func AttachmentHandler(store objectstore.ObjectStore) http.Handler {
 // their own Engagement (same reasoning as ClientListHandler), so no extra
 // ownership check is needed here. Must be mounted behind
 // clientauth.Middleware.
-func ClientAttachmentHandler(store objectstore.ObjectStore) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientAttachmentHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		serveAttachment(w, r, c.Tx, store, c.EngagementID, c.ID("messageId"))
 	}, clientauth.PathID("message", "messageId"))
 }

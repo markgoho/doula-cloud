@@ -15,8 +15,8 @@ import (
 // -- declared at the route through ir.PortalExempt (#1924).
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	g.OpenGet("/api/portal/engagements/{engagementId}/notification-preference", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(GetHandler()))
+		GetHandler().Through(clientauth.Middleware(db)))
 	ir.PortalExempt("PUT /api/portal/engagements/{engagementId}/notification-preference",
 		"PUT; repeating the same {enabled} body re-asserts the same state",
-		clientauth.Middleware(db)(SetHandler()))
+		SetHandler().Through(clientauth.Middleware(db)))
 }

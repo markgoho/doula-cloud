@@ -29,8 +29,8 @@ import (
 // RequireOwner, because an Admin or a Doula is refused by the gate
 // before it runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func VouchHandler(verifier authn.Verifier, enq tasknudge.Enqueuer) http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func VouchHandler(verifier authn.Verifier, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		ownerStaffID := c.StaffID
 		if !RequireRecentAuth(w, r, verifier, tx, ownerStaffID) {
@@ -89,5 +89,5 @@ func VouchHandler(verifier authn.Verifier, enq tasknudge.Enqueuer) http.Handler 
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.MFARecoveryCode))
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId"))
+	}, PathID("staff", "staffId")))
 }

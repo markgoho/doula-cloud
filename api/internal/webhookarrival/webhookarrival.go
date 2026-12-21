@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"time"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 )
 
@@ -66,7 +67,11 @@ func Mark(ctx context.Context, outcome Outcome) {
 }
 
 // Record wraps a webhook route's handler so each request writes one arrival row.
-func Record(db *sql.DB, route Route, next http.Handler) http.Handler {
+func Record(db *sql.DB, route Route, next apierr.Endpoint[apierr.NoBody]) apierr.Endpoint[apierr.NoBody] {
+	return next.Through(func(next http.Handler) http.Handler { return record(db, route, next) })
+}
+
+func record(db *sql.DB, route Route, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		arrivedAt := clock.Now(r.Context())
 		peek, _ := io.ReadAll(io.LimitReader(r.Body, maxPeekBytes+1))

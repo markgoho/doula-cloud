@@ -659,6 +659,7 @@ export interface WebhookRoute {
 }
 
 export interface BffRoutes {
+	'DELETE /api/session': void;
 	'GET /api/costs/unit': UnitCostRead;
 	'GET /api/credits/monthly': MonthlyCreditsRead;
 	'GET /api/feedback': FeedbackPage;
@@ -686,6 +687,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/founding-grants': FoundingGrantResult;
 	'POST /api/practices/{practiceId}/refunds': RefundResult;
 	'POST /api/session': SessionView;
+	'POST /api/session/step-up': void;
 	'POST /api/signup-allowlist': SignupAddressResult;
 	'POST /api/signup-gate/openings': SignupGateState;
 	'POST /api/staff/{staffId}/second-factor-clears': SecondFactorStaff;

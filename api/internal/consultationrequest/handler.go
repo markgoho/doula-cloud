@@ -50,8 +50,8 @@ type jsonBody struct {
 // Any other content type is refused with 415.
 //
 // Nothing a person typed is written to a log line, and no cookie is read.
-func Handler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func Handler(db *sql.DB) apierr.Endpoint[Response] {
+	return apierr.Bind[Response](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 
 		isForm, ok := contentKind(r)
@@ -100,7 +100,7 @@ func Handler(db *sql.DB) http.Handler {
 			return
 		}
 		a.received(slug)
-	})
+	}))
 }
 
 // contentKind reports whether the post is a form, and whether it is one

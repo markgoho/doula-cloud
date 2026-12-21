@@ -76,8 +76,8 @@ var feedbackRules = []ratelimit.Rule{
 // closing here: Q2's own resolution is "redundant feedback is better
 // than no feedback" (#1498), so a retried send landing twice is not the
 // failure this route exists to prevent.
-func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[FeedbackResponse] {
+	return apierr.Bind[FeedbackResponse](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req FeedbackRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -122,7 +122,7 @@ func FeedbackHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 		}
 
 		apierr.WriteJSON(w, http.StatusCreated, FeedbackResponse{ID: id})
-	})
+	}))
 }
 
 // staffRolesAt reads staffID's roles at practiceID off practice_memberships

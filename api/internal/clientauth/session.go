@@ -59,8 +59,8 @@ type SessionResponse struct {
 // it only ever sets app.current_identity_uid, and #312 deliberately never
 // sets app.current_client_id here: that variable would narrow the read to
 // one Client, which is the bug this handler exists to not have.
-func SessionHandler(db *sql.DB) http.Handler {
-	return authn.Handler(db, authn.TierPortal, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func SessionHandler(db *sql.DB) apierr.Endpoint[SessionResponse] {
+	return apierr.Bind[SessionResponse](authn.Handler(db, authn.TierPortal, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		resp, status, msg := session(r, tx, uid)
 		if status != http.StatusOK {
 			apierr.WriteError(w, msg, status)
@@ -68,7 +68,7 @@ func SessionHandler(db *sql.DB) http.Handler {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, resp)
-	})
+	}))
 }
 
 func session(r *http.Request, tx *sql.Tx, identityUID string) (SessionResponse, int, string) {

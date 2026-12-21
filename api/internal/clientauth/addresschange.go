@@ -65,11 +65,11 @@ type RequestAddressChangeRequest struct {
 // account-enumeration class). The collision is caught at spend time
 // instead, where she has already proved the mailbox and so learns
 // nothing she could not have learned by asking for a sign-in link at it.
-func RequestAddressChangeHandler(db *sql.DB) http.Handler {
+func RequestAddressChangeHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
 	// Authenticate before reading a byte of the body, the order
 	// staffauth's own email-change handler keeps: an unauthenticated
 	// caller gets a 401, never a critique of the address she sent.
-	return portalAccountHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+	return apierr.Bind[apierr.NoBody](portalAccountHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req RequestAddressChangeRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -114,7 +114,7 @@ func RequestAddressChangeHandler(db *sql.DB) http.Handler {
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusAccepted)
-	})
+	}))
 }
 
 // isPortalAccount reports whether identifier names a portal_accounts row,
@@ -186,8 +186,8 @@ const MsgAddressLinkInvalid = "this link is invalid or has expired -- ask for a 
 // Called only by the POST behind the confirmation page's Continue
 // button, never by the GET that renders it (ADR-0026) -- a scanner
 // following the link must not burn it before she reads the mail.
-func SpendAddressChangeHandler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func SpendAddressChangeHandler(db *sql.DB) apierr.Endpoint[spendAddressChangeResponse] {
+	return apierr.Bind[spendAddressChangeResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req, ok := authtoken.DecodeSpend(w, r, func(q *SpendAddressChangeRequest) *string { return &q.Token })
 		if !ok {
 			return
@@ -212,7 +212,7 @@ func SpendAddressChangeHandler(db *sql.DB) http.Handler {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, spendAddressChangeResponse{SignInAddress: address})
-	})
+	}))
 }
 
 // applyAddressChange is the whole spend, inside the caller's one

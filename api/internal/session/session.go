@@ -68,8 +68,8 @@ type CreateResponse struct {
 // transaction, which is why this no longer mints straight on the pool:
 // an evicted row and an unminted replacement would leave the browser
 // holding a cookie that verifies as nothing.
-func CreateHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func CreateHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
+	return apierr.Bind[CreateResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		idToken, ok := authn.BearerToken(r)
 		if !ok {
 			apierr.WriteError(w, "missing bearer token", http.StatusUnauthorized)
@@ -111,7 +111,7 @@ func CreateHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) 
 		// failed notice queue must never turn a legitimate sign-in into a
 		// 500 (#345).
 		_ = sessionnotice.QueueNewSignInIfDue(r.Context(), db, verified.UID, clock.Now(r.Context()), enq)
-	})
+	}))
 }
 
 // EndHandler deletes the caller's session row and clears the cookie. It
@@ -122,8 +122,8 @@ func CreateHandler(verifier authn.Verifier, db *sql.DB, enq tasknudge.Enqueuer) 
 // session for a person is a distinct action, whether an Owner's
 // administrative revoke (#154, staffauth.EndSessionsHandler) or a
 // Client's own self-service (#618, clientauth.EndAllSessionsHandler).
-func EndHandler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func EndHandler(db *sql.DB) apierr.Endpoint[StatusResponse] {
+	return apierr.Bind[StatusResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if cookie, err := r.Cookie(CookieName); err == nil {
 			// A failed DELETE is not reported: the browser is losing its
 			// only copy of the token either way, and the row expires
@@ -134,7 +134,7 @@ func EndHandler(db *sql.DB) http.Handler {
 
 		http.SetCookie(w, authn.ExpiredSessionCookie())
 		writeStatus(w)
-	})
+	}))
 }
 
 func writeStatus(w http.ResponseWriter) {

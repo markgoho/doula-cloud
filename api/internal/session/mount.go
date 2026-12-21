@@ -28,6 +28,6 @@ func Mount(g *staffauth.GatedRouter, db *sql.DB, verifier authn.Verifier, nudge 
 	// no cost is a different route (the health probe); this one is the
 	// real sign-in and does carry a limit.
 	g.Write("POST /api/session",
-		ratelimit.Wrap(db, "staff_login", loginRules)(CreateHandler(verifier, db, nudge)))
+		CreateHandler(verifier, db, nudge).Through(ratelimit.Wrap(db, "staff_login", loginRules)))
 	g.Write("DELETE /api/session", EndHandler(db))
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/feedback"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/opsapi"
@@ -25,9 +26,8 @@ var answersNoBody = []string{
 
 func opsRoutes() (routes []tsgen.Route, bodiless []string) {
 	for _, route := range mount(Deps{}).declared {
-		if len(route.Responses) == 0 {
+		if route.Responses[0] == reflect.TypeFor[apierr.NoBody]() {
 			bodiless = append(bodiless, route.Method+" "+route.Path)
-			continue
 		}
 		routes = append(routes, tsgen.Route{Method: route.Method, Path: route.Path, Responses: route.Responses})
 	}

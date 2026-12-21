@@ -135,8 +135,8 @@ type SeenBody struct {
 // that runs ahead cannot hide a decision she has not seen. It is a
 // Doula's own bookkeeping, not an act on a Client: it writes no Activity
 // row. Must be mounted behind staffauth.Middleware.
-func SeenHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func SeenHandler() apierr.Endpoint[apierr.NoBody] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call) {
 		var body SeenBody
 		if !apierr.DecodeJSON(w, r, &body) {
 			return

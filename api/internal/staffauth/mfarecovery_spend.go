@@ -46,8 +46,8 @@ type SpendMFARecoveryRequest struct {
 // Tries the Owner-vouched issued code first (authtoken, purpose
 // staff_mfa_recovery), then a sole Owner's own saved code -- a caller
 // need not say which kind she holds.
-func SpendMFARecoveryHandler(accounts authn.AccountManager, db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func SpendMFARecoveryHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req SpendMFARecoveryRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -110,7 +110,7 @@ func SpendMFARecoveryHandler(accounts authn.AccountManager, db *sql.DB) http.Han
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusNoContent)
-	})
+	}))
 }
 
 // spendAnyMFACode tries code as an issued (Owner-vouched) recovery code

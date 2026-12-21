@@ -77,8 +77,8 @@ var validEmploymentTypes = map[string]bool{"employee": true, "contractor": true}
 // RequireOwner, because an Admin or a Doula is refused by the gate
 // before it runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr.Endpoint[InviteResponse] {
+	return apierr.Bind[InviteResponse](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		actorStaffID := c.StaffID
 
@@ -125,7 +125,7 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) http.H
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.StaffInvite))
 
 		apierr.WriteJSON(w, status, resp)
-	})
+	}))
 }
 
 // invite creates the Invitation, or -- if this address already has a
@@ -270,8 +270,8 @@ func AddressHoldsMembership(ctx context.Context, tx *sql.Tx, practiceID, address
 // RequireOwner, because an Admin or a Doula is refused by the gate
 // before it runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func RevokeInvitationHandler() http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func RevokeInvitationHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
 		actorStaffID := c.StaffID
 
@@ -324,7 +324,7 @@ func RevokeInvitationHandler() http.Handler {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("invitation", "invitationId"), Confirmed())
+	}, PathID("invitation", "invitationId"), Confirmed()))
 }
 
 // NormalizeAddress is the one spelling of an email address this package

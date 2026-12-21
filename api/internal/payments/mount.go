@@ -179,14 +179,15 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// Engagement her session resolved, behind clientauth.Middleware and
 	// never a Staff role. Reads only, so no idempotency.Router applies.
 	g.OpenGet("/api/portal/engagements/{engagementId}/invoices", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ClientListInvoicesHandler()))
+		ClientListInvoicesHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/invoices/{invoiceId}", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ClientGetInvoiceHandler()))
+		ClientGetInvoiceHandler().Through(clientauth.Middleware(db)))
 	// What the Payment Element mounts with (#1020): a live Stripe call per
 	// use and a credential for one payment, so it is its own route, rate
 	// limited as a heavy endpoint, and outside the Invoice read above.
 	// Rate limited outermost so a refusal costs no session lookup.
 	g.OpenGet("/api/portal/engagements/{engagementId}/invoices/{invoiceId}/payment", clientauth.PortalPopulation,
-		ratelimit.Wrap(db, "portal_invoice_payment", clientPaymentRules)(
-			clientauth.Middleware(db)(ClientGetPaymentHandler(client, publishableKey))))
+		ClientGetPaymentHandler(client, publishableKey).
+			Through(clientauth.Middleware(db)).
+			Through(ratelimit.Wrap(db, "portal_invoice_payment", clientPaymentRules)))
 }

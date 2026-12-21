@@ -104,8 +104,8 @@ type View struct {
 // ListHandler serves each contractor fee on the Engagement, with its
 // standing Fee Payment. An ended Attachment is listed too: a Practice
 // usually pays after the birth, by when the Attachment has ended.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		items, err := listFees(r.Context(), c.Tx, c.PracticeID, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -257,8 +257,8 @@ func record(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaf
 // RecordHandler records that the Practice paid the Attachment's whole
 // accepted fee. Refused when a Fee Payment already stands on it. Owner
 // and Admin only, declared at the mount.
-func RecordHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RecordHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		attachmentID := c.ID("attachmentId")
 		req, paidOn, ok := payments.ReadRecordPaymentRequest(w, r, c.Tx, c.PracticeID, payments.DatePaid)
 		if !ok {
@@ -318,8 +318,8 @@ func RecordHandler() http.Handler {
 // row that nets it to zero (#945's shape): never an edit or a delete. A
 // reversal cannot itself be reversed, and a Fee Payment is reversed once.
 // Owner and Admin only, declared at the mount.
-func ReverseHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ReverseHandler() apierr.Endpoint[View] {
+	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		attachmentID, paymentID := c.ID("attachmentId"), c.ID("paymentId")
 		var req ReverseRequest
 		if !apierr.DecodeJSON(w, r, &req) {

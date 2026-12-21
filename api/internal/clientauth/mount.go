@@ -68,10 +68,10 @@ func Mount(g *staffauth.GatedRouter, ir PortalWriteRouter, db *sql.DB, nudge tas
 	// link. Same shape as a Staff reset request/spend pair.
 	ir.PortalExempt("POST /api/portal/magic-link/request",
 		"pre-session; a repeat re-mints the token and resets the one pending outbox row rather than sending a second mail",
-		ratelimit.Wrap(db, "portal_magic_link_request", resetRequestRules)(RequestMagicLinkHandler(db)))
+		RequestMagicLinkHandler(db).Through(ratelimit.Wrap(db, "portal_magic_link_request", resetRequestRules)))
 	ir.PortalExempt("POST /api/portal/magic-link",
 		"pre-session; the link's token is single-use, so a repeat is refused rather than signing in twice",
-		ratelimit.Wrap(db, "portal_magic_link", tokenSpendRules)(RedeemMagicLinkHandler(db, nudge)))
+		RedeemMagicLinkHandler(db, nudge).Through(ratelimit.Wrap(db, "portal_magic_link", tokenSpendRules)))
 	// #619: she changes her own sign-in address, proved by a link to the
 	// new one. The request is authenticated by her live portal session
 	// and the spend is not -- the confirmation link is read in the new
@@ -85,10 +85,10 @@ func Mount(g *staffauth.GatedRouter, ir PortalWriteRouter, db *sql.DB, nudge tas
 	// token already makes a repeat a no-op.
 	ir.PortalExempt("POST /api/portal/sign-in-address/request",
 		"a repeat mints a fresh token and resets the pending outbox row rather than sending a second mail",
-		ratelimit.Wrap(db, "portal_sign_in_address_request", portalAddressChangeRequestRules)(RequestAddressChangeHandler(db)))
+		RequestAddressChangeHandler(db).Through(ratelimit.Wrap(db, "portal_sign_in_address_request", portalAddressChangeRequestRules)))
 	ir.PortalExempt("POST /api/portal/sign-in-address",
 		"pre-session; the confirmation link's token is single-use, so a repeat changes nothing",
-		ratelimit.Wrap(db, "portal_sign_in_address", tokenSpendRules)(SpendAddressChangeHandler(db)))
+		SpendAddressChangeHandler(db).Through(ratelimit.Wrap(db, "portal_sign_in_address", tokenSpendRules)))
 	// Not rate limited: gated by authn.Begin's own __session cookie check
 	// -- there is no bootstrap window here for an attacker to spend.
 	g.OpenGet("/api/portal/session", PortalPopulation, SessionHandler(db))
@@ -111,5 +111,5 @@ func Mount(g *staffauth.GatedRouter, ir PortalWriteRouter, db *sql.DB, nudge tas
 	// session-level routes above rather than in portal.Mount.
 	ir.PortalExempt("POST /api/portal/feedback",
 		"#1498 Q2: redundant feedback is better than no feedback, and the route is not Engagement-scoped, so it has no clientauth.Middleware tx to key a retry on",
-		ratelimit.Wrap(db, "portal_feedback", feedbackRules)(FeedbackHandler(db, nudge)))
+		FeedbackHandler(db, nudge).Through(ratelimit.Wrap(db, "portal_feedback", feedbackRules)))
 }

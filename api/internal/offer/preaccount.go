@@ -54,14 +54,14 @@ type PreAccountOffer struct {
 // (staffauth.GatedRouter.Exempt) -- ADR-0008 requires the declaration in
 // the same change that mounts the route, so the guardrail test sees a
 // deliberate entry rather than an absence.
-func ReadHandler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func ReadHandler(db *sql.DB) apierr.Endpoint[PreAccountOffer] {
+	return apierr.Bind[PreAccountOffer](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := strings.TrimSpace(r.URL.Query().Get("token"))
 		code := strings.TrimSpace(r.URL.Query().Get("code"))
 		withTokenTx(w, r, db, token, code, func(_ context.Context, _ *sql.Tx, o PreAccountOffer) (any, int, string) {
 			return o, http.StatusOK, ""
 		})
-	})
+	}))
 }
 
 // DeclineByTokenRequest is the body of a pre-account decline: the same
@@ -85,8 +85,8 @@ type DeclineByTokenRequest struct {
 // -- decided_by_kind 'invitee' (TransitionDeclineByToken), the Invitation
 // it names, and the moment it was decided, which together identify the
 // holder of a token and a mailed code.
-func DeclineByTokenHandler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func DeclineByTokenHandler(db *sql.DB) apierr.Endpoint[DecisionResponse] {
+	return apierr.Bind[DecisionResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req DeclineByTokenRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -117,7 +117,7 @@ func DeclineByTokenHandler(db *sql.DB) http.Handler {
 				}
 				return DecisionResponse{OfferID: o.OfferID, State: string(StateDeclined)}, http.StatusOK, ""
 			})
-	})
+	}))
 }
 
 // recordPreAccountDecline writes #476's activity row for a decline

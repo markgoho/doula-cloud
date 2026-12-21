@@ -74,8 +74,8 @@ func portalReturnPath(raw string) (string, bool) {
 // refuses it for. Rate limiting (#602) is applied by the route table,
 // keyed on this request's own email field (ratelimit.JSONFieldRule)
 // since there is no session to key on this early.
-func RequestMagicLinkHandler(db *sql.DB) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func RequestMagicLinkHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req RequestMagicLinkRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -143,7 +143,7 @@ func RequestMagicLinkHandler(db *sql.DB) http.Handler {
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusAccepted)
-	})
+	}))
 }
 
 // findPortalAccountByAddress resolves address to the Portal Account
@@ -200,8 +200,8 @@ type priorLinkResponse struct {
 // already signed in: the page a dead link was asked for from, read for
 // her own session's account only, so a link from another account names
 // nothing.
-func PriorLinkReturnHandler(db *sql.DB) http.Handler {
-	return authn.Handler(db, authn.TierPortal, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func PriorLinkReturnHandler(db *sql.DB) apierr.Endpoint[priorLinkResponse] {
+	return apierr.Bind[priorLinkResponse](authn.Handler(db, authn.TierPortal, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req PriorLinkRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -213,7 +213,7 @@ func PriorLinkReturnHandler(db *sql.DB) http.Handler {
 			return
 		}
 		apierr.WriteJSON(w, http.StatusOK, priorLinkResponse{ReturnTo: returnTo})
-	})
+	}))
 }
 
 // RedeemMagicLinkRequest is the body of a sign-in link spend: the token
@@ -246,8 +246,8 @@ type redeemMagicLinkResponse struct {
 // That same Continue button is where #610 hangs its cross-population
 // warning, which is why enq is here: evicting a live Staff session
 // queues a notice, and the outbox wants a nudge once this commits.
-func RedeemMagicLinkHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func RedeemMagicLinkHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[redeemMagicLinkResponse] {
+	return apierr.Bind[redeemMagicLinkResponse](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req, ok := authtoken.DecodeSpend(w, r, func(q *RedeemMagicLinkRequest) *string { return &q.Token })
 		if !ok {
 			return
@@ -284,5 +284,5 @@ func RedeemMagicLinkHandler(db *sql.DB, enq tasknudge.Enqueuer) http.Handler {
 		}
 
 		sessionmint.IssueFromDB(w, r, db, enq, sessionmint.Portal(), step, nil)
-	})
+	}))
 }

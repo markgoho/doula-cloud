@@ -35,8 +35,8 @@ type PreferenceResponse struct {
 
 // GetHandler reports whether push is currently on for the caller's own
 // Engagement. Must be mounted behind clientauth.Middleware.
-func GetHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func GetHandler() apierr.Endpoint[PreferenceResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[PreferenceResponse], r *http.Request, c clientauth.Call) {
 		enabled, err := readEnabled(r.Context(), c.Tx, c.IdentityUID, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -56,8 +56,8 @@ type SetRequest struct {
 // SetHandler durably turns push on or off for the caller's own Engagement,
 // and records who did it, when, and to which value (CLAUDE.md's audit
 // trail expectation). Must be mounted behind clientauth.Middleware.
-func SetHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func SetHandler() apierr.Endpoint[PreferenceResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[PreferenceResponse], r *http.Request, c clientauth.Call) {
 		var req SetRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -79,7 +79,7 @@ func SetHandler() http.Handler {
 }
 
 // writeResponse encodes a PreferenceResponse, shared by both handlers.
-func writeResponse(w http.ResponseWriter, enabled bool) {
+func writeResponse(w apierr.Reply[PreferenceResponse], enabled bool) {
 	apierr.WriteJSON(w, http.StatusOK, PreferenceResponse{Enabled: enabled})
 }
 

@@ -28,7 +28,7 @@ const activityPageSize = 30
 // member's name, or the acting Client's preferred name.
 type ActivityEntry struct {
 	Action    string         `json:"action"`
-	Diff      jsontext.Value `json:"diff"`
+	Diff      jsontext.Value `json:"diff,omitzero"`
 	ActorKind string         `json:"actorKind"`
 	ActorName string         `json:"actorName"`
 	// ActorStaffID is the acting Staff member's id, absent for a Client or
@@ -111,8 +111,8 @@ var moneyActions = activitygate.RestrictedActions(activity.SubjectEngagement)
 //
 // #3623: each entry carries its id and group, and what it opens for this
 // reader when Mount was given an Opener.
-func ListActivityHandler(opener Opener) http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListActivityHandler(opener Opener) apierr.Endpoint[ActivityListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ActivityListResponse], r *http.Request, c staffauth.Call) {
 		canAccess, err := activitygate.CanAccessSubject(r.Context(), c.Tx, c.Reader, activity.SubjectEngagement, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

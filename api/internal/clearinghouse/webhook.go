@@ -65,8 +65,8 @@ func (r *Registry) Handled() []Kind {
 // registered for; and applies a delivery once, however many times it arrives.
 // It sits behind webhookarrival.Record on the Stedi route and in front of no
 // session: the signature is the credential.
-func WebhookHandler(db *sql.DB, client Client, secret string, mode Mode, registry *Registry) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func WebhookHandler(db *sql.DB, client Client, secret string, mode Mode, registry *Registry) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		ctx := r.Context()
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, webhookarrival.MaxBodyBytes))
 		if err != nil {

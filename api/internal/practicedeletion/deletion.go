@@ -288,8 +288,8 @@ func InitiateHandler() apierr.Endpoint[InitiateResponse] {
 // staffauth.RequireOwner, because an Admin or a Doula is refused by the
 // gate before it runs. Widening or narrowing this route means editing
 // its role list in mount.go.
-func RestoreHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func RestoreHandler() apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
 		tx, practiceID, staffID := c.Tx, c.PracticeID, c.StaffID
 
 		if !standingAllows(w, r, tx, practiceID, TransitionRestore, apierr.CodeFailedPrecondition) {
@@ -314,7 +314,7 @@ func RestoreHandler() http.Handler {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }
 
 // standingAllows reads practiceID's deletion state under its row lock

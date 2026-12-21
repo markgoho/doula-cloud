@@ -110,8 +110,8 @@ type NameResponse struct {
 // The change and its audit row share one transaction, so a correction
 // that fails halfway leaves neither a changed name with no event nor an
 // event describing a change that did not happen.
-func UpdateNameHandler(db *sql.DB) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func UpdateNameHandler(db *sql.DB) apierr.Endpoint[NameResponse] {
+	return apierr.Bind[NameResponse](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req UpdateNameRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -147,5 +147,5 @@ func UpdateNameHandler(db *sql.DB) http.Handler {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, NameResponse{FirstName: first, LastName: last})
-	})
+	}))
 }

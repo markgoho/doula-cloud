@@ -19,8 +19,8 @@ import (
 // the one every read that hands a Client a version uses.
 // A version that is not a picture of someone her Visits name answers 404, the
 // same as one that is gone. Must be mounted behind clientauth.Middleware.
-func DoulaPictureHandler(store objectstore.ObjectStore) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func DoulaPictureHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		version := c.ID("version")
 		var staffID string
 		err := c.Tx.QueryRowContext(r.Context(),

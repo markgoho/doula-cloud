@@ -114,14 +114,14 @@ func TestEndpoint_ThroughKeepsTheDeclaration(t *testing.T) {
 	}
 }
 
-func TestResponsesOf_IsEmptyForAHandlerThatDeclaresNothingOrNoBody(t *testing.T) {
+func TestResponsesOf_IsEmptyForAHandlerThatDeclaresNothing_AndNoBodyForOneThatSaysSo(t *testing.T) {
 	if got := apierr.ResponsesOf(http.NotFoundHandler()); got != nil {
 		t.Errorf("an undeclared handler has Responses %v", got)
 	}
 	none := apierr.Respond(func(w apierr.Reply[apierr.NoBody], _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
-	if got := apierr.ResponsesOf(none); len(got) != 0 {
+	if got := apierr.ResponsesOf(none); !reflect.DeepEqual(got, []reflect.Type{reflect.TypeFor[apierr.NoBody]()}) {
 		t.Errorf("a route with no body has Responses %v", got)
 	}
 	if rec := serve(none); rec.Code != http.StatusNoContent {

@@ -23,9 +23,9 @@ func Mount(g *staffauth.GatedRouter, db *sql.DB, store objectstore.ObjectStore) 
 	g.OpenGet("/api/portal/engagements/{engagementId}", clientauth.PortalPopulation,
 		DetailHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/activity", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ActivityHandler()))
+		ActivityHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/visits", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(VisitsHandler()))
+		VisitsHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/doula-pictures/{version}", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(DoulaPictureHandler(store)))
+		DoulaPictureHandler(store).Through(clientauth.Middleware(db)))
 }

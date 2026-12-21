@@ -86,8 +86,8 @@ func PictureObjectPath(staffID, version string) string {
 // PUT replaces the picture wholesale, so the route is naturally idempotent
 // by convention (docs/api-design.md section 3): a retry stores the same
 // picture again under a new version and the old one is deleted.
-func PutPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
+func PutPictureHandler(db *sql.DB, store objectstore.ObjectStore) apierr.Endpoint[PictureResponse] {
+	return apierr.Bind[PictureResponse](selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
 		r.Body = http.MaxBytesReader(w, r.Body, maxPictureRequestBytes)
 		if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above
 			if _, isTooLarge := errors.AsType[*http.MaxBytesError](err); isTooLarge {
@@ -137,7 +137,7 @@ func PutPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
 			forgetPicture(context.WithoutCancel(r.Context()), store, pictureObjectPath(self.ID, self.PictureVersion))
 		}
 		apierr.WriteJSON(w, http.StatusOK, PictureResponse{PictureVersion: version})
-	})
+	}))
 }
 
 func writePictureRefusal(w http.ResponseWriter, err error) {
@@ -184,8 +184,8 @@ func forgetPicture(ctx context.Context, store objectstore.ObjectStore, path stri
 
 // DeletePictureHandler removes a Staff member's own picture. Self-only by
 // shape; a person with no picture gets the same 204, so a retry is safe.
-func DeletePictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
+func DeletePictureHandler(db *sql.DB, store objectstore.ObjectStore) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Bind[apierr.NoBody](selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
 		if self.PictureVersion != "" {
 			if err := savePicture(r.Context(), tx, self.ID, sql.NullString{}, activity.ActionPictureRemoved); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -205,7 +205,7 @@ func DeletePictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handle
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}))
 }
 
 // savePicture writes the new version (NULL removes it) and records the
@@ -245,10 +245,10 @@ func savePicture(ctx context.Context, tx *sql.Tx, staffID string, version sql.Nu
 // OwnPictureHandler serves a Staff member's own picture, for the shell's
 // avatar and the account page. It belongs to no Practice, like the routes
 // that change it.
-func OwnPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
-	return selfHandler(db, func(w http.ResponseWriter, r *http.Request, _ *sql.Tx, self selfStaff) {
+func OwnPictureHandler(db *sql.DB, store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return apierr.Bind[apierr.Blob](selfHandler(db, func(w http.ResponseWriter, r *http.Request, _ *sql.Tx, self selfStaff) {
 		ServePicture(w, r, store, self.ID, self.PictureVersion)
-	})
+	}))
 }
 
 // PracticePictureHandler serves a fellow Member's picture to a Staff member
@@ -256,8 +256,8 @@ func OwnPictureHandler(db *sql.DB, store objectstore.ObjectStore) http.Handler {
 // filtered to a Membership here as well, the same posture the attachment
 // read takes: the staff id is attacker-supplied. A person who has left, or
 // who never belonged, answers 404 like one with no picture.
-func PracticePictureHandler(store objectstore.ObjectStore) http.Handler {
-	return Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+func PracticePictureHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
+	return apierr.Bind[apierr.Blob](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		var version sql.NullString
 		err := c.Tx.QueryRowContext(r.Context(),
 			`SELECT s.picture_version::text
@@ -276,7 +276,7 @@ func PracticePictureHandler(store objectstore.ObjectStore) http.Handler {
 			return
 		}
 		ServePicture(w, r, store, c.ID("staffId"), version.String)
-	}, PathID("staff member", "staffId"))
+	}, PathID("staff member", "staffId")))
 }
 
 // ServePicture streams the object at version, for every route that serves a

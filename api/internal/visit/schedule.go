@@ -47,8 +47,8 @@ type ScheduleResponse struct {
 // staffauth.AttachingWrite has already refused any caller who may not
 // reach this Engagement at all. Who a Visit is *for* is a different act
 // with a stricter rule -- see assignee in roles.go.
-func ScheduleHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ScheduleResponse], r *http.Request, c staffauth.Call) {
 		engagementID, visitID := c.EngagementID, c.ID("visitId")
 
 		var req ScheduleRequest

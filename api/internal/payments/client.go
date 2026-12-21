@@ -264,8 +264,8 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 // newest first, cursor-paginated. Must be mounted behind
 // clientauth.Middleware, which has already confirmed her Client owns
 // :engagementId.
-func ClientListInvoicesHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientListInvoicesHandler() apierr.Endpoint[ClientInvoicesResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[ClientInvoicesResponse], r *http.Request, c clientauth.Call) {
 		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "invalid cursor")
 		if !ok {
 			return
@@ -343,8 +343,8 @@ func clientInvoiceID(w http.ResponseWriter, r *http.Request) (string, bool) {
 // the same row the list carries, so a Client cannot see one figure on the
 // list and another on the page. A 404 covers both "no such Invoice" and
 // "not hers". Must be mounted behind clientauth.Middleware.
-func ClientGetInvoiceHandler() http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+func ClientGetInvoiceHandler() apierr.Endpoint[ClientInvoiceView] {
+	return clientauth.HandlerOf(func(w apierr.Reply[ClientInvoiceView], r *http.Request, c clientauth.Call) {
 		invoiceID, ok := clientInvoiceID(w, r)
 		if !ok {
 			return

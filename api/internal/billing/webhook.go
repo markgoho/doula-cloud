@@ -65,8 +65,8 @@ func HandledEventTypes() []string {
 // Stripe event id are recorded in stripe_webhook_events and skipped, so a
 // retried delivery never double-credits the ledger. db must be the same
 // low-privilege app_runtime connection staffauth.Middleware uses.
-func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemode.Mode, stripeClient StripeClient) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemode.Mode, stripeClient StripeClient) apierr.Endpoint[apierr.NoBody] {
+	return apierr.Respond(func(w apierr.Reply[apierr.NoBody], r *http.Request) {
 		event, ok := webhookarrival.OpenStripe(w, r, "billing: purchase webhook", mode,
 			func(body []byte, sigHeader string) (stripe.Event, error) {
 				return stripe.ConstructEvent(body, sigHeader, webhookSecret, stripe.WithIgnoreAPIVersionMismatch())

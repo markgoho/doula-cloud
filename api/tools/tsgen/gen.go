@@ -16,6 +16,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"doula-cloud/api/internal/apierr"
 )
 
 const (
@@ -136,6 +138,12 @@ func (g *Generator) render(tail string) string {
 
 // body is ref for a whole response body, which is never null.
 func (g *Generator) body(t reflect.Type) (string, error) {
+	switch t {
+	case reflect.TypeFor[apierr.NoBody]():
+		return "void", nil
+	case reflect.TypeFor[apierr.Blob]():
+		return "Blob", nil
+	}
 	name, err := g.ref(t)
 	if err != nil {
 		return "", err

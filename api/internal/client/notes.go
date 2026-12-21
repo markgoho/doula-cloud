@@ -78,8 +78,8 @@ func readNoteBody(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 // NotesListHandler reads a Client's notes, thirty a page, newest first.
-func NotesListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func NotesListHandler() apierr.Endpoint[NotesPage] {
+	return staffauth.HandlerOf(func(w apierr.Reply[NotesPage], r *http.Request, c staffauth.Call) {
 		if page, ok := notesPageFor(w, r, c); ok {
 			apierr.WriteJSON(w, http.StatusOK, page)
 		}
@@ -101,8 +101,8 @@ func notesPageFor(w http.ResponseWriter, r *http.Request, c staffauth.Call) (Not
 }
 
 // NoteCreateHandler adds a note to a Client.
-func NoteCreateHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func NoteCreateHandler() apierr.Endpoint[Note] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Note], r *http.Request, c staffauth.Call) {
 		if !clientstanding.ActAddNote.Require(w, r, c.Tx, c.ClientID) {
 			return
 		}
@@ -130,8 +130,8 @@ func NoteCreateHandler() http.Handler {
 }
 
 // NoteChangeHandler corrects a note. Only its author may.
-func NoteChangeHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func NoteChangeHandler() apierr.Endpoint[Note] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Note], r *http.Request, c staffauth.Call) {
 		noteID, ok := requireNoteOnPath(w, r, c, msgNoteNotYours, func(authorID string) bool { return authorID == c.StaffID })
 		if !ok {
 			return
@@ -167,8 +167,8 @@ func NoteChangeHandler() http.Handler {
 }
 
 // NoteRemoveHandler removes a note. Its author, an Owner or an Admin may.
-func NoteRemoveHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func NoteRemoveHandler() apierr.Endpoint[apierr.NoBody] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call) {
 		noteID, ok := requireNoteOnPath(w, r, c, msgNoteNotRemover, func(authorID string) bool {
 			return authorID == c.StaffID || c.Reader.IsOwnerOrAdmin()
 		})
@@ -285,7 +285,7 @@ func recordNoteEvent(ctx context.Context, c staffauth.Call, et eventType, at tim
 	return nil
 }
 
-func writeNote(w http.ResponseWriter, r *http.Request, c staffauth.Call, noteID string, status int) {
+func writeNote(w apierr.Reply[Note], r *http.Request, c staffauth.Call, noteID string, status int) {
 	notes, err := queryNotes(r.Context(), c, `AND n.id = $3`, []any{noteID}, 1)
 	if err != nil || len(notes) != 1 {
 		// coverage:ignore reason: the row was written in this transaction, so a read that finds none is a DB failure, not exercised by unit tests

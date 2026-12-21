@@ -65,8 +65,8 @@ const listSelect = `SELECT ` + columns + `,
 // Practice or, with clientId, for one Client; staffId narrows to the
 // Engagements one Doula is on. Mounted AnyStaff: the narrowing is the row
 // filter, as the Schedule's is.
-func ListHandler() http.Handler {
-	return staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
+func ListHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		var clientID, staffID, contractorID any
 		if raw := r.URL.Query().Get("clientId"); raw != "" {
 			if !staffauth.ParseUUID(w, "client", raw) {

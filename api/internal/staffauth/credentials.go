@@ -75,8 +75,8 @@ func credentialDetails(number, certification string) map[string]string {
 // Memberships, since Activity is scoped to a Practice, in the same
 // transaction as the change. Saving what is already stored records
 // nothing.
-func UpdateCredentialsHandler(db *sql.DB) http.Handler {
-	return authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
+func UpdateCredentialsHandler(db *sql.DB) apierr.Endpoint[CredentialsResponse] {
+	return apierr.Bind[CredentialsResponse](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req UpdateCredentialsRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -112,7 +112,7 @@ func UpdateCredentialsHandler(db *sql.DB) http.Handler {
 			return
 		}
 		apierr.WriteJSON(w, http.StatusOK, CredentialsResponse{NPI: number, Certification: certification})
-	})
+	}))
 }
 
 // MsgSaveRefused is the summary line a refused save carries in

@@ -47,6 +47,21 @@ it('reads a body as what the route answers with', async () => {
 	expect(body.timezone).toBe('America/New_York');
 });
 
+it('names a route that answers no body and a route that answers a download, and reads neither as JSON', () => {
+	const [path, init] = routeRequest('DELETE /api/practices/{practiceId}/deletion', { practiceId: 'p1' });
+	expect(path).toBe('/api/practices/p1/deletion');
+	expect(init).toEqual({ method: 'DELETE' });
+	expect(
+		routePath('GET /api/portal/engagements/{engagementId}/messages/{messageId}/attachment', { engagementId: 'e1', messageId: 'm1' })
+	).toBe('/api/portal/engagements/e1/messages/m1/attachment');
+	expect(() => {
+		// @ts-expect-error -- a route with no body is not read as JSON
+		void readRoute('DELETE /api/practices/{practiceId}/deletion', Response.json({}));
+		// @ts-expect-error -- a download is not read as JSON
+		void readRoute('GET /api/portal/engagements/{engagementId}/messages/{messageId}/attachment', Response.json({}));
+	}).not.toThrow();
+});
+
 it('reads the other body a route declares as the type that route names', async () => {
 	const conflict = await readRouteAlso(
 		'POST /api/practices/{practiceId}/clients',
