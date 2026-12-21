@@ -112,7 +112,7 @@ export function recordWords({ name, createdAt, kinds, doulaNames }: RecordIdenti
 export function identityOfDetail(
 	record: Pick<ClientDetail, 'givenName' | 'familyName' | 'preferredName' | 'createdAt' | 'engagements'>
 ): RecordIdentity {
-	const names = record.engagements.flatMap((engagement) => engagement.doulas?.map((doula) => doula.name) ?? []);
+	const names = record.engagements.flatMap((engagement) => engagement.doulas.map((doula) => doula.name));
 	return {
 		name: fullName(record),
 		createdAt: record.createdAt,

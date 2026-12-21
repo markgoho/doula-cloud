@@ -10,7 +10,7 @@ import (
 // Union renders the struct Of as one TypeScript interface per variant, joined
 // into a union a reader narrows on Tag. In each variant the Tag field is the
 // variant's own string and the Payload field is its own type; every other
-// field of Of is the same in all of them.
+// field of Of is the same in all of them. An empty Payload makes it flat.
 type Union struct {
 	Of       reflect.Type
 	Tag      string
@@ -20,9 +20,16 @@ type Union struct {
 
 // Variant is one member of a Union. A nil Payload, or a struct with no
 // fields, is a payload with nothing in it.
+//
+// A Union with no Payload field is flat: the struct's own fields sit beside
+// the tag, and a variant names the ones it carries. Fields are always sent in
+// that variant, Maybe ones may be left out, and any other field the union
+// does not share is absent from it.
 type Variant struct {
 	Tag     string
 	Payload reflect.Type
+	Fields  []string
+	Maybe   []string
 }
 
 const emptyPayload = "Record<string, never>"
@@ -37,12 +44,7 @@ func (g *Generator) unionOf(t reflect.Type) (Union, bool) {
 }
 
 func (g *Generator) unionRef(name string, t reflect.Type, u Union) (string, error) {
-	for _, member := range []string{u.Tag, u.Payload} {
-		if !hasJSONName(t, member) {
-			return "", fmt.Errorf("%w: %s has no field %q for its union", errUnsupported, t, member)
-		}
-	}
-	shared, err := g.fields(t, u.Tag, u.Payload)
+	shared, own, err := g.unionParts(t, u)
 	if err != nil {
 		return "", err
 	}
@@ -53,9 +55,9 @@ func (g *Generator) unionRef(name string, t reflect.Type, u Union) (string, erro
 			return "", fmt.Errorf("%w: the union %s has the tag %q twice", errUnsupported, name, v.Tag)
 		}
 		seen[v.Tag] = true
-		payload, err := g.payloadRef(v.Payload)
+		lines, err := own(v)
 		if err != nil {
-			return "", fmt.Errorf("%s %q: %w", t, v.Tag, err)
+			return "", err
 		}
 		member := name + pascal(v.Tag)
 		if _, taken := g.decls[member]; taken {
@@ -63,17 +65,76 @@ func (g *Generator) unionRef(name string, t reflect.Type, u Union) (string, erro
 		}
 		var decl strings.Builder
 		fmt.Fprintf(&decl, "export interface %s {\n", member)
-		for _, f := range shared {
+		for _, f := range slices.Concat(shared, []string{quoteName(u.Tag) + ": '" + v.Tag + "'"}, lines) {
 			decl.WriteString("\t" + f + ";\n")
 		}
-		decl.WriteString("\t" + quoteName(u.Tag) + ": '" + v.Tag + "';\n")
-		decl.WriteString("\t" + quoteName(u.Payload) + ": " + payload + ";\n")
 		decl.WriteString("}\n")
 		g.decls[member] = decl.String()
 		members = append(members, member)
 	}
 	g.decls[name] = "export type " + name + " = " + strings.Join(members, " | ") + ";\n"
 	return name, nil
+}
+
+// unionParts is the lines every variant of u shares, and a function giving the
+// lines one variant adds after its tag: its payload, or for a flat union the
+// fields it carries.
+func (g *Generator) unionParts(t reflect.Type, u Union) ([]string, func(Variant) ([]string, error), error) {
+	if u.Payload == "" {
+		return g.flatParts(t, u)
+	}
+	for _, member := range []string{u.Tag, u.Payload} {
+		if !hasJSONName(t, member) {
+			return nil, nil, fmt.Errorf("%w: %s has no field %q for its union", errUnsupported, t, member)
+		}
+	}
+	shared, err := g.fields(t, u.Tag, u.Payload)
+	if err != nil {
+		return nil, nil, err
+	}
+	return shared, func(v Variant) ([]string, error) {
+		payload, err := g.payloadRef(v.Payload)
+		if err != nil {
+			return nil, fmt.Errorf("%s %q: %w", t, v.Tag, err)
+		}
+		return []string{quoteName(u.Payload) + ": " + payload}, nil
+	}, nil
+}
+
+func (g *Generator) flatParts(t reflect.Type, u Union) ([]string, func(Variant) ([]string, error), error) {
+	if !hasJSONName(t, u.Tag) {
+		return nil, nil, fmt.Errorf("%w: %s has no field %q for its union", errUnsupported, t, u.Tag)
+	}
+	carried := map[string]bool{u.Tag: true}
+	for _, v := range u.Variants {
+		for _, field := range slices.Concat(v.Fields, v.Maybe) {
+			if field == u.Tag || !hasJSONName(t, field) {
+				return nil, nil, fmt.Errorf("%w: %s has no field %q for the variant %q", errUnsupported, t, field, v.Tag)
+			}
+			carried[field] = true
+		}
+	}
+	shared, err := g.fieldsOf(t, func(field string) fieldMode {
+		if carried[field] {
+			return fieldLeft
+		}
+		return fieldAsTagged
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return shared, func(v Variant) ([]string, error) {
+		return g.fieldsOf(t, func(field string) fieldMode {
+			switch {
+			case slices.Contains(v.Fields, field):
+				return fieldAlways
+			case slices.Contains(v.Maybe, field):
+				return fieldMaybe
+			default:
+				return fieldLeft
+			}
+		})
+	}, nil
 }
 
 func (g *Generator) payloadRef(t reflect.Type) (string, error) {

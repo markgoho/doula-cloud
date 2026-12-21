@@ -258,6 +258,26 @@ func (g *Generator) claim(name string, t reflect.Type) error {
 }
 
 func (g *Generator) fields(t reflect.Type, skip ...string) ([]string, error) {
+	return g.fieldsOf(t, func(name string) fieldMode {
+		if slices.Contains(skip, name) {
+			return fieldLeft
+		}
+		return fieldAsTagged
+	})
+}
+
+// fieldMode is how a field renders: as its tag says, always there, there or
+// absent, or not at all.
+type fieldMode int
+
+const (
+	fieldAsTagged fieldMode = iota
+	fieldAlways
+	fieldMaybe
+	fieldLeft
+)
+
+func (g *Generator) fieldsOf(t reflect.Type, pick func(name string) fieldMode) ([]string, error) {
 	seen := map[string]bool{}
 	var lines []string
 	var walk func(reflect.Type, bool) error
@@ -290,10 +310,11 @@ func (g *Generator) fields(t reflect.Type, skip ...string) ([]string, error) {
 				return fmt.Errorf("%w: %s has the JSON name %q twice", errUnsupported, t, name)
 			}
 			seen[name] = true
-			if slices.Contains(skip, name) {
+			mode := pick(name)
+			if mode == fieldLeft {
 				continue
 			}
-			line, err := g.field(name, field.Type, tag, absent)
+			line, err := g.field(name, field.Type, tag, absent, mode)
 			if err != nil {
 				return fmt.Errorf("%s.%s: %w", t, field.Name, err)
 			}
@@ -307,7 +328,7 @@ func (g *Generator) fields(t reflect.Type, skip ...string) ([]string, error) {
 	return lines, nil
 }
 
-func (g *Generator) field(name string, t reflect.Type, tag jsonTag, absent bool) (string, error) {
+func (g *Generator) field(name string, t reflect.Type, tag jsonTag, absent bool, mode fieldMode) (string, error) {
 	if tag.format != "" && tag.format != "emitnull" {
 		return "", fmt.Errorf("%w: the format %q has no TypeScript reading here", errUnsupported, tag.format)
 	}
@@ -317,6 +338,13 @@ func (g *Generator) field(name string, t reflect.Type, tag jsonTag, absent bool)
 	}
 	omitted := tag.omitzero || (tag.omitempty && canEncodeEmpty(t))
 	optional := omitted || absent
+	switch mode {
+	case fieldAlways:
+		optional, omitted = false, true
+	case fieldMaybe:
+		optional, omitted = true, true
+	case fieldAsTagged, fieldLeft:
+	}
 	if omitted {
 		ts = strings.TrimSuffix(ts, " | null")
 	}

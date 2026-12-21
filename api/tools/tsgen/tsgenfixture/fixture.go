@@ -122,3 +122,13 @@ type Circle struct {
 
 // Dot is a Shape's body with nothing in it.
 type Dot struct{}
+
+// Marked is a flat union's struct: Kind says which variant a value is, and
+// At, Until and Loud are the fields only some of them carry.
+type Marked struct {
+	ID    string     `json:"id"`
+	Kind  string     `json:"kind"`
+	At    *time.Time `json:"at,omitempty"`
+	Until *time.Time `json:"until,omitempty"`
+	Loud  bool       `json:"loud,omitzero"`
+}

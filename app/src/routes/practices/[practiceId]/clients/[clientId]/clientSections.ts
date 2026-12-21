@@ -129,12 +129,12 @@ export function careCard(piece: RecordEngagement, zone: string, options: { isDou
 	const isBirthAhead = piece.kind === 'birth' && !piece.birthOutcome && piece.dueDate !== undefined;
 	const facts: CareFact[] = [];
 	if (options.isDoulaShown) {
-		facts.push({ label: 'Doula', icon: 'hand-heart', value: joinList((piece.doulas ?? []).map((doula) => doula.name)) || 'No Doula' });
+		facts.push({ label: 'Doula', icon: 'hand-heart', value: joinList(piece.doulas.map((doula) => doula.name)) || 'No Doula' });
 	}
 	facts.push({ label: 'Next Visit', icon: 'calendar-blank', value: visitWords(piece, zone, now) }, contractFact(piece, zone));
 	const owed = owedWords(piece, zone);
 	if (owed) facts.push({ label: 'Owed', icon: 'receipt', ...owed });
-	const newMessages = piece.newMessages ?? 0;
+	const newMessages = piece.newMessages;
 	const doors: CareDoor[] = [
 		{ label: newMessages > 0 ? `Messages, ${newMessages} new` : 'Messages', section: 'messages', icon: 'chat-circle' },
 		...(piece.kind === 'birth' ? [{ label: 'Birth Plan', section: 'birth-plan', icon: 'clipboard-text' as IconName }] : []),
@@ -168,7 +168,7 @@ function careSpan(piece: RecordEngagement, zone: string): string {
 export function pastLine(piece: RecordEngagement, zone: string, options: { isDoulaShown: boolean }): { words: string; owed?: { value: string; tone?: 'overdue' } } {
 	const parts = [careSpan(piece, zone)];
 	if (piece.birthOutcome === 'loss') parts.push('pregnancy ended');
-	if (options.isDoulaShown && (piece.doulas?.length ?? 0) > 0) parts.push(joinList(piece.doulas!.map((doula) => doula.name)));
+	if (options.isDoulaShown && piece.doulas.length > 0) parts.push(joinList(piece.doulas.map((doula) => doula.name)));
 	const owed = owedWords(piece, zone);
 	return { words: parts.join(', '), ...(owed && piece.owedCents! > 0 && { owed }) };
 }

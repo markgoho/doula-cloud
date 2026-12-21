@@ -12,8 +12,8 @@ export const detail: ClientDetail = {
 	emailSuppressed: true,
 	can: { changeDetails: true, startWork: true, join: true },
 	resolvedFields: [
-		{ fieldId: 'field-0', type: 'short_text', label: 'Pronouns' },
-		{ fieldId: 'field-1', type: 'section_header', label: 'Birth history' },
+		{ fieldId: 'field-0', type: 'short_text', label: 'Pronouns', value: undefined },
+		{ fieldId: 'field-1', type: 'section_header', label: 'Birth history', value: undefined },
 		{
 			fieldId: 'field-2',
 			type: 'single_select',
@@ -37,7 +37,8 @@ export const detail: ClientDetail = {
 			contract: { state: 'draft' },
 			owedCents: 75_000,
 			overdueCents: 40_000,
-			oldestOverdueDays: 12
+			oldestOverdueDays: 12,
+			newMessages: 0
 		},
 		{
 			engagementId: 'engagement-2',
@@ -46,7 +47,8 @@ export const detail: ClientDetail = {
 			createdAt: '2026-11-20T00:00:00Z',
 			doulas: [],
 			owedCents: 0,
-			overdueCents: 0
+			overdueCents: 0,
+			newMessages: 0
 		},
 		{
 			engagementId: 'engagement-3',
@@ -59,7 +61,8 @@ export const detail: ClientDetail = {
 			doulas: [{ name: 'Bethany Kroll' }],
 			contract: { state: 'signed', signedAt: '2025-03-10T00:00:00Z' },
 			owedCents: 0,
-			overdueCents: 0
+			overdueCents: 0,
+			newMessages: 0
 		}
 	],
 	owed: { cents: 75_000, oldestOverdueDays: 12 },

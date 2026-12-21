@@ -66,6 +66,13 @@ A bare name is the type's own name, and that can say nothing alone: `stripemode.
 - **A stored row from before a field existed** decodes with that field at its zero value, and the screen reads it as the zero (a test in `api/cmd/ops` and a spec in `ops/src/lib/operatorLog.spec.ts`).
 - **Two more closed sets are named types:** `legal.DocumentKey` (`terms`, `privacy`; `Document.Key()` returns it and its `Path` is built from it) and `feedback.Kind`.
 
+## A union can be flat (2026-12-20, #3816)
+
+The Client detail's Engagement Contract is `{state, sentAt?, signedAt?, voidedByErasure?}` on the wire, and the app narrows on `state`. A `tsgen.Union` with no `Payload` is flat: the struct's own fields sit beside the tag, and a `Variant` names the ones it carries (`Fields`, always sent in that variant) and the ones it may leave out (`Maybe`); a field no variant names is shared, and one a variant does not name is absent from it. `client.ContractCarries` is the one table of what each state carries, `newEngagementContract` builds the struct from it, and `bffUnions` in `bff_types_test.go` builds the union from it and a `contracts.Status` constant per variant, so a new status fails there until the detail says what it carries.
+
+- **A field is sent only in the state it means something in.** `voidedByErasure` was sent as `false` on every state and is now `omitzero`, sent on a voided Contract only.
+- **`omitempty` on a bool is not `omitzero`.** Under `encoding/json/v2` it drops nothing, so `unreadable` on an Activity entry went out on every line; it is `omitzero` now.
+
 ## What the first move found
 
 Replacing the hand-written interfaces with the generated ones failed the app's type check at once, in five places, each a copy that had drifted:

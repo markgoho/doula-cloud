@@ -27,6 +27,8 @@ const piece = (over: Partial<RecordEngagement>): RecordEngagement => ({
 	kind: 'birth',
 	status: 'active',
 	createdAt: '2026-09-12T15:00:00Z',
+	doulas: [],
+	newMessages: 0,
 	...over
 });
 const entry = (over: Partial<RecordActivityEntry>): RecordActivityEntry => ({
@@ -300,7 +302,7 @@ describe('counting what is given', () => {
 	});
 
 	it('counts only the seven rows of the Details section, whatever the Practice asks', () => {
-		const asks = [
+		const asks: ClientDetail['resolvedFields'] = [
 			{ fieldId: 'a', label: 'A', type: 'short_text', value: 'x' },
 			{ fieldId: 'b', label: 'B', type: 'short_text', value: '' }
 		];
@@ -309,8 +311,8 @@ describe('counting what is given', () => {
 	});
 
 	it('counts the Practice questions on their own, headers and archived ones left out', () => {
-		const resolvedFields = [
-			{ fieldId: 'h', label: 'H', type: 'section_header' },
+		const resolvedFields: ClientDetail['resolvedFields'] = [
+			{ fieldId: 'h', label: 'H', type: 'section_header', value: undefined },
 			{ fieldId: 'a', label: 'A', type: 'short_text', value: 'x' },
 			{ fieldId: 'b', label: 'B', type: 'short_text', value: '' },
 			{ fieldId: 'c', label: 'C', type: 'multi_select', value: [] },

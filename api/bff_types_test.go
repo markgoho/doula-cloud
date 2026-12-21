@@ -3,9 +3,12 @@ package main
 import (
 	"flag"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/tools/tsgen"
@@ -31,13 +34,33 @@ func bffRoutes(gated []staffauth.GatedRoute, writes []idempotency.Route) []tsgen
 	return out
 }
 
+// bffUnions are the structs the app narrows on a tag rather than reads whole.
+// The Contract on the Client detail is one variant per contracts.Status, so a
+// new status fails here until the detail says what it carries.
+func bffUnions(t *testing.T) []tsgen.Union {
+	t.Helper()
+	statuses := []contracts.Status{contracts.StatusDraft, contracts.StatusSent, contracts.StatusSigned, contracts.StatusVoided}
+	if len(client.ContractCarries) != len(statuses) {
+		t.Fatalf("client.ContractCarries has %d states, contracts has %d", len(client.ContractCarries), len(statuses))
+	}
+	union := tsgen.Union{Of: reflect.TypeFor[client.EngagementContract](), Tag: "state"}
+	for _, status := range statuses {
+		carries, ok := client.ContractCarries[string(status)]
+		if !ok {
+			t.Fatalf("client.ContractCarries has no entry for the Contract status %q", status)
+		}
+		union.Variants = append(union.Variants, tsgen.Variant{Tag: string(status), Fields: carries.Always, Maybe: carries.Maybe})
+	}
+	return []tsgen.Union{union}
+}
+
 // TestResponses_AreCurrent is the drift check (ADR-0081): the module the app
 // reads its response types from is what the route table gives now. A change to
 // a DTO a route declares fails here until the module is written again, and the
 // app's own type check then fails where it read the old shape.
 func TestResponses_AreCurrent(t *testing.T) {
 	_, gated, writes := routes(testDeps())
-	want, err := tsgen.Render(".", bffRoutes(gated, writes))
+	want, err := tsgen.Render(".", bffRoutes(gated, writes), bffUnions(t)...)
 	if err != nil {
 		t.Fatal(err)
 	}
