@@ -6,7 +6,6 @@
  * section, decoupled from SvelteKit and the DOM so it can be
  * unit-tested directly -- mirrors planInstance.ts.
  */
-import { routePath } from './bffRoute.js';
 import { dayParts } from './dayParts.js';
 import type { Fetcher } from './fetcher.js';
 
@@ -16,7 +15,7 @@ import { formatCalendarDay } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { SentDays } from './sentPeriod.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type {
 	ContractListItem as BffContractListItem,
 	ContractReminder as BffContractReminder,
@@ -107,13 +106,23 @@ function fillValue(key: string, value: string): string {
 	return formatCalendarDay(value);
 }
 
-function contractPath(practiceId: string, engagementId: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/contract`;
-}
-
-function clientContractPath(engagementId: string): string {
-	return `/api/portal/engagements/${engagementId}/contract`;
-}
+const CLIENT_READ = 'GET /api/portal/engagements/{engagementId}/contract' as const;
+const CLIENT_PDF = 'GET /api/portal/engagements/{engagementId}/contract/pdf' as const;
+const CLIENT_OPEN = 'POST /api/portal/engagements/{engagementId}/contract/open' as const;
+const CLIENT_SIGN = 'POST /api/portal/engagements/{engagementId}/contract/sign' as const;
+const READ = 'GET /api/practices/{practiceId}/engagements/{engagementId}/contract' as const;
+const PDF = 'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf' as const;
+const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract' as const;
+const SAVE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract' as const;
+const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send' as const;
+const REMIND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind' as const;
+const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void' as const;
+const VOID_REQUEST = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request' as const;
+const DECLINE_VOID_REQUEST =
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline' as const;
+const LIST = 'GET /api/practices/{practiceId}/contracts' as const;
+const SEARCH = 'POST /api/practices/{practiceId}/contracts/list' as const;
+const VOID_REQUESTS = 'GET /api/practices/{practiceId}/contracts/void-requests' as const;
 
 /** Loads the sent/signed/voided Contract for engagementId from the
  * Client-portal route, or null if none has been sent yet (a 404 from
@@ -123,7 +132,7 @@ function clientContractPath(engagementId: string): string {
  * caller's own "not yet loaded" (undefined) state. Throws with the
  * response body text on any other non-2xx response. */
 export async function loadClientContract(fetcher: Fetcher, engagementId: string): Promise<Contract | null> {
-	const response = await fetcher(clientContractPath(engagementId));
+	const response = await fetcher(routePath(CLIENT_READ, { engagementId }));
 	if (response.status === 404) {
 		// eslint-disable-next-line unicorn/no-null
 		return null;
@@ -131,7 +140,7 @@ export async function loadClientContract(fetcher: Fetcher, engagementId: string)
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/portal/engagements/{engagementId}/contract', response);
+	return readRoute(CLIENT_READ, response);
 }
 
 /** Loads the Contract for engagementId, or undefined if none has been
@@ -143,14 +152,14 @@ export async function loadContract(
 	practiceId: string,
 	engagementId: string
 ): Promise<Contract | undefined> {
-	const response = await fetcher(contractPath(practiceId, engagementId));
+	const response = await fetcher(routePath(READ, { practiceId, engagementId }));
 	if (response.status === 404) {
 		return undefined;
 	}
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/contract', response);
+	return readRoute(READ, response);
 }
 
 /** Downloads the Signed PDF for engagementId's Contract from the
@@ -159,7 +168,7 @@ export async function loadContract(
  * engagementDetail.ts's downloadAttachment. Throws with the response
  * body text on a non-2xx response (e.g. not yet signed). */
 export async function downloadClientSignedContractPdf(fetcher: Fetcher, engagementId: string): Promise<Blob> {
-	return fetchBlob(fetcher, `${clientContractPath(engagementId)}/pdf`);
+	return fetchBlob(fetcher, routePath(CLIENT_PDF, { engagementId }));
 }
 
 /** Downloads the Signed PDF for engagementId's Contract from the Practice
@@ -172,7 +181,7 @@ export async function downloadSignedContractPdf(
 	practiceId: string,
 	engagementId: string
 ): Promise<Blob> {
-	return fetchBlob(fetcher, `${contractPath(practiceId, engagementId)}/pdf`);
+	return fetchBlob(fetcher, routePath(PDF, { practiceId, engagementId }));
 }
 
 /** Creates the Draft Contract for engagementId, snapshotting the
@@ -184,11 +193,11 @@ export async function createContract(
 	practiceId: string,
 	engagementId: string
 ): Promise<Contract> {
-	const response = await fetcher(contractPath(practiceId, engagementId), { method: 'POST' });
+	const response = await fetcher(...routeRequest(CREATE, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract', response);
+	return readRoute(CREATE, response);
 }
 
 /** Replaces the full merge field Values map of the Contract for
@@ -201,15 +210,16 @@ export async function saveContractValues(
 	engagementId: string,
 	values: Record<string, string>
 ): Promise<Contract> {
-	const response = await fetcher(contractPath(practiceId, engagementId), {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ values })
-	});
+	const response = await fetcher(
+		...routeRequest(SAVE, { practiceId, engagementId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ values })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('PUT /api/practices/{practiceId}/engagements/{engagementId}/contract', response);
+	return readRoute(SAVE, response);
 }
 
 /** Transitions the Contract for engagementId from Draft to Sent --
@@ -221,17 +231,17 @@ export async function sendContract(
 	practiceId: string,
 	engagementId: string
 ): Promise<Contract> {
-	const response = await fetcher(`${contractPath(practiceId, engagementId)}/send`, { method: 'POST' });
+	const response = await fetcher(...routeRequest(SEND, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send', response);
+	return readRoute(SEND, response);
 }
 
 /** Tells the BFF the Client has her Sent Contract on screen. A GET is
  * preloaded, so only this POST records the open. Throws on a non-2xx. */
 export async function openContract(fetcher: Fetcher, engagementId: string): Promise<void> {
-	const response = await fetcher(`${clientContractPath(engagementId)}/open`, { method: 'POST' });
+	const response = await fetcher(...routeRequest(CLIENT_OPEN, { engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -247,11 +257,11 @@ export async function remindContract(
 	practiceId: string,
 	engagementId: string
 ): Promise<Contract> {
-	const response = await fetcher(`${contractPath(practiceId, engagementId)}/remind`, { method: 'POST' });
+	const response = await fetcher(...routeRequest(REMIND, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind', response);
+	return readRoute(REMIND, response);
 }
 
 /** What became of a reminder's mail, in the words a Staff reader gets
@@ -299,15 +309,16 @@ export async function signContract(
 	fullLegalName: string,
 	isAttestation: boolean
 ): Promise<Contract> {
-	const response = await fetcher(`${clientContractPath(engagementId)}/sign`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ fullLegalName, attestation: isAttestation })
-	});
+	const response = await fetcher(
+		...routeRequest(CLIENT_SIGN, { engagementId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ fullLegalName, attestation: isAttestation })
+		})
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/portal/engagements/{engagementId}/contract/sign', response);
+	return readRoute(CLIENT_SIGN, response);
 }
 
 /** Transitions the Contract for engagementId from Signed to Voided --
@@ -320,28 +331,24 @@ export async function voidContract(
 	practiceId: string,
 	engagementId: string
 ): Promise<Contract> {
-	const response = await fetcher(`${contractPath(practiceId, engagementId)}/void`, { method: 'POST' });
+	const response = await fetcher(...routeRequest(VOID, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void', response);
+	return readRoute(VOID, response);
 }
 
-type ReasonRoute =
-	| 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request'
-	| 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline';
+const reasonInit = (reason: string): RequestInit => ({
+	headers: { 'Content-Type': 'application/json' },
+	body: JSON.stringify({ reason })
+});
 
 async function postReason(
 	fetcher: Fetcher,
-	path: string,
-	route: ReasonRoute,
-	reason: string
+	request: [path: string, init?: RequestInit],
+	route: typeof VOID_REQUEST | typeof DECLINE_VOID_REQUEST
 ): Promise<Contract> {
-	const response = await fetcher(path, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ reason })
-	});
+	const response = await fetcher(...request);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -359,12 +366,7 @@ export async function requestContractVoid(
 	engagementId: string,
 	reason: string
 ): Promise<Contract> {
-	return postReason(
-		fetcher,
-		`${contractPath(practiceId, engagementId)}/void-request`,
-		'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request',
-		reason
-	);
+	return postReason(fetcher, routeRequest(VOID_REQUEST, { practiceId, engagementId }, reasonInit(reason)), VOID_REQUEST);
 }
 
 /** Declines one open void request against engagementId's Contract (#971)
@@ -381,9 +383,8 @@ export async function declineContractVoidRequest(
 ): Promise<Contract> {
 	return postReason(
 		fetcher,
-		`${contractPath(practiceId, engagementId)}/void-request/${requestId}/decline`,
-		'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline',
-		reason
+		routeRequest(DECLINE_VOID_REQUEST, { practiceId, engagementId, requestId }, reasonInit(reason)),
+		DECLINE_VOID_REQUEST
 	);
 }
 
@@ -487,10 +488,6 @@ export function contractStepper(
 
 export const ERASURE_VOID_WORDS = 'Voided because the Client was erased';
 
-function contractsBase(practiceId: string): string {
-	return `/api/practices/${practiceId}/contracts`;
-}
-
 export function contractsSearch(query: ContractsQuery, cursor?: string): URLSearchParams {
 	const search = new URLSearchParams();
 	if (query.view !== 'not-signed') search.set('view', query.view);
@@ -505,10 +502,6 @@ export function contractsSearch(query: ContractsQuery, cursor?: string): URLSear
 	return search;
 }
 
-export function practiceContractsPath(practiceId: string, query: ContractsQuery, cursor?: string): string {
-	return routePath('GET /api/practices/{practiceId}/contracts', { practiceId }, contractsSearch(query, cursor));
-}
-
 export async function loadPracticeContracts(
 	fetcher: Fetcher,
 	practiceId: string,
@@ -517,35 +510,25 @@ export async function loadPracticeContracts(
 ): Promise<ContractsPage> {
 	const search = query.search ?? '';
 	const response = search
-		? await fetcher(`${contractsBase(practiceId)}/list`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					view: query.view === 'not-signed' ? '' : query.view,
-					order: query.order,
-					doula: query.doula,
-					mine: query.isMine,
-					search,
-					...(query.days && { sentFrom: query.days.from, sentTo: query.days.to }),
-					cursor: cursor ?? ''
+		? await fetcher(
+				...routeRequest(SEARCH, { practiceId }, {
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						view: query.view === 'not-signed' ? '' : query.view,
+						order: query.order,
+						doula: query.doula,
+						mine: query.isMine,
+						search,
+						...(query.days && { sentFrom: query.days.from, sentTo: query.days.to }),
+						cursor: cursor ?? ''
+					})
 				})
-			})
-		: await fetcher(practiceContractsPath(practiceId, query, cursor));
+			)
+		: await fetcher(routePath(LIST, { practiceId }, contractsSearch(query, cursor)));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(
-		search ? 'POST /api/practices/{practiceId}/contracts/list' : 'GET /api/practices/{practiceId}/contracts',
-		response
-	);
-}
-
-export function practiceVoidRequestsPath(practiceId: string, cursor?: string): string {
-	return routePath(
-		'GET /api/practices/{practiceId}/contracts/void-requests',
-		{ practiceId },
-		cursor ? new URLSearchParams({ cursor }) : undefined
-	);
+	return readRoute(search ? SEARCH : LIST, response);
 }
 
 export async function loadPracticeVoidRequests(
@@ -553,11 +536,13 @@ export async function loadPracticeVoidRequests(
 	practiceId: string,
 	cursor?: string
 ): Promise<VoidRequestsPage> {
-	const response = await fetcher(practiceVoidRequestsPath(practiceId, cursor));
+	const response = await fetcher(
+		routePath(VOID_REQUESTS, { practiceId }, cursor ? new URLSearchParams({ cursor }) : undefined)
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute('GET /api/practices/{practiceId}/contracts/void-requests', response);
+	return readRoute(VOID_REQUESTS, response);
 }
 
 // api/internal/contracts.MaxVoidRequestReasonRunes, counted in characters: a void

@@ -30,7 +30,9 @@ export const invoice: ClientInvoice = {
 	createdAt: '2027-02-01T15:00:00Z',
 	raisedOn: '2027-02-01',
 	dueOn: '2027-05-10',
-	refundedCents: 0
+	refundedCents: 0,
+	paymentProcessing: false,
+	paymentFailed: false
 };
 
 export const payment: ClientPayment = {

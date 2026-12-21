@@ -99,7 +99,7 @@ func DeclineByTokenHandler(db *sql.DB) apierr.Endpoint[DecisionResponse] {
 		withTokenTx(w, r, db, strings.TrimSpace(req.Token), strings.TrimSpace(req.Code),
 			func(ctx context.Context, tx *sql.Tx, o PreAccountOffer) (any, int, string) {
 				if o.State == StateDeclined {
-					return DecisionResponse{OfferID: o.OfferID, State: string(StateDeclined)}, http.StatusOK, ""
+					return DecisionResponse{OfferID: o.OfferID, State: StateDeclined}, http.StatusOK, ""
 				}
 				if ok, refusal := TransitionDeclineByToken.Check(o.State); !ok {
 					return nil, http.StatusConflict, refusal
@@ -115,7 +115,7 @@ func DeclineByTokenHandler(db *sql.DB) apierr.Endpoint[DecisionResponse] {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, http.StatusInternalServerError, apierr.MsgInternalError
 				}
-				return DecisionResponse{OfferID: o.OfferID, State: string(StateDeclined)}, http.StatusOK, ""
+				return DecisionResponse{OfferID: o.OfferID, State: StateDeclined}, http.StatusOK, ""
 			})
 	}))
 }

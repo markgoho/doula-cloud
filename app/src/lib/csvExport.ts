@@ -1,4 +1,8 @@
+import type { BffRoutes } from './bff.generated.js';
+import { routeRequest } from './bffRoute.js';
 import type { Fetcher } from './fetcher.js';
+
+type CsvExportRoute = Extract<keyof BffRoutes, `POST /api/practices/{practiceId}/${string}/export`>;
 
 /**
  * What differs between lists: the words a person reads, the route under the
@@ -8,7 +12,7 @@ import type { Fetcher } from './fetcher.js';
 export interface CsvExportKind {
 	plural: string;
 	singular: string;
-	path: string;
+	route: CsvExportRoute;
 	countHeader: string;
 	fallbackName: string;
 }
@@ -52,11 +56,12 @@ export async function requestCsvExport(
 	body: Record<string, unknown>
 ): Promise<CsvExportResult> {
 	try {
-		const response = await fetcher(`/api/practices/${practiceId}/${kind.path}/export`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(body)
-		});
+		const response = await fetcher(
+			...routeRequest(kind.route, { practiceId }, {
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(body)
+			})
+		);
 		if (response.status === 429) return { refusal: tooManyDownloads(kind.plural, response.headers.get('Retry-After')) };
 		if (response.status === 403) return { refusal: `Your role cannot download ${kind.plural}.` };
 		if (!response.ok) return { refusal: exportFailedWords(kind.plural) };

@@ -29,7 +29,9 @@ export const openStripe: ClientInvoice = {
 	createdAt: '2027-02-01T15:00:00Z',
 	raisedOn: '2027-02-01',
 	dueOn: '2027-02-01',
-	refundedCents: 0
+	refundedCents: 0,
+	paymentProcessing: false,
+	paymentFailed: false
 };
 
 export const openBalance: ClientInvoice = {
@@ -42,7 +44,9 @@ export const openBalance: ClientInvoice = {
 	createdAt: '2027-02-01T15:01:00Z',
 	raisedOn: '2027-02-01',
 	dueOn: '2027-05-10',
-	refundedCents: 0
+	refundedCents: 0,
+	paymentProcessing: false,
+	paymentFailed: false
 };
 
 export const paidByHandReturned: ClientInvoice = {
@@ -56,7 +60,9 @@ export const paidByHandReturned: ClientInvoice = {
 	raisedOn: '2026-11-02',
 	paidOn: '2026-11-04',
 	paidMethod: 'bank_transfer',
-	refundedCents: 25_000
+	refundedCents: 25_000,
+	paymentProcessing: false,
+	paymentFailed: false
 };
 
 export const paidStripe: ClientInvoice = {
@@ -69,7 +75,9 @@ export const paidStripe: ClientInvoice = {
 	createdAt: '2026-10-02T15:00:00Z',
 	raisedOn: '2026-10-02',
 	paidOn: '2026-10-03',
-	refundedCents: 0
+	refundedCents: 0,
+	paymentProcessing: false,
+	paymentFailed: false
 };
 
 export const voided: ClientInvoice = {
@@ -81,7 +89,9 @@ export const voided: ClientInvoice = {
 	billingMode: 'stripe',
 	createdAt: '2026-09-02T15:00:00Z',
 	raisedOn: '2026-09-02',
-	refundedCents: 0
+	refundedCents: 0,
+	paymentProcessing: false,
+	paymentFailed: false
 };
 
 export const data: ClientInvoicesPage = {

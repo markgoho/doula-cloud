@@ -1,20 +1,18 @@
 <script lang="ts">
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Details from '#lib/components/atoms/Details.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
-	import type { ClaimDraft } from '../claim.js';
+	import { withdrawClaim, type ClaimDraft, type ClaimReference } from '../claim.js';
 
 	interface Properties {
-		claimPath: string;
+		reference: ClaimReference;
 		onChange: (claim: ClaimDraft) => void;
 	}
 
-	let { claimPath, onChange }: Properties = $props();
+	let { reference, onChange }: Properties = $props();
 
 	let isWorking = $state(false);
 	let reason = $state('');
@@ -23,17 +21,13 @@
 	async function withdraw() {
 		refusal = '';
 		isWorking = true;
-		const response = await apiFetchWithSession(`${claimPath}/void`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ reason })
-		});
+		const result = await withdrawClaim(reference, reason);
 		isWorking = false;
-		if (!response.ok) {
-			refusal = await apiErrorMessage(response);
+		if ('refusal' in result) {
+			refusal = result.refusal;
 			return;
 		}
-		onChange((await response.json()) as ClaimDraft);
+		onChange(result.claim);
 	}
 </script>
 

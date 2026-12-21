@@ -10,7 +10,11 @@
 
 import type { Fetcher } from './fetcher.js';
 
+import { readRoute, routePath } from './bffRoute.js';
+import type { PaymentsClientPaymentResponse } from './bff.generated.js';
 import { parseRefusal } from './formErrors.js';
+
+const READ = 'GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}/payment' as const;
 
 /**
 The code the BFF gives the one refusal that is the Practice's setup, not a
@@ -19,14 +23,7 @@ yet. The Invoice page states it as a fact, with a way to pay another way.
 */
 export const CARD_PAYMENTS_NOT_SET_UP = 'CARD_PAYMENTS_NOT_SET_UP';
 
-export interface ClientPayment {
-	clientSecret: string;
-	/**
-	`stripeAccount` for the Stripe.js instance -- an identifier, not a credential.
-	*/
-	stripeAccountId: string;
-	publishableKey: string;
-}
+export type ClientPayment = PaymentsClientPaymentResponse;
 
 /**
 What the pay-secret read answers: what the Element mounts with, or the
@@ -43,11 +40,11 @@ export async function loadClientPayment(
 	engagementId: string,
 	invoiceId: string
 ): Promise<ClientPaymentRead> {
-	const response = await fetcher(`/api/portal/engagements/${engagementId}/invoices/${invoiceId}/payment`);
+	const response = await fetcher(routePath(READ, { engagementId, invoiceId }));
 	if (!response.ok) {
 		const refusal = await parseRefusal(response, { opaque5xx: false });
 		if (refusal.code === CARD_PAYMENTS_NOT_SET_UP) return { kind: 'notSetUp' };
 		throw new Error(refusal.message ?? refusal.text);
 	}
-	return { kind: 'ready', payment: (await response.json()) as ClientPayment };
+	return { kind: 'ready', payment: await readRoute(READ, response) };
 }

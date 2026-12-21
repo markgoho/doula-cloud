@@ -5,7 +5,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readRoute } from './bffRoute.js';
+import { readRoute, routeRequest } from './bffRoute.js';
 import type {
 	ClearinghouseEnrollmentStatus,
 	PayerenrollmentOverview,
@@ -54,16 +54,12 @@ export function waitingLabel(row: Pick<PayerEnrollmentRow, 'waitingOn'>): string
 	return row.waitingOn ? `Waiting on ${WAITING_LABELS[row.waitingOn]}` : '';
 }
 
-function path(practiceId: string): string {
-	return `/api/practices/${practiceId}/billing-setup/payer-enrollments`;
-}
+const READ = 'GET /api/practices/{practiceId}/billing-setup/payer-enrollments' as const;
+const START = 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments' as const;
+const SEND_AGAIN =
+	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again' as const;
 
-type OverviewRoute =
-	| 'GET /api/practices/{practiceId}/billing-setup/payer-enrollments'
-	| 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments'
-	| 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again';
-
-async function readOverview(route: OverviewRoute, response: Response): Promise<PayerEnrollments> {
+async function readOverview(route: typeof READ | typeof START | typeof SEND_AGAIN, response: Response): Promise<PayerEnrollments> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -74,21 +70,20 @@ async function readOverview(route: OverviewRoute, response: Response): Promise<P
 Reads the Practice's Payer enrollments. Owner and Admin only.
 */
 export async function loadPayerEnrollments(fetcher: Fetcher, practiceId: string): Promise<PayerEnrollments> {
-	return readOverview('GET /api/practices/{practiceId}/billing-setup/payer-enrollments', await fetcher(path(practiceId)));
+	return readOverview(READ, await fetcher(...routeRequest(READ, { practiceId })));
 }
 
 /**
 Asks to enroll with a payer, for every transaction type that has no open enrollment.
 */
 export async function startPayerEnrollment(fetcher: Fetcher, practiceId: string, payerId: string): Promise<PayerEnrollments> {
-	return readOverview(
-		'POST /api/practices/{practiceId}/billing-setup/payer-enrollments',
-		await fetcher(path(practiceId), {
-			method: 'POST',
+	const response = await fetcher(
+		...routeRequest(START, { practiceId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ payerId })
 		})
 	);
+	return readOverview(START, response);
 }
 
 /**
@@ -96,7 +91,7 @@ Sends a rejected or canceled enrollment again, as a new request.
 */
 export async function sendPayerEnrollmentAgain(fetcher: Fetcher, practiceId: string, enrollmentId: string): Promise<PayerEnrollments> {
 	return readOverview(
-		'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again',
-		await fetcher(`${path(practiceId)}/${enrollmentId}/send-again`, { method: 'POST' })
+		SEND_AGAIN,
+		await fetcher(...routeRequest(SEND_AGAIN, { practiceId, enrollmentId }))
 	);
 }

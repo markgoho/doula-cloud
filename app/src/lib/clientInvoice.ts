@@ -21,74 +21,27 @@ import {
 } from './clientRegister.js';
 import { formatCalendarDay } from './dates.js';
 import { formatMoney } from './money.js';
-import type { CursorPage } from './paginatedList.svelte.js';
+import { readRoute, routePath } from './bffRoute.js';
+import type { PaymentsClientInvoiceView, PaymentsClientInvoicesResponse } from './bff.generated.js';
 
-export interface ClientInvoice {
-	id: string;
-	/**
-	Never `draft`.
-	*/
-	status: string;
-	amountCents: number;
-	currency: string;
-	/**
-	Her Invoice number (#981).
-	*/
-	reference: string;
-	billingMode: 'stripe' | 'by_hand';
-	createdAt: string;
-	/**
-	The day it was sent to her, `YYYY-MM-DD`, in the Practice's own timezone:
-	the day the Practice's screens print as Raised (#2205).
-	*/
-	raisedOn: string;
-	/**
-	The day an unpaid Invoice is due, `YYYY-MM-DD`, in the Practice's own
-	timezone (#2836). Absent on an Invoice that is not open, and on one
-	raised before a birth outcome was recorded: the server leaves it out,
-	so nothing here decides whether to show it.
-	*/
-	dueOn?: string;
-	/**
-	The day it was paid, `YYYY-MM-DD`, in the Practice's own timezone (#1965).
-	*/
-	paidOn?: string;
-	/**
-	Present only where a manual Payment record exists.
-	*/
-	paidMethod?: string;
-	/**
-	Money that went back to her, 0 when none did (#1009).
-	*/
-	refundedCents: number;
-	/** True while her payment on this open Invoice is on its way (#2225):
-	 * a bank payment takes days to clear, and the status stays open until
-	 * it does. The BFF always sends it; a fixture that leaves it out reads
-	 * as nothing on its way. */
-	paymentProcessing?: boolean;
-	/** The last attempt to pay this open Invoice did not go through (#3446),
-	 * such as a bank debit that bounced days later. The BFF always sends it;
-	 * a fixture that leaves it out reads as no failed attempt. */
-	paymentFailed?: boolean;
-}
+export type ClientInvoice = PaymentsClientInvoiceView;
 
 /** One page of the list, with the whole-Engagement figure the server
  * repeats on every page -- never summed here, because a sum of the loaded
  * pages is page-scoped and would shrink as she paged. */
-export interface ClientInvoicesPage extends CursorPage<ClientInvoice> {
-	totalToPayCents: number;
-	totalToPayCount: number;
-}
+export type ClientInvoicesPage = PaymentsClientInvoicesResponse;
+
+const LIST = 'GET /api/portal/engagements/{engagementId}/invoices' as const;
+const READ = 'GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}' as const;
 
 export async function loadClientInvoicesPage(
 	fetcher: Fetcher,
 	engagementId: string,
 	cursor: string
 ): Promise<ClientInvoicesPage> {
-	const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-	const response = await fetcher(`/api/portal/engagements/${engagementId}/invoices${query}`);
+	const response = await fetcher(routePath(LIST, { engagementId }, cursor ? new URLSearchParams({ cursor }) : undefined));
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as ClientInvoicesPage;
+	return readRoute(LIST, response);
 }
 
 export async function loadClientInvoice(
@@ -96,9 +49,9 @@ export async function loadClientInvoice(
 	engagementId: string,
 	invoiceId: string
 ): Promise<ClientInvoice> {
-	const response = await fetcher(`/api/portal/engagements/${engagementId}/invoices/${invoiceId}`);
+	const response = await fetcher(routePath(READ, { engagementId, invoiceId }));
 	if (!response.ok) throw await refusalError(response);
-	return (await response.json()) as ClientInvoice;
+	return readRoute(READ, response);
 }
 
 /**

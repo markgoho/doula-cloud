@@ -1,7 +1,9 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
 import { refusalError } from '#lib/formErrors.js';
-import { readRoute } from '#lib/bffRoute.js';
+import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { fetchBlob } from '#lib/blobDownload.js';
+import { readRoute, routePath, routeRequest, type JsonRoute } from '#lib/bffRoute.js';
 import type { BffRoutes } from '#lib/bff.generated.js';
 import type {
 	SuperbillDoulaOption,
@@ -30,32 +32,90 @@ export type SuperbillPreview = SuperbillPreviewResponse;
 
 export const VOID_REASON_LIMIT = 500;
 
-export function superbillsPath(practiceId: string, engagementId: string): string {
-	return `/api/practices/${practiceId}/engagements/${engagementId}/superbills`;
-}
+const LIST = 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills' as const;
+const READ = 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}' as const;
+const CHECK = 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check' as const;
+const PDF = 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/pdf' as const;
+const START = 'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills' as const;
+const ISSUE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue' as const;
+const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void' as const;
+const SAVE_LINES = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines' as const;
+const DELETE = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}' as const;
 
-type SuperbillReadRoute =
-	| 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills'
-	| 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}'
-	| 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check';
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
-async function readSuperbill<R extends SuperbillReadRoute>(route: R, response: Response): Promise<BffRoutes[R]> {
+async function readSuperbill<R extends JsonRoute>(route: R, response: Response): Promise<BffRoutes[R]> {
 	if (!response.ok) throw await refusalError(response);
 	return readRoute(route, response);
 }
 
 export async function loadSuperbills(practiceId: string, engagementId: string): Promise<SuperbillList> {
-	return readSuperbill(
-		'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills',
-		await apiFetchWithSession(superbillsPath(practiceId, engagementId))
-	);
+	return readSuperbill(LIST, await apiFetchWithSession(routePath(LIST, { practiceId, engagementId })));
 }
 
 export async function loadSuperbill(practiceId: string, engagementId: string, superbillId: string): Promise<SuperbillDraft> {
-	return readSuperbill(
-		'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}',
-		await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}`)
+	return readSuperbill(READ, await apiFetchWithSession(routePath(READ, { practiceId, engagementId, superbillId })));
+}
+
+export const downloadSuperbillPdf = (practiceId: string, engagementId: string, superbillId: string) =>
+	fetchBlob(apiFetchWithSession, routePath(PDF, { practiceId, engagementId, superbillId }));
+
+/**
+Starts a draft Superbill; the new draft's id, or the refusal in words.
+*/
+export async function startSuperbill(
+	practiceId: string,
+	engagementId: string
+): Promise<{ superbillId: string } | { refusal: string }> {
+	const response = await apiFetchWithSession(...routeRequest(START, { practiceId, engagementId }));
+	if (!response.ok) return { refusal: await apiErrorMessage(response) };
+	return readRoute(START, response);
+}
+
+/**
+Voids an issued Superbill; undefined when it went through, else the refusal in words.
+*/
+export async function voidSuperbill(
+	practiceId: string,
+	engagementId: string,
+	superbillId: string,
+	reason: string
+): Promise<string | undefined> {
+	const body = JSON.stringify({ reason: reason.trim() });
+	const response = await apiFetchWithSession(
+		...routeRequest(VOID, { practiceId, engagementId, superbillId }, { headers: JSON_HEADERS, body })
 	);
+	return response.ok ? undefined : apiErrorMessage(response);
+}
+
+/**
+Removes a draft; undefined when it went through, else the refusal in words.
+*/
+export async function deleteSuperbillDraft(
+	practiceId: string,
+	engagementId: string,
+	superbillId: string
+): Promise<string | undefined> {
+	const response = await apiFetchWithSession(...routeRequest(DELETE, { practiceId, engagementId, superbillId }));
+	return response.ok ? undefined : apiErrorMessage(response);
+}
+
+export async function saveSuperbillLines(
+	practiceId: string,
+	engagementId: string,
+	superbillId: string,
+	lines: unknown
+): Promise<SuperbillDraft> {
+	const body = JSON.stringify(lines);
+	const response = await apiFetchWithSession(
+		...routeRequest(SAVE_LINES, { practiceId, engagementId, superbillId }, { headers: JSON_HEADERS, body })
+	);
+	return readSuperbill(SAVE_LINES, response);
+}
+
+export async function issueSuperbill(practiceId: string, engagementId: string, superbillId: string): Promise<SuperbillDraft> {
+	const response = await apiFetchWithSession(...routeRequest(ISSUE, { practiceId, engagementId, superbillId }));
+	return readSuperbill(ISSUE, response);
 }
 
 export function voidReasonFault(reason: string): string | undefined {
@@ -79,10 +139,7 @@ export const NOT_ENTERED = 'Not entered';
 export const NPI_REFUSAL_LINE = 'An insurer is likely to refuse it.';
 
 export async function loadPreview(practiceId: string, engagementId: string, superbillId: string): Promise<SuperbillPreview> {
-	return readSuperbill(
-		'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check',
-		await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/check`)
-	);
+	return readSuperbill(CHECK, await apiFetchWithSession(routePath(CHECK, { practiceId, engagementId, superbillId })));
 }
 
 /**

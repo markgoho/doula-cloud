@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
@@ -15,7 +14,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import CheckAnswers, { type AnswerSection } from '#lib/components/templates/CheckAnswers.svelte';
-	import { RefusalError, refusalError } from '#lib/formErrors.js';
+	import { RefusalError } from '#lib/formErrors.js';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
 	import {
 		NOT_ENTERED,
@@ -23,7 +22,7 @@
 		loadPreview,
 		missingItems,
 		namedDoulas,
-		superbillsPath,
+		issueSuperbill,
 		type SuperbillPreview
 	} from '../../superbill.js';
 	import type { PageProps as PageProperties } from './$types';
@@ -127,11 +126,7 @@
 
 	async function issue() {
 		await submission.run(async () => {
-			const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/issue`, { method: 'POST' });
-			if (!response.ok) {
-				throw await refusalError(response);
-			}
-			const issued = (await response.json()) as { reference: string };
+			const issued = await issueSuperbill(practiceId, engagementId, superbillId);
 			await gotoWithOutcome(superbillsHref, `Superbill ${issued.reference} issued.`);
 		}, issueRefusal);
 	}

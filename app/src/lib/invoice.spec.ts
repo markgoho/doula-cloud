@@ -19,7 +19,6 @@ import {
 	loadContractorInvoices,
 	loadInvoices,
 	loadPracticeInvoices,
-	practiceInvoicesPath,
 	recordPayment,
 	refundPayment,
 	reversePayment,
@@ -725,18 +724,6 @@ describe('billableContractStatus', () => {
 	});
 });
 
-describe('practiceInvoicesPath', () => {
-	it('addresses the Practice-wide list', () => {
-		expect(practiceInvoicesPath('practice-1')).toBe('/api/practices/practice-1/invoices');
-	});
-
-	it('carries an encoded cursor when there is one', () => {
-		expect(practiceInvoicesPath('practice-1', 'a+b/c=')).toBe(
-			'/api/practices/practice-1/invoices?cursor=a%2Bb%2Fc%3D'
-		);
-	});
-});
-
 describe('loadPracticeInvoices', () => {
 	const row = {
 		id: 'inv-1',
@@ -772,9 +759,9 @@ describe('loadPracticeInvoices', () => {
 				jsonResponse({ items: [], hasMore: false, outstandingCents: 0, outstandingCount: 0, paidCents: 0 })
 			);
 
-		await loadPracticeInvoices(fetcher, 'practice-1', 'cursor-1');
+		await loadPracticeInvoices(fetcher, 'practice-1', 'a+b/c=');
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/invoices?cursor=cursor-1');
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/invoices?cursor=a%2Bb%2Fc%3D');
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {

@@ -1,22 +1,20 @@
 <script lang="ts">
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import type { ClaimDraft } from '../claim.js';
+	import { sendClaim, type ClaimDraft, type ClaimReference } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
-		sendPath: string;
+		reference: ClaimReference;
 		onChange: (claim: ClaimDraft) => void;
 		reload: () => Promise<void>;
 	}
 
-	let { claim, sendPath, onChange, reload }: Properties = $props();
+	let { claim, reference, onChange, reload }: Properties = $props();
 
 	let isConfirmedElsewhere = $state(false);
 	let isSending = $state(false);
@@ -27,18 +25,14 @@
 	async function send() {
 		refusal = '';
 		isSending = true;
-		const response = await apiFetchWithSession(sendPath, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ coverageConfirmedElsewhere: isUnanswered && isConfirmedElsewhere })
-		});
+		const result = await sendClaim(reference, isUnanswered && isConfirmedElsewhere);
 		isSending = false;
-		if (response.ok) {
+		if ('claim' in result) {
 			isConfirmedElsewhere = false;
-			onChange((await response.json()) as ClaimDraft);
+			onChange(result.claim);
 			return;
 		}
-		refusal = await apiErrorMessage(response);
+		refusal = result.refusal;
 		await reload();
 	}
 </script>

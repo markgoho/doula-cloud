@@ -48,9 +48,8 @@ export type Grid = ProgramenrollmentGrid;
 const RECORD = 'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments' as const;
 const GRID = 'GET /api/practices/{practiceId}/billing-setup/program-enrollments' as const;
 
-export function recordPath(practiceId: string, staffId: string): string {
-	return routeRequest(RECORD, { practiceId, staffId })[0];
-}
+const SAVE_ENROLLMENT = 'PUT /api/practices/{practiceId}/staff/{staffId}/program-enrollments/{payerId}' as const;
+const SAVE_CERTIFICATION = 'PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement' as const;
 
 export async function loadEnrollmentRecord(
 	fetcher: Fetcher,
@@ -78,11 +77,12 @@ export function saveEnrollment(
 	payerId: string,
 	input: EnrollmentInput
 ): Promise<Response> {
-	return fetcher(`${recordPath(practiceId, staffId)}/${payerId}`, {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(input)
-	});
+	return fetcher(
+		...routeRequest(SAVE_ENROLLMENT, { practiceId, staffId, payerId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(input)
+		})
+	);
 }
 
 export function saveCertification(
@@ -91,11 +91,12 @@ export function saveCertification(
 	staffId: string,
 	signedOn: string
 ): Promise<Response> {
-	return fetcher(`/api/practices/${practiceId}/staff/${staffId}/certification-statement`, {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ signedOn })
-	});
+	return fetcher(
+		...routeRequest(SAVE_CERTIFICATION, { practiceId, staffId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ signedOn })
+		})
+	);
 }
 
 /**

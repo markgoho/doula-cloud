@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from '#lib/testResponse.js';
 import { loadedValue } from '#lib/testStreamedRead.js';
-import { claimPaymentsPath, claimStateWords, depositsSummary, formatPayment, loadClaimPayments, paidPeriodOf, paidPeriodQuery } from '#lib/claimPayments.js';
+import { claimStateWords, depositsSummary, formatPayment, loadClaimPayments, paidPeriodOf, paidPeriodQuery } from '#lib/claimPayments.js';
 import { load } from './+page.js';
 
 afterEach(() => {
@@ -45,9 +45,15 @@ describe('paid period (#3477)', () => {
 });
 
 describe('claimPayments.ts', () => {
-	it('names the path with and without a cursor', () => {
-		expect(claimPaymentsPath('p1')).toBe('/api/practices/p1/claim-payments');
-		expect(claimPaymentsPath('p1', 'a b')).toBe('/api/practices/p1/claim-payments?cursor=a+b');
+	it('asks for the path with and without a cursor', async () => {
+		const asked: string[] = [];
+		const fetcher = async (path: string) => {
+			asked.push(path);
+			return jsonResponse(empty);
+		};
+		await loadClaimPayments(fetcher, 'p1');
+		await loadClaimPayments(fetcher, 'p1', 'a b');
+		expect(asked).toEqual(['/api/practices/p1/claim-payments', '/api/practices/p1/claim-payments?cursor=a+b']);
 	});
 
 	it('loads a page and throws the refusal in words when the read fails', async () => {

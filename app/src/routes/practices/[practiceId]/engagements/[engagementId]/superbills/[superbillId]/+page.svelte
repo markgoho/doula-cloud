@@ -3,9 +3,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-	import { refusalError } from '#lib/formErrors.js';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import { EMPTY_DATE_PARTS, dateFieldId, dateGroupRefusal, dateRefusalError, joinCalendarDay, splitDate, type DateParts } from '#lib/intakeDate.js';
 	import { formatMoney } from '#lib/money.js';
@@ -26,7 +23,8 @@
 		centsToDollars,
 		dollarsToCents,
 		loadSuperbill,
-		superbillsPath,
+		deleteSuperbillDraft,
+		saveSuperbillLines,
 		type ServiceType,
 		type SuperbillDraft,
 		type SuperbillOptions
@@ -190,13 +188,7 @@
 			async () => {
 				const body = request();
 				if (Array.isArray(body)) return body;
-				const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/lines`, {
-					method: 'PUT',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(body)
-				});
-				if (!response.ok) throw await refusalError(response);
-				take((await response.json()) as SuperbillDraft);
+				take(await saveSuperbillLines(practiceId, engagementId, superbillId, body));
 				saved = 'Lines saved.';
 			},
 			(refusal) => orThrownErrors(fieldIds)(refusal)
@@ -206,9 +198,9 @@
 
 	async function deleteDraft() {
 		deleteError = '';
-		const response = await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}`, { method: 'DELETE' });
-		if (!response.ok) {
-			deleteError = await apiErrorMessage(response);
+		const refusal = await deleteSuperbillDraft(practiceId, engagementId, superbillId);
+		if (refusal) {
+			deleteError = refusal;
 			return;
 		}
 		await goto(engagementHref);

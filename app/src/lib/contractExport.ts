@@ -20,7 +20,7 @@ export interface ContractsExportScope {
 const CONTRACTS: CsvExportKind = {
 	plural: 'Contracts',
 	singular: 'Contract',
-	path: 'contracts',
+	route: 'POST /api/practices/{practiceId}/contracts/export',
 	countHeader: 'Contract-Count',
 	fallbackName: 'contracts.csv'
 };

@@ -8,29 +8,23 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { fetchBlob } from './blobDownload.js';
+import { readRoute, routePath } from './bffRoute.js';
+import type { SuperbillPortalItem, SuperbillPortalList } from './bff.generated.js';
 
-export interface ClientSuperbill {
-	superbillId: string;
-	reference: string;
-	issuedAt: string;
-	totalCents: number;
-	lineCount: number;
-}
+const LIST = 'GET /api/portal/engagements/{engagementId}/superbills' as const;
+const PDF = 'GET /api/portal/engagements/{engagementId}/superbills/{superbillId}/pdf' as const;
 
-const superbillsPath = (engagementId: string) => `/api/portal/engagements/${engagementId}/superbills`;
+export type ClientSuperbill = SuperbillPortalItem;
 
-export interface ClientSuperbills {
-	items: ClientSuperbill[];
-	outOfDate: boolean;
-}
+export type ClientSuperbills = SuperbillPortalList;
 
 export async function loadClientSuperbills(fetcher: Fetcher, engagementId: string): Promise<ClientSuperbills> {
-	const response = await fetcher(superbillsPath(engagementId));
+	const response = await fetcher(routePath(LIST, { engagementId }));
 	if (!response.ok) throw new Error(await apiErrorMessage(response));
-	return (await response.json()) as ClientSuperbills;
+	return readRoute(LIST, response);
 }
 
 export const downloadClientSuperbillPdf = (fetcher: Fetcher, engagementId: string, superbillId: string) =>
-	fetchBlob(fetcher, `${superbillsPath(engagementId)}/${superbillId}/pdf`);
+	fetchBlob(fetcher, routePath(PDF, { engagementId, superbillId }));
 
 export const clientSuperbillFilename = (superbill: ClientSuperbill) => `receipt-${superbill.reference}.pdf`;

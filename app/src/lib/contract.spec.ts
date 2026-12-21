@@ -17,8 +17,6 @@ import {
 	loadPracticeVoidRequests,
 	mergeFieldLabel,
 	missingMergeFieldKeys,
-	practiceContractsPath,
-	practiceVoidRequestsPath,
 	requestContractVoid,
 	saveContractValues,
 	openContract,
@@ -560,17 +558,23 @@ describe('mergeFieldLabel', () => {
 	});
 });
 
-describe('practiceContractsPath', () => {
-	it('is the bare list for the default view', () => {
-		expect(practiceContractsPath('practice-1', { view: 'not-signed', order: '', isMine: false, doula: '' })).toBe(
+async function read(query: Parameters<typeof loadPracticeContracts>[2], cursor?: string) {
+	const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false, total: 0 }));
+	await loadPracticeContracts(fetcher, 'practice-1', query, cursor);
+	return fetcher;
+}
+
+describe('the Contracts list address', () => {
+	it('is the bare list for the default view', async () => {
+		expect(await read({ view: 'not-signed', order: '', isMine: false, doula: '' })).toHaveBeenCalledWith(
 			'/api/practices/practice-1/contracts'
 		);
 	});
 
-	it('carries the view, order, narrowing and cursor', () => {
-		expect(
-			practiceContractsPath('practice-1', { view: 'signed', order: 'client', isMine: true, doula: 'staff-1' }, 'a+b')
-		).toBe('/api/practices/practice-1/contracts?view=signed&order=client&mine=true&doula=staff-1&cursor=a%2Bb');
+	it('carries the view, order, narrowing and cursor', async () => {
+		expect(await read({ view: 'signed', order: 'client', isMine: true, doula: 'staff-1' }, 'a+b')).toHaveBeenCalledWith(
+			'/api/practices/practice-1/contracts?view=signed&order=client&mine=true&doula=staff-1&cursor=a%2Bb'
+		);
 	});
 });
 
@@ -613,11 +617,12 @@ describe('loadPracticeContracts', () => {
 });
 
 describe('the void requests read', () => {
-	it('addresses the queue, with a cursor when given', () => {
-		expect(practiceVoidRequestsPath('practice-1')).toBe('/api/practices/practice-1/contracts/void-requests');
-		expect(practiceVoidRequestsPath('practice-1', 'a+b')).toBe(
-			'/api/practices/practice-1/contracts/void-requests?cursor=a%2Bb'
-		);
+	it('addresses the queue, with a cursor when given', async () => {
+		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false, total: 0 }));
+		await loadPracticeVoidRequests(fetcher, 'practice-1');
+		await loadPracticeVoidRequests(fetcher, 'practice-1', 'a+b');
+		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/contracts/void-requests');
+		expect(fetcher).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/contracts/void-requests?cursor=a%2Bb');
 	});
 
 	it('returns the page', async () => {
@@ -677,11 +682,10 @@ describe('the Contracts list narrowed to a period (#2954)', () => {
 	const october = { from: '2026-10-01', to: '2026-10-31' };
 
 	it('asks the BFF for the two days, by GET and by POST', async () => {
-		expect(practiceContractsPath('p1', { view: 'sent', order: '', isMine: false, doula: '', days: october })).toBe(
-			'/api/practices/p1/contracts?view=sent&sentFrom=2026-10-01&sentTo=2026-10-31'
-		);
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false, total: 0 }));
+		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false, total: 0 }));
+		await loadPracticeContracts(fetcher, 'p1', { view: 'sent', order: '', isMine: false, doula: '', days: october });
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/p1/contracts?view=sent&sentFrom=2026-10-01&sentTo=2026-10-31');
 		await loadPracticeContracts(fetcher, 'p1', { view: 'sent', order: '', isMine: false, doula: '', search: 'q', days: october });
-		expect(sentJson(sentRequests(fetcher)[0]?.[1])).toMatchObject({ sentFrom: '2026-10-01', sentTo: '2026-10-31' });
+		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toMatchObject({ sentFrom: '2026-10-01', sentTo: '2026-10-31' });
 	});
 });

@@ -65,13 +65,13 @@ type DoulaFee struct {
 
 // Paid is the Fee Payment that stands: recorded and not reversed.
 type Paid struct {
-	ID          string    `json:"id"`
-	AmountCents int64     `json:"amountCents"`
-	Method      string    `json:"method"`
-	Note        *string   `json:"note,omitempty"`
-	PaidOn      string    `json:"paidOn"`
-	RecordedBy  string    `json:"recordedBy"`
-	RecordedAt  time.Time `json:"recordedAt"`
+	ID          string                 `json:"id"`
+	AmountCents int64                  `json:"amountCents"`
+	Method      payments.PaymentMethod `json:"method"`
+	Note        *string                `json:"note,omitempty"`
+	PaidOn      string                 `json:"paidOn"`
+	RecordedBy  string                 `json:"recordedBy"`
+	RecordedAt  time.Time              `json:"recordedAt"`
 }
 
 // ListResponse carries every contractor fee on one Engagement. Not
@@ -89,16 +89,16 @@ type ReverseRequest struct {
 // View is one attachment_fee_payments row, as the two writes
 // return it.
 type View struct {
-	ID           string    `json:"id"`
-	AttachmentID string    `json:"attachmentId"`
-	Kind         string    `json:"kind"`
-	AmountCents  int64     `json:"amountCents"`
-	Method       string    `json:"method,omitempty"`
-	Note         *string   `json:"note,omitempty"`
-	PaidOn       string    `json:"paidOn,omitempty"`
-	TargetID     *string   `json:"targetId,omitempty"`
-	Reason       *string   `json:"reason,omitempty"`
-	RecordedAt   time.Time `json:"recordedAt"`
+	ID           string                 `json:"id"`
+	AttachmentID string                 `json:"attachmentId"`
+	Kind         string                 `json:"kind"`
+	AmountCents  int64                  `json:"amountCents"`
+	Method       payments.PaymentMethod `json:"method,omitempty"`
+	Note         *string                `json:"note,omitempty"`
+	PaidOn       string                 `json:"paidOn,omitempty"`
+	TargetID     *string                `json:"targetId,omitempty"`
+	Reason       *string                `json:"reason,omitempty"`
+	RecordedAt   time.Time              `json:"recordedAt"`
 }
 
 // ListHandler serves each contractor fee on the Engagement, with its
@@ -167,7 +167,7 @@ func listFees(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) 
 			fee.Paid = &Paid{
 				ID:          paidID.String,
 				AmountCents: paidAmount.Int64,
-				Method:      method.String,
+				Method:      payments.PaymentMethod(method.String),
 				PaidOn:      paidOn.String,
 				RecordedBy:  recordedBy.String,
 				RecordedAt:  recordedAt.Time,
@@ -293,7 +293,7 @@ func RecordHandler() apierr.Endpoint[View] {
 			AttachmentID: attachmentID,
 			Kind:         kindRecorded,
 			AmountCents:  feeCents,
-			Method:       string(req.Method),
+			Method:       req.Method,
 			PaidOn:       paidOn.Format(time.DateOnly),
 			RecordedAt:   clock.Now(r.Context()),
 		}

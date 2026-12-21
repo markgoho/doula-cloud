@@ -24,7 +24,7 @@ export interface InvoicesExportScope {
 const INVOICES: CsvExportKind = {
 	plural: 'Invoices',
 	singular: 'Invoice',
-	path: 'invoices',
+	route: 'POST /api/practices/{practiceId}/invoices/export',
 	countHeader: 'Invoice-Count',
 	fallbackName: 'invoices.csv'
 };

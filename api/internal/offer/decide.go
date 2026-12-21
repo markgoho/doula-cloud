@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/attachmentstate"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -25,11 +26,11 @@ import (
 // attached by the time the response is written, so her reach now covers
 // both, and the screen can say whose work is hers and link to it.
 type DecisionResponse struct {
-	OfferID        string `json:"offerId"`
-	State          string `json:"state"`
-	EngagementID   string `json:"engagementId,omitempty"`
-	EngagementKind string `json:"engagementKind,omitempty"`
-	ClientName     string `json:"clientName,omitempty"`
+	OfferID        string              `json:"offerId"`
+	State          State               `json:"state"`
+	EngagementID   string              `json:"engagementId,omitempty"`
+	EngagementKind engagementkind.Kind `json:"engagementKind,omitempty"`
+	ClientName     string              `json:"clientName,omitempty"`
 }
 
 // AcceptHandler takes an Offer. Acceptance is what mints the granted
@@ -161,9 +162,9 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 
 	return DecisionResponse{
 		OfferID:        offerID,
-		State:          "accepted",
+		State:          StateAccepted,
 		EngagementID:   engagementID,
-		EngagementKind: kind,
+		EngagementKind: engagementkind.Kind(kind),
 		ClientName:     personname.Full(givenName, preferredName.String, familyName.String),
 	}, http.StatusOK, ""
 }
@@ -189,7 +190,7 @@ func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID,
 	}
 	if rows == 0 {
 		if state, err := currentState(ctx, tx, offerID); err == nil && state == StateDeclined {
-			return DecisionResponse{OfferID: offerID, State: string(StateDeclined)}, http.StatusOK, ""
+			return DecisionResponse{OfferID: offerID, State: StateDeclined}, http.StatusOK, ""
 		}
 		return DecisionResponse{}, http.StatusConflict, refusal(ctx, tx, TransitionDecline, offerID)
 	}
@@ -203,7 +204,7 @@ func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID,
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
-	return DecisionResponse{OfferID: offerID, State: string(StateDeclined)}, http.StatusOK, ""
+	return DecisionResponse{OfferID: offerID, State: StateDeclined}, http.StatusOK, ""
 }
 
 // lockOwnOffer finds the Engagement an Offer belongs to, takes a row lock

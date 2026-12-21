@@ -1366,7 +1366,7 @@ export interface FeepaymentListResponse {
 export interface FeepaymentPaid {
 	id: string;
 	amountCents: number;
-	method: string;
+	method: PaymentMethod;
 	note?: string;
 	paidOn: string;
 	recordedBy: string;
@@ -1378,7 +1378,7 @@ export interface FeepaymentView {
 	attachmentId: string;
 	kind: string;
 	amountCents: number;
-	method?: string;
+	method?: PaymentMethod;
 	note?: string;
 	paidOn?: string;
 	targetId?: string;
@@ -1445,9 +1445,9 @@ export interface OfferCreateResponse {
 
 export interface OfferDecisionResponse {
 	offerId: string;
-	state: string;
+	state: OfferState;
 	engagementId?: string;
-	engagementKind?: string;
+	engagementKind?: EngagementkindKind;
 	clientName?: string;
 }
 

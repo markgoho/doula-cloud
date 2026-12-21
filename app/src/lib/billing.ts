@@ -8,7 +8,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readRoute, routePath } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type {
 	BillingBalanceResponse,
 	BillingComingCreditPrice,
@@ -93,21 +93,18 @@ export function formatSignedQuantity(quantity: number): string {
 	return `${quantity > 0 ? '+' : ''}${quantity}`;
 }
 
-/** `cursor` is for `loadLedgerPage` below -- the balance-and-ledger
- * endpoint doubles as the ledger's own paged read. */
-function billingPath(practiceId: string, cursor?: string): string {
-	return routePath('GET /api/practices/{practiceId}/billing', { practiceId }, cursor ? new URLSearchParams({ cursor }) : undefined);
-}
+const READ = 'GET /api/practices/{practiceId}/billing' as const;
+const PURCHASE = 'POST /api/practices/{practiceId}/billing/purchases' as const;
 
 /** Loads a Practice's current balance and ledger history. Throws with the
  * response body text on a non-2xx response, mirroring loadTemplate's
  * error-surfacing convention. */
 export async function loadBalance(fetcher: Fetcher, practiceId: string): Promise<Balance> {
-	const response = await fetcher(billingPath(practiceId));
+	const response = await fetcher(routePath(READ, { practiceId }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readRoute('GET /api/practices/{practiceId}/billing', response);
+	return readRoute(READ, response);
 }
 
 /** Loads one page of the ledger, appended by `PaginatedList` as an
@@ -118,11 +115,11 @@ export async function loadBalance(fetcher: Fetcher, practiceId: string): Promise
  * body text on a non-2xx response, mirroring `loadBalance`'s
  * error-surfacing convention. */
 export async function loadLedgerPage(fetcher: Fetcher, practiceId: string, cursor: string): Promise<LedgerPage> {
-	const response = await fetcher(billingPath(practiceId, cursor));
+	const response = await fetcher(routePath(READ, { practiceId }, new URLSearchParams({ cursor })));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const loaded: Balance = await readRoute('GET /api/practices/{practiceId}/billing', response);
+	const loaded: Balance = await readRoute(READ, response);
 	return loaded.ledger;
 }
 
@@ -136,14 +133,15 @@ export async function purchaseCredits(
 	practiceId: string,
 	quantity: number
 ): Promise<string> {
-	const response = await fetcher(`${billingPath(practiceId)}/purchases`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ quantity })
-	});
+	const response = await fetcher(
+		...routeRequest(PURCHASE, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ quantity })
+		})
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: BillingPurchaseResponse = await readRoute('POST /api/practices/{practiceId}/billing/purchases', response);
+	const body: BillingPurchaseResponse = await readRoute(PURCHASE, response);
 	return body.checkoutUrl;
 }

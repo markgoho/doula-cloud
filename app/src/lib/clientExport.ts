@@ -26,7 +26,7 @@ export interface ClientsExportScope {
 const CLIENTS: CsvExportKind = {
 	plural: 'Clients',
 	singular: 'Client',
-	path: 'clients',
+	route: 'POST /api/practices/{practiceId}/clients/export',
 	countHeader: 'Client-Count',
 	fallbackName: 'clients.csv'
 };
