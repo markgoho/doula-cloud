@@ -68,15 +68,6 @@ const PORTAL_SUBSCRIBE = 'POST /api/portal/engagements/{engagementId}/push-subsc
 const PORTAL_UNSUBSCRIBE = 'DELETE /api/portal/engagements/{engagementId}/push-subscriptions' as const;
 const PORTAL_PREFERENCE = 'GET /api/portal/engagements/{engagementId}/notification-preference' as const;
 
-function subscribeRequest(owner: PushOwner, init: RequestInit): [path: string, init?: RequestInit] {
-	return routeRequest('practiceId' in owner ? PRACTICE_SUBSCRIBE : PORTAL_SUBSCRIBE, owner, init);
-}
-
-function unsubscribeRequest(owner: PushOwner, endpoint: string): [path: string, init?: RequestInit] {
-	const query = new URLSearchParams({ endpoint });
-	return routeRequest('practiceId' in owner ? PRACTICE_UNSUBSCRIBE : PORTAL_UNSUBSCRIBE, owner, undefined, query);
-}
-
 /**
  * Registers this device's push subscription for owner, via the
  * already-registered service worker's PushManager -- "once per device
@@ -93,6 +84,10 @@ function unsubscribeRequest(owner: PushOwner, endpoint: string): [path: string, 
  * silent by simply not looking at it.
  */
 /* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, exercised by Playwright e2e not Vitest */
+function subscribeRequest(owner: PushOwner, init: RequestInit): [path: string, init?: RequestInit] {
+	return routeRequest('practiceId' in owner ? PRACTICE_SUBSCRIBE : PORTAL_SUBSCRIBE, owner, init);
+}
+
 // eslint-disable-next-line unicorn-js/consistent-boolean-name -- an action verb, not a predicate; renaming would break every established call site for a name no clearer than this one
 export async function registerPushSubscription(owner: PushOwner, fetcher: Fetcher): Promise<boolean> {
 	try {
@@ -199,6 +194,11 @@ export async function registerPushSubscriptionIfEnabled(
  * signed in.
  */
 /* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, which headless Vitest/Chromium does not give a subscription to drive */
+function unsubscribeRequest(owner: PushOwner, endpoint: string): [path: string, init?: RequestInit] {
+	const query = new URLSearchParams({ endpoint });
+	return routeRequest('practiceId' in owner ? PRACTICE_UNSUBSCRIBE : PORTAL_UNSUBSCRIBE, owner, undefined, query);
+}
+
 export async function unregisterPushSubscription(
 	owner: PushOwner,
 	fetcher: Fetcher
