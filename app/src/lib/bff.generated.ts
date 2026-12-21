@@ -930,7 +930,7 @@ export interface EngagementAttachedDoula {
 
 export interface EngagementBirthOutcomeResponse {
 	engagementId: string;
-	birthOutcome: string | null;
+	birthOutcome?: string;
 	pregnancyEndedOn?: string;
 	birthOutcomeRecordedBy?: string;
 	birthOutcomeRecordedAt?: string;

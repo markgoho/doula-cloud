@@ -56,7 +56,7 @@ type BirthOutcomeRequest struct {
 	// wrong Engagement leaves that Engagement never having had an
 	// outcome, and 'unknown' would not say so -- 'unknown' means the
 	// Practice looked and never learned.
-	BirthOutcome     *string `json:"birthOutcome"`
+	BirthOutcome     *string `json:"birthOutcome,omitzero"`
 	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
 	Correction       bool    `json:"correction,omitzero"`
 }
@@ -64,7 +64,7 @@ type BirthOutcomeRequest struct {
 // BirthOutcomeResponse confirms the two facts the Engagement now holds.
 type BirthOutcomeResponse struct {
 	EngagementID     string  `json:"engagementId"`
-	BirthOutcome     *string `json:"birthOutcome"`
+	BirthOutcome     *string `json:"birthOutcome,omitzero"`
 	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
 	// RecordedBy and RecordedAt are who recorded the pair the Engagement
 	// holds now, and when; see birthOutcomeRecord.
