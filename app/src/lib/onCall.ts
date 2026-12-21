@@ -47,7 +47,7 @@ import type {
 	OncallUnreachable,
 	OncallWindow
 } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 /**
 The load dependency the roster is read under, so an act that changes it can read it again.
@@ -465,7 +465,7 @@ export async function loadEngagementOnCall(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/on-call', response);
 }
 
 /**
@@ -498,7 +498,12 @@ export async function saveGap(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(
+		gapId
+			? 'PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}'
+			: 'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps',
+		response
+	);
 }
 
 /**

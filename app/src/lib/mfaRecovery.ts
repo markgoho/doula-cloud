@@ -18,7 +18,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalMessage } from './formErrors.js';
 import type { StaffauthRotateSavedCodesResponse } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 function vouchPath(practiceId: string, staffId: string): string {
 	return `/api/practices/${practiceId}/staff/${staffId}/mfa-recovery/vouch`;
@@ -91,7 +91,7 @@ export async function rotateSavedCodes(fetcher: Fetcher): Promise<string[]> {
 	if (!response.ok) {
 		await throwRefusal(response);
 	}
-	const body: StaffauthRotateSavedCodesResponse = await readJson(response);
+	const body: StaffauthRotateSavedCodesResponse = await readRoute('POST /api/staff/mfa-recovery/saved-codes/rotate', response);
 	return body.codes;
 }
 

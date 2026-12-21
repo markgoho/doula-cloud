@@ -117,7 +117,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/pdf", staffauth.AnyStaff, GetSignedContractPDFHandler(store))
 
 	g.OpenGet("/api/portal/engagements/{engagementId}/contract", clientauth.PortalPopulation,
-		clientauth.Middleware(db)(ClientGetContractHandler()))
+		ClientGetContractHandler().Through(clientauth.Middleware(db)))
 	// #1924: state-guarded like the Staff transitions Exempt covers, but
 	// Replayable on purpose -- a Client whose response dropped after the
 	// signature committed would otherwise press again and be refused with

@@ -1,7 +1,8 @@
 import { apiFetchWithSession } from '#lib/api.js';
 import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
 import { refusalError } from '#lib/formErrors.js';
-import { readJson } from '#lib/readJson.js';
+import { readRoute } from '#lib/bffRoute.js';
+import type { BffRoutes } from '#lib/bff.generated.js';
 import type {
 	SuperbillDoulaOption,
 	SuperbillDraftView,
@@ -33,17 +34,26 @@ export function superbillsPath(practiceId: string, engagementId: string): string
 	return `/api/practices/${practiceId}/engagements/${engagementId}/superbills`;
 }
 
-async function readJSON<Body>(response: Response): Promise<Body> {
+type SuperbillReadRoute =
+	| 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills'
+	| 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}'
+	| 'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check';
+
+async function readSuperbill<R extends SuperbillReadRoute>(route: R, response: Response): Promise<BffRoutes[R]> {
 	if (!response.ok) throw await refusalError(response);
-	return readJson(response);
+	return readRoute(route, response);
 }
 
 export async function loadSuperbills(practiceId: string, engagementId: string): Promise<SuperbillList> {
-	return readJSON(await apiFetchWithSession(superbillsPath(practiceId, engagementId)));
+	return readSuperbill(
+		'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills',
+		await apiFetchWithSession(superbillsPath(practiceId, engagementId))
+	);
 }
 
 export async function loadSuperbill(practiceId: string, engagementId: string, superbillId: string): Promise<SuperbillDraft> {
-	return readJSON(
+	return readSuperbill(
+		'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}',
 		await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}`)
 	);
 }
@@ -69,7 +79,10 @@ export const NOT_ENTERED = 'Not entered';
 export const NPI_REFUSAL_LINE = 'An insurer is likely to refuse it.';
 
 export async function loadPreview(practiceId: string, engagementId: string, superbillId: string): Promise<SuperbillPreview> {
-	return readJSON(await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/check`));
+	return readSuperbill(
+		'GET /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/check',
+		await apiFetchWithSession(`${superbillsPath(practiceId, engagementId)}/${superbillId}/check`)
+	);
 }
 
 /**

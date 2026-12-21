@@ -16,7 +16,7 @@ import { formatCalendarDay } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { SentDays } from './sentPeriod.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type {
 	ContractListItem as BffContractListItem,
 	ContractReminder as BffContractReminder,
@@ -131,7 +131,7 @@ export async function loadClientContract(fetcher: Fetcher, engagementId: string)
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/portal/engagements/{engagementId}/contract', response);
 }
 
 /** Loads the Contract for engagementId, or undefined if none has been
@@ -150,7 +150,7 @@ export async function loadContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/contract', response);
 }
 
 /** Downloads the Signed PDF for engagementId's Contract from the
@@ -188,7 +188,7 @@ export async function createContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract', response);
 }
 
 /** Replaces the full merge field Values map of the Contract for
@@ -209,7 +209,7 @@ export async function saveContractValues(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('PUT /api/practices/{practiceId}/engagements/{engagementId}/contract', response);
 }
 
 /** Transitions the Contract for engagementId from Draft to Sent --
@@ -225,7 +225,7 @@ export async function sendContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send', response);
 }
 
 /** Tells the BFF the Client has her Sent Contract on screen. A GET is
@@ -251,7 +251,7 @@ export async function remindContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind', response);
 }
 
 /** What became of a reminder's mail, in the words a Staff reader gets
@@ -307,7 +307,7 @@ export async function signContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/portal/engagements/{engagementId}/contract/sign', response);
 }
 
 /** Transitions the Contract for engagementId from Signed to Voided --
@@ -324,10 +324,19 @@ export async function voidContract(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void', response);
 }
 
-async function postReason(fetcher: Fetcher, path: string, reason: string): Promise<Contract> {
+type ReasonRoute =
+	| 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request'
+	| 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline';
+
+async function postReason(
+	fetcher: Fetcher,
+	path: string,
+	route: ReasonRoute,
+	reason: string
+): Promise<Contract> {
 	const response = await fetcher(path, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -336,7 +345,7 @@ async function postReason(fetcher: Fetcher, path: string, reason: string): Promi
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(route, response);
 }
 
 /** Asks for engagementId's Signed Contract to be voided (#971) -- what a
@@ -350,7 +359,12 @@ export async function requestContractVoid(
 	engagementId: string,
 	reason: string
 ): Promise<Contract> {
-	return postReason(fetcher, `${contractPath(practiceId, engagementId)}/void-request`, reason);
+	return postReason(
+		fetcher,
+		`${contractPath(practiceId, engagementId)}/void-request`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request',
+		reason
+	);
 }
 
 /** Declines one open void request against engagementId's Contract (#971)
@@ -368,6 +382,7 @@ export async function declineContractVoidRequest(
 	return postReason(
 		fetcher,
 		`${contractPath(practiceId, engagementId)}/void-request/${requestId}/decline`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline',
 		reason
 	);
 }
@@ -519,7 +534,10 @@ export async function loadPracticeContracts(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(
+		search ? 'POST /api/practices/{practiceId}/contracts/list' : 'GET /api/practices/{practiceId}/contracts',
+		response
+	);
 }
 
 export function practiceVoidRequestsPath(practiceId: string, cursor?: string): string {
@@ -539,7 +557,7 @@ export async function loadPracticeVoidRequests(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/contracts/void-requests', response);
 }
 
 // api/internal/contracts.MaxVoidRequestReasonRunes, counted in characters: a void

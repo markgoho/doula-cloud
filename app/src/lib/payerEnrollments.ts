@@ -5,7 +5,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type {
 	ClearinghouseEnrollmentStatus,
 	PayerenrollmentOverview,
@@ -58,18 +58,23 @@ function path(practiceId: string): string {
 	return `/api/practices/${practiceId}/billing-setup/payer-enrollments`;
 }
 
-async function readOverview(response: Response): Promise<PayerEnrollments> {
+type OverviewRoute =
+	| 'GET /api/practices/{practiceId}/billing-setup/payer-enrollments'
+	| 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments'
+	| 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again';
+
+async function readOverview(route: OverviewRoute, response: Response): Promise<PayerEnrollments> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute(route, response);
 }
 
 /**
 Reads the Practice's Payer enrollments. Owner and Admin only.
 */
 export async function loadPayerEnrollments(fetcher: Fetcher, practiceId: string): Promise<PayerEnrollments> {
-	return readOverview(await fetcher(path(practiceId)));
+	return readOverview('GET /api/practices/{practiceId}/billing-setup/payer-enrollments', await fetcher(path(practiceId)));
 }
 
 /**
@@ -77,6 +82,7 @@ Asks to enroll with a payer, for every transaction type that has no open enrollm
 */
 export async function startPayerEnrollment(fetcher: Fetcher, practiceId: string, payerId: string): Promise<PayerEnrollments> {
 	return readOverview(
+		'POST /api/practices/{practiceId}/billing-setup/payer-enrollments',
 		await fetcher(path(practiceId), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -89,5 +95,8 @@ export async function startPayerEnrollment(fetcher: Fetcher, practiceId: string,
 Sends a rejected or canceled enrollment again, as a new request.
 */
 export async function sendPayerEnrollmentAgain(fetcher: Fetcher, practiceId: string, enrollmentId: string): Promise<PayerEnrollments> {
-	return readOverview(await fetcher(`${path(practiceId)}/${enrollmentId}/send-again`, { method: 'POST' }));
+	return readOverview(
+		'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again',
+		await fetcher(`${path(practiceId)}/${enrollmentId}/send-again`, { method: 'POST' })
+	);
 }

@@ -8,8 +8,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import { routePath } from './bffRoute.js';
-import { readJson } from './readJson.js';
+import { readRoute, routePath } from './bffRoute.js';
 import type {
 	BillingBalanceResponse,
 	BillingComingCreditPrice,
@@ -108,7 +107,7 @@ export async function loadBalance(fetcher: Fetcher, practiceId: string): Promise
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/billing', response);
 }
 
 /** Loads one page of the ledger, appended by `PaginatedList` as an
@@ -123,7 +122,7 @@ export async function loadLedgerPage(fetcher: Fetcher, practiceId: string, curso
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const loaded: Balance = await readJson(response);
+	const loaded: Balance = await readRoute('GET /api/practices/{practiceId}/billing', response);
 	return loaded.ledger;
 }
 
@@ -145,6 +144,6 @@ export async function purchaseCredits(
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	const body: BillingPurchaseResponse = await readJson(response);
+	const body: BillingPurchaseResponse = await readRoute('POST /api/practices/{practiceId}/billing/purchases', response);
 	return body.checkoutUrl;
 }

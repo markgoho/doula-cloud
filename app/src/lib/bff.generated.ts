@@ -1813,6 +1813,23 @@ export interface StaffauthMembership {
 	timezone: string;
 }
 
+export interface StaffauthMembershipChange {
+	eventId: string;
+	action: string;
+	actorName: string;
+	previousRoles?: string[];
+	roles?: string[];
+	previousEmploymentType?: string;
+	employmentType?: string;
+	createdAt: string;
+}
+
+export interface StaffauthMembershipHistory {
+	items: StaffauthMembershipChange[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
 export interface StaffauthPictureReference {
 	staffId: string;
 	version: string;
@@ -2092,6 +2109,7 @@ export interface BffRoutes {
 	'GET /api/legal/coming': StaffauthComingVersionsResponse;
 	'GET /api/portal/engagements/{engagementId}': PortalDetail;
 	'GET /api/portal/engagements/{engagementId}/birth-plan': PlansInstanceResponse;
+	'GET /api/portal/engagements/{engagementId}/contract': ContractResponse;
 	'GET /api/practices/{practiceId}/billing': BillingBalanceResponse;
 	'GET /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'GET /api/practices/{practiceId}/billing-needs-you': BillingneedsResponse;
@@ -2154,6 +2172,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/session': StaffauthPracticeSessionResponse;
 	'GET /api/practices/{practiceId}/staff': StaffauthRoster;
 	'GET /api/practices/{practiceId}/staff/{staffId}/enrollment-tasks': PayerenrollmentTask[];
+	'GET /api/practices/{practiceId}/staff/{staffId}/membership-history': StaffauthMembershipHistory;
 	'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments': ProgramenrollmentRecord;
 	'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history': StaffauthWorkStateHistory;
 	'GET /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
@@ -2193,6 +2212,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline': ContractResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps': OncallGap;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods': EngagementPayerPeriod;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/eligibility-check': EngagementPayerPeriod;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/end': EngagementPayerPeriod;
@@ -2218,6 +2238,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}': OncallGap;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;

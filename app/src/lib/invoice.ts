@@ -18,6 +18,7 @@ import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 import type {
 	PaymentMethod as BffPaymentMethod,
 	PaymentsActivePaymentKind,
@@ -175,7 +176,10 @@ export async function loadPracticeInvoices(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(
+		search ? 'POST /api/practices/{practiceId}/invoices/list' : 'GET /api/practices/{practiceId}/invoices',
+		response
+	);
 }
 
 /**
@@ -213,7 +217,7 @@ export async function loadInvoices(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: PaymentsListInvoicesResponse = await readJson(response);
+	const body: PaymentsListInvoicesResponse = await readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', response);
 	return { invoices: body.items, billing: body.contractBilling, owed: body.owed };
 }
 
@@ -335,7 +339,7 @@ export async function createInvoice(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', response);
 }
 
 export const MEDICAID_REFUSAL =
@@ -355,7 +359,7 @@ export async function loadMedicaidBlock(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block', response);
 }
 
 function billingModePath(practiceId: string): string {
@@ -371,7 +375,7 @@ export async function loadBillingMode(fetcher: Fetcher, practiceId: string): Pro
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: PaymentsBillingModeView = await readJson(response);
+	const body: PaymentsBillingModeView = await readRoute('GET /api/practices/{practiceId}/payments/billing-mode', response);
 	return body.billingMode;
 }
 
@@ -391,7 +395,7 @@ export async function setBillingMode(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	const body: PaymentsSavedBillingMode = await readJson(response);
+	const body: PaymentsSavedBillingMode = await readRoute('PUT /api/practices/{practiceId}/payments/billing-mode', response);
 	return body.billingMode;
 }
 
@@ -452,7 +456,7 @@ export async function recordPayment(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/invoices/{invoiceId}/payments', response);
 }
 
 /** Reverses a manually recorded Payment (#945): a new, additive
@@ -484,7 +488,7 @@ export async function reversePayment(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse', response);
 }
 
 /** What refundPayment sends (#1009). amountCents is supplied, unlike
@@ -532,7 +536,7 @@ export async function refundPayment(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund', response);
 }
 
 /** voidInvoice and writeOffInvoice (#271) move an open Invoice
@@ -553,7 +557,12 @@ async function transitionInvoice(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute(
+		action === 'void'
+			? 'POST /api/practices/{practiceId}/invoices/{invoiceId}/void'
+			: 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off',
+		response
+	);
 }
 
 export function voidInvoice(fetcher: Fetcher, practiceId: string, invoiceId: string): Promise<InvoiceTransition> {
@@ -811,7 +820,7 @@ export async function loadPaymentTerms(fetcher: Fetcher, practiceId: string): Pr
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('GET /api/practices/{practiceId}/payments/payment-terms', response);
 }
 
 /** Sets a Practice's payment terms -- Owner and Admin only. An Invoice
@@ -830,7 +839,7 @@ export async function setPaymentTerms(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('PUT /api/practices/{practiceId}/payments/payment-terms', response);
 }
 
 /** The narrowest and widest payment terms a Practice may set (#768).

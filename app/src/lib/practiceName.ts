@@ -16,7 +16,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { refusalError } from './formErrors.js';
 import type { PracticenameResponse } from './bff.generated.js';
-import { readJson } from './readJson.js';
+import { readRoute } from './bffRoute.js';
 
 export type PracticeName = PracticenameResponse;
 
@@ -39,5 +39,5 @@ export async function savePracticeName(
 		// written for the person in favor of the one written for the caller.
 		throw await refusalError(response);
 	}
-	return readJson(response);
+	return readRoute('PUT /api/practices/{practiceId}/name', response);
 }
