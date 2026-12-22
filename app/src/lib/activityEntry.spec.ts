@@ -93,6 +93,7 @@ describe('entryValue', () => {
 		expect(value({ kind: 'amount', values: { amountCents: 75_000, dueOn: '2027-01-14', paymentMethodType: 'card' } })).toEqual({
 			fact: '$750.00, due Jan 14, 2027, by card'
 		});
+		expect(value({ kind: 'amount', values: { amountCents: 50_000, part: 1, parts: 3 } })).toEqual({ fact: '$500.00, payment schedule, 1 of 3' });
 		expect(value({ kind: 'amount', values: { amountCentsAfter: 5000, method: 'cash' } })).toEqual({ fact: '$50.00, in cash' });
 		expect(value({ kind: 'amount', values: { totalCents: 100 } })).toEqual({ fact: '$1.00' });
 		expect(value({ kind: 'amount', values: {} })).toBeUndefined();

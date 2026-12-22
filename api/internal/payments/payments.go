@@ -34,6 +34,14 @@ const diffKeyAmountCents = "amountCents"
 // under, YYYY-MM-DD in the Practice's zone (#2828).
 const diffKeyDueOn = "dueOn"
 
+// diffKeyPart and diffKeyParts are the diff keys an Invoice raised by a
+// payment schedule (#3939) carries: which of the schedule's Invoices it is,
+// counted from 1, and how many the schedule made.
+const (
+	diffKeyPart  = "part"
+	diffKeyParts = "parts"
+)
+
 // CapabilityStatus is cardpayments.Status, under the name this package's
 // Stripe port uses for it. Restricted's outstanding items are
 // AccountStatus.RequirementsDue.

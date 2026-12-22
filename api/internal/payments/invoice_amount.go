@@ -56,30 +56,48 @@ func lockContractBilling(ctx context.Context, tx *sql.Tx, contractID string) err
 	return nil
 }
 
+// invoiceRefusal is one refused answer about an Invoice being raised, held
+// rather than written so that a payment schedule can say which of its
+// parts it is about.
+type invoiceRefusal struct {
+	status  int
+	code    apierr.Code
+	message string
+	field   string
+	detail  string
+}
+
+func badField(message, field, detail string) *invoiceRefusal {
+	return &invoiceRefusal{http.StatusBadRequest, apierr.CodeInvalidArgument, message, field, detail}
+}
+
+func (rf *invoiceRefusal) write(w http.ResponseWriter) {
+	var details map[string]string
+	if rf.field != "" {
+		details = map[string]string{rf.field: rf.detail}
+	}
+	apierr.Write(w, rf.status, rf.code, rf.message, details)
+}
+
 // invoiceAmount is the amount an Invoice is raised for: the amount the
-// request names, or everything not yet billed when it names none. A
-// refusal is written and ok is false when nothing is left to bill, or
-// when the amount is not more than zero or is more than what is left.
-func invoiceAmount(w http.ResponseWriter, req CreateInvoiceRequest, billing ContractBilling) (amountCents int64, ok bool) {
+// request names, or everything not yet billed when it names none. It is
+// refused when nothing is left to bill, or when the amount is not more
+// than zero or is more than what is left.
+func invoiceAmount(req CreateInvoiceRequest, billing ContractBilling) (int64, *invoiceRefusal) {
 	if billing.UnbilledCents == 0 {
-		apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, msgNothingToBill, nil)
-		return 0, false
+		return 0, &invoiceRefusal{status: http.StatusConflict, code: apierr.CodeFailedPrecondition, message: msgNothingToBill}
 	}
 	if req.AmountCents == nil {
-		return billing.UnbilledCents, true
+		return billing.UnbilledCents, nil
 	}
-	amountCents = *req.AmountCents
+	amountCents := *req.AmountCents
 	if amountCents <= 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgAmountNotPositive,
-			map[string]string{fieldAmountCents: detailAmountNotPositive})
-		return 0, false
+		return 0, badField(msgAmountNotPositive, fieldAmountCents, detailAmountNotPositive)
 	}
 	if amountCents > billing.UnbilledCents {
 		left := money.Dollars(billing.UnbilledCents)
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			fmt.Sprintf("That is more than the %s still left to bill on this Contract.", left),
-			map[string]string{fieldAmountCents: fmt.Sprintf("Amount cannot be more than %s, what is left to bill", left)})
-		return 0, false
+		return 0, badField(fmt.Sprintf("That is more than the %s still left to bill on this Contract.", left),
+			fieldAmountCents, fmt.Sprintf("Amount cannot be more than %s, what is left to bill", left))
 	}
-	return amountCents, true
+	return amountCents, nil
 }

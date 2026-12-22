@@ -151,6 +151,7 @@
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="stripe"
+			paymentScheduleHref="https://example.test/payment-schedule"
 			{paymentsSettingsHref}
 			{practiceTimezone}
 			{paymentTermsDays}
@@ -522,6 +523,7 @@
 			billingMode="by_hand"
 			{billing}
 			{isChangingDefaults}
+			paymentScheduleHref="https://example.test/payment-schedule"
 			{paymentsSettingsHref}
 			{practiceTimezone}
 			{paymentTermsDays}

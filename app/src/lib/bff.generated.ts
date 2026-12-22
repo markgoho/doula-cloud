@@ -1818,6 +1818,10 @@ export type PaymentKind = 'manual' | 'reversal' | 'refund';
 
 export type PaymentMethod = 'check' | 'bank_transfer' | 'cash' | 'other';
 
+export interface PaymentScheduleResponse {
+	invoices: PaymentsInvoiceView[];
+}
+
 export interface PaymentTermsResponse {
 	netDays: number;
 	isDefault: boolean;
@@ -2965,6 +2969,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsInvoiceView;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule': PaymentScheduleResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void': ContractResponse;

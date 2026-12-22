@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
 	"time"
@@ -274,81 +275,28 @@ type ListInvoicesResponse struct {
 // opens the pay screen.
 func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[InvoiceView], r *http.Request, c staffauth.Call) {
-		tx, practiceID, engagementID, staffID := c.Tx, c.PracticeID, c.EngagementID, c.StaffID
-		contractID, contractStatus, priceCents, ok := resolveInvoiceContract(w, r, tx, engagementID)
+		contractID, priceCents, ok := billableContract(w, r, c)
 		if !ok {
 			return
 		}
-		if billable, refusal := contracts.TransitionBill.Check(contractStatus); !billable {
-			apierr.WriteError(w, refusal, http.StatusConflict)
-			return
-		}
-		if !clientstanding.ActCreateInvoice.RequireForEngagement(w, r, tx, engagementID) {
-			return
-		}
-
 		var req CreateInvoiceRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		statement, ok := applyMedicaidBlock(w, r, c, req)
+		statement, billing, ok := lockedBilling(w, r, c, contractID, priceCents, req)
 		if !ok {
 			return
 		}
-
-		if err := lockContractBilling(r.Context(), tx, contractID); err != nil {
-			// coverage:ignore reason: DB failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		amountCents, refusal := invoiceAmount(req, billing)
+		if refusal != nil {
+			refusal.write(w)
 			return
 		}
-		billing, err := contractBilling(r.Context(), tx, contractID, priceCents)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		amountCents, ok := invoiceAmount(w, req, billing)
+		rs, ok := startRaising(w, r, c, contractID, req.BillingMode)
 		if !ok {
 			return
 		}
-
-		mode, billingModeAlreadySet, err := resolveBillingMode(r.Context(), tx, practiceID, req.BillingMode)
-		if errors.Is(err, errBillingModeRequired) {
-			apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeFailedPrecondition, MsgBillingModeRequired,
-				map[string]string{"billingMode": DetailBillingModeRequired})
-			return
-		}
-		if errors.Is(err, errBillingModeInvalid) {
-			apierr.WriteError(w, `billingMode must be "stripe" or "by_hand"`, http.StatusBadRequest)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		// #768: one due date, computed once from the Practice's own
-		// payment terms and stored, so the date the Client reads and the
-		// date the Practice's book ages against cannot drift.
-		raisedAt, dueAt, err := invoiceDueAt(r.Context(), tx, practiceID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		// #1965: the response names the due day in the Practice's zone,
-		// the same day every later read of this Invoice sends. Loaded
-		// before either rail runs, so a zone that will not load refuses
-		// before Stripe is asked to raise anything.
-		zone, err := practicetimezone.Load(r.Context(), tx, practiceID)
-		if err != nil {
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		// #2828: a due day the request names replaces the one the terms
-		// gave, refused before either rail runs for the same reason.
-		chosenDay, refusal, err := requestedDueDay(r.Context(), tx, engagementID, req, raisedAt, zone)
+		dueAt, refusal, err := rs.dueAt(r.Context(), c, req, rs.raisedAt)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -357,9 +305,6 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 		if refusal != nil {
 			refusal.write(w)
 			return
-		}
-		if chosenDay != nil {
-			dueAt = dueAtOnDay(*chosenDay, raisedAt, zone)
 		}
 
 		overrideID := ""
@@ -372,40 +317,11 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 			}
 		}
 
-		view, err := createInvoice(r.Context(), tx, practiceID, contractID, mode, amountCents, raisedAt, dueAt, overrideID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		view.DueOn = practiceDay(dueAt, zone)
-		view.RaisedOn = practiceDay(raisedAt, zone)
-		// view.DaysOverdue stays 0: an Invoice raised now falls due on a
-		// day that is not before today (ADR-0038), so it cannot be late
-		// yet.
-
-		// Only persist a first-time billing mode once the Invoice it was
-		// requested for has actually been created -- see
-		// resolveBillingMode's comment on why this cannot happen earlier.
-		if !billingModeAlreadySet {
-			if err := setBillingMode(r.Context(), tx, practiceID, mode, staffID); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-				return
-			}
-		}
-
-		if !recordEngagementActivity(w, r, c, engagementID, view.ID, activity.ActionInvoiceRaised,
-			map[string]any{diffKeyAmountCents: amountCents, diffKeyDueOn: view.DueOn}) {
+		view, ok := rs.raise(w, r, c, newInvoice{amountCents: amountCents, raisedAt: rs.raisedAt, dueAt: dueAt, overrideActivityID: overrideID})
+		if !ok || !rs.finish(w, r, c, enq) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		if err := invoicenotice.QueueRaised(r.Context(), tx, practiceID, view.ID, staffID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.InvoiceNotice))
 
 		// #2002: a contractor may raise the Invoice (ADR-0008's write
 		// table) and may not read its money (its read table, as amended
@@ -427,6 +343,163 @@ type RaisedInvoice struct {
 	ID          string      `json:"id"`
 	Status      string      `json:"status"`
 	BillingMode BillingMode `json:"billingMode"`
+}
+
+// billableContract is where every raise starts: the Engagement's current
+// Contract and its price, refused unless the Contract may be billed and the
+// Client may be sent an Invoice.
+func billableContract(w http.ResponseWriter, r *http.Request, c staffauth.Call) (contractID string, priceCents int64, ok bool) {
+	contractID, contractStatus, priceCents, ok := resolveInvoiceContract(w, r, c.Tx, c.EngagementID)
+	if !ok {
+		return "", 0, false
+	}
+	if billable, refusal := contracts.TransitionBill.Check(contractStatus); !billable {
+		apierr.WriteError(w, refusal, http.StatusConflict)
+		return "", 0, false
+	}
+	if !clientstanding.ActCreateInvoice.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
+		return "", 0, false
+	}
+	return contractID, priceCents, true
+}
+
+// lockedBilling applies the Medicaid block, then takes the Contract's
+// billing lock and reads what is left to bill under it. The lock is held
+// until the transaction ends, so what the caller raises next is bounded by
+// a figure no other raise can move.
+func lockedBilling(w http.ResponseWriter, r *http.Request, c staffauth.Call, contractID string, priceCents int64, req CreateInvoiceRequest) (statement *medicaidStatement, billing ContractBilling, ok bool) {
+	statement, ok = applyMedicaidBlock(w, r, c, req)
+	if !ok {
+		return nil, ContractBilling{}, false
+	}
+	if err := lockContractBilling(r.Context(), c.Tx, contractID); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, ContractBilling{}, false
+	}
+	billing, err := contractBilling(r.Context(), c.Tx, contractID, priceCents)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, ContractBilling{}, false
+	}
+	return statement, billing, true
+}
+
+// invoiceRaising is what every Invoice of one request shares: the Contract
+// it bills, the billing mode, the instant it is raised at, the instant the
+// Practice's payment terms give, and the zone its days are read in.
+type invoiceRaising struct {
+	contractID            string
+	mode                  BillingMode
+	billingModeAlreadySet bool
+	raisedAt              time.Time
+	termsDueAt            time.Time
+	zone                  *time.Location
+}
+
+// newInvoice is one Invoice about to be written, every answer in it
+// already checked. scheduled is what a payment schedule adds to its
+// Activity entry, nil for an Invoice raised alone.
+type newInvoice struct {
+	amountCents        int64
+	raisedAt           time.Time
+	dueAt              time.Time
+	overrideActivityID string
+	scheduled          map[string]any
+}
+
+// startRaising reads what the request's Invoices share, and refuses a
+// Practice that has not chosen a billing mode and names none.
+func startRaising(w http.ResponseWriter, r *http.Request, c staffauth.Call, contractID string, requestedMode *string) (*invoiceRaising, bool) {
+	mode, billingModeAlreadySet, err := resolveBillingMode(r.Context(), c.Tx, c.PracticeID, requestedMode)
+	if errors.Is(err, errBillingModeRequired) {
+		apierr.Write(w, http.StatusUnprocessableEntity, apierr.CodeFailedPrecondition, MsgBillingModeRequired,
+			map[string]string{"billingMode": DetailBillingModeRequired})
+		return nil, false
+	}
+	if errors.Is(err, errBillingModeInvalid) {
+		apierr.WriteError(w, `billingMode must be "stripe" or "by_hand"`, http.StatusBadRequest)
+		return nil, false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, false
+	}
+	// #768: one due date, computed once from the Practice's own payment
+	// terms and stored, so the date the Client reads and the date the
+	// Practice's book ages against cannot drift.
+	raisedAt, termsDueAt, err := invoiceDueAt(r.Context(), c.Tx, c.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, false
+	}
+	// #1965: the response names the due day in the Practice's zone, the
+	// same day every later read of the Invoice sends.
+	zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+	if err != nil {
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, false
+	}
+	return &invoiceRaising{contractID, mode, billingModeAlreadySet, raisedAt, termsDueAt, zone}, true
+}
+
+// dueAt is the instant an Invoice raised at raisedAt falls due: on the day
+// req names (#2828), or when the Practice's payment terms say.
+func (rs *invoiceRaising) dueAt(ctx context.Context, c staffauth.Call, req CreateInvoiceRequest, raisedAt time.Time) (time.Time, *invoiceRefusal, error) {
+	chosenDay, refusal, err := requestedDueDay(ctx, c.Tx, c.EngagementID, req, raisedAt, rs.zone)
+	if err != nil || refusal != nil {
+		return time.Time{}, refusal, err
+	}
+	if chosenDay == nil {
+		return rs.termsDueAt, nil, nil
+	}
+	return dueAtOnDay(*chosenDay, raisedAt, rs.zone), nil, nil
+}
+
+// raise writes one Invoice, its Activity entry and the Client's
+// Notification.
+func (rs *invoiceRaising) raise(w http.ResponseWriter, r *http.Request, c staffauth.Call, inv newInvoice) (InvoiceView, bool) {
+	view, err := createInvoice(r.Context(), c.Tx, c.PracticeID, rs.contractID, rs.mode, inv.amountCents, inv.raisedAt, inv.dueAt, inv.overrideActivityID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return InvoiceView{}, false
+	}
+	view.DueOn = practiceDay(inv.dueAt, rs.zone)
+	view.RaisedOn = practiceDay(inv.raisedAt, rs.zone)
+	// view.DaysOverdue stays 0: an Invoice raised now falls due on a day
+	// that is not before today (ADR-0038), so it cannot be late yet.
+
+	fields := map[string]any{diffKeyAmountCents: inv.amountCents, diffKeyDueOn: view.DueOn}
+	maps.Copy(fields, inv.scheduled)
+	if !recordEngagementActivity(w, r, c, c.EngagementID, view.ID, activity.ActionInvoiceRaised, fields) {
+		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
+		return InvoiceView{}, false
+	}
+	if err := invoicenotice.QueueRaised(r.Context(), c.Tx, c.PracticeID, view.ID, c.StaffID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return InvoiceView{}, false
+	}
+	return view, true
+}
+
+// finish runs once the request's Invoices are written. A first-time billing
+// mode is persisted only now -- see resolveBillingMode's comment on why
+// this cannot happen earlier.
+func (rs *invoiceRaising) finish(w http.ResponseWriter, r *http.Request, c staffauth.Call, enq tasknudge.Enqueuer) bool {
+	if !rs.billingModeAlreadySet {
+		if err := setBillingMode(r.Context(), c.Tx, c.PracticeID, rs.mode, c.StaffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return false
+		}
+	}
+	tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.InvoiceNotice))
+	return true
 }
 
 // createInvoice raises an Invoice in either billing mode (#3424): open

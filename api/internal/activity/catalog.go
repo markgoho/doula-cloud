@@ -265,7 +265,7 @@ var catalog = map[string]Kind{
 	string(ActionContractPriced):           money(TargetContract).with(DetailAmount, "amountCentsAfter"),
 	string(ActionContractAmountOverridden): money(TargetContract).with(DetailChange, amountChange...),
 	string(ActionContractAmountRepriced):   money(TargetContract).with(DetailChange, amountChange...),
-	string(ActionInvoiceRaised):            money(TargetInvoice).with(DetailAmount, keyAmountCents, "dueOn"),
+	string(ActionInvoiceRaised):            money(TargetInvoice).with(DetailAmount, keyAmountCents, "dueOn", "part", "parts"),
 	string(ActionInvoicePaid):              money(TargetInvoice).with(DetailAmount, keyAmountCents, DiffKeyPaymentMethodType),
 	string(ActionInvoiceNoticeSent):        money(TargetInvoice).small(),
 	string(ActionInvoiceVoided):            money(TargetInvoice),
