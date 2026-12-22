@@ -75,7 +75,13 @@ func TestFake_KeepsAnEnrollmentItCreatedAndAnswersARepeatedClaimTheSame(t *testi
 		t.Errorf("receipts = %+v and %+v, want one accepted receipt for one key", a, b)
 	}
 
-	doc, err := f.UploadEnrollmentDocument(ctx, clearinghouse.EnrollmentDocument{EnrollmentID: created.ID, TaskID: "t", Name: "form.pdf", PDF: []byte("%PDF")})
+	if closed, err := f.CompleteEnrollmentTask(ctx, clearinghouse.TaskCompletion{EnrollmentID: created.ID, TaskID: "t"}); err != nil || closed.DocumentID != "" {
+		t.Fatalf("closed = %+v, %v, want no document", closed, err)
+	}
+	if form, err := f.DownloadEnrollmentDocument(ctx, "doc"); err != nil || http.DetectContentType(form) != "application/pdf" {
+		t.Fatalf("form = %q, %v, want a PDF", form, err)
+	}
+	doc, err := f.CompleteEnrollmentTask(ctx, clearinghouse.TaskCompletion{EnrollmentID: created.ID, TaskID: "t", Document: &clearinghouse.TaskDocument{Name: "form.pdf", PDF: []byte("%PDF")}})
 	if err != nil || doc.DocumentID == "" {
 		t.Fatalf("doc = %+v, %v", doc, err)
 	}
@@ -94,7 +100,7 @@ func TestFake_KeepsAnEnrollmentItCreatedAndAnswersARepeatedClaimTheSame(t *testi
 	}
 	want := []string{
 		clearinghouse.MethodCreateEnrollment, clearinghouse.MethodRetrieveEnrollment, clearinghouse.MethodSubmitEnrollment, clearinghouse.MethodSubmitEnrollment, clearinghouse.MethodRetrieveEnrollment,
-		clearinghouse.MethodSubmitClaim, clearinghouse.MethodSubmitClaim, clearinghouse.MethodUploadEnrollmentDocument,
+		clearinghouse.MethodSubmitClaim, clearinghouse.MethodSubmitClaim, clearinghouse.MethodCompleteEnrollmentTask, clearinghouse.MethodDownloadEnrollmentDocument, clearinghouse.MethodCompleteEnrollmentTask,
 		clearinghouse.MethodCheckClaimStatus, clearinghouse.MethodRetrieveClaimAcknowledgment, clearinghouse.MethodRetrieveRemittance,
 	}
 	if !slices.Equal(methods, want) {
@@ -211,7 +217,9 @@ func TestUnconfigured_FailsEveryCallAndVerifiesNothingWithoutASecret(t *testing.
 	errs = append(errs, err)
 	_, err = c.RetrieveEnrollment(ctx, "")
 	errs = append(errs, err)
-	_, err = c.UploadEnrollmentDocument(ctx, clearinghouse.EnrollmentDocument{})
+	_, err = c.CompleteEnrollmentTask(ctx, clearinghouse.TaskCompletion{})
+	errs = append(errs, err)
+	_, err = c.DownloadEnrollmentDocument(ctx, "")
 	errs = append(errs, err)
 	_, err = c.SubmitClaim(ctx, clearinghouse.ClaimSubmission{})
 	errs = append(errs, err)

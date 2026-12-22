@@ -1770,6 +1770,9 @@ export interface PayerenrollmentTask {
 	transactionType: string;
 	instructions: string;
 	formUrl: string;
+	hasForm: boolean;
+	questions: PayerenrollmentTaskQuestion[];
+	canComplete: boolean;
 	asksForDocument: boolean;
 	isComplete: boolean;
 	assignedTo?: PayerenrollmentPerson;
@@ -1778,6 +1781,13 @@ export interface PayerenrollmentTask {
 	uploadedAt: string;
 	fileName: string;
 	completedAt: string;
+}
+
+export interface PayerenrollmentTaskQuestion {
+	key: string;
+	type: string;
+	label: string;
+	description: string;
 }
 
 export interface PayerenrollmentTasksPage {
@@ -2816,6 +2826,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/visit-assignees': VisitAssigneesResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitListResponse;
 	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}': PayerenrollmentTask;
+	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}/form': Blob;
 	'GET /api/practices/{practiceId}/export': Blob;
 	'GET /api/practices/{practiceId}/invoices': PaymentsPracticeInvoicesResponse;
 	'GET /api/practices/{practiceId}/messages/awaiting-reply': MessageAwaitingReplyResponse;
@@ -2959,7 +2970,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitCreateResponse;
-	'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/document': PayerenrollmentTask;
+	'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion': PayerenrollmentTask;
 	'POST /api/practices/{practiceId}/invoices/export': Blob;
 	'POST /api/practices/{practiceId}/invoices/list': PaymentsPracticeInvoicesResponse;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments': PaymentView;

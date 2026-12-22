@@ -21,3 +21,8 @@ export function legalVersionUrl(document: 'terms' | 'privacy', version: string):
 One version of the Terms of Service or the Privacy Policy that has not started yet, as `GET /api/legal/coming` answers it (`staffauth.ComingVersion`). A Practice that signs up before the date agrees to it as well, and the signup form names it (#1824, ADR-0053).
 */
 export type ComingVersion = StaffauthComingVersion;
+
+/**
+Where a person writes to DoulaCloud for help.
+*/
+export const supportUrl = 'https://doula.cloud/support';

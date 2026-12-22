@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -306,7 +307,13 @@ func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 		"id":"enr-1","status":"PROVIDER_ACTION_REQUIRED","reason":"Sign the form","provider":{"id":"prv-1"},"payer":{"stediPayerId":"VNVDR","submittedPayerIdOrAlias":"MCDNY"},
 		"transactions":{"professionalClaimSubmission":{"enroll":true},"claimPayment":{"enroll":true},"claimStatus":{"enroll":false}},
 		"tasks":[
-		  {"id":"t1","responsibleParty":"PROVIDER","isComplete":false,"definition":{"manualTask":{"instructions":"Sign and upload","fields":[{"key":"signed","fieldType":"DOCUMENT"},{"key":"note","fieldType":"TEXT"}],"links":[{"url":"https://example.test/form.pdf"}]}}},
+		  {"id":"t1","responsibleParty":"PROVIDER","isComplete":false,"definition":{"manualTask":{"instructions":"Sign and upload","fields":[
+		    {"key":"MEDICAID_ID","label":"Medicaid Provider Identifier","description":"As the state wrote it","fieldType":"TEXT"},
+		    {"key":"SIGNED_AGREEMENT","label":"Signed Provider Agreement","fieldType":"DOCUMENT"},
+		    {"key":"SEAL","label":"Notary seal","fieldType":"SIGNATURE"}],
+		    "links":[{"label":"Portal","url":"https://example.test/portal"},{"label":"More","url":"https://example.test/more"}]}}},
+		  {"id":"t3","responsibleParty":"PROVIDER","isComplete":false,"definition":{"manualTask":{"instructions":"Sign","fields":[],
+		    "links":[{"label":"Portal","url":"https://example.test/portal"},{"label":"Form","url":"https://enrollments.us.stedi.com/2024-09-01/documents/doc-9/download"}]}}},
 		  {"id":"t2","responsibleParty":"STEDI","isComplete":true,"definition":{"manualTask":{"instructions":"Wait"}}}]}`}})
 	got, err := s.RetrieveEnrollment(context.Background(), enr1)
 	if err != nil {
@@ -317,22 +324,35 @@ func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 		!slices.Equal(got.Transactions, []string{clearinghouse.TransactionClaims, clearinghouse.TransactionRemittance}) {
 		t.Errorf("enrollment = %+v", got)
 	}
-	if len(got.Tasks) != 2 {
+	if len(got.Tasks) != 3 {
 		t.Fatalf("tasks = %+v", got.Tasks)
 	}
-	first, second := got.Tasks[0], got.Tasks[1]
-	if first.ResponsibleParty != clearinghouse.TaskForProvider || first.FormDownloadURL != "https://example.test/form.pdf" || first.Instructions != "Sign and upload" ||
-		len(first.Fields) != 2 || first.Fields[0].Type != clearinghouse.FieldDocument || first.Fields[1].Type != clearinghouse.FieldText {
+	first, held, second := got.Tasks[0], got.Tasks[1], got.Tasks[2]
+	if first.ResponsibleParty != clearinghouse.TaskForProvider || first.FormDownloadURL != "https://example.test/portal" || first.FormDocumentID != "" || first.Instructions != "Sign and upload" ||
+		!slices.Equal(first.Fields, []clearinghouse.TaskField{
+			{Key: medicaidIDKey, Type: clearinghouse.FieldText, Label: "Medicaid Provider Identifier", Description: "As the state wrote it"},
+			{Key: agreementKey, Type: clearinghouse.FieldDocument, Label: "Signed Provider Agreement"},
+			{Key: "SEAL", Type: clearinghouse.FieldUnknown, Label: "Notary seal"},
+		}) {
 		t.Errorf("first task = %+v", first)
+	}
+	if held.FormDocumentID != "doc-9" || held.FormDownloadURL != "" {
+		t.Errorf("held task = %+v, want the document Stedi holds and no link a browser cannot open", held)
 	}
 	if second.ResponsibleParty != clearinghouse.TaskForClearinghouse || !second.Complete {
 		t.Errorf("second task = %+v", second)
 	}
 }
 
-func TestStedi_UploadsASignedPDFThenClosesTheTask(t *testing.T) {
-	var put string
-	var putType string
+func signedTask() clearinghouse.TaskCompletion {
+	return clearinghouse.TaskCompletion{
+		EnrollmentID: "e", TaskID: "t", Values: []clearinghouse.TaskValue{{Key: medicaidIDKey, Text: "ABCD12"}},
+		Document: &clearinghouse.TaskDocument{Key: agreementKey, Name: "signed.pdf", PDF: []byte("%PDF-1.7")},
+	}
+}
+
+func TestStedi_CompletesATaskWithEveryFieldUnderItsOwnKeyOnceTheDocumentIsUploaded(t *testing.T) {
+	var put, putType string
 	upload := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		put, putType = string(b), r.Header.Get("Content-Type")
@@ -341,42 +361,111 @@ func TestStedi_UploadsASignedPDFThenClosesTheTask(t *testing.T) {
 		}
 	}))
 	t.Cleanup(upload.Close)
-	s, log := stediServer(t, map[string]reply{
-		"POST /2024-09-01/enrollments/enr-1/documents": {200, `{"uploadUrl":"` + upload.URL + `/put","documentId":"doc-1"}`},
-		"POST /2024-09-01/tasks/t1":                    {200, `{}`},
-	})
-	got, err := s.UploadEnrollmentDocument(context.Background(), clearinghouse.EnrollmentDocument{EnrollmentID: enr1, TaskID: "t1", Name: "signed.pdf", PDF: []byte("%PDF-1.7")})
+	replies := map[string]reply{
+		slotRoute:        {200, `{"uploadUrl":"` + upload.URL + `/put","documentId":"doc-1"}`},
+		enrollmentERoute: {200, `{"documents":[{"id":"doc-0","status":"UPLOADED"},{"id":"doc-1","status":"UPLOADED"}]}`},
+		taskRoute:        {200, `{}`},
+	}
+	s, log := stediServer(t, replies)
+
+	got, err := s.CompleteEnrollmentTask(context.Background(), signedTask())
+
 	if err != nil || got.DocumentID != "doc-1" {
 		t.Fatalf("got = %+v, %v", got, err)
 	}
 	if put != "%PDF-1.7" || putType != "application/pdf" {
 		t.Errorf("put = %q as %q", put, putType)
 	}
-	if len(*log) != 2 || (*log)[1].body["completed"] != true {
-		t.Errorf("calls = %+v, want the slot then the task completed", *log)
+	if len(*log) != 3 {
+		t.Fatalf("calls = %+v, want the slot, the document's status, then the task", *log)
+	}
+	if sent := (*log)[2].raw; !sameJSON(t, sent, `{"completed":true,"responseData":{"manualTask":{"values":[
+		{"key":"MEDICAID_ID","value":{"text":"ABCD12"}},
+		{"key":"SIGNED_AGREEMENT","value":{"document":{"documentId":"doc-1"}}}]}}}`) {
+		t.Errorf("completion = %s, want the documented shape under the task's own keys", sent)
 	}
 }
 
-func TestStedi_AnUploadThatFailsAtAnyStepIsReturned(t *testing.T) {
+func sameJSON(t *testing.T, a, b string) bool {
+	t.Helper()
+	var x, y any
+	if err := json.Unmarshal([]byte(a), &x); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(b), &y); err != nil {
+		t.Fatal(err)
+	}
+	return reflect.DeepEqual(x, y)
+}
+
+func TestStedi_CompletesAnInstructionOnlyTaskWithNoValues(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{taskRoute: {200, `{}`}})
+
+	if got, err := s.CompleteEnrollmentTask(context.Background(), clearinghouse.TaskCompletion{EnrollmentID: "e", TaskID: "t"}); err != nil || got.DocumentID != "" {
+		t.Fatalf("got = %+v, %v", got, err)
+	}
+	if !sameJSON(t, (*log)[0].raw, `{"completed":true}`) {
+		t.Errorf("completion = %s", (*log)[0].raw)
+	}
+}
+
+func TestStedi_ADocumentThatStaysPendingNeverCompletesTheTask(t *testing.T) {
+	upload := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(upload.Close)
+	s, _ := stediServer(t, map[string]reply{
+		slotRoute:        {200, `{"uploadUrl":"` + upload.URL + `","documentId":"doc-1"}`},
+		enrollmentERoute: {200, `{"documents":[{"id":"doc-1","status":"PENDING"}]}`},
+	})
+	s.DocumentPoll = time.Microsecond
+	if _, err := s.CompleteEnrollmentTask(context.Background(), signedTask()); !clearinghouse.IsRetryable(err) {
+		t.Errorf("err = %v, want one worth trying again", err)
+	}
+
+	s.DocumentPoll = time.Hour
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	if _, err := s.CompleteEnrollmentTask(ctx, signedTask()); !clearinghouse.IsRetryable(err) {
+		t.Errorf("err = %v, want the caller's deadline kept", err)
+	}
+}
+
+func TestStedi_ACompletionThatFailsAtAnyStepIsReturned(t *testing.T) {
 	failingPut := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) }))
 	t.Cleanup(failingPut.Close)
+	okPut := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(okPut.Close)
+	taken := reply{200, `{"uploadUrl":"` + okPut.URL + `","documentId":"d"}`}
 	for name, replies := range map[string]map[string]reply{
 		"the slot":    {slotRoute: {500, ``}},
 		"a bad URL":   {slotRoute: {200, `{"uploadUrl":"::","documentId":"d"}`}},
 		"the put":     {slotRoute: {200, `{"uploadUrl":"` + failingPut.URL + `","documentId":"d"}`}},
-		"the task":    {slotRoute: {200, `{"uploadUrl":"` + failingPut.URL + `","documentId":"d"}`}},
 		"no put host": {slotRoute: {200, `{"uploadUrl":"http://127.0.0.1:1/x","documentId":"d"}`}},
+		"the status":  {slotRoute: taken, enrollmentERoute: {500, ``}},
+		"the task":    {slotRoute: taken, enrollmentERoute: {200, `{"documents":[{"id":"d","status":"UPLOADED"}]}`}, taskRoute: {400, ``}},
 	} {
-		if name == "the task" {
-			okPut := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-			t.Cleanup(okPut.Close)
-			replies["POST /2024-09-01/enrollments/e/documents"] = reply{200, `{"uploadUrl":"` + okPut.URL + `","documentId":"d"}`}
-			replies["POST /2024-09-01/tasks/t"] = reply{422, ``}
-		}
 		s, _ := stediServer(t, replies)
-		if _, err := s.UploadEnrollmentDocument(context.Background(), clearinghouse.EnrollmentDocument{EnrollmentID: "e", TaskID: "t"}); err == nil {
+		if _, err := s.CompleteEnrollmentTask(context.Background(), signedTask()); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+func TestStedi_ReadsADocumentItHoldsThroughAShortLivedURL(t *testing.T) {
+	file := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			t.Error("the presigned download carries the API key")
+		}
+		_, _ = io.WriteString(w, "%PDF-form")
+	}))
+	t.Cleanup(file.Close)
+	s, _ := stediServer(t, map[string]reply{downloadRoute: {200, `{"documentId":"doc-9","downloadUrl":"` + file.URL + `"}`}})
+	if pdf, err := s.DownloadEnrollmentDocument(context.Background(), "doc-9"); err != nil || string(pdf) != "%PDF-form" {
+		t.Fatalf("pdf = %q, %v", pdf, err)
+	}
+
+	gone, _ := stediServer(t, map[string]reply{downloadRoute: {404, ``}})
+	if _, err := gone.DownloadEnrollmentDocument(context.Background(), "doc-9"); err == nil {
+		t.Error("want an error for a document that is gone")
 	}
 }
 

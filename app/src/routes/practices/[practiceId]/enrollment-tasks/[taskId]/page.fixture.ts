@@ -2,9 +2,11 @@
  * One enrollment task, as the continuum check sees it (#3470).
  *
  * The base is an Owner opening an open task whose instructions, payer and
- * names are the longest those fields hold. The screen draws three other
- * trees: the same task for the doula it is assigned to (no move control),
- * and the task once it is done (the signed copy's row and no upload).
+ * names are the longest those fields hold. The other trees: the same task
+ * for the doula it is assigned to (no move control), the task once it is
+ * done (the signed copy's row and no upload), a task that asks for text and
+ * a document, one with only instructions, and one DoulaCloud cannot
+ * complete (#3860).
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
@@ -17,7 +19,10 @@ export const task: EnrollmentTask = {
 	transactionType: 'remittance',
 	instructions:
 		'Print the enrollment agreement, have the billing provider sign and date every page where it is marked, and upload the signed PDF. The payer returns an agreement that is unsigned, undated or missing a page.',
-	formUrl: 'https://forms.example.test/enrollment-agreement.pdf',
+	formUrl: 'https://forms.example.test/provider-portal',
+	hasForm: true,
+	questions: [{ key: 'SIGNED_AGREEMENT', type: 'document', label: 'Signed Provider Agreement', description: '' }],
+	canComplete: true,
 	asksForDocument: true,
 	isComplete: false,
 	assignedTo: { staffId: 'staff-2', name: 'Bartholomew Featherstonehaugh-Cholmondeley' },
@@ -34,6 +39,33 @@ export const done: EnrollmentTask = {
 	uploadedAt: '2027-01-07T16:30:00Z',
 	fileName: 'enrollment-agreement-signed-by-the-billing-provider-2027-01-07.pdf',
 	completedAt: '2027-01-07T16:30:00Z'
+};
+
+export const mixed: EnrollmentTask = {
+	...task,
+	questions: [
+		{
+			key: 'MEDICAID_ID',
+			type: 'text',
+			label: 'Medicaid Provider Identifier of the billing provider named on the agreement',
+			description: 'The eight characters the state gave when it approved the enrollment, with no spaces.'
+		},
+		...task.questions
+	]
+};
+
+export const instructionsOnly: EnrollmentTask = {
+	...task,
+	instructions: 'Sign in to the payer’s portal and name the clearinghouse as your submitter.',
+	hasForm: false,
+	questions: [],
+	asksForDocument: false
+};
+
+export const blocked: EnrollmentTask = {
+	...task,
+	questions: [...task.questions, { key: 'NOTARY_SEAL', type: 'unknown', label: 'Notary seal', description: '' }],
+	canComplete: false
 };
 
 export const taskPath = '/api/practices/practice-1/enrollment-tasks/task-1';
@@ -78,6 +110,10 @@ export const asDone: RouteVariant = {
 	respond: answer(done)
 };
 
+export const asMixed: RouteVariant = { name: 'Enrollment task, text and a document', respond: answer(mixed) };
+export const asInstructionsOnly: RouteVariant = { name: 'Enrollment task, instructions only', respond: answer(instructionsOnly) };
+export const asBlocked: RouteVariant = { name: 'Enrollment task, blocked', respond: answer(blocked) };
+
 export const fixture: RouteFixture = {
 	name: 'Enrollment task',
 	component: Page,
@@ -86,5 +122,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: answer(task),
 	readyText: 'Highmark Blue Cross Blue Shield of Western New York: Payments (remittance)',
-	variants: [asAssignedDoula, asDone]
+	variants: [asAssignedDoula, asDone, asMixed, asInstructionsOnly, asBlocked]
 };
