@@ -47,7 +47,16 @@ export const detail = {
 		senderName: 'Marguerite Ashworth-Delacroix-Whitfield',
 		body: 'https://maps.example.org/directions/to/the/birth-center/entrance?from=parking-garage-level-3',
 		createdAt: '2026-08-28T15:00:00Z'
-	}
+	},
+	/*
+	 * #3932: a long double-barreled name and a short one, in the BFF's own
+	 * order, by name. No picture: the circle is the same size with one, and
+	 * its request would leave this fixture's mocked fetcher.
+	 */
+	doulas: [
+		{ name: 'Marguerite Ashworth-Delacroix-Whitfield' },
+		{ name: 'Priya Raman' }
+	]
 };
 
 /*

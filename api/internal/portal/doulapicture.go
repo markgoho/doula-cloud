@@ -1,8 +1,10 @@
 package portal
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"doula-cloud/api/internal/apierr"
@@ -14,22 +16,13 @@ import (
 )
 
 // DoulaPictureHandler serves the picture of a Doula the signed-in Client's
-// Visits name (#3671). The address carries the picture's version, an opaque
-// id and never a staff id, and the version is judged by portalpicture's rule,
-// the one every read that hands a Client a version uses.
-// A version that is not a picture of someone her Visits name answers 404, the
-// same as one that is gone. Must be mounted behind clientauth.Middleware.
+// Visits name (#3671) or who is on her care today (#3932). The address
+// carries the picture's version, an opaque id and never a staff id. A version
+// that is neither's answers 404, the same as one that is gone. Must be mounted behind clientauth.Middleware.
 func DoulaPictureHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		version := c.ID("version")
-		var staffID string
-		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT s.id::text
-			   FROM staff s
-			  WHERE s.picture_version = $1
-			    AND `+portalpicture.ReadableBy("s.id", "$2", "$3"),
-			version, c.EngagementID, clock.Now(r.Context()),
-		).Scan(&staffID)
+		staffID, err := readablePictureHolder(r.Context(), c.Tx, c.EngagementID, version)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, "Picture not found", http.StatusNotFound)
 			return
@@ -41,4 +34,17 @@ func DoulaPictureHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.B
 		}
 		staffauth.ServePicture(w, r, store, staffID, version)
 	}, clientauth.PathID("picture", "version"))
+}
+
+func visitPictureHolder(ctx context.Context, tx *sql.Tx, engagementID, version string) (staffID string, err error) {
+	if err := tx.QueryRowContext(ctx,
+		`SELECT s.id::text
+		   FROM staff s
+		  WHERE s.picture_version = $1
+		    AND `+portalpicture.ReadableBy("s.id", "$2", "$3"),
+		version, engagementID, clock.Now(ctx),
+	).Scan(&staffID); err != nil {
+		return "", fmt.Errorf("portal: read picture holder: %w", err)
+	}
+	return staffID, nil
 }

@@ -20,7 +20,7 @@ import { formatActivityClock, formatInstantThisYear, formatPortalVisit } from '.
 import { formatMoney } from './money.js';
 import { inReadingOrder, type PortalVisit } from './portalVisits.js';
 import { dayIn } from './zonedTime.js';
-import type { ContractsClientGlance, Message, PlansClientGlance } from './bff.generated.js';
+import type { ContractsClientGlance, Message, PlansClientGlance, PortalDoula } from './bff.generated.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
 
@@ -31,6 +31,15 @@ export type LastMessage = Message;
 export const NEEDS_HEADING = 'Needs you';
 export const NEXT_VISIT_HEADING = 'Next visit';
 export const MESSAGES_HEADING = 'Messages';
+
+/**
+The heading over the people on her care, and over the way to reach them.
+Where nobody is on it, what is left is the thread with the Practice.
+*/
+export function doulasHeading(doulas: readonly PortalDoula[]): string {
+	if (doulas.length === 0) return MESSAGES_HEADING;
+	return doulas.length === 1 ? 'Your doula' : 'Your doulas';
+}
 export const VISITS_HEADING = 'Visits';
 export const PAST_VISITS_HEADING = 'Past visits';
 
@@ -190,6 +199,25 @@ export interface Contact {
 	when?: string;
 }
 
+function wordsOf(last: LastMessage): string {
+	return last.body || last.attachmentFilename || '';
+}
+
+/**
+The last thing said in the thread, under the name of whoever said it, for a
+card that names several people: "Priya Raman: See you Saturday.".
+*/
+export function lastSaid(
+	last: LastMessage | undefined,
+	timeZone: string,
+	now: Date = new Date()
+): { words: string; when: string } | undefined {
+	const words = last ? wordsOf(last) : '';
+	if (!last || !words) return undefined;
+	const speaker = last.senderType === 'client' ? 'You' : last.senderName;
+	return { words: `${speaker}: ${words}`, when: formatInstantThisYear(last.createdAt, timeZone, now) };
+}
+
 /**
 Who her message goes to, and the last thing said in the thread: her own
 words as "You, ..." and a file by its name.
@@ -203,7 +231,7 @@ export function contactOf(
 ): Contact {
 	const fromStaff = last && last.senderType !== 'client' ? last.senderName : undefined;
 	const person = next?.doulaName || fromStaff;
-	const said = last ? (last.body || last.attachmentFilename || '') : '';
+	const said = last ? wordsOf(last) : '';
 	return {
 		name: person || practiceName,
 		isPerson: Boolean(person),
