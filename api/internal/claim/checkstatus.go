@@ -21,7 +21,7 @@ import (
 
 // Refusals "Check status" gives.
 const (
-	MsgNotWithPayer       = "Check status works on a Claim that has been sent and is with the payer"
+	MsgNotWithPayer       = "Check status works on a sent Claim the payer has not settled"
 	MsgPayerUnreachable   = "The payer could not be reached. Try again in a few minutes"
 	msgNoStatusCheck      = " does not take claim status checks"
 	msgStatusNotEnrolled  = "Your Practice is not enrolled for claim status checks with "
@@ -30,8 +30,9 @@ const (
 
 // CheckStatusHandler asks the payer, through the clearinghouse, where a sent
 // Claim stands. The answer is kept as a file with who asked and when, and
-// shows on the Claim. It changes nothing a payer decided: only an answer that
-// comes back by webhook moves the Claim to paid or refused.
+// shows on the Claim. Only a remittance moves the Claim to paid or not paid;
+// where one paid nothing and did not say why, the answer settles whether the
+// payer denied the Claim or paid it at zero (#3863).
 func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
@@ -42,7 +43,7 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 		if !ok || !agreementHolds(ctx, w, c) {
 			return
 		}
-		if view.ClaimStatus.State != StateWithPayer {
+		if view.ClaimStatus.State != StateWithPayer && !view.ClaimStatus.offers(ActionCheckStatus) {
 			refuse(w, MsgNotWithPayer)
 			return
 		}

@@ -45,7 +45,8 @@ const (
 	diffLineID    = "lineId"
 	maxVisits     = 50
 
-	// FrequencyOriginal is the first version's claim frequency code.
+	// FrequencyOriginal is a new claim's frequency code: the first version, and
+	// a denied Claim going again to a payer that takes it as new (#3863).
 	FrequencyOriginal = "1"
 	// FrequencyCorrection is a replacement version's code (#3475).
 	FrequencyCorrection = "7"
@@ -153,7 +154,13 @@ type View struct {
 	// Correction is what the person opening a sent Claim as a correction needs:
 	// the version it replaces and the field the payer named (#3476).
 	Correction *Correction `json:"correction,omitempty"`
+
+	follows bool
 }
+
+// isCorrection is true for a version made to follow one the payer decided,
+// whichever frequency code it goes with.
+func (v View) isCorrection() bool { return v.follows && v.FrequencyCode != FrequencyVoid }
 
 // Summary is one row of an Engagement's Claim list.
 type Summary struct {

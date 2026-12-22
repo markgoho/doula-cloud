@@ -113,7 +113,7 @@ func TestErase_AnotherClaimOfTheClientsKeepsTheFileItSharesUnderItsHold(t *testi
 func (e *eraseEnv) submitClaimThenReverseIt() {
 	e.T.Helper()
 	e.submitClaim("", "accepted")
-	e.remitted("PCN3479", "22", "2026-12-20", 0)
+	e.remitted("22", "2026-12-20", 0)
 }
 
 func (e *eraseEnv) inTx(act func(tx *sql.Tx)) {

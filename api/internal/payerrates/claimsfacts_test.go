@@ -112,6 +112,12 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	if plan.Filing != nil {
 		t.Errorf("a plan has deadlines the file does not state: %+v", plan.Filing)
 	}
+	if plan.AfterDenial != nil {
+		t.Errorf("a plan has a rule for a denied claim the file does not state: %+v", plan.AfterDenial)
+	}
+	if program.AfterDenial == nil || program.AfterDenial.Send != payerrates.SendOriginal {
+		t.Errorf("New York takes a denied claim as %+v, want a new original", program.AfterDenial)
+	}
 }
 
 func TestNewYorkRegionRuleSeparatesTheCityFromTheRestOfTheState(t *testing.T) {
@@ -310,6 +316,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a standing order dated badly":                        withFact(`"standingOrder":{"from":"June","source":"https://s.example"}`),
 		"a retention counted from nothing":                    withFact(`"retention":{"years":6,"from":"whenever","source":"https://s.example"}`),
 		"a retention of no years":                             withFact(`"retention":{"years":0,"from":"payment","source":"https://s.example"}`),
+		"a rule for a denied claim that is neither way":       withFact(`"afterDenial":{"send":"fax","source":"https://s.example"}`),
+		"a rule for a denied claim from an unlisted page":     withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
 		"a filing window of no days":                          withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
 		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
 		"a transaction support Stedi does not use":            withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"claimStatus":"MAYBE"}}`),

@@ -161,7 +161,24 @@ export const correctionDraft: ClaimDraft = {
 	}
 };
 
-export const voidable: ClaimDraft = { ...withPayer, claimStatus: { ...withPayer.claimStatus, canVoid: true } };
+export const deniedDraft: ClaimDraft = { ...correctionDraft, frequencyCode: '1' };
+
+export const noDecision: ClaimDraft = {
+	...withPayer,
+	claimStatus: {
+		canVoid: false,
+		state: 'not_paid',
+		label: 'Not paid',
+		reason: 'The time limit for filing has passed. Check status to find out if the payer denied this Claim or paid it at $0.00.',
+		action: { code: 'check_status', text: 'Check status' },
+		deadline: { label: 'Correct by', date: '2027-05-17' },
+		correctionsLeft: 2,
+		paidCents: 0,
+		expectedCents: 8437
+	}
+};
+
+export const voidable: ClaimDraft = { ...paidInPart, claimStatus: { ...paidInPart.claimStatus, canVoid: true } };
 
 export const withdrawn: ClaimDraft = {
 	...withPayer,
@@ -231,6 +248,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, paid in part',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(paidInPart);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, paid nothing and no decision given',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(noDecision);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

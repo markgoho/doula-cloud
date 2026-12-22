@@ -36,7 +36,9 @@ const (
 // $1. A version the clearinghouse's own edits refused, or whose send gave up,
 // never reached a payer and holds nothing, and neither does a Claim whose
 // withdrawal (frequency code 8) the payer accepted: a 277CA accepting it, or
-// an 835 for it or reversing the Claim.
+// an 835 for it or reversing the Claim. A payer also reverses a payment it is
+// replacing with another, and that Claim is still paid; one sent again since
+// the reversal is with the payer.
 const submittedClaimLines = `
 	FROM claim_lines l
 	JOIN claim_versions v ON v.id = l.version_id AND v.status = 'frozen'
@@ -49,7 +51,11 @@ const submittedClaimLines = `
 	                   WHERE w.claim_id = c.id AND w.frequency_code = '8' AND w.status = 'frozen'
 	                     AND (EXISTS (SELECT 1 FROM claim_acknowledgments a WHERE a.version_id = w.id AND a.accepted)
 	                          OR EXISTS (SELECT 1 FROM claim_payments p WHERE p.version_id = w.id)))
-	  AND NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id AND p.status_code = '22')`
+	  AND NOT (EXISTS (SELECT 1 FROM claim_payments p JOIN claim_versions r ON r.id = p.version_id
+	                    WHERE p.claim_id = c.id AND p.status_code = '22'
+	                      AND NOT EXISTS (SELECT 1 FROM claim_versions n WHERE n.claim_id = c.id AND n.version > r.version
+	                                         AND n.frequency_code <> '8' AND n.status = 'frozen'))
+	           AND (SELECT sum(p.paid_cents) FROM claim_payments p WHERE p.claim_id = c.id) <= 0)`
 
 // outcomeDate is the day a Claim's retention period counts from when no
 // payment was made: the date of a final remittance that paid nothing, else,

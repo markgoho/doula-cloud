@@ -110,8 +110,7 @@ func TestCharge_ACorrectionChargesEveryUnitAndASentVersionKeepsItsCharge(t *test
 
 func TestCharge_AWithdrawalCarriesTheChargeOfTheClaimItWithdraws(t *testing.T) {
 	e := newEnv(t)
-	v := e.sent()
-	e.acknowledge(v.PatientControlNumber, accepted())
+	v := e.partlyPaid()
 	e.clearCharges()
 
 	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)

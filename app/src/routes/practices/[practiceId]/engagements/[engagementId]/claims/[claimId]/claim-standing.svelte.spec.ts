@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { correctionDraft, fixture, notAccepted, paidInPart, voidable, withdrawn, withPayer } from './page.fixture.js';
+import { correctionDraft, deniedDraft, fixture, noDecision, notAccepted, paidInPart, voidable, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
@@ -120,6 +120,21 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await expect.element(page.getByText('Units must be a whole number from 1 to 99')).toBeVisible();
 	});
 
+	it('opens a denied Claim going again as a new one the way it opens a correction', async () => {
+		await setup(deniedDraft);
+
+		await expect.element(page.getByRole('button', { name: 'Drop this correction' })).toBeVisible();
+		await expect.element(page.getByText('2 corrections left')).toBeVisible();
+	});
+
+	it('asks for a status check, and no correction or withdrawal, when the payer paid nothing and gave no decision', async () => {
+		await setup(noDecision);
+
+		await expect.element(page.getByRole('heading', { name: 'Not paid' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Check status' })).toBeVisible();
+		await expect.element(page.getByText('Withdraw this Claim')).not.toBeInTheDocument();
+	});
+
 	it('drops the correction and reads the Claim as it was', async () => {
 		await setup(correctionDraft);
 
@@ -140,7 +155,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await expect.element(page.getByText('This Claim has been sent, so its lines cannot be changed')).toBeVisible();
 	});
 
-	it('asks why before it withdraws a Claim the payer holds, and shows it withdrawn', async () => {
+	it('asks why before it withdraws a paid Claim, and shows it withdrawn', async () => {
 		await setup(voidable, withdrawn);
 
 		await page.getByText('Withdraw this Claim').click();

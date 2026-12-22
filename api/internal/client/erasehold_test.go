@@ -117,16 +117,16 @@ func (e *eraseEnv) answer(pcn string, accepted bool) {
 		 SELECT practice_id, claim_id, id, $2, $3, now() FROM claim_versions WHERE patient_control_number = $1`, pcn, fileID, accepted)
 }
 
-// remitted is an 835 for the version with the number.
-func (e *eraseEnv) remitted(pcn, status, paidOn string, paidCents int) {
+// remitted is an 835 for the seeded Claim.
+func (e *eraseEnv) remitted(status, paidOn string, paidCents int) {
 	e.T.Helper()
 	fileID := testdb.Scalar[string](e.T, e.DB.Admin,
 		`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
-		 VALUES ($1, 'remittance', $2, now(), '{}') RETURNING id`, e.Practice.ID, "835-"+pcn+status)
+		 VALUES ($1, 'remittance', $2, now(), '{}') RETURNING id`, e.Practice.ID, "835-"+status)
 	mustExec(e.T, e.DB.Admin,
 		`INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, paid_on, status_code, paid_cents, received_at)
-		 SELECT practice_id, claim_id, id, $2, $3, NULLIF($4, '')::date, $5, $6, now() FROM claim_versions WHERE patient_control_number = $1`,
-		pcn, fileID, "TRN"+pcn+status, paidOn, status, paidCents)
+		 SELECT practice_id, claim_id, id, $1, $2, NULLIF($3, '')::date, $4, $5, now() FROM claim_versions WHERE patient_control_number = 'PCN3479'`,
+		fileID, "TRN"+status, paidOn, status, paidCents)
 }
 
 func TestErase_AClaimWithdrawnButNotYetAcceptedByThePayerStillHolds(t *testing.T) {
@@ -164,17 +164,42 @@ func TestErase_AVoidedClaimHoldsNothing(t *testing.T) {
 func TestErase_AClaimThePayerReversedHoldsNothing(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
-	e.remitted("PCN3479", "22", "2026-12-20", 0)
+	e.remitted("22", "2026-12-20", 0)
 
 	if got := e.erasureResponse(); got.Held != nil {
 		t.Errorf("Held = %+v, want nothing held for a reversed Claim", got.Held)
 	}
 }
 
+func TestErase_AClaimWhosePaymentWasReplacedStillHolds(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("2026-12-10", "accepted")
+	e.remitted("1", "2026-12-10", 5000)
+	e.remitted("22", "2026-12-20", -5000)
+	e.remitted("2", "2026-12-20", 6000)
+
+	if got := e.erasureResponse(); got.Held == nil {
+		t.Error("a payment the payer reversed and paid again freed the hold")
+	}
+}
+
+func TestErase_AClaimSentAgainAfterAReversalStillHolds(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	e.remitted("22", "2026-12-20", 0)
+	mustExec(t, e.DB.Admin,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, corrects_version_id, status, frozen_at)
+		 SELECT practice_id, claim_id, 2, '1', 'AGAIN3863', id, 'frozen', now() FROM claim_versions WHERE patient_control_number = 'PCN3479'`)
+
+	if got := e.erasureResponse(); got.Held == nil {
+		t.Error("a Claim back with the payer after a reversal holds nothing")
+	}
+}
+
 func TestErase_AClaimNeverPaidCountsFromItsFinalRemittance(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
-	e.remitted("PCN3479", "4", "2026-12-20", 0)
+	e.remitted("4", "2026-12-20", 0)
 
 	got := e.erasureResponse()
 	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-20" || got.Held.AwaitingPayment {

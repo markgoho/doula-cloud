@@ -22,9 +22,9 @@ import (
 
 // The refusals a correction or a void gives.
 const (
-	MsgCannotCorrect    = "Only a Claim the payer has paid, or paid in part, can be corrected and sent again"
-	MsgNoPayerNumber    = "The payer has not given this Claim a number yet. Check status first"
-	MsgCannotVoid       = "Only a Claim the payer holds, and has given a number, can be withdrawn"
+	MsgCannotCorrect    = "Only a Claim the payer denied, or did not pay in full, can be corrected and sent again"
+	MsgNoPayerNumber    = "The payer sent no claim number with its payment, and a correction has to name one"
+	MsgCannotVoid       = "Only a Claim the payer has paid, even at $0.00, can be withdrawn"
 	MsgNotACorrection   = "Only a correction you have opened can be changed"
 	MsgVoidReason       = "Say why you are withdrawing this Claim"
 	MsgVoidReasonLong   = "Keep the reason to 500 characters or fewer"
@@ -36,6 +36,7 @@ const (
 	labelCannotSend     = "Can't be sent again"
 	diffVersion         = "version"
 	diffFrom            = "from"
+	diffFrequency       = "frequencyCode"
 	maxUnits            = 99
 	maxModifiers        = 4
 )
@@ -70,37 +71,18 @@ type Correction struct {
 	NamedBecause string     `json:"namedBecause,omitempty"`
 }
 
-// payerClaimNumber is the payer's newest number for the Claim: the one that came back
-// for the newest version that has one, by payment or accepted acknowledgment. A replacement
-// the payer adjudicated carries a number of its own, so the newest is the one
-// a later correction or void names.
-func payerClaimNumber(ctx context.Context, tx *sql.Tx, claimID string) (string, bool, error) {
-	var number string
-	err := tx.QueryRowContext(ctx,
-		`SELECT number FROM (
-		   SELECT p.payer_claim_number AS number, v.version, p.received_at AS at, p.id::text AS id
-		     FROM claim_payments p JOIN claim_versions v ON v.id = p.version_id WHERE p.claim_id = $1
-		   UNION ALL
-		   SELECT a.payer_claim_number, v.version, a.received_at, a.id::text
-		     FROM claim_acknowledgments a JOIN claim_versions v ON v.id = a.version_id WHERE a.claim_id = $1 AND a.accepted
-		 ) n WHERE COALESCE(number, '') <> '' ORDER BY version DESC, at DESC, id DESC LIMIT 1`, claimID).Scan(&number)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", false, nil
-	}
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	return number, err == nil, wrap(err)
-}
-
-// correctionsSpent counts the corrections of a Claim the clearinghouse took.
+// correctionsSpent counts the corrections of a Claim the clearinghouse took,
+// a denied Claim sent again as an original among them: New York counts the
+// resubmissions of a claim it denied, whatever code they carry.
 // A correction filed again after a refusal keeps its number and counts once,
 // and a draft never counts, so dropping one gives the try back.
 func correctionsSpent(ctx context.Context, tx *sql.Tx, claimID string) (int, error) {
 	var spent int
 	err := tx.QueryRowContext(ctx,
 		`SELECT count(DISTINCT v.patient_control_number)::int FROM claim_versions v
-		  WHERE v.claim_id = $1 AND v.frequency_code = $2 AND v.status = 'frozen'
+		  WHERE v.claim_id = $1 AND v.corrects_version_id IS NOT NULL AND v.frequency_code <> $2 AND v.status = 'frozen'
 		    AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.outcome = $3)`,
-		claimID, FrequencyCorrection, outcomeAccepted).Scan(&spent)
+		claimID, FrequencyVoid, outcomeAccepted).Scan(&spent)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return spent, wrap(err)
 }
@@ -207,12 +189,13 @@ func namedField(r returned) NamedField {
 	return ""
 }
 
-// CorrectHandler opens the frozen newest version of a Claim the payer has
-// paid, or paid in part, as a draft correction (frequency code 7): its lines
-// copied, a patient control number of its own, and the payer's claim number
-// for the Claim being replaced. It is the person's act and sends nothing; she
-// changes what the payer named, then sends it the way she sends any draft. A
-// repeat finds the draft already made.
+// CorrectHandler opens the frozen newest version of a Claim the payer denied,
+// or did not pay in full, as a draft correction: its lines copied and a
+// patient control number of its own. It replaces the last paid version by the
+// payer's number for it (frequency code 7), or goes as the payer takes a
+// denied claim when nothing was paid (resendOf). It is the person's act and
+// sends nothing; the draft is changed, then sent the way any draft is. A repeat
+// finds the draft already made.
 // jscpd:ignore-start -- the claim write handlers share one preamble (role, lock, load) that each declares, as send.go and refile.go do
 func CorrectHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
@@ -228,31 +211,29 @@ func CorrectHandler() apierr.Endpoint[View] {
 		if !ok || !agreementHolds(ctx, w, c) {
 			return
 		}
-		if view.Status == StatusDraft && view.FrequencyCode == FrequencyCorrection {
+		if view.Status == StatusDraft && view.isCorrection() {
 			writeView(w, r, c)
 			return
 		}
-		if view.ClaimStatus.Action == nil || view.ClaimStatus.Action.Code != ActionCorrect {
+		if !view.ClaimStatus.offers(ActionCorrect) {
 			refuse(w, MsgCannotCorrect)
 			return
 		}
-		number, found, err := payerClaimNumber(ctx, c.Tx, view.ClaimID)
+		decisions, err := loadDecisions(ctx, c.Tx, view.ClaimID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		if !found {
-			refuse(w, MsgNoPayerNumber)
-			return
-		}
-		versionID, ok := insertResubmission(ctx, w, c, view, FrequencyCorrection, number)
+		payer, _ := payerrates.Must().Payer(view.Lines[0].PayerID)
+		next := resendOf(payer, decisions)
+		versionID, ok := insertResubmission(ctx, w, c, view, next.frequency, next.payerNumber)
 		if !ok {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return
 		}
 		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrected,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID}); err != nil {
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, diffFrequency: next.frequency}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -276,7 +257,7 @@ func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.
 	if err := c.Tx.QueryRowContext(ctx,
 		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, created_by, created_at,
 		                             corrects_version_id, payer_claim_number)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, '')) RETURNING id`,
 		c.PracticeID, view.ClaimID, view.Version+1, frequency, pcn, c.StaffID, clock.Now(ctx), view.VersionID, payerNumber).Scan(&versionID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
@@ -295,10 +276,10 @@ type VoidRequest struct {
 	Reason string `json:"reason"`
 }
 
-// VoidHandler withdraws a Claim the payer holds, as a new version (frequency
-// code 8) that is frozen and queued at once: nothing is left to change, and
-// the person has said why. The Visits are freed when the clearinghouse takes
-// the withdrawal, so a Claim the payer still holds never frees them.
+// VoidHandler withdraws a Claim the payer has paid, as a new version
+// (frequency code 8) that names the last paid one and is frozen and queued at
+// once: nothing is left to change, and the person has said why. The Visits are
+// freed when the payer accepts the withdrawal.
 // jscpd:ignore-start -- the claim write handlers share one preamble (role, lock, load) that each declares, as send.go and refile.go do
 func VoidHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
@@ -332,17 +313,18 @@ func VoidHandler() apierr.Endpoint[View] {
 			writeView(w, r, c)
 			return
 		}
-		number, found, err := payerClaimNumber(ctx, c.Tx, view.ClaimID)
+		if !view.ClaimStatus.CanVoid {
+			refuse(w, MsgCannotVoid)
+			return
+		}
+		decisions, err := loadDecisions(ctx, c.Tx, view.ClaimID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		if !view.ClaimStatus.CanVoid || !found {
-			refuse(w, MsgCannotVoid)
-			return
-		}
-		versionID, ok := insertResubmission(ctx, w, c, view, FrequencyVoid, number)
+		paid, _ := lastPaid(decisions)
+		versionID, ok := insertResubmission(ctx, w, c, view, FrequencyVoid, paid.payerNumber)
 		if !ok {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return
@@ -417,7 +399,7 @@ func EditLineHandler() apierr.Endpoint[View] {
 		if !ok {
 			return
 		}
-		if view.Status != StatusDraft || view.FrequencyCode != FrequencyCorrection {
+		if view.Status != StatusDraft || !view.isCorrection() {
 			refuse(w, MsgNotACorrection)
 			return
 		}

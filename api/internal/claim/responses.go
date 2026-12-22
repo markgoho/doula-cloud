@@ -47,6 +47,21 @@ func freeVisits(ctx context.Context, tx *sql.Tx, claimID string) error {
 	return wrap(err)
 }
 
+// withdrawnByReversal is whether the payer answered a withdrawal by taking its
+// payment back. A payer also reverses a payment it is replacing, so a Claim
+// nobody withdrew, or one with money still paid on it, is not withdrawn.
+func withdrawnByReversal(ctx context.Context, tx *sql.Tx, claimID string) (bool, error) {
+	var withdrawn bool
+	err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(sum(p.paid_cents), 0) <= 0
+		        AND COALESCE(bool_or(p.status_code = $2 AND EXISTS (
+		              SELECT 1 FROM claim_versions w JOIN claim_submissions s ON s.version_id = w.id AND s.outcome = $4
+		               WHERE w.claim_id = $1 AND w.frequency_code = $3 AND w.frozen_at <= p.received_at)), false)
+		   FROM claim_payments p WHERE p.claim_id = $1`, claimID, reversalStatus, FrequencyVoid, outcomeAccepted).Scan(&withdrawn)
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return withdrawn, wrap(err)
+}
+
 // reversalStatus is the 835 claim status code for a claim the payer reversed.
 const reversalStatus = "22"
 
@@ -291,6 +306,33 @@ func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r cl
 			return err
 		}
 	}
+	return freeReversed(ctx, tx, matched)
+}
+
+// freeReversed reads a reversal once the whole remittance is applied, because
+// the payment that replaces the reversed one can follow it in the same file.
+func freeReversed(ctx context.Context, tx *sql.Tx, matched []remitted) error {
+	for _, item := range matched {
+		if item.claim.StatusCode != reversalStatus {
+			continue
+		}
+		if err := scopeTo(ctx, tx, item.m.practiceID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+		withdrawn, err := withdrawnByReversal(ctx, tx, item.m.claimID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+		if !withdrawn {
+			continue
+		}
+		if err := freeVisits(ctx, tx, item.m.claimID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+	}
 	return nil
 }
 
@@ -311,7 +353,7 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string,
 		`INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, payer_name, paid_on, payer_claim_number,
 		                             status_code, paid_cents, adjustments, remark_codes, received_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, ''), $9, $10, $11::jsonb, $12::jsonb, $13)
-		 ON CONFLICT (practice_id, trace_number, version_id) DO NOTHING
+		 ON CONFLICT (practice_id, trace_number, version_id, status_code) DO NOTHING
 		 RETURNING id`,
 		m.practiceID, m.claimID, m.versionID, fileID, r.TraceNumber, r.PayerName, string(r.PaidOn), c.PayerClaimNumber,
 		c.StatusCode, c.PaidCents, string(adjustments), string(remarks), clock.Now(ctx)).Scan(&paymentID)
@@ -327,7 +369,7 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string,
 				return err
 			}
 		}
-		if m.frequency == FrequencyVoid || c.StatusCode == reversalStatus {
+		if m.frequency == FrequencyVoid {
 			if err := freeVisits(ctx, tx, m.claimID); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return err
