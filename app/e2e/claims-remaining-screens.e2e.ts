@@ -35,7 +35,7 @@ import { enrollSecondFactor, signInEnrolled, verifyEmail } from './mfa';
 import { seedPortalClient, type SeededPortalClient } from './portalClient';
 import { openSection } from './recordSection';
 import {
-	backdateClaimPayments,
+	backdateClaims,
 	enrollmentIdsOf,
 	keptVisitIdsOf,
 	seedClaimsBillingFacts,
@@ -862,14 +862,14 @@ test("an erased Client's held records are shown, and the Owner finishes deleting
 	await expect(
 		page.getByRole('heading', { level: 2, name: 'Held records', exact: true })
 	).toBeVisible();
-	await expect(page.getByText(/are kept until/)).toBeVisible();
+	await expect(page.getByText('Kept until', { exact: true })).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: /^Finish deleting/ })
 	).toHaveCount(0);
 	await scanSettled(page, 'Held records before the period ends');
 
 	// The period has ended: the Owner finishes it.
-	backdateClaimPayments(engagementId, '2015-06-01');
+	backdateClaims(engagementId, '2015-06-01');
 	await page.reload();
 	await expect(
 		page.getByRole('heading', { level: 2, name: 'Held records', exact: true })

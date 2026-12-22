@@ -772,10 +772,20 @@ export function keptVisitIdsOf(engagementId: string): string[] {
 }
 
 /**
-Moves the day the payer paid every Claim on the Engagement back, so the period its records are held for has ended.
+Moves every day a Claim on the Engagement counts from back (its services, its sends and its payments), so the period its records are held for has ended.
 */
-export function backdateClaimPayments(engagementId: string, paidOn: string): void {
-	execSQL(`UPDATE claims SET paid_on = ${sqlLiteral(paidOn)}::date WHERE engagement_id = ${sqlLiteral(engagementId)}`);
+export function backdateClaims(engagementId: string, day: string): void {
+	const on = `${sqlLiteral(day)}::date`;
+	const claims = `SELECT id FROM claims WHERE engagement_id = ${sqlLiteral(engagementId)}`;
+	execSQL(
+		`BEGIN;
+		 SET LOCAL session_replication_role = replica;
+		 UPDATE claims SET paid_on = ${on} WHERE id IN (${claims});
+		 UPDATE claim_payments SET paid_on = ${on} WHERE claim_id IN (${claims});
+		 UPDATE claim_submissions SET created_at = ${on}, sent_at = ${on} WHERE claim_id IN (${claims});
+		 UPDATE claim_lines SET service_date = ${on} WHERE version_id IN (SELECT id FROM claim_versions WHERE claim_id IN (${claims}));
+		 COMMIT`
+	);
 }
 
 /**
