@@ -108,9 +108,6 @@ export class SearchableGroupedList<Group extends string, Item, Pages extends Rec
 		}
 	}
 
-	/**
-	The search the rows on screen answer, which lags what is typed.
-	*/
 	get shownSearch(): string {
 		return this.#shownSearch;
 	}
@@ -128,9 +125,6 @@ export class SearchableGroupedList<Group extends string, Item, Pages extends Rec
 		return this.#isSearching || (this.#searched === '' && this.#shownSearch !== '' && !this.#options.isReading());
 	}
 
-	/**
-	After a write: the route reads again, then a typed search does.
-	*/
 	async readAgain(): Promise<void> {
 		await this.#options.onRetry();
 		if (this.#searched !== '') await this.#readSearch(this.#searched);
