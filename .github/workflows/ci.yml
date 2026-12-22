@@ -1467,7 +1467,7 @@ jobs:
 
           curl -fsS "$origin/api/health" | grep -q '"status":"ok"' || { echo "/api/health did not answer ok"; exit 1; }
           [ "$(curl -fsS "$origin/_app/version.json")" = "$want" ] || { echo "/_app/version.json is not this build's"; exit 1; }
-          curl -fsS "$origin/pilot-gate" | grep -q '_app/immutable' || { echo "/pilot-gate did not get the SPA shell"; exit 1; }
+          curl -fsS "$origin/signup-gate" | grep -q '_app/immutable' || { echo "/signup-gate did not get the SPA shell"; exit 1; }
 
           status=$(curl -sS -o /dev/null -w '%{http_code}' "$origin/_app/immutable/missing.js")
           [ "$status" = "404" ] || { echo "/_app/immutable/missing.js did not 404 (got $status)"; exit 1; }
