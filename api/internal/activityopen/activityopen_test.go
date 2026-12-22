@@ -70,7 +70,7 @@ func (b book) resolve(t *testing.T, reader staffauth.Reader, entries ...activity
 }
 
 func (b book) on(action string, diff map[string]any) activityopen.Entry {
-	raw, _ := json.Marshal(diff)
+	raw, _ := json.Marshal(diff, json.Deterministic(true))
 	return activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: action, Diff: raw}
 }
 
