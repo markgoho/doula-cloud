@@ -32,7 +32,7 @@ the receipt's head, with the mark beside it.
 				<td>{price}</td>
 			</tr>
 			<tr>
-				<th scope="row">A month when you take on nothing new</th>
+				<th scope="row">A month when you don't take on anyone</th>
 				<td>{nothing}</td>
 			</tr>
 			<tr>

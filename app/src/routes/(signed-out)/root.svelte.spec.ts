@@ -130,7 +130,7 @@ describe('/+page.svelte', () => {
 			.element(testPage.getByRole('link', { name: 'Client sign in', exact: true }))
 			.toHaveAccessibleDescription('Messages with your doula, your visits, and what you still owe.');
 		await expect
-			.element(testPage.getByText('Your first three clients are free.', { exact: false }))
+			.element(testPage.getByText('Your first three births are free.', { exact: false }))
 			.toBeVisible();
 		await expect.element(testPage.getByText('Welcome to DoulaCloud.', { exact: false })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('your session ended', { exact: false })).not.toBeInTheDocument();

@@ -35,7 +35,7 @@
 		</grid-l>
 		<p class="new-here">
 			New here? <Link href="/style-guide/landing-page" label="Set up a Practice" />. Your first
-			three clients are free.
+			three births are free.
 		</p>
 	</stack-l>
 {/snippet}

@@ -48,7 +48,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<link rel="canonical" href="{SITE_ORIGIN}/" />
 	<meta
 		name="description"
-		content="{PRODUCT_NAME} is software for running a doula practice. You pay {price} for each birth you take on, and nothing in a month when you don't take on anyone."
+		content="{PRODUCT_NAME} is software for running a doula practice. {price} for each birth you take on. If you don't take on anyone in a month, you won't be charged."
 	/>
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{SITE_ORIGIN}/" />

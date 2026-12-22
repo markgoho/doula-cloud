@@ -42,7 +42,7 @@
 		<DoorLink
 			href="/style-guide/door-link"
 			label="Set up a Practice"
-			description="New here? Your first three clients are free."
+			description="New here? Your first three births are free."
 			variant="primary"
 		/>
 	</stack-l>

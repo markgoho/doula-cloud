@@ -14,7 +14,7 @@ describe('PriceBill (#284)', () => {
 		for (const row of [
 			'Your first three births $0',
 			'Each birth after that $20',
-			'A month when you take on nothing new $0',
+			"A month when you don't take on anyone $0",
 			'Every feature Included'
 		]) {
 			await expect.element(testPage.getByRole('row', { name: row })).toBeVisible();

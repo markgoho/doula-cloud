@@ -150,7 +150,7 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await setup();
 		expect(document.title).toBe('DoulaCloud: software for running a doula practice');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
-			`DoulaCloud is software for running a doula practice. You pay ${price} for each birth you take on, and nothing in a month when you don't take on anyone.`
+			`DoulaCloud is software for running a doula practice. ${price} for each birth you take on. If you don't take on anyone in a month, you won't be charged.`
 		);
 		expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(headline);
 		expect(document.head.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(

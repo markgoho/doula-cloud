@@ -24,7 +24,7 @@ It says nothing about how a doula feels, what she uses today, or what she has lo
 
 > DoulaCloud is software for running a doula practice. $20 for each birth you take on. If you don't take on anyone in a month, you won't be charged.
 
-The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). ADR-0042 says "family" for what a Credit pays for. The copy says "client" (below).
+The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). ADR-0042 says "family" for what a Credit pays for. The copy says "birth" (below).
 
 **The idea every surface repeats:** DoulaCloud is paid when the doula is. The words are [ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)'s. They are the idea, and a surface need not print them.
 

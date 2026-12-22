@@ -40,15 +40,18 @@
 
 	<EntrySection heading="When you use a Credit">
 		<p>Adding a client doesn't use a Credit. You use one when you start work with a client.</p>
-		<p>One Credit covers the visits before the birth, the birth, and the visits after it. Adding more visits doesn't cost extra.</p>
+		<p>Adding more visits doesn't cost extra.</p>
 		<p>
-			If you sell postpartum care on its own and start it separately, that's another {price}, even for the same baby.
-			A past client's next baby is another {price}.
+			Postpartum care you sell on its own is {price} too. If you start it separately from a birth you took on, that's
+			another {price}, even for the same baby. A past client's next baby is another {price}.
 		</p>
 	</EntrySection>
 
 	<EntrySection heading="A new practice gets three free Credits">
-		<p>They're there when you set up your practice. I'll only ask for a credit card when you buy your first Credit.</p>
+		<p>
+			They're there when you set up your practice. You can use them for births or for postpartum care on its own. I'll
+			only ask for a credit card when you buy your first Credit.
+		</p>
 	</EntrySection>
 
 	<EntrySection heading="Buying Credits">
