@@ -63,7 +63,7 @@ type Record struct {
 	// NPI is the doula's own, empty before it is entered.
 	NPI string `json:"npi"`
 	// CertificationRequired is true when a program she can enroll with
-	// asks for the Certification Statement (New York's).
+	// asks for the Certification Statement (New York fee-for-service).
 	CertificationRequired bool `json:"certificationRequired"`
 }
 
@@ -161,7 +161,7 @@ func record(ctx context.Context, tx *sql.Tx, f payerrates.File, practiceID, staf
 		Certification: Certification{SignedOn: m.signedOn, DueOn: DueOn(m.signedOn)},
 		CertificationRequired: slices.ContainsFunc(programs, func(p Program) bool {
 			payer, _ := f.Payer(p.PayerID)
-			return needsNewYorkRules(f, payer)
+			return payer.CertificationStatement != nil
 		}),
 	}, nil
 }

@@ -109,6 +109,9 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	if len(plan.NotCovered) != len(program.NotCovered) || len(plan.Unmodeled) != len(program.Unmodeled) {
 		t.Error("a plan does not follow the program's not-covered list and unmodeled limits")
 	}
+	if program.CertificationStatement == nil || plan.CertificationStatement != nil {
+		t.Error("the Certification Statement is New York fee-for-service's, and no plan's")
+	}
 	if plan.Filing != nil {
 		t.Errorf("a plan has deadlines the file does not state: %+v", plan.Filing)
 	}
@@ -307,6 +310,7 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a fact sourced from a page the payer does not list":  withFact(`"standingOrder":{"from":"2024-06-10","source":"https://elsewhere.example"}`),
 		"a billing provider rule with no rule":                withFact(`"billingProvider":{"source":"https://s.example"}`),
 		"a billing provider rule from an unlisted page":       withFact(`"billingProvider":{"groupAffiliation":true,"source":"https://elsewhere.example"}`),
+		"a statement rule from an unlisted page":              withFact(`"certificationStatement":{"source":"https://elsewhere.example"}`),
 		"a standing order dated badly":                        withFact(`"standingOrder":{"from":"June","source":"https://s.example"}`),
 		"a retention counted from nothing":                    withFact(`"retention":{"years":6,"from":"whenever","source":"https://s.example"}`),
 		"a retention of no years":                             withFact(`"retention":{"years":0,"from":"payment","source":"https://s.example"}`),

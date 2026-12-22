@@ -79,7 +79,7 @@ export const grid: Grid = {
 					ready: false,
 					reasons: [
 						{ code: 'no_group_affiliation', text: "Not affiliated with this Practice's group" },
-						{ code: 'no_certification_statement', text: 'No Certification Statement on file' }
+						{ code: 'no_certification_statement', text: 'No Certification Statement on file. Enter the date signed in Program enrollments' }
 					]
 				},
 				{

@@ -140,7 +140,7 @@ func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error)
 			payer, _ := f.Payer(col.PayerID)
 			e := d.enrollments[col.PayerID]
 			cell := Cell{PayerID: col.PayerID, Status: CellNone,
-				Readiness: evaluate(f, payer, facts{enrollment: e, signedOn: d.signedOn, biller: biller, doulaNPI: d.npi}, on)}
+				Readiness: evaluate(payer, facts{enrollment: e, signedOn: d.signedOn, biller: biller, doulaNPI: d.npi}, on, on)}
 			if e != nil {
 				cell.Status = CellStatus(e.Status)
 			}
