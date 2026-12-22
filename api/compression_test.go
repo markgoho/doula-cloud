@@ -1,9 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"compress/gzip"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -11,11 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/andybalholm/brotli"
-
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/httpcompress/httpcompresstest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -25,33 +21,6 @@ const (
 	contentEncoding   = "Content-Encoding"
 	gzipName          = "gzip"
 )
-
-// reply is a response read to its end, its body still encoded.
-type reply struct {
-	StatusCode int
-	Header     http.Header
-	raw        []byte
-}
-
-func decodedBody(t *testing.T, resp reply) string {
-	t.Helper()
-	var r io.Reader = bytes.NewReader(resp.raw)
-	switch resp.Header.Get(contentEncoding) {
-	case "br":
-		r = brotli.NewReader(r)
-	case gzipName:
-		gr, err := gzip.NewReader(r)
-		if err != nil {
-			t.Fatalf("gzip reader: %v", err)
-		}
-		r = gr
-	}
-	out, err := io.ReadAll(r)
-	if err != nil {
-		t.Fatalf("read body: %v", err)
-	}
-	return string(out)
-}
 
 // #3742, on the route table doula-api serves.
 func TestRoutes_CompressesJSONAndLeavesTheRestAlone(t *testing.T) {
@@ -67,7 +36,7 @@ func TestRoutes_CompressesJSONAndLeavesTheRestAlone(t *testing.T) {
 	handler, _, _ := routes(deps)
 	session := authntest.SeedSessionWithSecondFactor(t, db.App, owner.UID, true)
 
-	send := func(t *testing.T, method, path, body string, header map[string]string) reply {
+	send := func(t *testing.T, method, path, body string, header map[string]string) httpcompresstest.Reply {
 		t.Helper()
 		req := httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body))
 		authntest.AddSessionCookie(req, session)
@@ -75,21 +44,13 @@ func TestRoutes_CompressesJSONAndLeavesTheRestAlone(t *testing.T) {
 		for k, v := range header {
 			req.Header.Set(k, v)
 		}
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, req)
-		resp := rec.Result()
-		defer resp.Body.Close()
-		raw, err := io.ReadAll(resp.Body)
-		if err != nil {
-			t.Fatalf("read body: %v", err)
-		}
-		return reply{StatusCode: resp.StatusCode, Header: resp.Header, raw: raw}
+		return httpcompresstest.Serve(handler, req)
 	}
 
 	base := "/api/practices/" + practice.ID
 	clients := base + "/clients"
 	clientList := clients + "?all=true"
-	plain := decodedBody(t, send(t, http.MethodGet, clientList, "", nil))
+	plain := send(t, http.MethodGet, clientList, "", nil).Plain(t)
 	if len(plain) < compressibleBytes {
 		t.Fatalf("the Clients list is %d bytes, too small to try", len(plain))
 	}
@@ -122,7 +83,7 @@ func TestRoutes_CompressesJSONAndLeavesTheRestAlone(t *testing.T) {
 			if got := resp.Header.Get("Vary") == acceptEncoding; got != tt.wantVary {
 				t.Errorf("Vary says Accept-Encoding = %v, want %v", got, tt.wantVary)
 			}
-			if got := decodedBody(t, resp); tt.wantBody != "" && got != tt.wantBody {
+			if got := resp.Plain(t); tt.wantBody != "" && got != tt.wantBody {
 				t.Errorf("decoded body = %d bytes, want the uncompressed response's %d", len(got), len(tt.wantBody))
 			}
 		})
@@ -145,10 +106,10 @@ func TestRoutes_CompressesJSONAndLeavesTheRestAlone(t *testing.T) {
 		if err := db.Admin.QueryRowContext(t.Context(), `SELECT response_body FROM idempotency_keys WHERE key = $1`, key).Scan(&stored); err != nil {
 			t.Fatalf("read the stored response: %v", err)
 		}
-		if got := decodedBody(t, first); got != string(stored) {
+		if got := first.Plain(t); got != string(stored) {
 			t.Errorf("the stored body is not the plain response")
 		}
-		if got := decodedBody(t, replay); got != string(stored) {
+		if got := replay.Plain(t); got != string(stored) {
 			t.Errorf("the replayed body differs from the stored one")
 		}
 	})

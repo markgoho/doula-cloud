@@ -2,7 +2,6 @@ package httpcompress_test
 
 import (
 	"bytes"
-	"compress/gzip"
 	"io"
 	"maps"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 	"github.com/andybalholm/brotli"
 
 	"doula-cloud/api/internal/httpcompress"
+	"doula-cloud/api/internal/httpcompress/httpcompresstest"
 )
 
 const (
@@ -33,48 +33,13 @@ const (
 
 var large = `{"items":"` + strings.Repeat("Hannah Sorensen ", 200) + `"}`
 
-// reply is a response read to its end, its body still encoded.
-type reply struct {
-	StatusCode int
-	Header     http.Header
-	raw        []byte
-}
-
-func run(t *testing.T, method string, header map[string]string, h http.HandlerFunc) reply {
+func run(t *testing.T, method string, header map[string]string, h http.HandlerFunc) httpcompresstest.Reply {
 	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), method, "/api/things", nil)
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
-	rec := httptest.NewRecorder()
-	httpcompress.Middleware(h).ServeHTTP(rec, req)
-	resp := rec.Result()
-	defer resp.Body.Close()
-	raw, err := io.ReadAll(resp.Body)
-	if err != nil {
-		t.Fatalf("read body: %v", err)
-	}
-	return reply{StatusCode: resp.StatusCode, Header: resp.Header, raw: raw}
-}
-
-func plainBody(t *testing.T, resp reply) string {
-	t.Helper()
-	var r io.Reader = bytes.NewReader(resp.raw)
-	switch resp.Header.Get(contentEncoding) {
-	case br:
-		r = brotli.NewReader(r)
-	case gz:
-		gr, err := gzip.NewReader(r)
-		if err != nil {
-			t.Fatalf("gzip reader: %v", err)
-		}
-		r = gr
-	}
-	out, err := io.ReadAll(r)
-	if err != nil {
-		t.Fatalf("read body: %v", err)
-	}
-	return string(out)
+	return httpcompresstest.Serve(httpcompress.Middleware(h), req)
 }
 
 func answer(status int, body string, header map[string]string) http.HandlerFunc {
@@ -120,7 +85,7 @@ func TestMiddleware_NegotiatesTheEncoding(t *testing.T) {
 			if got := resp.Header.Get("Content-Length"); got != wantLength {
 				t.Errorf("Content-Length = %q, want %q", got, wantLength)
 			}
-			if got := plainBody(t, resp); got != large {
+			if got := resp.Plain(t); got != large {
 				t.Error("the decoded body differs from what the handler wrote")
 			}
 		})
@@ -172,8 +137,8 @@ func TestMiddleware_LeavesAloneWhatItMustNotTransform(t *testing.T) {
 			if got := resp.Header.Get("Vary") == acceptEncoding; got != tt.wantVary {
 				t.Errorf("Vary says Accept-Encoding = %v, want %v", got, tt.wantVary)
 			}
-			if string(resp.raw) != tt.body {
-				t.Errorf("body is %d bytes, want the handler's %d untouched", len(resp.raw), len(tt.body))
+			if string(resp.Raw) != tt.body {
+				t.Errorf("body is %d bytes, want the handler's %d untouched", len(resp.Raw), len(tt.body))
 			}
 		})
 	}
@@ -192,7 +157,7 @@ func TestMiddleware_CompressesAProblemBodyAtTheThresholdAcrossWrites(t *testing.
 	if resp.StatusCode != http.StatusBadRequest || resp.Header.Get(contentEncoding) != br {
 		t.Fatalf("status %d, Content-Encoding %q, want the first status and br", resp.StatusCode, resp.Header.Get(contentEncoding))
 	}
-	if got := plainBody(t, resp); got != body {
+	if got := resp.Plain(t); got != body {
 		t.Error("the decoded body differs from what the handler wrote")
 	}
 }

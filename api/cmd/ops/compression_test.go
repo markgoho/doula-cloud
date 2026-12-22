@@ -1,13 +1,10 @@
 package main
 
 import (
-	"compress/gzip"
-	"io"
 	"net/http"
 	"testing"
 
-	"github.com/andybalholm/brotli"
-
+	"doula-cloud/api/internal/httpcompress/httpcompresstest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -44,8 +41,7 @@ func TestRoutes_CompressesJSONByAcceptEncoding(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			resp := s.send(tt.method, tt.path, cookie, tt.header, nil).Result()
-			defer resp.Body.Close()
+			resp := httpcompresstest.Read(s.send(tt.method, tt.path, cookie, tt.header, nil))
 			if resp.StatusCode != http.StatusOK {
 				t.Fatalf("status = %d, want 200", resp.StatusCode)
 			}
@@ -55,23 +51,8 @@ func TestRoutes_CompressesJSONByAcceptEncoding(t *testing.T) {
 			if got := resp.Header.Get("Vary"); got != acceptEncoding {
 				t.Errorf("Vary = %q, want Accept-Encoding", got)
 			}
-			var r io.Reader = resp.Body
-			switch tt.wantEncoding {
-			case "br":
-				r = brotli.NewReader(resp.Body)
-			case gzipName:
-				gr, err := gzip.NewReader(resp.Body)
-				if err != nil {
-					t.Fatalf("gzip reader: %v", err)
-				}
-				r = gr
-			}
-			body, err := io.ReadAll(r)
-			if err != nil {
-				t.Fatalf("read body: %v", err)
-			}
-			if tt.wantBody != "" && string(body) != tt.wantBody {
-				t.Errorf("decoded body = %d bytes, want the uncompressed response's %d", len(body), len(tt.wantBody))
+			if got := resp.Plain(t); tt.wantBody != "" && got != tt.wantBody {
+				t.Errorf("decoded body = %d bytes, want the uncompressed response's %d", len(got), len(tt.wantBody))
 			}
 		})
 	}
