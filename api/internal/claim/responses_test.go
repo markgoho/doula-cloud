@@ -23,6 +23,7 @@ const (
 	webhookKey  = "whsec_dGVzdC1jbGVhcmluZ2hvdXNlLXNlY3JldC1rZXk="
 	payerName   = "New York Medicaid"
 	unknownCode = "ZZ9"
+	paidDay     = "2027-03-18"
 )
 
 var deliveries atomic.Int64
@@ -74,7 +75,7 @@ func (e *env) remit(trace string, claims ...clearinghouse.RemittedClaim) {
 	e.T.Helper()
 	id := fmt.Sprintf("835-%d", deliveries.Add(1))
 	clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveRemittance,
-		clearinghouse.Remittance{TraceNumber: trace, PayerName: "MEDICAID NY", PaidOn: "2027-03-18", Claims: claims, Raw: []byte(`{"era":true}`)}, nil)
+		clearinghouse.Remittance{TraceNumber: trace, PayerName: "MEDICAID NY", PaidOn: paidDay, Claims: claims, Raw: []byte(`{"era":true}`)}, nil)
 	if code := e.deliver(id, "transaction.x12.835", id); code != http.StatusOK {
 		e.T.Fatalf("remittance delivery = %d", code)
 	}
@@ -284,7 +285,7 @@ func TestStatus_APartialPaymentSaysWhyInPlainWordsAndOffersACorrection(t *testin
 		clearinghouse.Adjustment{GroupCode: "CO", ReasonCode: "97", AmountCents: 2437}))
 
 	st := e.read(v.ClaimID).ClaimStatus
-	if testdb.Scalar[string](t, e.DB.Admin, `SELECT COALESCE(paid_on::text, '')  FROM claims WHERE id = $1`, v.ClaimID) != "2027-03-18" {
+	if testdb.Scalar[string](t, e.DB.Admin, `SELECT COALESCE(paid_on::text, '')  FROM claims WHERE id = $1`, v.ClaimID) != paidDay {
 		t.Fatal("the payment did not set the day the payer paid on the Claim")
 	}
 	if st.State != claim.StatePaidInPart || st.Label != "Paid in part ($50.00 of $84.37)" ||

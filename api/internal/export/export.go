@@ -107,6 +107,11 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 			log.Printf("export: pictures: %v", err)
 			return
 		}
+		if err := writeClaimFiles(r, tx, zw, practiceID); err != nil {
+			// coverage:ignore reason: DB query or response streaming failure, not exercised by unit tests
+			log.Printf("export: claim files: %v", err)
+			return
+		}
 		if err := zw.Close(); err != nil {
 			// coverage:ignore reason: response streaming failure, not exercised by unit tests
 			log.Printf("export: close: %v", err)

@@ -304,6 +304,12 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 	}, staffauth.PathID("client", "clientId"))
 }
 
+// finishedScope is the diff an erasure_finished entry carries: a count, never
+// a value that was destroyed.
+type finishedScope struct {
+	ClaimFiles int `json:"claimFiles"`
+}
+
 func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID, staffID string, now time.Time) error {
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE client_erasure_holds SET finished_at = $2, finished_by = $3,
@@ -317,9 +323,14 @@ func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID, staffID s
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	diff, err := json.Marshal(struct{}{})
+	claimFiles, err := eraseClaimFiles(ctx, tx, clientID, now, false)
 	if err != nil {
-		// coverage:ignore reason: an empty struct always marshals
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	diff, err := json.Marshal(finishedScope{ClaimFiles: claimFiles})
+	if err != nil {
+		// coverage:ignore reason: a struct of one int always marshals
 		return fmt.Errorf("client: marshal finish diff: %w", err)
 	}
 	if err := activity.Record(ctx, tx, activity.Entry{
