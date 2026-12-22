@@ -171,11 +171,11 @@ export function syncIssue(
   return `updated #${number}`;
 }
 
-if (import.meta.main) {
-  const [reportFile = ''] = process.argv.slice(2);
-  const repo = process.env['GITHUB_REPOSITORY'] ?? '';
-  const report = parseJson<Report>(await Bun.file(reportFile).text());
-  const api: Api = (endpoint, method, input) =>
+/**
+The repository's `issues` REST path, through `gh`.
+*/
+export function issuesApi(repo: string): Api {
+  return (endpoint, method, input) =>
     parseJson(
       runOrThrow(
         [
@@ -189,5 +189,13 @@ if (import.meta.main) {
         input === undefined ? {} : { input: JSON.stringify(input) }
       )
     );
-  console.log(syncIssue(report, api, repo, process.env['RUN_URL'] ?? ''));
+}
+
+if (import.meta.main) {
+  const [reportFile = ''] = process.argv.slice(2);
+  const repo = process.env['GITHUB_REPOSITORY'] ?? '';
+  const report = parseJson<Report>(await Bun.file(reportFile).text());
+  console.log(
+    syncIssue(report, issuesApi(repo), repo, process.env['RUN_URL'] ?? '')
+  );
 }

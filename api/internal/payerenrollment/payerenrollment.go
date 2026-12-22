@@ -19,6 +19,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,14 +75,23 @@ type Row struct {
 	// reason and the fix.
 	Note string `json:"note"`
 	// CanSendAgain is true for a rejected or canceled row with no open
-	// request for the same payer and transaction type.
+	// request for the same payer and transaction type, where the payer needs
+	// an enrollment for it.
 	CanSendAgain bool `json:"canSendAgain"`
 }
 
-// PayerView is one payer the Practice can enroll with and what it has asked.
+// Need is whether the payer needs an enrollment for one transaction type.
+type Need struct {
+	TransactionType TransactionType    `json:"transactionType"`
+	Support         payerrates.Support `json:"support"`
+}
+
+// PayerView is one payer the Practice can enroll with, what it needs and what
+// the Practice has asked.
 type PayerView struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
+	Needs       []Need `json:"needs"`
 	Enrollments []Row  `json:"enrollments"`
 }
 
@@ -141,6 +151,36 @@ func clearinghousePayerID(p payerrates.Payer, transactionType string) string {
 	return p.Clearinghouse.Claims
 }
 
+func supportOf(p payerrates.Payer, transactionType string) payerrates.Support {
+	support := p.Clearinghouse.TransactionSupport
+	switch transactionType {
+	case clearinghouse.TransactionEligibility:
+		return support.EligibilityCheck
+	case clearinghouse.TransactionClaimStatus:
+		return support.ClaimStatus
+	case clearinghouse.TransactionClaims:
+		return support.ProfessionalClaimSubmission
+	default:
+		return support.ClaimPayment
+	}
+}
+
+func needsOf(p payerrates.Payer) []Need {
+	needs := make([]Need, 0, len(TransactionTypes))
+	for _, kind := range TransactionTypes {
+		support := supportOf(p, kind)
+		if support.NeedsEnrollment() {
+			support = payerrates.EnrollmentRequired
+		}
+		needs = append(needs, Need{TransactionType: TransactionType(kind), Support: support})
+	}
+	return needs
+}
+
+func neededTypes(p payerrates.Payer) []string {
+	return slices.DeleteFunc(slices.Clone(TransactionTypes), func(kind string) bool { return !supportOf(p, kind).NeedsEnrollment() })
+}
+
 // Missing names the billing details a Payer enrollment needs and the Practice
 // has not stated. The port carries no taxonomy code, so none is asked for.
 func Missing(d practicebilling.Details) []string {
@@ -182,6 +222,16 @@ func LiveOn(ctx context.Context, tx *sql.Tx, practiceID, payerID, transactionTyp
 		return false, fmt.Errorf("payerenrollment: live on %s: %w", date, err)
 	}
 	return live, nil
+}
+
+// ReadyOn reports whether nothing about enrollment holds a transaction with the
+// payer back on date: the payer needs no enrollment for it, or the Practice's
+// is live (LiveOn).
+func ReadyOn(ctx context.Context, tx *sql.Tx, practiceID string, payer payerrates.Payer, transactionType, date string) (bool, error) {
+	if payer.Clearinghouse != nil && supportOf(payer, transactionType) == payerrates.Supported {
+		return true, nil
+	}
+	return LiveOn(ctx, tx, practiceID, payer.ID, transactionType, date)
 }
 
 // practiceToday is the Practice's calendar day, the one a Claim reads
@@ -246,7 +296,7 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Overview, error) 
 		return Overview{}, fmt.Errorf("payerenrollment: iterate rows: %w", err)
 	}
 	for _, p := range enrollable() {
-		view := PayerView{ID: p.ID, Name: p.Name, Enrollments: []Row{}}
+		view := PayerView{ID: p.ID, Name: p.Name, Needs: needsOf(p), Enrollments: []Row{}}
 		for _, kind := range TransactionTypes {
 			var shown *Row
 			for _, s := range all {
@@ -256,7 +306,7 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Overview, error) 
 				}
 			}
 			if shown != nil {
-				shown.CanSendAgain = isClosed(shown.Status) && !open[p.ID+"|"+kind]
+				shown.CanSendAgain = isClosed(shown.Status) && !open[p.ID+"|"+kind] && supportOf(p, kind).NeedsEnrollment()
 				view.Enrollments = append(view.Enrollments, *shown)
 			}
 		}

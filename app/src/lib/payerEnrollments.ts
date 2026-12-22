@@ -8,10 +8,12 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 import type {
 	ClearinghouseEnrollmentStatus,
+	PayerenrollmentNeed,
 	PayerenrollmentOverview,
 	PayerenrollmentPayerView,
 	PayerenrollmentRow,
-	PayerenrollmentTransactionType
+	PayerenrollmentTransactionType,
+	PayerratesSupport
 } from './bff.generated.js';
 
 export type EnrollmentStatus = ClearinghouseEnrollmentStatus;
@@ -21,6 +23,8 @@ export type TransactionType = PayerenrollmentTransactionType;
 export type PayerEnrollmentRow = PayerenrollmentRow;
 
 export type PayerEnrollmentPayer = PayerenrollmentPayerView;
+
+export type PayerEnrollmentNeed = PayerenrollmentNeed;
 
 export type PayerEnrollments = PayerenrollmentOverview;
 
@@ -41,9 +45,17 @@ const STATUS_LABELS: Record<EnrollmentStatus, string> = {
 	canceled: 'Canceled'
 };
 
+const SUPPORT_LABELS: Record<PayerratesSupport, string> = {
+	SUPPORTED: 'No enrollment needed',
+	ENROLLMENT_REQUIRED: 'Enrollment needed',
+	NOT_SUPPORTED: 'Not taken by this payer'
+};
+
 const WAITING_LABELS = { you: 'you', clearinghouse: 'the clearinghouse', payer: 'the payer' } as const;
 
 export const transactionLabel = (type: TransactionType): string => TRANSACTION_LABELS[type];
+
+export const needLabel = (need: PayerEnrollmentNeed): string => SUPPORT_LABELS[need.support];
 
 export const statusLabel = (status: EnrollmentStatus): string => STATUS_LABELS[status];
 
@@ -75,7 +87,7 @@ export async function loadPayerEnrollments(fetcher: Fetcher, practiceId: string)
 }
 
 /**
-Drafts an enrollment with a payer for every transaction type that has no open one. Nothing goes to the payer until sendPayerEnrollments.
+Drafts an enrollment with a payer for every transaction type the payer needs one for and that has no open one. Nothing goes to the payer until sendPayerEnrollments.
 */
 export async function startPayerEnrollment(fetcher: Fetcher, practiceId: string, payerId: string): Promise<PayerEnrollments> {
 	const response = await fetcher(

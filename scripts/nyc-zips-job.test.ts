@@ -1,10 +1,10 @@
-// What nyc-zips.yml and ci.yml's `nyc-zips-alive` job run after the comparison
+// What nyc-zips.yml and ci.yml's `scheduled-alive` job run after the comparison
 // itself (#3892), against a stand-in for the GitHub API.
 import { describe, expect, test } from 'bun:test';
 import { run } from '../.claude/hooks/run.ts';
-import { problem } from './nyc-zips-alive.ts';
 import { syncIssue } from './nyc-zips-issue.ts';
 import type { Report } from './nyc-zips.ts';
+import { problem, WATCHED } from './scheduled-alive.ts';
 
 const REPO = 'markgoho/doula-cloud';
 const RUN_URL = `https://github.com/${REPO}/actions/runs/7001`;
@@ -170,28 +170,32 @@ describe('a change', () => {
 
 const passed = (at: string) => ({ workflow_runs: [{ created_at: at }] });
 
-describe('nyc-zips-alive', () => {
+describe('scheduled-alive', () => {
+  const nycZips = { file: 'nyc-zips.yml', maxDays: 45 };
   const now = new Date('2027-06-01T07:23:00Z');
   const active = { state: 'active', created_at: '2026-12-22T00:00:00Z' };
 
   test('a pass within 45 days is healthy, and an older one is not', () => {
-    expect(problem(active, passed('2027-04-17T11:47:00Z'), now)).toBe(
+    expect(problem(nycZips, active, passed('2027-04-17T11:47:00Z'), now)).toBe(
       undefined
     );
-    expect(problem(active, passed('2027-04-08T11:47:00Z'), now)).toContain(
-      'has not passed on trunk for 53 days'
-    );
+    expect(
+      problem(nycZips, active, passed('2027-04-08T11:47:00Z'), now)
+    ).toContain('has not passed on trunk for 53 days');
   });
 
   test('before the first pass the workflow counts from when it was added', () => {
     const none = { workflow_runs: [] };
-    expect(problem(active, none, new Date('2027-01-08'))).toBe(undefined);
-    expect(problem(active, none, now)).toContain('has not passed');
+    expect(problem(nycZips, active, none, new Date('2027-01-08'))).toBe(
+      undefined
+    );
+    expect(problem(nycZips, active, none, now)).toContain('has not passed');
   });
 
   test('a disabled workflow is a problem at once', () => {
     expect(
       problem(
+        nycZips,
         { ...active, state: 'disabled_inactivity' },
         passed('2027-05-31T00:00:00Z'),
         now
@@ -199,11 +203,18 @@ describe('nyc-zips-alive', () => {
     ).toContain('is disabled_inactivity');
   });
 
+  test('watches each comparison of rates.json with its source', () => {
+    expect(WATCHED.map(({ file }) => file)).toEqual([
+      'nyc-zips.yml',
+      'payer-support.yml',
+    ]);
+  });
+
   test('ci.yml runs it nightly, never on a push or a pull request', async () => {
     const ci = Bun.YAML.parse(
       await Bun.file(`${import.meta.dir}/../.github/workflows/ci.yml`).text()
     ) as { jobs: Record<string, { if?: string }> };
-    expect(ci.jobs['nyc-zips-alive']?.if).toBe(
+    expect(ci.jobs['scheduled-alive']?.if).toBe(
       "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
     );
   });

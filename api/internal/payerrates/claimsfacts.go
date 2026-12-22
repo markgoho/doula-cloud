@@ -18,6 +18,39 @@ type Clearinghouse struct {
 	Eligibility string `json:"eligibility"`
 	Claims      string `json:"claims"`
 	Source      string `json:"source"`
+	// TransactionSupport is what the payer takes and what it needs an
+	// enrollment for. .github/workflows/payer-support.yml compares it with
+	// Stedi's list each week.
+	TransactionSupport TransactionSupport `json:"transactionSupport,omitzero"`
+}
+
+// TransactionSupport holds the four fields of Stedi's payer list a Claim
+// needs, under Stedi's own names.
+type TransactionSupport struct {
+	EligibilityCheck            Support `json:"eligibilityCheck,omitempty"`
+	ClaimStatus                 Support `json:"claimStatus,omitempty"`
+	ProfessionalClaimSubmission Support `json:"professionalClaimSubmission,omitempty"`
+	ClaimPayment                Support `json:"claimPayment,omitempty"`
+}
+
+// Support is whether a payer takes a transaction through Stedi, in Stedi's
+// own words. Any other value, or none, counts as needing an enrollment.
+type Support string
+
+// The three values Stedi's payer list holds.
+const (
+	Supported          Support = "SUPPORTED"
+	EnrollmentRequired Support = "ENROLLMENT_REQUIRED"
+	NotSupported       Support = "NOT_SUPPORTED"
+)
+
+// NeedsEnrollment is true unless the payer is known to need none.
+func (s Support) NeedsEnrollment() bool {
+	return s != Supported && s != NotSupported
+}
+
+func (s Support) known() bool {
+	return s == "" || s == Supported || s == EnrollmentRequired || s == NotSupported
 }
 
 // RegionRule decides which of a payer's regions a Client's ZIP code falls in.
@@ -233,6 +266,13 @@ func (p Payer) validateClaimsFacts() error {
 	if c := p.Clearinghouse; c != nil {
 		if c.Eligibility == "" || c.Claims == "" || !listed(c.Source) {
 			return fail("clearinghouse", "needs an eligibility id, a claims id and a source the payer lists")
+		}
+		t := c.TransactionSupport
+		if !t.EligibilityCheck.known() || !t.ClaimStatus.known() || !t.ProfessionalClaimSubmission.known() || !t.ClaimPayment.known() {
+			return fail("clearinghouse", "has a transactionSupport value Stedi's payer list does not use")
+		}
+		if t.EligibilityCheck == NotSupported || t.ProfessionalClaimSubmission == NotSupported {
+			return fail("clearinghouse", "names an id for a transaction the payer does not take")
 		}
 	}
 	if r := p.RegionRule; r != nil {

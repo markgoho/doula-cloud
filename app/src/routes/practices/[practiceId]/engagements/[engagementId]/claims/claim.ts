@@ -79,7 +79,7 @@ export function problemLink(
 	hrefs: { billingSetup: string; claimCharges: string; payer: string; visits: string; birthOutcome: string }
 ): ClaimProblemLink | undefined {
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
-	if (code === 'enrollment_not_live' && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
+	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
 	if (['no_start', 'no_length', 'not_birth_day', 'birth_unclear'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
 	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };
@@ -164,8 +164,16 @@ export async function stepClaim(reference: ClaimReference, step: ClaimStep): Pro
 	return change(STEPS[step], reference);
 }
 
-export async function sendClaim(reference: ClaimReference, isCoverageConfirmedElsewhere: boolean): Promise<ClaimResult> {
-	return change(SEND, reference, asJson({ coverageConfirmedElsewhere: isCoverageConfirmedElsewhere }));
+/**
+What the sender states to let a Claim through a check that did not answer, or without a live remittance enrollment.
+*/
+export interface SendStatements {
+	coverageConfirmedElsewhere: boolean;
+	paymentTrackedElsewhere: boolean;
+}
+
+export async function sendClaim(reference: ClaimReference, statements: SendStatements): Promise<ClaimResult> {
+	return change(SEND, reference, asJson(statements));
 }
 
 export async function withdrawClaim(reference: ClaimReference, reason: string): Promise<ClaimResult> {

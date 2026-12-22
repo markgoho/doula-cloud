@@ -33,6 +33,7 @@ on:
       - Hosting edge check
       - Doula legislation sync
       - NYC ZIP list refresh
+      - Payer enrollment needs
       - Terraform Plan
     types: [completed]
     # A `repository_dispatch` run of a watched workflow has `trunk` as

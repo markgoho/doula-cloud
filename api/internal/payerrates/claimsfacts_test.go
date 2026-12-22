@@ -24,6 +24,28 @@ func TestNewYorkNamesItsClearinghouseIdsForEligibilityAndClaims(t *testing.T) {
 	}
 }
 
+func TestEveryPayerWithAClearinghouseIdSaysWhatItNeedsAnEnrollmentFor(t *testing.T) {
+	for _, p := range payerrates.Must().Payers {
+		if p.Clearinghouse == nil {
+			continue
+		}
+		s := p.Clearinghouse.TransactionSupport
+		if s.EligibilityCheck == "" || s.ClaimStatus == "" || s.ProfessionalClaimSubmission == "" || s.ClaimPayment == "" {
+			t.Errorf("%s leaves a transaction out: %+v", p.ID, s)
+		}
+	}
+}
+
+func TestAPayerWhoseSupportIsNotKnownNeedsTheEnrollment(t *testing.T) {
+	for support, want := range map[payerrates.Support]bool{
+		"": true, payerrates.EnrollmentRequired: true, payerrates.Supported: false, payerrates.NotSupported: false,
+	} {
+		if got := support.NeedsEnrollment(); got != want {
+			t.Errorf("%q needs an enrollment = %v, want %v", support, got, want)
+		}
+	}
+}
+
 func TestEachNewYorkManagedCarePlanFollowsTheProgramAndPublishesNoRate(t *testing.T) {
 	file := payerrates.Must()
 	program := newYork(t)
@@ -284,6 +306,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a retention of no years":                             withFact(`"retention":{"years":0,"from":"payment","source":"https://s.example"}`),
 		"a filing window of no days":                          withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
 		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
+		"a transaction support Stedi does not use":            withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"claimStatus":"MAYBE"}}`),
+		"a claims id at a payer that takes no claims":         withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"professionalClaimSubmission":"NOT_SUPPORTED"}}`),
 		"a region rule naming a region the payer lacks":       withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["12345"]}],"source":"https://s.example"}`),
 		"a region rule listing a place that is not a ZIP":     withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["Kings"]}],"source":"https://s.example"}`),
 		"a region rule area citing an unlisted source":        withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["12345"],"source":"https://other.example"}],"source":"https://s.example"}`),

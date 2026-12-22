@@ -17,7 +17,7 @@
 #
 # A failure here (HUD down, its token refused) opens a trunk-red issue:
 # trunk-red.yml watches this workflow by its `name:`. A month with no run at
-# all fails the `nyc-zips-alive` job in the nightly CI run.
+# all fails the `scheduled-alive` job in the nightly CI run.
 #
 # The token is a HUD USER API token in Secret Manager,
 # `doula-cloud-hud-user-api-token`, read as github-action-733741680@ through

@@ -37,6 +37,25 @@ describe('Payer enrollments', () => {
 		expect(apiFetchWithSession).toHaveBeenCalledWith(path);
 	});
 
+	it('says which transactions a plan needs no enrollment for, and which it does not take', async () => {
+		await setup();
+
+		const plan = testPage.getByRole('term');
+		await expect.element(plan.filter({ hasText: 'Claim status' }).nth(1)).toBeVisible();
+		await expect.element(testPage.getByText('No enrollment needed').nth(1)).toBeVisible();
+		await expect.element(testPage.getByText('Not taken by this payer')).toBeVisible();
+	});
+
+	it('shows what the chosen payer needs before anything is asked', async () => {
+		await setup();
+		await expect.element(testPage.getByLabelText('Payer to enroll with')).toBeVisible();
+		expect(testPage.getByText('Enrollment needed', { exact: true }).elements()).toHaveLength(0);
+
+		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
+
+		await expect.element(testPage.getByText('Enrollment needed', { exact: true })).toBeVisible();
+	});
+
 	it('shows a rejection with its reason and sends it again as a new request', async () => {
 		await setup();
 		apiFetchWithSession.mockImplementation(async () => jsonResponse(payerEnrollments));

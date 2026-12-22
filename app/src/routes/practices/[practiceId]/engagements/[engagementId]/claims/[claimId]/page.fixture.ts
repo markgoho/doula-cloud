@@ -89,6 +89,17 @@ export const unanswered: ClaimDraft = {
 	]
 };
 
+export const withoutRemittance: ClaimDraft = {
+	...readyDraft,
+	problems: [
+		{
+			code: 'remittance_not_live',
+			text: 'Your Practice has no live remittance enrollment with HIP / EmblemHealth, so payment details will not come back to DoulaCloud',
+			overridable: true
+		}
+	]
+};
+
 export const notSent: ClaimDraft = {
 	...readyDraft,
 	status: 'frozen',
@@ -227,6 +238,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, ready to send',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(readyDraft);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, with no live remittance enrollment',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(withoutRemittance);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

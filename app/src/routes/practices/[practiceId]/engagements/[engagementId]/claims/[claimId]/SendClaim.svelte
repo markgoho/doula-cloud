@@ -17,18 +17,24 @@
 	let { claim, reference, onChange, reload }: Properties = $props();
 
 	let isConfirmedElsewhere = $state(false);
+	let isTrackedElsewhere = $state(false);
 	let isSending = $state(false);
 	let refusal = $state('');
 
-	const isUnanswered = $derived(claim.problems.some((problem) => problem.overridable));
+	const isUnanswered = $derived(claim.problems.some((problem) => problem.overridable && problem.code === 'payer_not_confirmed'));
+	const isWithoutRemittance = $derived(claim.problems.some((problem) => problem.code === 'remittance_not_live'));
 
 	async function send() {
 		refusal = '';
 		isSending = true;
-		const result = await sendClaim(reference, isUnanswered && isConfirmedElsewhere);
+		const result = await sendClaim(reference, {
+			coverageConfirmedElsewhere: isUnanswered && isConfirmedElsewhere,
+			paymentTrackedElsewhere: isWithoutRemittance && isTrackedElsewhere
+		});
 		isSending = false;
 		if ('claim' in result) {
 			isConfirmedElsewhere = false;
+			isTrackedElsewhere = false;
 			onChange(result.claim);
 			return;
 		}
@@ -46,6 +52,13 @@
 			<LabeledField label="I confirmed this Client's coverage another way" orientation="inline">
 				{#snippet children(control)}
 					<Checkbox {...control} checked={isConfirmedElsewhere} onChange={(checked) => (isConfirmedElsewhere = checked)} />
+				{/snippet}
+			</LabeledField>
+		{/if}
+		{#if isWithoutRemittance}
+			<LabeledField label="I will track this payment outside DoulaCloud" orientation="inline">
+				{#snippet children(control)}
+					<Checkbox {...control} checked={isTrackedElsewhere} onChange={(checked) => (isTrackedElsewhere = checked)} />
 				{/snippet}
 			</LabeledField>
 		{/if}
