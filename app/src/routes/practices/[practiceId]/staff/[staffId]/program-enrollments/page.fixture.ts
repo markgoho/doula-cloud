@@ -11,6 +11,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { EnrollmentRecord } from '#lib/programEnrollment.js';
 import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { task } from '../../../enrollment-tasks/[taskId]/page.fixture.js';
 import Page from './+page.svelte';
 
 export const record: EnrollmentRecord = {
@@ -48,25 +49,7 @@ export const record: EnrollmentRecord = {
  * Her own enrollment tasks (#3470): one open, with the longest payer a task
  * names. The Owner's tree has none, which draws the empty line.
  */
-const tasks: EnrollmentTask[] = [
-	{
-		id: 'task-1',
-		payerName: 'Highmark Blue Cross Blue Shield of Western New York',
-		transactionType: 'remittance',
-		instructions: 'Sign and date the enrollment agreement.',
-		formUrl: 'https://forms.example.test/enrollment-agreement.pdf',
-		hasForm: true,
-		questions: [{ key: 'SIGNED_AGREEMENT', type: 'document', label: 'Signed Provider Agreement', description: '' }],
-		canComplete: true,
-		asksForDocument: true,
-		isComplete: false,
-		assignedTo: { staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield' },
-		assignedAt: '2027-01-06T15:00:00Z',
-		uploadedAt: '',
-		fileName: '',
-		completedAt: ''
-	}
-];
+const tasks: EnrollmentTask[] = [{ ...task, assignedTo: { staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield' } }];
 
 export const empty: EnrollmentRecord = {
 	...record,
