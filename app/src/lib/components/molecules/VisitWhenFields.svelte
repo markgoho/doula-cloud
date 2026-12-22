@@ -110,9 +110,7 @@
 			</LabeledField>
 			{@render end()}
 		</FieldRow>
-		{#if dayInWords !== undefined}
-			<p class="day-in-words" role="status">{isEndNextDay(time, endTime) ? dayInWords : ''}</p>
-		{/if}
+		<p class="day-in-words" role="status">{isEndNextDay(time, endTime) ? dayInWords : ''}</p>
 	</div>
 {:else}
 	<div class="when">
