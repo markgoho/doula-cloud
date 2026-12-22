@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json/v2"
 	"log"
+
+	"doula-cloud/api/internal/pgerr"
 )
 
 // NotifyMessageRecipient sends payload to every push subscription the
@@ -36,7 +38,7 @@ func NotifyMessageRecipient(ctx context.Context, tx *sql.Tx, pusher Pusher, labe
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		log.Printf("%s: query subscriptions: %v", label, err)
+		log.Printf("%s: query subscriptions: %v", label, pgerr.Loggable(err))
 		return
 	}
 	defer func() { _ = rows.Close() }()
@@ -46,7 +48,7 @@ func NotifyMessageRecipient(ctx context.Context, tx *sql.Tx, pusher Pusher, labe
 		var s Subscription
 		if err := rows.Scan(&s.Endpoint, &s.P256dhKey, &s.AuthKey); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
-			log.Printf("%s: scan subscription row: %v", label, err)
+			log.Printf("%s: scan subscription row: %v", label, pgerr.Loggable(err))
 			return
 		}
 		subs = append(subs, s)
@@ -54,7 +56,7 @@ func NotifyMessageRecipient(ctx context.Context, tx *sql.Tx, pusher Pusher, labe
 	// coverage:ignore reason: row iteration failure, not exercised by unit tests
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
-		log.Printf("%s: iterate subscription rows: %v", label, err)
+		log.Printf("%s: iterate subscription rows: %v", label, pgerr.Loggable(err))
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
 		return
 	}

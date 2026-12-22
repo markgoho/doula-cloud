@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/csvsafe"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -87,7 +88,7 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 		zw := zip.NewWriter(w)
 		if err := writeReadme(r.Context(), tx, zw, practiceName, staffID, now, entities); err != nil {
 			// coverage:ignore reason: DB query failure or response streaming failure, not exercised by unit tests
-			log.Printf("export: readme: %v", err)
+			log.Printf("export: readme: %v", pgerr.Loggable(err))
 			return
 		}
 		for _, e := range entities {
@@ -98,18 +99,18 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 				// silently claims to be whole.
 				//
 				// coverage:ignore reason: DB query failure or response streaming failure, not exercised by unit tests
-				log.Printf("export: %s: %v", e.file, err)
+				log.Printf("export: %s: %v", e.file, pgerr.Loggable(err))
 				return
 			}
 		}
 		if err := writePictures(r, tx, zw, practiceID, store); err != nil {
 			// coverage:ignore reason: DB query, object store or response streaming failure, not exercised by unit tests
-			log.Printf("export: pictures: %v", err)
+			log.Printf("export: pictures: %v", pgerr.Loggable(err))
 			return
 		}
 		if err := writeClaimFiles(r, tx, zw, practiceID); err != nil {
 			// coverage:ignore reason: DB query or response streaming failure, not exercised by unit tests
-			log.Printf("export: claim files: %v", err)
+			log.Printf("export: claim files: %v", pgerr.Loggable(err))
 			return
 		}
 		if err := zw.Close(); err != nil {

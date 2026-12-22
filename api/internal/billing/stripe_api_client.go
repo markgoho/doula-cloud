@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/stripe/stripe-go/v86"
+
+	"doula-cloud/api/internal/stripeapi"
 )
 
 // The metadata key that names a Practice on a Customer, a Checkout Session and its PaymentIntent.
@@ -32,7 +34,7 @@ type StripeAPIClient struct {
 // build the Checkout Session's success/cancel redirect targets).
 func NewStripeAPIClient(apiKey, creditPriceID, appBaseURL string) *StripeAPIClient {
 	// coverage:ignore reason: only called from main() to build the real client; not exercised by unit tests, which inject billing.FakeStripeClient instead
-	return &StripeAPIClient{client: stripe.NewClient(apiKey), creditPriceID: creditPriceID, appBaseURL: appBaseURL}
+	return &StripeAPIClient{client: stripeapi.NewClient(apiKey), creditPriceID: creditPriceID, appBaseURL: appBaseURL}
 }
 
 // pricing finds the active Price on the credit Product whose unit amount

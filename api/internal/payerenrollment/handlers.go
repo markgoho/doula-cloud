@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -227,7 +228,7 @@ func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client c
 			`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, enrollment_id, status, note, status_since, requested_by, requested_at)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7)`,
 			c.PracticeID, payer.ID, kind, e.ID, string(e.Status), e.Note, now, c.StaffID); err != nil {
-			log.Printf("payerenrollment: draft %s with %s could not be recorded, and stays an unsent draft at the clearinghouse: %v", e.ID, payer.ID, err)
+			log.Printf("payerenrollment: draft %s with %s could not be recorded, and stays an unsent draft at the clearinghouse: %v", e.ID, payer.ID, pgerr.Loggable(err))
 			fail(w)
 			return
 		}
@@ -258,7 +259,7 @@ func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client cl
 			break
 		}
 		if err := keepSent(ctx, c, d, e, now, day); err != nil {
-			log.Printf("payerenrollment: enrollment %s was sent and that could not be recorded: %v", d.enrollmentID, err)
+			log.Printf("payerenrollment: enrollment %s was sent and that could not be recorded: %v", d.enrollmentID, pgerr.Loggable(err))
 			fail(w)
 			return
 		}
@@ -347,7 +348,7 @@ func provider(ctx context.Context, w http.ResponseWriter, c staffauth.Call, clie
 		`INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES ($1, $2)
 		 ON CONFLICT (practice_id) DO UPDATE SET provider_id = EXCLUDED.provider_id`,
 		c.PracticeID, found.ID); err != nil {
-		log.Printf("payerenrollment: keeping provider %s: %v", found.ID, err)
+		log.Printf("payerenrollment: keeping provider %s: %v", found.ID, pgerr.Loggable(err))
 		fail(w)
 		return "", false
 	}

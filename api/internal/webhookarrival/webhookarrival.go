@@ -19,6 +19,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/pgerr"
 )
 
 // Route names one of the four webhook routes.
@@ -91,7 +92,7 @@ func record(db *sql.DB, route Route, next http.Handler) http.Handler {
 			 VALUES ($1, $2, $3, $4, $5)`,
 			string(route), string(outcome), nullable(eventID), nullable(eventType), arrivedAt,
 		); err != nil {
-			log.Printf("webhookarrival: record %s arrival (%s): %v", route, outcome, err)
+			log.Printf("webhookarrival: record %s arrival (%s): %v", route, outcome, pgerr.Loggable(err))
 		}
 	})
 }

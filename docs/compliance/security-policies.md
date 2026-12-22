@@ -101,5 +101,5 @@ No ePHI goes to a vendor without a written agreement that meets 164.504(e), or a
 
 ## What is not here yet
 
-- Log hygiene review (risk R-9, #3719).
+- The changes the [log review](log-review.md) leaves open, listed in the risk analysis under R-9.
 - The build work the risk management plan names: moving app and ops off Hosting (R-1, #3716). A test restore from the attachments bucket's soft delete is owed (#3718).

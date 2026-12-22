@@ -175,7 +175,7 @@ func applyAcknowledgment(ctx context.Context, tx *sql.Tx, transactionID string, 
 		return err
 	}
 	if !found {
-		log.Printf("claim: acknowledgment %s names patient control number %q, which no Claim holds", transactionID, ack.PatientControlNumber)
+		log.Printf("claim: acknowledgment %s names a patient control number no Claim holds", transactionID)
 		return nil
 	}
 	messages := make([]acknowledgmentMessage, 0, len(ack.Statuses))
@@ -250,7 +250,7 @@ func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r cl
 			return err
 		}
 		if !found {
-			log.Printf("claim: remittance %s names patient control number %q, which no Claim holds", transactionID, c.PatientControlNumber)
+			log.Printf("claim: remittance %s names a patient control number no Claim holds", transactionID)
 			continue
 		}
 		matched = append(matched, remitted{m: m, claim: c})

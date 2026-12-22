@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/webhookarrival"
 )
 
@@ -114,7 +115,7 @@ func finishRefundEvent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, commi
 		// refused on the Platform's webhook screen, which is what an
 		// operator reconciles from: takeStripeMove's rule.
 		webhookarrival.Mark(r.Context(), webhookarrival.Refused)
-		log.Printf("payments: connect webhook: %s cannot be recorded against DoulaCloud's Payment (event id %s): %v", event.Type, event.ID, err)
+		log.Printf("payments: connect webhook: %s cannot be recorded against DoulaCloud's Payment (event id %s): %v", event.Type, event.ID, pgerr.Loggable(err))
 	default:
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

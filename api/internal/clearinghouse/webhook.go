@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/webhookarrival"
 )
 
@@ -103,7 +104,7 @@ func WebhookHandler(db *sql.DB, client Client, secret string, mode Mode, registr
 
 		apply, err := handle(ctx, ev)
 		if err != nil {
-			log.Printf("clearinghouse: handling event %q (id %s): %v", ev.Name, ev.ID, err)
+			log.Printf("clearinghouse: handling event %q (id %s): %v", ev.Name, ev.ID, pgerr.Loggable(err))
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
@@ -135,7 +136,7 @@ func applyOnce(w http.ResponseWriter, r *http.Request, db *sql.DB, ev Event, app
 	}
 	if apply != nil {
 		if err := apply(ctx, tx); err != nil {
-			log.Printf("clearinghouse: applying event %q (id %s): %v", ev.Name, ev.ID, err)
+			log.Printf("clearinghouse: applying event %q (id %s): %v", ev.Name, ev.ID, pgerr.Loggable(err))
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}

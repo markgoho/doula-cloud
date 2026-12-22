@@ -11,6 +11,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/internalauth"
+	"doula-cloud/api/internal/pgerr"
 )
 
 // DrainPath is the one endpoint Cloud Scheduler is provisioned against:
@@ -108,7 +109,7 @@ func DrainHandler(db *sql.DB, auth *internalauth.Guard, registrations []Registra
 			err := runOutbox(ctx, db, reg.Worker, reg.Door)
 			cancel()
 			if err != nil {
-				log.Printf("outbox: drain %s: %v", reg.Path, err)
+				log.Printf("outbox: drain %s: %v", reg.Path, pgerr.Loggable(err))
 				failed = append(failed, reg.Path)
 			}
 		}

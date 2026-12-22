@@ -17,7 +17,13 @@
 package pgerr
 
 import (
+	"encoding/json/v2"
 	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -57,4 +63,38 @@ func IsUniqueViolation(err error) bool {
 func IsUniqueViolationOn(err error, constraint string) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == uniqueViolation && pgErr.ConstraintName == constraint
+}
+
+// dataException is the SQLSTATE class whose messages quote the value they
+// refuse: `invalid input syntax for type date: "..."`. The other classes
+// quote names from the schema and the query.
+const dataException = "22"
+
+// quotesAValue are the phrases database/sql and pgx open a failed conversion
+// with. Both print the value next, and neither gives the error a type.
+var quotesAValue = []string{"converting driver.Value type", "unable to encode", "failed to encode"}
+
+// Loggable is err for a log line: err itself, or a stand-in when its text
+// quotes a value from a row or a parameter, which here can be a Client's name
+// or date of birth (docs/compliance/log-review.md).
+func Loggable(err error) error {
+	if err == nil {
+		return nil
+	}
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && strings.HasPrefix(pgErr.Code, dataException) {
+		return fmt.Errorf("data exception in %s, value withheld (SQLSTATE %s)", pgErr.Routine, pgErr.Code)
+	}
+	if isConversion(err) {
+		return errors.New("a value could not be converted, value withheld")
+	}
+	return err
+}
+
+// isConversion reports whether err is a failure to read or write one value,
+// the kind whose text quotes it.
+func isConversion(err error) bool {
+	if errors.As(err, new(*json.SemanticError)) || errors.As(err, new(*strconv.NumError)) || errors.As(err, new(*time.ParseError)) {
+		return true
+	}
+	return slices.ContainsFunc(quotesAValue, func(phrase string) bool { return strings.Contains(err.Error(), phrase) })
 }

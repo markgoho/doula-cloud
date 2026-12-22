@@ -1,7 +1,9 @@
 package claim_test
 
 import (
+	"bytes"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"testing"
@@ -64,11 +66,18 @@ func TestResponses_ARemittanceRepeatedUnderANewEventAppliesOnce(t *testing.T) {
 func TestResponses_ARemittanceWithAClaimNoPracticeHoldsKeepsNoRawFile(t *testing.T) {
 	e := newEnv(t)
 	v := e.sent()
+	var logged bytes.Buffer
+	original := log.Writer()
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(original) })
 
 	e.remit("TRN-10", paying(v.PatientControlNumber, 100), paying("NOSUCHCLAIM00001", 100))
 
 	if testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM claim_files WHERE raw IS NOT NULL`) != 0 || e.count("claim_payments") != 1 {
 		t.Fatal("a file that named claims this Practice does not hold was kept whole")
+	}
+	if got := logged.String(); !strings.Contains(got, "names a patient control number no Claim holds") || strings.Contains(got, "NOSUCHCLAIM00001") {
+		t.Fatalf("log = %q, want the unmatched claim reported without its number", got)
 	}
 }
 

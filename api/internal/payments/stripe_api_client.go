@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/stripe/stripe-go/v86"
+
+	"doula-cloud/api/internal/stripeapi"
 )
 
 // StripeAPIClient is the production Client, backed by the real Stripe API
@@ -22,7 +24,7 @@ type StripeAPIClient struct {
 // computation needing no real API key), even though every other method on
 // the returned client needs a real Stripe account and network access.
 func NewStripeAPIClient(apiKey, appBaseURL string) *StripeAPIClient {
-	return &StripeAPIClient{client: stripe.NewClient(apiKey), appBaseURL: appBaseURL}
+	return &StripeAPIClient{client: stripeapi.NewClient(apiKey), appBaseURL: appBaseURL}
 }
 
 // connectAccountCountry is the ISO country every Connect account is
