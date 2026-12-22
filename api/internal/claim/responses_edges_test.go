@@ -15,7 +15,7 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-func TestStatus_ARejectionWithNoWordsSaysSoAndALateClaimShowsTheLastPayableDay(t *testing.T) {
+func TestStatus_ARejectionWithNoWordsSaysSoAndALateClaimShowsWhenItsDaysEnded(t *testing.T) {
 	e := newEnv(t)
 	v := e.sent()
 	e.Exec(`ALTER TABLE claim_lines DISABLE TRIGGER claim_lines_frozen`)
@@ -26,7 +26,7 @@ func TestStatus_ARejectionWithNoWordsSaysSoAndALateClaimShowsTheLastPayableDay(t
 
 	st := e.read(v.ClaimID).ClaimStatus
 	if st.State != claim.StateNotAccepted || !strings.Contains(st.Reason, "did not say why") ||
-		st.Deadline == nil || st.Deadline.Label != "Last day it can be paid" || st.Deadline.Date != "2028-10-01" {
+		st.Deadline == nil || st.Deadline.Label != labelNinety || st.Deadline.Date != "2026-12-30" {
 		t.Fatalf("status = %+v", st)
 	}
 }

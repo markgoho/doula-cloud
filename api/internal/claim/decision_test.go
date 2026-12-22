@@ -97,7 +97,7 @@ func TestDecision_NothingPaidAsksForAStatusCheckBeforeItIsCalledADenial(t *testi
 
 			st := e.read(v.ClaimID).ClaimStatus
 			if st.State != claim.StateNotPaid || !offers(st, claim.ActionCheckStatus) || st.CanVoid ||
-				st.Deadline == nil || st.Deadline.Label != "Correct by" || st.TriesLeft == nil || *st.TriesLeft != 2 {
+				st.Deadline == nil || st.Deadline.Label != labelCorrect || st.TriesLeft == nil || *st.TriesLeft != 2 {
 				t.Fatalf("status = %+v", st)
 			}
 			e.act(v.ClaimID, "correct", http.StatusConflict)

@@ -717,9 +717,13 @@ const (
 	// is followed outside DoulaCloud.
 	ActionClaimSubmitted      EngagementAction = "claim_submitted"
 	ActionEligibilityOverride EngagementAction = "eligibility_override"
-	ActionRemittanceOverride  EngagementAction = "remittance_override"
-	ActionClaimNotSent        EngagementAction = "claim_not_sent"
-	ActionClaimSendFailed     EngagementAction = "claim_send_failed"
+	//
+	// ActionDelayReasonGiven records the reason she gave for a Claim past the
+	// Payer's filing window (#3864), and the day that delay ended.
+	ActionRemittanceOverride EngagementAction = "remittance_override"
+	ActionDelayReasonGiven   EngagementAction = "delay_reason_given"
+	ActionClaimNotSent       EngagementAction = "claim_not_sent"
+	ActionClaimSendFailed    EngagementAction = "claim_send_failed"
 	// ActionClaimFileReceived records a file the payer returned for a Claim
 	// (#3475), matched by its patient control number: DoulaCloud is the actor.
 	// ActionClaimStatusChecked records a Staff member asking the payer where
@@ -1042,6 +1046,7 @@ var staffingActions = map[EngagementAction]bool{
 	ActionClaimSubmitted:      true,
 	ActionEligibilityOverride: true,
 	ActionRemittanceOverride:  true,
+	ActionDelayReasonGiven:    true,
 	ActionClaimNotSent:        true,
 	ActionClaimSendFailed:     true,
 	// #3475: what came back for a Claim, and asking for it, is the Practice's.

@@ -5,6 +5,8 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import { EMPTY_DATE_PARTS, joinCalendarDay, type DateField, type DateParts } from '#lib/intakeDate.js';
+	import DelayReason, { NONE_FITS } from './DelayReason.svelte';
 	import { sendClaim, type ClaimDraft, type ClaimReference } from '../claim.js';
 
 	interface Properties {
@@ -20,16 +22,55 @@
 	let isTrackedElsewhere = $state(false);
 	let isSending = $state(false);
 	let refusal = $state('');
+	let delayReason = $state<string>();
+	let delayEnded = $state<DateParts>({ ...EMPTY_DATE_PARTS });
+	let reasonError = $state<string>();
+	let dateError = $state<{ message: string; fields?: DateField[] }>();
 
 	const isUnanswered = $derived(claim.problems.some((problem) => problem.overridable && problem.code === 'payer_not_confirmed'));
 	const isWithoutRemittance = $derived(claim.problems.some((problem) => problem.code === 'remittance_not_live'));
 
+	const late = $derived(claim.late);
+	const isUnfit = $derived(late !== undefined && (late.reasons.length === 0 || delayReason === NONE_FITS));
+
+	function chooseReason(code: string) {
+		delayReason = code;
+		delayEnded = { ...EMPTY_DATE_PARTS };
+		reasonError = undefined;
+		dateError = undefined;
+	}
+
+	function delayStated(): { delayReason?: string; delayEndedOn?: string } | undefined {
+		reasonError = undefined;
+		dateError = undefined;
+		if (!late) return {};
+		const reason = late.reasons.find((offered) => offered.code === delayReason);
+		if (!reason) {
+			reasonError = 'Choose why this Claim is late';
+			return undefined;
+		}
+		if (!reason.dateLabel) return { delayReason: reason.code };
+		const ended = joinCalendarDay(delayEnded, reason.dateLabel);
+		if (!ended.ok) {
+			dateError = ended;
+			return undefined;
+		}
+		if (ended.value === '') {
+			dateError = { message: 'Enter this date' };
+			return undefined;
+		}
+		return { delayReason: reason.code, delayEndedOn: ended.value };
+	}
+
 	async function send() {
 		refusal = '';
+		const delay = delayStated();
+		if (!delay) return;
 		isSending = true;
 		const result = await sendClaim(reference, {
 			coverageConfirmedElsewhere: isUnanswered && isConfirmedElsewhere,
-			paymentTrackedElsewhere: isWithoutRemittance && isTrackedElsewhere
+			paymentTrackedElsewhere: isWithoutRemittance && isTrackedElsewhere,
+			...delay
 		});
 		isSending = false;
 		if ('claim' in result) {
@@ -43,10 +84,26 @@
 	}
 </script>
 
+{#snippet delayQuestion(isEndShown: boolean)}
+	{#if late}
+		<DelayReason
+			{late}
+			chosen={delayReason}
+			onChoose={chooseReason}
+			endedOn={delayEnded}
+			onEndedOn={(parts) => (delayEnded = parts)}
+			{reasonError}
+			{dateError}
+			{isEndShown}
+		/>
+	{/if}
+{/snippet}
+
 <section class="send" aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<Heading level={2} variant="section" id="send-claim" text={claim.status === 'draft' ? 'Send this Claim' : 'Sent to the clearinghouse'} />
 	{#if claim.status === 'draft'}
 		<Text text="A sent Claim cannot be changed." />
+		{@render delayQuestion(true)}
 		{#if isUnanswered}
 			<Notice variant="error" message="The eligibility check did not answer, so coverage could not be confirmed." />
 			<LabeledField label="I confirmed this Client's coverage another way" orientation="inline">
@@ -65,9 +122,11 @@
 		{#if refusal}
 			<Notice variant="error" message={refusal} />
 		{/if}
-		<div>
-			<Button label="Send this Claim" loading={isSending} onClick={send} />
-		</div>
+		{#if !isUnfit}
+			<div>
+				<Button label="Send this Claim" loading={isSending} onClick={send} />
+			</div>
+		{/if}
 	{:else if claim.submission}
 		{@const submission = claim.submission}
 		{#if submission.status === 'sending'}
@@ -81,17 +140,20 @@
 					<li>{reason}</li>
 				{/each}
 			</ul>
-			{#if submission.timelyBy}
-				<Text text="The last day to send in time is {submission.timelyBy}." />
-			{/if}
 		{:else}
-			<Notice variant="error" message="We could not reach the clearinghouse, so nothing was filed." />
+			<Notice variant="error" message="Nothing was filed." />
+			{@render delayQuestion(false)}
 			{#if refusal}
 				<Notice variant="error" message={refusal} />
 			{/if}
-			<div>
-				<Button label="Send again" loading={isSending} onClick={send} />
-			</div>
+			{#if !isUnfit}
+				<div>
+					<Button label="Send again" loading={isSending} onClick={send} />
+				</div>
+			{/if}
+		{/if}
+		{#if submission.delayReason}
+			<Text text="Reason it was late: {submission.delayReason}" />
 		{/if}
 		{#if submission.eligibilityOverriddenByName}
 			<Text text="{submission.eligibilityOverriddenByName} confirmed this Client's coverage another way." />

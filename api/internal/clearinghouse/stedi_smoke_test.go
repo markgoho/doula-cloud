@@ -84,11 +84,12 @@ func TestStediSmokeEligibilityForAPastDate(t *testing.T) {
 	smokeEligibility(t, Date(time.Now().UTC().AddDate(0, -1, 0).Format(time.DateOnly)))
 }
 
-func TestStediSmokeSubmitClaim(t *testing.T) {
+func smokeClaim(t *testing.T, change func(*ClaimSubmission)) SubmissionReceipt {
+	t.Helper()
 	s := smokeClient(t)
 	now := time.Now().UTC()
 	pcn := "SMK" + now.Format("0102150405")
-	rec, err := s.SubmitClaim(context.Background(), ClaimSubmission{
+	claim := ClaimSubmission{
 		PatientControlNumber: pcn, IdempotencyKey: "smoke-" + pcn,
 		PayerID: "STEDI", PayerName: "Stedi Test Payer",
 		BillingProvider: Provider{Name: "Smoke Test Doula LLC", NPI: "1999999984", TaxID: "12-3456789", Contact: Contact{Phone: "5855550123"}},
@@ -105,10 +106,35 @@ func TestStediSmokeSubmitClaim(t *testing.T) {
 			RenderingNPI: "1999999984", RenderingName: "Smoke Doula", Diagnoses: []string{"Z34.00"},
 		}},
 		TotalChargeCents: 15000,
-	})
+	}
+	change(&claim)
+	rec, err := s.SubmitClaim(context.Background(), claim)
 	t.Logf("err=%v receipt=%+v pcn=%s", err, rec, pcn)
 	if err != nil {
 		t.Fatal(err)
+	}
+	return rec
+}
+
+func TestStediSmokeSubmitClaim(t *testing.T) {
+	smokeClaim(t, func(*ClaimSubmission) {})
+}
+
+func TestStediSmokeSubmitClaimWithADelayReason(t *testing.T) {
+	if rec := smokeClaim(t, func(c *ClaimSubmission) {
+		c.DelayReasonCode, c.PatientControlNumber = "8", c.PatientControlNumber+"D"
+		c.IdempotencyKey = "smoke-" + c.PatientControlNumber
+	}); !rec.Accepted {
+		t.Errorf("receipt = %+v, want it accepted", rec)
+	}
+}
+
+func TestStediSmokeADelayedClaimStediRefuses(t *testing.T) {
+	if rec := smokeClaim(t, func(c *ClaimSubmission) {
+		c.DelayReasonCode, c.PatientControlNumber = "8", c.PatientControlNumber+"R"
+		c.IdempotencyKey, c.BillingProvider.NPI = "smoke-"+c.PatientControlNumber, "1999999985"
+	}); rec.Accepted {
+		t.Errorf("receipt = %+v, want it refused", rec)
 	}
 }
 

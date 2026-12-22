@@ -286,6 +286,7 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionClaimSubmitted,
 		activity.ActionEligibilityOverride,
 		activity.ActionRemittanceOverride,
+		activity.ActionDelayReasonGiven,
 		activity.ActionClaimNotSent,
 		activity.ActionClaimSendFailed,
 		// #3475: what came back for a Claim, and asking for it, is the Practice's.

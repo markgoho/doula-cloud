@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/superbill"
 )
 
 // Refusals the send gives beyond the Problems a Check names.
@@ -29,10 +30,14 @@ const (
 // Staff member saying she confirmed this Client's coverage another way; it
 // lets through only a check that did not answer. PaymentTrackedElsewhere is
 // her saying the payment will be followed outside DoulaCloud; it lets through
-// only a remittance enrollment that is not live.
+// only a remittance enrollment that is not live. DelayReason is the payer's
+// code for why a Claim past its filing window is late, with the date that
+// delay ended where the reason counts from one (#3864).
 type SendRequest struct {
-	CoverageConfirmedElsewhere bool `json:"coverageConfirmedElsewhere"`
-	PaymentTrackedElsewhere    bool `json:"paymentTrackedElsewhere"`
+	CoverageConfirmedElsewhere bool   `json:"coverageConfirmedElsewhere"`
+	PaymentTrackedElsewhere    bool   `json:"paymentTrackedElsewhere"`
+	DelayReason                string `json:"delayReason,omitempty"`
+	DelayEndedOn               string `json:"delayEndedOn,omitempty"`
 }
 
 // SendHandler checks eligibility for each date of service, freezes the draft
@@ -59,7 +64,7 @@ func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
 			return
 		}
 		if view.Status == StatusFrozen {
-			sendAgain(ctx, w, r, c, view)
+			sendAgain(ctx, w, r, c, view, req)
 			return
 		}
 		if view.FrequencyCode == FrequencyVoid {
@@ -98,13 +103,21 @@ func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (
 // sendAgain answers a press on a version already frozen. One whose send never
 // got through is queued again, with the same patient control number and
 // Idempotency-Key; any other is waiting, sent or refused, and the press
-// changes nothing.
-func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, view View) {
+// changes nothing. A Claim that is late by now is asked why again.
+func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, view View, req SendRequest) {
 	if view.Submission != nil && view.Submission.CanSendAgain {
+		if view.ClaimStatus.State == StateCannotSend {
+			refuse(w, view.ClaimStatus.Reason)
+			return
+		}
 		if !statementHolds(ctx, w, c, view) {
 			return
 		}
-		if err := queueSubmission(ctx, c, view, nil); err != nil {
+		late, ok := delayGiven(ctx, w, c, view, req)
+		if !ok {
+			return
+		}
+		if err := queueSubmission(ctx, c, view, nil, late); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -114,7 +127,7 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 }
 
 func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {
-	if view.isCorrection() && view.ClaimStatus.State == StateCannotSend {
+	if view.ClaimStatus.State == StateCannotSend {
 		refuse(w, view.ClaimStatus.Reason)
 		return
 	}
@@ -123,6 +136,10 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 			refuse(w, MsgCannotSend+": "+p.Text)
 			return
 		}
+	}
+	late, ok := delayGiven(ctx, w, c, view, req)
+	if !ok {
+		return
 	}
 	var unanswered []string
 	for _, date := range serviceDates(view.Lines) {
@@ -180,12 +197,29 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		slices.Sort(overridden)
 		override = &overrideRecord{dates: overridden}
 	}
-	if err := queueSubmission(ctx, c, view, override); err != nil {
+	if err := queueSubmission(ctx, c, view, override, late); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return
 	}
 	writeView(w, r, c)
+}
+
+// delayGiven is the reason a late Claim goes with, nil for one in time. It
+// writes the refusal itself.
+func delayGiven(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View, req SendRequest) (*delay, bool) {
+	today, err := superbill.PracticeToday(ctx, c.Tx, c.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return nil, false
+	}
+	given, field, message := view.Late.answer(req, today)
+	if message != "" {
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, field, message)
+		return nil, false
+	}
+	return given, true
 }
 
 func letsRemittance(p Problem, req SendRequest) bool {
@@ -243,7 +277,7 @@ func recommendationRelied(payerID, firstServiceDate string) (basis, source *stri
 	return &basisValue, &payer.StandingOrder.Source
 }
 
-func queueSubmission(ctx context.Context, c staffauth.Call, view View, override *overrideRecord) error {
+func queueSubmission(ctx context.Context, c staffauth.Call, view View, override *overrideRecord, late *delay) error {
 	now := clock.Now(ctx)
 	var by *string
 	var at *time.Time
@@ -251,10 +285,15 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 	if override != nil {
 		by, at, dates = &c.StaffID, &now, override.dates
 	}
+	var reason, endedOn *string
+	if late != nil {
+		reason, endedOn = &late.code, &late.endedOn
+	}
 	if _, err := c.Tx.ExecContext(ctx,
-		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, requested_by, created_at, override_by, override_at, override_dates)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date[])`,
-		c.PracticeID, view.ClaimID, view.VersionID, c.StaffID, now, by, at, pgDates(dates)); err != nil {
+		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, requested_by, created_at, override_by, override_at, override_dates,
+		                                delay_reason, delay_ended_on)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date[], $9, $10)`,
+		c.PracticeID, view.ClaimID, view.VersionID, c.StaffID, now, by, at, pgDates(dates), reason, endedOn); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
@@ -262,6 +301,13 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 	if override != nil {
 		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionEligibilityOverride,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, msgOverrideDatesLabel: override.dates}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return wrap(err)
+		}
+	}
+	if late != nil {
+		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionDelayReasonGiven,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, fieldDelayReason: late.code, fieldDelayEndedOn: late.endedOn}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
 		}

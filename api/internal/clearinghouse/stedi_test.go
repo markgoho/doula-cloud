@@ -20,6 +20,7 @@ import (
 
 const (
 	diagnosisZ322 = "Z32.2"
+	visitCode     = "T1032"
 	billingName   = "Elephantine Doulas"
 	doulaLast     = "Okonkwo"
 	doulaName     = ownerFirst + " " + doulaLast
@@ -500,7 +501,7 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 		MemberID:       memberID, Subscriber: clearinghouse.Person{FirstName: firstName, LastName: lastName}, DateOfBirth: dob, Gender: "f",
 		Diagnoses: []string{diagnosisZ322, "Z39.2"}, TotalChargeCents: 12345,
 		Lines: []clearinghouse.ClaimLine{{
-			ControlNumber: "L1", ProcedureCode: "T1032", Modifiers: []string{"U1"}, Units: 1, ChargeCents: 9375, ServiceDate: "2027-02-01",
+			ControlNumber: "L1", ProcedureCode: visitCode, Modifiers: []string{"U1"}, Units: 1, ChargeCents: 9375, ServiceDate: "2027-02-01",
 			PlaceOfService: "12", RenderingNPI: "1234567893", RenderingName: doulaName, Diagnoses: []string{diagnosisZ322},
 		}, {
 			ControlNumber: "L2", ProcedureCode: "T1033", Units: 2, ChargeCents: 3000, ServiceDate: "2027-02-02",
@@ -563,12 +564,105 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 	}
 }
 
+func delayedClaim() clearinghouse.ClaimSubmission {
+	return clearinghouse.ClaimSubmission{
+		DelayReasonCode: "8", InsuranceType: clearinghouse.InsuranceMedicaid, PatientControlNumber: pcn1, IdempotencyKey: pcn17,
+		PayerID: payerID, PayerName: "New York Medicaid", Taxonomy: "374J00000X", MemberID: "AB12345C", Gender: "f", DateOfBirth: dob,
+		Subscriber:        clearinghouse.Person{FirstName: ownerFirst, LastName: "Chen"},
+		SubscriberAddress: clearinghouse.Address{Line1: mainSt, Line2: "Apt 2", City: city, State: "NY", PostalCode: "146040001"},
+		BillingProvider:   clearinghouse.Provider{Name: billingName, NPI: "1234567893", TaxID: "12-3456789", Contact: clearinghouse.Contact{Phone: "585-555-0123"}},
+		Diagnoses:         []string{diagnosisZ322, "Z32.3"},
+		TotalChargeCents:  12345,
+		Lines: []clearinghouse.ClaimLine{
+			{ControlNumber: "1", ProcedureCode: visitCode, Modifiers: []string{"U1"}, Units: 2, ChargeCents: 12345, ServiceDate: "2027-02-02",
+				PlaceOfService: "12", RenderingNPI: "1999999984", RenderingName: doulaName, Diagnoses: []string{"Z32.3"}},
+		},
+	}
+}
+
+const delayedRoute = "POST /2024-04-01/change/medicalnetwork/professionalclaims/v3/submission"
+
+func TestStedi_AClaimWithADelayReasonGoesToTheEndpointThatHasAFieldForIt(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{delayedRoute: {200, `{"status":"SUCCESS","claimReference":{"correlationId":"COR-1"}}`}})
+
+	got, err := s.SubmitClaim(context.Background(), delayedClaim())
+	if err != nil || !got.Accepted || got.ClaimID != "COR-1" {
+		t.Fatalf("got = %+v, %v", got, err)
+	}
+	sent := (*log)[0]
+	if sent.auth != "test-key" || sent.idempotency != pcn17 {
+		t.Errorf("headers: auth %q, key %q", sent.auth, sent.idempotency)
+	}
+	for path, want := range map[string]any{
+		"tradingPartnerServiceId":                                                  payerID,
+		"billing.organizationName":                                                 billingName,
+		"billing.employerId":                                                       "123456789",
+		"billing.contactInformation.phoneNumber":                                   "5855550123",
+		"subscriber.gender":                                                        "F",
+		"subscriber.address.address2":                                              "Apt 2",
+		"subscriber.address.postalCode":                                            "146040001",
+		"claimInformation.delayReasonCode":                                         "8",
+		"claimInformation.claimFilingCode":                                         "MC",
+		"claimInformation.claimFrequencyCode":                                      "1",
+		"claimInformation.claimChargeAmount":                                       "123.45",
+		"claimInformation.placeOfServiceCode":                                      "12",
+		"claimInformation.claimSupplementalInformation":                            nil,
+		"claimInformation.healthCareCodeInformation.0.diagnosisTypeCode":           "ABK",
+		"claimInformation.healthCareCodeInformation.1.diagnosisTypeCode":           "ABF",
+		"claimInformation.serviceLines.0.serviceDate":                              "20270202",
+		"claimInformation.serviceLines.0.renderingProvider.lastName":               doulaLast,
+		"claimInformation.serviceLines.0.professionalService.procedureModifiers.0": "U1",
+		"claimInformation.serviceLines.0.professionalService.compositeDiagnosisCodePointers.diagnosisCodePointers.0": "2",
+	} {
+		if got := dig(sent.body, strings.Split(path, ".")...); got != want {
+			t.Errorf("%s = %v, want %v", path, got, want)
+		}
+	}
+}
+
+func TestStedi_ADelayedCorrectionByAnIndividualNamesThePayersNumber(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{delayedRoute: {200, `{"status":"SUCCESS"}`}})
+	claim := delayedClaim()
+	claim.InsuranceType, claim.Gender = clearinghouse.InsuranceOther, ""
+	claim.BillingProvider.Person, claim.Lines[0].RenderingNPI = doulaName, ""
+	claim.Resubmission = &clearinghouse.Resubmission{PayerClaimNumber: icn9}
+
+	if _, err := s.SubmitClaim(context.Background(), claim); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]any{
+		"billing.lastName": doulaLast, "billing.organizationName": nil, "subscriber.gender": "U",
+		"claimInformation.claimFilingCode": "CI", "claimInformation.claimFrequencyCode": "7",
+		"claimInformation.claimSupplementalInformation.claimControlNumber": icn9,
+		"claimInformation.serviceLines.0.renderingProvider":                nil,
+	} {
+		if got := dig((*log)[0].body, strings.Split(path, ".")...); got != want {
+			t.Errorf("%s = %v, want %v", path, got, want)
+		}
+	}
+}
+
+func TestStedi_ADelayedClaimThatFailsAnEditIsAnAnswerAndABadRequestIsNot(t *testing.T) {
+	s, _ := stediServer(t, map[string]reply{delayedRoute: {400, `{"status":"ERROR","claimReference":{"correlationId":"COR-2"},"errors":[{"code":"33","description":"Invalid NPI"}]}`}})
+	got, err := s.SubmitClaim(context.Background(), delayedClaim())
+	if err != nil || got.Accepted || !slices.Equal(got.Problems, []string{"Invalid NPI"}) {
+		t.Errorf("got = %+v, %v, want the edit's words and no error", got, err)
+	}
+
+	for status, body := range map[int]string{400: `{"code":"BAD_REQUEST","message":"billing is required"}`, 401: `{}`} {
+		s, _ := stediServer(t, map[string]reply{delayedRoute: {status, body}})
+		if got, err := s.SubmitClaim(context.Background(), delayedClaim()); err == nil || clearinghouse.IsRetryable(err) {
+			t.Errorf("%d: got = %+v, %v, want a refusal", status, got, err)
+		}
+	}
+}
+
 func TestStedi_AnIndividualIsTheBillingProviderByNameWithNoRenderingProvider(t *testing.T) {
 	s, log := stediServer(t, map[string]reply{claimRoute: {201, `{}`}})
 
 	if _, err := s.SubmitClaim(context.Background(), clearinghouse.ClaimSubmission{
 		BillingProvider: clearinghouse.Provider{Name: billingName, Person: doulaName, NPI: "1234567893"},
-		Lines:           []clearinghouse.ClaimLine{{ControlNumber: "L1", ProcedureCode: "T1032", Units: 1}},
+		Lines:           []clearinghouse.ClaimLine{{ControlNumber: "L1", ProcedureCode: visitCode, Units: 1}},
 	}); err != nil {
 		t.Fatal(err)
 	}

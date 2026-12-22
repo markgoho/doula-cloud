@@ -174,6 +174,23 @@ export interface ClaimCorrection {
 	namedBecause?: string;
 }
 
+export interface ClaimLate {
+	windowDays: number;
+	endedOn: string;
+	recordsYears: number;
+	reasons: ClaimLateReason[];
+	unsentReasons: string[];
+}
+
+export interface ClaimLateReason {
+	code: string;
+	label: string;
+	show: string;
+	days: number;
+	dateLabel?: string;
+	answeredOn?: string;
+}
+
 export interface ClaimLine {
 	lineId: string;
 	visitId: string;
@@ -218,6 +235,15 @@ export interface ClaimProblem {
 
 export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day';
 
+export interface ClaimReview {
+	name: string;
+	for: string;
+	needs: string;
+	days: number;
+	requestBy?: string;
+	sendTo: string[];
+}
+
 export type ClaimServiceID = 'birth' | 'perinatal';
 
 export interface ClaimStanding {
@@ -232,6 +258,7 @@ export interface ClaimStanding {
 	expectedCents: number;
 	lastCheck?: ClaimStatusCheck;
 	canVoid: boolean;
+	review?: ClaimReview;
 }
 
 export type ClaimState = 'not_sent' | 'not_accepted' | 'with_payer' | 'paid' | 'paid_in_part' | 'not_paid' | 'cannot_send_again' | 'voided';
@@ -264,6 +291,7 @@ export interface ClaimSubmission {
 	canSendAgain: boolean;
 	eligibilityOverriddenByName?: string;
 	eligibilityOverriddenAt?: string;
+	delayReason?: string;
 }
 
 export type ClaimSubmissionStatus = 'sending' | 'sent' | 'not_sent' | 'failed';
@@ -298,6 +326,7 @@ export interface ClaimView {
 	submission?: ClaimSubmission;
 	claimStatus: ClaimStanding;
 	correction?: ClaimCorrection;
+	late?: ClaimLate;
 }
 
 export interface ClaimVisitOption {
