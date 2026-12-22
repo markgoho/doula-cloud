@@ -2825,7 +2825,7 @@ if (contractBilling) {
 		<Notice variant="status" message={acted.message} isFocusedOnAppear />
 	{/if}
 	{#if portalInviteLink}
-		<p class="invite-link">Link to share: <code>{portalInviteLink}</code></p>
+		<p class="invite-link">Sign-in link to share: <code>{portalInviteLink}</code></p>
 	{/if}
 {/snippet}
 
@@ -3161,7 +3161,11 @@ if (contractBilling) {
 	{/if}
 	{@render inviteResult(messagesActed)}
 	{#if messagesLoad.hasSettled && !messagesLoad.error && isInviteLeadMerged}
-		<EmptyState message={`No Messages yet. ${detail.clientName} has not set up Client sign-in yet.`} />
+		{@render inviteRefusal()}
+		<EmptyState
+			message={`No Messages yet. ${detail.clientName} has not set up Client sign-in yet.`}
+			action={{ label: inviteToSignInLabel, onClick: () => handleSendPortalInvite(messagesActed) }}
+		/>
 	{:else if messagesLoad.hasSettled && !messagesLoad.error}
 	<MessageThread
 		{timeZone}
@@ -3183,7 +3187,7 @@ if (contractBilling) {
 	/>
 	{/if}
 	<!-- The way out the block names, beside it (#2004). -->
-	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile}
+	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile && !isInviteLeadMerged}
 		{@render inviteRefusal()}
 		<div>{@render inviteControl(messagesActed)}</div>
 	{/if}
