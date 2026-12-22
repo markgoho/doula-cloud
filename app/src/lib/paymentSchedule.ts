@@ -1,8 +1,3 @@
-/**
- * A payment schedule (#3939): several Invoices on one Contract, each with an
- * amount and a due day, set up in one request. What is typed is held in this
- * module while the check page is read, so Back finds it.
- */
 import { readRoute, routeRequest } from './bffRoute.js';
 import type { PaymentsInvoiceView } from './bff.generated.js';
 import { formatCalendarDay } from './dates.js';
@@ -63,9 +58,6 @@ export function dropSchedule(): void {
 	held.draft = undefined;
 }
 
-/**
-`totalCents` in `count` equal parts, the cents that do not divide in the last.
-*/
 export function equalParts(totalCents: number, count: number): number[] {
 	const each = Math.floor(totalCents / count);
 	return Array.from({ length: count }, (_, index) => (index === count - 1 ? totalCents - each * (count - 1) : each));
@@ -88,9 +80,6 @@ function partErrors(part: SchedulePart, index: number, leftCents: number, today:
 	];
 }
 
-/**
-What is wrong with the parts, each entry naming its Invoice; empty when they can be reviewed.
-*/
 export function scheduleErrors(
 	parts: readonly SchedulePart[],
 	{ leftCents, today, dueDate }: { leftCents: number; today: string; dueDate: string | undefined }
@@ -107,16 +96,10 @@ export function scheduleErrors(
 	];
 }
 
-/**
-The Engagement's due date, where a week of pregnancy can name a due day.
-*/
 export function scheduleDueDate(engagement: Pick<EngagementSummary, 'kind' | 'dueDate'>): string | undefined {
 	return canBillByWeek(engagement.kind, engagement.dueDate) ? engagement.dueDate : undefined;
 }
 
-/**
-The Invoices that parts with no `scheduleErrors` ask for.
-*/
 export function scheduledInvoices(parts: readonly SchedulePart[], dueDate: string | undefined): ScheduledInvoice[] {
 	return parts.map((part) => {
 		const amountCents = dollarsToCents(part.amount)!;
@@ -153,9 +136,6 @@ export function whatTheClientGets(engagement: EngagementSummary, count: number):
 	];
 }
 
-/**
-Creates every Invoice of the schedule, or none.
-*/
 export async function createPaymentSchedule(
 	fetcher: Fetcher,
 	practiceId: string,
@@ -173,9 +153,6 @@ export async function createPaymentSchedule(
 
 const REFUSED_FIELDS: Record<string, 'due-on' | 'week'> = { dueOn: 'due-on', gestationalWeek: 'week' };
 
-/**
-The check page's refusals: one about a part names its Invoice and links back to where it is typed.
-*/
 export function scheduleRefusals(cause: unknown, partsHref: string): FormError[] {
 	if (isFormErrors(cause)) return cause;
 	if (cause instanceof TypeError) return [{ message: CONNECTION_PROBLEM }];

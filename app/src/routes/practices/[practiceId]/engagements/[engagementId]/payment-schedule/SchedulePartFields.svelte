@@ -1,8 +1,4 @@
 <script lang="ts">
-	/*
-	 * One Invoice of a payment schedule (#3939): its amount, and its due day as
-	 * a date or, on a birth Engagement with a due date, a week of pregnancy.
-	 */
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';

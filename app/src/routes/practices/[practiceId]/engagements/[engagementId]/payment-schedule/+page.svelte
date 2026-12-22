@@ -1,9 +1,4 @@
 <script lang="ts">
-	/*
-	 * The first of a payment schedule's two pages (#3939): what is left to
-	 * bill, split into Invoices. Nothing is created here; the check page is
-	 * where the Client's side is read and the one request is sent.
-	 */
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -125,7 +120,7 @@
 	});
 
 	$effect(() => {
-		if (read.value && page.url.hash) document.querySelector<HTMLElement>(page.url.hash)?.focus();
+		if (read.value && page.url.hash) document.querySelector<HTMLElement>(`#${CSS.escape(page.url.hash.slice(1))}`)?.focus();
 	});
 
 	const waitWords = $derived(cardPaymentsWait(reader));

@@ -12,7 +12,7 @@ import {
 	PORTAL_CLIENT_PASSWORD,
 	type SeededPortalClient
 } from './portalClient';
-import { seedConsultationRequest, seedEngagement, seedEngagementRequest, seedInvoice } from './stack';
+import { seedConsultationRequest, seedEngagement, seedEngagementRequest, seedInvoice, seedSignedContract } from './stack';
 import { signInEnrolled, verifyEmail } from './mfa';
 import { seedAccountWithNoPractice, seedFoundingOwner } from './staffSignup';
 import { enterPractice, signIn } from './auth';
@@ -567,6 +567,8 @@ interface StaffSeed {
 	superbillId: string;
 	// Jane Smith, the plain Client.
 	clientId: string;
+	// Jane's Engagement, with a signed Contract nothing is billed on yet.
+	billableEngagementId: string;
 	// Casey Pending, the Client with a pending Engagement Request.
 	pendingRequestClientId: string;
 	pendingRequestId: string;
@@ -614,7 +616,8 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		givenName: 'Jane',
 		familyName: 'Smith'
 	});
-	seedEngagement(clientId, practiceId);
+	const billableEngagementId = seedEngagement(clientId, practiceId);
+	seedSignedContract(billableEngagementId);
 
 	// A third Client, held in its own pending-Request state (#535): the
 	// record's waiting card (the pending Request's strip and rows, plus
@@ -673,6 +676,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		engagementId,
 		superbillId,
 		clientId,
+		billableEngagementId,
 		pendingRequestClientId,
 		pendingRequestId,
 		consultationRequestId,
@@ -814,8 +818,24 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 	{
 		key: 'practices/[practiceId]/engagements/[engagementId]/payment-schedule',
 		archetype: 'E',
-		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/payment-schedule`,
-		h1: 'Set up a payment schedule'
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.billableEngagementId}/payment-schedule`,
+		h1: 'Set up a payment schedule',
+		reach: (page) => expect(page.getByRole('button', { name: 'Review the schedule' })).toBeVisible()
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId]/payment-schedule/check',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.billableEngagementId}/payment-schedule`,
+		h1: 'Check the payment schedule',
+		reach: async (page) => {
+			await page.getByRole('radio', { name: /By hand/ }).check();
+			await page.getByLabel('Number of equal Invoices (optional)').fill('2');
+			await page.getByRole('button', { name: 'Fill in equal amounts' }).click();
+			await page.getByLabel('Due on').first().fill('2099-01-05');
+			await page.getByLabel('Due on').last().fill('2099-02-05');
+			await page.getByRole('button', { name: 'Review the schedule' }).click();
+			await expect(page).toHaveURL(/\/payment-schedule\/check$/);
+		}
 	},
 	{
 		// #3394: the draft Superbill seedStaffSide starts, on its prepare page.

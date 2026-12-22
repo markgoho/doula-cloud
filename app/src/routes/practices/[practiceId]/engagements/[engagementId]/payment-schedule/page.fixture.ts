@@ -1,9 +1,3 @@
-/*
- * The payment schedule's first page (#3939), with a long Client name and a
- * six-figure Contract. The session decides whether it is a form at all, the
- * Engagement whether a week of pregnancy is offered, and the Practice's
- * billing mode whether that question is asked, so each is a variant.
- */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { dropSchedule, holdSchedule, type ScheduleDraft } from '#lib/paymentSchedule.js';

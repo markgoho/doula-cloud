@@ -301,9 +301,6 @@ export function weekOfPregnancyDay(dueDate: string, week: number): string {
 	return start.toISOString().slice(0, 10);
 }
 
-/**
-The week of pregnancy a field holds, when it is one an Invoice may fall due at.
-*/
 export function readInvoiceWeek(typed: string): number | undefined {
 	const week = Number(typed);
 	const isUsable = typed.trim() !== '' && Number.isSafeInteger(week) && week >= MIN_INVOICE_WEEK && week <= MAX_INVOICE_WEEK;
@@ -317,9 +314,6 @@ export function invoiceWeekHint(typed: string, engagementDueDate: string): strin
 		: `Week ${week} is ${formatCalendarDay(weekOfPregnancyDay(engagementDueDate, week))}.`;
 }
 
-/**
-Why a typed amount cannot be billed, or `undefined` when it can.
-*/
 export function invoiceAmountError(typed: string, leftCents: number): string | undefined {
 	const cents = dollarsToCents(typed);
 	if (cents === undefined || cents === 0) return 'Enter an amount to bill greater than $0.00';
@@ -339,9 +333,6 @@ export function invoiceDueWeekError(typed: string, engagementDueDate: string, to
 		: undefined;
 }
 
-/**
-Only a birth Engagement with a due date can count an Invoice's due day in weeks.
-*/
 export function canBillByWeek(engagementKind: string, engagementDueDate: string | undefined): engagementDueDate is string {
 	return engagementKind === 'birth' && !!engagementDueDate;
 }
@@ -656,9 +647,6 @@ export function unbillableContractMessage(status: string): string {
 	return 'Invoicing is unavailable until the Client signs this Contract.';
 }
 
-/**
-Why no Invoice can be raised on an Engagement, for a reader who may raise one.
-*/
 export type RaiseBlock = 'refusal' | 'unbillable' | 'medicaid' | 'nothing' | 'cannot-pay' | 'no-email';
 
 export interface RaiseFacts {
@@ -811,9 +799,6 @@ export function cardPaymentsWait(reader: CardPaymentsReader): { message: string;
 	return reader.isOwnerOrAdmin ? { message, linkLabel: 'Go to Settings' } : { message };
 }
 
-/**
-The two answers to "How does this Practice bill Clients?" (#271).
-*/
 export function billingModeOptions({ clientsCanPay, isOwner }: { clientsCanPay: boolean; isOwner: boolean }): {
 	value: BillingMode;
 	label: string;

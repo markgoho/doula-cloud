@@ -1,9 +1,4 @@
 <script lang="ts">
-	/*
-	 * The whole payment schedule before anything is created or sent (#3939,
-	 * GOV.UK's Check answers): each Invoice, what the Client gets and when, and
-	 * the one request that creates them all.
-	 */
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';

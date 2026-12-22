@@ -1,7 +1,3 @@
-/*
- * The payment schedule before it is created (#3939). The variant is a Client
- * who has not set up sign-in, so gets no email.
- */
 import { holdSchedule } from '#lib/paymentSchedule.js';
 import type { RouteFixture } from '../../../../../../routeFixture.js';
 import { draft, engagement, fixture as parts } from '../page.fixture.js';
