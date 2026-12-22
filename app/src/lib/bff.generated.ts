@@ -1072,7 +1072,7 @@ export interface ContractsListResponse {
 	total: number;
 }
 
-export type ContractsRemindWithheld = 'emailed_today' | 'on_its_way' | 'not_invited' | 'invite_lost' | 'no_access' | 'merged';
+export type ContractsRemindWithheld = 'emailed_today' | 'reminded_today' | 'on_its_way' | 'not_invited' | 'invite_lost' | 'no_access' | 'merged';
 
 export type ContractsReminderDelivery = 'queued' | 'sent' | 'not_delivered';
 

@@ -127,7 +127,7 @@
 					datetime: contract.openedOn
 				}
 			);
-			const remindedOn = contract.remindedOn ?? (contract.remindWithheld === 'emailed_today' ? calendarDayIn(timeZone, new Date()) : undefined);
+			const { remindedOn } = contract;
 			if (remindedOn) {
 				const isToday = remindedOn === calendarDayIn(timeZone, new Date());
 				list.push({ label: 'Reminded', icon: 'chat-circle', value: isToday ? 'Reminded today' : `Reminded ${formatDay(remindedOn)}`, datetime: remindedOn });
@@ -166,7 +166,7 @@
 	const remindAgainOn = $derived(contract?.status === 'sent' && !contract.canRemind ? contract.canRemindOn : undefined);
 	const withheld = $derived.by((): { sentence: string; link?: string } | undefined => {
 		if (!contract || contract.status !== 'sent' || contract.canRemind || contract.canRemindOn) return;
-		if (contract.remindWithheld && contract.remindWithheld !== 'emailed_today') {
+		if (contract.remindWithheld && contract.remindWithheld !== 'emailed_today' && contract.remindWithheld !== 'reminded_today') {
 			const words = REMIND_WITHHELD_WORDS[contract.remindWithheld];
 			return { sentence: words.sentence, ...('toEngagement' in words && { link: words.label }) };
 		}

@@ -151,6 +151,34 @@ describe.each(WIDTHS)('the Engagement record at %ipx', (width) => {
 	});
 });
 
+describe.each(WIDTHS)('a Visit’s forms at %ipx', (width) => {
+	const past = {
+		visitId: 'visit-past',
+		staffId: 'staff-1',
+		staffName: 'Persephone Vandermeulen-Achterberg-Montgomery, CD(DONA), LCCE',
+		createdAt: '2026-07-01T00:00:00Z',
+		scheduledAt: '2026-07-14T18:00:00Z',
+		type: 'prenatal'
+	};
+
+	it.each([
+		{ opener: /^Change the Visit/, visit: { ...past, notes: 'https://example.org/a-very-long-unbroken-address-a-Doula-pasted-into-notes' } },
+		{ opener: /^Write notes on the Visit/, visit: past }
+	])('never scrolls sideways with $opener open', async ({ opener, visit }) => {
+		await testPage.viewport(width, 900);
+		answer((path) => (path.includes('/visits') ? jsonResponse({ upcoming: [], items: [visit], hasMore: false }) : undefined));
+		await render(Screen, { data: { ...baseDetail, session } });
+		await openPane('Visits');
+
+		await testPage.getByRole('button', { name: opener }).click();
+		await expect.element(testPage.getByLabelText('Started at')).toBeVisible();
+
+		const form = document.querySelector('form')!;
+		expect(form.getBoundingClientRect().right).toBeLessThanOrEqual(form.parentElement!.getBoundingClientRect().right);
+		expect(hasSidewaysScroll()).toBe(false);
+	});
+});
+
 describe.each(WIDTHS)('the record while it loads, at %ipx', (width) => {
 	const header = {
 		...(typical.props!.data as Record<string, unknown>),

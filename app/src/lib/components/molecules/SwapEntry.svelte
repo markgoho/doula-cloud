@@ -51,7 +51,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			gap: var(--space-2) var(--space-6);
-			padding: var(--space-4);
+			padding: var(--space-4) var(--space-3);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
 			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
@@ -75,6 +75,7 @@
 		.body {
 			display: grid;
 			flex: 1000 1 28rem;
+			grid-template-columns: minmax(0, 1fr);
 			gap: var(--space-3);
 			justify-items: start;
 			align-content: start;
@@ -83,7 +84,7 @@
 
 		.body.open {
 			justify-items: stretch;
-			padding: var(--space-4);
+			padding: var(--space-4) var(--space-3);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container-high);
 		}
