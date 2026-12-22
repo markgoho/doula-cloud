@@ -84,6 +84,11 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
+	payers, err := openPayers(ctx, tx, entries, work, facts)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
 	names, err := readNames(ctx, tx, doulaIDs(entries, work, facts, erasedClients))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -99,8 +104,49 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 			said[i].Opens = work[i].opens
 		}
 		said[i].Detail = detail(work[i].kind, work[i].diff, names)
+		if payer := payers[i]; payer != nil {
+			said[i].Detail = payer
+		}
 	}
 	return said, nil
+}
+
+// openPayers opens the sealed Payer entries on the page, by their place, and
+// carries only what engagement.PayerFacts lets out. An entry whose key is gone
+// carries nothing.
+func openPayers(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending, facts map[string]engagementFacts) (map[int]*Detail, error) {
+	sealed := map[int]string{}
+	var clientIDs []string
+	for i, e := range entries {
+		if work[i].kind.Detail != activity.DetailPayer || erased(e, facts, nil) || !clientkey.IsSealed(e.Diff) {
+			continue
+		}
+		sealed[i] = facts[e.SubjectID].clientID
+		clientIDs = append(clientIDs, sealed[i])
+	}
+	payers := map[int]*Detail{}
+	if len(sealed) == 0 {
+		return payers, nil
+	}
+	keys, err := clientkey.ReadKeys(ctx, tx, clientIDs)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("activityopen: %w", err)
+	}
+	for i, clientID := range sealed {
+		opened, err := keys.Open(clientID, entries[i].Diff)
+		if err != nil {
+			continue
+		}
+		values := map[string]activitypage.Value{}
+		for key, value := range engagement.PayerFacts(activity.EngagementAction(entries[i].Action), opened) {
+			values[key] = value
+		}
+		if len(values) > 0 {
+			payers[i] = &Detail{Kind: activity.DetailPayer, Values: values}
+		}
+	}
+	return payers, nil
 }
 
 func readDiff(raw []byte) map[string]jsontext.Value {
@@ -124,8 +170,9 @@ func diffString(diff map[string]jsontext.Value, key string) string {
 
 // engagementFacts is what an Engagement's entries need to know about it.
 type engagementFacts struct {
-	erased bool
-	birth  engagement.BirthPlanInputs
+	clientID string
+	erased   bool
+	birth    engagement.BirthPlanInputs
 }
 
 func erased(e Entry, facts map[string]engagementFacts, erasedClients map[string]bool) bool {
@@ -270,7 +317,7 @@ func (p present) has(o *Opens) bool {
 // The reads below run on the reader's own transaction, so a row her RLS
 // does not reach is not there for her.
 const (
-	engagementsQuery = `SELECT e.id::text, c.standing = 'erased', e.kind::text, e.birth_outcome::text
+	engagementsQuery = `SELECT e.id::text, e.client_id::text, c.standing = 'erased', e.kind::text, e.birth_outcome::text
 	  FROM engagements e JOIN clients c ON c.id = e.client_id WHERE e.id = ANY($1::uuid[])`
 	erasedClientsQuery = `SELECT id::text FROM clients WHERE id = ANY($1::uuid[]) AND standing = 'erased'`
 	// currentContractsQuery is the Contract an Engagement's contract read
@@ -380,7 +427,7 @@ func readEngagements(ctx context.Context, tx *sql.Tx, ids []string) (map[string]
 		var id, kind string
 		var f engagementFacts
 		var outcome sql.NullString
-		if err := rows.Scan(&id, &f.erased, &kind, &outcome); err != nil {
+		if err := rows.Scan(&id, &f.clientID, &f.erased, &kind, &outcome); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("activityopen: scan engagement: %w", err)
 		}

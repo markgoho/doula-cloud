@@ -102,6 +102,47 @@ func openSealedEntries(ctx context.Context, tx *sql.Tx, engagementID string, ite
 	return nil
 }
 
+// The values a Payer entry carries beside the Payer's own days.
+const (
+	factPayer       = "payer"
+	factPayerBefore = "payerBefore"
+	factOutcome     = "outcome"
+)
+
+// PayerFacts is what an opened Payer entry says to a Staff reader: who pays,
+// from or to which day, and how an Eligibility check came out. Never the
+// member ID or the sex the payer records: these keys are the whole of what
+// leaves the sealed diff.
+func PayerFacts(action activity.EngagementAction, diff []byte) map[string]string {
+	type period struct {
+		Kind          string `json:"kind"`
+		Plan          string `json:"plan"`
+		EffectiveFrom string `json:"effectiveFrom"`
+		EffectiveTo   string `json:"effectiveTo"`
+	}
+	var fields struct {
+		Outcome string `json:"outcome"`
+		Before  period `json:"before"`
+		After   period `json:"after"`
+	}
+	if err := json.Unmarshal(diff, &fields); err != nil || fields.After.Kind == "" {
+		return nil
+	}
+	facts := map[string]string{factPayer: payerLabel(fields.After.Kind, fields.After.Plan)}
+	switch action {
+	case activity.ActionPayerChanged:
+		facts[factPayerBefore] = payerLabel(fields.Before.Kind, fields.Before.Plan)
+		facts[fieldPayerEffectiveFrom] = fields.After.EffectiveFrom
+	case activity.ActionPayerEnded:
+		facts[fieldPayerEffectiveTo] = fields.After.EffectiveTo
+	case activity.ActionEligibilityChecked:
+		facts[factOutcome] = fields.Outcome
+	default:
+		facts[fieldPayerEffectiveFrom] = fields.After.EffectiveFrom
+	}
+	return facts
+}
+
 // payerDetail is the sentence a Payer entry reads as: who pays and from or
 // to when, never the member ID.
 func payerDetail(action string, diff []byte) string {
