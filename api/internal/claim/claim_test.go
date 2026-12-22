@@ -101,6 +101,14 @@ func (e *env) charge(code, unit string, cents int) {
 	        ON CONFLICT (practice_id, procedure_code, modifiers, unit) DO UPDATE SET amount_cents = EXCLUDED.amount_cents`, e.Practice.ID, code, unit, cents)
 }
 
+func (e *env) secondDoula() fixture.StaffRecord {
+	e.T.Helper()
+	second := e.Colleague(fixture.Doula(), fixture.StaffName("Priya Raman"))
+	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, second.ID)
+	e.enrollDoula(second.ID, "medicaid-ny")
+	return second
+}
+
 func (e *env) enrollDoula(staffID, payerID string) {
 	e.T.Helper()
 	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = '2027-01-05' WHERE practice_id = $1 AND staff_id = $2`, e.Practice.ID, staffID)

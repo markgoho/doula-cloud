@@ -52,9 +52,7 @@ func TestIndividual_AStatusCheckNamesTheDoula(t *testing.T) {
 
 func TestIndividual_ASecondDoulasVisitIsBlockedWithWhatToDo(t *testing.T) {
 	e := newEnv(t)
-	second := e.Colleague(fixture.Doula(), fixture.StaffName("Priya Raman"))
-	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, second.ID)
-	e.enrollDoula(second.ID, "medicaid-ny")
+	second := e.secondDoula()
 	e.asIndividual()
 
 	v := e.draft(e.visitBy(e.Engagement.ID, second.ID, visitDay, 45))

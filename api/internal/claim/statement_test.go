@@ -182,9 +182,7 @@ func TestStatement_LapsedByTheTimeTheOutboxFilesItIsNotFiledAndCanBeSentAgain(t 
 
 func TestStatement_ADoulaWhoHasLeftDoesNotHoldBackAWithdrawal(t *testing.T) {
 	e := newEnv(t)
-	second := e.Colleague(fixture.Doula(), fixture.StaffName("Priya Raman"))
-	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, second.ID)
-	e.enrollDoula(second.ID, "medicaid-ny")
+	second := e.secondDoula()
 	v := e.draft(e.visitBy(e.Engagement.ID, second.ID, visitDay, 45))
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 	e.drain()
