@@ -94,7 +94,7 @@ The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and g
 | --- | --- | --- |
 | `LEGISCAN_API_KEY` | unset, unless you run the script by hand | Secret Manager `doula-cloud-legiscan-api-key`, read by `legislation.yml` through its own `*_deploy_accessor` grant |
 | `OPENROUTER_API_KEY` | unset, unless you run `scripts/legislationSummaries.ts` by hand | Secret Manager `doula-cloud-openrouter-api-key`, read the same way; a run without it skips the summaries (#3304) |
-| `HUD_USER_API_TOKEN` | unset, unless you run `scripts/nyc-zips.ts` by hand (see "The NYC ZIP list" below) | Secret Manager `doula-cloud-hud-user-api-token`; no job reads it yet (#3709) |
+| `HUD_USER_API_TOKEN` | unset, unless you run `scripts/nyc-zips.ts` by hand (see "The NYC ZIP list" below) | Not read by the weekly sync: Secret Manager `doula-cloud-hud-user-api-token`, read once a month by `nyc-zips.yml` through its own `*_deploy_accessor` grant (#3892), the fifth secret CI reads that way |
 
 **The key** is a free LegiScan API key: sign in to a LegiScan account and fill in the API form at <https://legiscan.com/legiscan>. The free public key allows 10,000 queries a month (the API request form, read 2026-12-12). A weekly run reads only new bills, bills whose change_hash moved, and open bills the search no longer returns once every four weeks; it refuses to spend more than 1,500 bill reads, or 5,000 on the first run. LegiScan's public API data is licensed CC BY 4.0, which is why each page credits it. The secret's shell and grant are in `terraform/secrets.tf`; the version is added by hand, without the key passing through the shell's history: `gcloud secrets versions add doula-cloud-legiscan-api-key --project doula-cloud --data-file=-`, then paste the key and press Ctrl-D.
 
@@ -109,14 +109,29 @@ New York Medicaid pays a doula more for a Client whose ZIP code is in New York C
 - **A ZIP with no residential address** belongs to the county with the most of its addresses of every kind (`tot_ratio`). The same ratio breaks a tie, and a tie on both stops the script.
 - **A ZIP HUD leaves out** is NYC when New York State's 2007 ZIP-county file (<https://data.ny.gov/d/juva-r6g2>) puts it in the five counties only. HUD says a ZIP that serves only PO boxes is not in its files, and a Client can have one as a mailing address. These ZIPs are a separate area in the `regionRule`, with that file as its `source`.
 
-**Each quarter**, or when `TestEveryJurisdictionIsRecheckedBeforeItsDateHasPassed` fails and names `medicaid-ny regionRule`:
+**`nyc-zips.yml` keeps it current ([#3892](https://github.com/markgoho/doula-cloud/issues/3892)).** On the 8th of each month it reads HUD's latest quarter and compares the ZIPs with trunk's. HUD publishes each quarter on no fixed day, so a monthly run finds one within about a month. What it does next:
 
-1. Run `HUD_USER_API_TOKEN="$(gcloud secrets versions access latest --secret doula-cloud-hud-user-api-token --project doula-cloud)" bun scripts/nyc-zips.ts`.
-2. Read what it prints: the quarter, the ZIPs added and removed, and each split ZIP with its shares. It writes nothing if more than a tenth of the list would go.
-3. Run `bun run --cwd app sync-payer-rates`.
-4. Commit `rates.json` and its two copies in one PR, with the printed changes in the body. If a split ZIP changed sides, update open question 11 in [`ny-medicaid-claims-route.md`](research/ny-medicaid-claims-route.md).
+| The comparison | What the job does |
+| --- | --- |
+| The same ZIPs | Nothing. It closes its own open issue, if there is one |
+| ZIPs added only | Pushes the new `rates.json` and its two copies to a `chore/nyc-zips-<hash>` branch, and opens an assigned issue with the ZIPs and one command, which opens the pull request and queues its merge on green |
+| A ZIP removed, or a ZIP added that crosses the city line | The same, but the issue says that it waits for a person, and its command opens the pull request without queueing the merge |
+| A tie, or more than a tenth of the list gone | Pushes nothing. The issue names what a person must decide |
+| HUD or data.ny.gov refuses or is down | Fails, and `trunk-red.yml` opens an issue |
 
-The script moves the rule's `source` (its URL names the year and quarter), the two sources' `checked` dates, and the rule's own `recheckBy`, three months after the run. The build fails once that date passes. The rule's `refresh` holds the commands, so the source watcher of [#3703](https://github.com/markgoho/doula-cloud/issues/3703) can read both from `rates.json`. The token comes from a HUD USER account (<https://www.huduser.gov/hudapi/public/register>); if HUD answers 401, create a new one there and add it as a new version of the secret.
+One pending change has one issue: a later month updates it rather than opening another. Close it as **not planned** to decline a change, and the job does not raise that change again. If a split ZIP changed sides, update open question 11 in [`ny-medicaid-claims-route.md`](research/ny-medicaid-claims-route.md) in the same pull request.
+
+**Why an issue and not a pull request.** This repository does not let a workflow's own token open a pull request, and GitHub holds the checks of one opened that way until a person approves them. Checks from a `workflow_dispatch` run do not count toward the trunk ruleset ([GitHub's troubleshooting page](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), read 2026-12-22). A pull request that a person's `gh` opens runs them all. A fine-grained token for this repository alone, with Contents and Pull requests write, would let the job open it.
+
+**What notices a job that stopped.** The rule has no `recheckBy`: the job cannot write to trunk, so it could not move one. Instead the `nyc-zips-alive` job in the nightly CI run fails when the workflow is disabled, or when its last successful run on trunk is more than 45 days old. A failed nightly run opens a `trunk-red` issue.
+
+**To run it now:** `gh workflow run nyc-zips.yml`. **To run the script by hand**, from the repository root:
+
+1. Run `HUD_USER_API_TOKEN="$(gcloud secrets versions access latest --secret doula-cloud-hud-user-api-token --project doula-cloud)" bun scripts/nyc-zips.ts`. It prints the quarter, the ZIPs added and removed, and each split ZIP with its shares, and moves the rule's `source` and the two sources' `checked` dates.
+2. Run `bun run --cwd app sync-payer-rates`.
+3. Commit `rates.json` and its two copies in one PR, with the printed changes in the body.
+
+The token comes from a HUD USER account (<https://www.huduser.gov/hudapi/public/register>); if HUD answers 401, create a new one there and add it as a new version of the secret.
 
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 

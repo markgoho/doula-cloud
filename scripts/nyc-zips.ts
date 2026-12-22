@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 // `HUD_USER_API_TOKEN=… bun scripts/nyc-zips.ts`: rewrites New York's NYC ZIP
 // list in api/internal/payerrates/rates.json from HUD's latest quarter (#3709).
-// The rule and the quarterly steps are in docs/environment.md, "The NYC ZIP list".
+// The rule, and nyc-zips.yml, which runs this each month (#3892), are in
+// docs/environment.md, "The NYC ZIP list". With `--report <file>`, as that
+// workflow runs it, it writes what changed to the file as JSON, and rates.json
+// only when the list itself changed.
 import { parseJson } from './parseJson';
 
 export const HUD_API = 'https://www.huduser.gov/hudapi/public/usps';
@@ -9,8 +12,6 @@ export const STATE_FILE = 'https://data.ny.gov/d/juva-r6g2';
 const STATE_ROWS =
   'https://data.ny.gov/resource/juva-r6g2.json?$select=zip_code,county_fips&$limit=10000';
 const RATES_FILE = `${import.meta.dir}/../api/internal/payerrates/rates.json`;
-const REFRESH =
-  'HUD_USER_API_TOKEN=... bun scripts/nyc-zips.ts && bun run --cwd app sync-payer-rates';
 
 export const NYC_COUNTIES: ReadonlyMap<string, string> = new Map([
   ['36005', 'Bronx'],
@@ -18,6 +19,12 @@ export const NYC_COUNTIES: ReadonlyMap<string, string> = new Map([
   ['36061', 'New York'],
   ['36081', 'Queens'],
   ['36085', 'Richmond'],
+]);
+
+const COUNTY_NAMES: ReadonlyMap<string, string> = new Map([
+  ...NYC_COUNTIES,
+  ['36059', 'Nassau'],
+  ['36119', 'Westchester'],
 ]);
 
 export type HudRow = {
@@ -38,6 +45,24 @@ export type NycZips = {
   notInCrosswalk: string[];
   splits: Split[];
 };
+
+export type Report =
+  | { status: 'same'; quarter: string }
+  | {
+      status: 'changed';
+      quarter: string;
+      branch: string;
+      added: string[];
+      removed: string[];
+      splits: string[];
+      waits: string[];
+    }
+  | { status: 'undecided'; quarter: string; reason: string };
+
+/**
+What the rule or the script leaves to a person, as opposed to a failure.
+*/
+export class NeedsPerson extends Error {}
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -101,7 +126,7 @@ function winner(rows: HudRow[]): string {
     first.res_ratio === second?.res_ratio &&
     first.tot_ratio === second.tot_ratio
   ) {
-    throw new Error(
+    throw new NeedsPerson(
       `${first.zip} is shared equally by ${first.geoid} and ${second.geoid}; the rule does not place it.`
     );
   }
@@ -127,7 +152,7 @@ export function nycZips(rows: HudRow[], stateRows: StateRow[]): NycZips {
         zip,
         isNyc,
         shares: counties.map((row) => ({
-          county: NYC_COUNTIES.get(row.geoid) ?? row.geoid,
+          county: COUNTY_NAMES.get(row.geoid) ?? row.geoid,
           residential: row.res_ratio,
         })),
       });
@@ -185,12 +210,6 @@ export function listedZips(rates: string): string[] {
     .toArray();
 }
 
-export function threeMonthsAfter(day: string): string {
-  const date = new Date(day);
-  date.setUTCMonth(date.getUTCMonth() + 3);
-  return date.toISOString().slice(0, 10);
-}
-
 const quoted = (list: string[]) => list.map((zip) => `"${zip}"`).join(', ');
 
 export function rewriteRates(
@@ -203,13 +222,13 @@ export function rewriteRates(
   const after = new Set([...zips.crosswalk, ...zips.notInCrosswalk]);
   const removed = before.filter((zip) => !after.has(zip));
   if (removed.length * 10 > before.length) {
-    throw new Error(
+    throw new NeedsPerson(
       `${removed.length} of ${before.length} ZIPs would leave the list; rates.json is unchanged.`
     );
   }
   const source = `${HUD_API}?type=2&query=NY&year=${year}&quarter=${quarter}`;
   const rule = [
-    `"regionRule": {"default": "rest-of-state", "source": "${source}", "recheckBy": "${threeMonthsAfter(checked)}", "refresh": "${REFRESH}", "areas": [`,
+    `"regionRule": {"default": "rest-of-state", "source": "${source}", "areas": [`,
     `        {"region": "nyc", "places": [${quoted(zips.crosswalk)}]},`,
     `        {"region": "nyc", "source": "${STATE_FILE}", "places": [${quoted(zips.notInCrosswalk)}]}`,
     '      ]},',
@@ -228,42 +247,109 @@ export function rewriteRates(
   );
 }
 
+export function splitLine({ zip, isNyc, shares }: Split): string {
+  const parts = shares.map(
+    ({ county, residential }) => `${county} ${(residential * 100).toFixed(2)}%`
+  );
+  return `${zip} ${isNyc ? 'NYC' : 'Rest of State'}: ${parts.join(', ')}`;
+}
+
+const quarterOf = ({ year, quarter }: Pick<Crosswalk, 'year' | 'quarter'>) =>
+  `${year} quarter ${quarter}`;
+
+export function compare(
+  before: string[],
+  after: string[],
+  splits: Split[],
+  quarter: string
+): Report {
+  const added = after.filter((zip) => !before.includes(zip));
+  const removed = before.filter((zip) => !after.includes(zip));
+  if (added.length + removed.length === 0) return { status: 'same', quarter };
+  const moved = splits.filter(
+    ({ zip }) => added.includes(zip) || removed.includes(zip)
+  );
+  const change = new Bun.CryptoHasher('sha256')
+    .update(`+${added.join(' ')} -${removed.join(' ')}`)
+    .digest('hex');
+  return {
+    status: 'changed',
+    quarter,
+    branch: `chore/nyc-zips-${change.slice(0, 10)}`,
+    added,
+    removed,
+    splits: moved.map((split) => splitLine(split)),
+    waits: [
+      ...removed.map((zip) => `${zip} leaves the list`),
+      ...moved
+        .filter(({ isNyc }) => isNyc)
+        .map(({ zip }) => `${zip} joins the list and crosses the city line`),
+    ],
+  };
+}
+
+export function refresh(
+  rates: string,
+  crosswalk: Crosswalk,
+  stateRows: StateRow[],
+  checked: string
+): { report: Report; rates: string; zips?: NycZips } {
+  const quarter = quarterOf(crosswalk);
+  try {
+    const zips = nycZips(crosswalk.rows, stateRows);
+    const next = rewriteRates(rates, crosswalk, zips, checked);
+    const report = compare(
+      listedZips(rates),
+      listedZips(next),
+      zips.splits,
+      quarter
+    );
+    return { report, rates: next, zips };
+  } catch (error) {
+    if (!(error instanceof NeedsPerson)) throw error;
+    const report = {
+      status: 'undecided',
+      quarter,
+      reason: error.message,
+    } as const;
+    return { report, rates };
+  }
+}
+
 if (import.meta.main) {
   const token = process.env['HUD_USER_API_TOKEN']?.trim();
   if (token === undefined || token === '')
     throw new Error('HUD_USER_API_TOKEN is not set.');
+  const [flag, reportFile] = process.argv.slice(2);
+  if (flag !== undefined && (flag !== '--report' || reportFile === undefined))
+    throw new Error('usage: bun scripts/nyc-zips.ts [--report <file>]');
   const crosswalk = await fetchCrosswalk(token);
-  const zips = nycZips(crosswalk.rows, await fetchStateFile());
   const rates = await Bun.file(RATES_FILE).text();
-  const next = rewriteRates(
+  const result = refresh(
     rates,
     crosswalk,
-    zips,
+    await fetchStateFile(),
     new Date().toISOString().slice(0, 10)
   );
-  const before = listedZips(rates);
-  const after = listedZips(next);
-  await Bun.write(RATES_FILE, next);
-  console.log(`HUD ${crosswalk.year} quarter ${crosswalk.quarter}`);
-  console.log(
-    `${before.length} ZIPs before, ${after.length} after: ${zips.crosswalk.length} from HUD, ${zips.notInCrosswalk.length} HUD leaves out`
-  );
-  console.log(
-    `added: ${after.filter((zip) => !before.includes(zip)).join(' ')}`
-  );
-  console.log(
-    `removed: ${before.filter((zip) => !after.includes(zip)).join(' ')}`
-  );
-  console.log(`HUD leaves out: ${zips.notInCrosswalk.join(' ')}`);
-  for (const split of zips.splits) {
-    const shares = split.shares
-      .map(
-        ({ county, residential }) =>
-          `${county} ${(residential * 100).toFixed(2)}%`
-      )
-      .join(', ');
+  const { report, zips } = result;
+  console.log(`HUD ${report.quarter}: ${report.status}`);
+  if (zips !== undefined) {
     console.log(
-      `split ${split.zip} ${split.isNyc ? 'NYC' : 'Rest of State'}: ${shares}`
+      `${listedZips(rates).length} ZIPs before, ${listedZips(result.rates).length} after: ${zips.crosswalk.length} from HUD, ${zips.notInCrosswalk.length} HUD leaves out`
     );
+    if (report.status === 'changed') {
+      console.log(`added: ${report.added.join(' ')}`);
+      console.log(`removed: ${report.removed.join(' ')}`);
+    }
+    console.log(`HUD leaves out: ${zips.notInCrosswalk.join(' ')}`);
+    for (const split of zips.splits) console.log(`split ${splitLine(split)}`);
+  }
+  if (reportFile !== undefined) {
+    await Bun.write(reportFile, JSON.stringify(report));
+  } else if (report.status === 'undecided') {
+    throw new Error(report.reason);
+  }
+  if (reportFile === undefined || report.status === 'changed') {
+    await Bun.write(RATES_FILE, result.rates);
   }
 }

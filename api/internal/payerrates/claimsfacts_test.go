@@ -286,8 +286,6 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
 		"a region rule naming a region the payer lacks":       withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["12345"]}],"source":"https://s.example"}`),
 		"a region rule listing a place that is not a ZIP":     withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["Kings"]}],"source":"https://s.example"}`),
-		"a region rule with a recheckBy that is not a date":   withFact(`"regionRule":{"default":"all","areas":[],"source":"https://s.example","recheckBy":"soon","refresh":"run"}`),
-		"a region rule with a recheckBy and no refresh":       withFact(`"regionRule":{"default":"all","areas":[],"source":"https://s.example","recheckBy":"2027-01-01"}`),
 		"a region rule area citing an unlisted source":        withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["12345"],"source":"https://other.example"}],"source":"https://s.example"}`),
 		"a region rule with a default the payer lacks":        withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
 		"an unmodeled limit with no source":                   withFact(`"unmodeled":[{"text":"t","source":""}]`),

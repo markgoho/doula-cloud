@@ -1,0 +1,112 @@
+# NYC ZIP list refresh (#3892).
+#
+# Once a month, scripts/nyc-zips.ts reads the latest quarter of HUD's USPS ZIP
+# Code Crosswalk and compares the ZIPs it places in New York City with the
+# list in api/internal/payerrates/rates.json, which decides whether a New York
+# claim is drafted at the NYC rate. The same ZIPs: the run ends and writes
+# nothing. A different list goes to a `chore/nyc-zips-<hash>` branch, and
+# scripts/nyc-zips-issue.ts opens or updates one assigned issue with the ZIPs
+# and the command that opens the pull request.
+#
+# An issue and not a pull request, because this token cannot open one: the
+# repository setting that lets Actions create pull requests is off, and GitHub
+# holds the checks of a pull request opened that way until a person approves
+# them. Checks from a `workflow_dispatch` run of CI do not count toward the
+# trunk ruleset. docs/environment.md, "The NYC ZIP list", has the sources and
+# the credential that would change this.
+#
+# A failure here (HUD down, its token refused) opens a trunk-red issue:
+# trunk-red.yml watches this workflow by its `name:`. A month with no run at
+# all fails the `nyc-zips-alive` job in the nightly CI run.
+#
+# The token is a HUD USER API token in Secret Manager,
+# `doula-cloud-hud-user-api-token`, read as github-action-733741680@ through
+# its own grant in terraform/secrets.tf. Only the compare step holds it, and
+# that step has no GitHub token.
+name: NYC ZIP list refresh
+
+on:
+  schedule:
+    # The 8th of each month, off the hour (terraform-plan.yml has the reason).
+    - cron: '47 11 8 * *'
+  workflow_dispatch:
+
+# Never two at once: both would open the issue.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      # Push the branch that holds a changed list.
+      contents: write
+      id-token: write
+      issues: write
+      # Whether a pull request is already open from that branch.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      - name: Authenticate to Google Cloud
+        uses: ./.github/actions/gcp-auth
+        with:
+          project_id: doula-cloud
+          workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
+
+      - name: Fetch the HUD token
+        id: secrets
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: |-
+            token:doula-cloud/doula-cloud-hud-user-api-token
+
+      - name: Compare the list with HUD's latest quarter
+        id: compare
+        env:
+          HUD_USER_API_TOKEN: ${{ steps.secrets.outputs.token }}
+        run: |
+          set -o pipefail
+          report="${RUNNER_TEMP}/nyc-zips.json"
+          bun scripts/nyc-zips.ts --report "${report}" | tee -a "${GITHUB_STEP_SUMMARY}"
+          {
+            echo "report=${report}"
+            echo "status=$(jq -r '.status' "${report}")"
+            echo "quarter=$(jq -r '.quarter' "${report}")"
+            echo "branch=$(jq -r '.branch // ""' "${report}")"
+          } >> "${GITHUB_OUTPUT}"
+
+      # A push by this token starts no checks, so a branch whose pull request
+      # is open is left as it is.
+      - name: Push the changed list to its branch
+        if: steps.compare.outputs.status == 'changed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.compare.outputs.branch }}
+          QUARTER: ${{ steps.compare.outputs.quarter }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          open=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq 'length')
+          if [ "${open}" -ne 0 ]; then
+            echo "A pull request is open from ${BRANCH}."
+            exit 0
+          fi
+          bun run --cwd app sync-payer-rates
+          git commit -m "NYC ZIP list: HUD ${QUARTER}" -- api/internal/payerrates/rates.json app/src/lib/payerRates.json site/src/lib/payerRates.json
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPORT: ${{ steps.compare.outputs.report }}
+        run: bun scripts/nyc-zips-issue.ts "${REPORT}"

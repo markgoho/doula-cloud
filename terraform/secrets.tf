@@ -36,12 +36,14 @@
 # which. A `*_runtime_accessor` is `doula-api-runtime@` — the identity the
 # container runs as — resolving a `secret_key_ref` at container start. A
 # `*_deploy_accessor` is `github-action-733741680@` fetching a payload inside
-# a GitHub Actions job, and there are exactly three of those: the migration
-# DSN, the site builder DSN, and since #3242 the LegiScan key. Nothing else in
-# CI reads a secret payload, and a secret that grows a fourth deploy accessor
+# a GitHub Actions job, and there are exactly five of those: the migration
+# DSN, the site builder DSN, the LegiScan key (#3242), the OpenRouter key
+# (#3304) and the HUD USER token (#3892). Nothing else in CI reads a secret
+# payload as this account, and a secret that grows a sixth deploy accessor
 # should be a question at review. The third was that question, answered on
 # #3242: the key reads public bill data and nothing else, a free key with a
-# monthly query cap, so the job that needs it holds it.
+# monthly query cap, so the job that needs it holds it. The fifth has the same
+# answer: a free token that reads HUD's public ZIP crosswalk and nothing else.
 # Until #1078 the deploy identity read those two through a
 # project-wide `roles/secretmanager.secretAccessor` that reached all thirteen
 # secrets in the project, including the Stripe key and every Mailgun key, so
@@ -189,9 +191,9 @@ resource "google_secret_manager_secret_iam_member" "openrouter_api_key_deploy_ac
   secret_id = google_secret_manager_secret.openrouter_api_key.id
 }
 
-# A HUD USER API token for the USPS ZIP Code Crosswalk, the source of New
-# York's NYC ZIP list (#3709). No accessor yet: the grant lands with the job
-# that reads it. The version is added by hand (docs/environment.md).
+# Read by CI: `nyc-zips.yml` fetches it once a month to compare New York's NYC
+# ZIP list with HUD's USPS ZIP Code Crosswalk (#3709, #3892). A HUD USER API
+# token; the version is added by hand (docs/environment.md).
 resource "google_secret_manager_secret" "hud_user_api_token" {
   annotations         = {}
   deletion_policy     = "DELETE"
@@ -211,6 +213,13 @@ resource "google_secret_manager_secret" "hud_user_api_token" {
   lifecycle {
     prevent_destroy = true
   }
+}
+
+resource "google_secret_manager_secret_iam_member" "hud_user_api_token_deploy_accessor" {
+  member    = google_service_account.github_action.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.hud_user_api_token.id
 }
 
 resource "google_secret_manager_secret" "mailgun_api_key" {
