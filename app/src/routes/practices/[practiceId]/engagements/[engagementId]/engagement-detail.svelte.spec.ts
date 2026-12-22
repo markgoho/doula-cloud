@@ -1396,8 +1396,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
 		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByLabelText('Day (optional)').fill('2027-05-20');
-		await testPage.getByLabelText('Time (optional)').fill('10:15');
+		await testPage.getByLabelText('Day', { exact: true }).fill('2027-05-20');
+		await testPage.getByLabelText('Time', { exact: true }).fill('10:15');
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.poll(() => requests).toHaveLength(1);
@@ -5271,7 +5271,7 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await openSection('Visits');
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveFocus();
 		expect(testPage.getByRole('link', { name: 'Add a Visit' }).elements()).toHaveLength(0);
 	});
 

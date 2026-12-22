@@ -108,25 +108,27 @@ async function changeAndSave(label: string, value: string) {
 	await testPage.getByRole('button', { name: 'Save changes' }).click();
 }
 
+async function fillWhen(day: string, time: string) {
+	await testPage.getByLabelText('Day', { exact: true }).fill(day);
+	await testPage.getByLabelText('Time', { exact: true }).fill(time);
+}
+
 async function addVisitAt(day: string, time: string) {
 	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-	await testPage.getByLabelText('Day (optional)').fill(day);
-	await testPage.getByLabelText('Time (optional)').fill(time);
+	await fillWhen(day, time);
 	await testPage.getByRole('button', { name: 'Add Visit' }).click();
 }
 
 async function addVisitFor(doula: string, day: string, time: string) {
 	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 	await testPage.getByLabelText('Doula').selectOptions(doula);
-	await testPage.getByLabelText('Day (optional)').fill(day);
-	await testPage.getByLabelText('Time (optional)').fill(time);
+	await fillWhen(day, time);
 	await testPage.getByRole('button', { name: 'Add Visit' }).click();
 }
 
 async function moveTo(day: string, time: string, opener: string | RegExp) {
 	await testPage.getByRole('button', { name: opener }).click();
-	await testPage.getByLabelText('Day', { exact: true }).fill(day);
-	await testPage.getByLabelText('Time', { exact: true }).fill(time);
+	await fillWhen(day, time);
 	await testPage.getByRole('button', { name: /^(Move|Schedule) the Visit$/ }).click();
 }
 
@@ -391,10 +393,10 @@ describe('Visits: Add a Visit (#3655)', () => {
 		const { visits } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-		await testPage.getByLabelText('Day (optional)').fill('2027-01-02');
+		await testPage.getByLabelText('Day', { exact: true }).fill('2027-01-02');
 		visits.reset({ items: [earlier], hasMore: false });
 
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 	});
 });
 
@@ -420,7 +422,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		const lines = testPage.getByRole('link').elements().map((link) => link.textContent.trim());
 		expect(lines).toEqual(['Select who this Visit is for', 'Enter a date that is not in the past']);
 		expect(testPage.getByText('Check what you entered.').elements()).toHaveLength(0);
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2020-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2020-01-02');
 		await expect.element(testPage.getByLabelText('Doula')).toHaveValue('staff-2');
 	});
 
@@ -432,7 +434,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 		const link = testPage.getByRole('link', { name: 'That Visit cannot be added.' });
 		await expect.element(link).toHaveAttribute('href', '#add-visit-day');
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 	});
 
 	it('shows a 403 as one focused error Notice above the Buttons, with the drawer open and what was typed kept', async () => {
@@ -444,7 +446,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		const notice = testPage.getByText('Only the Owner can add a Visit for someone else.');
 		await expect.element(notice).toHaveFocus();
 		expect(testPage.getByText('There is a problem').elements()).toHaveLength(0);
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		expect(testPage.getByText('Only the Owner can add a Visit for someone else.').elements()).toHaveLength(0);

@@ -28,7 +28,7 @@
 		*/
 		zoneHint?: string;
 		/**
-		Both may be left empty: a Visit with no day yet.
+		Both may be left empty together: a Visit with no day yet. One without the other is refused.
 		*/
 		isOptional?: boolean;
 		/**
@@ -55,6 +55,9 @@
 	}: Properties = $props();
 
 	const OTHER = 'other';
+	const hintId = $derived(`${dayId}-pair-hint`);
+	const describedWithPair = (describedBy: string | undefined) =>
+		[isOptional ? hintId : undefined, describedBy].filter(Boolean).join(' ') || undefined;
 	let isOther = $state(untrack(() => askedDays !== undefined && !askedDays.includes(day)));
 	const timeHint = $derived([askedTime, zoneHint].filter(Boolean).join('. ') || undefined);
 </script>
@@ -80,18 +83,23 @@
 		{/snippet}
 	</LabeledField>
 {:else}
-	<FieldRow>
-		<LabeledField id={dayId} label={isOptional ? 'Day (optional)' : 'Day'} error={dayError}>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="date" value={day} onInput={(value) => (day = value)} />
-			{/snippet}
-		</LabeledField>
-		<LabeledField id={timeId} label={isOptional ? 'Time (optional)' : 'Time'} hint={zoneHint} error={timeError}>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="time" value={time} onInput={(value) => (time = value)} />
-			{/snippet}
-		</LabeledField>
-	</FieldRow>
+	<div class="when">
+		{#if isOptional}
+			<p id={hintId} class="hint">Enter a day and a time, or leave both empty.</p>
+		{/if}
+		<FieldRow>
+			<LabeledField id={dayId} label="Day" error={dayError}>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput {id} describedBy={describedWithPair(describedBy)} {invalid} type="date" value={day} onInput={(value) => (day = value)} />
+				{/snippet}
+			</LabeledField>
+			<LabeledField id={timeId} label="Time" hint={zoneHint} error={timeError}>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput {id} describedBy={describedWithPair(describedBy)} {invalid} type="time" value={time} onInput={(value) => (time = value)} />
+				{/snippet}
+			</LabeledField>
+		</FieldRow>
+	</div>
 {/if}
 
 {#snippet anotherDay()}
@@ -101,3 +109,19 @@
 		{/snippet}
 	</LabeledField>
 {/snippet}
+
+<style>
+	@layer components {
+		.when {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-related);
+		}
+
+		.hint {
+			margin: 0;
+			color: var(--color-on-surface-muted);
+			font-size: var(--text-body-sm-size);
+		}
+	}
+</style>

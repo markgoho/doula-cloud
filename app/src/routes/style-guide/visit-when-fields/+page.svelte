@@ -23,8 +23,8 @@
 	</section>
 
 	<section>
-		<h2>Both optional</h2>
-		<p>On a piece of care, a Visit may be added with no day yet.</p>
+		<h2>Both or neither</h2>
+		<p>On a piece of care, a Visit may be added with no day yet, never with one of the two.</p>
 		<StackedForm onSubmit={(event) => event.preventDefault()}>
 			<VisitWhenFields dayId="demo-optional-day" timeId="demo-optional-time" bind:day={optionalDay} bind:time={optionalTime} isOptional />
 		</StackedForm>
