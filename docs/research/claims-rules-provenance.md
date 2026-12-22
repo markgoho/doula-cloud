@@ -25,16 +25,16 @@
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 59 | 32 | 1 | 26 | 0 | 11 |
+| New York fee-for-service | 58 | 32 | 1 | 25 | 0 | 11 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 2 |
-| Eligibility | 10 | 5 | 0 | 5 | 0 | 1 |
-| Sending, responses and money | 9 | 4 | 0 | 5 | 0 | 1 |
+| Eligibility | 11 | 6 | 0 | 5 | 0 | 1 |
+| Sending, responses and money | 14 | 9 | 0 | 5 | 0 | 1 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 60 | 35 | 0 | 17 | 8 | 16 |
-| States with no rate, and the Superbill list | 19 | 8 | 0 | 8 | 3 | 0 |
-| **All** | **206** | **125** | **1** | **69** | **11** | **31** |
+| States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
+| States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
+| **All** | **210** | **129** | **1** | **69** | **11** | **30** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 88 of 169.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 92 of 173.
 
 ## New York Medicaid, fee-for-service
 
@@ -73,7 +73,6 @@
 | N19 | Z32.2 and Z32.3 are the only diagnoses | claim/claim.go:40-41, claim/correct.go:33 | [BG] | "Include ICD-10-CM diagnosis code Z32.2 or Z32.3 as appropriate." | quoted | hardcoded | Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth |
 | N20 | Z32.2 before and at the birth, Z32.3 after | claim/draft.go:119, 125-127 | [FS] | the T1033 row prints "Z32.2"; the T1032 row prints both | inferred | hardcoded | The birth is stated. "As appropriate" for a visit is our reading of the ICD-10 titles, childbirth instruction and childcare instruction. Oklahoma prints the same split. Q-DOH-4 |
 | N21 | Units are 1 on every line | claim/draft.go:118 | [BG] | "Enter '1' as the number of units." | quoted | hardcoded | Wrong for a payer that bills by 15 minutes, as 17 payers in the file do |
-| N22 | The first code in the list is the one billed | claim/draft.go:106, 117 | none | none | inferred | hardcoded | New York has one code for each service. DC, Illinois, Nevada and Virginia list several, and the kind of birth picks one |
 | N23 | A visit is at home, place of service 12 | claim/draft.go:118, claim/claim.go:37 | [BG] | "(E.g. 12 - patient's home)" | inferred | hardcoded | The code is right for a home visit. That a visit was at home is a guess the doula cannot change on a first draft. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
 | N24 | A birth is in a hospital, place of service 21 | claim/draft.go:122-124, claim/claim.go:38 | none | none | inferred | hardcoded | A guess: a birth center is 25 and a home birth is 12, and a first draft cannot be changed. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
 | N25 | A correction may name place 11, 12, 21, 22 or 25 | claim/correct.go:61 | [TH] | "On professional claims, place of service (POS) "02", "10", or "11" must be coded to document the location of the NYS Medicaid member during the telehealth visit." | inferred | hardcoded | **Wrong**: 02 and 10 are missing. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
@@ -93,10 +92,10 @@
 | N34 | The Practice is the billing provider, with its own NPI and EIN | claim/submission.go:257-260 | [PM] §13.1.2 | "The Medicaid-enrolled doula-only group or multi-professional group may serve as the billing provider when the doula providing the services is enrolled in Medicaid and affiliated with that group." | quoted | generic | |
 | N35 | The doula has an active enrollment on the date of service | programenrollment/programenrollment.go:166-181, claim/check.go:121-132 | [PM] §13.3.1 | "All doulas must be enrolled in Medicaid as a fee-for-service/billing provider to bill Medicaid for their services" | quoted | generic | 42 CFR 455.410(b) asks the same of every state |
 | N36 | The doula is affiliated with the Practice's group | programenrollment/programenrollment.go:182-185 | [PM] §13.1.2 | "affiliated with that group" | quoted | hardcoded | |
-| N37 | A doula who works alone also needs a group | programenrollment/programenrollment.go:182-185, programenrollment/handlers.go:224 | [PM] §13.1.1 | "The enrolled doula is the billing provider." | inferred | hardcoded | **Wrong**: an individual doula bills with no group. [#3869](https://github.com/markgoho/doula-cloud/issues/3869) |
+| N37 | A doula who works alone also needs a group | programenrollment/programenrollment.go:182-185, programenrollment/handlers.go:224 | [PM] §13.1.1 | "The enrolled doula is the billing provider." | inferred | hardcoded | **Wrong**: an individual doula bills with no group. [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1 asks every New York doula for the group link and does not take up a doula with none. [#3869](https://github.com/markgoho/doula-cloud/issues/3869) |
 | N38 | Revalidation is due on a date the Practice enters | programenrollment/programenrollment.go:179-180 | [PM] §18.4 | "every five years" | quoted | generic | The code asks for the date and assumes no interval |
 | N39 | A Certification Statement lasts one year | programenrollment/programenrollment.go:143-149 | [ETIN] | "ETIN certifications need to be certified every year." | quoted | hardcoded | |
-| N40 | The statement is checked against the date of service | programenrollment/programenrollment.go:186-191 | [ETIN] | "In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active." | inferred | hardcoded | **Wrong**: the statement gives access to send. It must be current on the day the Claim goes, not on the day of care. [#3867](https://github.com/markgoho/doula-cloud/issues/3867) |
+| N40 | The statement is checked against the date of service | programenrollment/programenrollment.go:186-191 | [ETIN] | "In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active." | inferred | hardcoded | **Wrong**, and it reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1: the statement gives access to send. It must be current on the day the Claim goes, not on the day of care. [#3867](https://github.com/markgoho/doula-cloud/issues/3867) |
 | N41 | Only the doula's own statement is tracked, not the group's | programenrollment/programenrollment.go:186-191 | [ETIN] | "The billing provider's NPI, the group NPI, and the rendering provider's NPI." | inferred | hardcoded | The page lists whose NPIs are linked to an ETIN. It does not say that each signs a statement. Q-EMED-2 |
 | N42 | A contractor's work is billed through the group like an employee's | programenrollment/programenrollment.go:166-194 (no check on employment type) | [PM] §13.3.1 | "Members of the group will either be owners, members or managing employees." | inferred | hardcoded | See [A contractor in a group](#a-contractor-in-a-group). Q-DOH-1 |
 | N43 | The doula needs an NPI on file | claim/check.go:133-135 | [PM] §13.3.2 | "Where a group provider number is used on the Medicaid claim, the individual provider of care must be identified." | quoted | generic | |
@@ -107,18 +106,18 @@
 | # | Rule | Where | Source | Quote | Tag | Scope | Note |
 |---|---|---|---|---|---|---|---|
 | N45 | A Claim goes within 90 days of the date of service | rates.json:913, payerrates/claimsfacts.go:168 | [BG] | "claims must be submitted within 90 days of the Date of Service unless acceptable circumstances for the delay can be documented." | quoted | data | |
-| N46 | After 90 days the Claim can still go until 24 months, with nothing extra on it | claim/status.go:451-463, claim/submission.go:220-292 | [GB] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code." | inferred | hardcoded | **Wrong**: the Claim carries no delay reason code. [#3864](https://github.com/markgoho/doula-cloud/issues/3864) |
+| N46 | After 90 days the Claim can still go until 24 months, with nothing extra on it | claim/status.go:451-463, claim/submission.go:219-292 | [GB] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code." | inferred | hardcoded | **Wrong**: the Claim carries no delay reason code. [#3864](https://github.com/markgoho/doula-cloud/issues/3864) |
 | N47 | Nothing is payable after 24 months | rates.json:913, payerrates/claimsfacts.go:176 | [GB] | "All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished" | quoted | data | |
 | N48 | A returned claim is corrected within 60 days | rates.json:913, payerrates/claimsfacts.go:185 | [GB] | "it must be corrected and resubmitted within 60 days of the date of notification to the provider" | quoted | data | |
 | N49 | The 60 days run from the day of the payment decision | claim/status.go:429, claim/correct.go:109-128 | [GB] | "the date of notification" | inferred | data | No source says whether that is the remittance date, its release two weeks on, or the day it is received. Q-EMED-5 |
 | N50 | Two corrections, then no more | rates.json:913, claim/correct.go:97-106 | [GB] | "Claims not correctly resubmitted within 60 days, or those continuing to not be payable after the second resubmission, are neither valid nor enforceable." | quoted | data | |
 | N51 | What counts as one of the two | claim/correct.go:97-106 | [GB] | "the second resubmission" | inferred | hardcoded | We count corrections the clearinghouse accepted. Whether an adjustment to a paid claim uses one is not stated. Q-EMED-5 |
-| N52 | When the time or the tries run out, ask for a Two Year Claim Review | rates.json:913, claim/status.go:442-446 | [GB] | "The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department" | inferred | data | **Wrong**: that review is only for a claim over two years old. For the rest, the state's FAQ says "There is no appeal process." [#3866](https://github.com/markgoho/doula-cloud/issues/3866) |
-| N53 | A denied Claim goes again as a replacement, frequency 7, with the payer's number | claim/status.go:408, 438; claim/correct.go:268 | [GP837] | "Leave this field blank when submitting an original claim or resubmission of a denied claim." | inferred | hardcoded | **Wrong**: only a paid claim is replaced. Decided in [#3383](https://github.com/markgoho/doula-cloud/issues/3383) before this source was read. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
+| N52 | When the time or the tries run out, ask for a Two Year Claim Review | rates.json:913, claim/status.go:442-446 | [GB] | "The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department" | inferred | data | **Wrong**: that review is only for a claim over two years old. No source read gives a route for the rest. [#3866](https://github.com/markgoho/doula-cloud/issues/3866) |
+| N53 | A denied Claim goes again as a replacement, frequency 7, with the payer's number | claim/status.go:408, 438; claim/correct.go:268 | [GP837] | "Leave this field blank when submitting an original claim or resubmission of a denied claim." | inferred | hardcoded | **Wrong**: only a paid claim is replaced. [#3383](https://github.com/markgoho/doula-cloud/issues/3383) decided it the other way. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | N54 | A Claim paid in part goes again as frequency 7 | claim/correct.go:268 | [TG] | "Only previously paid claims can be adjusted" | quoted | hardcoded | |
 | N55 | The number a correction names is the newest one | claim/correct.go:73-92 | [DF] | "Provider-initiated adjustments would use the most recent paid TCN number." | inferred | hardcoded | **Wrong** when the newest was denied or only acknowledged. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | N56 | A Claim the payer holds, or did not pay, can be withdrawn with frequency 8 | claim/status.go:84-86, 288-292 | [TG] | "Only previously paid claims can be voided" | inferred | hardcoded | **Wrong**: a claim that was denied or is still pending has nothing to void. A claim paid at zero can be. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
-| N57 | A Claim refused before the payer decided it goes again as frequency 1, with the same control number | claim/refile.go:25-76 | [ST-RE] | claim frequency code "1" and the same patient control number, in the table for a claim rejected before adjudication | quoted | generic | |
+| N57 | A Claim refused before the payer decided it goes again as frequency 1, with the same control number | claim/refile.go:25-76 | [ST-RE] | "Same PCN as original submission", in the row for "Pre-adjudication (all payers)"; "Professional/Dental: 1 (Admit thru Discharge Claim)" for the frequency code | quoted | generic | |
 | N58 | Records are kept 6 years from payment | rates.json:914, payerrates/claimsfacts.go:194 | [DM] | "FFS records must be maintained for six years following the date of payment" | quoted | data | 18 NYCRR 504.3(a) counts from the service. Payment is later, so the longer rule is the one kept |
 | N59 | The Client is never billed the difference | payments/medicaid_block.go | [PM] §13.2.3 | "Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered." | quoted | generic | 42 CFR 447.15 says it for every state |
 
@@ -140,8 +139,8 @@
 | M8 | The doula needs an enrollment with the plan, and the Practice's group NPI on it | programenrollment/programenrollment.go:137, 182-185 | [PM] §15 | the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan | inferred | hardcoded | The contract is stated. That the plan ties the doula to the group by NPI is not. Q-PLAN |
 | M9 | A plan Claim needs the New York Certification Statement | programenrollment/programenrollment.go:137, 186-191 | [ETIN] | "any electronic transaction with eMedNY" | inferred | hardcoded | **Wrong**: a plan's Claim does not go to eMedNY. [#3867](https://github.com/markgoho/doula-cloud/issues/3867) |
 | M10 | A Claim to any plan needs a live claims enrollment at the clearinghouse | claim/check.go:87-95 | [ST-PAY] | `claimSubmission`: `SUPPORTED` for 11 of the 12, `ENROLLMENT_REQUIRED` for Independent Health | inferred | hardcoded | **Wrong** for 11 plans: the clearinghouse asks for no claims enrollment. Remittance does need one, for all 12. [#3868](https://github.com/markgoho/doula-cloud/issues/3868) |
-| M11 | The clearinghouse id for 11 plans: 141641028, 10323, 11315, 80141, 246, 55247, 95308, 13265, 16146, 14165, 87726 | rates.json, `clearinghouse` on each plan | [ST-PAY] | 246 is "Highmark Blue Cross Blue Shield (NY) - Medicaid and CHP"; 14165 lists "MVP Medicaid Managed Care"; 16146 is "Molina Healthcare - Affinity by Molina Healthcare" | quoted | data | Settles whether Highmark is 246 or 55204: 55204 is not the Medicaid id |
-| M12 | Anthem's id is 803 | rates.json:1061-1088 | [ST-PAY] | "Anthem Blue Cross Blue Shield of New York" | inferred | data | None of its listed names says Medicaid managed care. One says "Medicaid Reclamation". Q-STEDI-1 |
+| M11 | The clearinghouse id for Highmark is 246, for Anthem 803, for MVP 14165 | rates.json:1061-1116, 1225-1251 | [ST-PAY] | "Highmark Blue Cross Blue Shield (NY) - Medicaid and CHP"; "MVP Medicaid Managed Care"; 803 lists `MEDICAID` in its programs and New York as its state | quoted | data | Settles whether Highmark is 246 or 55204: 55204 is not the Medicaid id |
+| M12 | The id for the other 9: 141641028, 10323, 11315, 80141, 55247, 95308, 13265, 16146, 87726 | rates.json, `clearinghouse` on each plan | [ST-PAY] | "CDPHP", "Excellus BlueCross BlueShield", "Fidelis Care", "Healthfirst" and so on | inferred | data | The carrier is right. The list does not say the id takes its Medicaid members: 7 of the 9 list no program, and Excellus and UnitedHealthcare list only `COMMERCIAL`. Q-STEDI-1 |
 
 ## Eligibility
 
@@ -152,25 +151,31 @@
 | E3 | The question is about service type 30, general coverage | clearinghouse/stedi.go:200-211 | [ST-STC] | "These STCs are supported by all payers and are a good fall back when a payer doesn't support a more specific STC." | quoted | generic | An answer to 30 says the person is covered. It does not say doula care is. Stedi suggests BT, BU, BV and 1 for T1032 and T1033. Q-STEDI-2 |
 | E4 | The New York eligibility id is MCDNY | rates.json:909 | [ST-PAY] | "Medicaid New York", in the MCDNY row | quoted | data | |
 | E5 | An active plan in the answer is the plan to bill | engagement/eligibility.go:304-344 | [x12-CG] | "the entity identified here is a Managed Care Plan", where EB01 is U and NM101 is Y2 | quoted | data | |
-| E6 | A plan's name in the answer matches ours when one contains the other, from 8 letters | engagement/eligibility.go:295-298 | none | none | inferred | generic | Our matching rule. The first real answer from each plan will show its spelling. Q-STEDI-2 |
+| E6 | A plan's name in the answer matches ours when one contains the other, from 8 letters | engagement/eligibility.go:296-298, 372-387 | none | none | inferred | generic | Our matching rule. The first real answer from each plan will show its spelling. Q-STEDI-2 |
 | E7 | Reject codes 58, 64-68 and 71-75 mean the details do not match a member | engagement/eligibility.go:300 | [ST-EL] | none that lists all eleven | inferred | generic | X12's AAA03 list is sold, not published. Q-STEDI-2 |
 | E8 | Reject codes 42, 79 and 80 mean try again later | engagement/eligibility.go:353 | [ST-EL] | none that lists all three | inferred | generic | Q-STEDI-2 |
 | E9 | The Client's name and birth date go out as the payer last spelled them | claim/subscriber.go:30-68 | none | none | inferred | generic | Follows from how a payer matches a member. No source states it. Q-STEDI-2 |
 | E10 | A Practice needs a live eligibility enrollment | payerenrollment/payerenrollment.go:164-180 | [ST-PAY] | MCDNY: `ENROLLMENT_REQUIRED` for eligibility, status, claims and payment | quoted | data | |
+| E11 | A plan member whose plan is not known is checked with the state program | engagement/eligibility.go:401-415 | [x12-CG] | "the entity identified here is a Managed Care Plan", in the state's own answer | quoted | generic | |
 
 ## Sending, responses and money
 
 | # | Rule | Where | Source | Quote | Tag | Scope | Note |
 |---|---|---|---|---|---|---|---|
 | S1 | The New York claims id is MCDNY | rates.json:909 | [ST-PAY] | "Medicaid New York", in the MCDNY row | quoted | data | |
-| S2 | A correction or a void has a control number of its own | claim/correct.go:268-303 | [ST-RE] | a new patient control number, in the table for a claim already decided | quoted | generic | |
+| S2 | A correction or a void has a control number of its own | claim/correct.go:268-303 | [ST-RE] | "Use a new, unique PCN for adjudication non-Medicare resubmissions." | quoted | generic | |
 | S3 | The control number is 16 characters | claim/claim.go:221-235 | [ST-RE] | "Keep it 17 characters or less." | quoted | generic | New York allows 20 |
 | S4 | 835 claim status 22 is a reversal | claim/responses.go:49 | [ST-RE] | none read in this pass | inferred | generic | X12's list is sold. Q-STEDI-2 |
 | S5 | A Claim that was paid nothing is "Not paid", whatever status the payer gave | claim/status.go:400-411 | [DF] | "a provider can submit an adjustment even if the claim paid zero" | inferred | generic | **Wrong**: paid at zero and denied have different next steps. The payer's status is stored and not read. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | S6 | Adjustment 45 is the contract write-off, not a problem | claim/status.go:47 | [CARC] | "Charge exceeds fee schedule/maximum allowable or contracted/legislated fee arrangement." | quoted | generic | |
 | S7 | A deposit is matched to its remittance by trace number | claimmoney/claimmoney.go:190-202 | none | none | inferred | generic | The CORE operating rules require it of a health plan. The rule text was not read. Q-STEDI-2 |
-| S8 | Claim status is asked for in a 30-day window, once an enrollment is live | claim/checkstatus.go:27, 55, 107-109 | [ST-PAY] | HIP (55247): `claimStatus` `NOT_SUPPORTED` | inferred | generic | The window is ours. HIP takes no status check, and the enrollment test keeps one from going |
-| S9 | The rate a payment is compared with is ours on the date of service | claim/status.go:400-406, payerrates/payerrates.go:302-309 | none | none | inferred | generic | A plan line has no expected amount, so any payment above zero reads as paid. [#3703](https://github.com/markgoho/doula-cloud/issues/3703) compares rules with what is paid |
+| S8 | Claim status is asked for in a window of 30 days | claim/checkstatus.go:27, 107-109 | [ST-ST] | "Keep the date range to 30 days or less." | quoted | generic | HIP takes no status check at all: [#3868](https://github.com/markgoho/doula-cloud/issues/3868) |
+| S9 | A Claim to a plan is filed as Medicaid coverage | claim/submission.go:27-32 | [ST-CL] | "Pick the type that best matches the plan and payer." | inferred | generic | `MEDICAID` is defined only as "Medicaid". That it is right for a plan run by a commercial carrier is our reading. Q-STEDI-2 |
+| S10 | Status answers and remittances come under the claims id | payerenrollment/payerenrollment.go:133 | [ST-PAY] | each payer has one id, with eligibility, claim status, claims and payment listed under it | quoted | generic | The list is data, and the row for each of the 13 payers was read |
+| S11 | An acknowledgment in category A3, A4, A6, A7, A8 or E is a refusal, and anything else means the payer has the Claim | clearinghouse/clearinghouse.go:406-417 | [ST-RS] | "A 277CA rejection indicates that the claim never made it to the adjudication step." | inferred | generic | What a refusal means is stated. Which categories are one is from X12's list, not read. Q-STEDI-2 |
+| S12 | A response finds its Claim by the patient control number | claim/responses.go:55-87 | [ST-RE] | "The payer returns this value in related transactions, such as the 277CA claim acknowledgment and 835 Electronic Remittance Advice (ERA), so you can correlate responses with the original claim." | quoted | generic | |
+| S13 | A payment finds its line by the line's control number | claim/responses.go:337-349 | [ST-CL] | "We strongly recommend it so you can match the 277CA and 835 ERA to the right line." | quoted | generic | |
+| S14 | A line takes four modifiers at most | claim/correct.go:40, 57 | [ST-CR] | "Up to four modifier codes" | quoted | generic | |
 
 ### Reason codes in plain words
 
@@ -237,7 +242,7 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | CT2 | 4 visits and 1 birth | rates.json:194 | "four (4) total antepartum or postpartum visits" | quoted | |
 | DE1 | T1032 $15.83, T1033 $477, $100 incentive, as two plans pay it | rates.json:220 | "Attendance at delivery T1033 $477 1 $477 (Flat Fee)"; "T1032 $15.83 6 $95"; "Incentive Payment $100 1 $100" | quoted | The state posts no rate |
 | DE2 | 18 units before and 18 after | rates.json:220 | "Max of three (3) prenatal visits up to 90 minutes" | quoted | 3 visits of 6 units. The 5 more after a recommendation are left out |
-| DE3 | The incentive is T5999 HD, and a visit after the birth carries HD | rates.json:220 | none | inferred | **Wrong**: neither is in any of the five sources the row cites. [#3873](https://github.com/markgoho/doula-cloud/issues/3873) |
+| DE3 | The incentive is T5999 HD, and a visit after the birth carries HD | rates.json:220 | none | inferred | Neither is in the text read from the five sources the row cites. An earlier pass read them in a browser and may have seen more. Q-STATE, [#3873](https://github.com/markgoho/doula-cloud/issues/3873) |
 | DC1 | 99600 HD $107.89; 59400, 59514, 59612 HD $762.98; 99199 HD $13.48; 99199 HD U8 $100, for 2026 | rates.json:260 | "99600 – HD Perinatal Doula Support Visit $105.05 $107.89" | quoted | The rates end 2026-12-31 |
 | DC2 | 12 visits in all, 24 units a visit after the birth, when the incentive is paid | rates.json:289-293 | "The District will pay for up to 12 total visits"; "One postpartum visit cannot be longer than 24 units, which equals 6 hours." | quoted | Recorded as unmodeled, so it only warns |
 | IL1 | S9445 and S9444 $15, HQ $5, 594xx and 596xx $720, 59430 and 99381 $50, T1032 $15 | rates.json:363 | "S9445** 02/01/24 15.00 8 120.00" | quoted | |
@@ -291,39 +296,46 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 
 | # | Rule | Where | Quote | Tag | Note |
 |---|---|---|---|---|---|
-| X1 | Alabama does not pay | rates.json:5 | none | inferred, not read | |
+| X1 | Alabama does not pay | rates.json:5 | none | inferred, not read | Q-STATE |
 | X2 | Alaska, Hawaii, Idaho and South Carolina are not settled | rates.json:20, 337, 350, 1483 | none | inferred | The file says `unconfirmed`, which is what is known. Q-STATE |
 | X3 | Florida does not pay; a plan may | rates.json:307 | "The Managed Care Plan shall provide the following expanded benefits" | quoted | Doula Services is in that list |
-| X4 | Georgia does not pay | rates.json:322 | "This bill would create a pilot program to provide coverage for doula care for pregnant Medicaid recipients." | quoted | A proposal, so no coverage when it was written |
+| X4 | Georgia does not pay | rates.json:322 | "This bill would create a pilot program to provide coverage for doula care for pregnant Medicaid recipients." | inferred | As Iowa. Q-STATE |
 | X5 | Indiana does not pay | rates.json:420 | "T1032 [...] SV DOULA BRTH WRK PER 15 MIN [...] NOCOV [...] Non Covered Services" | quoted | |
 | X6 | Iowa does not pay | rates.json:435 | "MEDICAID REIMBURSEMENT FOR MATERNITY CARE [...] INCLUDING DOULA CARE." | inferred | A bill that was introduced. It shows there was no coverage then, and does not say so now. Q-STATE |
 | X7 | Kentucky does not pay | rates.json:481 | "Last Action 01/30/26: to Health Services (H)" | inferred | As Iowa. One plan offers doula care as an extra. Q-STATE |
 | X8 | Maine is not yet live | rates.json:525 | "planned start" of "January 1, 2028" | quoted | |
-| X9 | Mississippi does not pay | rates.json:657 | none | inferred, not read | The news site refused the reader |
+| X9 | Mississippi does not pay | rates.json:657 | none | inferred, not read | The news site refused the reader. Q-STATE |
 | X10 | Nebraska is not yet live | rates.json:751 | "No later than January 1, 2029, the department shall reimburse a provider for doula services." | quoted | |
 | X11 | North Carolina does not pay | rates.json:1279 | "Ref To Com On Rules and Operations of the Senate on 3/25/2025" | inferred | As Iowa. Q-STATE |
-| X12 | North Dakota does not pay | rates.json:1294 | "Second reading, failed to pass, yeas 19 nays 26" | quoted | |
+| X12 | North Dakota does not pay | rates.json:1294 | "Second reading, failed to pass, yeas 19 nays 26" | inferred | As Iowa. The bill failed in April 2025. Q-STATE |
 | X13 | Tennessee does not pay | rates.json:1524 | "adds doula services [...] to the list of services that may be provided as medical assistance under the TennCare program" | inferred | As Iowa. The summary read is of the bill as introduced. Q-STATE |
 | X14 | Texas does not pay | rates.json:1539 | "Last Action: 11/09/2026 H Filed", "Relating to Medicaid coverage and reimbursement of doula services." | inferred | As Iowa. Q-STATE |
 | X15 | Vermont is not yet live | rates.json:1582 | "the Department of Vermont Health Access shall seek a state plan amendment" | quoted | |
 | X16 | West Virginia does not pay | rates.json:1673 | "File a state plan amendment to extend Medicaid coverage to include doula services." | inferred | As Iowa. Q-STATE |
 | X17 | Wisconsin does not pay | rates.json:1688 | "Doula services aren't covered by Wisconsin Medicaid – known as BadgerCare – as of April 2026." | quoted | A news report that names the state's Department of Health Services |
-| X18 | Wyoming does not pay | rates.json:1703 | none | inferred, not read | |
-| X19 | A Superbill offers T1032, T1033, S9445, 99600 and 59899, with no rate and no limit | rates.json:1717-1754 | none | inferred | Our list for any insurer: the codes the states use most. No insurer's own list was found. [ADR-0075](../adr/0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md) |
+| X18 | Wyoming does not pay | rates.json:1703 | none | inferred, not read | Q-STATE |
 
 ## Our own choices
 
-These are DoulaCloud's design. No payer states them and none needs to, so they are outside the counts.
+These are DoulaCloud's design. No payer states them and none needs to, so they are outside the counts and the numbering has gaps where a rule moved here.
 
 | Choice | Where | Recorded in |
 |---|---|---|
 | One payer on a Claim | claim/draft.go:269 | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
 | At most 50 Visits on a Claim | claim/claim.go:45 | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
 | Two Engagements are one pregnancy when their end or due dates are within 300 days | claim/check.go:37, 229-244 | the code; it only decides what "the same pregnancy" means |
-| A Visit is on one Claim at a time, and a denied one is freed | claim/draft.go:239-248, claim/responses.go:180-185 | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
+| A Visit is on one Claim at a time, and a denied one is freed | claim/draft.go:239-248, claim/responses.go:180-185, 307-312 | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
 | A Visit in the future cannot be billed | claim/draft.go:235 | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
 | Enrollment with the clearinghouse is tested on the day of sending | payerenrollment/payerenrollment.go:160-168 | [#3382](https://github.com/markgoho/doula-cloud/issues/3382) |
 | An unmodeled limit warns and never refuses | claim/check.go:96-98 | [ADR-0074](../adr/0074-payer-rates-codes-and-limits-are-one-effective-dated-file-owned-by-the-api.md) |
+| The first code of a service is the one billed | claim/draft.go:106, 117 | the code; New York has one code for each service |
+| A payment is compared with our rate on the date of service. A plan line has none, so any payment above zero reads as paid | claim/status.go:400-406, claimmoney/claimmoney.go:329-342 | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
+| No Claim without the business associate agreement | claim/check.go:74-80 | [#3409](https://github.com/markgoho/doula-cloud/issues/3409) |
+| No Claim without the Client's ZIP, or without a rate from a payer that prints one | claim/check.go:189-201 | [#3702](https://github.com/markgoho/doula-cloud/issues/3702) |
+| A correction's units are 1 to 99 | claim/correct.go:31, 39 | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
+| A member ID is up to 64 letters, digits or dashes. New York's is 8 characters, "in the format AANNNNNA", and that is not checked | engagement/payer.go:495-502 | the code |
+| A date due is shown 60 days ahead | billingneeds/billingneeds.go:183-200 | [#3382](https://github.com/markgoho/doula-cloud/issues/3382) |
+| A Superbill offers T1032, T1033, S9445, 99600 and 59899, with no rate and no limit | rates.json:1717-1754 | [ADR-0075](../adr/0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md) |
 | The idempotency key is the control number and the version | claim/subscriber.go:16-21 | [#3474](https://github.com/markgoho/doula-cloud/issues/3474) |
 
 ## A contractor in a group
@@ -341,19 +353,19 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 11 | 24 | 24 |
+| New York fee-for-service | 11 | 24 | 23 |
 | New York Managed Care | 0 | 8 | 4 |
-| Eligibility | 7 | 3 | 0 |
-| Sending, responses and money | 8 | 1 | 0 |
+| Eligibility | 8 | 3 | 0 |
+| Sending, responses and money | 13 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
-| States with no rate, and the Superbill list | 0 | 19 | 0 |
-| **All** | **63** | **115** | **28** |
+| States with no rate | 0 | 18 | 0 |
+| **All** | **69** | **114** | **27** |
 
 What another state's Claim needs that is Go today, and not data:
 
 1. **Units.** Always 1 (N21). Seventeen payers in the file pay by 15 minutes.
-2. **Which code.** Always the first (N22). DC, Illinois, Nevada and Virginia have a code for each kind of birth.
+2. **Which code.** Always the first (`claim/draft.go:106, 117`). DC, Illinois, Nevada and Virginia have a code for each kind of birth.
 3. **Which service.** Only `perinatal` and `birth` are drafted (N27). Other states name a visit before and a visit after the birth, an intake, an incentive, a group session.
 4. **Diagnosis.** Z32.2 and Z32.3 only (N19, N20).
 5. **Place of service** (N23 to N26).
@@ -362,6 +374,32 @@ What another state's Claim needs that is Go today, and not data:
 8. **Program rules by jurisdiction:** the group link and the Certification Statement are one `if` on New York (N36 to N41).
 9. **The birth attestation** (N16).
 10. **Medicaid billed first** (N32).
+
+## Tickets
+
+Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/issues/335). A rule wrong in several states for one reason has one ticket.
+
+| Ticket | Rows |
+|---|---|
+| [An eligibility check asks about the date of service, not today (#3862)](https://github.com/markgoho/doula-cloud/issues/3862) | E1 |
+| [New York: a denied claim goes again as an original, and a correction or void names the last paid claim (#3863)](https://github.com/markgoho/doula-cloud/issues/3863) | N53, N55, N56, S5, C29 |
+| [New York: a claim sent after 90 days carries a delay reason code, or is not offered (#3864)](https://github.com/markgoho/doula-cloud/issues/3864) | N46 |
+| [A Visit says where it happened, so a claim carries the right place of service and telehealth modifier (#3865)](https://github.com/markgoho/doula-cloud/issues/3865) | N23 to N26 |
+| [New York: the Two Year Claim Review is offered only for a claim more than two years old (#3866)](https://github.com/markgoho/doula-cloud/issues/3866) | N52 |
+| [The New York Certification Statement is checked on the day a claim is sent, and not for a plan's claim (#3867)](https://github.com/markgoho/doula-cloud/issues/3867) | N40, M9 |
+| [A claim to a plan that needs no claims enrollment is not held up for one (#3868)](https://github.com/markgoho/doula-cloud/issues/3868) | M10 |
+| [A doula who bills New York as an individual is not asked for a group (#3869)](https://github.com/markgoho/doula-cloud/issues/3869) | N37 |
+| [A birth that crosses midnight is billed as the birth (#3870)](https://github.com/markgoho/doula-cloud/issues/3870) | N27 |
+| [A limit can be once in 9 or 10 months, 280 days or 12 months from the first claim (#3871)](https://github.com/markgoho/doula-cloud/issues/3871) | AZ2, CO2, KS1, MT2, OH3 |
+| [State limits the rates file leaves out are in it, or recorded as unmodeled (#3872)](https://github.com/markgoho/doula-cloud/issues/3872) | N18, AZ2, MA1, MO2, NM2, OK2, OR2, PA1, RI3, SD2, WA2 |
+| [Delaware: the incentive code and the postpartum modifier have a source, or are taken out (#3873)](https://github.com/markgoho/doula-cloud/issues/3873) | DE3 |
+| [Illinois: the rates start when the fee schedule says, and the daily limits are in the file (#3874)](https://github.com/markgoho/doula-cloud/issues/3874) | IL2, IL3 |
+| [New Jersey: the doula codes are in the file (#3875)](https://github.com/markgoho/doula-cloud/issues/3875) | NJ2 |
+| [Nevada: the doula codes carry U1, and two of the six visits are conditional (#3876)](https://github.com/markgoho/doula-cloud/issues/3876) | NV2, NV3 |
+| [Pennsylvania: the birth is once in a pregnancy, and other services are twice a year (#3877)](https://github.com/markgoho/doula-cloud/issues/3877) | PA2, PA3 |
+| [Rhode Island: a vaginal birth is 59400 (#3878)](https://github.com/markgoho/doula-cloud/issues/3878) | RI2 |
+
+Already filed: [A claim's charge is the Practice's customary charge (#3705)](https://github.com/markgoho/doula-cloud/issues/3705), N29; [The NYC ZIP list comes from HUD's crosswalk (#3709)](https://github.com/markgoho/doula-cloud/issues/3709), N7.
 
 ## Questions to ask
 
@@ -396,8 +434,8 @@ The provider line for each plan is in [MC].
 
 Support, from the Practice-facing Stedi account.
 
-- **Q-STEDI-1** (M12): "Is payer 803, Anthem Blue Cross Blue Shield of New York, the id for its Medicaid Managed Care members, for claims and for eligibility?"
-- **Q-STEDI-2** (E3, E6, E7, E8, E9, S4, S7): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? In your 835 JSON, is claim status 22 always a reversal? Is the trace number on the remittance always the one on the deposit?"
+- **Q-STEDI-1** (M12): "Is each of these the id for the plan's New York Medicaid Managed Care members, for claims and for eligibility: CDPHP 141641028, Excellus 10323, Fidelis Care 11315, Healthfirst 80141, HIP 55247, Independent Health 95308, MetroPlusHealth 13265, Molina 16146, UnitedHealthcare 87726? The payer list names no Medicaid program for them."
+- **Q-STEDI-2** (E3, E6, E7, E8, E9, S4, S7, S9, S11): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? In your 835 JSON, is claim status 22 always a reversal? Is the trace number on the remittance always the one on the deposit? Which 277CA categories mean the claim was refused? Is `insuranceType` `MEDICAID` right for a Medicaid Managed Care plan?"
 
 ### State Medicaid agencies
 
@@ -408,7 +446,7 @@ Support, from the Practice-facing Stedi account.
 | Alaska, Hawaii, Idaho, South Carolina | X2 | Each state's Medicaid provider services: "Does Medicaid pay a doula?" |
 | Arkansas | AR2 | Department of Human Services, provider assistance: is a birth limited to one in a pregnancy? |
 | California | CA1 | Department of Health Care Services, the doula benefit's contact on the chart's page |
-| Iowa, Kentucky, North Carolina, Tennessee, Texas, West Virginia | X6, X7, X11, X13, X14, X16 | Each state's Medicaid provider services: "Does Medicaid pay a doula today?" |
+| Georgia, Iowa, Kentucky, North Carolina, North Dakota, Tennessee, Texas, West Virginia | X4, X6, X7, X11, X12, X13, X14, X16 | Each state's Medicaid provider services: "Does Medicaid pay a doula today?" |
 | Alabama, Mississippi, Wyoming | X1, X9, X18 | The same question |
 | Delaware | DE3 | Division of Medicaid and Medical Assistance: which code is the incentive, and does a visit after the birth carry HD? |
 | Kansas | KS1 | KMAP provider services: from what date are the rates in bulletin 24099? |
@@ -442,6 +480,10 @@ Support, from the Practice-facing Stedi account.
 - **ST-EL**: Stedi, [Send eligibility checks](https://www.stedi.com/docs/healthcare/send-eligibility-checks)
 - **ST-RE**: Stedi, [Resubmit or cancel claims](https://www.stedi.com/docs/healthcare/resubmit-cancel-claims)
 - **ST-PAY**: Stedi, [public payer list](https://payers.us.stedi.com/2024-04-01/public/payers)
+- **ST-ST**: Stedi, [Check claim status](https://www.stedi.com/docs/healthcare/check-claim-status)
+- **ST-CL**: Stedi, [Submit professional claims](https://www.stedi.com/docs/healthcare/submit-professional-claims)
+- **ST-CR**: Stedi, [Create a professional claim](https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json)
+- **ST-RS**: Stedi, [Claim responses](https://www.stedi.com/docs/healthcare/claim-responses-overview)
 - **ST-STC**: Stedi, [Service type codes](https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes)
 
 [FS]: https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Fee_Schedule.xlsx
@@ -464,3 +506,7 @@ Support, from the Practice-facing Stedi account.
 [ST-RE]: https://www.stedi.com/docs/healthcare/resubmit-cancel-claims
 [ST-PAY]: https://payers.us.stedi.com/2024-04-01/public/payers
 [ST-STC]: https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes
+[ST-ST]: https://www.stedi.com/docs/healthcare/check-claim-status
+[ST-CL]: https://www.stedi.com/docs/healthcare/submit-professional-claims
+[ST-CR]: https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json
+[ST-RS]: https://www.stedi.com/docs/healthcare/claim-responses-overview
