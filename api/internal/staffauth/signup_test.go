@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -516,6 +517,32 @@ func TestSignupHandler_PainReliefIsAskedOnTheBirthPlanOnly(t *testing.T) {
 		}
 		if asked != wantAsked {
 			t.Errorf("%s asks \"Preferred pain relief\" = %v, want %v", planType, asked, wantAsked)
+		}
+	}
+}
+
+// TestSignupHandler_SeededPlansAskWhatALaborCallNeeds proves a new
+// Practice's plans ask for what a Doula looks up when a Client calls in
+// labor (#4023).
+func TestSignupHandler_SeededPlansAskWhatALaborCallNeeds(t *testing.T) {
+	e := newSignupEnv(t, authntest.Verifier{UID: "call-owner", Email: jamieEmail})
+	out := e.signUp(founder("Call Practice"))
+
+	type planField struct {
+		Label string `json:"label"`
+	}
+	for planType, want := range map[string][]string{
+		birthPlanType: {"Name of your hospital or birth center"},
+		carePlanType:  {"Partner and support people: names and phone numbers", "Getting in: parking, door, pets"},
+	} {
+		var asked []string
+		for _, field := range seededPlanFields[planField](t, e, out.PracticeID, planType) {
+			asked = append(asked, field.Label)
+		}
+		for _, label := range want {
+			if !slices.Contains(asked, label) {
+				t.Errorf("%s asks %q, want %q among them", planType, asked, label)
+			}
 		}
 	}
 }
