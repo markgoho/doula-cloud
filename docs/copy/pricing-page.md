@@ -59,6 +59,10 @@ Say you take on two clients in a month once your first three are used. That's tw
 
 A Credit is the same price for every practice, and it includes every feature.
 
+## The price is flat
+
+A Credit is $20 whatever you charge your client. The price isn't a percentage of your fee.
+
 ## What your clients pay goes to you
 
 To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I don't take any of it. Stripe charges you [its fee](https://stripe.com/pricing) on each payment.
@@ -100,6 +104,7 @@ Or write to me at hello@doula.cloud.
 | "Say you take on two clients in a month once your first three are used. That's two Credits, $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
 | "Sales tax is added where it applies." | The Terms: "plus sales tax where it applies". A price page that left it out would show a total the checkout does not | The Terms |
 | Every feature is included | The Terms: "That is the one price, and every feature is included in it" | The Terms; ADR-0042 |
+| The price is flat | The price does not move with what the doula charges ([#3945](https://github.com/markgoho/doula-cloud/issues/3945)). It sits directly above the section that gives Stripe's fee, so "flat" is not read as covering it. It says what the price is today and promises nothing about later: a rise has its own section | ADR-0042, "A Practice pays one flat price for each Engagement"; the Terms, "What a Credit costs" |
 | What your clients pay goes to you | The Practice is the merchant, and DoulaCloud takes no part of a Client's payment. Stripe's fee is said because a doula who met it first on her Stripe statement would have been told half of what she pays | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |
 | If the price goes up | The Terms' promise, in the first person | The Terms, "What a Credit costs" |
 | Refunds | The agreement's refund sentence, word for word. Then the support page's own point that only the refund runs out and Credits do not, the two limits it states, and the link to the rule | `message.md`; [`support-page.md`](support-page.md) |
