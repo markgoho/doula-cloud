@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import type { Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -135,15 +136,15 @@
 	});
 	let isReminding = $state(false);
 	let remindError = $state('');
-	let sentAgainMessage = $state('');
+	const sentAgain = actStatus();
 
 	async function handleRemind() {
 		remindError = '';
-		sentAgainMessage = '';
+		sentAgain.clear();
 		isReminding = true;
 		try {
 			await onRemind!();
-			sentAgainMessage = 'Sent again. The signing link is on its way to the Client.';
+			sentAgain.say('Sent again. The signing link is on its way to the Client.');
 		} catch (error_) {
 			remindError = error_ instanceof Error ? error_.message : 'We could not send the Contract again.';
 		} finally {
@@ -439,8 +440,8 @@
 		</div>
 	{/if}
 
-	{#if sentAgainMessage}
-		<p role="status">{sentAgainMessage}</p>
+	{#if sentAgain.message}
+		<p role="status">{sentAgain.message}</p>
 	{/if}
 	{#if remindError}
 		<p role="alert">{remindError}</p>

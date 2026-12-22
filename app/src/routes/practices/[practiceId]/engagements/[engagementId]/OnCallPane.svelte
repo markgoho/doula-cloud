@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { addDays } from '#lib/dayRange.js';
@@ -87,7 +88,7 @@
 	let confirmingClearId = $state<string | undefined>();
 	let clearError = $state('');
 	let onCallDaysError = $state('');
-	let onCallSavedMessage = $state('');
+	const onCallActed = actStatus();
 
 	let isDaysOpen = $state(false);
 	let daysFor = $state<string | undefined>();
@@ -108,7 +109,7 @@
 	function openDays() {
 		refocusedDaysId = undefined;
 		resetNarrowing();
-		onCallSavedMessage = '';
+		onCallActed.clear();
 		onCallDaysError = '';
 		daysFor = soleOf(onCall?.doulas ?? [])?.staffId;
 		isDaysOpen = true;
@@ -140,7 +141,7 @@
 	function openAway() {
 		refocusedGapId = undefined;
 		refocusedClearId = undefined;
-		onCallSavedMessage = '';
+		onCallActed.clear();
 		confirmingClearId = undefined;
 		clearError = '';
 		clearGapFields();
@@ -244,7 +245,7 @@
 				closeAway();
 				void loadActivity();
 				await loadOnCall();
-				onCallSavedMessage = `The time ${name} cannot be reached is ${verb}.`;
+				onCallActed.say(`The time ${name} cannot be reached is ${verb}.`);
 			},
 			async (refusal) => inFieldOrder(await orThrownErrors(gapFieldIds)(refusal))
 		);
@@ -257,7 +258,7 @@
 			closeAway();
 			void loadActivity();
 			await loadOnCall();
-			onCallSavedMessage = `${gap.staffName} can be reached again.`;
+			onCallActed.say(`${gap.staffName} can be reached again.`);
 		} catch (error) {
 			clearError = error instanceof Error ? error.message : 'We could not clear this time.';
 		}
@@ -274,7 +275,7 @@
 			closeDays();
 			void loadActivity();
 			await loadOnCall();
-			onCallSavedMessage = `The on-call days for ${doula.name} are saved.`;
+			onCallActed.say(`The on-call days for ${doula.name} are saved.`);
 		} catch (error) {
 			onCallDaysError = error instanceof Error ? error.message : 'We could not save the on-call days.';
 		}
@@ -453,8 +454,8 @@
 		</cluster-l>
 	{/if}
 
-	{#if onCallSavedMessage}
-		<Notice variant="status" message={onCallSavedMessage} isFocusedOnAppear />
+	{#if onCallActed.message}
+		<Notice variant="status" message={onCallActed.message} isFocusedOnAppear />
 	{/if}
 
 	<Drawer bind:open={() => isDaysOpen, (value) => (value ? (isDaysOpen = true) : closeDays())} heading="Change days" description={clientName} initialFocus={daysFor ? 'first-field' : 'panel'}>

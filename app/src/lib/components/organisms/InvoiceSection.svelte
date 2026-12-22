@@ -42,6 +42,7 @@
 	 * one of these, or a screen reader user, hears why billing is
 	 * unavailable rather than finding the control silently gone.
 	 */
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import {
 		billableContractStatus,
 		clientHasNoEmailMessage,
@@ -264,14 +265,9 @@
 	let billingModeError = $state('');
 	let isCreating = $state(false);
 	let createError = $state<FormError | undefined>();
-	// Set once a create works (#2002); cleared when the next one starts.
-	let hasCreated = $state(false);
-	// What the last Confirm and record wrote (#2241); cleared when another
-	// act on the section starts, so one status line stands at a time.
-	let paymentRecorded = $state('');
+	const invoicesActed = actStatus();
 	function openBillingModeQuestion() {
-		hasCreated = false;
-		paymentRecorded = '';
+		invoicesActed.clear();
 		isAskingBillingMode = true;
 	}
 
@@ -498,8 +494,7 @@
 		amountError = '';
 		dueDateError = '';
 		dueWeekError = '';
-		hasCreated = false;
-		paymentRecorded = '';
+		invoicesActed.clear();
 
 		if (billingMode === undefined && chosenBillingMode === undefined) {
 			billingModeError = 'Select how this Practice bills Clients';
@@ -527,7 +522,7 @@
 			await onCreate(billingMode === undefined ? chosenBillingMode : undefined, dueChoice.due, amount.cents);
 			isAskingBillingMode = false;
 			resetDefaults();
-			hasCreated = true;
+			invoicesActed.say(invoiceCreatedMessage);
 		} catch (error_) {
 			applyCreateRefusal(error_);
 		} finally {
@@ -548,7 +543,7 @@
 	});
 
 	function startAct(kind: Act['kind'], invoice: Invoice) {
-		paymentRecorded = '';
+		invoicesActed.clear();
 		act = { kind, invoiceId: invoice.id, paymentId: invoice.activePaymentId };
 	}
 
@@ -557,11 +552,10 @@
 		const { amountCents, id } = actingInvoice!;
 		await onRecordPayment(id, input);
 		act = undefined;
-		hasCreated = false;
 		// Once the dialog has closed and handed focus back to its opener, so
 		// the status is where focus ends.
 		await tick();
-		paymentRecorded = paymentRecordedMessage(amountCents, input.method, input.paidOn);
+		invoicesActed.say(paymentRecordedMessage(amountCents, input.method, input.paidOn));
 	}
 
 	async function confirmReversal(reason: string) {
@@ -708,7 +702,7 @@
 
 	function startSettling(kind: Settling['kind'], invoiceId: string) {
 		settleError = '';
-		paymentRecorded = '';
+		invoicesActed.clear();
 		settling = { kind, invoiceId };
 	}
 
@@ -727,14 +721,14 @@
 		try {
 			await (current.kind === 'void' ? onVoidInvoice : onWriteOffInvoice)(current.invoiceId);
 			settling = undefined;
-			hasCreated = false;
 			const amount = formatAmount(settled.amountCents);
 			// The confirm and both openers are gone, so the status is where focus ends.
 			await tick();
-			paymentRecorded =
+			invoicesActed.say(
 				current.kind === 'void'
 					? `${settled.reference} is void. The ${amount} is back in Left to bill.`
-					: `${settled.reference} is written off. The ${amount} stays billed.`;
+					: `${settled.reference} is written off. The ${amount} stays billed.`
+			);
 		} catch (error_) {
 			settleError = refusalWords(error_, current.kind === 'void' ? 'We could not void this Invoice.' : 'We could not write off this Invoice.');
 		}
@@ -834,12 +828,8 @@
 	<Icon name="dots-three" size={24} />
 {/snippet}
 
-{#if hasCreated}
-	<Notice variant="status" message={invoiceCreatedMessage} isFocusedOnAppear />
-{/if}
-
-{#if paymentRecorded}
-	<Notice variant="status" message={paymentRecorded} isFocusedOnAppear />
+{#if invoicesActed.message}
+	<Notice variant="status" message={invoicesActed.message} isFocusedOnAppear />
 {/if}
 
 {#if !canReadInvoiceMoney}

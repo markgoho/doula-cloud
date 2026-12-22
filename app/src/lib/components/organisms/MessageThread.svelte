@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import { formatClockRange, formatMessageDay, scheduledVisitParts } from '../../dates.js';
 	import { CONNECTION_PROBLEM, type FormError } from '../../formErrors.js';
@@ -140,7 +141,7 @@
 
 	let body = $state('');
 	let attachment = $state<File | undefined>();
-	let sentMessage = $state('');
+	const messageSent = actStatus();
 	// Counts sent Messages. The file input is keyed on it, so a send gives
 	// a fresh, empty input: a file input's chosen file cannot be set back
 	// from a value the way a text field's can.
@@ -188,7 +189,7 @@
 		event.preventDefault();
 		// An earlier send's status goes as this one starts, so a failure
 		// never sits under a "sent", and a second send is announced again.
-		sentMessage = '';
+		messageSent.clear();
 		connectionProblem = '';
 		await submission.run(async () => {
 			const errors = composeErrors();
@@ -198,7 +199,7 @@
 			body = '';
 			attachment = undefined;
 			sentCount += 1;
-			sentMessage = sentConfirmation;
+			messageSent.say(sentConfirmation);
 			await tick();
 			landOnNewest();
 			replyField()?.focus({ preventScroll: true });
@@ -293,10 +294,10 @@
 		<!-- stacked-form:ignore: a one-row reply field, not a stack of labeled fields -->
 		<form class="reply" class:is-empty={messages.length === 0} class:is-docked={isDocked} bind:this={form} {@attach observeDock} onsubmit={handleSubmit} novalidate>
 			<!-- In the docked row, so what a send says and what it refused are never under it. -->
-			{#if sentMessage || connectionProblem || submission.errors.length > 0}
+			{#if messageSent.message || connectionProblem || submission.errors.length > 0}
 				<div class="above">
-					{#if sentMessage}
-						<Notice variant="status" message={sentMessage} />
+					{#if messageSent.message}
+						<Notice variant="status" message={messageSent.message} />
 					{/if}
 					{#if connectionProblem}
 						<Notice variant="error" message={connectionProblem} />
@@ -328,7 +329,7 @@
 				value={body}
 				onInput={(next) => {
 					body = next;
-					sentMessage = '';
+					if (messageSent.message) messageSent.clear();
 				}}
 				ariaLabel={replyLabel}
 				placeholder={replyLabel}

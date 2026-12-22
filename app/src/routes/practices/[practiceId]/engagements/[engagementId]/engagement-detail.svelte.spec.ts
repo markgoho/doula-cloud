@@ -29,6 +29,7 @@ import { CONTRACTOR_WITHOUT_ACCEPTED_OFFER, type VisitAssignee } from '#lib/staf
 import type { EngagementDetail } from '#lib/bff.generated.js';
 import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.types.js';
 import { goto } from '$app/navigation';
+import { noteWrite } from '#lib/heldReads.svelte.js';
 import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { followTheRecordAddress, openSection as openRecordSection } from '#testing/recordAddress.svelte.js';
@@ -2061,6 +2062,80 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
 
 		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
+	});
+});
+
+const says = (words: string) => testPage.getByRole('status').filter({ hasText: words });
+
+describe('a status goes when the person leaves its tab, or at the next act (#3755)', () => {
+	beforeEach(() => {
+		apiFetchWithSession.mockReset();
+	});
+
+	const started = `Work with ${fixtureDetail.clientName} started.`;
+
+	async function saveContract() {
+		await setupWithContract(
+			() => {
+				const respond = toApiResponder(fixture);
+				apiFetchWithSession.mockImplementation((path: string) =>
+					/\/contract(\/send)?$/.test(path) ? Promise.resolve(jsonResponse(draftOf())) : respond(path)
+				);
+			},
+			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' as const }
+		);
+		await openSection('Contract');
+		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
+		await testPage.getByRole('button', { name: 'Save Contract' }).click();
+		await expect.element(says('Contract saved.')).toBeVisible();
+	}
+
+	it('does not say "Contract saved." again on returning to the Contract', async () => {
+		await saveContract();
+
+		await openSection('Birth Plan');
+		await openSection('Contract');
+
+		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
+		await expect.element(testPage.getByText('Contract saved.')).not.toBeInTheDocument();
+	});
+
+	it('stops saying it once another act on the record is written', async () => {
+		await saveContract();
+
+		noteWrite('/api/practices/practice-1/engagements/engagement-1/visits');
+
+		await expect.element(testPage.getByText('Contract saved.')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
+	});
+
+	it('gives way to the next act that says something', async () => {
+		await saveContract();
+
+		await testPage.getByRole('button', { name: 'Send Contract' }).click();
+
+		await expect.element(says('Contract sent.')).toBeVisible();
+		await expect.element(testPage.getByText('Contract saved.')).not.toBeInTheDocument();
+	});
+
+	it('keeps the arrival status while the person moves about the record\'s own page', async () => {
+		await setup(fixtureDetail, undefined, started);
+
+		await goto('#activity');
+		await goto('#messages');
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Messages' })).toHaveFocus();
+		await expect.element(says(started)).toBeVisible();
+	});
+
+	it('says what started the work on arrival, and not after a tab is opened', async () => {
+		await setup(fixtureDetail, undefined, started);
+		await expect.element(says(started)).toBeVisible();
+
+		await openSection('Contract');
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Contract' })).toBeVisible();
+		await expect.element(testPage.getByText(started)).not.toBeInTheDocument();
 	});
 });
 

@@ -6,6 +6,7 @@
 	 * a line after a Visit is one press and a few words. The caller owns the
 	 * save, so its error and its busy state arrive as props.
 	 */
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -63,6 +64,7 @@
 	let draft = $state<FieldValue>('');
 	let refocusedId = $state<string>();
 	let savedFieldId = $state<string>();
+	const answerSaved = actStatus();
 	let refusal = $state<RefusalError>();
 
 	// A refused save keeps what was typed and says what was refused, aimed at
@@ -81,7 +83,7 @@
 	function open(field: Field) {
 		onDismiss();
 		refusal = undefined;
-		savedFieldId = undefined;
+		answerSaved.clear();
 		refocusedId = undefined;
 		draft = (answers[field.id] as FieldValue | undefined) ?? (field.type === 'multi_select' ? [] : '');
 		openFieldId = field.id;
@@ -102,6 +104,7 @@
 		if (result !== true) return;
 		openFieldId = undefined;
 		savedFieldId = field.id;
+		answerSaved.say('Saved.');
 	}
 
 	// The opener is gone once the form is drawn, so focus goes to the field.
@@ -155,8 +158,8 @@
 									/>
 								</div>
 							{/if}
-							{#if savedFieldId === field.id}
-								<Notice variant="status" message="Saved." isFocusedOnAppear />
+							{#if savedFieldId === field.id && answerSaved.message}
+								<Notice variant="status" message={answerSaved.message} isFocusedOnAppear />
 							{/if}
 						{/snippet}
 						{#snippet form()}

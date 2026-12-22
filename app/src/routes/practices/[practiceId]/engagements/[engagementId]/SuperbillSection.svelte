@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -55,13 +56,13 @@
 
 	let voidingId = $state('');
 	let voidError = $state('');
-	let voidedReference = $state('');
+	const superbillVoided = actStatus();
 	let isOpenerRefocused = $state(false);
 
 	function openVoiding(item: SuperbillSummary) {
 		voidingId = item.superbillId;
 		voidError = '';
-		voidedReference = '';
+		superbillVoided.clear();
 		isOpenerRefocused = false;
 	}
 
@@ -80,7 +81,7 @@
 			return;
 		}
 		voidingId = '';
-		voidedReference = item.reference ?? 'The Superbill';
+		superbillVoided.say(`${item.reference ?? 'The Superbill'} is voided. Start a Superbill to issue a corrected one.`);
 		await read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
 	}
 
@@ -158,8 +159,8 @@
 				{/each}
 			</ul>
 		{/if}
-		{#if voidedReference}
-			<p role="status">{voidedReference} is voided. Start a Superbill to issue a corrected one.</p>
+		{#if superbillVoided.message}
+			<p role="status">{superbillVoided.message}</p>
 		{/if}
 		{#if error}
 			<Notice variant="error" message={error} />

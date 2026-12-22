@@ -15,6 +15,7 @@
 	 * Payment uses (RecordPaymentForm, ReversePaymentForm). onRecord and
 	 * onRemove own the API calls.
 	 */
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { tick } from 'svelte';
 	import { formatAmount, paymentMethodLabels, type RecordPaymentInput } from '#lib/invoice.js';
 	import { feePaidLine, type DoulaFee } from '#lib/doulaFee.js';
@@ -52,12 +53,12 @@
 	type OpenForm = { kind: 'record'; attachmentId: string } | { kind: 'remove'; attachmentId: string; paymentId: string };
 	let openForm = $state<OpenForm | undefined>();
 	// What the last act wrote; it takes focus, since the form is gone.
-	let status = $state('');
+	const feeActed = actStatus();
 
 	const openFee = $derived(fees.find((fee) => fee.attachmentId === openForm?.attachmentId));
 
 	function open(form: OpenForm) {
-		status = '';
+		feeActed.clear();
 		openForm = form;
 	}
 
@@ -69,14 +70,14 @@
 		await onRecord(fee.attachmentId, input);
 		close();
 		await tick();
-		status = `Recorded: ${fee.doulaName} paid ${feePaidLine({ amountCents: fee.amountCents, ...input })}.`;
+		feeActed.say(`Recorded: ${fee.doulaName} paid ${feePaidLine({ amountCents: fee.amountCents, ...input })}.`);
 	}
 
 	async function remove(fee: DoulaFee, paymentId: string, reason: string) {
 		await onRemove(fee.attachmentId, paymentId, reason);
 		close();
 		await tick();
-		status = `Payment to ${fee.doulaName} removed.`;
+		feeActed.say(`Payment to ${fee.doulaName} removed.`);
 	}
 
 	const noFeeNames = $derived(new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(doulasWithoutFee));
@@ -89,8 +90,8 @@
 		fee.endedOn ? `${day(fee.acceptedOn)} to ${day(fee.endedOn)}` : `on this work since ${day(fee.acceptedOn)}`;
 </script>
 
-{#if status}
-	<Notice variant="status" message={status} isFocusedOnAppear />
+{#if feeActed.message}
+	<Notice variant="status" message={feeActed.message} isFocusedOnAppear />
 {/if}
 
 <stack-l space="var(--space-4)">
