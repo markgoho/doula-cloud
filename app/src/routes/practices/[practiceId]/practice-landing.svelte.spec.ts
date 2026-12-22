@@ -920,7 +920,7 @@ describe('the Practice landing page', () => {
 			});
 
 			await expect
-				.element(testPage.getByRole('link', { name: 'Open', exact: true }))
+				.element(testPage.getByRole('link', { name: 'Payer', exact: true }))
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-7#payer`);
 		});
 	});
