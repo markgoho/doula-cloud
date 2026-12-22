@@ -4,10 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"net/http"
 	"time"
 
-	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/oncall"
 )
 
@@ -33,35 +31,25 @@ const (
 	detailWeekNeedsBirthDueDate = "Week of pregnancy needs a birth Engagement with a due date"
 )
 
-type dueDayRefusal struct {
-	message string
-	field   string
-	detail  string
-}
-
-func (rf *dueDayRefusal) write(w http.ResponseWriter) {
-	apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, rf.message, map[string]string{rf.field: rf.detail})
-}
-
 // requestedDueDay reads the due day a request names, as a calendar day at
 // UTC midnight, or nil when it names none and the Practice's payment terms
 // decide. A week of pregnancy resolves from the Engagement's due date by
 // oncall.WeekStart, the rule the on-call window counts with. A resolved
 // day, like a typed one, may not be before today in the Practice's zone.
-func requestedDueDay(ctx context.Context, tx *sql.Tx, engagementID string, req CreateInvoiceRequest, now time.Time, zone *time.Location) (*time.Time, *dueDayRefusal, error) {
+func requestedDueDay(ctx context.Context, tx *sql.Tx, engagementID string, req CreateInvoiceRequest, now time.Time, zone *time.Location) (*time.Time, *invoiceRefusal, error) {
 	switch {
 	case req.DueOn != nil && req.GestationalWeek != nil:
-		return nil, &dueDayRefusal{msgDueDayChoiceAmbiguous, fieldDueOn, detailDueDayChoiceAmbiguous}, nil
+		return nil, badField(msgDueDayChoiceAmbiguous, fieldDueOn, detailDueDayChoiceAmbiguous), nil
 	case req.DueOn != nil:
 		day, isDay := parseDay(*req.DueOn)
 		if !isDay {
-			return nil, &dueDayRefusal{msgDueOnMalformed, fieldDueOn, detailDueOnMalformed}, nil
+			return nil, badField(msgDueOnMalformed, fieldDueOn, detailDueOnMalformed), nil
 		}
 		return notBeforeToday(day, now, zone)
 	case req.GestationalWeek != nil:
 		week := *req.GestationalWeek
 		if week < minInvoiceWeek || week > maxInvoiceWeek {
-			return nil, &dueDayRefusal{msgWeekOutOfRange, fieldGestationalWeek, detailWeekOutOfRange}, nil
+			return nil, badField(msgWeekOutOfRange, fieldGestationalWeek, detailWeekOutOfRange), nil
 		}
 		due, hasDue, err := birthDueDate(ctx, tx, engagementID)
 		if err != nil {
@@ -69,17 +57,17 @@ func requestedDueDay(ctx context.Context, tx *sql.Tx, engagementID string, req C
 			return nil, nil, err
 		}
 		if !hasDue {
-			return nil, &dueDayRefusal{msgWeekNeedsBirthDueDate, fieldGestationalWeek, detailWeekNeedsBirthDueDate}, nil
+			return nil, badField(msgWeekNeedsBirthDueDate, fieldGestationalWeek, detailWeekNeedsBirthDueDate), nil
 		}
 		return notBeforeToday(oncall.WeekStart(due, week), now, zone)
 	}
 	return nil, nil, nil
 }
 
-func notBeforeToday(day, now time.Time, zone *time.Location) (*time.Time, *dueDayRefusal, error) {
+func notBeforeToday(day, now time.Time, zone *time.Location) (*time.Time, *invoiceRefusal, error) {
 	year, month, d := now.In(zone).Date()
 	if day.Before(time.Date(year, month, d, 0, 0, 0, 0, time.UTC)) {
-		return nil, &dueDayRefusal{msgDueOnPast, fieldDueOn, detailDueOnPast}, nil
+		return nil, badField(msgDueOnPast, fieldDueOn, detailDueOnPast), nil
 	}
 	return &day, nil, nil
 }

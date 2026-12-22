@@ -17,7 +17,7 @@ func TestListPracticeInvoicesHandler_SearchFindsAnAmount(t *testing.T) {
 	_, contractID := e.contractWithStatus("draft")
 	base := time.Now().Add(-time.Hour)
 	seven := seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-0001", invoiceStatusOpen, 75000, base)
-	thousand := seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-0002", invoiceStatusOpen, 100000, base.Add(time.Second))
+	thousand := seedInvoice(t, e.DB, e.Practice.ID, contractID, secondInvoiceReference, invoiceStatusOpen, 100000, base.Add(time.Second))
 	change := seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-0003", invoiceStatusOpen, 100050, base.Add(2*time.Second))
 
 	cases := map[string][]string{

@@ -30,6 +30,7 @@ const invoiceStatusOpen = "open"
 const (
 	invoiceStatusDraft         = "draft"
 	firstInvoiceReference      = "INV-0001"
+	secondInvoiceReference     = "INV-0002"
 	invoiceStatusPaid          = "paid"
 	invoiceStatusVoid          = "void"
 	invoiceStatusUncollectible = "uncollectible"
@@ -595,8 +596,8 @@ func TestPostInvoiceHandler_ByHandInvoiceSequenceIncrementsAcrossInvoices(t *tes
 	if first.Reference != firstInvoiceReference {
 		t.Fatalf("first reference = %q, want %q", first.Reference, firstInvoiceReference)
 	}
-	if second.Reference != "INV-0002" {
-		t.Fatalf("second reference = %q, want %q", second.Reference, "INV-0002")
+	if second.Reference != secondInvoiceReference {
+		t.Fatalf("second reference = %q, want %q", second.Reference, secondInvoiceReference)
 	}
 }
 
@@ -698,7 +699,7 @@ func TestPostInvoiceHandler_RaisesLocallyInEitherModeWithNoStripeCall(t *testing
 			if first.ContractID != contractID || first.Status != invoiceStatusOpen || first.BillingMode != mode {
 				t.Fatalf("invoice = %+v, want an open %s Invoice of contract %s", first, mode, contractID)
 			}
-			if first.Reference != firstInvoiceReference || second.Reference != "INV-0002" {
+			if first.Reference != firstInvoiceReference || second.Reference != secondInvoiceReference {
 				t.Fatalf("references = %q, %q, want INV-0001 then INV-0002", first.Reference, second.Reference)
 			}
 			if got := storedInvoiceBillingMode(t, e.DB, first.ID); got != string(mode) {

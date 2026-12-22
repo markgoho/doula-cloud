@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/payments"
@@ -14,6 +15,8 @@ import (
 
 // The seeded Contract's price is 15000 (seedContractWithStatus).
 const seededPriceCents = 15000
+
+const detailAmountNotPositive = "Amount must be more than $0.00"
 
 func (e *env) billing(engagementID string) payments.ContractBilling {
 	e.T.Helper()
@@ -109,8 +112,8 @@ func TestPostInvoiceHandler_RefusesAnAmountOutsideTheContract(t *testing.T) {
 		wantMessage string
 		wantDetail  string
 	}{
-		{"zero", 0, msgAmountNotPositive, "Amount must be more than $0.00"},
-		{"negative", -100, msgAmountNotPositive, "Amount must be more than $0.00"},
+		{"zero", 0, msgAmountNotPositive, detailAmountNotPositive},
+		{"negative", -100, msgAmountNotPositive, detailAmountNotPositive},
 		{"past the price", seededPriceCents + 1, "That is more than the $150.00 still left to bill on this Contract.", "Amount cannot be more than $150.00, what is left to bill"},
 	}
 	for _, tc := range cases {
@@ -181,6 +184,47 @@ func TestPostInvoiceHandler_VoidReturnsItsAmountToWhatCanBeBilled(t *testing.T) 
 	}
 }
 
+// raceRaises posts n raises at once and returns their statuses. It holds
+// the Practice's row, which every raise updates for its reference, until
+// all n are waiting on a lock, so they overlap however fast each one runs.
+func (e *env) raceRaises(n int, request func(i int) (path string, body any)) []int {
+	e.T.Helper()
+	e.DB.OptOutOfOneConnectionPool("the raises must overlap, each on its own connection, for the billing lock to be what stops them")
+	held, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
+	if err != nil {
+		e.T.Fatalf("begin the holding transaction: %v", err)
+	}
+	defer func() { _ = held.Rollback() }()
+	if _, err := held.ExecContext(e.T.Context(), `SELECT 1 FROM practices WHERE id = $1 FOR NO KEY UPDATE`, e.Practice.ID); err != nil {
+		e.T.Fatalf("hold the Practice: %v", err)
+	}
+
+	statuses := make([]int, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		path, body := request(i)
+		wg.Go(func() {
+			resp := reqtest.Do(e.T, http.MethodPost, e.PracticeURL(path), e.SignedIn, reqtest.JSON(body))
+			defer func() { _ = resp.Body.Close() }()
+			statuses[i] = resp.StatusCode
+		})
+	}
+	waiting := 0
+	for deadline := time.Now().Add(20 * time.Second); waiting < n && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if err := e.DB.Admin.QueryRowContext(e.T.Context(),
+			`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting); err != nil {
+			e.T.Errorf("count the waiting raises: %v", err)
+			break
+		}
+	}
+	_ = held.Rollback()
+	wg.Wait()
+	if waiting != n {
+		e.T.Fatalf("raises waiting at once = %d, want %d", waiting, n)
+	}
+	return statuses
+}
+
 // TestPostInvoiceHandler_ConcurrentRaisesCannotPassThePrice proves the
 // bound holds under two raises at once: each asks for 10000 of a 15000
 // Contract, and exactly one is taken.
@@ -190,19 +234,10 @@ func TestPostInvoiceHandler_ConcurrentRaisesCannotPassThePrice(t *testing.T) {
 	first := e.raiseWithMode(engagementID, string(payments.BillingModeByHand))
 	e.setInvoiceStatus(first.ID, invoiceStatusVoid)
 
-	const raisers = 4
-	statuses := make([]int, raisers)
-	var wg sync.WaitGroup
-	for i := range raisers {
-		wg.Go(func() {
-			amount := int64(10000)
-			resp := reqtest.Do(t, http.MethodPost, e.PracticeURL(invoicesPath(engagementID)), e.SignedIn,
-				reqtest.JSON(payments.CreateInvoiceRequest{AmountCents: &amount}))
-			defer func() { _ = resp.Body.Close() }()
-			statuses[i] = resp.StatusCode
-		})
-	}
-	wg.Wait()
+	amount := int64(10000)
+	statuses := e.raceRaises(4, func(int) (string, any) {
+		return invoicesPath(engagementID), payments.CreateInvoiceRequest{AmountCents: &amount}
+	})
 
 	created := 0
 	for _, status := range statuses {
