@@ -1763,6 +1763,62 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		).toHaveLength(0);
 	});
 
+	async function setupDraftWithInvite(invite: () => Response, detail: Detail = fixtureDetail) {
+		await setupWithContract(
+			() =>
+				respondFromFixture((path) => {
+					if (path.endsWith('/portal-invite')) return invite();
+					if (path.endsWith('/contract/send')) return jsonResponse(draftOf({ status: 'sent' }));
+					return path.endsWith('/contract') ? jsonResponse(draftContract) : undefined;
+				}),
+			detail
+		);
+		await openSection('Contract');
+	}
+
+	it('invites from the Contract tab, says so there, then sends the Draft (#3767)', async () => {
+		await setupDraftWithInvite(invited);
+
+		await inviteButton().click();
+
+		await expect
+			.element(contractRegion().getByRole('status').filter({ hasText: /is invited to sign in\./ }))
+			.toHaveFocus();
+		await expect.element(contractRegion().getByText(/accept-invite\?token=token-1/)).toBeVisible();
+		expect(inviteButton().elements()).toHaveLength(0);
+		expect(contractRegion().getByText(/before sending the Contract/).elements()).toHaveLength(0);
+
+		await contractRegion().getByRole('button', { name: 'Send Contract' }).click();
+
+		await expect.element(contractRegion().getByRole('status').filter({ hasText: 'Contract sent.' })).toHaveFocus();
+		expect(testPage.getByText(/is invited to sign in\./).elements()).toHaveLength(0);
+	});
+
+	it('says why beside the invite when it is refused, and still withholds Send Contract (#3767)', async () => {
+		await setupDraftWithInvite(() => jsonResponse({ message: 'This email address is blocked.' }, 409));
+
+		await inviteButton().click();
+
+		await expect.element(contractRegion().getByText('This email address is blocked.')).toBeVisible();
+		await expect.element(inviteButton()).toBeVisible();
+		expect(contractRegion().getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
+	});
+
+	it('offers a new invite on a Draft whose last one expired (#3767)', async () => {
+		await setupDraftWithInvite(invited, { ...fixtureDetail, clientPortalInviteStatus: 'expired' });
+
+		await expect.element(inviteButton()).toBeVisible();
+	});
+
+	it('asks for an email address first on a Draft, with one notice and no invite (#3767)', async () => {
+		await setupDraftWithInvite(invited, { ...fixtureDetail, clientHasEmail: false });
+
+		await expect
+			.element(contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.'))
+			.toBeVisible();
+		expect(contractRegion().getByText(/before sending the Contract/).elements()).toHaveLength(0);
+		expect(inviteButton().elements()).toHaveLength(0);
+	});
 });
 
 /*
@@ -2244,6 +2300,14 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 
 function contractRegion() {
 	return testPage.getByRole('region', { name: 'Contract', exact: true });
+}
+
+function inviteButton() {
+	return contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ });
+}
+
+function invited() {
+	return jsonResponse({ clientPortalUserId: 'portal-user-1', inviteToken: 'token-1' }, 201);
 }
 
 // #2146: before there is a Contract, the page says what signing needs and
@@ -4796,6 +4860,21 @@ describe('the Messages section (#2004)', () => {
 			.toBeVisible();
 		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
 		await expect.element(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
+	});
+
+	it('says in the Messages section that the Client is invited, in the words the Contract tab uses (#3767)', async () => {
+		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
+			path.endsWith('/portal-invite') ? invited() : undefined
+		);
+		await openSection('Messages');
+
+		await messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).click();
+
+		await expect
+			.element(messagesSection().getByRole('status').filter({ hasText: /is invited to sign in\./ }))
+			.toHaveFocus();
+		await expect.element(messagesSection().getByText(/accept-invite\?token=token-1/)).toBeVisible();
+		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('says the thread opens once a pending invite is accepted', async () => {
