@@ -91,8 +91,8 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 func TestNewYorkRegionRuleSeparatesTheCityFromTheRestOfTheState(t *testing.T) {
 	payer := newYork(t)
 	cases := map[string][]string{
-		"nyc":           {"10001", "10451", "11201", "11201-1234", " 11372 ", "10301", "11697", "11004", "10470", "11693"},
-		"rest-of-state": {"14604", "11501", "11001", "11040", "11559", "11580", "11096", "10550", "10704", "10803", "11003", "12207"},
+		"nyc":           {"10001", "10451", "11201", "11201-1234", " 11372 ", "10301", "11697", "11004", "11005", "10466", "10470", "10475", "11363", "11422", "11691", "11693", "10116", "11690"},
+		"rest-of-state": {"14604", "11501", "11001", "11040", "11559", "11580", "11096", "11020", "10550", "10704", "10705", "10803", "11003", "12207"},
 		"":              {"", "Brooklyn", "1120", "ABCDE"},
 	}
 
@@ -108,6 +108,21 @@ func TestNewYorkRegionRuleSeparatesTheCityFromTheRestOfTheState(t *testing.T) {
 	}
 	if got := (payerrates.Payer{}).RegionFor("x"); got != "" {
 		t.Errorf("a payer with no regions: RegionFor = %q, want empty", got)
+	}
+}
+
+// 11249 took effect on 2011-07-01 (USPS). 11437 is not in the state's 2007 file.
+func TestAZIPCreatedAfter2007InTheCityIsPaidTheCityRate(t *testing.T) {
+	payer := newYork(t)
+	perinatal, _ := payer.Service("perinatal")
+	birth, _ := payer.Service("birth")
+
+	for _, zip := range []string{"11249", "11437"} {
+		visitRate, _ := perinatal.RateOn(payer.RegionFor(zip), "2026-12-22")
+		birthRate, _ := birth.RateOn(payer.RegionFor(zip), "2026-12-22")
+		if visitRate.Cents != 9_375 || birthRate.Cents != 75_000 {
+			t.Errorf("%s = %d a visit and %d a birth, want 9375 and 75000", zip, visitRate.Cents, birthRate.Cents)
+		}
 	}
 }
 
@@ -271,6 +286,9 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
 		"a region rule naming a region the payer lacks":       withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["12345"]}],"source":"https://s.example"}`),
 		"a region rule listing a place that is not a ZIP":     withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["Kings"]}],"source":"https://s.example"}`),
+		"a region rule with a recheckBy that is not a date":   withFact(`"regionRule":{"default":"all","areas":[],"source":"https://s.example","recheckBy":"soon","refresh":"run"}`),
+		"a region rule with a recheckBy and no refresh":       withFact(`"regionRule":{"default":"all","areas":[],"source":"https://s.example","recheckBy":"2027-01-01"}`),
+		"a region rule area citing an unlisted source":        withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["12345"],"source":"https://other.example"}],"source":"https://s.example"}`),
 		"a region rule with a default the payer lacks":        withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
 		"an unmodeled limit with no source":                   withFact(`"unmodeled":[{"text":"t","source":""}]`),
 		"an adjustment twice":                                 `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":"a"},{"kind":"carc","code":"1","plain":"b"}]}`,

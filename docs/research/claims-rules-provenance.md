@@ -48,7 +48,7 @@
 | N4 | T1033 pays $750 in NYC and $675 elsewhere | rates.json:904-905 | [FS] | "NYC: $750.00 Rest of State: $675.00" | quoted | data | |
 | N5 | The rates start 2024-03-01 | rates.json:898-905 | [PM] §13.6, §4 | none that dates the rates; the manual dates the benefit | inferred | data | The benefit began on that date. The fee schedule carries no effective date for either price. Q-DOH-4 |
 | N6 | The Client's ZIP picks the region, not the Practice's | rates.json:910, payerrates/claimsfacts.go:131-148, claim/draft.go:112-115 | Email from the Maternal and Child Health Policy Team, 2026-12-17 | "The Medicaid Member's zip code determines the reimbursement rate for doula services claims." | answered | data | [#3702](https://github.com/markgoho/doula-cloud/issues/3702) |
-| N7 | Which ZIPs are NYC | rates.json:911 | [ZIP] | none; the file lists counties, not prices | inferred | data | Built from a 2007 file. [#3709](https://github.com/markgoho/doula-cloud/issues/3709) moves it to HUD's crosswalk. Q-DOH-2 |
+| N7 | Which ZIPs are NYC | rates.json, `regionRule` | [HUD], and [ZIP] for the 27 ZIPs HUD leaves out | none; both files list counties, not prices | inferred | data | From HUD's 2026 quarter 3 since [#3709](https://github.com/markgoho/doula-cloud/issues/3709), rebuilt each quarter. A ZIP in several counties goes to the one with the most residential addresses; that rule is ours. Q-DOH-2 |
 | N8 | Any other ZIP is Rest of State | rates.json:910 | [FS] | "Rest of State" | inferred | data | The two prices leave no third place inside the state. A Client living outside New York is not addressed. Q-DOH-2 |
 | N9 | No modifier on either code | rates.json:895, 901 | [BG] | "If the Procedure Code requires the addition of modifiers" | inferred | data | The fee schedule prints no modifier. Nothing says none is needed. Q-EMED-1 |
 
@@ -399,7 +399,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [Pennsylvania: the birth is once in a pregnancy, and other services are twice a year (#3877)](https://github.com/markgoho/doula-cloud/issues/3877) | PA2, PA3 |
 | [Rhode Island: a vaginal birth is 59400 (#3878)](https://github.com/markgoho/doula-cloud/issues/3878) | RI2 |
 
-Already filed: [A claim's charge is the Practice's customary charge (#3705)](https://github.com/markgoho/doula-cloud/issues/3705), N29; [The NYC ZIP list comes from HUD's crosswalk (#3709)](https://github.com/markgoho/doula-cloud/issues/3709), N7.
+Already filed: [A claim's charge is the Practice's customary charge (#3705)](https://github.com/markgoho/doula-cloud/issues/3705), N29; [The NYC ZIP list comes from HUD's crosswalk (#3709)](https://github.com/markgoho/doula-cloud/issues/3709), N7, built 2026-12-22.
 
 ## Questions to ask
 
@@ -472,6 +472,7 @@ Support, from the Practice-facing Stedi account.
 - **MC**: eMedNY, [Managed Care Information](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf)
 - **DM**: New York State Department of Health, [Doula provider manual](https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm)
 - **TH**: New York State Department of Health, [Telehealth Policy Manual](https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf), July 2026
+- **HUD**: HUD, [USPS ZIP Code Crosswalk](https://www.huduser.gov/portal/datasets/usps_crosswalk.html), ZIP to county, 2026 quarter 3, read through its API
 - **ZIP**: New York State, [ZIP Codes-County FIPS Cross-Reference](https://data.ny.gov/d/juva-r6g2), 2007
 - 18 NYCRR [540.6](https://regs.health.ny.gov/content/section-5406-billing-medical-assistance), [504.3](https://www.law.cornell.edu/regulations/new-york/18-NYCRR-504.3) and [517.3](https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3)
 - **447.15**: [42 CFR 447.15](https://www.ecfr.gov/current/title-42/section-447.15); also [447.10](https://www.ecfr.gov/current/title-42/section-447.10) and [455.410](https://www.ecfr.gov/current/title-42/section-455.410)
@@ -498,6 +499,7 @@ Support, from the Practice-facing Stedi account.
 [MC]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf
 [DM]: https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm
 [TH]: https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf
+[HUD]: https://www.huduser.gov/portal/datasets/usps_crosswalk.html
 [ZIP]: https://data.ny.gov/d/juva-r6g2
 [447.15]: https://www.ecfr.gov/current/title-42/section-447.15
 [NUCC]: https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv
