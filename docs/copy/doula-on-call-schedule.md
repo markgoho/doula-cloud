@@ -76,11 +76,11 @@ Owners and admins can record time away for any doula on the birth. If you're a d
 
 ## When two doulas share clients
 
-Say you and another doula in your practice share clients, and you're both on each birth. You could be on call through March 10, and the other doula from March 11 on.
+Say you and another doula in your practice are both on each birth. You could be on call through March 10, and the other doula from March 11 on.
 
-Open the On call screen and you'll both see which of you is on call tonight, and whose days come next.
+On the On call screen, you can each see who's on call tonight and whose days come next.
 
-Each doula gets one stretch of days on a birth, so you can't set every other night or every other week. If one night doesn't work for you, record it with Add time away and pick the other doula to cover.
+Each doula gets one stretch of days on a birth, so the two of you can't alternate nights or weeks. If one night doesn't work for you, record it with Add time away and pick the other doula to cover.
 
 ## What's still up to you
 

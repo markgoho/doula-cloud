@@ -71,16 +71,16 @@ January 2027, so the page asks for nothing else.
 
 	<PageSection heading="When two doulas share clients">
 		<p>
-			Say you and another doula in your practice share clients, and you're both on each birth. You
-			could be on call through March 10, and the other doula from March 11 on.
+			Say you and another doula in your practice are both on each birth. You could be on call through
+			March 10, and the other doula from March 11 on.
 		</p>
 		<p>
-			Open the On call screen and you'll both see which of you is on call tonight, and whose days come next.
+			On the On call screen, you can each see who's on call tonight and whose days come next.
 		</p>
 		<p>
-			Each doula gets one stretch of days on a birth, so you can't set every other night or every
-			other week. If one night doesn't work for you, record it with Add time away and pick the other
-			doula to cover.
+			Each doula gets one stretch of days on a birth, so the two of you can't alternate nights or
+			weeks. If one night doesn't work for you, record it with Add time away and pick the other doula
+			to cover.
 		</p>
 	</PageSection>
 

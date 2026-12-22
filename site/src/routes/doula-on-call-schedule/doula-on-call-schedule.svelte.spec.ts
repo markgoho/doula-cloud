@@ -48,10 +48,10 @@ describe('/doula-on-call-schedule (#3089)', () => {
 	it('says two doulas each have one stretch of days and both see them, and says nothing of telling the family (#3944)', async () => {
 		await render(Page);
 		await expect
-			.element(testPage.getByText("you'll both see which of you is on call tonight", { exact: false }))
+			.element(testPage.getByText("you can each see who's on call tonight", { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText("you can't set every other night or every other week", { exact: false }))
+			.element(testPage.getByText("the two of you can't alternate nights or weeks", { exact: false }))
 			.toBeVisible();
 		expect(document.body.textContent).not.toMatch(/family|families|portal/i);
 	});
