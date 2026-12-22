@@ -1,0 +1,83 @@
+export interface ExportedKind {
+	name: string;
+	files: readonly string[];
+}
+
+export interface ExportedGroup {
+	label: string;
+	kinds: readonly ExportedKind[];
+}
+
+const PLAN_FILES = ['plan_instance.csv', 'plan_template.csv'];
+
+/**
+ * What "Download your data" says the file carries (#3752): every kind of
+ * record, each with the files of the archive that hold it.
+ * `practiceExportContents.usage.spec.ts` holds this to the entities
+ * `api/internal/export/entities.go` writes.
+ */
+export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
+	{
+		label: 'Clients',
+		kinds: [
+			{ name: 'Contact details', files: ['client.csv'] },
+			{ name: 'Practice questions and answers', files: ['client_field_template.csv', 'client.csv'] },
+			{ name: 'Consultation requests', files: ['consultation_request.csv'] },
+			{ name: 'Notification settings', files: ['notification_preference.csv'] }
+		]
+	},
+	{
+		label: 'Care',
+		kinds: [
+			{ name: 'Engagements', files: ['engagement.csv'] },
+			{ name: 'Engagement requests', files: ['engagement_request.csv'] },
+			{ name: 'Visits and visit notes', files: ['visit.csv'] },
+			{ name: 'Visit requests', files: ['visit_request.csv'] },
+			{ name: 'Birth Plans', files: PLAN_FILES },
+			{ name: 'Care Plans', files: PLAN_FILES },
+			{ name: 'Messages', files: ['message.csv'] }
+		]
+	},
+	{
+		label: 'Getting paid',
+		kinds: [
+			{ name: 'Contracts', files: ['contract.csv', 'contract_template.csv'] },
+			{ name: 'Invoices', files: ['invoice.csv'] },
+			{ name: 'Payments', files: ['payment.csv'] }
+		]
+	},
+	{
+		label: 'Insurance',
+		kinds: [
+			{ name: 'Superbills', files: ['superbill.csv', 'superbill_line.csv'] },
+			{ name: 'Payers', files: ['payer_period.csv'] },
+			{ name: 'Eligibility checks', files: ['eligibility_check.csv'] },
+			{ name: 'Payer enrollments', files: ['payer_enrollment.csv'] },
+			{ name: 'Claims', files: ['claim.csv', 'claim_line.csv'] },
+			{ name: 'Claim charges', files: ['claim_charge.csv'] },
+			{ name: 'Claim payments', files: ['claim_payment.csv', 'claim_payment_line.csv'] }
+		]
+	},
+	{
+		label: 'Staff',
+		kinds: [
+			{ name: 'Names and roles', files: ['staff.csv'] },
+			{ name: 'Profile pictures', files: ['staff.csv'] },
+			{ name: 'Invitations', files: ['staff_invitation.csv'] },
+			{ name: 'Program enrollments', files: ['program_enrollment.csv'] },
+			{ name: 'Offers', files: ['engagement_offer.csv'] },
+			{ name: 'Doulas on each Engagement', files: ['engagement_attachment.csv'] },
+			{ name: 'Fee payments', files: ['doula_fee_payment.csv'] }
+		]
+	},
+	{
+		label: 'Practice',
+		kinds: [
+			{ name: 'Practice details', files: ['practice.csv'] },
+			{ name: 'Website', files: ['practice_website.csv'] },
+			{ name: 'Blocked email addresses', files: ['email_suppression.csv'] },
+			{ name: 'Credits', files: ['credit_ledger.csv'] },
+			{ name: 'Activity', files: ['activity.csv'] }
+		]
+	}
+];

@@ -8,11 +8,13 @@
 	 */
 	import { page } from '#lib/appState.svelte.js';
 	import { practiceExportHref } from '#lib/practiceExport.js';
+	import { EXPORTED_GROUPS } from '#lib/practiceExportContents.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner } from '#lib/roles.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
+	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
 
@@ -20,13 +22,18 @@
 	const canDownload = $derived(isOwner(session));
 	const hasSecondFactor = $derived(checkHasSecondFactor(session));
 	const exportHref = $derived(practiceExportHref(page.params.practiceId!));
+	const contents = EXPORTED_GROUPS.map(({ label, kinds }) => ({
+		label,
+		value: kinds.map((kind) => kind.name).join(', ')
+	}));
 </script>
 
 {#snippet body()}
 	{#if !canDownload}
 		<Notice variant="status" message="Only a Practice Owner can download this Practice's data." />
 	{:else}
-		<Text text="Every Client, Contract, Invoice and Message, as one file." />
+		<Text text="One ZIP file of spreadsheets." />
+		<SummaryList rows={contents} />
 		{#if hasSecondFactor}
 			<div><Link href={exportHref} label="Download" variant="secondary" /></div>
 		{:else}

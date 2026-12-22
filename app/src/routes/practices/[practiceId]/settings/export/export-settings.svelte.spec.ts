@@ -23,6 +23,15 @@ describe('Download your data', () => {
 			.toHaveAttribute('href', '/api/practices/practice-1/export');
 	});
 
+	it.each([
+		{ who: 'an Owner', variant: {} },
+		{ who: 'an Owner with no second factor', variant: withoutSecondFactor }
+	])('names the Visits, Birth Plans and Care Plans the file carries to $who', async ({ variant }) => {
+		await setup(variant);
+
+		await expect.element(testPage.getByText(/Visits and visit notes.*Birth Plans, Care Plans/)).toBeVisible();
+	});
+
 	it('tells an Owner with no second factor what the download needs, in place of it', async () => {
 		await setup(withoutSecondFactor);
 
