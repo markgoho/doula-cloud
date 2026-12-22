@@ -593,6 +593,11 @@ const (
 	// an after for each field.
 	ActionVisitTimingRecorded EngagementAction = "visit_timing_recorded"
 
+	// ActionVisitTypeSet records a Staff member saying what a Visit was:
+	// prenatal, birth or postpartum (#3870). In staffingActions below: a
+	// Visit's type is never shown to a Client (GLOSSARY.md, Visit).
+	ActionVisitTypeSet EngagementAction = "visit_type_set"
+
 	// ActionBirthPlanAcknowledged records a Client confirming she has
 	// read her Birth Plan (#301, v1: acknowledgment only -- she cannot
 	// edit a field or suggest a change). Always a ClientActor: it is her
@@ -980,6 +985,8 @@ var staffingActions = map[EngagementAction]bool{
 	// reads her due date itself on her own care page; the record of who
 	// moved it, and from what, is the Practice's.
 	ActionDueDateChanged: true,
+	// #3870: a Visit's type has no Client word.
+	ActionVisitTypeSet: true,
 	// #2066: the Care Plan is staff-only.
 	ActionCarePlanEdited: true,
 	// #2133: so is the fact that it was started.

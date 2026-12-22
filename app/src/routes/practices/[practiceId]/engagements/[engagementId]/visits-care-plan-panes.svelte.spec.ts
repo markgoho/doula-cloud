@@ -398,6 +398,13 @@ describe('Visits: Add a Visit (#3655)', () => {
 	});
 });
 
+function expectOneWrite(field: string, body: unknown) {
+	expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+	const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+	expect(url).toBe(`/api/practices/practice-1/engagements/engagement-1/visits/coming/${field}`);
+	expect(sentJson(init)).toEqual(body);
+}
+
 describe('Visits: a refused save keeps what was typed and names the field (item 18)', () => {
 	it('lists each field the BFF named in the drawer’s order, keeps the typed values, and focuses the summary', async () => {
 		apiFetchWithSession.mockImplementation(
@@ -460,10 +467,28 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
-		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
-		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
-		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/timing');
-		expect(sentJson(init)).toEqual({ startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
+		expectOneWrite('timing', { startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
+	});
+
+	it('changes the type of a Visit alone, and names it when the BFF refuses it', async () => {
+		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { type: 'Choose Prenatal, Birth or Postpartum' }));
+		const { loadVisits } = await renderVisits({ upcoming: [{ ...coming, type: 'birth' }], items: [] });
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		const types = testPage.getByRole('group', { name: 'Visit type' });
+		await expect.element(types.getByRole('radio', { name: 'Birth' })).toBeChecked();
+		await types.getByRole('radio', { name: 'Prenatal' }).click();
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Choose Prenatal, Birth or Postpartum' }))
+			.toHaveAttribute('href', '#change-visit-type-coming-prenatal');
+
+		apiFetchWithSession.mockClear();
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		expectOneWrite('type', { type: 'prenatal' });
 	});
 
 	it('shows a recorded start and duration, and clears the duration when emptied', async () => {
@@ -479,7 +504,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		expect(defined(defined(apiFetchWithSession.mock.calls[0])[1]).body).toBe('{"durationMinutes":null}');
 	});
 
-	it('refuses a duration that is not whole minutes from 1 to 1440 without sending it', async () => {
+	it('refuses a duration that is not whole minutes from 1 to 4320 without sending it', async () => {
 		await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
@@ -487,7 +512,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Enter the minutes as a whole number from 1 to 1440' }))
+			.element(testPage.getByRole('link', { name: 'Enter the minutes as a whole number from 1 to 4320' }))
 			.toHaveAttribute('href', '#change-visit-duration-coming');
 		await expect.element(testPage.getByLabelText('How long it lasted')).toHaveValue('half an hour');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();

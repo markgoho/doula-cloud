@@ -245,6 +245,8 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionBirthOutcomeRecorded,
 		// #2013: the due date is one more of ADR-0015's mutable facts.
 		activity.ActionDueDateChanged,
+		// #3870: a Visit's type has no Client word.
+		activity.ActionVisitTypeSet,
 		// #2066: the Care Plan is staff-only, never shown in the portal.
 		activity.ActionCarePlanEdited,
 		// #2133: and so is its start.

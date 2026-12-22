@@ -27,6 +27,7 @@ import {
 	parseDurationMinutes,
 	saveVisitNotes,
 	saveVisitTiming,
+	saveVisitType,
 	scheduleVisit,
 	sendMessage,
 	sendPortalInvite,
@@ -687,6 +688,26 @@ describe('saveVisitTiming', () => {
 	});
 });
 
+describe('saveVisitType', () => {
+	it('puts the type', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
+
+		await saveVisitType(fetcher, reference, 'visit-1', 'birth');
+
+		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/type`, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: '{"type":"birth"}'
+		});
+	});
+
+	it('throws a refusal', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
+
+		await expect(saveVisitType(fetcher, reference, 'visit-1', 'birth')).rejects.toThrow('nope');
+	});
+});
+
 const at = (value: string) => `at ${value}`;
 
 describe('visitTimingText', () => {
@@ -706,9 +727,9 @@ describe('parseDurationMinutes', () => {
 		['', {}],
 		['  ', {}],
 		['45', { minutes: 45 }],
-		[' 1440 ', { minutes: 1440 }],
+		[' 4320 ', { minutes: 4320 }],
 		['0', { invalid: true }],
-		['1441', { invalid: true }],
+		['4321', { invalid: true }],
 		['30.5', { invalid: true }],
 		['-5', { invalid: true }],
 		['half', { invalid: true }]

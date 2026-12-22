@@ -47,7 +47,7 @@ Where a field the payer named is fixed when it is not one a line holds: the send
 export const namedFieldHelp: Partial<Record<NamedField, string>> = {
 	code: 'The code comes from the rates file for this service, so it changes there, not on the line.',
 	rendering: "Add or correct the Doula's NPI on the Doula's Staff account. The send uses what it holds then.",
-	serviceDate: "The date comes from the Visit. Correct the Visit's date, then send.",
+	serviceDate: 'The date comes from the Visit. Correct the Visit, then update the line from it.',
 	client: "Correct the Client's details on the Payer, then send."
 };
 
@@ -70,16 +70,19 @@ export interface ClaimProblemLink {
 Where a reason a Claim cannot be sent is settled, for a person who may open
 it: the server's code says which reason it is, never its words. Only an Owner
 accepts the agreement; an Owner or Admin reaches the payer enrollment and the claim charges; whoever
-may record who pays checks eligibility. Anyone else gets no link.
+may record who pays checks eligibility. Whoever opens the Claim may open the Visits and the Birth outcome.
+Anyone else gets no link.
 */
 export function problemLink(
 	code: string,
 	session: RoleSession,
-	hrefs: { billingSetup: string; claimCharges: string; payer: string }
+	hrefs: { billingSetup: string; claimCharges: string; payer: string; visits: string; birthOutcome: string }
 ): ClaimProblemLink | undefined {
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
 	if (code === 'enrollment_not_live' && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
+	if (['no_start', 'no_length', 'not_birth_day', 'birth_unclear'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
+	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };
 	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
 		return { href: hrefs.payer, label: 'Check eligibility' };
 	}
@@ -95,6 +98,7 @@ const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
 const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
 const ATTEST = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation' as const;
+const REFILL = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit' as const;
 const STEPS = {
 	'check-status': 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status',
 	refile: 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/refile',
@@ -114,7 +118,7 @@ What a write on a Claim answers: the Claim as it now stands, or the refusal in w
 */
 export type ClaimResult = { claim: ClaimDraft } | { refusal: string };
 
-type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof VOID | typeof SAVE_LINE | typeof ATTEST;
+type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof VOID | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
 
 async function change<R extends ClaimViewRoute>(route: R, parameters: RouteParameters<R>, init?: RequestInit): Promise<ClaimResult> {
 	const response = await apiFetchWithSession(...routeRequest(route, parameters, init));
@@ -178,6 +182,10 @@ export async function saveClaimLine(
 
 export async function attestClaimLine(reference: ClaimReference, lineId: string): Promise<ClaimResult> {
 	return change(ATTEST, { ...reference, lineId });
+}
+
+export async function refillClaimLine(reference: ClaimReference, lineId: string): Promise<ClaimResult> {
+	return change(REFILL, { ...reference, lineId });
 }
 
 /**

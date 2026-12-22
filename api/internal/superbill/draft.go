@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/visit"
 )
 
 // Status is where a Superbill stands, matching the superbill_status enum.
@@ -293,7 +294,7 @@ func recordActivity(ctx context.Context, c staffauth.Call, superbillID string, a
 
 func draftedLines(ctx context.Context, tx *sql.Tx, engagementID string, endedOn *string, kind string, zone *time.Location) ([]LineRequest, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, v.staff_id, v.scheduled_at
+		`SELECT v.id, v.staff_id, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type
 		   FROM visits v
 		  WHERE v.engagement_id = $1 AND v.scheduled_at < $2
 		    AND NOT EXISTS (SELECT 1 FROM visit_billing_claims b WHERE b.visit_id = v.id)
@@ -306,16 +307,16 @@ func draftedLines(ctx context.Context, tx *sql.Tx, engagementID string, endedOn 
 	lines := []LineRequest{}
 	for rows.Next() {
 		var visitID, staffID string
-		var at time.Time
-		if err := rows.Scan(&visitID, &staffID, &at); err != nil {
+		var m visit.Moment
+		if err := rows.Scan(&visitID, &staffID, &m.Start, &m.Minutes, &m.Recorded); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
-		st := DefaultServiceType(at, endedOn, zone, kind)
+		st := DefaultServiceType(m, endedOn, zone, kind)
 		code := DefaultProcedureCode(st)
 		units := UnitsFromMinutes(code, nil)
 		lines = append(lines, LineRequest{
-			VisitID: &visitID, ServiceDate: at.In(zone).Format(time.DateOnly), ServiceType: st,
+			VisitID: &visitID, ServiceDate: m.ServiceDay(visit.DeriveType(m, endedOn, zone), endedOn, zone), ServiceType: st,
 			ProcedureCode: code, Units: &units, PlaceOfService: DefaultPlaceOfService(st),
 			DiagnosisCode: DefaultDiagnosis(st), StaffID: &staffID,
 		})

@@ -25,14 +25,14 @@
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 58 | 32 | 1 | 25 | 0 | 11 |
+| New York fee-for-service | 58 | 32 | 1 | 25 | 0 | 10 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 2 |
 | Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 14 | 9 | 0 | 5 | 0 | 1 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **212** | **132** | **1** | **68** | **11** | **29** |
+| **All** | **212** | **132** | **1** | **68** | **11** | **28** |
 
 "Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 95 of 175.
 
@@ -77,8 +77,8 @@
 | N24 | A birth is in a hospital, place of service 21 | claim/draft.go:122-124, claim/claim.go:38 | none | none | inferred | hardcoded | A guess: a birth center is 25 and a home birth is 12, and a first draft cannot be changed. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
 | N25 | A correction may name place 11, 12, 21, 22 or 25 | claim/correct.go:61 | [TH] | "On professional claims, place of service (POS) "02", "10", or "11" must be coded to document the location of the NYS Medicaid member during the telehealth visit." | inferred | hardcoded | **Wrong**: 02 and 10 are missing. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
 | N26 | A telehealth visit is billed the same as one in person | claim/draft.go:104-144 | [TH] | "All audio-only claims and encounters must include the "93" or "FQ" modifier unless modifiers are not allowable" | inferred | hardcoded | **Wrong**: the manual pays for a perinatal visit "in-person or via telehealth", and nothing records which. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
-| N27 | The Visit on the day the pregnancy ended is the birth; one that starts the day before is a perinatal visit | claim/draft.go:89-94, visit/type.go:68-81 | [FS] | "must be present for the birth" | inferred | hardcoded | **Wrong** for a labor that starts before midnight: the Visit starts the day before the birth, and is drafted as T1032 at $84.37 and not T1033 at $675. [#3870](https://github.com/markgoho/doula-cloud/issues/3870) |
-| N28 | The date of service is the day the Visit starts, in the Practice's time zone | claim/draft.go:110, 249 | none | none | inferred | generic | For a birth that crosses midnight, no source says which day to bill. Q-EMED-4 |
+| N27 | The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type | claim/service.go:41-66, visit/type.go:83-98 | [FS], [DM] | "must be present for the birth"; "The period of attendance at delivery is limited to the visit which results in the actual delivery of the infant." | inferred | hardcoded | The sources name the visit that results in the delivery, and nothing on a Visit says that. The times are our stand-in, and a Staff member can say otherwise on the Visit. The second quote is from the pilot's manual. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870) |
+| N28 | The date of service is the day the Visit starts, in the Practice's time zone; for a birth that started on an earlier day, it is the day of the birth | visit/type.go:54-60, claim/service.go:41-66 | [BG] | "Enter the date on which the service was rendered in the format MM/DD/YY." | inferred | generic | One date and no range: the guidelines leave the from-and-through fields blank for a doula. No source says which day a birth that crosses midnight takes. The day of the birth is chosen because T1033 is paid for being present at the birth. The draft names both days, and a denial over the date of service is shown as one. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870). Q-EMED-4 |
 | N29 | The charge is the rate we expect to be paid | claim/submission.go:270-273 | [BG] | "The Amount Charged may not exceed the provider's customary charge for the procedure." | inferred | generic | **Wrong**: [#3705](https://github.com/markgoho/doula-cloud/issues/3705) |
 | N30 | The taxonomy is 374J00000X | claim/submission.go:21-23 | [NUCC] | "Nursing Service Related Providers", "Doula", in the 374J00000X row | inferred | generic | The code means doula. That New York wants a taxonomy on the claim, or this one from a group, is not stated. Delaware's plan and Illinois print the same code. Q-EMED-3 |
 | N31 | One line for each Visit, and the doula's NPI on each | claim/submission.go:274-281 | [PM] §13.1.2 | "The Medicaid provider number of the doula who provided the services; and, The Medicaid provider number of the group" | quoted | generic | |
@@ -392,7 +392,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [The New York Certification Statement is checked on the day a claim is sent, and not for a plan's claim (#3867)](https://github.com/markgoho/doula-cloud/issues/3867) | N40, M9 |
 | [A claim to a plan that needs no claims enrollment is not held up for one (#3868)](https://github.com/markgoho/doula-cloud/issues/3868) | M10 |
 | [A doula who bills New York as an individual is not asked for a group (#3869)](https://github.com/markgoho/doula-cloud/issues/3869) | N37 |
-| [A birth that crosses midnight is billed as the birth (#3870)](https://github.com/markgoho/doula-cloud/issues/3870) | N27 |
+| [A birth that crosses midnight is billed as the birth (#3870)](https://github.com/markgoho/doula-cloud/issues/3870) | N27, N28 |
 | [A limit can be once in 9 or 10 months, 280 days or 12 months from the first claim (#3871)](https://github.com/markgoho/doula-cloud/issues/3871) | AZ2, CO2, KS1, MT2, OH3 |
 | [State limits the rates file leaves out are in it, or recorded as unmodeled (#3872)](https://github.com/markgoho/doula-cloud/issues/3872) | N18, AZ2, MA1, MO2, NM2, OK2, OR2, PA1, RI3, SD2, WA2 |
 | [Delaware: the incentive code and the postpartum modifier have a source, or are taken out (#3873)](https://github.com/markgoho/doula-cloud/issues/3873) | DE3 |

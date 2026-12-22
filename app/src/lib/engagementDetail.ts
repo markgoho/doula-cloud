@@ -46,6 +46,7 @@ const CHANGE_STATUS = 'PATCH /api/practices/{practiceId}/engagements/{engagement
 const LIST_VISITS ='GET /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
 const SCHEDULE_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule' as const;
 const SAVE_VISIT_NOTES = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes' as const;
+const SAVE_VISIT_TYPE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type' as const;
 const SAVE_VISIT_TIMING = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing' as const;
 const MESSAGE_ATTACHMENT = 'GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment' as const;
 const LIST_MESSAGES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/messages' as const;
@@ -723,15 +724,30 @@ export async function saveVisitTiming(
 	if (!response.ok) throw await refusalError(response);
 }
 
-export const DURATION_MINUTES_ERROR = 'Enter the minutes as a whole number from 1 to 1440';
+export async function saveVisitType(
+	fetcher: Fetcher,
+	reference: EngagementReference,
+	visitId: string,
+	type: Visit['type']
+): Promise<void> {
+	const response = await fetcher(
+		...routeRequest(SAVE_VISIT_TYPE, { ...reference, visitId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ type })
+		})
+	);
+	if (!response.ok) throw await refusalError(response);
+}
+
+export const DURATION_MINUTES_ERROR = 'Enter the minutes as a whole number from 1 to 4320';
 
 /** What a duration field holds as a number of minutes: nothing when empty,
- * `invalid` when it is not a whole number from 1 to 1440. */
+ * `invalid` when it is not a whole number from 1 to 4320. */
 export function parseDurationMinutes(text: string): { minutes?: number; invalid?: true } {
 	const trimmed = text.trim();
 	if (trimmed === '') return {};
 	const minutes = /^\d+$/.test(trimmed) ? Number(trimmed) : 0;
-	return minutes >= 1 && minutes <= 1440 ? { minutes } : { invalid: true };
+	return minutes >= 1 && minutes <= 4320 ? { minutes } : { invalid: true };
 }
 
 /** The line a Staff screen shows under a Visit once its timing is recorded,

@@ -125,7 +125,7 @@ func TestDeriveType(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := visit.DeriveType(tt.at, tt.pregnancyEndedOn, tt.zone); got != tt.want {
+			if got := visit.DeriveType(visit.Moment{Start: tt.at}, tt.pregnancyEndedOn, tt.zone); got != tt.want {
 				t.Errorf("DeriveType(%v, %v, %v) = %q, want %q", tt.at, deref(tt.pregnancyEndedOn), tt.zone, got, tt.want)
 			}
 		})
@@ -137,4 +137,30 @@ func deref(s *string) string {
 		return "<nil>"
 	}
 	return *s
+}
+
+func TestServiceDay_ABirthThatRanPastMidnightTakesTheDayOfTheBirth(t *testing.T) {
+	zone, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ended, began, sixHours, oneHour := "2027-03-10", "2027-03-09", 360, 60
+	tenPM := time.Date(2027, 3, 10, 3, 0, 0, 0, time.UTC)
+	cases := map[string]struct {
+		minutes *int
+		of      visit.Type
+		ended   *string
+		want    string
+	}{
+		"the birth":                           {&sixHours, visit.TypeBirth, &ended, ended},
+		"false labor":                         {&sixHours, visit.TypePrenatal, &ended, began},
+		"a birth over before that day":        {&oneHour, visit.TypeBirth, &ended, began},
+		"a birth with no length":              {nil, visit.TypeBirth, &ended, began},
+		"a birth with no day recorded for it": {&sixHours, visit.TypeBirth, nil, began},
+	}
+	for name, c := range cases {
+		if got := (visit.Moment{Start: tenPM, Minutes: c.minutes}).ServiceDay(c.of, c.ended, zone); got != c.want {
+			t.Errorf("%s: %s, want %s", name, got, c.want)
+		}
+	}
 }

@@ -62,6 +62,20 @@ func TestStartingADraft_OnAPostpartumEngagementEveryLineIsPostpartum(t *testing.
 	}
 }
 
+func TestStartingADraft_ALaborThatRanPastMidnightIsTheBirthOnTheDayOfTheBirth(t *testing.T) {
+	e := newEnv(t)
+	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
+	labor := e.visitAt(time.Date(2027, 3, 10, 3, 0, 0, 0, time.UTC))
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 360 WHERE id = $1`, labor)
+	e.DB.ExecCorrectingOutcome(t, `UPDATE engagements SET birth_outcome = 'live_birth', pregnancy_ended_on = '2027-03-10' WHERE id = $1`, e.Engagement.ID)
+
+	line := e.startDraft().Lines[0]
+
+	if line.ServiceType != superbill.LaborAndBirth || line.ServiceDate != "2027-03-10" {
+		t.Fatalf("line = %+v", line)
+	}
+}
+
 func TestStartingADraft_RecordsWhoStartedItWithNoIdentity(t *testing.T) {
 	e := newEnv(t)
 	e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
