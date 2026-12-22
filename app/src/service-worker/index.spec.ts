@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parsePushPayload, pushMessageFor } from '#lib/push.js';
+import { pushMessageFor, type PushPayload } from '#lib/push.js';
 
 const worker = vi.hoisted(() => {
 	const listeners = new Map<string, (event: unknown) => void>();
@@ -38,18 +38,30 @@ beforeAll(async () => {
 beforeEach(() => vi.clearAllMocks());
 
 describe('the service worker', () => {
-	it.each([
-		['a Message', '{"engagementId":"e1"}', 'New message', '/portal/engagements/e1'],
-		['a contract', '{"engagementId":"e1","kind":"contract"}', 'Contract', '/portal/engagements/e1/contract'],
-		['an unknown kind', '{"engagementId":"e1","kind":"later"}', 'DoulaCloud', '/portal/engagements/e1']
-	])('shows, refreshes open pages and opens the page for %s', async (_, raw, title, url) => {
+	it.each<[string, string, PushPayload, string, string]>([
+		['a Message', '{"engagementId":"e1"}', { engagementId: 'e1' }, 'New message', '/portal/engagements/e1'],
+		[
+			'a contract',
+			'{"engagementId":"e1","kind":"contract"}',
+			{ engagementId: 'e1', kind: 'contract' },
+			'Contract',
+			'/portal/engagements/e1/contract'
+		],
+		[
+			'an unknown kind',
+			'{"engagementId":"e1","kind":"later"}',
+			{ engagementId: 'e1', kind: 'unknown' },
+			'DoulaCloud',
+			'/portal/engagements/e1'
+		]
+	])('shows, refreshes open pages and opens the page for %s', async (_, raw, payload, title, url) => {
 		await push(raw);
 
 		expect(worker.registration.showNotification).toHaveBeenCalledWith(title, expect.anything());
-		expect(worker.page.postMessage).toHaveBeenCalledWith(pushMessageFor(parsePushPayload(raw)!));
+		expect(worker.page.postMessage).toHaveBeenCalledWith(pushMessageFor(payload));
 
-		const [, options] = worker.registration.showNotification.mock.calls[0]!;
-		await tap(options.data as unknown);
+		const options = worker.registration.showNotification.mock.calls.at(0)?.[1];
+		await tap(options?.data);
 
 		expect(worker.clients.openWindow).toHaveBeenCalledWith(url);
 	});

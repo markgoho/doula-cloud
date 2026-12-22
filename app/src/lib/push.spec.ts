@@ -104,6 +104,11 @@ describe('pushMessageFor / asPushMessage', () => {
 		expect(asPushMessage(message)).toEqual(message);
 	});
 
+	it('keeps a contract kind for an open page', () => {
+		const message = pushMessageFor({ engagementId: 'e1', kind: 'contract' });
+		expect(asPushMessage(message)).toEqual(message);
+	});
+
 	it('rejects data with the wrong type tag', () => {
 		expect(asPushMessage({ type: 'something-else', payload: { engagementId: 'e1' } })).toBeUndefined();
 	});
