@@ -27,13 +27,11 @@
 	} from '#lib/staff.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
-	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
@@ -42,6 +40,7 @@
 	import { careChoices, type CareChoice } from '#lib/careChoice.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { endInstantOn, instantOn, optionalWhenErrors, whenErrors, whenInWords } from '#lib/visitWhen.js';
+	import VisitSaveActs from '#lib/components/molecules/VisitSaveActs.svelte';
 	import VisitWhenFields from '#lib/components/molecules/VisitWhenFields.svelte';
 
 	interface Properties {
@@ -331,16 +330,14 @@
 							{/snippet}
 						</LabeledField>
 					{/if}
-					{#if forbidden}
-						<Notice variant="error" message={forbidden} isFocusedOnAppear />
-					{/if}
-					{#if overlapWarning}
-						<Notice variant="warning" message={overlapWarning} isFocusedOnAppear />
-					{/if}
-					<FormActions>
-						<Button type="submit" label={overlapWarning ? 'Add anyway' : 'Add Visit'} loading={submission.isSubmitting} />
-						<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
-					</FormActions>
+					<VisitSaveActs
+						label="Add Visit"
+						anywayLabel="Add anyway"
+						{forbidden}
+						{overlapWarning}
+						isSaving={submission.isSubmitting}
+						onCancel={() => (open = false)}
+					/>
 				</StackedForm>
 			</stack-l>
 		{/if}

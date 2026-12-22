@@ -16,10 +16,9 @@
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { endInstantOn, instantOn, whenErrors, whenInWords } from '#lib/visitWhen.js';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
-	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
+	import VisitSaveActs from '#lib/components/molecules/VisitSaveActs.svelte';
 	import VisitWhenFields from '#lib/components/molecules/VisitWhenFields.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 
@@ -59,7 +58,6 @@
 	const overlap = new OverlapCheck(() => timeZone);
 	const plan = $derived([day, time, endTime].join(' '));
 	const overlapWarning = $derived(overlap.warningFor(plan));
-	const anyway = $derived(isScheduled ? 'Move anyway' : 'Schedule anyway');
 
 	$effect(() => {
 		if (!open) return;
@@ -120,19 +118,18 @@
 					{zoneHint}
 					dayInWords={whenInWords(day, time, endTime)}
 				/>
-				{#if forbidden}
-					<Notice variant="error" message={forbidden} isFocusedOnAppear />
-				{/if}
-				{#if overlapWarning}
-					<Notice variant="warning" message={overlapWarning} isFocusedOnAppear />
-				{/if}
-				<FormActions>
-					<Button type="submit" label={overlapWarning ? anyway : verb} loading={submission.isSubmitting} />
-					<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
+				<VisitSaveActs
+					label={verb}
+					anywayLabel={isScheduled ? 'Move anyway' : 'Schedule anyway'}
+					{forbidden}
+					{overlapWarning}
+					isSaving={submission.isSubmitting}
+					onCancel={() => (open = false)}
+				>
 					{#if canClear && isScheduled}
 						<Button label="Clear the day" variant="link" onClick={() => write(true)} />
 					{/if}
-				</FormActions>
+				</VisitSaveActs>
 			</StackedForm>
 		</stack-l>
 	{/if}
