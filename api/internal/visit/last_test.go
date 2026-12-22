@@ -9,9 +9,9 @@ import (
 	"doula-cloud/api/internal/visit"
 )
 
-func readVisits(t *testing.T, e *env, query string) visit.ListResponse {
+func readVisits(t *testing.T, e *env) visit.ListResponse {
 	t.Helper()
-	return reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL(query), http.StatusOK, e.SignedIn)
+	return reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL(""), http.StatusOK, e.SignedIn)
 }
 
 // seedMixedVisits seeds two past Visits (three days and a day ago), one a
@@ -40,7 +40,7 @@ func TestListHandler_LastIsTheNewestVisitBeforeNow(t *testing.T) {
 	e := newEnv(t)
 	_, newest := e.seedMixedVisits(t, time.Now())
 
-	last := readVisits(t, e, "").Last
+	last := readVisits(t, e).Last
 
 	if last == nil || last.VisitID != newest {
 		t.Fatalf("last = %+v, want the Visit a day ago", last)
@@ -52,7 +52,7 @@ func TestListHandler_LastIsAbsentWithNoPastVisit(t *testing.T) {
 	seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, time.Now().Add(24*time.Hour))
 	seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
 
-	if last := readVisits(t, e, "").Last; last != nil {
+	if last := readVisits(t, e).Last; last != nil {
 		t.Errorf("last = %+v, want none", last)
 	}
 }
@@ -61,7 +61,7 @@ func TestListHandler_LastIsOnTheFirstPageOnly(t *testing.T) {
 	e := newEnv(t)
 	e.seedPastVisits(t, 32)
 
-	first := readVisits(t, e, "")
+	first := readVisits(t, e)
 	if first.Last == nil || first.NextCursor == nil {
 		t.Fatalf("first page last = %+v cursor = %v, want both", first.Last, first.NextCursor)
 	}

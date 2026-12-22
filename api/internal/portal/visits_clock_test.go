@@ -38,7 +38,7 @@ func TestVisitsHandler_AnOvernightVisitHasNotHappenedUntilItsPlannedEnd(t *testi
 	e.Exec(`UPDATE visits SET scheduled_end_at = $1 WHERE id = $2`, now, ended)
 
 	happened := map[string]bool{}
-	for _, v := range e.visitsPage("").Items {
+	for _, v := range e.visitsPage().Items {
 		happened[v.VisitID] = v.HasHappened
 	}
 	if len(happened) != 2 || happened[goingOn] || !happened[ended] {

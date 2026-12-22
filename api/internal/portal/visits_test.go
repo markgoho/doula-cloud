@@ -202,7 +202,7 @@ func TestVisitsHandler_CarriesThePlannedEndWhereThereIsOne(t *testing.T) {
 	e.visit(start.Add(-24 * time.Hour))
 	e.Exec(`UPDATE visits SET scheduled_end_at = $1 WHERE id = $2`, start.Add(8*time.Hour), withEnd)
 
-	items := e.visitsPage("").Items
+	items := e.visitsPage().Items
 	if len(items) != 2 || items[0].ScheduledEndAt == nil || !items[0].ScheduledEndAt.Equal(start.Add(8*time.Hour)) {
 		t.Fatalf("items = %+v, want an end 8 hours on", items)
 	}
