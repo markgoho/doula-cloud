@@ -11,6 +11,6 @@ export default defineSearchPage({
 	path: '/pay-per-client',
 	related: ['/compare/honeybook', '/compare/dubsado'],
 	title: 'Doula software you pay for by the client',
-	description: `${PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027. Each new client is ${price} and covers your work with that client for one baby. Your first three are free.`,
-	updated: '2026-12-10'
+	description: `${PRODUCT_NAME} is software for running a doula practice. Each new client is ${price} and covers your work with that client for one baby. Your first three are free.`,
+	updated: '2027-01-01'
 });

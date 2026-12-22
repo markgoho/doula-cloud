@@ -12,12 +12,11 @@ with no edit to it.
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import StartSection from '#lib/components/StartSection.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import type { SearchPage } from '#lib/searchPage.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 	import {
 		CHECKED,
 		DOULACLOUD_FACTS,
@@ -52,8 +51,7 @@ with no edit to it.
 	<stack-l>
 		<p>
 			This page sets {PRODUCT_NAME} beside {comparison.tool}. Everything about {comparison.tool} is from
-			its own public pages, and each line says which page and the day I read it. {comparison.tool} is
-			open today. {PRODUCT_NAME} opens in January 2027.
+			its own public pages, and each line says which page and the day I read it.
 		</p>
 		<p>
 			I'm Mark, and I built {PRODUCT_NAME}. Facts rechecked each quarter, next by
@@ -89,10 +87,6 @@ with no edit to it.
 	</PageSection>
 
 	<PageSection heading={`Where ${comparison.tool} is the better pick`}>
-		<p>
-			{comparison.tool} is open today and you can start with it now. {PRODUCT_NAME} opens in January
-			2027.
-		</p>
 		{#each comparison.better as line (line)}
 			<p>{line}</p>
 		{/each}
@@ -139,10 +133,7 @@ with no edit to it.
 		</ul>
 	</PageSection>
 
-	<section class="stack-l">
-		<p>Put your name down and I'll write to you when {PRODUCT_NAME} opens.</p>
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</section>
+	<StartSection />
 </SearchPageFrame>
 
 <style>

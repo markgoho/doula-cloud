@@ -8,11 +8,11 @@ Before the first snapshot exists, as in a pull request's build, the page
 says so and is noindexed.
 -->
 <script lang="ts">
+	import AboutSection from '#lib/components/AboutSection.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import { groupBills, plainTitle, quietJurisdictions, recentActions, type Jurisdiction, type Snapshot } from '#lib/legislation.js';
 	import { formatUpdated } from '#lib/practicePage.js';
-	import { PRODUCT_NAME } from '#lib/product.js';
 	import type { SearchPage } from '#lib/searchPage.js';
 	import Credit from './Credit.svelte';
 	import NotYetChecked from './NotYetChecked.svelte';
@@ -125,12 +125,7 @@ says so and is noindexed.
 			<Credit source={snapshot.source} />
 		</PageSection>
 
-		<PageSection heading="About {PRODUCT_NAME}">
-			<p>
-				I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME}
-				opens in January 2027.
-			</p>
-		</PageSection>
+		<AboutSection />
 	</SearchPageFrame>
 {/if}
 

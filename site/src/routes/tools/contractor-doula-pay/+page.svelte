@@ -11,9 +11,8 @@ calculator under it is added by script and reads the same pay.ts.
 	import Notice from '$ui/atoms/Notice.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import AboutSection from '#lib/components/AboutSection.svelte';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 	import Calculator from './Calculator.svelte';
 	import { EXAMPLE, formatCents, payPerMonth } from './pay.js';
 	import page from './search.js';
@@ -72,14 +71,7 @@ calculator under it is added by script and reads the same pay.ts.
 		<Calculator />
 	</PageSection>
 
-	<PageSection heading="About {PRODUCT_NAME}">
-		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME} opens
-			in January 2027. If you'd like an email from me when it opens, put your name down below.
-		</p>
-	</PageSection>
-
-	<WaitlistCard action={WAITLIST_FORM_ACTION} />
+	<AboutSection />
 </SearchPageFrame>
 
 <style>

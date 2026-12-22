@@ -2,7 +2,7 @@
 
 **Draft of 2026-12-12, written on [#3242](https://github.com/markgoho/doula-cloud/issues/3242), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md)'s 2026-12-12 amendment.** A data page, one of the search pages: a doula who searches for a bill, or for the doula bills in her state, lands here and sees what each bill is, where it stands, and the legislature's own page for it. Pass one ran on 2026-12-12; its findings and what was done are in the pull request. The place groups and the bill pages ([#3256](https://github.com/markgoho/doula-cloud/issues/3256)) had their pass one on 2026-12-12 too, recorded in that pull request. The founder's read-aloud (pass two) has not happened.
 
-The page is a record, not a sales page. It takes no stance on any bill, carries one short line about DoulaCloud, and has no waitlist card.
+The page is a record, not a sales page. It takes no stance on any bill, carries one short line about DoulaCloud, and has no form.
 
 ## Why these addresses
 
@@ -66,7 +66,7 @@ A full-text search finds budgets and other long bills that mention doulas once. 
 | | The last action comes from the legislature's own record. If something here disagrees with the legislature's page, the legislature's page is right. Please email me when you see that. |
 | Credit | Bill data comes from LegiScan, under the Creative Commons Attribution 4.0 license. The stage labels are mine. Software writes the line under each bill from the bill's text, unless I've written one. |
 | `h2` | About DoulaCloud |
-| | I'm Mark, and I'm building DoulaCloud, software for running a doula practice. DoulaCloud opens in January 2027. |
+| | I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged. Then **Start**. |
 | Before the first check | The first weekly check hasn't run yet, so there are no bills to show. (noindexed) |
 
 ### A place's page, `/doula-legislation/<place>`

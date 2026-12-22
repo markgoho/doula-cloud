@@ -10,4 +10,5 @@ export const PRODUCT_NAME = 'DoulaCloud';
 export const SITE_ORIGIN = 'https://doula.cloud';
 
 // The app's public origin, `APP_BASE_URL` in docs/environment.md.
-export const APP_ORIGIN = 'https://doula-cloud-app.web.app';
+export const APP_ORIGIN = 'https://app.doula.cloud';
+export const SIGNUP_URL = `${APP_ORIGIN}/signup`;

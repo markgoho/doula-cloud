@@ -1,6 +1,6 @@
 # `/tools/contractor-doula-pay`: what a contractor is paid and what the agency keeps
 
-**Draft of 2026-12-11, written on [#3091](https://github.com/markgoho/doula-cloud/issues/3091).** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between an agency owner and the result. The one form on the page is the waitlist card, at the end, after the calculator. It is written in our words until a doula's replace them.
+**Draft of 2026-12-11, written on [#3091](https://github.com/markgoho/doula-cloud/issues/3091).** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between an agency owner and the result. The page has no form; it ends with a link to signup, after the calculator. It is written in our words until a doula's replace them.
 
 The page sits in the search-page frame (#3082). The frame writes the one `h1` and the "Last updated" line. The page states no fact from outside, so it has no Sources section.
 
@@ -19,7 +19,7 @@ There are none from outside. Every figure is arithmetic on what the visitor type
 
 - It says nothing about tax, employment status (a contractor or an employee) or the law, and says so in the notice.
 - It does not say what a fair split is, or what other agencies pay.
-- It does not say DoulaCloud pays contractors. It does not: there is no payout or pay run. The About section is the same two sentences as the Medicaid fee page's, about the waitlist only.
+- It does not say DoulaCloud pays contractors. It does not: there is no payout or pay run. The About section is the same as the Medicaid fee page's.
 - It carries no count of users and names no other tool.
 
 ## The page
@@ -67,9 +67,9 @@ Table (printed from `pay.ts`):
 
 **Section: About DoulaCloud**
 
-> I'm Mark, and I'm building DoulaCloud, software for running a doula practice. DoulaCloud opens in January 2027. If you'd like an email from me when it opens, put your name down below.
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged.
 
-**The waitlist card** (`WaitlistCard`, unchanged).
+**[Start]**
 
 ## Review
 

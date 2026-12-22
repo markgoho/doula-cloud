@@ -41,7 +41,6 @@ describe('/pay-per-client (#3088)', () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
 		await expect.element(testPage.getByText('One Credit covers the whole time you work with that client', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Buying Credits' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Your first three clients are free' })).toBeVisible();
 	});
@@ -57,10 +56,11 @@ describe('/pay-per-client (#3088)', () => {
 		await expect.element(testPage.getByText('the three years only applies to refunds', { exact: false })).toBeVisible();
 	});
 
-	it('asks for one thing, a name on the waitlist, and takes no analytics tag', async () => {
+	it('asks for one thing, Start, and takes no analytics tag', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText("Put your name down and I'll write to you when it opens.")).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Join the waitlist' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Set up your practice' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Start' })).toHaveAttribute('href', 'https://app.doula.cloud/signup');
+		expect(document.querySelector('form')).toBeNull();
 		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();
 	});
 

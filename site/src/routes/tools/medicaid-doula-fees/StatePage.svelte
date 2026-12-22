@@ -16,7 +16,7 @@ which is the only part that needs a script, and [state] passes nothing.
 	import type { Snippet } from 'svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import AboutSection from '#lib/components/AboutSection.svelte';
 	import { STAGE_LABELS } from '#lib/legislation.js';
 	import {
 		formatCents,
@@ -28,7 +28,6 @@ which is the only part that needs a script, and [state] passes nothing.
 	} from '#lib/medicaidFees.js';
 	import type { StateData } from './stateData.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 
 	interface Properties {
 		data: StateData;
@@ -153,14 +152,7 @@ which is the only part that needs a script, and [state] passes nothing.
 
 	<p><a href={MEDICAID_FEES_PATH}>See what Medicaid pays a doula in another state</a></p>
 
-	<PageSection heading="About {PRODUCT_NAME}">
-		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME} opens
-			in January 2027. If you'd like an email from me when it opens, put your name down below.
-		</p>
-	</PageSection>
-
-	<WaitlistCard action={WAITLIST_FORM_ACTION} />
+	<AboutSection />
 </SearchPageFrame>
 
 <style>

@@ -1,11 +1,11 @@
 <!--
 The two sections that close a place's page and a bill's page (#3242,
-#3256): where the data comes from, and who is building this.
+#3256): where the data comes from, and what DoulaCloud is.
 -->
 <script lang="ts">
+	import AboutSection from '#lib/components/AboutSection.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import type { Snapshot } from '#lib/legislation.js';
-	import { PRODUCT_NAME } from '#lib/product.js';
 	import Credit from './Credit.svelte';
 
 	let { source }: { source: Snapshot['source'] } = $props();
@@ -20,9 +20,4 @@ The two sections that close a place's page and a bill's page (#3242,
 	<Credit {source} />
 </PageSection>
 
-<PageSection heading="About {PRODUCT_NAME}">
-	<p>
-		I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME}
-		opens in January 2027.
-	</p>
-</PageSection>
+<AboutSection />

@@ -27,7 +27,7 @@ describe('/doula-on-call-schedule (#3089)', () => {
 			'Setting a primary and a backup',
 			"When a doula can't be reached",
 			"What's still up to you",
-			'Get an email when DoulaCloud opens'
+			'Set up your practice'
 		]) {
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
 		}
@@ -54,12 +54,10 @@ describe('/doula-on-call-schedule (#3089)', () => {
 		await expect.element(testPage.getByText('Postpartum care has no on-call days.')).toBeVisible();
 	});
 
-	it('says the opening date once, says nobody can use it yet, and offers the waitlist', async () => {
+	it('says nothing of an opening to come, and offers Start', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText("so you can't try this yet", { exact: false })).toBeVisible();
-		const readNext = testPage.getByRole('heading', { level: 2, name: 'Read next' }).element().closest('section');
-		readNext?.remove();
-		expect(document.body.textContent.match(/January 2027/g)).toHaveLength(1);
-		await expect.element(testPage.getByRole('button', { name: 'Add me to the list' })).toBeVisible();
+		expect(document.body.textContent).not.toMatch(/January 2027|try this yet/);
+		await expect.element(testPage.getByRole('link', { name: 'Start' })).toHaveAttribute('href', 'https://app.doula.cloud/signup');
+		expect(document.querySelector('form')).toBeNull();
 	});
 });

@@ -15,7 +15,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](http
 | Where | Words |
 |---|---|
 | `<title>` | Doula software you pay for by the client \| DoulaCloud |
-| Meta description | DoulaCloud is software for running a doula practice, and it opens in January 2027. Each new client is $20 and covers your work with that client for one baby. Your first three are free. |
+| Meta description | DoulaCloud is software for running a doula practice. Each new client is $20 and covers your work with that client for one baby. Your first three are free. |
 | Last line | Last updated, then the date the page changed (the search page frame's own) |
 
 The page has no sources block: every fact on it is DoulaCloud's own, so none is read from an outside page.
@@ -25,8 +25,6 @@ The page has no sources block: every fact on it is DoulaCloud's own, so none is 
 # Doula software you pay for by the client
 
 DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone that month, you won't be charged.
-
-DoulaCloud opens in January 2027.
 
 ## What $20 buys
 
@@ -58,9 +56,11 @@ I'm Mark. If you email [hello@doula.cloud](mailto:hello@doula.cloud), you're ema
 
 Credits never expire, and the three years only applies to refunds. Free Credits and Credits you've already used can't be refunded. The whole rule is on [the support page](support-page.md).
 
-Put your name down and I'll write to you when it opens.
+## Set up your practice
 
-[The waitlist card, headed "Join the waitlist": the home page's own, with its fields and its fine print. Its heading is the last section's heading.]
+You don't need a card, and your first three clients are free. DoulaCloud is for practices in the United States.
+
+**[Start]**
 
 ---
 
@@ -84,7 +84,6 @@ The rest of the page was swept against the voice profile's list of tells, and th
 |---|---|---|
 | The headline and title | Names the thing a doula is looking for, in plain words, as she would type it | [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), item 1; `copy-review.md`, R13 |
 | "Each new client is $20. If you don't take on anyone that month, you won't be charged." | The price said flatly, and that a month with no new client has no charge. No subscription, no minimum, no recurring charge | The Terms of Service, "What a Credit costs"; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md), "One Credit per Engagement, and no recurring charge" |
-| "DoulaCloud opens in January 2027." | So nobody reads "each new client is $20" as "you can start today". The site's teaser says the same | `docs/copy/home-page.md`; `site/src/routes/+page.svelte` |
 | "Each client you take on uses one Credit, and a Credit is $20. One Credit covers the whole time you work with that client, before and after the birth." | What a Credit pays for, in plain words beside "Credit" the first time the page uses it. One Engagement is one Client and one baby, and a Visit's type is derived inside it | `GLOSSARY.md`, **Credit**, **Engagement**; `copy-review.md`, R14 |
 | "You use the Credit the day you start work with that client." | A Credit locks when the Engagement is created | `api/internal/billing/billing.go`, `ConsumeCredit`, which runs in the transaction that creates the Engagement |
 | "If a client comes back for another baby, that's a new Credit." | A Client who comes back for another baby starts a new Engagement | `GLOSSARY.md`, **Engagement**; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
@@ -96,7 +95,7 @@ The rest of the page was swept against the voice profile's list of tells, and th
 | "I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason." | The refund rule, in the founder's words | `support-page.md`; `api/internal/billing/refund.go`, `RefundWindowYears = 3` |
 | "I'm Mark. If you email hello@doula.cloud, you're emailing me." | The founding fact, so the doula who reads "email me" knows whose inbox it is. The address is a mailto link, as in the Terms | `message.md`, "The guide"; ADR-0044 |
 | "Credits never expire, and the three years only applies to refunds. Free Credits and Credits you've already used can't be refunded." | The Credit entry's own facts and the support page's two limits | `GLOSSARY.md`, **Credit**; `support-page.md`; `refund.go`, `ErrNothingRefundable` |
-| "Put your name down and I'll write to you when it opens." | The site's one ask while the product has not opened. The card is the home page's | `site/src/routes/+page.svelte`; `WaitlistCard.svelte` |
+| "Set up your practice", its sentence and **Start** | The home page's last section, word for word | `docs/copy/home-page.md`; `StartSection.svelte` |
 
 **Not on the page, and why.**
 

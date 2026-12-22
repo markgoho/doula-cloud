@@ -4,7 +4,7 @@
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
-	import { APP_ORIGIN, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { PRODUCT_NAME, SIGNUP_URL, SITE_ORIGIN } from '#lib/product.js';
 
 	const terms = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(terms);
@@ -98,7 +98,7 @@
 
 	<EntrySection heading="Set up your practice">
 		<p>You don't need a card, and your first three Credits are free.</p>
-		<a class="start" href="{APP_ORIGIN}/signup">Start</a>
+		<a class="start" href={SIGNUP_URL}>Start</a>
 		<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 	</EntrySection>
 </MarketingPage>

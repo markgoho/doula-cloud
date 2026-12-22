@@ -25,7 +25,7 @@ password, no cookie and no JavaScript.
 	/>
 </svelte:head>
 
-<ReadingPage {title} updated="2026-12-10">
+<ReadingPage {title} updated="2027-01-01">
 	<PageSection heading="What {PRODUCT_NAME} is">
 		<p>
 			{PRODUCT_NAME} is practice-management software for doulas and doula agencies. A practice uses it to

@@ -2,15 +2,11 @@
 The contractor-doulas job page (#3090, ADR-0069). Copy word for word from
 docs/copy/contractor-doulas-page.md, which carries each fact and where it
 was read on trunk.
-
-The waitlist card is the home page's own, unchanged: DoulaCloud opens in
-January 2027, so the page asks for nothing else.
 -->
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
+	import StartSection from '#lib/components/StartSection.svelte';
 	import page from './search.js';
 </script>
 
@@ -20,7 +16,6 @@ January 2027, so the page asks for nothing else.
 		you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
 	</p>
 	<p>DoulaCloud doesn't pay your doulas, so you pay them yourself.</p>
-	<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
 
 	<PageSection heading="Contractor or employee">
 		<p>
@@ -99,8 +94,5 @@ January 2027, so the page asks for nothing else.
 		<p>DoulaCloud doesn't prepare tax forms for contractors.</p>
 	</PageSection>
 
-	<PageSection heading="Get an email when DoulaCloud opens">
-		<p>Put your name down and I'll write when it's open.</p>
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</PageSection>
+	<StartSection />
 </SearchPageFrame>

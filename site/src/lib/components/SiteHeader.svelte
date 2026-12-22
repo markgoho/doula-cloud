@@ -12,7 +12,7 @@ needs a media query (ADR-0024).
 -->
 <script lang="ts">
 	import SiteMark from '#lib/components/SiteMark.svelte';
-	import { APP_ORIGIN, PRODUCT_NAME } from '#lib/product.js';
+	import { APP_ORIGIN, PRODUCT_NAME, SIGNUP_URL } from '#lib/product.js';
 	import { sectionsWithPages, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 
@@ -25,7 +25,6 @@ needs a media query (ADR-0024).
 	let { pages = searchPages, hasSections = true }: Properties = $props();
 
 	const signIn = `${APP_ORIGIN}/login`;
-	const signUp = `${APP_ORIGIN}/signup`;
 	const links = $derived(hasSections ? [{ name: 'Pricing', path: '/pricing' }, ...sectionsWithPages(pages)] : []);
 </script>
 
@@ -40,7 +39,7 @@ needs a media query (ADR-0024).
 				<a href={link.path}>{link.name}</a>
 			{/each}
 			<a href={signIn}>Sign in</a>
-			<a class="start" href={signUp}>Start</a>
+			<a class="start" href={SIGNUP_URL}>Start</a>
 		</nav>
 	{/if}
 </header>

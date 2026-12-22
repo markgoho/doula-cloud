@@ -18,11 +18,11 @@ The pricing page is [`pricing-page.md`](pricing-page.md).
 
 There is no about page, no features page, no page of questions, and no blog. The founder is on the home page. [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md), superseding part of ADR-0044, lets search pages start before launch, a page for each job, honest comparison pages, free calculators and counts from public registers, each indexed; each is its own page with its own copy document and review, and none changes this table.
 
-**Where "Start" goes:** the app's `/signup`. The app's public address is `doula-cloud-app.web.app` today (`docs/environment.md`, `APP_BASE_URL`). Whether the app gets an address under `doula.cloud` before January is #284's to raise. **"Sign in"** goes to the app's sign-in page.
+**Where "Start" goes:** the app's `/signup`. The app's public address is `app.doula.cloud` (#3716). **"Sign in"** goes to the app's sign-in page.
 
 **The waitlist form comes down** with the teaser (ADR-0044). The site asks for no email address anywhere.
 
-**One sentence on `/support` changes in the same deploy.** Until then it reads "DoulaCloud opens in January 2027 as a beta" and a line asking for email (it said "in a private pilot with a small number of practices" until #3136), which the home page's "DoulaCloud opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
+**One sentence on `/support` changes in the same deploy.** Before launch it said the product was not yet open, as a beta, and a line asking for email (it said "in a private pilot with a small number of practices" until #3136), which the home page's "DoulaCloud opened in January 2027" would contradict. It was there to tell Stripe's reviewer why a product nobody could use yet needed live payments, and from January that question is not asked. It becomes:
 
 > DoulaCloud opened in January 2027.
 

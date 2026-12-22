@@ -32,7 +32,7 @@ describe('the home page at / (#284)', () => {
 		const starts = testPage.getByRole('link', { name: 'Start', exact: true });
 		expect(starts.elements().length).toBeGreaterThanOrEqual(3);
 		for (const start of starts.elements()) {
-			expect(start.getAttribute('href')).toBe('https://doula-cloud-app.web.app/signup');
+			expect(start.getAttribute('href')).toBe('https://app.doula.cloud/signup');
 		}
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' }).first()).toHaveAttribute(
 			'href',
@@ -114,10 +114,10 @@ describe('the home page at / (#284)', () => {
 		]);
 	});
 
-	it('says DoulaCloud opened in January 2027, and is in Beta', async () => {
+	it('says DoulaCloud opened in January 2027, and is a beta', async () => {
 		await setup();
-		expect(document.body.textContent).toContain('It opened in January 2027.');
-		expect(document.body.textContent).toContain('is in Beta');
+		expect(document.body.textContent).toContain('DoulaCloud opened in January 2027.');
+		expect(document.body.textContent).toContain('is a beta');
 	});
 
 	it('shows exactly one picture of the product, and the picture needs no script', async () => {

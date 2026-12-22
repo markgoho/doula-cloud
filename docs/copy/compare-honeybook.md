@@ -42,7 +42,7 @@ Every fact is from HoneyBook's own public page, read on 2026-12-11. No review of
 
 # DoulaCloud and HoneyBook for a doula practice
 
-This page sets DoulaCloud beside HoneyBook. Everything about HoneyBook is from its own public pages, and each line says which page and the day I read it. HoneyBook is open today. DoulaCloud opens in January 2027.
+This page sets DoulaCloud beside HoneyBook. Everything about HoneyBook is from its own public pages, and each line says which page and the day I read it.
 
 I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11, 2027.
 
@@ -79,8 +79,6 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 
 ## Where HoneyBook is the better pick
 
-HoneyBook is open today and you can start with it now. DoulaCloud opens in January 2027.
-
 Its scheduler, on the Essentials plan, lets a client book a time with you. A client can also fill in an intake form online. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.
 
 HoneyBook has an app for iOS and Android. DoulaCloud has no app in an app store and runs in the browser.
@@ -109,7 +107,11 @@ Here is more of what DoulaCloud does.
 - **Contractors.** A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden. [More on working with contractor doulas](/contractor-doulas).
 - **Paying a contractor.** You can record what you paid a contractor, by what method and on what day. DoulaCloud sends no money to a doula.
 
-Put your name down and I'll write to you when DoulaCloud opens.
+## Set up your practice
+
+You don't need a card, and your first three clients are free. DoulaCloud is for practices in the United States.
+
+**[Start]**
 
 **Why this section is longer (#3085).** The founder read the live pages and found it too thin. Each list line is the home page's own line word for word ([`home-page.md`](home-page.md), "What DoulaCloud does"), except the two contractor lines, which restate [`contractor-doulas-page.md`](contractor-doulas-page.md) (the table of what the page may say: a contractor reads only the births accepted and the agreed fee, never what the Practice charges the Client; the Practice can record the fee paid; DoulaCloud pays no doula). The line before the list sets the other tool's own team or user fact, already sourced above, beside what DoulaCloud charges for another doula. It says nothing about what the other tool lacks.
 

@@ -39,11 +39,12 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		);
 	});
 
-	it('says DoulaCloud opens in January 2027 and the other tool is open today', async () => {
+	it('says nothing of an opening to come, and leads to signup', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
-		await expect.element(testPage.getByText(`${comparison.tool} is open today.`, { exact: false }).first()).toBeVisible();
-		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.', { exact: false }).first()).toBeVisible();
+		expect(document.body.textContent).not.toMatch(/opens in January|is open today/);
+		await expect.element(testPage.getByRole('link', { name: 'Start' })).toHaveAttribute('href', 'https://app.doula.cloud/signup');
+		expect(document.querySelector('form')).toBeNull();
 	});
 
 	it('has a section on where the other tool is the better pick, and one on where DoulaCloud may fit', async () => {

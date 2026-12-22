@@ -32,7 +32,7 @@ describe('/contractor-doulas (#3090)', () => {
 			'What a contractor can see',
 			'The agreed fee',
 			'Paying a contractor',
-			'Get an email when DoulaCloud opens'
+			'Set up your practice'
 		]) {
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
 		}
@@ -64,9 +64,11 @@ describe('/contractor-doulas (#3090)', () => {
 		expect(text).not.toMatch(/\b(IRS|W-?9|1099|misclassif\w*|payroll)\b/i);
 	});
 
-	it('asks for one thing, a name on the waitlist, and takes no analytics tag', async () => {
+	it('asks for one thing, Start, and takes no analytics tag', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText("Put your name down and I'll write when it's open.")).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Set up your practice' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Start' })).toHaveAttribute('href', 'https://app.doula.cloud/signup');
+		expect(document.querySelector('form')).toBeNull();
 		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();
 	});
 });

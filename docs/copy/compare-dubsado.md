@@ -38,7 +38,7 @@ Every fact is from Dubsado's own public page, read on 2026-12-11.
 
 # DoulaCloud and Dubsado for a doula practice
 
-This page sets DoulaCloud beside Dubsado. Everything about Dubsado is from its own public pages, and each line says which page and the day I read it. Dubsado is open today. DoulaCloud opens in January 2027.
+This page sets DoulaCloud beside Dubsado. Everything about Dubsado is from its own public pages, and each line says which page and the day I read it.
 
 I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11, 2027.
 
@@ -58,8 +58,6 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 The same list as on [the HoneyBook page](compare-honeybook.md), word for word, starting "Each new client is $20."
 
 ## Where Dubsado is the better pick
-
-Dubsado is open today and you can start with it now. DoulaCloud opens in January 2027.
 
 Dubsado has a scheduler on Premier and form templates. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.
 
@@ -88,4 +86,8 @@ Here is more of what DoulaCloud does.
 - **Contractors.** A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden. [More on working with contractor doulas](/contractor-doulas).
 - **Paying a contractor.** You can record what you paid a contractor, by what method and on what day. DoulaCloud sends no money to a doula.
 
-Put your name down and I'll write to you when DoulaCloud opens.
+## Set up your practice
+
+You don't need a card, and your first three clients are free. DoulaCloud is for practices in the United States.
+
+**[Start]**

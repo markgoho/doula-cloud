@@ -6,7 +6,7 @@ It is one signup, not two. Capterra's "Get Your Product Listed" button now goes 
 
 ## Constraints the copy is written under
 
-- **The product opens in January 2027, and no listing says it is open now.** The long description says so in its first paragraph: "DoulaCloud opens in January 2027 as a beta." Whether either site lists a product that is not yet live is not stated on a page either site publishes; see "What could not be confirmed". If a form refuses a product that is not live, the founder creates the account in January and this text is used then, with the opening-date sentence changed to the founder's own founding facts ([`message.md`](../marketing/message.md), "The guide, word for word").
+- **DoulaCloud opened in January 2027.** A listing filled in before then carries the pre-launch sentence in two places, the long description and the seller description. The founder edits both by hand on each site.
 - **The price is the published price.** $20 for a Credit, from `creditPrice` in `site/src/lib/legal.ts` and ADR-0042. The listing types it, because a listing is a form on someone else's site. A rise in the price must find these lines by hand, as `message.md` says of its own. `site/src/lib/creditPriceCopies.spec.ts` reads this file and fails when "A Credit is $20." or the starting-price row is not the newest Terms' price.
 - **Fixed sentences are word for word or absent.** The ones used here: the category sentence, the Credit sentence, the missing-features sentence ([`message.md`](../marketing/message.md), "Fixed word for word"), and the home page's lines for what DoulaCloud does.
 - **Claims are what trunk shows (R7).** Each feature below is checked against `GLOSSARY.md` and the routes under `app/src/routes/practices/[practiceId]/` and `app/src/routes/portal/` on 2026-12-09. The list is the home page's "What DoulaCloud does", which `message.md` checked on 2026-12-06.
@@ -85,7 +85,7 @@ One word, as the product's own site writes it (ADR-0050). No tagline, no "by", n
 
 For Capterra's description field and G2's product description. Plain text, no formatting, no link.
 
-> DoulaCloud is software for running a doula practice. DoulaCloud opens in January 2027 as a beta.
+> DoulaCloud is software for running a doula practice. DoulaCloud is a beta.
 >
 > You write your contract once. Each client signs it online. You write the birth plan. Your client downloads it as a PDF. You schedule each visit and keep notes on it. For each birth, you see who's on call and which days nobody is. You and your client write to each other in one thread. Your client pays your invoice by card. The money goes to your Stripe account. Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 >
@@ -101,7 +101,7 @@ About 220 words. Each part has a source:
 
 | Part | Source |
 |---|---|
-| The category sentence and the opening date | `message.md`, the one sentence; the product opens January 2027 as a beta (`home-page.md`, "Beta") |
+| The category sentence and the Beta sentence | `message.md`, the one sentence and "Beta, said once" |
 | The list of acts | `home-page.md`, "What DoulaCloud does"; the Glossary entries **Visit**, **On-call window**, **Offer** |
 | "that doula accepts or declines" | `home-page.md`; the Glossary entry **Offer** |
 | The Credit sentences, the free Credits, no card | `message.md`, the agreement; `pricing-page.md`; ADR-0042 |
@@ -165,9 +165,9 @@ Nothing says who the product suits less well, because no doula has been heard ([
 | HQ | Rochester, New York |
 | Company size | 1 |
 | Year founded | 2026, the year Elephantine LLC was filed with the New York Department of State |
-| Seller description (G2's About block) | I'm Mark. I built DoulaCloud in Rochester, New York. DoulaCloud opens in January 2027. If you email hello@doula.cloud, you're emailing me. |
+| Seller description (G2's About block) | I'm Mark. I built DoulaCloud in Rochester, New York. DoulaCloud opened in January 2027. If you email hello@doula.cloud, you're emailing me. |
 
-The seller description is the founding facts of `message.md`, with the third sentence changed from "It opened in January 2027" to what is true until then. That change is pass two's to make or refuse. The email address is allowed here, because the bar on contact details is on Capterra's product description.
+The seller description is the founding facts of `message.md`, word for word. The email address is allowed here, because the bar on contact details is on Capterra's product description.
 
 ## Key features
 
@@ -238,4 +238,4 @@ G2 has UTM fields: it asks for Source, Medium and Campaign, and fills in a Conte
 
 ## When this file changes
 
-When the price changes, the same commit that changes `creditPrice` changes the pricing lines above. When the product opens, the first sentence of the long description and the seller description change to the founding facts. When a doula's words replace a line, the line is replaced ([ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md)). When either site changes a limit, this file's "What could not be confirmed" is updated with what the form says.
+When the price changes, the same commit that changes `creditPrice` changes the pricing lines above. When a doula's words replace a line, the line is replaced ([ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md)). When either site changes a limit, this file's "What could not be confirmed" is updated with what the form says.

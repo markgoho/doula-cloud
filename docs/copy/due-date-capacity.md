@@ -1,6 +1,6 @@
 # `/tools/due-date-capacity`: which months are full
 
-**Draft of 2026-12-11, pass one applied the same day, written on [#3092](https://github.com/markgoho/doula-cloud/issues/3092).** A free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The one form on the page is the waitlist card, at the end, after the planner. It is written in our words until a doula's replace them. The founder's read-aloud (pass two) is deferred to after deploy and is not done.
+**Draft of 2026-12-11, pass one applied the same day, written on [#3092](https://github.com/markgoho/doula-cloud/issues/3092).** A free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The page has no form; it ends with a link to signup, after the planner. It is written in our words until a doula's replace them. The founder's read-aloud (pass two) is deferred to after deploy and is not done.
 
 The page sits in the search-page frame (#3082). The frame writes the one `h1`, the "Sources" section with each source's check date, and the "Last updated" line. The code is `site/src/routes/tools/due-date-capacity/`: `capacity.ts` is the arithmetic, `MonthTable.svelte` the table the example and the planner share, `Planner.svelte` the script-only part.
 
@@ -81,11 +81,11 @@ A table of Month, Could give birth, and With 3 a month: February 2027 1 Room lef
 
 **Section: About DoulaCloud**
 
-> I'm Mark, and I'm building DoulaCloud, where you set who is on call for each birth. DoulaCloud opens in January 2027, and you can put your name down below.
+> I'm Mark, and I built DoulaCloud, where you set who is on call for each birth.
+
+**[Start]**
 
 The on-call claim is the one on [`doula-on-call-schedule.md`](doula-on-call-schedule.md): "In DoulaCloud you set who is on call and who is the backup for each birth."
-
-**The waitlist card** (`WaitlistCard`, unchanged)
 
 **Sources** (the frame writes this section, each with the date checked, December 11, 2026)
 

@@ -8,7 +8,7 @@ export default defineSearchPage({
 	title: 'A due date planner that shows which months are full',
 	description:
 		"Enter your clients' due dates and how many births you take a month, and see which months are full. You can use it without signing up.",
-	updated: '2026-12-11',
+	updated: '2027-01-01',
 	sources: [
 		{
 			url: `https://pubmed.ncbi.nlm.nih.gov/24150030/?${UTM}`,

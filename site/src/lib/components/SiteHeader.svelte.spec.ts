@@ -26,10 +26,10 @@ describe('SiteHeader', () => {
 		await render(SiteHeader, { pages: [] });
 		await expect
 			.element(testPage.getByRole('link', { name: 'Sign in' }))
-			.toHaveAttribute('href', 'https://doula-cloud-app.web.app/login');
+			.toHaveAttribute('href', 'https://app.doula.cloud/login');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Start' }))
-			.toHaveAttribute('href', 'https://doula-cloud-app.web.app/signup');
+			.toHaveAttribute('href', 'https://app.doula.cloud/signup');
 	});
 
 	it('defaults to the site as built, which has guides', async () => {

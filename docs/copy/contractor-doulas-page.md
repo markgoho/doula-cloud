@@ -6,7 +6,7 @@
 
 **Who it is for.** The owner or admin of an agency who works with contractor doulas.
 
-**The voice.** The founder's, in the first person, as he writes email to a stranger: short sentences joined by "and", "but" or "so", a concrete example, a limit stated flatly. No sentence opens with a bare "It". No pronoun stands for a doula or a Client, so the page says "the contractor". "DoulaCloud opens in January 2027" is said once in the body.
+**The voice.** The founder's, in the first person, as he writes email to a stranger: short sentences joined by "and", "but" or "so", a concrete example, a limit stated flatly. No sentence opens with a bare "It". No pronoun stands for a doula or a Client, so the page says "the contractor".
 
 ## What the page may say, checked against trunk on 2026-12-11
 
@@ -30,14 +30,13 @@
 | An Owner or Admin can record that the Practice paid the fee, with how (check, bank transfer, cash or another way), the day and a note. It is the whole fee. A mistake is undone by a removal that keeps a reason | `doulaFee.ts`, `PaymentMethod`, `recordDoulaFeePaid`, `removeDoulaFeePaid`; `DoulaFeeSection.svelte` ("Mark fee paid to ...", "Remove this fee payment"); `GLOSSARY.md`, **Fee Payment** |
 | The contractor reads the recorded payment as "Paid" on Your offers, and "Not recorded yet" until then | `OfferInbox.svelte`, `offerFacts` |
 | DoulaCloud does not file or issue any tax form | A search of `app/`, `api/` and `GLOSSARY.md` for 1099 and W-9 finds none. The page says so as a limit, without naming a form it might later build |
-| DoulaCloud opens in January 2027 | `CLAUDE.md`; the home page |
 
 ## Other strings
 
 | Where | Words |
 |---|---|
 | `<title>` | Working with contractor doulas \| DoulaCloud |
-| Meta description | How an agency offers births to contractor doulas in DoulaCloud, what a contractor can and can't see, and how you record paying one. DoulaCloud doesn't pay your doulas and opens in January 2027. |
+| Meta description | How an agency offers births to contractor doulas in DoulaCloud, what a contractor can and can't see, and how you record paying one. DoulaCloud doesn't pay your doulas. |
 | Last updated line | Printed by the frame from the page's date |
 
 ---
@@ -47,8 +46,6 @@
 If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
 
 DoulaCloud doesn't pay your doulas, so you pay them yourself.
-
-DoulaCloud opens in January 2027, so you can't try this yet.
 
 ## Contractor or employee
 
@@ -92,11 +89,11 @@ If you record one by mistake, you remove it and give a reason. DoulaCloud keeps 
 
 DoulaCloud doesn't prepare tax forms for contractors.
 
-## Get an email when DoulaCloud opens
+## Set up your practice
 
-Put your name down and I'll write when it's open.
+You don't need a card, and your first three clients are free. DoulaCloud is for practices in the United States.
 
-[the home page's waitlist card, unchanged]
+**[Start]**
 
 ---
 
@@ -112,7 +109,7 @@ Put your name down and I'll write when it's open.
 | What a contractor can see | The permission boundary, stated as what the contractor sees and does not see, including the price the contractor never reads | ADR-0008, the read table and the #2094 amendment |
 | The agreed fee | One amount, where it appears, and a link to the free calculator for the same reader | `/tools/contractor-doula-pay` |
 | Paying a contractor | What the record is and what it is not. The Fee Payment is a record of the Practice's own payment | `doulaFee.ts`; `GLOSSARY.md`, **Fee Payment** |
-| Get an email when DoulaCloud opens | The home page's waitlist card, reused | `site/src/lib/components/WaitlistCard.svelte` |
+| Set up your practice | The home page's last section, word for word | `site/src/lib/components/StartSection.svelte` |
 
 **Not on the page, and why.**
 

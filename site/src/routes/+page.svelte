@@ -10,13 +10,12 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
-	import { APP_ORIGIN, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { PRODUCT_NAME, SIGNUP_URL, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredDataTag } from '#lib/structuredData.js';
 
 	const terms = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(terms);
 	const nothing = creditPriceForCopy(terms, 0);
-	const signup = `${APP_ORIGIN}/signup`;
 	const structuredData = homeStructuredDataTag();
 	const headline = 'I built software for running a doula practice. You pay for each client, not each month.';
 	const priceLine = `${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`;
@@ -67,7 +66,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<h1>{headline}</h1>
 			<p class="lead">{priceLine}</p>
 			<p>It keeps each client's contract, birth plan, visits, messages and invoices.</p>
-			<a class="start" href={signup}>Start</a>
+			<a class="start" href={SIGNUP_URL}>Start</a>
 			<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 		</stack-l>
 		<div class="bill">
@@ -173,7 +172,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			<li>Add a client.</li>
 			<li>Start work with that client. Your first three are free.</li>
 		</ol>
-		<a class="start" href={signup}>Start</a>
+		<a class="start" href={SIGNUP_URL}>Start</a>
 	</EntrySection>
 
 	<EntrySection heading="What {PRODUCT_NAME} doesn't have">
@@ -185,13 +184,14 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<EntrySection heading="Beta">
 		<p>
-			{PRODUCT_NAME} is in Beta. I'm still changing it, so if something breaks, email me.
+			{PRODUCT_NAME} is a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd
+			expect, email me.
 		</p>
 	</EntrySection>
 
 	<EntrySection heading="Who built {PRODUCT_NAME}">
 		<p>
-			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. It opened in January 2027. If you email hello@doula.cloud,
+			I'm Mark. I built {PRODUCT_NAME} in Rochester, New York. {PRODUCT_NAME} opened in January 2027. If you email hello@doula.cloud,
 			you're emailing me.
 		</p>
 		<p>
@@ -210,7 +210,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			You don't need a card, and your first three clients are free. {PRODUCT_NAME} is for practices in the United
 			States.
 		</p>
-		<a class="start" href={signup}>Start</a>
+		<a class="start" href={SIGNUP_URL}>Start</a>
 		<p>Or write to me at <a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.</p>
 	</section>
 </MarketingPage>

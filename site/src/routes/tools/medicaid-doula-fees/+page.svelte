@@ -5,6 +5,7 @@ script: choosing a state is following a link. Copy:
 docs/copy/medicaid-doula-fees.md.
 -->
 <script lang="ts">
+	import AboutSection from '#lib/components/AboutSection.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import { stateName, statePath, STATUS_HEADINGS, STATUS_ORDER } from '#lib/medicaidFees.js';
@@ -33,6 +34,8 @@ docs/copy/medicaid-doula-fees.md.
 			</ul>
 		</PageSection>
 	{/each}
+
+	<AboutSection />
 </SearchPageFrame>
 
 <style>

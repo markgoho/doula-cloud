@@ -10,9 +10,8 @@ under it is added by script and reads the same capacity.ts.
 	import Notice from '$ui/atoms/Notice.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import StartLink from '#lib/components/StartLink.svelte';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 	import {
 		DEFAULT_WINDOW,
 		EXAMPLE_BIRTHS_PER_MONTH,
@@ -93,10 +92,8 @@ under it is added by script and reads the same capacity.ts.
 
 	<PageSection heading="About {PRODUCT_NAME}">
 		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, where you set who is on call for each birth.
-			{PRODUCT_NAME} opens in January 2027, and you can put your name down below.
+			I'm Mark, and I built {PRODUCT_NAME}, where you set who is on call for each birth.
 		</p>
+		<StartLink />
 	</PageSection>
-
-	<WaitlistCard action={WAITLIST_FORM_ACTION} />
 </SearchPageFrame>

@@ -1,4 +1,4 @@
-import { defineSearchPage } from '#lib/searchPage.js';
+import { defineSearchPage, sinceLaunch } from '#lib/searchPage.js';
 import { CHECKED, sourcesOf } from '../comparison.js';
 import { comparison } from './comparison.js';
 
@@ -9,7 +9,7 @@ export default defineSearchPage({
 	related: ['/pay-per-client', '/tools/due-date-capacity'],
 	title: 'DoulaCloud and HoneyBook for a doula practice',
 	description:
-		'DoulaCloud and HoneyBook side by side. Each fact about HoneyBook is from its own pages with the day it was read, and the page says where HoneyBook is the better pick. DoulaCloud opens in January 2027.',
-	updated: CHECKED,
+		'DoulaCloud and HoneyBook side by side. Each fact about HoneyBook is from its own pages with the day it was read, and the page says where HoneyBook is the better pick.',
+	updated: sinceLaunch(CHECKED),
 	sources: sourcesOf(comparison)
 });

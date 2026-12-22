@@ -1,6 +1,6 @@
 # `/tools/ny-medicaid-doula-fees` — what New York Medicaid pays a doula
 
-**Draft of 2026-12-10, written on [#3086](https://github.com/markgoho/doula-cloud/issues/3086), revised the same day after copy review pass one and again after the founder's read-aloud (pass two), which rewrote it in his voice.** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The one form on the page is the waitlist card, at the end, after the calculator. It is written in our words until a doula's replace them.
+**Draft of 2026-12-10, written on [#3086](https://github.com/markgoho/doula-cloud/issues/3086), revised the same day after copy review pass one and again after the founder's read-aloud (pass two), which rewrote it in his voice.** It is a free tool under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): nothing stands between a doula and the result. The page has no form; it ends with a link to signup, after the calculator. It is written in our words until a doula's replace them.
 
 The page sits in the search-page frame (#3082). The frame writes the one `h1`, the "Sources" section with each source's check date, and the "Last updated" line.
 
@@ -88,9 +88,9 @@ The founder chose the first paragraph and the first sentence of the second on 20
 
 **Section: About DoulaCloud**
 
-> I'm Mark, and I'm building DoulaCloud, software for running a doula practice. DoulaCloud opens in January 2027. If you'd like an email from me when it opens, put your name down below.
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged.
 
-**The waitlist card** (`WaitlistCard`, unchanged, with `WAITLIST_FORM_ACTION`; its own copy is the home page's)
+**[Start]**
 
 **Sources** (the frame writes this section; each link carries `utm_source=doula.cloud&utm_medium=referral`)
 

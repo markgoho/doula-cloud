@@ -6,17 +6,14 @@ founder rewrote it in his own voice when he read it aloud on 2026-12-10,
 and it no longer carries message.md's fixed sentences.
 
 The price is printed from the Terms in force (#1841), never typed, so a
-rise changes this page with no edit to it. The waitlist card is the home
-page's own: DoulaCloud opens in January 2027, and the one ask until then is
-to put a name down.
+rise changes this page with no edit to it.
 -->
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import StartSection from '#lib/components/StartSection.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 	import page from './search.js';
 
 	const version = versionInForce(TERMS, new Date());
@@ -30,7 +27,6 @@ to put a name down.
 			{PRODUCT_NAME} is software for running a doula practice. Each new client is {price}. If you don't
 			take on anyone that month, you won't be charged.
 		</p>
-		<p>{PRODUCT_NAME} opens in January 2027.</p>
 	</stack-l>
 
 	<PageSection heading={`What ${price} buys`}>
@@ -84,8 +80,5 @@ to put a name down.
 		</p>
 	</PageSection>
 
-	<section class="stack-l">
-		<p>Put your name down and I'll write to you when it opens.</p>
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</section>
+	<StartSection />
 </SearchPageFrame>

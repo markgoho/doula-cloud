@@ -8,6 +8,7 @@ site/src/lib/data/doula-registers-<date>.json, which
 scripts/doula-registers.ts writes. The page never calls the API.
 -->
 <script lang="ts">
+	import AboutSection from '#lib/components/AboutSection.svelte';
 	import PageSection from '#lib/components/PageSection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
@@ -209,17 +210,12 @@ scripts/doula-registers.ts writes. The page never calls the API.
 
 	<PageSection heading="Running it again">
 		<p>
-			I run the count once a year, and again right before {PRODUCT_NAME} opens in January 2027. Each
+			I run the count once a year. Each
 			run adds a new dated file and the old ones stay, so you can compare years. If you'd like the script, <a href="mailto:hello@doula.cloud">email me</a> and I'll send it.
 		</p>
 	</PageSection>
 
-	<PageSection heading="About {PRODUCT_NAME}">
-		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, software for running a doula practice. {PRODUCT_NAME}
-			opens in January 2027.
-		</p>
-	</PageSection>
+	<AboutSection />
 </SearchPageFrame>
 
 <style>

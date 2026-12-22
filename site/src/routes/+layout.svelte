@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
+	import { utmLinksScriptElement } from '#lib/utmLinks.js';
 
 	let { children } = $props();
 
@@ -22,3 +23,7 @@
 <!-- Every page's one contentinfo landmark, with the links to the Terms of
      Service and the Privacy Policy (#1556). -->
 <SiteFooter />
+
+<!-- After every link on the page, which the script rewrites. -->
+<!-- eslint-disable-next-line svelte/no-at-html-tags -- a fixed string of our own, not visitor input -->
+{@html utmLinksScriptElement}

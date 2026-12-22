@@ -58,7 +58,7 @@ describe('/pricing (#284)', () => {
 		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Start', exact: true }))
-			.toHaveAttribute('href', 'https://doula-cloud-app.web.app/signup');
+			.toHaveAttribute('href', 'https://app.doula.cloud/signup');
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute(
 			'href',
 			'mailto:hello@doula.cloud'

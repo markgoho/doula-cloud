@@ -12,7 +12,7 @@ describe('/how-many-doulas (#3093)', () => {
 	it('is registered as a search page, so the sitemap and the index list it', () => {
 		expect(searchPages).toContainEqual(definition);
 		expect(definition.path).toBe('/how-many-doulas');
-		expect(definition.updated).toBe(counts.ranOn);
+		expect(definition.updated).toBe('2027-01-01');
 	});
 
 	it('is indexable, with its own canonical', async () => {
@@ -50,7 +50,7 @@ describe('/how-many-doulas (#3093)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'What this count leaves out' })).toBeVisible();
 		await expect.element(testPage.getByText('active NPIs only', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('practicing today', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('once a year, and again right before DoulaCloud opens', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('I run the count once a year.', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'email me' }))
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
