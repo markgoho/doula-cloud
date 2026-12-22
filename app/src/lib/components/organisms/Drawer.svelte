@@ -6,7 +6,7 @@
 
 	/*
 	 * A panel that slides in over the screen from the inline end (#1521),
-	 * first built for the pilot Feedback form (#1519) but owning the
+	 * first built for the Feedback form (#1519) but owning the
 	 * behavior on its own -- the form is a consumer, not its definition.
 	 *
 	 * Built on a native <dialog> the way `molecules/Dialog.svelte` (#473)

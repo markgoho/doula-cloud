@@ -20,7 +20,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import FeedbackForm from '#lib/components/organisms/FeedbackForm.svelte';
-	import type { Properties } from './PilotFeedback.types.js';
+	import type { Properties } from './BetaFeedback.types.js';
 
 	const idPrefix = $props.id();
 	const drawerId = `${idPrefix}-drawer`;
