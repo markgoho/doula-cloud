@@ -626,8 +626,8 @@ func TestPostInvoiceHandler_ByHandInvoiceIgnoresLaterBillingModeRequest(t *testi
 }
 
 // TestPostInvoiceHandler_ByHandInvoiceClientWithNoEmailStillSucceeds
-// amends #430's refusal (errClientNoEmail): a by-hand Invoice mails
-// nothing, so an absent Client email must not block it.
+// holds that an absent Client email does not block a raise: DoulaCloud
+// holds the Invoice, and the notice is dead-lettered (ADR-0076).
 func TestPostInvoiceHandler_ByHandInvoiceClientWithNoEmailStillSucceeds(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Doula()))
 	engagementID, _ := e.signedContract(fixture.NewClient(fixture.NoEmail()))
