@@ -121,7 +121,7 @@
 				{/snippet}
 				<StatusCard
 					hue={paid ? 'success' : 'accent'}
-					icon={paid ? 'check' : 'clock-counter-clockwise'}
+					icon={paid ? 'check-circle' : 'clock-counter-clockwise'}
 					status={paid ? 'Paid' : `Owed to ${fee.doulaName}`}
 					day={paid ? day(paid.paidOn) : `since ${day(fee.acceptedOn)}`}
 					title={fee.doulaName}

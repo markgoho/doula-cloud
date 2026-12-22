@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { holeTarget, loadAvailableDoulas, putOnCall, type AvailableDoula } from '#lib/availableDoulas.js';
 	import { saveGap, type EngagementOnCall } from '#lib/onCall.js';
@@ -60,10 +61,14 @@
 		}
 	}
 
+	const answered = $derived(onCall);
+	const holeKey = $derived([hole.engagementId, hole.start, hole.end, ...hole.gapIds].join(' '));
+
 	$effect(() => {
 		if (!isOwnerOrAdminReader) return;
-		void `${hole.start}${hole.end}${hole.gapIds.join(',')}`;
-		void read();
+		void holeKey;
+		void answered;
+		untrack(() => void read());
 	});
 
 	const outIds = $derived(new Set(cover.gaps.map((gap) => gap.staffId)));

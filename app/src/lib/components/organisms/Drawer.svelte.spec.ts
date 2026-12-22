@@ -103,6 +103,17 @@ describe('Drawer', () => {
 		await expect.element(page.getByRole('button', { name: 'Close' })).toBeVisible();
 	});
 
+	it('stays over what the screen draws after it, so its controls can be pressed (#3298)', async () => {
+		await page.viewport(...WIDE);
+		await setup({ open: true });
+		const later = document.createElement('div');
+		later.style.cssText = 'position: absolute; inset: 0; isolation: isolate';
+		document.body.append(later);
+
+		await expect.poll(() => page.getByRole('dialog').element().contains(document.elementFromPoint(WIDE[0] - 100, 300))).toBe(true);
+		later.remove();
+	});
+
 	it('draws its close button round', async () => {
 		document.documentElement.style.setProperty('--radius-pill', '999px');
 		await page.viewport(...WIDE);

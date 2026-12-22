@@ -1,4 +1,5 @@
 import { page } from 'vitest/browser';
+import '#lib/styles/app.css';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { CONNECTION_PROBLEM, RefusalError, SERVICE_PROBLEM } from '../../formErrors.js';
@@ -58,6 +59,8 @@ interface SetupOptions {
 	sentConfirmation?: string;
 	emptyMessage?: string;
 	composeRequest?: number;
+	isDocked?: boolean;
+	landsOnNewest?: boolean;
 	showsFaces?: boolean;
 }
 
@@ -77,6 +80,8 @@ async function setup({
 	sentConfirmation,
 	emptyMessage,
 	composeRequest,
+	isDocked,
+	landsOnNewest,
 	showsFaces
 }: SetupOptions = {}) {
 	const onDownloadAttachment = vi.fn();
@@ -98,6 +103,8 @@ async function setup({
 		sentConfirmation,
 		emptyMessage,
 		composeRequest,
+		isDocked,
+		landsOnNewest,
 		showsFaces
 	});
 	return { container, rerender, onLoadOlder, onSend, onDownloadAttachment };
@@ -520,6 +527,19 @@ describe('MessageThread.svelte reply row', () => {
 			.poll(() => (container.querySelector('.thread') as HTMLElement).style.getPropertyValue('--reply-row-block-size'))
 			.toBe(`${rowHeight}px`);
 		vi.restoreAllMocks();
+	});
+
+	it('lands with the reply row on the screen under the newest Message (#3298)', async () => {
+		await page.viewport(375, 740);
+		const { rerender, container } = await setup({ composeRequest: 0, isDocked: false, landsOnNewest: false });
+		const thread = container.querySelector<HTMLElement>('.thread')!;
+		thread.style.marginBlock = '1000px';
+
+		await rerender({ composeRequest: 1 });
+
+		await expect.element(messageField()).toHaveFocus();
+		await expect.poll(() => container.querySelector('form')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight + 1);
+		expect(container.querySelector('li.run-meta:last-child')!.getBoundingClientRect().top).toBeGreaterThan(0);
 	});
 
 	it('focuses the field with nothing to scroll to on an empty thread', async () => {
