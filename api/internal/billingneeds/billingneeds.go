@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimcharge"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
@@ -80,6 +81,8 @@ type Response struct {
 	Rejections []Rejection `json:"rejections"`
 	Dates      []DueDate   `json:"dates"`
 	Checks     []Check     `json:"checks"`
+	// Charges is each service whose missing charge blocks a draft Claim (#3882).
+	Charges []claimcharge.Missing `json:"charges"`
 }
 
 // Handler serves GET .../billing-needs-you for the Overview. The mount holds
@@ -118,7 +121,12 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) (Re
 		// coverage:ignore reason: DB failure inside readChecks, not exercised by unit tests
 		return Response{}, err
 	}
-	return Response{Tasks: tasks, Rejections: rejections, Dates: dates, Checks: checks}, nil
+	charges, err := claimcharge.ReadMissing(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB failure inside ReadMissing, not exercised by unit tests
+		return Response{}, fmt.Errorf("billingneeds: read missing charges: %w", err)
+	}
+	return Response{Tasks: tasks, Rejections: rejections, Dates: dates, Checks: checks, Charges: charges}, nil
 }
 
 // readChecks lists, earliest Payer first, each Payer a check can run for now

@@ -432,7 +432,8 @@ function respondForPopulatedPractice(path: string): Response {
 			dates: [
 				{ kind: 'certification_statement', staffId: 'staff-2', doulaName: 'Charlene Boateng-Okonkwo', payerName: '', dueOn: '2027-02-28', daysLeft: 18 }
 			],
-			checks: [{ id: 'payer-1', engagementId: 'engagement-1', clientName: 'Maximiliana Featherstonehaugh-Okonkwo', payerName: 'New York State Medicaid fee-for-service' }]
+			checks: [{ id: 'payer-1', engagementId: 'engagement-1', clientName: 'Maximiliana Featherstonehaugh-Okonkwo', payerName: 'New York State Medicaid fee-for-service' }],
+			charges: [{ procedureCode: 'T1032', modifiers: ['HD', 'TS', 'U7', 'U8'], unit: '15-minute', draftClaims: 214 }]
 		});
 	}
 	if (path.includes('/payments/billing-mode')) {

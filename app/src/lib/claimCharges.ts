@@ -37,11 +37,11 @@ export async function saveClaimCharges(
 	return saved.charges;
 }
 
-export function chargeCode(charge: ClaimCharge): string {
+export function chargeCode(charge: Pick<ClaimCharge, 'procedureCode' | 'modifiers'>): string {
 	return [charge.procedureCode, ...charge.modifiers].join(' ');
 }
 
-export function chargeUnit(charge: ClaimCharge): string {
+export function chargeUnit(charge: Pick<ClaimCharge, 'unit'>): string {
 	return charge.unit === '15-minute' ? 'per 15 minutes' : `per ${charge.unit}`;
 }
 

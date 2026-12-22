@@ -74,7 +74,7 @@ function refusal(body: string): Response {
 
 const { practiceId } = fixture.params;
 
-const noBillingNeeds = { tasks: [], rejections: [], dates: [], checks: [] };
+const noBillingNeeds = { tasks: [], rejections: [], dates: [], checks: [], charges: [] };
 const noneWaiting = { total: 0, datedCount: 0, undatedCount: 0, items: [], hasMore: false };
 
 interface SetupOptions {
@@ -889,14 +889,26 @@ describe('the Practice landing page', () => {
 		it('opens the billing need it names', async () => {
 			await choose('New York State Medicaid fee-for-service', 'enrollment task', {
 				'billing-needs-you': jsonResponse({
-					tasks: [{ id: 'task-1', payerName: 'New York State Medicaid fee-for-service', assignedTo: 'Charlene Boateng-Okonkwo' }],
-					rejections: [],
-					dates: [],
-					checks: []
+					...noBillingNeeds,
+					tasks: [{ id: 'task-1', payerName: 'New York State Medicaid fee-for-service', assignedTo: 'Charlene Boateng-Okonkwo' }]
 				})
 			});
 
 			await expect.element(testPage.getByRole('link', { name: 'Open', exact: true })).toBeVisible();
+		});
+
+		it('opens Claim charges for a service a draft Claim has no charge for', async () => {
+			await choose('T1033 per birth', 'No charge set, 1 draft Claim', {
+				'billing-needs-you': jsonResponse({
+					...noBillingNeeds,
+					charges: [{ procedureCode: 'T1033', modifiers: [], unit: 'birth', draftClaims: 1 }]
+				})
+			});
+
+			await expect.element(testPage.getByRole('link', { name: 'Claim charges', exact: true })).toBeVisible();
+			await expect
+				.element(testPage.getByRole('link', { name: 'Claim charges', exact: true }))
+				.toHaveAttribute('href', `/practices/${practiceId}/settings/claim-charges`);
 		});
 
 		it('opens the Payer whose check can run', async () => {
