@@ -1,6 +1,7 @@
 import { answer, type Outcome } from './act.ts';
 import type { ContactList, LegalDocumentKey, LogPage, LogRow, LogSubject, StepUpRefusalReason, SubjectKind } from './bff.generated.ts';
 import { cursorQuery, routeRequest } from './bffRoute.ts';
+import { CHANGE_LABELS } from './clearinghouseNotices.ts';
 import { credits } from './foundingGrant.ts';
 import { longDate, newYorkDay } from './dates.ts';
 import { money } from './money.ts';
@@ -24,7 +25,8 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	practice_marked_for_testing: 'Marked a Practice for testing',
 	practice_unmarked_for_testing: 'Unmarked a Practice for testing',
 	practice_deletion_requested: 'Started a Practice’s deletion',
-	cost_line_recorded: 'Entered a cost line'
+	cost_line_recorded: 'Entered a cost line',
+	clearinghouse_notice_sent: 'Sent a notice to Stedi'
 };
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentKey, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -81,6 +83,9 @@ export function logDetail(row: LogRow): string | undefined {
 		case 'cost_line_recorded': {
 			const d = row.details;
 			return `${d.vendor}, ${d.kind === 'overhead' ? 'Overhead' : 'Platform'}, ${money(d.amountCents)} for ${monthName(d.month)}`;
+		}
+		case 'clearinghouse_notice_sent': {
+			return CHANGE_LABELS[row.details.change];
 		}
 		case 'staff_lookup': {
 			const d = row.details;

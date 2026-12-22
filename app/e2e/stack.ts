@@ -578,6 +578,18 @@ export function seedPracticeWithStaff(name: string, staffCount: number): string 
 	return practiceId;
 }
 
+export function seedConsentWithdrawal(practiceId: string): void {
+	const practice = sqlLiteral(practiceId);
+	execSQL(
+		`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, enrollment_id)
+		 VALUES (${practice}, 'medicaid-ny', 'claims', 'live', now(), now(), ${sqlLiteral(`enr-live-${practiceId}`)}),
+		        (${practice}, 'medicaid-ny', 'remittance', 'provider_action_required', now(), now(), ${sqlLiteral(`enr-waiting-${practiceId}`)});
+		 INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES (${practice}, 'prv-seed');
+		 INSERT INTO clearinghouse_consent_withdrawals (practice_id, withdrawn_by, withdrawn_at)
+		 SELECT practice_id, staff_id, now() FROM practice_memberships WHERE practice_id = ${practice} AND 'owner' = ANY (roles) LIMIT 1;`
+	);
+}
+
 /**
  * Marks a seeded Practice's Deletion finalized, so ops lists it on the
  * Deleted list (#2475). The request names the Practice's Owner as who

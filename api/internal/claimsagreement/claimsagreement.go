@@ -248,11 +248,22 @@ func record(ctx context.Context, tx *sql.Tx, practiceID, staffID, action string,
 }
 
 func accept(ctx context.Context, tx *sql.Tx, r *http.Request, practiceID, staffID string) error {
-	return record(ctx, tx, practiceID, staffID, actionAccepted, acceptedDiff{
+	if err := record(ctx, tx, practiceID, staffID, actionAccepted, acceptedDiff{
 		BAAVersion:     BAAVersion,
 		ConsentVersion: ConsentVersion,
 		IPAddress:      clientip.From(r),
-	})
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE clearinghouse_consent_withdrawals SET given_again_by = $2, given_again_at = $3
+		  WHERE practice_id = $1 AND given_again_at IS NULL`,
+		practiceID, staffID, clock.Now(ctx)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("claimsagreement: record consent given again: %w", err)
+	}
+	return nil
 }
 
 func withdraw(ctx context.Context, tx *sql.Tx, practiceID, staffID string) error {
@@ -260,8 +271,8 @@ func withdraw(ctx context.Context, tx *sql.Tx, practiceID, staffID string) error
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	// The clearinghouse has no call to be told, so the operator is: Customer
-	// Agreement section 11.
+	// The clearinghouse takes this only as an email, so ops lists the row as a
+	// notice an operator owes it (#3490).
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO clearinghouse_consent_withdrawals (practice_id, withdrawn_by, withdrawn_at) VALUES ($1, $2, $3)`,
 		practiceID, staffID, clock.Now(ctx)); err != nil {

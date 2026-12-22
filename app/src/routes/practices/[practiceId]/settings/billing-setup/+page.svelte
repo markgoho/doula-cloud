@@ -120,7 +120,7 @@
 				{@render consent(agreement)}
 			{:else if isPracticeOwner}
 				<Button variant="secondary" label="Withdraw consent" loading={isSubmitting} onClick={withdraw} />
-				<Text text="DoulaCloud then files no new enrollment form. The agreement stays accepted." />
+				<Text text="DoulaCloud then files no new enrollment form and asks Stedi to cancel any request not yet with the Payer. Live enrollments and the agreement stay." />
 			{/if}
 		{/if}
 	</stack-l>

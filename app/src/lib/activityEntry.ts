@@ -193,6 +193,8 @@ const TITLES: Record<string, string> = {
 	request_link_turned_off: 'Request link off',
 	baa_accepted: 'Business associate agreement accepted',
 	signing_consent_withdrawn: 'Signing consent withdrawn',
+	signing_consent_withdrawal_sent: 'Stedi told of consent withdrawal',
+	signing_consent_return_sent: 'Stedi told of renewed consent',
 	payer_enrollment_requested: 'Payer enrollment asked for',
 	payer_enrollment_found: 'Earlier payer enrollment found',
 	payer_enrollment_status_changed: 'Payer enrollment status changed',

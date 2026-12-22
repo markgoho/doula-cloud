@@ -13,6 +13,36 @@ export interface AllowlistView {
 	items: AllowlistEntry[];
 }
 
+export interface ClearinghouseNotice {
+	id: string;
+	practiceName: string;
+	forTesting: boolean;
+	change: ConsentChange;
+	changedAt: string;
+	to: string;
+	copyTo: string;
+	subject: string;
+	body: string;
+}
+
+export interface ClearinghouseNoticeSent {
+	change: ConsentChange;
+	sentAt: string;
+}
+
+export interface ClearinghouseNoticeSentDetails {
+	requestKey: string;
+	noticeId: string;
+	change: ConsentChange;
+}
+
+export interface ClearinghouseNotices {
+	total: number;
+	items: ClearinghouseNotice[];
+}
+
+export type ConsentChange = 'withdrawn' | 'given_again';
+
 export type ContactList = 'practices' | 'deleted';
 
 export type CostKind = 'platform' | 'overhead';
@@ -245,7 +275,16 @@ export interface LogPage {
 	hasMore: boolean;
 }
 
-export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded;
+export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent;
+
+export interface LogRowClearinghouseNoticeSent {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'clearinghouse_notice_sent';
+	details: ClearinghouseNoticeSentDetails;
+}
 
 export interface LogRowCostLineRecorded {
 	id: string;
@@ -660,6 +699,7 @@ export interface WebhookRoute {
 
 export interface BffRoutes {
 	'DELETE /api/session': void;
+	'GET /api/clearinghouse-notices': ClearinghouseNotices;
 	'GET /api/costs/unit': UnitCostRead;
 	'GET /api/credits/monthly': MonthlyCreditsRead;
 	'GET /api/feedback': FeedbackPage;
@@ -680,6 +720,7 @@ export interface BffRoutes {
 	'GET /api/staff': StaffLookupResult;
 	'GET /api/staff/{staffId}/second-factor': SecondFactorStaff;
 	'GET /api/system': SystemView;
+	'POST /api/clearinghouse-notices/{noticeId}/sent': ClearinghouseNoticeSent;
 	'POST /api/costs/lines': EnteredCostLine;
 	'POST /api/legal-versions/{document}/{version}/publications': LegalPublication;
 	'POST /api/practices/{practiceId}/deletion': DeletionResult;

@@ -14,22 +14,23 @@ import (
 type LogAction string
 
 const (
-	ActSignIn                LogAction = "sign_in"
-	ActSignOut               LogAction = "sign_out"
-	ActStepUpRefused         LogAction = "step_up_refused"
-	ActRefund                LogAction = "refund"
-	ActFoundingGrant         LogAction = "founding_grant"
-	ActSecondFactorCleared   LogAction = "second_factor_cleared"
-	ActOwnerContactRead      LogAction = "owner_contact_read"
-	ActFeedbackRead          LogAction = "feedback_read"
-	ActSignupAddressAdded    LogAction = "signup_address_added"
-	ActSignupGateOpened      LogAction = "signup_gate_opened"
-	ActLegalVersionPublished LogAction = "legal_version_published"
-	ActStaffLookup           LogAction = "staff_lookup"
-	ActMarkedForTesting      LogAction = "practice_marked_for_testing"
-	ActUnmarkedForTesting    LogAction = "practice_unmarked_for_testing"
-	ActDeletionRequested     LogAction = "practice_deletion_requested"
-	ActCostLineRecorded      LogAction = "cost_line_recorded"
+	ActSignIn                  LogAction = "sign_in"
+	ActSignOut                 LogAction = "sign_out"
+	ActStepUpRefused           LogAction = "step_up_refused"
+	ActRefund                  LogAction = "refund"
+	ActFoundingGrant           LogAction = "founding_grant"
+	ActSecondFactorCleared     LogAction = "second_factor_cleared"
+	ActOwnerContactRead        LogAction = "owner_contact_read"
+	ActFeedbackRead            LogAction = "feedback_read"
+	ActSignupAddressAdded      LogAction = "signup_address_added"
+	ActSignupGateOpened        LogAction = "signup_gate_opened"
+	ActLegalVersionPublished   LogAction = "legal_version_published"
+	ActStaffLookup             LogAction = "staff_lookup"
+	ActMarkedForTesting        LogAction = "practice_marked_for_testing"
+	ActUnmarkedForTesting      LogAction = "practice_unmarked_for_testing"
+	ActDeletionRequested       LogAction = "practice_deletion_requested"
+	ActCostLineRecorded        LogAction = "cost_line_recorded"
+	ActClearinghouseNoticeSent LogAction = "clearinghouse_notice_sent"
 )
 
 // SubjectKind is what an operator act's subject is.
@@ -146,22 +147,29 @@ type CostLineRecordedDetails struct {
 	AmountCents int64    `json:"amountCents"`
 }
 
-func (SignInDetails) Action() LogAction                { return ActSignIn }
-func (SignOutDetails) Action() LogAction               { return ActSignOut }
-func (FeedbackReadDetails) Action() LogAction          { return ActFeedbackRead }
-func (StepUpRefusedDetails) Action() LogAction         { return ActStepUpRefused }
-func (RefundDetails) Action() LogAction                { return ActRefund }
-func (FoundingGrantDetails) Action() LogAction         { return ActFoundingGrant }
-func (SecondFactorClearedDetails) Action() LogAction   { return ActSecondFactorCleared }
-func (OwnerContactReadDetails) Action() LogAction      { return ActOwnerContactRead }
-func (SignupAddressAddedDetails) Action() LogAction    { return ActSignupAddressAdded }
-func (SignupGateOpenedDetails) Action() LogAction      { return ActSignupGateOpened }
-func (LegalVersionPublishedDetails) Action() LogAction { return ActLegalVersionPublished }
-func (StaffLookupDetails) Action() LogAction           { return ActStaffLookup }
-func (MarkedForTestingDetails) Action() LogAction      { return ActMarkedForTesting }
-func (UnmarkedForTestingDetails) Action() LogAction    { return ActUnmarkedForTesting }
-func (DeletionRequestedDetails) Action() LogAction     { return ActDeletionRequested }
-func (CostLineRecordedDetails) Action() LogAction      { return ActCostLineRecorded }
+type ClearinghouseNoticeSentDetails struct {
+	RequestKey string        `json:"requestKey"`
+	NoticeID   string        `json:"noticeId"`
+	Change     ConsentChange `json:"change"`
+}
+
+func (SignInDetails) Action() LogAction                  { return ActSignIn }
+func (SignOutDetails) Action() LogAction                 { return ActSignOut }
+func (FeedbackReadDetails) Action() LogAction            { return ActFeedbackRead }
+func (StepUpRefusedDetails) Action() LogAction           { return ActStepUpRefused }
+func (RefundDetails) Action() LogAction                  { return ActRefund }
+func (FoundingGrantDetails) Action() LogAction           { return ActFoundingGrant }
+func (SecondFactorClearedDetails) Action() LogAction     { return ActSecondFactorCleared }
+func (OwnerContactReadDetails) Action() LogAction        { return ActOwnerContactRead }
+func (SignupAddressAddedDetails) Action() LogAction      { return ActSignupAddressAdded }
+func (SignupGateOpenedDetails) Action() LogAction        { return ActSignupGateOpened }
+func (LegalVersionPublishedDetails) Action() LogAction   { return ActLegalVersionPublished }
+func (StaffLookupDetails) Action() LogAction             { return ActStaffLookup }
+func (MarkedForTestingDetails) Action() LogAction        { return ActMarkedForTesting }
+func (UnmarkedForTestingDetails) Action() LogAction      { return ActUnmarkedForTesting }
+func (DeletionRequestedDetails) Action() LogAction       { return ActDeletionRequested }
+func (CostLineRecordedDetails) Action() LogAction        { return ActCostLineRecorded }
+func (ClearinghouseNoticeSentDetails) Action() LogAction { return ActClearinghouseNoticeSent }
 
 // ActVariants has one value of every act's details type: the log row is the
 // union of them, discriminated by Action.
@@ -172,6 +180,7 @@ func ActVariants() []ActDetails {
 		OwnerContactReadDetails{}, SignupAddressAddedDetails{}, SignupGateOpenedDetails{},
 		LegalVersionPublishedDetails{}, StaffLookupDetails{}, MarkedForTestingDetails{},
 		UnmarkedForTestingDetails{}, DeletionRequestedDetails{}, CostLineRecordedDetails{},
+		ClearinghouseNoticeSentDetails{},
 	}
 }
 
