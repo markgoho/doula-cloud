@@ -195,15 +195,17 @@ describe('needsFrom', () => {
 						{ kind: 'certification_statement', staffId: 's8', doulaName: 'Joss', payerName: 'Aetna', dueOn: '2027-01-01', daysLeft: 16 },
 						{ kind: 'revalidation', staffId: 's7', doulaName: 'Fern', payerName: 'Cigna', dueOn: '2026-12-16', daysLeft: 0 },
 						{ kind: 'revalidation', staffId: 's6', doulaName: 'Yolanda', payerName: 'Cigna', dueOn: '2026-12-17', daysLeft: 1 }
-					]
+					],
+					checks: [{ id: 'p1', engagementId: 'e1', clientName: 'Amara Okafor', payerName: 'New York Medicaid' }]
 				} as never
 			})
 		);
-		expect(needs).toHaveLength(7);
+		expect(needs).toHaveLength(8);
 		expect(needs.every((need) => need.kind === 'billing')).toBe(true);
-		expect(needs.map((need) => need.tone)).toEqual(['neutral', 'neutral', 'attention', 'overdue', 'attention', 'attention', 'attention']);
+		expect(needs.map((need) => need.tone)).toEqual(['neutral', 'neutral', 'attention', 'attention', 'overdue', 'attention', 'attention', 'attention']);
 		expect(needs[0]?.status).toBe('enrollment task, waiting on Dee');
-		expect(needs[3]?.status).toContain('revalidation');
+		expect(needs[3]).toMatchObject({ source: 'check', key: 'e1', name: 'Amara Okafor', status: 'Eligibility check, New York Medicaid' });
+		expect(needs[4]?.status).toContain('revalidation');
 	});
 
 	it('says what is missing from card payments', () => {

@@ -4,6 +4,7 @@ import {
 	checkEligibility,
 	endPayer,
 	isCheckedKind,
+	isCheckable,
 	isInForce,
 	loadPayerOffer,
 	loadPayerPeriods,
@@ -38,6 +39,18 @@ describe('what each kind asks for', () => {
 		expect(requiresJurisdiction('tricare')).toBe(false);
 		expect(requiresMemberId('private_pay')).toBe(false);
 		expect(requiresMemberId('commercial')).toBe(true);
+	});
+});
+
+describe('isCheckable', () => {
+	it.each([
+		['from later this month', { effectiveFrom: '2027-04-30' }, true],
+		['from next month', { effectiveFrom: '2027-05-01' }, false],
+		['from the same month a year on', { effectiveFrom: '2028-04-01' }, false],
+		['ending today', { effectiveFrom: '2027-01-01', effectiveTo: '2027-04-10' }, true],
+		['ended yesterday', { effectiveFrom: '2027-01-01', effectiveTo: '2027-04-09' }, false]
+	])('%s', (_name, item, expected) => {
+		expect(isCheckable(item, '2027-04-10')).toBe(expected);
 	});
 });
 

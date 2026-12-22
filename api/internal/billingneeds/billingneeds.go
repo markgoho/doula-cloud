@@ -9,11 +9,16 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -60,12 +65,21 @@ type DueDate struct {
 	DaysLeft  int      `json:"daysLeft"`
 }
 
+// Check is an Eligibility check that can run now and never has (#3887).
+type Check struct {
+	ID           string `json:"id"`
+	EngagementID string `json:"engagementId"`
+	ClientName   string `json:"clientName"`
+	PayerName    string `json:"payerName"`
+}
+
 // Response is the whole block. Each list is empty, never null, and the app
-// draws nothing when all three are.
+// draws nothing when all of them are.
 type Response struct {
 	Tasks      []Task      `json:"tasks"`
 	Rejections []Rejection `json:"rejections"`
 	Dates      []DueDate   `json:"dates"`
+	Checks     []Check     `json:"checks"`
 }
 
 // Handler serves GET .../billing-needs-you for the Overview. The mount holds
@@ -99,7 +113,73 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) (Re
 		// coverage:ignore reason: DB failure inside readDates, not exercised by unit tests
 		return Response{}, err
 	}
-	return Response{Tasks: tasks, Rejections: rejections, Dates: dates}, nil
+	checks, err := readChecks(ctx, tx, practiceID, now)
+	if err != nil {
+		// coverage:ignore reason: DB failure inside readChecks, not exercised by unit tests
+		return Response{}, err
+	}
+	return Response{Tasks: tasks, Rejections: rejections, Dates: dates, Checks: checks}, nil
+}
+
+// readChecks lists, earliest Payer first, each Payer a check can run for now
+// and never has: on open work, not ended, with a live eligibility enrollment.
+// A payer is asked about a date only up to the end of the current month in
+// the Practice's zone.
+func readChecks(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) ([]Check, error) {
+	rows, err := tx.QueryContext(ctx,
+		`WITH today AS (SELECT timezone(timezone, $2::timestamptz)::date AS d FROM practices WHERE id = $1)
+		 SELECT p.id, p.engagement_id, p.kind, COALESCE(p.jurisdiction, ''), COALESCE(p.plan, ''),
+		        c.given_name, COALESCE(c.preferred_name, ''), COALESCE(c.family_name, '')
+		   FROM payer_periods p CROSS JOIN today
+		   JOIN engagements e ON e.id = p.engagement_id
+		   JOIN clients c ON c.id = e.client_id
+		  WHERE p.practice_id = $1 AND p.kind NOT IN ('private_pay', 'commercial')
+		    AND p.effective_from < date_trunc('month', today.d) + INTERVAL '1 month'
+		    AND (p.effective_to IS NULL OR p.effective_to >= today.d)
+		    AND e.status <> 'completed' AND c.standing = 'live'
+		    AND NOT EXISTS (SELECT 1 FROM eligibility_checks k WHERE k.payer_period_id = p.id)
+		  ORDER BY p.effective_from, p.id`, practiceID, now)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("billingneeds: read checks: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	found := []Check{}
+	payerIDs := map[string]string{}
+	for rows.Next() {
+		var check Check
+		var kind engagement.PayerKind
+		var jurisdiction, plan, given, preferred, family string
+		if err := rows.Scan(&check.ID, &check.EngagementID, &kind, &jurisdiction, &plan, &given, &preferred, &family); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("billingneeds: scan check: %w", err)
+		}
+		payerID, name, ok := engagement.CheckablePayer(kind, jurisdiction, plan)
+		if !ok {
+			continue
+		}
+		check.ClientName, check.PayerName = personname.Full(given, preferred, family), name
+		payerIDs[check.ID] = payerID
+		found = append(found, check)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("billingneeds: iterate checks: %w", err)
+	}
+	_ = rows.Close()
+
+	live := map[string]bool{}
+	for _, payerID := range payerIDs {
+		if _, asked := live[payerID]; asked {
+			continue
+		}
+		if live[payerID], err = (payerenrollment.Enrollment{}).Live(ctx, tx, practiceID, payerID, clearinghouse.TransactionEligibility); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, fmt.Errorf("billingneeds: eligibility enrollment: %w", err)
+		}
+	}
+	out := slices.DeleteFunc(found, func(check Check) bool { return !live[payerIDs[check.ID]] })
+	return out[:min(len(out), listLimit)], nil
 }
 
 func payerName(id string) string {

@@ -45,6 +45,8 @@ const (
 	reasonTimeout             = "timeout"
 	reasonUnavailable         = "unavailable"
 	reasonPayerRefused        = "payer_refused"
+	reasonDateRefused         = "date_refused"
+	reasonLaterMonth          = "later_month"
 	reasonNoCheckForThatPayer = "not_a_checked_payer"
 )
 
@@ -163,8 +165,10 @@ func (e *Eligibility) requestEligibilityCheck(ctx context.Context, c staffauth.C
 	var refusal *RefusedError
 	switch {
 	case errors.As(err, &refusal):
-		o := refusal.outcome()
-		period.LastCheck = &o
+		if refusal.Reason != reasonLaterMonth {
+			o := refusal.outcome()
+			period.LastCheck = &o
+		}
 		return period, nil
 	case err != nil:
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -204,6 +208,15 @@ func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) time.Time
 	}
 	now := clock.Now(ctx).In(loc)
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// checkOpens is the first day a payer can be asked about date, and whether
+// that day is still to come. Payers answer to the end of the current month
+// (#3887): eMedNY refuses a later date, and Stedi says no payer has to
+// support one.
+func checkOpens(today, date time.Time) (time.Time, bool) {
+	opens := date.AddDate(0, 0, 1-date.Day())
+	return opens, today.Before(opens)
 }
 
 func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period PayerPeriod, date time.Time) (CheckResult, error) {
@@ -252,6 +265,10 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CheckResult{}, fmt.Errorf("engagement: read client for check: %w", err)
 	}
+	today := practiceToday(ctx, tx, who.practiceID)
+	if opens, waits := checkOpens(today, date); waits {
+		return CheckResult{}, &RefusedError{Reason: reasonLaterMonth, Message: "This Payer can be checked from " + payerDay(opens.Format(time.DateOnly)) + "."}
+	}
 	row := checkRow{who: who, period: period, payerID: payerID, date: date.Format(time.DateOnly), at: clock.Now(ctx)}
 	if last == "" || !dob.Valid {
 		return e.finish(ctx, tx, row, clearinghouse.EligibilityResult{}, EligibilityFailed, reasonDetailsMissing, "", false)
@@ -260,7 +277,7 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 	// Stedi: "When checking eligibility for today, omit the service date to
 	// ensure consistent behavior across payers."
 	asked := clearinghouse.Date(row.date)
-	if row.date == practiceToday(ctx, tx, who.practiceID).Format(time.DateOnly) {
+	if row.date == today.Format(time.DateOnly) {
 		asked = ""
 	}
 	result, callErr := e.Client.CheckEligibility(ctx, clearinghouse.EligibilityRequest{
@@ -306,6 +323,10 @@ var planKinds = map[payerrates.Kind]PayerKind{
 // minPlanNameMatch is the shortest name a payer may give for it to match a
 // rates-file plan whose name merely contains it.
 const minPlanNameMatch = 8
+
+// dateCodes are X12's "Invalid/Missing Date(s) of Service", "Date of Service
+// Not Within Allowable Inquiry Period" and "Date of Service in Future".
+var dateCodes = []string{"57", "62", "63"}
 
 var mismatchCodes = []string{"58", "64", "65", "66", "67", "68", "71", "72", "73", "74", "75"}
 
@@ -357,6 +378,11 @@ func rejectionReason(rejections []clearinghouse.Rejection) string {
 	for _, r := range rejections {
 		if slices.Contains(mismatchCodes, r.Code) {
 			return reasonMismatch
+		}
+	}
+	for _, r := range rejections {
+		if slices.Contains(dateCodes, r.Code) {
+			return reasonDateRefused
 		}
 	}
 	for _, r := range rejections {
@@ -541,10 +567,13 @@ func eligibilityMessage(o EligibilityOutcome, label, payerWords string) string {
 		return "Add the Client's last name and date of birth to the Client's record, then check again."
 	case reasonNotConfigured:
 		return "Eligibility checks are not set up on this server. Confirm coverage another way."
+	case reasonDateRefused:
+		return "The payer does not answer about " + payerDay(o.DateOfService) + ". That date is outside the dates it accepts. Confirm coverage another way."
 	case reasonPayerRefused:
 		if payerWords != "" {
 			return "The payer answered: " + payerWords + ". Check the details and try again."
 		}
+		return "The payer refused the check. Check the details and try again."
 	}
 	return "The payer could not be reached. Check again in a few minutes."
 }

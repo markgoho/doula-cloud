@@ -74,7 +74,7 @@ function refusal(body: string): Response {
 
 const { practiceId } = fixture.params;
 
-const noBillingNeeds = { tasks: [], rejections: [], dates: [] };
+const noBillingNeeds = { tasks: [], rejections: [], dates: [], checks: [] };
 const noneWaiting = { total: 0, datedCount: 0, undatedCount: 0, items: [], hasMore: false };
 
 interface SetupOptions {
@@ -803,11 +803,25 @@ describe('the Practice landing page', () => {
 				'billing-needs-you': jsonResponse({
 					tasks: [{ id: 'task-1', payerName: 'New York State Medicaid fee-for-service', assignedTo: 'Charlene Boateng-Okonkwo' }],
 					rejections: [],
-					dates: []
+					dates: [],
+					checks: []
 				})
 			});
 
 			await expect.element(testPage.getByRole('link', { name: 'Open', exact: true })).toBeVisible();
+		});
+
+		it('opens the Payer whose check can run', async () => {
+			await choose('Amara Okafor', 'Eligibility check, New York Medicaid', {
+				'billing-needs-you': jsonResponse({
+					...noBillingNeeds,
+					checks: [{ id: 'payer-1', engagementId: 'engagement-7', clientName: 'Amara Okafor', payerName: 'New York Medicaid' }]
+				})
+			});
+
+			await expect
+				.element(testPage.getByRole('link', { name: 'Open', exact: true }))
+				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-7#payer`);
 		});
 	});
 

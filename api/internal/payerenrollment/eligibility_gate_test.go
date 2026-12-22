@@ -16,7 +16,7 @@ func (e *env) recordMedicaid() engagement.PayerPeriod {
 	e.T.Helper()
 	url := e.PracticeURL("/engagements/" + e.Engagement.ID + "/payer-periods")
 	return reqtest.Expect[engagement.PayerPeriod](e.T, http.MethodPost, url, http.StatusCreated, e.SignedIn,
-		reqtest.JSON(engagement.PayerRequest{Kind: engagement.PayerMedicaidFFS, Jurisdiction: "NY", MemberID: "AB12345C", Sex: "F", EffectiveFrom: "2027-01-01"}),
+		reqtest.JSON(engagement.PayerRequest{Kind: engagement.PayerMedicaidFFS, Jurisdiction: "NY", MemberID: "AB12345C", Sex: "F", EffectiveFrom: "2026-01-01"}),
 		reqtest.Header("Idempotency-Key", "key-1"))
 }
 

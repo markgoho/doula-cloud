@@ -87,6 +87,9 @@ type PayerPeriod struct {
 	// LastCheck is the newest Eligibility check's outcome, or the reason one
 	// was not made on the write that answered.
 	LastCheck *EligibilityOutcome `json:"lastCheck,omitempty"`
+	// CheckOpensOn is the first day an Eligibility check can run, present only
+	// while that day is still to come (#3887).
+	CheckOpensOn string `json:"checkOpensOn,omitempty"`
 }
 
 // PayerRequest records a Payer from EffectiveFrom. Where the Engagement
@@ -185,7 +188,7 @@ func payerLabel(kind, plan string) string {
 // reach the Engagement (a contractor Doula only while attached, ADR-0008).
 func ListPayerHandler() apierr.Endpoint[PayerListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PayerListResponse], r *http.Request, c staffauth.Call) {
-		items, err := listPayerPeriods(r.Context(), c.Tx, c.EngagementID)
+		items, err := listPayerPeriods(r.Context(), c.Tx, c.PracticeID, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -195,7 +198,7 @@ func ListPayerHandler() apierr.Endpoint[PayerListResponse] {
 	}, staffauth.EngagementReach("Engagement not found"))
 }
 
-func listPayerPeriods(ctx context.Context, tx *sql.Tx, engagementID string) ([]PayerPeriod, error) {
+func listPayerPeriods(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) ([]PayerPeriod, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT `+payerColumns+` FROM payer_periods p WHERE p.engagement_id = $1 ORDER BY p.effective_from`, engagementID)
 	if err != nil {
@@ -217,7 +220,9 @@ func listPayerPeriods(ctx context.Context, tx *sql.Tx, engagementID string) ([]P
 		return nil, fmt.Errorf("engagement: list payer periods: %w", err)
 	}
 	_ = rows.Close()
+	today := practiceToday(ctx, tx, practiceID)
 	for i := range items {
+		items[i].CheckOpensOn = checkOpensOn(today, items[i])
 		o, ok, err := lastCheck(ctx, tx, items[i])
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -312,6 +317,7 @@ func RecordPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		period.CheckOpensOn = checkOpensOn(practiceToday(r.Context(), c.Tx, c.PracticeID), period)
 		w.JSON(http.StatusCreated, period)
 	}, staffauth.Engagement())
 }
@@ -345,6 +351,7 @@ func EndPayerHandler() apierr.Endpoint[PayerPeriod] {
 			return
 		}
 		period.EffectiveTo = to.Format(time.DateOnly)
+		period.CheckOpensOn = checkOpensOn(practiceToday(r.Context(), c.Tx, c.PracticeID), period)
 		if _, err := c.Tx.ExecContext(r.Context(), `UPDATE payer_periods SET effective_to = $1::date WHERE id = $2`, period.EffectiveTo, period.ID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

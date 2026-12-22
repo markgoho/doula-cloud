@@ -27,14 +27,14 @@
 |---|---|---|---|---|---|---|
 | New York fee-for-service | 58 | 32 | 1 | 25 | 0 | 11 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 2 |
-| Eligibility | 11 | 7 | 0 | 4 | 0 | 0 |
+| Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 14 | 9 | 0 | 5 | 0 | 1 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **210** | **130** | **1** | **68** | **11** | **29** |
+| **All** | **212** | **132** | **1** | **68** | **11** | **29** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 93 of 173.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 95 of 175.
 
 ## New York Medicaid, fee-for-service
 
@@ -146,17 +146,19 @@
 
 | # | Rule | Where | Source | Quote | Tag | Scope | Note |
 |---|---|---|---|---|---|---|---|
-| E1 | Coverage is asked for on the date of service | engagement/eligibility.go:260-270, clearinghouse/stedi.go:203-206 | [ST-EL], [x12-CG] | "NYSDOH expects to receive Date of Service (DoS)"; "When checking eligibility for today, omit the date properties to ensure consistent behavior across payers." | quoted | generic | Fixed by [#3862](https://github.com/markgoho/doula-cloud/issues/3862). The date goes in `encounter.dates.service.start`, and is left out when it is today. New York answers a request with no date "for the current DoS" |
+| E1 | Coverage is asked for on the date of service | engagement/eligibility.go:277-287, clearinghouse/stedi.go:203-206 | [ST-EL], [x12-CG] | "NYSDOH expects to receive Date of Service (DoS)"; "When checking eligibility for today, omit the date properties to ensure consistent behavior across payers." | quoted | generic | Fixed by [#3862](https://github.com/markgoho/doula-cloud/issues/3862). The date goes in `encounter.dates.service.start`, and is left out when it is today. New York answers a request with no date "for the current DoS" |
 | E2 | Coverage is checked for each date before a Claim goes | claim/send.go, claim/check.go:151-187 | [x12-CG] | "NYSDOH expects to receive Date of Service (DoS)" | quoted | generic | |
 | E3 | The question is about service type 30, general coverage | clearinghouse/stedi.go:200-211 | [ST-STC] | "These STCs are supported by all payers and are a good fall back when a payer doesn't support a more specific STC." | quoted | generic | An answer to 30 says the person is covered. It does not say doula care is. Stedi suggests BT, BU, BV and 1 for T1032 and T1033. Q-STEDI-2 |
 | E4 | The New York eligibility id is MCDNY | rates.json:909 | [ST-PAY] | "Medicaid New York", in the MCDNY row | quoted | data | |
-| E5 | An active plan in the answer is the plan to bill | engagement/eligibility.go:304-344 | [x12-CG] | "the entity identified here is a Managed Care Plan", where EB01 is U and NM101 is Y2 | quoted | data | |
-| E6 | A plan's name in the answer matches ours when one contains the other, from 8 letters | engagement/eligibility.go:296-298, 372-387 | none | none | inferred | generic | Our matching rule. The first real answer from each plan will show its spelling. Q-STEDI-2 |
-| E7 | Reject codes 58, 64-68 and 71-75 mean the details do not match a member | engagement/eligibility.go:300 | [ST-EL] | none that lists all eleven | inferred | generic | X12's AAA03 list is sold, not published. Q-STEDI-2 |
-| E8 | Reject codes 42, 79 and 80 mean try again later | engagement/eligibility.go:353 | [ST-EL] | none that lists all three | inferred | generic | Q-STEDI-2 |
+| E5 | An active plan in the answer is the plan to bill | engagement/eligibility.go:335-375 | [x12-CG] | "the entity identified here is a Managed Care Plan", where EB01 is U and NM101 is Y2 | quoted | data | |
+| E6 | A plan's name in the answer matches ours when one contains the other, from 8 letters | engagement/eligibility.go:323-325, 406-423 | none | none | inferred | generic | Our matching rule. The first real answer from each plan will show its spelling. Q-STEDI-2 |
+| E7 | Reject codes 58, 64-68 and 71-75 mean the details do not match a member | engagement/eligibility.go:331 | [ST-EL] | none that lists all eleven | inferred | generic | X12's AAA03 list is sold, not published. Q-STEDI-2 |
+| E8 | Reject codes 42, 79 and 80 mean try again later | engagement/eligibility.go:389 | [ST-EL] | none that lists all three | inferred | generic | Q-STEDI-2 |
 | E9 | The Client's name and birth date go out as the payer last spelled them | claim/subscriber.go:30-68 | none | none | inferred | generic | Follows from how a payer matches a member. No source states it. Q-STEDI-2 |
 | E10 | A Practice needs a live eligibility enrollment | payerenrollment/payerenrollment.go:164-180 | [ST-PAY] | MCDNY: `ENROLLMENT_REQUIRED` for eligibility, status, claims and payment | quoted | data | |
-| E11 | A plan member whose plan is not known is checked with the state program | engagement/eligibility.go:401-415 | [x12-CG] | "the entity identified here is a Managed Care Plan", in the state's own answer | quoted | generic | |
+| E11 | A plan member whose plan is not known is checked with the state program | engagement/eligibility.go:434-448 | [x12-CG] | "the entity identified here is a Managed Care Plan", in the state's own answer | quoted | generic | |
+| E12 | A check about a date after the current month waits for that month | engagement/eligibility.go:213-220, 268-271 | [x12-CG], [ST-EL] | "Eligibility requests for dates in subsequent months will not be allowed."; "Payers aren't required to support dates outside these ranges." | quoted | generic | Built by [#3887](https://github.com/markgoho/doula-cloud/issues/3887). New York states it as a rule and Stedi as advice for every payer. Stedi names CMS as a payer that answers further ahead; no payer in `rates.json` is known to. The month is the Practice's |
+| E13 | Reject codes 57, 62 and 63 mean the payer does not answer about that date | engagement/eligibility.go:327-329 | [ST-TR] | "Date of Service Not Within Allowable Inquiry Period"; "The payer doesn't support the date(s) of service you provided." | quoted | generic | Stedi's fix for 57, "Invalid/Missing Date(s) of Service", names the same range of dates |
 
 ## Sending, responses and money
 
@@ -355,12 +357,12 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 |---|---|---|---|
 | New York fee-for-service | 11 | 24 | 23 |
 | New York Managed Care | 0 | 8 | 4 |
-| Eligibility | 8 | 3 | 0 |
+| Eligibility | 10 | 3 | 0 |
 | Sending, responses and money | 13 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **69** | **114** | **27** |
+| **All** | **71** | **114** | **27** |
 
 What another state's Claim needs that is Go today, and not data:
 
@@ -382,6 +384,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | Ticket | Rows |
 |---|---|
 | [An eligibility check asks about the date of service, not today (#3862)](https://github.com/markgoho/doula-cloud/issues/3862) | E1 |
+| [An eligibility check for a Payer that starts in a later month waits for that month (#3887)](https://github.com/markgoho/doula-cloud/issues/3887) | E12, E13 |
 | [New York: a denied claim goes again as an original, and a correction or void names the last paid claim (#3863)](https://github.com/markgoho/doula-cloud/issues/3863) | N53, N55, N56, S5, C29 |
 | [New York: a claim sent after 90 days carries a delay reason code, or is not offered (#3864)](https://github.com/markgoho/doula-cloud/issues/3864) | N46 |
 | [A Visit says where it happened, so a claim carries the right place of service and telehealth modifier (#3865)](https://github.com/markgoho/doula-cloud/issues/3865) | N23 to N26 |
@@ -479,6 +482,7 @@ Support, from the Practice-facing Stedi account.
 - **NUCC**: National Uniform Claim Committee, [taxonomy code set](https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv)
 - **CARC**: X12, [claim adjustment reason codes](https://x12.org/codes/claim-adjustment-reason-codes) and [remittance advice remark codes](https://x12.org/codes/remittance-advice-remark-codes)
 - **ST-EL**: Stedi, [Send eligibility checks](https://www.stedi.com/docs/healthcare/send-eligibility-checks)
+- **ST-TR**: Stedi, [Eligibility troubleshooting](https://www.stedi.com/docs/healthcare/eligibility-troubleshooting)
 - **ST-RE**: Stedi, [Resubmit or cancel claims](https://www.stedi.com/docs/healthcare/resubmit-cancel-claims)
 - **ST-PAY**: Stedi, [public payer list](https://payers.us.stedi.com/2024-04-01/public/payers)
 - **ST-ST**: Stedi, [Check claim status](https://www.stedi.com/docs/healthcare/check-claim-status)
@@ -505,6 +509,7 @@ Support, from the Practice-facing Stedi account.
 [NUCC]: https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv
 [CARC]: https://x12.org/codes/claim-adjustment-reason-codes
 [ST-EL]: https://www.stedi.com/docs/healthcare/send-eligibility-checks
+[ST-TR]: https://www.stedi.com/docs/healthcare/eligibility-troubleshooting
 [ST-RE]: https://www.stedi.com/docs/healthcare/resubmit-cancel-claims
 [ST-PAY]: https://payers.us.stedi.com/2024-04-01/public/payers
 [ST-STC]: https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes

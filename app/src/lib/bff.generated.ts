@@ -125,6 +125,13 @@ export interface BillingPurchaseResponse {
 
 export type BillingmodeBillingMode = 'stripe' | 'by_hand';
 
+export interface BillingneedsCheck {
+	id: string;
+	engagementId: string;
+	clientName: string;
+	payerName: string;
+}
+
 export type BillingneedsDateKind = 'certification_statement' | 'revalidation';
 
 export interface BillingneedsDueDate {
@@ -147,6 +154,7 @@ export interface BillingneedsResponse {
 	tasks: BillingneedsTask[];
 	rejections: BillingneedsRejection[];
 	dates: BillingneedsDueDate[];
+	checks: BillingneedsCheck[];
 }
 
 export interface BillingneedsTask {
@@ -1245,6 +1253,7 @@ export interface EngagementPayerPeriod {
 	confirmed: boolean;
 	confirmedAt?: string;
 	lastCheck?: EngagementEligibilityOutcome;
+	checkOpensOn?: string;
 }
 
 export type EngagementPayerSex = 'F' | 'M' | 'U';

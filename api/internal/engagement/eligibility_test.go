@@ -65,7 +65,7 @@ func (e *env) storedChecks() int {
 }
 
 func TestRecordPayer_ACoveredCheckConfirmsAndKeepsTheRawResponse(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan(medicaidName), nil)
 	got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
@@ -94,7 +94,7 @@ func TestRecordPayer_ACoveredCheckConfirmsAndKeepsTheRawResponse(t *testing.T) {
 }
 
 func TestRecordPayer_TheNamedManagedCarePlanIsSetWithDoulaCloudAsActor(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan(fidelisName), nil)
 	got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
@@ -110,7 +110,7 @@ func TestRecordPayer_TheNamedManagedCarePlanIsSetWithDoulaCloudAsActor(t *testin
 
 func TestRecordPayer_ANamedPlanThePracticeIsNotEnrolledWith(t *testing.T) {
 	t.Run("a plan the rates file does not hold", func(t *testing.T) {
-		e := newEnv(t)
+		e := newPayerEnv(t)
 		e.ready()
 		e.script(activePlan("Unknown Health of Albany"), nil)
 		req := medicaid(periodStart)
@@ -121,7 +121,7 @@ func TestRecordPayer_ANamedPlanThePracticeIsNotEnrolledWith(t *testing.T) {
 		}
 	})
 	t.Run("a plan with no live claims enrollment", func(t *testing.T) {
-		e := newEnv(t)
+		e := newPayerEnv(t)
 		e.ready()
 		e.Enrollment.refuse("11315", clearinghouse.TransactionClaims)
 		e.script(activePlan(fidelisName), nil)
@@ -133,7 +133,7 @@ func TestRecordPayer_ANamedPlanThePracticeIsNotEnrolledWith(t *testing.T) {
 }
 
 func TestCheckPayer_NotCoveredOnTheDateUnconfirmsAndKeepsThePayer(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan(medicaidName), nil)
 	period := e.recordPayer(medicaid(periodStart), http.StatusCreated)
@@ -165,7 +165,7 @@ func TestCheckPayer_FailuresSayWhichAndLeaveTheConfirmationAlone(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(t)
+			e := newPayerEnv(t)
 			e.ready()
 			e.script(activePlan(medicaidName), nil)
 			period := e.recordPayer(medicaid(periodStart), http.StatusCreated)
@@ -179,7 +179,7 @@ func TestCheckPayer_FailuresSayWhichAndLeaveTheConfirmationAlone(t *testing.T) {
 }
 
 func TestCheckPayer_WithoutTheClientsLastNameOrBirthDateNothingIsAsked(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.Exec(`UPDATE clients SET date_of_birth = NULL WHERE id = $1`, e.Engagement.Client.ID)
 	got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
@@ -200,7 +200,7 @@ func TestRecordPayer_RefusedChecksStillRecordThePayer(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(t)
+			e := newPayerEnv(t)
 			if tc.reason != agreementRequired {
 				e.ready()
 			}
@@ -226,7 +226,7 @@ func TestRecordPayer_TheAgreementRefusalSendsAnOwnerToBillingSetupAndAnyoneElseT
 		{fixture.EmployeeDoulaCase, true},
 	} {
 		t.Run(tc.role.Name, func(t *testing.T) {
-			e := newEnv(t, signedInAs(tc.role.Opts...))
+			e := newPayerEnv(t, signedInAs(tc.role.Opts...))
 			got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 			if got.LastCheck.Reason != agreementRequired {
 				t.Fatalf("check = %+v", got.LastCheck)
@@ -242,7 +242,7 @@ func TestRecordPayer_TheAgreementRefusalSendsAnOwnerToBillingSetupAndAnyoneElseT
 }
 
 func TestRecordPayer_TricareHasNoPayerIDYet(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	got := e.recordPayer(engagement.PayerRequest{Kind: engagement.PayerTricare, MemberID: memberID, Sex: "F", EffectiveFrom: periodStart}, http.StatusCreated)
 	if got.LastCheck.Reason != "unsupported" {
@@ -252,7 +252,7 @@ func TestRecordPayer_TricareHasNoPayerIDYet(t *testing.T) {
 
 func TestCheckPayer_OnDemandRefusals(t *testing.T) {
 	t.Run("the agreement", func(t *testing.T) {
-		e := newEnv(t)
+		e := newPayerEnv(t)
 		period := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 		body := reqtest.Expect[apierr.APIError](t, http.MethodPost, e.engagementURL("/payer-periods/"+period.ID+"/eligibility-check"), http.StatusConflict, e.SignedIn,
 			reqtest.Header("Idempotency-Key", nextPayerKey()))
@@ -261,14 +261,14 @@ func TestCheckPayer_OnDemandRefusals(t *testing.T) {
 		}
 	})
 	t.Run("a missing NPI", func(t *testing.T) {
-		e := newEnv(t)
+		e := newPayerEnv(t)
 		e.ready()
 		period := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 		e.Exec(`UPDATE practices SET billing_npi = NULL WHERE id = $1`, e.Practice.ID)
 		e.check(period.ID, http.StatusConflict)
 	})
 	t.Run("a Payer that is not there", func(t *testing.T) {
-		e := newEnv(t)
+		e := newPayerEnv(t)
 		e.check("00000000-0000-0000-0000-000000000000", http.StatusNotFound)
 	})
 }
@@ -285,11 +285,11 @@ func TestCheckPayer_RolesMayCheck(t *testing.T) {
 		e.script(activePlan(medicaidName), nil)
 		reqtest.ExpectStatus(t, http.MethodPost, e.engagementURL("/payer-periods/"+id+"/eligibility-check"), okOrForbidden(wantOK), e.SignedIn,
 			reqtest.Header("Idempotency-Key", nextPayerKey()))
-	})
+	}, fixture.At(midJanuary))
 }
 
 func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan(medicaidName), nil)
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)
@@ -324,6 +324,10 @@ func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
 	}
 
 	var refusal *engagement.RefusedError
+	monthBefore := clock.Into(t.Context(), func() time.Time { return midJanuary })
+	if _, err := checker.CheckOnDate(monthBefore, tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, day); !errors.As(err, &refusal) || refusal.Reason != "later_month" {
+		t.Fatalf("err = %v, want a day in a later month refused", err)
+	}
 	if _, err := checker.CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)); !errors.As(err, &refusal) || refusal.Reason != "not_a_checked_payer" {
 		t.Fatalf("err = %v", err)
 	}
@@ -334,7 +338,7 @@ func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
 
 func TestCheckOnDate_WithoutAClearinghouseRefusesAsNotSetUp(t *testing.T) {
 	var none *engagement.Eligibility
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
 	if err != nil {
@@ -348,7 +352,7 @@ func TestCheckOnDate_WithoutAClearinghouseRefusesAsNotSetUp(t *testing.T) {
 }
 
 func TestEligibilityActivityReadsAsASentence(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan(medicaidName), nil)
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)

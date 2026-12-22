@@ -8,7 +8,7 @@
 		checkEligibility,
 		endPayer,
 		isCheckedKind,
-		isInForce,
+		isCheckable,
 		loadPayerOffer,
 		loadPayerPeriods,
 		requiresJurisdiction,
@@ -218,6 +218,9 @@
 						{#if isCheckedKind(item.kind)}
 							<span>{confirmedWords(item)}</span>
 						{/if}
+						{#if item.checkOpensOn}
+							<span role="status">Eligibility check opens {formatCalendarDay(item.checkOpensOn)}</span>
+						{/if}
 						{#if item.lastCheck}
 							<div role="status" class="check">
 								<p>{item.lastCheck.message}</p>
@@ -229,7 +232,7 @@
 								{/if}
 							</div>
 						{/if}
-						{#if canWrite && isCheckedKind(item.kind) && isInForce(item, today)}
+						{#if canWrite && isCheckedKind(item.kind) && isCheckable(item, today)}
 							<div>
 								<Button
 									label="Check eligibility"
