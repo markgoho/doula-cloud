@@ -59,6 +59,11 @@ export const NOT_SCANNED: ListedRoute[] = [
 		reason:
 			"Reached only through a details run: opened with no run in progress it sends the reader back to the record's Details. Swept at 320px by the route continuum check and specified in client-details.svelte.spec.ts."
 	},
+	{
+		route: 'practices/[practiceId]/engagements/[engagementId]/payment-schedule/check',
+		reason:
+			'Reached only with a payment schedule typed on the page before it (#3939): opened without one it sends the reader back there. Swept at 320px by the route continuum check and specified in payment-schedule-check.svelte.spec.ts.'
+	},
 	{ route: 'practices/[practiceId]/on-call/cannot-be-reached/when', reason: CANNOT_BE_REACHED_REASON },
 	{ route: 'practices/[practiceId]/on-call/cannot-be-reached/cover', reason: CANNOT_BE_REACHED_REASON },
 	{ route: 'practices/[practiceId]/on-call/cannot-be-reached/check', reason: CANNOT_BE_REACHED_REASON }

@@ -3075,6 +3075,7 @@ if (contractBilling) {
 			engagementKind={detail.kind}
 			engagementDueDate={displayDueDate}
 			{paymentsSettingsHref}
+			paymentScheduleHref={resolve('/practices/[practiceId]/engagements/[engagementId]/payment-schedule', { practiceId: page.params.practiceId!, engagementId: page.params.engagementId! })}
 			{landOnInvoiceId}
 			onCreate={handleCreateInvoice}
 			{medicaidBlock}

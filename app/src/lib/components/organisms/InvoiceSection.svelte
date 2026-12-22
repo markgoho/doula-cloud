@@ -44,7 +44,13 @@
 	 */
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import {
-		billableContractStatus,
+		billingModeOptions,
+		canBillByWeek,
+		invoiceAmountError,
+		invoiceDueDateError,
+		invoiceDueWeekError,
+		invoiceWeekHint,
+		raiseBlock,
 		clientHasNoEmailMessage,
 		cardPaymentsRefusal,
 		cardPaymentsWait,
@@ -59,9 +65,7 @@
 		invoiceRowStatusVariant,
 		calendarDayIn,
 		termsDueDay,
-		weekOfPregnancyDay,
 		MIN_INVOICE_WEEK,
-		MAX_INVOICE_WEEK,
 		type InvoiceDueChoice,
 		paymentMethodLabels,
 		paymentOnItsWayLine,
@@ -129,6 +133,7 @@
 		engagementDueDate,
 		clientName = '',
 		paymentsSettingsHref,
+		paymentScheduleHref,
 		landOnInvoiceId,
 		medicaidBlock,
 		onCreate,
@@ -203,6 +208,10 @@
 		 * line that states them (#2832). Bindable, so a demo can draw it open. */
 		isChangingDefaults?: boolean;
 		paymentsSettingsHref: string;
+		/**
+		Where several Invoices are set up at once (#3939), an Owner's and an Admin's act.
+		*/
+		paymentScheduleHref?: string;
 		/** The Invoice a link named (#2240): its row takes focus, once,
 		 * when it arrives, so the Invoices list lands on it. */
 		landOnInvoiceId?: string;
@@ -228,7 +237,6 @@
 		onRefundPayment: (invoiceId: string, paymentId: string, input: RefundPaymentInput) => Promise<void>;
 	} = $props();
 
-	const isBillable = $derived(contractStatus === billableContractStatus);
 	const isNothingLeftToBill = $derived(canReadInvoiceMoney ? billing?.unbilledCents === 0 : !hasUnbilled);
 
 	function invoiceRowId(invoice: { id: string }, view: DataTableView): string {
@@ -316,16 +324,12 @@
 		if (!isAskingAmount) {
 			return { ok: true };
 		}
-		const cents = dollarsToCents(amountDollars);
-		if (cents === undefined) {
-			amountError = 'Enter an amount to bill greater than $0.00';
+		const refused = invoiceAmountError(amountDollars, unbilledCents);
+		if (refused) {
+			amountError = refused;
 			return { ok: false };
 		}
-		if (cents > unbilledCents) {
-			amountError = `Amount to bill must be ${formatAmount(unbilledCents)} or less`;
-			return { ok: false };
-		}
-		return { ok: true, cents };
+		return { ok: true, cents: dollarsToCents(amountDollars) };
 	}
 
 	// #2828: when the Invoice is due. The Practice's payment terms are
@@ -351,28 +355,13 @@
 	const dueWayName = 'invoice-due-way';
 	const dueDateFieldId = 'invoice-due-date';
 	const dueWeekFieldId = 'invoice-due-week';
-	const canOfferWeek = $derived(engagementKind === 'birth' && !!engagementDueDate);
+	const canOfferWeek = $derived(canBillByWeek(engagementKind, engagementDueDate));
 	// Read once when the form is drawn: the terms' day is today's date
 	// plus the terms, and a form left open across midnight is refused by
 	// the BFF, not silently moved.
 	const termsDay = $derived(termsDueDay(practiceTimezone, new Date(), paymentTermsDays));
 	const todayDay = $derived(calendarDayIn(practiceTimezone, new Date()));
-	const chosenWeek = $derived.by(() => {
-		const week = Number(dueWeek);
-		const isUsable = dueWeek.trim() !== '' && Number.isSafeInteger(week) && week >= MIN_INVOICE_WEEK && week <= MAX_INVOICE_WEEK;
-		return isUsable ? week : undefined;
-	});
-	const weekDay = $derived(
-		chosenWeek !== undefined && !!engagementDueDate
-			? weekOfPregnancyDay(engagementDueDate, chosenWeek)
-			: undefined
-	);
-	const weekHint = $derived.by(() => {
-		if (weekDay !== undefined) {
-			return `Week ${chosenWeek} is ${formatCalendarDay(weekDay)}.`;
-		}
-		return `Week 40 is the due date, ${formatCalendarDay(engagementDueDate!)}.`;
-	});
+	const weekHint = $derived(invoiceWeekHint(dueWeek, engagementDueDate!));
 	const defaultsRows = $derived([
 		{
 			label: isAskingAmount ? 'Amount and due day' : 'Due day',
@@ -400,26 +389,20 @@
 	 * returns `false` when the answer cannot be used. */
 	function readDueChoice(): { ok: true; due?: InvoiceDueChoice } | { ok: false } {
 		if (dueWay === 'date') {
-			if (dueDate.trim() === '') {
-				dueDateError = 'Enter the day this Invoice is due';
-				return { ok: false };
-			}
-			if (dueDate < todayDay) {
-				dueDateError = 'The due day cannot be before today';
+			const refused = invoiceDueDateError(dueDate, todayDay);
+			if (refused) {
+				dueDateError = refused;
 				return { ok: false };
 			}
 			return { ok: true, due: { dueOn: dueDate } };
 		}
 		if (dueWay === 'week') {
-			if (chosenWeek === undefined || weekDay === undefined) {
-				dueWeekError = `Enter a week of pregnancy from ${MIN_INVOICE_WEEK} to ${MAX_INVOICE_WEEK}`;
+			const refused = invoiceDueWeekError(dueWeek, engagementDueDate!, todayDay);
+			if (refused) {
+				dueWeekError = refused;
 				return { ok: false };
 			}
-			if (weekDay < todayDay) {
-				dueWeekError = `Week ${chosenWeek} is before today. Enter a later week or choose a date`;
-				return { ok: false };
-			}
-			return { ok: true, due: { gestationalWeek: chosenWeek } };
+			return { ok: true, due: { gestationalWeek: Number(dueWeek) } };
 		}
 		return { ok: true };
 	}
@@ -471,21 +454,6 @@
 
 	// #2200: what an Owner, an Admin and anyone else can do about it.
 	const cardPaymentsWaitWords = $derived(cardPaymentsWait({ isOwner, isOwnerOrAdmin }));
-
-	const billingModeOptions = $derived([
-		{
-			value: 'stripe' as const,
-			label: 'Card or bank, through Stripe.',
-			description: clientsCanPay
-				? 'DoulaCloud sends the bill and the Client pays by card or bank account.'
-				: `DoulaCloud sends the bill and the Client pays by card or bank account. ${isOwner ? 'Connect Stripe first, in Settings.' : 'A Practice Owner must connect Stripe first.'}`
-		},
-		{
-			value: 'by_hand' as const,
-			label: 'By hand.',
-			description: 'This Practice sends the bill and collects the payment itself. You record each payment here.'
-		}
-	]);
 
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
@@ -618,13 +586,17 @@
 	// cannot be raised is a Notice and takes the pane's width, so it is drawn
 	// under the figures and never inside the cell's narrow column.
 	const createStanding = $derived.by(() => {
-		if (createRefusal) return 'refusal';
-		if (!isBillable) return 'unbillable';
-		if (medicaidBlock?.blocked) return 'medicaid';
-		if (isNothingLeftToBill) return 'nothing';
+		const block = raiseBlock({
+			isRefused: Boolean(createRefusal),
+			contractStatus,
+			isMedicaidBlocked: medicaidBlock?.blocked ?? false,
+			isNothingLeftToBill,
+			billingMode,
+			clientsCanPay,
+			hasClientEmail
+		});
+		if (block) return block;
 		if (billingMode === undefined) return isAskingBillingMode ? 'ask' : 'ask-button';
-		if (billingMode === 'stripe' && !clientsCanPay) return 'cannot-pay';
-		if (billingMode === 'stripe' && !hasClientEmail) return 'no-email';
 		return 'form';
 	});
 	// One primary in the pane: Record payment on what is owed, else Create Invoice.
@@ -1043,6 +1015,9 @@
 			/>
 		</cluster-l>
 	{/if}
+	{#if paymentScheduleHref && isOwnerOrAdmin && (createStanding === 'ask-button' || createStanding === 'form')}
+		<div class="schedule"><Link href={paymentScheduleHref} label="Set up a payment schedule" /></div>
+	{/if}
 {/snippet}
 
 <!--
@@ -1062,7 +1037,7 @@
 				legend="How does this Practice bill Clients?"
 				hint="You answer this one time. A Practice Owner can change it later in Settings."
 				name={billingModeName}
-				options={billingModeOptions}
+				options={billingModeOptions({ clientsCanPay, isOwner })}
 				value={chosenBillingMode}
 				onChange={(value) => (chosenBillingMode = value)}
 				error={billingModeError || undefined}
@@ -1211,6 +1186,10 @@
 
 		.make {
 			font-weight: var(--font-weight-normal);
+		}
+
+		.schedule {
+			margin-block-start: var(--space-3);
 		}
 
 		.make :global(button .label) {

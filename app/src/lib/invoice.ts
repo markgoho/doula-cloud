@@ -14,6 +14,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
+import { dollarsToCents } from './rates.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
@@ -298,6 +299,51 @@ export function weekOfPregnancyDay(dueDate: string, week: number): string {
 	const [year, month, day] = dayParts(dueDate);
 	const start = new Date(Date.UTC(year, month - 1, day - 7 * (FULL_TERM_WEEKS - week)));
 	return start.toISOString().slice(0, 10);
+}
+
+/**
+The week of pregnancy a field holds, when it is one an Invoice may fall due at.
+*/
+export function readInvoiceWeek(typed: string): number | undefined {
+	const week = Number(typed);
+	const isUsable = typed.trim() !== '' && Number.isSafeInteger(week) && week >= MIN_INVOICE_WEEK && week <= MAX_INVOICE_WEEK;
+	return isUsable ? week : undefined;
+}
+
+export function invoiceWeekHint(typed: string, engagementDueDate: string): string {
+	const week = readInvoiceWeek(typed);
+	return week === undefined
+		? `Week ${FULL_TERM_WEEKS} is the due date, ${formatCalendarDay(engagementDueDate)}.`
+		: `Week ${week} is ${formatCalendarDay(weekOfPregnancyDay(engagementDueDate, week))}.`;
+}
+
+/**
+Why a typed amount cannot be billed, or `undefined` when it can.
+*/
+export function invoiceAmountError(typed: string, leftCents: number): string | undefined {
+	const cents = dollarsToCents(typed);
+	if (cents === undefined || cents === 0) return 'Enter an amount to bill greater than $0.00';
+	return cents > leftCents ? `Amount to bill must be ${formatAmount(leftCents)} or less` : undefined;
+}
+
+export function invoiceDueDateError(dueOn: string, today: string): string | undefined {
+	if (dueOn.trim() === '') return 'Enter the day this Invoice is due';
+	return dueOn < today ? 'The due day cannot be before today' : undefined;
+}
+
+export function invoiceDueWeekError(typed: string, engagementDueDate: string, today: string): string | undefined {
+	const week = readInvoiceWeek(typed);
+	if (week === undefined) return `Enter a week of pregnancy from ${MIN_INVOICE_WEEK} to ${MAX_INVOICE_WEEK}`;
+	return weekOfPregnancyDay(engagementDueDate, week) < today
+		? `Week ${week} is before today. Enter a later week or choose a date`
+		: undefined;
+}
+
+/**
+Only a birth Engagement with a due date can count an Invoice's due day in weeks.
+*/
+export function canBillByWeek(engagementKind: string, engagementDueDate: string | undefined): engagementDueDate is string {
+	return engagementKind === 'birth' && !!engagementDueDate;
 }
 
 /** Creates an Invoice against engagementId's current Contract, for
@@ -610,6 +656,31 @@ export function unbillableContractMessage(status: string): string {
 	return 'Invoicing is unavailable until the Client signs this Contract.';
 }
 
+/**
+Why no Invoice can be raised on an Engagement, for a reader who may raise one.
+*/
+export type RaiseBlock = 'refusal' | 'unbillable' | 'medicaid' | 'nothing' | 'cannot-pay' | 'no-email';
+
+export interface RaiseFacts {
+	isRefused: boolean;
+	contractStatus: string;
+	isMedicaidBlocked: boolean;
+	isNothingLeftToBill: boolean;
+	billingMode: BillingMode | undefined;
+	clientsCanPay: boolean;
+	hasClientEmail: boolean;
+}
+
+export function raiseBlock(facts: RaiseFacts): RaiseBlock | undefined {
+	if (facts.isRefused) return 'refusal';
+	if (facts.contractStatus !== billableContractStatus) return 'unbillable';
+	if (facts.isMedicaidBlocked) return 'medicaid';
+	if (facts.isNothingLeftToBill) return 'nothing';
+	if (facts.billingMode === 'stripe' && !facts.clientsCanPay) return 'cannot-pay';
+	if (facts.billingMode === 'stripe' && !facts.hasClientEmail) return 'no-email';
+	return undefined;
+}
+
 /** What a contractor Doula reads under her Invoice rows (#2094):
  * information, not an error. ADR-0008 (amended 2026-10-26) gives her each
  * Invoice's date and status and never its money, so the line says what
@@ -738,6 +809,30 @@ export function cardPaymentsWait(reader: CardPaymentsReader): { message: string;
 	}
 	const message = 'Clients cannot pay this Practice by card yet. A Practice Owner has to connect Stripe.';
 	return reader.isOwnerOrAdmin ? { message, linkLabel: 'Go to Settings' } : { message };
+}
+
+/**
+The two answers to "How does this Practice bill Clients?" (#271).
+*/
+export function billingModeOptions({ clientsCanPay, isOwner }: { clientsCanPay: boolean; isOwner: boolean }): {
+	value: BillingMode;
+	label: string;
+	description: string;
+}[] {
+	return [
+		{
+			value: 'stripe',
+			label: 'Card or bank, through Stripe.',
+			description: clientsCanPay
+				? 'DoulaCloud sends the bill and the Client pays by card or bank account.'
+				: `DoulaCloud sends the bill and the Client pays by card or bank account. ${isOwner ? 'Connect Stripe first, in Settings.' : 'A Practice Owner must connect Stripe first.'}`
+		},
+		{
+			value: 'by_hand',
+			label: 'By hand.',
+			description: 'This Practice sends the bill and collects the payment itself. You record each payment here.'
+		}
+	];
 }
 
 /** The error summary's entry when the first Invoice's billing-mode

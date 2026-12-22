@@ -812,6 +812,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: "Pat Client's Birth Plan"
 	},
 	{
+		key: 'practices/[practiceId]/engagements/[engagementId]/payment-schedule',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/payment-schedule`,
+		h1: 'Set up a payment schedule'
+	},
+	{
 		// #3394: the draft Superbill seedStaffSide starts, on its prepare page.
 		key: 'practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]',
 		archetype: 'G',

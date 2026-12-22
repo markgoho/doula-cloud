@@ -42,6 +42,7 @@ interface SetupOptions {
 	engagementKind?: string;
 	engagementDueDate?: string;
 	clientName?: string;
+	paymentScheduleHref?: string;
 	onCreate?: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number) => Promise<void>;
 	onRecordPayment?: (
 		invoiceId: string,
@@ -165,6 +166,7 @@ async function setup({
 	engagementKind = 'birth',
 	engagementDueDate = '2027-03-14',
 	clientName,
+	paymentScheduleHref,
 	landOnInvoiceId,
 	owed,
 	medicaidBlock,
@@ -197,6 +199,7 @@ async function setup({
 		engagementDueDate,
 		clientName,
 		paymentsSettingsHref,
+		paymentScheduleHref,
 		landOnInvoiceId,
 		owed,
 		medicaidBlock,
@@ -247,6 +250,31 @@ function invoiceTitle(text: string | RegExp) {
 
 const voidIt = () => page.getByRole('button', { name: 'Void this Invoice' });
 const writeOffIt = () => page.getByRole('button', { name: 'Write off $', exact: false });
+
+const link = () => page.getByRole('link', { name: 'Set up a payment schedule' });
+
+describe('the way to a payment schedule (#3939)', () => {
+	const paymentScheduleHref = 'https://example.test/payment-schedule';
+
+	it('is beside Create Invoice for an Owner or Admin, billing mode chosen or not', async () => {
+		await setup({ isOwnerOrAdmin: true, paymentScheduleHref });
+		await expect.element(link()).toHaveAttribute('href', paymentScheduleHref);
+	});
+
+	it('is there before the billing mode is chosen', async () => {
+		await setup({ isOwnerOrAdmin: true, paymentScheduleHref, billingMode: 'unset' });
+		await expect.element(link()).toBeVisible();
+	});
+
+	it('is not offered to a Doula, nor where no Invoice can be created', async () => {
+		const { rerender } = await setup({ paymentScheduleHref });
+		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
+		await expect.element(link()).not.toBeInTheDocument();
+
+		await rerender({ isOwnerOrAdmin: true, contractStatus: 'sent' });
+		await expect.element(link()).not.toBeInTheDocument();
+	});
+});
 
 describe('InvoiceSection.svelte', () => {
 	it('shows "No Invoices yet." when the list is empty', async () => {
