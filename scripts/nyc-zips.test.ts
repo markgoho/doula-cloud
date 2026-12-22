@@ -6,9 +6,10 @@ import {
   listedZips,
   nycZips,
   parseCrosswalk,
+  refresh,
   rewriteRates,
-  threeMonthsAfter,
   type HudRow,
+  type Report,
 } from './nyc-zips';
 
 const row = (
@@ -103,7 +104,7 @@ describe('nycZips', () => {
       ['11001', false],
     ]);
     expect(splits[0]?.shares).toEqual([
-      { county: '36119', residential: 0.01 },
+      { county: 'Westchester', residential: 0.01 },
       { county: 'Bronx', residential: 0.99 },
     ]);
   });
@@ -178,7 +179,6 @@ describe('rewriteRates', () => {
     expect(next.split('\n')).toHaveLength(lines.length);
     expect(changed).toHaveLength(5);
     expect(changed[0]).toContain(`"source": "${url}"`);
-    expect(changed[0]).toContain('"recheckBy": "2027-09-30"');
     expect(changed[3]).toContain('2027 quarter 1", "checked": "2027-06-30"');
     expect(changed[4]).toContain('"checked": "2027-06-30"');
     expect(() => JSON.parse(next) as unknown).not.toThrow();
@@ -196,8 +196,117 @@ describe('rewriteRates', () => {
       '0 matches'
     );
   });
+});
 
-  test('the next check is three months on', () => {
-    expect(threeMonthsAfter('2026-12-22')).toBe('2027-03-22');
+const RATES = `${import.meta.dir}/../api/internal/payerrates/rates.json`;
+const COUNTY = '36061';
+const COUNTY_ZIPS = new Set(FIVE_COUNTIES.map(({ zip }) => zip));
+
+async function reportFor(
+  drop: string[],
+  extra: HudRow[] = []
+): Promise<Report> {
+  const rates = await Bun.file(RATES).text();
+  const rows = [
+    ...FIVE_COUNTIES,
+    ...listedZips(rates)
+      .filter((zip) => !COUNTY_ZIPS.has(zip))
+      .map((zip) => row(zip, COUNTY)),
+  ].filter(({ zip }) => !drop.includes(zip));
+  return refresh(
+    rates,
+    { year: '2027', quarter: '1', rows: [...rows, ...extra] },
+    [],
+    '2027-06-08'
+  ).report;
+}
+
+async function branchFor(zip: string): Promise<string> {
+  const report = await reportFor([], [row(zip, COUNTY)]);
+  return report.status === 'changed' ? report.branch : '';
+}
+
+describe('refresh', () => {
+  test('the same ZIPs are no change, though the quarter moved', async () => {
+    expect(await reportFor([])).toEqual({
+      status: 'same',
+      quarter: '2027 quarter 1',
+    });
+  });
+
+  test('a ZIP wholly in the city waits for nobody', async () => {
+    expect(await reportFor([], [row('10999', COUNTY)])).toMatchObject({
+      status: 'changed',
+      added: ['10999'],
+      removed: [],
+      splits: [],
+      waits: [],
+    });
+  });
+
+  test('a removed ZIP waits for a person', async () => {
+    expect(await reportFor(['10002'])).toMatchObject({
+      added: [],
+      removed: ['10002'],
+      waits: ['10002 leaves the list'],
+    });
+  });
+
+  test('a split ZIP that changes sides waits for a person, either way', async () => {
+    expect(
+      await reportFor(
+        ['10470'],
+        [
+          row('10470', '36005', 0.4),
+          row('10470', '36119', 0.6),
+          row('11001', '36081', 0.7),
+          row('11001', '36059', 0.3),
+        ]
+      )
+    ).toMatchObject({
+      added: ['11001'],
+      removed: ['10470'],
+      splits: [
+        '10470 Rest of State: Bronx 40.00%, Westchester 60.00%',
+        '11001 NYC: Queens 70.00%, Nassau 30.00%',
+      ],
+      waits: [
+        '10470 leaves the list',
+        '11001 joins the list and crosses the city line',
+      ],
+    });
+  });
+
+  test('a split ZIP that keeps its side is no change', async () => {
+    const shares = [row('10470', '36005', 0.8), row('10470', '36119', 0.2)];
+    expect(await reportFor(['10470'], shares)).toMatchObject({
+      status: 'same',
+    });
+  });
+
+  test('one change has one branch, whatever the quarter', async () => {
+    expect(await branchFor('10999')).toMatch(/^chore\/nyc-zips-[0-9a-f]{10}$/);
+    expect(await branchFor('10999')).toBe(await branchFor('10999'));
+    expect(await branchFor('10999')).not.toBe(await branchFor('10998'));
+  });
+
+  test('a tie, or a tenth of the list gone, is a decision and not a failure', async () => {
+    const tie = [row('11002', '36081', 0.5), row('11002', '36059', 0.5)];
+    expect(await reportFor([], tie)).toMatchObject({
+      status: 'undecided',
+      reason: expect.stringContaining('11002 is shared equally') as string,
+    });
+    const rates = await Bun.file(RATES).text();
+    const most = listedZips(rates).filter((zip) => !COUNTY_ZIPS.has(zip));
+    expect(await reportFor(most)).toMatchObject({
+      status: 'undecided',
+      reason: expect.stringContaining('would leave the list') as string,
+    });
+  });
+
+  test('a response the rule cannot read is a failure', () => {
+    expect(() =>
+      refresh('{}', { year: '2027', quarter: '1', rows: [] }, [], '2027-06-08')
+    ).toThrow('county has no ZIP');
   });
 });

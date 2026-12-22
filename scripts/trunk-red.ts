@@ -98,6 +98,12 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       "This check runs once a day. It fails when the Firebase Hosting rewrite connects from an address of Google's own outside `hostingEdgeRanges` in `api/internal/clientip`, or a range in that list stops being Google's own. While this issue is open, **clientip.From can be returning Google's address for callers who come through Hosting**: they share one rate-limit bucket, and `signer_ip` and `terms_accepted` record the edge. The failed run's log names each address; see #1867 for how the ranges were chosen.",
   },
+  '.github/workflows/nyc-zips.yml': {
+    unproven:
+      "the comparison of the NYC ZIP list with HUD's newest quarter has",
+    whileOpen:
+      'This job compares the NYC ZIP list in `rates.json` with HUD once a month. While this issue is open, **a ZIP that HUD has moved into or out of New York City can be priced at the wrong New York Medicaid rate**. An `HTTP 401` from HUD means that its token is refused: create a new one and add it as a new version of the secret, as docs/environment.md, "The NYC ZIP list", says. Anything else is possibly HUD being down, and a rerun settles it.',
+  },
   '.github/workflows/terraform-plan.yml': {
     unproven: 'the comparison of the live project with `terraform/` has',
     whileOpen:
