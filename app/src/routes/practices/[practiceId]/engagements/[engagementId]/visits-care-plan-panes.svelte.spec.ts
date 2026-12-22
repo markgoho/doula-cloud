@@ -549,6 +549,34 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await expect.element(testPage.getByLabelText('Who takes this Visit instead?')).toHaveValue('staff-2');
 	});
 
+	it('names the Doula whose Visits overlap before a reassign, and reassigns anyway (#3935)', async () => {
+		await renderVisits({ upcoming: [coming], items: [], doulas: twoDoulas });
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse(
+				{
+					code: 'VISIT_OVERLAP',
+					message: 'Jordan Reyes already has a Visit then',
+					overlaps: [{ staffId: 'staff-2', staffName: 'Jordan Reyes', scheduledAt: '2026-12-22T17:00:00Z', scheduledEndAt: '2026-12-22T19:00:00Z' }]
+				},
+				409
+			)
+		);
+
+		await reassignToJordan();
+		await expect.element(testPage.getByText(/Overlaps another Visit: Jordan Reyes, Tue Dec 22/)).toHaveFocus();
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ notifiedStaffIds: [] }));
+		await testPage.getByRole('button', { name: 'Reassign anyway' }).click();
+
+		await expect.element(testPage.getByText(/is Jordan Reyes's now/)).toBeVisible();
+		expect(sentJson(apiFetchWithSession.mock.calls.at(-1)?.[1] as RequestInit)).toEqual({ staffId: 'staff-2', allowOverlap: true });
+	});
+
+	it('draws the planned end beside the start', async () => {
+		await renderVisits({ upcoming: [visit('night', { scheduledAt: '2026-12-23T03:00:00Z', scheduledEndAt: '2026-12-23T11:00:00Z' })] });
+
+		await expect.element(testPage.getByText('Tue Dec 22, 10:00pm to Wed 6:00am')).toBeVisible();
+	});
+
 	it('names the Doula question when a reassign is refused for it', async () => {
 		apiFetchWithSession.mockImplementation(() =>
 			refuse(400, 'Check what you entered.', { staffId: 'Jordan Reyes has not accepted an Offer here' })

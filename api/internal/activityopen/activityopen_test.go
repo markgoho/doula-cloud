@@ -181,7 +181,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 	sealed, _ := json.Marshal(map[string]any{"v": 1, "enc": "abc"})
 	said := b.resolve(t, owner(b),
 		b.on(string(activity.ActionInvoiceRaised), map[string]any{"amountCents": 75000, "dueOn": "2027-01-14", "secret": "x"}),
-		b.on(string(activity.ActionVisitReassigned), map[string]any{"assignedStaffIdBefore": b.memberID, "assignedStaffIdAfter": unknownID}),
+		b.on(string(activity.ActionVisitReassigned), map[string]any{"assignedStaffIdBefore": b.memberID, "assignedStaffIdAfter": unknownID, activity.DiffKeyOverlapAllowed: true}),
 		b.on(string(activity.ActionDueDateChanged), map[string]any{"dueDateBefore": nil, "dueDateAfter": "2027-02-01"}),
 		activityopen.Entry{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionClientsExported), Diff: []byte(`{"rows":16,"needs":true}`)},
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionInvoicePaid), Diff: sealed},
@@ -198,7 +198,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 	const none = `null`
 	want := []string{
 		`{"kind":"amount","values":{"amountCents":75000,"dueOn":"2027-01-14"}}`,
-		`{"kind":"doula","values":{"assignedStaffIdAfter":"` + unknownID + `","assignedStaffIdBefore":"` + b.memberID + `","assignedStaffNameAfter":"` + departedName + `","assignedStaffNameBefore":"Priya Raman"}}`,
+		`{"kind":"doula","values":{"assignedStaffIdAfter":"` + unknownID + `","assignedStaffIdBefore":"` + b.memberID + `","assignedStaffNameAfter":"` + departedName + `","assignedStaffNameBefore":"Priya Raman","overlapAllowed":true}}`,
 		`{"kind":"change","values":{"dueDateAfter":"2027-02-01"}}`,
 		`{"kind":"export","values":{"needs":true,"rows":16}}`,
 		none, none, none, none,

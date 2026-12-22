@@ -314,7 +314,7 @@
 		arrangement="card"
 		facts={[
 			{ label: 'Doula', lead: doula, value: visit.doulaName || page.data.practiceName },
-			{ label: 'Visit', icon: 'calendar-blank', value: visitWhen(visit.scheduledAt, zone), datetime: visit.scheduledAt.slice(0, 10) }
+			{ label: 'Visit', icon: 'calendar-blank', value: visitWhen(visit, zone), datetime: visit.scheduledAt.slice(0, 10) }
 		]}
 	/>
 {/snippet}
@@ -429,7 +429,7 @@
 									pictureOf={visit.doulaPicture}
 								/>
 								<span class="visit-when">
-									<time datetime={visit.scheduledAt}>{formatPortalVisit(visit.scheduledAt, visit.hasHappened, zone)}</time>
+									<time datetime={visit.scheduledAt}>{formatPortalVisit(visit, visit.hasHappened, zone)}</time>
 									<span class="visit-who">{visit.doulaName || 'To be confirmed'}</span>
 								</span>
 							</li>

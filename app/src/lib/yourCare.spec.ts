@@ -58,15 +58,15 @@ describe('nextVisit and otherVisits', () => {
 
 describe('visitWhen', () => {
 	it('says today with the clock', () => {
-		expect(visitWhen('2026-12-16T22:30:00Z', ZONE, NOW)).toBe('Today, 5:30pm');
+		expect(visitWhen({ scheduledAt: '2026-12-16T22:30:00Z' }, ZONE, NOW)).toBe('Today, 5:30pm');
 	});
 
 	it('says tomorrow with the clock', () => {
-		expect(visitWhen('2026-12-17T14:00:00Z', ZONE, NOW)).toBe('Tomorrow, 9:00am');
+		expect(visitWhen({ scheduledAt: '2026-12-17T14:00:00Z' }, ZONE, NOW)).toBe('Tomorrow, 9:00am');
 	});
 
 	it('gives a later day by its date', () => {
-		expect(visitWhen('2026-12-19T16:00:00Z', ZONE, NOW)).toMatch(/Dec 19/);
+		expect(visitWhen({ scheduledAt: '2026-12-19T16:00:00Z' }, ZONE, NOW)).toMatch(/Dec 19/);
 	});
 });
 

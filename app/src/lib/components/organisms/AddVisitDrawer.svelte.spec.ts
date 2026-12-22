@@ -20,6 +20,13 @@ const clients = {
 	hasMore: false
 };
 
+const overlapping = {
+	code: 'VISIT_OVERLAP',
+	message: 'Priya Raman already has a Visit then',
+	overlaps: [{ staffId: 'staff-1', staffName: 'Priya Raman', scheduledAt: '2026-12-21T03:00:00Z', scheduledEndAt: '2026-12-21T11:00:00Z' }]
+};
+const OVERLAP = 'Overlaps another Visit: Priya Raman, Sun Dec 20, 10:00pm to Mon 6:00am';
+
 async function setup(options: { knownEngagementId?: string; isDayOptional?: boolean; day?: string } = {}) {
 	const onAdded = vi.fn();
 	await render(AddVisitDrawer, {
@@ -40,6 +47,12 @@ async function setup(options: { knownEngagementId?: string; isDayOptional?: bool
 const asked = (init: RequestInit | undefined) => (typeof init?.body === 'string' ? (JSON.parse(init.body) as { name: string }).name : '');
 
 const search = (text: string) => page.getByRole('searchbox', { name: 'Client' }).fill(text);
+
+async function fillNight() {
+	await page.getByLabelText('Day', { exact: true }).fill('2026-12-20');
+	await page.getByLabelText('Time', { exact: true }).fill('22:00');
+	await page.getByLabelText('End time (optional)').fill('06:00');
+}
 
 beforeEach(() => {
 	forgetHeldReads();
@@ -158,5 +171,62 @@ describe('AddVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(page.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
+	});
+
+	it('adds a Visit that ends the next morning, and says the day it ends (#3935)', async () => {
+		await setup({ knownEngagementId: 'e1' });
+
+		await fillNight();
+		await expect.element(page.getByText('Sunday, December 20 to Monday')).toBeVisible();
+		await page.getByRole('button', { name: 'Add Visit' }).click();
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({
+			scheduledAt: '2026-12-21T03:00:00.000Z',
+			scheduledEndAt: '2026-12-21T11:00:00.000Z'
+		});
+	});
+
+	it('asks for the day and the time of a Visit given only an end', async () => {
+		await setup({ knownEngagementId: 'e1', isDayOptional: true });
+
+		await page.getByLabelText('End time (optional)').fill('06:00');
+		await page.getByRole('button', { name: 'Add Visit' }).click();
+
+		await expect.element(page.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Enter the time of the Visit' })).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
+	it('names the Doula whose Visits overlap before saving, and adds it anyway', async () => {
+		const { onAdded } = await setup({ knownEngagementId: 'e1' });
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(overlapping, 409));
+
+		await fillNight();
+		await page.getByRole('button', { name: 'Add Visit' }).click();
+
+		await expect.element(page.getByText(OVERLAP)).toHaveFocus();
+		expect(onAdded).not.toHaveBeenCalled();
+		await page.getByRole('button', { name: 'Add anyway' }).click();
+
+		await vi.waitFor(() => expect(onAdded).toHaveBeenCalled());
+		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).not.toHaveProperty('allowOverlap');
+		expect(sentJson(apiFetchWithSession.mock.calls[1]?.[1])).toMatchObject({ allowOverlap: true });
+	});
+
+	it('asks afresh once the plan it warned about has changed', async () => {
+		await setup({ knownEngagementId: 'e1' });
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(overlapping, 409));
+		await fillNight();
+		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await expect.element(page.getByRole('button', { name: 'Add anyway' })).toBeVisible();
+
+		await page.getByLabelText('Day', { exact: true }).fill('2026-12-21');
+
+		await expect.element(page.getByRole('button', { name: 'Add Visit' })).toBeVisible();
+		expect(page.getByText(OVERLAP).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(2));
+		expect(sentJson(apiFetchWithSession.mock.calls[1]?.[1])).not.toHaveProperty('allowOverlap');
 	});
 });

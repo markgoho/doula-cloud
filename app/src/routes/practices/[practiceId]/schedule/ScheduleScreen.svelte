@@ -21,7 +21,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { addDays } from '#lib/dayRange.js';
-	import { scheduledVisitParts } from '#lib/dates.js';
+	import { formatPlannedVisit, formatVisitClock } from '#lib/dates.js';
 	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { shortDay } from '#lib/onCallBar.js';
@@ -62,6 +62,7 @@
 	import type { PracticeSession } from '../+layout.js';
 	import type { SchedulePageData } from './+page.js';
 	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
+	import { isVisitOver } from '#lib/visitWhen.js';
 	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
 	import ReplyToRequestDrawer from '#lib/components/organisms/ReplyToRequestDrawer.svelte';
@@ -282,7 +283,7 @@
 	const engagementHref = (visit: ScheduledVisit) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: visit.engagementId });
 	const visitHref = (visit: ScheduledVisit) => `${engagementHref(visit)}#visit-${visit.visitId}`;
-	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
+	const clockOf = (visit: ScheduledVisit) => formatVisitClock(visit, timeZone);
 	const tailOf = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
 		return visit.isOffEngagement ? '' : firstWord(visit.staffName);
@@ -294,7 +295,7 @@
 	const todays = $derived(isTodayInRange ? (byDay.get(today) ?? []) : []);
 	const nextVisit = $derived(
 		isTodayInRange && todays.length === 0
-			? shownVisits.toSorted((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).find((visit) => Date.parse(visit.scheduledAt) >= now.getTime())
+			? shownVisits.toSorted((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).find((visit) => !isVisitOver(visit, now))
 			: undefined
 	);
 	const NEXT_LOOKAHEAD_DAYS = 366;
@@ -304,7 +305,7 @@
 		let found: ScheduledVisit | undefined;
 		try {
 			const read = await loadPracticeSchedule(apiFetchWithSession, practiceId, filters);
-			found = read.items.find((visit) => Date.parse(visit.scheduledAt) >= now.getTime());
+			found = read.items.find((visit) => !isVisitOver(visit, now));
 		} catch {
 			found = undefined;
 		}
@@ -326,8 +327,7 @@
 	const glance = $derived(todays.length > 0 ? todays : (upNext ? [upNext] : []));
 	const glanceStatus = (visit: ScheduledVisit) => {
 		if (todays.length > 0) return statusOf(visit);
-		const { day, clock } = scheduledVisitParts(visit.scheduledAt, timeZone, now);
-		return [`${day} ${clock}`, tailOf(visit)].filter(Boolean).join(', ');
+		return [formatPlannedVisit(visit, timeZone, now), tailOf(visit)].filter(Boolean).join(', ');
 	};
 
 	let openVisit = $state<ScheduledVisit>();
@@ -651,7 +651,6 @@
 				month={shownRange}
 				{today}
 				{timeZone}
-				{now}
 				{byDay}
 				{hasManyDoulas}
 				isBusy={!isFullyLoaded}
@@ -665,7 +664,7 @@
 				<div class="picked">{@render dayGroup(shownPickedDay, true)}</div>
 			{/if}
 		{:else if mode === 'week'}
-			<WeekView days={weekDays(shownRange)} {today} {timeZone} {now} {byDay} {hasManyDoulas} isBusy={!isFullyLoaded} onOpen={openDialog} onAddOn={canAdd ? addOn : undefined} />
+			<WeekView days={weekDays(shownRange)} {today} {timeZone} {byDay} {hasManyDoulas} isBusy={!isFullyLoaded} onOpen={openDialog} onAddOn={canAdd ? addOn : undefined} />
 		{:else}
 			{@render listView()}
 		{/if}
@@ -750,7 +749,7 @@
 	bind:open={isMoveOpen}
 	{practiceId}
 	visit={movingVisit}
-	description={movingVisit ? `${movingVisit.clientName}, ${whenWords(movingVisit.scheduledAt, timeZone, now)}` : undefined}
+	description={movingVisit ? `${movingVisit.clientName}, ${whenWords(movingVisit, timeZone, now)}` : undefined}
 	{timeZone}
 	{zoneHint}
 	onMoved={({ scheduledAt }) => {

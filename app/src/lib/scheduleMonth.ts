@@ -1,5 +1,5 @@
 import { dayParts } from './dayParts.js';
-import { scheduledVisitParts } from './dates.js';
+import { formatPlannedVisit, formatVisitClock, type PlannedVisit } from './dates.js';
 import { addDays } from './dayRange.js';
 import { dayIn } from './zonedTime.js';
 import type { NonEmpty } from './nonEmpty.js';
@@ -99,13 +99,13 @@ export function dayWords(day: string): string {
 /**
 When a Visit is, as its dialog says it: "Today, 5:30pm", "Tomorrow, 9:00am", then the day as a row writes it, "Thu Dec 17, 1:00pm".
 */
-export function whenWords(scheduledAt: string, timeZone: string, now: Date): string {
-	const day = dayIn(new Date(scheduledAt), timeZone);
+export function whenWords(visit: PlannedVisit, timeZone: string, now: Date): string {
+	const day = dayIn(new Date(visit.scheduledAt), timeZone);
 	const today = dayIn(now, timeZone);
-	const { day: written, clock } = scheduledVisitParts(scheduledAt, timeZone, now);
+	const clock = formatVisitClock(visit, timeZone);
 	if (day === today) return `Today, ${clock}`;
 	if (day === addDays(today, 1)) return `Tomorrow, ${clock}`;
-	return `${written} ${clock}`;
+	return formatPlannedVisit(visit, timeZone, now);
 }
 
 /**
@@ -168,5 +168,5 @@ export function weekdayAndDate(day: string): { weekday: string; date: number } {
 A clock as a cell has room to say it: "9am" on the hour, "11:30am" otherwise.
 */
 export function compactClock(clock: string): string {
-	return clock.replace(':00', '');
+	return clock.replaceAll(':00', '');
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { errorsFromCause } from './formErrors.js';
+import type { Fetcher } from './fetcher.js';
 import { jsonResponse } from './testResponse.js';
+import { sentJson } from '#testing/sentRequests.js';
 import {
 	attachDoula,
 	attachDoulaWords,
@@ -565,7 +567,7 @@ describe('createVisit', () => {
 	it('posts the given scheduledAt', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await createVisit(fetcher, reference, '2027-03-15T14:30:00Z');
+		await createVisit(fetcher, reference, { scheduledAt: '2027-03-15T14:30:00Z' });
 
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits`, {
 			method: 'POST',
@@ -579,7 +581,7 @@ describe('createVisit', () => {
 	it('posts the named assignee', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await createVisit(fetcher, reference, undefined, 'staff-7');
+		await createVisit(fetcher, reference, { staffId: 'staff-7' });
 
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits`, {
 			method: 'POST',
@@ -597,7 +599,7 @@ describe('createVisit', () => {
 	// #2540: who the BFF emailed about the new Visit, or nobody.
 	it('hands back who was emailed', async () => {
 		const notified = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: ['staff-7'] }));
-		await expect(createVisit(notified, reference, undefined, 'staff-7')).resolves.toEqual(['staff-7']);
+		await expect(createVisit(notified, reference, { staffId: 'staff-7' })).resolves.toEqual(['staff-7']);
 
 		const silent = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: [] }));
 		await expect(createVisit(silent, reference)).resolves.toEqual([]);
@@ -608,7 +610,7 @@ describe('scheduleVisit', () => {
 	it('patches the Visit with the new scheduledAt', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await scheduleVisit(fetcher, reference, 'visit-1', '2027-03-15T14:30:00Z');
+		await scheduleVisit(fetcher, reference, 'visit-1', { scheduledAt: '2027-03-15T14:30:00Z' });
 
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/schedule`, {
 			method: 'PATCH',
@@ -620,7 +622,7 @@ describe('scheduleVisit', () => {
 	it('clears scheduledAt when given undefined', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await scheduleVisit(fetcher, reference, 'visit-1', undefined);
+		await scheduleVisit(fetcher, reference, 'visit-1', {});
 
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/schedule`, {
 			method: 'PATCH',
@@ -632,7 +634,29 @@ describe('scheduleVisit', () => {
 	it('throws a refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
 
-		await expect(scheduleVisit(fetcher, reference, 'visit-1', '2027-03-15T14:30:00Z')).rejects.toThrow('nope');
+		await expect(scheduleVisit(fetcher, reference, 'visit-1', { scheduledAt: '2027-03-15T14:30:00Z' })).rejects.toThrow('nope');
+	});
+});
+
+describe('a Visit write the BFF answers with a 409', () => {
+	const overlaps = [{ staffId: 'staff-7', staffName: 'Priya Raman', scheduledAt: '2027-03-15T14:00:00Z' }];
+	const writes = [
+		['createVisit', (fetcher: Fetcher) => createVisit(fetcher, reference, { allowOverlap: true })],
+		['scheduleVisit', (fetcher: Fetcher) => scheduleVisit(fetcher, reference, 'visit-1', { allowOverlap: true })],
+		['reassignVisit', (fetcher: Fetcher) => reassignVisit(fetcher, reference, 'visit-1', { staffId: 'staff-7', allowOverlap: true })]
+	] as const;
+
+	it.each(writes)('%s hands back the Visits it would overlap', async (_name, write) => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ code: 'VISIT_OVERLAP', message: 'Priya Raman already has a Visit then', overlaps }, 409));
+
+		await expect(write(fetcher)).rejects.toMatchObject({ name: 'VisitOverlapError', overlaps });
+		expect(sentJson(fetcher.mock.calls[0]?.[1] as RequestInit)).toMatchObject({ allowOverlap: true });
+	});
+
+	it.each(writes)('%s keeps the code of any other conflict', async (_name, write) => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ code: 'VISIT_REQUEST_NOT_WAITING', message: 'Already answered' }, 409));
+
+		await expect(write(fetcher)).rejects.toMatchObject({ name: 'RefusalError', code: 'VISIT_REQUEST_NOT_WAITING', status: 409, message: 'Already answered' });
 	});
 });
 
@@ -742,7 +766,7 @@ describe('reassignVisit', () => {
 	it('patches the Visit with the new staffId', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
 
-		await reassignVisit(fetcher, reference, 'visit-1', 'staff-2');
+		await reassignVisit(fetcher, reference, 'visit-1', { staffId: 'staff-2' });
 
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1`, {
 			method: 'PATCH',
@@ -754,16 +778,16 @@ describe('reassignVisit', () => {
 	it('throws a refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
 
-		await expect(reassignVisit(fetcher, reference, 'visit-1', 'staff-2')).rejects.toThrow('nope');
+		await expect(reassignVisit(fetcher, reference, 'visit-1', { staffId: 'staff-2' })).rejects.toThrow('nope');
 	});
 
 	// #2436: who the BFF emailed about the move, or nobody when it says none.
 	it('hands back who was emailed', async () => {
 		const notified = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: ['staff-2', 'staff-1'] }));
-		await expect(reassignVisit(notified, reference, 'visit-1', 'staff-2')).resolves.toEqual(['staff-2', 'staff-1']);
+		await expect(reassignVisit(notified, reference, 'visit-1', { staffId: 'staff-2' })).resolves.toEqual(['staff-2', 'staff-1']);
 
 		const silent = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: [] }));
-		await expect(reassignVisit(silent, reference, 'visit-1', 'staff-2')).resolves.toEqual([]);
+		await expect(reassignVisit(silent, reference, 'visit-1', { staffId: 'staff-2' })).resolves.toEqual([]);
 	});
 });
 

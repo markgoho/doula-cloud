@@ -61,7 +61,7 @@
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, scheduledVisitParts } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatVisitClock } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -1940,7 +1940,7 @@ if (contractBilling) {
 				read: readOf(visitsLoad.error, visitsLoad.hasSettled),
 				hasVisits: detail.hasVisits || visits.items.length + upcomingVisits.length > 0,
 				next: nextVisit?.scheduledAt
-					? { day: formatVisitDay(nextVisit.scheduledAt), clock: scheduledVisitParts(nextVisit.scheduledAt, timeZone).clock }
+					? { day: formatVisitDay(nextVisit.scheduledAt), clock: formatVisitClock({ scheduledAt: nextVisit.scheduledAt, scheduledEndAt: nextVisit.scheduledEndAt }, timeZone) }
 					: undefined,
 				last: lastVisit?.scheduledAt ? formatVisitDay(lastVisit.scheduledAt) : undefined
 			}),

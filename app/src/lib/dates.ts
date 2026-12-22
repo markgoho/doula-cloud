@@ -187,12 +187,13 @@ export function formatClockRange(start: string, end: string, timeZone: string): 
 /**
  * A Visit still to come, by its Practice day and clock: "Today, 5:30pm",
  * "Tomorrow, 9:00am", "Dec 18, 10:00am", with the year when it is not now's.
+ * One still going on from the night before reads as the day it began.
  */
 export function formatNextVisit(value: string, timeZone: string, now: Date = new Date()): string {
 	const date = new Date(value);
 	const days = Math.round((utcOfDay(dayIn(date, timeZone)) - utcOfDay(dayIn(now, timeZone))) / DAY_MS);
 	const clock = formatClock(date, timeZone);
-	if (days <= 0) return `Today, ${clock}`;
+	if (days === 0) return `Today, ${clock}`;
 	if (days === 1) return `Tomorrow, ${clock}`;
 	const at = partsIn(date, timeZone);
 	const day = at.year === partsIn(now, timeZone).year ? `${at.month} ${at.day}` : `${at.month} ${at.day}, ${at.year}`;
@@ -228,6 +229,35 @@ export function formatScheduledVisit(
 	if (!value) return 'Not yet scheduled';
 	const { day, clock } = scheduledVisitParts(value, timeZone, now);
 	return `${day} ${clock}`;
+}
+
+export interface PlannedVisit {
+	scheduledAt: string;
+	scheduledEndAt?: string;
+}
+
+/**
+ * When a Visit starts and, where it has a planned end (#3935), when it ends:
+ * "10:00pm", "1:00 to 3:00pm", and "10:00pm to Fri 6:00am" when the end is
+ * the next day. An end is never more than a day on, so its weekday is enough.
+ */
+export function formatVisitClock({ scheduledAt, scheduledEndAt }: PlannedVisit, timeZone: string): string {
+	if (!scheduledEndAt) return formatActivityClock(scheduledAt, timeZone);
+	if (dayIn(new Date(scheduledAt), timeZone) === dayIn(new Date(scheduledEndAt), timeZone)) {
+		return formatClockRange(scheduledAt, scheduledEndAt, timeZone);
+	}
+	const { weekday } = partsIn(new Date(scheduledEndAt), timeZone);
+	return `${formatActivityClock(scheduledAt, timeZone)} to ${weekday} ${formatActivityClock(scheduledEndAt, timeZone)}`;
+}
+
+/**
+ * `formatScheduledVisit` for a Visit that may have a planned end: "Thu Mar 11,
+ * 10:00pm to Fri 6:00am".
+ */
+export function formatPlannedVisit(visit: Partial<PlannedVisit>, timeZone: string, now: Date = new Date()): string {
+	const { scheduledAt, scheduledEndAt } = visit;
+	if (!scheduledAt) return formatScheduledVisit(undefined, timeZone, now);
+	return `${scheduledVisitParts(scheduledAt, timeZone, now).day} ${formatVisitClock({ scheduledAt, scheduledEndAt }, timeZone)}`;
 }
 
 /**
@@ -331,11 +361,11 @@ export function formatCalendarWeekdayDay(value: string, timeZone: string, now: D
  * file's existing `formatClock` for the hour rather than a second clock
  * format of its own.
  */
-export function formatPortalVisit(value: string, hasHappened: boolean, timeZone: string): string {
-	const date = new Date(value);
+export function formatPortalVisit(visit: PlannedVisit, hasHappened: boolean, timeZone: string): string {
+	const date = new Date(visit.scheduledAt);
 	if (hasHappened) return formatDay(date, timeZone);
 	const at = partsIn(date, timeZone);
-	return `${at.weekday} ${at.month} ${at.day}, ${clockText(at.hour, at.minute)}`;
+	return `${at.weekday} ${at.month} ${at.day}, ${formatVisitClock(visit, timeZone)}`;
 }
 
 /**

@@ -19,7 +19,8 @@
 	} from '#lib/engagementDetail.js';
 	import { assigneeBlock, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
 	import { landOnRow } from '#lib/landOnRow.js';
-	import { formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { isDoula } from '#lib/roles.js';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -144,6 +145,8 @@
 	let changeType = $state<Visit['type']>('prenatal');
 	let reassignStaffId = $state('');
 	let hasAttemptedReassign = $state(false);
+	const overlap = new OverlapCheck(() => timeZone);
+	const overlapWarning = $derived(overlap.warningFor(reassignStaffId));
 	// #2103: which opener takes focus back after a Cancel -- the id of the Visit whose row Change opened the
 	// form. Only a Cancel sets it, so a save's status keeps focus.
 	let refocusedVisitOpener = $state('');
@@ -158,6 +161,7 @@
 		changeForbidden = '';
 		reassignForbidden = '';
 		reassignStaffId = '';
+		overlap.reset();
 		hasAttemptedReassign = false;
 		if (change) {
 			changeNotes = change.visit.notes ?? '';
@@ -175,7 +179,7 @@
 	}
 
 	const actName = (act: string, visit: Visit) =>
-		visit.scheduledAt ? `${act} on ${formatScheduledVisit(visit.scheduledAt, timeZone)}` : `${act} not yet scheduled`;
+		visit.scheduledAt ? `${act} on ${formatPlannedVisit(visit, timeZone)}` : `${act} not yet scheduled`;
 
 	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
 	const focusVisitEntry = (visit: Visit) => {
@@ -337,7 +341,7 @@
 		if (wasSaved) {
 			visitsActed.say(
 				visit.scheduledAt
-					? `Visit saved: ${formatScheduledVisit(visit.scheduledAt, timeZone)}.`
+					? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.`
 					: 'Visit saved. Not yet scheduled.'
 			);
 		}
@@ -354,8 +358,9 @@
 		reassignForbidden = '';
 		await reassignSubmission.run(
 			async () => {
-				emailed = await reassignVisit(refusing, reference, visit.visitId, newStaffId);
-				wasSaved = true;
+				wasSaved = await overlap.save(newStaffId, async (allowOverlap) => {
+					emailed = await reassignVisit(apiFetchWithSession, reference, visit.visitId, { staffId: newStaffId, allowOverlap });
+				});
 			},
 			refusedAs({ staffId: reassignFieldId(visit) }, (message) => (reassignForbidden = message))
 		);
@@ -363,7 +368,7 @@
 		openVisitForm();
 		await loadVisits();
 		const which = visit.scheduledAt
-			? `The Visit on ${formatScheduledVisit(visit.scheduledAt, timeZone)}`
+			? `The Visit on ${formatPlannedVisit(visit, timeZone)}`
 			: 'The Visit that is not yet scheduled';
 		// #2436: who was emailed, never that anyone knows: an email can be
 		// sent and still not be read.
@@ -447,20 +452,20 @@
 	}
 
 	const movingTarget = $derived(
-		movingVisit && { visitId: movingVisit.visitId, engagementId: reference.engagementId, scheduledAt: movingVisit.scheduledAt }
+		movingVisit && { visitId: movingVisit.visitId, engagementId: reference.engagementId, scheduledAt: movingVisit.scheduledAt, scheduledEndAt: movingVisit.scheduledEndAt }
 	);
 	const movingDescription = $derived(
 		movingVisit
-			? `${movingVisit.scheduledAt ? formatScheduledVisit(movingVisit.scheduledAt, timeZone) : 'Not yet scheduled'}, ${movingVisit.staffName}`
+			? `${formatPlannedVisit(movingVisit, timeZone)}, ${movingVisit.staffName}`
 			: undefined
 	);
 
-	async function handleMoved({ scheduledAt }: { scheduledAt: string | undefined }) {
+	async function handleMoved({ scheduledAt, scheduledEndAt }: { scheduledAt: string | undefined; scheduledEndAt: string | undefined }) {
 		const moved = movingVisit;
 		await loadVisits();
 		visitsActed.say(
 			scheduledAt
-				? `Visit saved: ${formatScheduledVisit(scheduledAt, timeZone)}.`
+				? `Visit saved: ${formatPlannedVisit({ scheduledAt, scheduledEndAt }, timeZone)}.`
 				: 'Visit saved. Not yet scheduled.'
 		);
 		await refreshStatusAfterScheduling(scheduledAt);
@@ -515,8 +520,11 @@
 		{#if reassignForbidden}
 			<Notice variant="error" message={reassignForbidden} isFocusedOnAppear />
 		{/if}
+		{#if overlapWarning}
+			<Notice variant="warning" message={overlapWarning} isFocusedOnAppear />
+		{/if}
 		<cluster-l space="var(--space-3)">
-			<Button label="Reassign the Visit" type="submit" loading={reassignSubmission.isSubmitting} />
+			<Button label={overlapWarning ? 'Reassign anyway' : 'Reassign the Visit'} type="submit" loading={reassignSubmission.isSubmitting} />
 			<Button label="Cancel" variant="secondary" onClick={() => cancelVisitChange(visit, 'reassign')} />
 		</cluster-l>
 	</StackedForm>
@@ -610,7 +618,7 @@
 	{@const dayId = `visit-${visit.visitId}-day`}
 	<SwapEntry id={visitEntryId(visit)} isOpen={isVisitFormOpen(visit)}>
 		{#snippet facts()}
-			<strong class="visit-day" id={dayId}><VisitWhen at={visit.scheduledAt} {timeZone} /></strong>
+			<strong class="visit-day" id={dayId}><VisitWhen at={visit.scheduledAt} endAt={visit.scheduledEndAt} {timeZone} /></strong>
 			<span class="visit-who">{visitTypeLabel(visit.type)}, <VisitDoula name={visit.staffName} isOffEngagement={visit.isOffEngagement} /></span>
 		{/snippet}
 		{#snippet acts()}

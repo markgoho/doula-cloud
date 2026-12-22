@@ -40,6 +40,8 @@ const visitPageSize = 30
 type Visit struct {
 	VisitID     string    `json:"visitId"`
 	ScheduledAt time.Time `json:"scheduledAt"`
+	// ScheduledEndAt is the planned end, where the Practice gave one (#3935).
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
 	// DoulaName is the name of the Doula who is coming -- GLOSSARY.md's
 	// own settled word for this surface ("a Client sees the visits on her
 	// own Engagement, past and scheduled, with who is coming").
@@ -73,7 +75,8 @@ type Visit struct {
 	// /api/portal/engagements/{engagementId}/doula-pictures/{version}, and the
 	// same id in the address is what lets a device keep it for good.
 	DoulaPicture string `json:"doulaPicture,omitempty"`
-	// HasHappened is decided in SQL against the database's own clock, so the
+	// HasHappened is true once the Visit's planned end has passed, or its
+	// start where it has none (#3935). It is decided in SQL against the database's own clock, so the
 	// browser never has to compare a parsed instant with its own -- the
 	// difference between "Thursday at 2pm" and "she came on 18 August"
 	// is a server answer, and one field carries it rather than two
@@ -130,10 +133,10 @@ func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 // `hasHappened` with no second request and no sort of its own.
 // `hasHappened` is judged at clock.Now(ctx), not SQL now() (#1992).
 func listPortalVisits(ctx context.Context, tx *sql.Tx, engagementID string, after *pagecursor.Cursor) ([]Visit, error) {
-	query := `SELECT v.id, v.scheduled_at,
+	query := `SELECT v.id, v.scheduled_at, v.scheduled_end_at,
 		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
 		             THEN '' ELSE coalesce(s.name, $2) END,
-		        v.scheduled_at <= $3,
+		        COALESCE(v.scheduled_end_at, v.scheduled_at) <= $3,
 		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
 		             THEN '' ELSE coalesce(s.picture_version::text, '') END
 		 FROM visits v
@@ -158,7 +161,7 @@ func listPortalVisits(ctx context.Context, tx *sql.Tx, engagementID string, afte
 	list := []Visit{}
 	for rows.Next() {
 		var v Visit
-		if err := rows.Scan(&v.VisitID, &v.ScheduledAt, &v.DoulaName, &v.HasHappened, &v.DoulaPicture); err != nil {
+		if err := rows.Scan(&v.VisitID, &v.ScheduledAt, &v.ScheduledEndAt, &v.DoulaName, &v.HasHappened, &v.DoulaPicture); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("portal: scan visit row: %w", err)
 		}

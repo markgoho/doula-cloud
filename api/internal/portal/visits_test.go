@@ -184,3 +184,19 @@ func TestVisitsHandler_PagesFromItsOwnCursor(t *testing.T) {
 		t.Fatalf("second page repeats the first page's last Visit %q", page2.Items[0].VisitID)
 	}
 }
+
+func TestVisitsHandler_CarriesThePlannedEndWhereThereIsOne(t *testing.T) {
+	e := newEnv(t)
+	start := time.Now().Add(48 * time.Hour).Truncate(time.Second)
+	withEnd := e.visit(start)
+	e.visit(start.Add(-24 * time.Hour))
+	e.Exec(`UPDATE visits SET scheduled_end_at = $1 WHERE id = $2`, start.Add(8*time.Hour), withEnd)
+
+	items := e.visitsPage("").Items
+	if len(items) != 2 || items[0].ScheduledEndAt == nil || !items[0].ScheduledEndAt.Equal(start.Add(8*time.Hour)) {
+		t.Fatalf("items = %+v, want an end 8 hours on", items)
+	}
+	if items[1].ScheduledEndAt != nil {
+		t.Errorf("scheduledEndAt = %v, want none", items[1].ScheduledEndAt)
+	}
+}

@@ -16,7 +16,7 @@
  */
 
 import { contractStatusLabel, engagementStatusLabel } from './clientRegister.js';
-import { formatActivityClock, formatInstantThisYear, formatPortalVisit } from './dates.js';
+import { formatVisitClock, type PlannedVisit, formatInstantThisYear, formatPortalVisit } from './dates.js';
 import { formatMoney } from './money.js';
 import { inReadingOrder, type PortalVisit } from './portalVisits.js';
 import { dayIn } from './zonedTime.js';
@@ -56,14 +56,14 @@ const DAY_MS = 86_400_000;
 A scheduled Visit's day and clock in the Practice's zone: "Today, 5:30pm",
 "Tomorrow, 9:00am", then "Sat Dec 19, 11:00am".
 */
-export function visitWhen(scheduledAt: string, timeZone: string, now: Date = new Date()): string {
-	const at = new Date(scheduledAt);
+export function visitWhen(visit: PlannedVisit, timeZone: string, now: Date = new Date()): string {
+	const at = new Date(visit.scheduledAt);
 	const day = dayIn(at, timeZone);
-	if (day === dayIn(now, timeZone)) return `Today, ${formatActivityClock(scheduledAt, timeZone)}`;
+	if (day === dayIn(now, timeZone)) return `Today, ${formatVisitClock(visit, timeZone)}`;
 	if (day === dayIn(new Date(now.getTime() + DAY_MS), timeZone)) {
-		return `Tomorrow, ${formatActivityClock(scheduledAt, timeZone)}`;
+		return `Tomorrow, ${formatVisitClock(visit, timeZone)}`;
 	}
-	return formatPortalVisit(scheduledAt, false, timeZone);
+	return formatPortalVisit(visit, false, timeZone);
 }
 
 /**

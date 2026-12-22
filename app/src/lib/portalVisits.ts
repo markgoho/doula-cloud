@@ -53,6 +53,7 @@ export function portalZoneNote(
 export interface PortalVisit {
 	visitId: string;
 	scheduledAt: string;
+	scheduledEndAt?: string;
 	/**
 	Empty for a booked Visit whose Doula was taken off the work (#2596).
 	*/
@@ -101,7 +102,7 @@ export function portalVisitColumns(timeZone: string): VisitColumn[] {
 	return [
 		{
 			label: 'When',
-			accessor: (row) => formatPortalVisit(row.scheduledAt, row.hasHappened, timeZone),
+			accessor: (row) => formatPortalVisit(row, row.hasHappened, timeZone),
 			variant: 'meta',
 			datetimeAccessor: (row) => row.scheduledAt
 		},

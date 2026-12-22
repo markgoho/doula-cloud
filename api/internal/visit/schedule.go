@@ -1,8 +1,8 @@
 package visit
 
 import (
-	"database/sql"
 	"net/http"
+	"reflect"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -16,18 +16,25 @@ import (
 // parseScheduledAt already gives CreateHandler. A *string, not a
 // *time.Time, for the same "keep parseScheduledAt's own 400 message"
 // reason CreateRequest's own field is.
+//
+// The body states the whole plan: a ScheduledEndAt left out clears the end, as
+// a ScheduledAt left out clears the day (#3935).
 type ScheduleRequest struct {
-	ScheduledAt *string `json:"scheduledAt"`
+	ScheduledAt    *string `json:"scheduledAt"`
+	ScheduledEndAt *string `json:"scheduledEndAt"`
+	AllowOverlap   bool    `json:"allowOverlap"`
 }
 
 // ScheduleResponse confirms a Visit's scheduled instant after the write.
 // ScheduledAt is *time.Time, matching list.Visit and CreateResponse.
 type ScheduleResponse struct {
-	VisitID     string     `json:"visitId"`
-	ScheduledAt *time.Time `json:"scheduledAt,omitempty"`
+	VisitID        string     `json:"visitId"`
+	ScheduledAt    *time.Time `json:"scheduledAt,omitempty"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
 }
 
-// ScheduleHandler sets, changes or clears a Visit's scheduled_at (#250) --
+// ScheduleHandler sets, changes or clears a Visit's plan, its scheduled_at
+// (#250) and scheduled_end_at (#3935) --
 // a sibling of ReassignHandler, not an extension of it: the two edit
 // unrelated fields, and forcing a caller who only wants to reschedule to
 // also restate who the Visit is assigned to (ReassignRequest.StaffID is
@@ -55,7 +62,7 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		scheduledAt, ok := parseScheduledAt(w, req.ScheduledAt)
+		plan, ok := parsePlan(w, r, c, req.ScheduledAt, req.ScheduledEndAt)
 		if !ok {
 			return
 		}
@@ -79,26 +86,32 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 		// via an engagementId/visitId pair that don't actually belong
 		// together. Its NOT FOUND is this route's 404, same as
 		// ReassignHandler's own missing-Visit case.
-		var previous sql.NullTime
-		if !lockVisit(w, r, c.Tx, `SELECT scheduled_at FROM visits WHERE id = $1 AND engagement_id = $2 FOR UPDATE`,
-			visitID, engagementID, &previous) {
+		var previous Plan
+		var staffID string
+		if !lockVisit(w, r, c.Tx, `SELECT scheduled_at, scheduled_end_at, staff_id FROM visits WHERE id = $1 AND engagement_id = $2 FOR UPDATE`,
+			visitID, engagementID, &previous.Start, &previous.End, &staffID) {
 			return
 		}
-		var previousAt *time.Time
-		if previous.Valid {
-			previousAt = &previous.Time
+		overlaps, ok := warnOfOverlap(w, r, c, staffID, plan, visitID, req.AllowOverlap)
+		if !ok {
+			return
 		}
 
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE visits SET scheduled_at = $1 WHERE id = $2 AND engagement_id = $3`,
-			scheduledAt, visitID, engagementID,
+			`UPDATE visits SET scheduled_at = $1, scheduled_end_at = $2 WHERE id = $3 AND engagement_id = $4`,
+			plan.Start, plan.End, visitID, engagementID,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
-		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitScheduled, map[string]any{"scheduledAtBefore": previousAt, "scheduledAtAfter": scheduledAt}) {
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitScheduled, withOverlap(map[string]any{
+			"scheduledAtBefore":    previous.Start,
+			"scheduledAtAfter":     plan.Start,
+			"scheduledEndAtBefore": previous.End,
+			"scheduledEndAtAfter":  plan.End,
+		}, overlaps)) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return
 		}
@@ -106,14 +119,15 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 		// Setting an instant is the move's trigger; clearing one is the
 		// opposite act and activates nothing. Both answers are
 		// activateOnScheduled's, shared with CreateHandler.
-		if !activateOnScheduled(w, r, c, engagementID, visitID, activity.ActionVisitScheduled, scheduledAt) {
+		if !activateOnScheduled(w, r, c, engagementID, visitID, activity.ActionVisitScheduled, plan.Start) {
 			// coverage:ignore reason: activateOnScheduled only reports false on a DB write failure, not exercised by unit tests
 			return
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, ScheduleResponse{
-			VisitID:     visitID,
-			ScheduledAt: scheduledAt,
+			VisitID:        visitID,
+			ScheduledAt:    plan.Start,
+			ScheduledEndAt: plan.End,
 		})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
+	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
 }

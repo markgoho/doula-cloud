@@ -1,29 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	formatActivityClock,
-	formatClockRange,
-	formatActivityDay,
-	formatActivityTimestamp,
-	formatNextVisit,
-	formatCalendarDay,
-	formatCalendarDayThisYear,
-	formatCalendarDayNear,
-	formatInstantThisYear,
-	formatCalendarMonth,
-	formatClientSince,
-	formatCalendarWeekdayDay,
-	formatInstant,
-	formatInstantWithClock,
-	formatInstantWithSeconds,
-	formatPostpartum,
-	formatPortalVisit,
-	formatScheduledVisit,
-	formatMessageDay,
-	scheduledVisitParts,
-	hasClockTime,
-	toDatetimeLocalValue,
-	weeksAlong
-} from './dates.js';
+import { formatActivityClock, formatClockRange, formatActivityDay, formatActivityTimestamp, formatNextVisit, formatCalendarDay, formatCalendarDayThisYear, formatCalendarDayNear, formatInstantThisYear, formatCalendarMonth, formatClientSince, formatCalendarWeekdayDay, formatInstant, formatInstantWithClock, formatInstantWithSeconds, formatPostpartum, formatPortalVisit, formatScheduledVisit, formatMessageDay, scheduledVisitParts, hasClockTime, toDatetimeLocalValue, weeksAlong, formatPlannedVisit, formatVisitClock } from './dates.js';
 import { instantFromWall } from './zonedTime.js';
 
 const EASTERN = 'America/New_York';
@@ -143,6 +119,7 @@ describe('formatNextVisit', () => {
 	it.each([
 		['later today', '2026-12-15T22:30:00Z', 'Today, 5:30pm'],
 		['tomorrow', '2026-12-16T14:00:00Z', 'Tomorrow, 9:00am'],
+		['still going on from last night', '2026-12-15T03:00:00Z', 'Dec 14, 10:00pm'],
 		['past tomorrow', '2026-12-18T15:00:00Z', 'Dec 18, 10:00am'],
 		['next year', '2027-01-04T15:00:00Z', 'Jan 4, 2027, 10:00am'],
 		['a Practice day that is not the runner day', '2026-12-16T03:30:00Z', 'Today, 10:30pm']
@@ -287,19 +264,19 @@ describe('formatCalendarWeekdayDay', () => {
 describe('formatPortalVisit', () => {
 	it('reads a Visit still to come as a weekday and a clock', () => {
 		const iso = local(2027, 2, 18, 14, 0);
-		expect(formatPortalVisit(iso, false, EASTERN)).toBe('Thu Feb 18, 2:00pm');
+		expect(formatPortalVisit({ scheduledAt: iso }, false, EASTERN)).toBe('Thu Feb 18, 2:00pm');
 	});
 
 	it('reads a Visit that has happened as the calendar day, with no clock', () => {
 		const iso = local(2026, 8, 18, 14, 30);
-		expect(formatPortalVisit(iso, true, EASTERN)).toBe('Aug 18, 2026');
+		expect(formatPortalVisit({ scheduledAt: iso }, true, EASTERN)).toBe('Aug 18, 2026');
 	});
 
 	// The same instant, both ways: the flag is the server's answer, and
 	// nothing about the value itself decides which form is used.
 	it('renders one instant differently on each side of the flag', () => {
 		const iso = local(2027, 2, 18, 14, 0);
-		expect(formatPortalVisit(iso, false, 'America/New_York')).not.toBe(formatPortalVisit(iso, true, 'America/New_York'));
+		expect(formatPortalVisit({ scheduledAt: iso }, false, 'America/New_York')).not.toBe(formatPortalVisit({ scheduledAt: iso }, true, 'America/New_York'));
 	});
 });
 
@@ -407,7 +384,7 @@ describe('every instant formatter reads the zone it is given, never the runner\'
 		['America/New_York', 'Fri Nov 13, 9:30pm'],
 		['Asia/Tokyo', 'Sat Nov 14, 11:30am']
 	])('formatPortalVisit in %s', (zone, want) => {
-		expect(formatPortalVisit(instant, false, zone)).toBe(want);
+		expect(formatPortalVisit({ scheduledAt: instant }, false, zone)).toBe(want);
 	});
 
 	it('formatPostpartum counts from the Practice\'s today', () => {
@@ -423,5 +400,24 @@ describe('every instant formatter reads the zone it is given, never the runner\'
 		expect(instantFromWall(toDatetimeLocalValue(instant, 'Asia/Tokyo'), 'Asia/Tokyo').toISOString()).toBe(
 			'2026-11-14T02:30:00.000Z'
 		);
+	});
+});
+
+describe('a Visit with a planned end (#3935)', () => {
+	const ZONE = 'America/New_York';
+	const MARCH = new Date('2027-03-01T12:00:00Z');
+	const night = { scheduledAt: '2027-03-12T03:00:00Z', scheduledEndAt: '2027-03-12T11:00:00Z' };
+
+	it('says the end after the start, and its day when that is the next one', () => {
+		expect(formatVisitClock({ scheduledAt: '2027-03-11T18:00:00Z' }, ZONE)).toBe('1:00pm');
+		expect(formatVisitClock({ scheduledAt: '2027-03-11T18:00:00Z', scheduledEndAt: '2027-03-11T20:00:00Z' }, ZONE)).toBe('1:00 to 3:00pm');
+		expect(formatVisitClock(night, ZONE)).toBe('10:00pm to Fri 6:00am');
+		expect(formatPlannedVisit(night, ZONE, MARCH)).toBe('Thu Mar 11, 10:00pm to Fri 6:00am');
+		expect(formatPlannedVisit({}, ZONE, MARCH)).toBe('Not yet scheduled');
+	});
+
+	it('says both to a Client before the Visit, and its day alone after', () => {
+		expect(formatPortalVisit(night, false, ZONE)).toBe('Thu Mar 11, 10:00pm to Fri 6:00am');
+		expect(formatPortalVisit(night, true, ZONE)).toBe('Mar 11, 2027');
 	});
 });

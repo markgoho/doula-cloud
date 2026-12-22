@@ -26,16 +26,16 @@
  * first change deleted thirteen of.
  */
 
-import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, Message, MessageListResponse } from './bff.generated.js';
+import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
 import { NO_DOULA_YET_LABEL } from './engagementRequest.js';
-import { refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
+import { RefusalError, refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
 import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
-import { readRoute, routePath, routeRequest, type RouteParameters } from './bffRoute.js';
+import { readRoute, readRouteAlso, routePath, routeRequest, type RouteParameters } from './bffRoute.js';
 
 const CREATE_VISIT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
 const REASSIGN_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}' as const;
@@ -603,6 +603,38 @@ export async function sendPortalInvite(
 	return { inviteToken };
 }
 
+export interface VisitPlan {
+	scheduledAt?: string;
+	scheduledEndAt?: string;
+	/**
+	Saves over the BFF's warning that the Doula has another Visit then.
+	*/
+	allowOverlap?: true;
+}
+
+/**
+ * The BFF's warning, before anything is saved, that a Doula would have two
+ * Visits at once (#3935). The same write with `allowOverlap` goes through.
+ */
+export class VisitOverlapError extends RefusalError {
+	readonly overlaps: readonly VisitOverlap[];
+
+	constructor(message: string, overlaps: readonly VisitOverlap[]) {
+		super(message, undefined, 409);
+		this.name = 'VisitOverlapError';
+		this.overlaps = overlaps;
+	}
+}
+
+async function visitWriteRefusal(
+	route: typeof CREATE_VISIT | typeof REASSIGN_VISIT | typeof SCHEDULE_VISIT,
+	response: Response
+): Promise<RefusalError> {
+	if (response.status !== 409) return refusalError(response);
+	const body = await readRouteAlso(route, response);
+	return body.overlaps ? new VisitOverlapError(body.message, body.overlaps) : new RefusalError(body.message, body.details, 409, body.code);
+}
+
 /**
  * Adds a Visit to this Engagement: for a named colleague (#268), and
  * optionally scheduled (#250). The caller reloads the list itself -- this
@@ -622,61 +654,58 @@ export async function sendPortalInvite(
 export async function createVisit(
 	fetcher: Fetcher,
 	reference: EngagementReference,
-	scheduledAt?: string,
-	staffId?: string,
-	visitRequestId?: string
+	visit: VisitPlan & { staffId?: string; visitRequestId?: string } = {}
 ): Promise<string[]> {
 	const response = await fetcher(
 		...routeRequest(CREATE_VISIT, reference, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ scheduledAt, staffId, visitRequestId })
+			body: JSON.stringify(visit)
 		})
 	);
-	if (!response.ok) throw await refusalError(response);
+	if (!response.ok) throw await visitWriteRefusal(CREATE_VISIT, response);
 	// #2540: the Staff members the BFF queued an email to about the Visit.
 	const created = await readRoute(CREATE_VISIT, response);
 	return created.notifiedStaffIds;
 }
 
 /**
- * Reassigns visitId to staffId.
+ * Reassigns visitId to another Doula.
  */
 export async function reassignVisit(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visitId: string,
-	staffId: string
+	to: { staffId: string; allowOverlap?: true }
 ): Promise<string[]> {
 	const response = await fetcher(
 		...routeRequest(REASSIGN_VISIT, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ staffId })
+			body: JSON.stringify(to)
 		})
 	);
-	if (!response.ok) throw await refusalError(response);
+	if (!response.ok) throw await visitWriteRefusal(REASSIGN_VISIT, response);
 	// #2436: the Staff members the BFF queued an email to about the move.
 	const reassigned = await readRoute(REASSIGN_VISIT, response);
 	return reassigned.notifiedStaffIds;
 }
 
 /**
- * Sets, changes or clears visitId's own scheduled instant (#250) --
- * scheduledAt === undefined clears it, the same way an empty
- * `datetime-local` control reports itself.
+ * Sets, changes or clears visitId's own plan (#250, #3935). The plan is sent
+ * whole: a `scheduledAt` or a `scheduledEndAt` left out is cleared.
  */
 export async function scheduleVisit(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visitId: string,
-	scheduledAt: string | undefined
+	plan: VisitPlan
 ): Promise<void> {
 	const response = await fetcher(
 		...routeRequest(SCHEDULE_VISIT, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ scheduledAt })
+			body: JSON.stringify(plan)
 		})
 	);
-	if (!response.ok) throw await refusalError(response);
+	if (!response.ok) throw await visitWriteRefusal(SCHEDULE_VISIT, response);
 }
 
 /**
