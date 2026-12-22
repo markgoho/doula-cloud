@@ -1,6 +1,6 @@
 # Who pays a doula besides Medicaid: TRICARE, state mandates, health plans, HSAs and superbills
 
-**Checked 2026-12-13**, for [#335](https://github.com/markgoho/doula-cloud/issues/335). Builds on [`medicaid-doula-fees.md`](medicaid-doula-fees.md) (checked 2026-12-12 and 2026-12-13) and [`claims-clearinghouses.md`](claims-clearinghouses.md) (checked 2026-12-13). Every source below was read on 2026-12-13 unless a line says otherwise.
+**Checked 2026-12-13**, for [#335](https://github.com/markgoho/doula-cloud/issues/335). Builds on [`medicaid-doula-fees.md`](medicaid-doula-fees.md) (checked 2026-12-12 and 2026-12-13) and [`claims-clearinghouses.md`](claims-clearinghouses.md) (checked 2026-12-13). Every source below was read on 2026-12-13 unless a line says otherwise. **Extended 2026-12-22** for [#3943](https://github.com/markgoho/doula-cloud/issues/3943): what employer benefit programs and HSA or FSA plans ask for on a doula's receipt (§§6 to 9).
 
 The founder's question: "Not all 50 states have Medicaid reimbursement for doulas, but surely every state has some kind of doula reimbursement? If Medicaid doesn't pay, is billing moot in that state?"
 
@@ -13,7 +13,8 @@ Conventions, the same as the clearinghouse research: **Confirmed** means a prima
 - **A state mandate reaches only "fully insured" plans**: those where an insurance company carries the risk. In a **self-funded** plan the employer pays claims itself and a company like UnitedHealthcare only administers them, and a federal law, ERISA, keeps state insurance law off it. Many large employers self-fund (common knowledge, not sourced here). So in a mandate state, a doula's client may or may not be covered, depending on how the employer's plan is funded.
 - **In the Medicaid "doesn't pay" states, Florida's managed care plans all list doula care as an extra benefit.** The state's own grid marks "Doula Services" for all eight health plans. Five of the eight (Aetna, Humana, Molina, Sunshine, UnitedHealthcare) pay an enrolled, contracted doula on a claim, by their own provider documents. Community Care Plan and Florida Community Care are unsettled, and Simply appears to route doula care through a vendor (§4). None publishes a rate.
 - **Large insurers mostly do not cover doulas unless a state makes them.** Cigna's policy excludes doula services "unless required by state regulations, mandates. or otherwise covered under the benefit plan". FEP Blue, the largest federal employee plan, lists doulas under "Not covered". The exceptions are opt-in employer benefits: UnitedHealthcare launched a "Doula Support" option for employer plans in 2026 (read only in search excerpts), and GEHA's federal plan pays up to $1,000 a pregnancy.
-- **HSAs and FSAs: nothing from the IRS settles it.** Publication 502 (2025) never mentions doulas. Whether a doula's fee is "medical care" is left to each account administrator, which is why a letter of medical necessity comes up (inference).
+- **HSAs and FSAs: nothing from the IRS settles it.** Publication 502 (2025) never mentions doulas, and no IRS text read asks for a letter of medical necessity for one. The administrators read all do ask for a letter, and it comes from the client's clinician, not from the doula (§7).
+- **Employer programs pay the member back on an itemized invoice and proof of payment, and most want a trained or certified doula.** Maven and Progyny say so in their own documents or an employer's copy; Walmart asks for a receipt; Carrot adds its own approval of the doula and, since 1 December 2026, a yearly $100 fee from a U.S. doula (§6). The Superbill has the itemized half. It prints no payment date or method (§8).
 - **What this means for DoulaCloud (inference):** a claims feature that reaches **Medicaid (about 30 jurisdictions) plus TRICARE's two payer IDs** covers every state where a doula can be paid as a provider, and in a "doesn't pay" state TRICARE is the only nationwide one. Commercial claims are a long tail of per-plan contracts. A **superbill** (an itemized receipt a client sends to the client's own insurer or HSA) is the feature that works in every state for every client, and costs no payer connection.
 
 ## The states
@@ -196,16 +197,67 @@ Every other state: no mandate found. This was not a statute-by-statute sweep of 
 ## 6. National carriers and employer-benefit vendors
 
 - **Cigna.** Administrative Policy A002, effective 8 August 2026: Cigna does not cover "Doula services (e.g., childbirth education and support services during pregnancy by a trained non-clinician), unless required by state regulations, mandates. or otherwise covered under the benefit plan." (https://a.static.cigna.com/assets/chcp/pdf/coveragePolicies/medical/ad_a002_administrativepolicy_home_birth.pdf)
-- **UnitedHealthcare.** Read only in search excerpts of uhc.com (the employer page returned 403): a "Doula Support" benefit from 1 January 2026 for self-funded and select fully insured employer groups, with "two benefit models: covered and member reimbursement"; under reimbursement the employee pays the doula and submits receipts "and proof of doula training" on myuhc.com (https://www.uhc.com/employer/news-strategies/doula-support-benefit-launching-jan-1). Inference: under the reimbursement model the doula never bills UnitedHealthcare; a superbill is what the client needs.
+- **UnitedHealthcare.** Confirmed, read 2026-12-22. "Doula Support" launched on 1 January 2026 for self-funded and select fully insured employer groups, with "two benefit models: covered and member reimbursement". Under reimbursement, employees "pay out-of-pocket and then submit a reimbursement form along with a copy of their doula's training certificate and receipt(s) of service and are reimbursed up to the maximum set by the employer"; they can choose "any trained doula" (https://www.uhc.com/employer/news-strategies/doula-support-benefit-launching-jan-1). The national form was not found. The form for California members asks the doula for the date and place of service, T1032 or T1033, "Units or Hours", a diagnosis code, charges, name, tax ID, address, phone and signature, with "the receipt for services" and "a copy of your doula's certification" attached; its deadline is only "in a timely manner" (https://www.uhc.com/content/dam/uhcdotcom/en/memberresources/forms/Doula-Claim-Form-for-CA.pdf). Inference: the doula never bills UnitedHealthcare; a superbill carries what the form asks for, except the signature and the certificate.
 - **Aetna, Elevance/Anthem, the Blues (commercial).** No commercial doula policy found in a search; the results were Medicaid plan policies. Not settled.
-- **Maven.** Its own pages say employers can let members spend "Maven Wallet" funds on doula care, and that "most insurance plans do not routinely cover in-person doulas" (https://www.mavenclinic.com/programs/maven-wallet and https://support.mavenclinic.com/hc/en-us/articles/34230180378387-Will-insurance-cover-the-cost-of-an-in-person-doula, search excerpts). Inference: Wallet is reimbursement to the member, so again a receipt, not a claim.
-- **Carrot, Progyny.** Nothing found on their own sites in a search. Not settled.
+- **Maven, Carrot, Progyny and Walmart** are below. All were read on 2026-12-22.
+
+### What each employer program asks for
+
+Two kinds of source, marked on each line: the **program's own** page or form, and an **employer's copy**, a benefit document an employer hosts for its own staff. An employer's copy is evidence of that employer's plan. The rules change from one employer to the next.
+
+| Program | What the receipt or claim shows | Who sends it, and by when | The doula |
+| --- | --- | --- | --- |
+| **Maven Wallet** | Itemized invoice and proof of payment | The member. 90 or 180 days from the date of service in the overviews read | Set by the employer: "certified Doula" (Lowe's); the member certifies "up-to-date training and certification" (CVS Health). No network found |
+| **Carrot** | Itemized statement and proof of payment | The member. UC: by 31 March for the year before | Must be approved by Carrot before the care counts |
+| **Progyny** | Invoices with "their corresponding proof-of-payment", and an attestation form | The member, after the care ends. Within 12 months of the expense in the plan read | Proof of certification from a training program. No network found |
+| **Walmart** | The program's own claim form, and "a receipt" if the patient has paid | Form signed by patient and doula. The Plan's general limit is 12 months from the date of service | DONA International or National Black Doulas Association, or a signed attestation |
+
+**Maven Wallet. This settles the earlier inference that Wallet takes a receipt: it does, with proof of payment beside it.**
+
+- Program's own. Its terms for employers make each member "responsible for timely submitting valid proofs of payment, itemized invoices for services ... and any requested substantiation documentation" (https://www.mavenclinic.com/lp/wallet-attachment-mma). Its employer FAQ: "The member submits the itemized receipt"; "Coverage can include doula services"; a claim fails "outside of the rolling submission deadline" (https://info.mavenclinic.com/hubfs/Client%20Success/Digital%20CS-%20Employer%20Resource%20Hub/Maven%20Products%20FAQ.pdf). Its help center: "If your employer offers Maven Wallet, you may be able to use your funds for eligible doula services", and the member's Program Overview lists what is eligible (https://support.mavenclinic.com/hc/en-us/articles/34230180378387-Will-insurance-cover-the-cost-of-an-in-person-doula).
+- Employer's copy, Lowe's 2025, which covers doulas up to $1,000 a pregnancy: "The itemized invoice should show the date of service, description of services, and service provider's name and contact information. A receipt showing your financial responsibility for the service serves as proof of payment." Within 180 days. "Eligible expenses must be accompanied by a letter of medical necessity from your provider." Care by "anyone other than a certified Doula" is not eligible (https://cdn.prod.website-files.com/5fb2b678e994739660d95086/67a4f001b3ea241aac83414e_MMB%20Lowes%20Maven%20Wallet%20Program%20Overview%20VF%202025.pdf). Maven's letter form in the same document says "doula care for pregnancy" is "not enough information": the clinician must name a condition, the treatment, and start and end dates.
+- Employer's copy, CVS Health, November 2024: "Make sure your receipts include you or your spouse's/partner's name, the date of service and the amount", and the member certifies the doula's training. It asks for no letter, and pays after tax (https://assets.ctfassets.net/7fji7rqeal55/3WvDeA3DACg6e1X0Fi0KoI/c77afd7b791841c1718a4fc5e00210e9/Expectant_Parents_Guide_Effective_November_2024_-_110424.pdf).
+- The same invoice rule is in overviews that do not mention doulas: Columbia University 2025, 180 days (https://humanresources.columbia.edu/sites/humanresources.columbia.edu/files/content/Benefits/Wellness/Maven%20Wallet%20Program%20Overview%20-%20Medical%20Plan%20Only%20(2025).pdf); Franklin County, Ohio, 90 days (https://www.franklincountyohio.gov/files/assets/public/v/1/benefits/documents/family-forming/taxation-overview.pdf); and Ursinus College 2023, 90 days, where proof of payment is "such as a receipt" (https://www.ursinus.edu/live/files/5032-paisboa-maven-wallet-program-overview-2023finalpdf).
+
+**Carrot.**
+
+- Program's own, terms for U.S. doulas effective 1 December 2026 (Part II of https://www.get-carrot.com/terms-conditions-doula). "Carrot reimburses the member, not you." The doula applies and must hold: Medicaid approval, or an active certification Carrot approves, or a Carrot-approved training program and three years of experience; current CPR; $1,000,000 of liability insurance; and a reference check. The doula files a rate range with Carrot, and the member is paid back no more than the top of it. A U.S. doula pays **$100 with each yearly application**, unless waived; a first application asked for by a member is waived. Without approval and the fee, care "will not be eligible for reimbursement through Carrot". Doulas approved before that date pay nothing until the insurance certificate on file expires. The terms do not say what a statement must show.
+- Employer's copy, University of California residents (https://www.ucresidentbenefits.com/social-and-family/carrot-faq/): "an itemized statement that includes" the legal name of the business and of the doula, the doula's address and phone, the recipient's name, the type of doula service, the date or range of dates, "separate line items for each expense in the contract", "Total contract cost", "Amount paid: If paying in installments, please submit a separate statement for each payment", and "Proof of payment".
+- Employer's copy, Benesch 2023: an itemized statement with "the services included in the doula's service package, the prices, and the doula's contact information", a doula attestation, and proof of insurance and certification (https://mybeneschbenefits.com/wp-content/uploads/2023/10/Carrot-Covered-Expenses21738260.1.pdf).
+- Lead only. A public Google Doc, "Carrot Requirements + Updates", reads as a copy of a Carrot page about rules from 15 July 2024 and names no author (https://docs.google.com/document/d/1xTuUxCLxAaTEhBafT0xIi9wJa2q2EvCWbrhwIAEU6Nk/mobilebasic). It adds the label "For Carrot reimbursement", the remaining contract balance and, for postpartum care, the delivery date, hours, hourly rate and hours a day. It asks for a bank or card statement, or a payment app screenshot, only "if your statement does not show proof of payment". Its certification list predates the terms above.
+- Not found: a Carrot page for members on doula statements, or one deadline for every plan.
+
+**Progyny.**
+
+- Program's own site: no doula reimbursement rule was found. Its investor page refused an automated reader.
+- Employer's copy, ACWA JPIA: "You will submit a copy of the agency or legal agreement and any invoices with their corresponding proof-of-payment for eligible expenses" (2023 member guide, https://www.cvwdwater.com/DocumentCenter/View/6577/2023-Progyny-Member-Guide). The flyers add: use Progyny's Attestation Form; claim only once the work with the doula is complete; "within twelve months of incurring such expenses"; and nothing for doulas who "cannot show proof of certification from a doula training program" (https://www.cvwdwater.com/DocumentCenter/View/6548/Progyny-Flyers-Combined). Up to $1,000 a child. CPC's 2025 overview gives $1,800 a pregnancy (https://www.mycpchembenefits.com/Documents/Health-Wellness/CPC-2025-Progyny-Benefit-Overview.pdf).
+- Not found: what the invoice itself must show, or the attestation form's text. Bowdoin's 2026 Progyny guide names no doula reimbursement, only doulas through Progyny itself.
+
+**Walmart.** Program's own throughout.
+
+- The Doula Claim Form, updated 15 September 2025, goes to Consociate Health (https://one.walmart.com/content/dam/themepage/pdfs/Doula-Claim-Form.pdf). The patient gives name, date of birth, address, benefit ID, the obstetric provider and the expected date of delivery. The doula gives name, address, phone, credential, **tax ID, NPI**, birth or postpartum, and cost. Patient and doula both sign. If the patient has paid, "a receipt must be provided"; the form does not say what it must show. If not, **the plan pays the doula directly** on a completed W-9.
+- Up to $1,000 a pregnancy, "regardless of medical necessity", so no letter; taxable to the associate (2027 Associate Benefits Book, effective 1 January 2027, https://one.walmart.com/content/dam/themepage/pdfs/2027_Benefits_Book_en.pdf). The 12 months is that book's general rule, "unless otherwise specified in this chapter"; no doula deadline was found.
+- A doula outside DONA International and the National Black Doulas Association signs an attestation: 24 hours of training, 15 hours of care in three years, and three births or three postpartum families. It also says **"I do not work through an on-call rotation. Outside of unforeseeable circumstances (or rare planned absences), I intend to be the primary doula assigned to support this Member."** A Practice whose doulas share on-call cannot sign that as written (inference).
 
 ## 7. HSA, FSA and HRA
 
 Confirmed: IRS Publication 502 (2025) defines medical care as expenses "primarily to alleviate or prevent a physical or mental disability or illness", not "merely beneficial to general health", and **does not mention doulas** (searched the full text of https://www.irs.gov/pub/irs-pdf/p502.pdf). It does list breast pumps and lactation supplies, and "nursing services" performed by someone who is not a nurse when "of a kind generally performed by a nurse", with the cost split when the attendant also does household work. IRS guidance on HSAs and FSAs ties eligibility to the same section 213 definition (https://www.irs.gov/individuals/frequently-asked-questions-about-medical-expenses-related-to-nutrition-wellness-and-general-health, search excerpt). No private letter ruling on doulas was found.
 
-Inference: with no IRS line on doulas, each HSA or FSA administrator decides, and some will ask for a letter of medical necessity from a clinician; a doula's itemized receipt naming the services, the dates and the pregnancy is what any administrator will want either way. Oregon's 2026 bulletin limits its mandated doula services to those directly related to covered medical services, "consistent with applicable definitions and guidance adopted by the federal Internal Revenue Service", a sign that the line is unsettled even for regulators.
+**Who sees the receipt. Confirmed, read 2026-12-22.** The two accounts work differently.
+
+- **HSA:** nobody has to approve the expense first. The holder must "keep records sufficient to show" that the money paid for qualified medical expenses, that nothing else paid for them and that they were not deducted, and "Don't send these records with your tax return" (IRS Publication 969, https://www.irs.gov/pub/irs-pdf/p969.pdf). "Qualified" is section 213(d) medical care (26 U.S.C. 223(d)(2), https://www.law.cornell.edu/uscode/text/26/223).
+- **FSA:** the plan must see proof before it pays. "All expenses must be substantiated by information from a third-party that is independent of the employee", "describing the service or product, the date of the service or sale, and the amount" (proposed 26 CFR 1.125-6(b)(3), 72 FR 43938, 6 August 2007, https://www.govinfo.gov/content/pkg/FR-2007-08-06/html/E7-14827.htm). An IRS Chief Counsel memorandum applies that rule and refuses samples and small-amount exceptions (https://www.irs.gov/pub/irs-wd/202317020.pdf). The three facts are on a superbill.
+
+**The letter of medical necessity.** No statute, regulation or IRS publication read asks for one by name for a doula. Administrators ask for it:
+
+- BenefitHelp Solutions, an FSA administrator: doulas are "Potentially" eligible. "Typically doulas do not provide medical care", so a licensed medical provider "must provide a statement detailing that a medical service was provided by the doula". It wants an itemized statement and a letter. Any claim shows the patient, the service, the provider's name, the date of service and the out-of-pocket amount. An expense is incurred "when the service that causes the expense is provided not when the expense is paid" (https://www.benefithelpsolutions.com/-/media/BHS/pdfs/members/guides/fsa-eligible-expenses.pdf). Inference: a retainer cannot be claimed there until the care is given.
+- Lively, an HSA and FSA provider: eligible "when you have a Letter of Medical Necessity (LMN) signed by your doctor"; keep "an itemized receipt showing the provider or store, date, item description, and price paid" (https://livelyme.com/whats-eligible/doula).
+- WageWorks, now HealthEquity, in a 2014 list Boston College still hosts: "Doula or birthing coach", with a letter (https://www.bc.edu/content/dam/files/offices/hr/pdf/HCFSA_ELIGIBLE_EXPENSE.pdf). HealthEquity's own current pages refused an automated reader.
+- FSAFEDS, the federal employees' plan: lead only, because its site refused an automated reader. Search excerpts agree that it takes "itemized medical care only, from a certified provider", and not emotional support, parenting information, childcare or housekeeping. They disagree on whether it wants a prescription or a letter.
+
+An employer program can pay for doula care that is not medical care, because it can pay it as taxable income; Walmart's and CVS Health's do. An HSA or FSA cannot (inference).
+
+Oregon's 2026 bulletin limits its mandated doula services to those directly related to covered medical services, "consistent with applicable definitions and guidance adopted by the federal Internal Revenue Service", a sign that the line is unsettled even for regulators.
 
 ## 8. Superbills
 
@@ -217,12 +269,43 @@ A superbill is an itemized receipt in a claim's vocabulary, so a client can send
 - **Diagnosis:** an ICD-10 code for pregnancy or postpartum care; New York Medicaid's Z32.2 and Z32.3 are in [`claims-clearinghouses.md`](claims-clearinghouses.md) §1 and #803. Which a given commercial insurer accepts was not read.
 - **Charges and payment:** the fee for each line, total, amount paid, date paid.
 
+### What the superbill and a paid Invoice print, against what is asked
+
+Read 2026-12-22 from `api/internal/superbill/pdf.go`, [ADR-0075](../adr/0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md) and `app/src/lib/clientInvoice.ts`. **A paid Invoice is a page in the portal, not a document**: a client could print the page and nothing else.
+
+| Asked for | By | Superbill PDF | Paid Invoice page |
+| --- | --- | --- | --- |
+| Date of service | Maven, Carrot (UC), FSA rule, UnitedHealthcare | Yes, each line | No |
+| Description of the service | Maven, Carrot (UC), FSA rule | Yes: type, code, units, place, diagnosis | No |
+| Amount charged for each service | Carrot (UC, Benesch), FSA rule | Yes | The Invoice's amount only |
+| Recipient's name | Maven (CVS), Carrot (UC), BenefitHelp Solutions | Yes, with date of birth and address | No |
+| Business name, address, phone | Maven, Carrot (UC) | Yes, from the Practice's billing details; "not provided" where a name or phone is blank | Practice name in the page's frame only |
+| The doula's own name | Carrot (UC) | Yes, when the line names a doula | No |
+| Tax ID and NPI | Walmart form, UnitedHealthcare California form (tax ID) | Yes: EIN, organization NPI, doula's NPI | No |
+| The doula's certification | All four programs, UnitedHealthcare | The words the doula entered, or nothing. Never the certificate | No |
+| Amount paid | Maven (CVS), Carrot (UC) | Yes, but for the whole Engagement, not this superbill's lines | Yes |
+| **Payment date** | Not named by any source; it is what makes a receipt proof of payment (inference) | **No** | Yes |
+| **Payment method** | Not named by any source; same reason | **No** | Only for a payment recorded by hand. A card or bank payment shows none |
+| Total contract cost | Carrot (UC) | **No** | No |
+| Remaining balance; delivery date; postpartum hours, rate, day or night | Carrot, lead only | **No** (units and charges only) | No |
+| A statement for each installment | Carrot (UC) | Only once there is care to list: a line cannot be dated in the future | One page for each Invoice, no document |
+| Doula's signature or attestation | Walmart, Carrot, Progyny, UnitedHealthcare California form | No, and it goes on the program's own form | No |
+| Letter of medical necessity | Maven (Lowe's), HSA and FSA administrators | No: a clinician writes it | No |
+
+Three gaps are filed under [#3930](https://github.com/markgoho/doula-cloud/issues/3930):
+
+- [A Superbill prints each Payment: the day, the method and the amount (#3980)](https://github.com/markgoho/doula-cloud/issues/3980).
+- [A Client downloads a receipt for a paid Invoice (#3981)](https://github.com/markgoho/doula-cloud/issues/3981).
+- [A Superbill can carry what Carrot asks for: the Contract's price, what is left, and postpartum hours (#3982)](https://github.com/markgoho/doula-cloud/issues/3982).
+
+The letter, the certificate and the signed forms are not gaps in a receipt. They come from the clinician or the doula.
+
 ## 9. What this means for DoulaCloud (inference)
 
 1. **Every state has a path to payment.** The client can always pay and claim it back (superbill); TRICARE pays a doula directly in every state; and in about 30 jurisdictions Medicaid does. "Medicaid doesn't pay here" makes claims smaller, not moot.
 2. **The payers a claims feature must reach, in order of reach:** the state Medicaid programs and their managed care plans (the existing #335 plan); **TRICARE, which is two payer IDs (99726, 99727) at one processor, PGBA, the same rate table nationwide, and one participation agreement per region**. Confirmed: Claim.MD's published payer list (https://www.claim.md/payer_list.json) carries both, "99727" "Tricare East" and "99726" "Tricare West Region", each with services "1500 UB04 ERA Prime Eligibility" (claims, remittances and eligibility); Stedi's list was not checked. Then a long tail of commercial plans in the five or six mandate states, each with its own contracting.
 3. **TRICARE is the cheapest second payer to add.** Its rules are national, its rates are published, its codes are the same T1032/T1033 most Medicaid programs use, and in a "doesn't pay" state like Texas, Georgia or North Carolina it is the only payer confirmed here that a doula can bill as a provider (those states' managed care plans were not checked).
-4. **A superbill feature needs no payer at all**: the Practice's NPI, taxonomy and certification on its profile; the client's insurer and member ID on the Engagement; a code (T1032/T1033 by default) and units on each Visit; and an exported, signed PDF. It works for UnitedHealthcare's reimbursement model, Maven Wallet, HSAs and FSAs, and every out-of-network plan. It is the one feature that answers the founder's question for a doula in Wyoming.
+4. **A superbill feature needs no payer at all**: the Practice's NPI, taxonomy and certification on its profile; the client's insurer and member ID on the Engagement; a code (T1032/T1033 by default) and units on each Visit; and an exported, signed PDF. It gives the itemized half of what UnitedHealthcare's reimbursement model, Maven Wallet, Carrot, Progyny and an FSA ask for (§8). The client adds proof of payment, the doula's certificate or the program's form and, for an HSA or FSA, usually a clinician's letter. It is the one feature that answers the founder's question for a doula in Wyoming.
 5. **The doula's own enrollment is the gate in every route**: an NPI, a certification from a named list, and, for TRICARE, a signed participation agreement before the first visit. The product could carry these as Practice facts whether or not it ever submits a claim.
 
 ## Open questions
@@ -233,3 +316,6 @@ A superbill is an itemized receipt in a claim's vocabulary, so a client can send
 4. Ohio: what the Department of Medicaid announced about commercial coverage, and under what authority.
 5. Colorado's large-group start date (the date Medicaid filed its federal request).
 6. Utah: whether PEHP still covers doulas after 30 June 2026.
+7. Carrot: its current list of what a doula's statement must show, from Carrot's own page or form ([#3982](https://github.com/markgoho/doula-cloud/issues/3982)).
+8. Progyny: the text of its Attestation Form, and what an invoice must show.
+9. FSAFEDS and HealthEquity: their current doula entries, read in a browser.
