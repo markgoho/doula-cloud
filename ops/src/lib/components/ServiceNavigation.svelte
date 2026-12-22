@@ -30,6 +30,7 @@
 		{ label: 'Signup allowlist', href: resolve('/signup-allowlist'), icon: 'list-checks' },
 		{ label: 'Signup gate', href: resolve('/signup-gate'), icon: 'user-plus' },
 		{ label: 'Legal versions', href: resolve('/legal-versions'), icon: 'file-text' },
+		{ label: 'Stedi notices', href: resolve('/stedi-notices'), icon: 'envelope-simple' },
 		{ label: 'System', href: resolve('/system'), icon: 'gear' },
 		{ label: 'Operator log', href: resolve('/operator-log'), icon: 'clock-counter-clockwise' }
 	];

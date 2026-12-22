@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { postAct } from './act.ts';
+import { readNotices, recordNoticeSent } from './clearinghouseNotices.ts';
 import { readDormantPractices } from './dormantPractices.ts';
 import { readFeedback, readFeedbackPiece } from './feedback.ts';
 import { readForTestingCheck, sendForTesting } from './forTesting.ts';
@@ -17,6 +18,8 @@ import { readSystem } from './system.ts';
 
 const calls: [string, () => Promise<unknown>][] = [
 	['postAct', () => postAct(['/api/acts', { method: 'POST', credentials: 'include' }], 'key')],
+	['readNotices', () => readNotices()],
+	['recordNoticeSent', () => recordNoticeSent({ id: 'n1', change: 'withdrawn' }, 'key')],
 	['readDormantPractices', () => readDormantPractices(undefined)],
 	['readFeedback', () => readFeedback('all', undefined)],
 	['readFeedbackPiece', () => readFeedbackPiece('f1')],

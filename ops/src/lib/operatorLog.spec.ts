@@ -141,6 +141,12 @@ describe('logDetail', () => {
 		);
 	});
 
+	it('says which change of consent Stedi was told of', () => {
+		expect(logDetail(row('clearinghouse_notice_sent', { requestKey: 'k', noticeId: 'n-1', change: 'withdrawn' }))).toBe(
+			'Signing consent withdrawn'
+		);
+	});
+
 	it('has nothing more to say about a sign-in', () => {
 		expect(logDetail(row('sign_in', {}))).toBeUndefined();
 	});

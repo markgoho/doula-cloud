@@ -31,6 +31,8 @@ var wantRoutes = []string{
 	"GET /api/credits/monthly",
 	"GET /api/costs/unit",
 	"POST /api/costs/lines",
+	"GET /api/clearinghouse-notices",
+	"POST /api/clearinghouse-notices/{noticeId}/sent",
 	"GET /api/system",
 	"GET /api/operator-log",
 	"GET /api/feedback",

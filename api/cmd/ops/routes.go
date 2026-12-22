@@ -92,6 +92,8 @@ func mount(d Deps) *router {
 	handle(r, http.MethodGet, "/api/credits/monthly", withSession(d.DB, monthlyCredits(d.DB)))
 	handle(r, http.MethodGet, "/api/costs/unit", withSession(d.DB, unitCost(d)))
 	handle(r, http.MethodPost, "/api/costs/lines", withStepUp(d.DB, opsapi.ActCostLineRecorded, costLineAct(d.DB)))
+	handle(r, http.MethodGet, "/api/clearinghouse-notices", withSession(d.DB, clearinghouseNoticeList(d.DB)))
+	handle(r, http.MethodPost, "/api/clearinghouse-notices/{noticeId}/sent", withSession(d.DB, clearinghouseNoticeSentAct(d.DB)))
 	handle(r, http.MethodGet, "/api/system", withSession(d.DB, systemRead(d)))
 	handle(r, http.MethodGet, "/api/operator-log", withSession(d.DB, operatorLog(d.DB)))
 	handle(r, http.MethodGet, "/api/feedback", withSession(d.DB, feedbackList(d.DB, d.FeedbackRepo)))

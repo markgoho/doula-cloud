@@ -127,6 +127,8 @@ const (
 	// is the Owner taking that consent back -- diff consentVersion.
 	ActionBAAAccepted             PracticeAction = "baa_accepted"
 	ActionSigningConsentWithdrawn PracticeAction = "signing_consent_withdrawn"
+	ActionConsentWithdrawalSent   PracticeAction = "signing_consent_withdrawal_sent"
+	ActionConsentReturnSent       PracticeAction = "signing_consent_return_sent"
 	// ActionPayerEnrollmentRequested is an Owner or Admin starting a Payer
 	// enrollment (#3469) -- diff payerId, transactionTypes. An enrollment
 	// sent again after a rejection records the same action.

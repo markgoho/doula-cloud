@@ -119,6 +119,20 @@ func TestAccept_RecordsBothVersionsTheOwnerAndTheTime(t *testing.T) {
 	}
 }
 
+func TestAccept_AfterAWithdrawalMarksItGivenAgain(t *testing.T) {
+	e := newEnv(t)
+	e.accept(e.SignedIn)
+	e.withdraw(e.SignedIn)
+
+	e.accept(e.SignedIn)
+
+	if n := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT count(*) FROM clearinghouse_consent_withdrawals WHERE practice_id = $1 AND given_again_by = $2 AND given_again_at IS NOT NULL`,
+		e.Practice.ID, e.Staff.ID); n != 1 {
+		t.Fatalf("withdrawals given again by the Owner = %d, want 1", n)
+	}
+}
+
 func TestAccept_PressedAgainRecordsNothingNew(t *testing.T) {
 	e := newEnv(t)
 	e.accept(e.SignedIn)

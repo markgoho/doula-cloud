@@ -15,6 +15,7 @@ const SECTIONS = [
 	['Signup allowlist', '/signup-allowlist'],
 	['Signup gate', '/signup-gate'],
 	['Legal versions', '/legal-versions'],
+	['Stedi notices', '/stedi-notices'],
 	['System', '/system'],
 	['Operator log', '/operator-log']
 ] as const;
