@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -209,6 +211,103 @@ func TestWorker_TellsAClientShesGotANewInvoiceAndRecordsIt(t *testing.T) {
 	entries := f.sentEntries(t)
 	if len(entries) != 1 || !strings.Contains(entries[0], `"notice": "raised"`) || !strings.HasSuffix(entries[0], "system") {
 		t.Fatalf("activity = %v, want one system entry naming the raised notice", entries)
+	}
+}
+
+// queueSchedule raises n more Invoices on f's Contract and queues one notice
+// for them, as PostPaymentScheduleHandler does.
+func (f fixture) queueSchedule(t *testing.T, n int) []string {
+	t.Helper()
+	ids := make([]string, 0, n)
+	for i := range n {
+		ids = append(ids, testdb.Scalar[string](t, f.db.Admin,
+			`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, reference, due_at, billing_mode)
+			 SELECT practice_id, contract_id, 'open', 100, 'INV-1' || $2::text, due_at, billing_mode FROM invoices WHERE id = $1 RETURNING id`,
+			f.invoiceID, strconv.Itoa(i)))
+	}
+	tx := f.db.BeginAdmin(t)
+	if err := invoicenotice.QueueScheduleRaised(t.Context(), tx, f.practiceID, ids, f.staffID); err != nil {
+		_ = tx.Rollback()
+		t.Fatalf("queue schedule: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	return ids
+}
+
+func (f fixture) void(t *testing.T, invoiceIDs ...string) {
+	t.Helper()
+	for _, id := range invoiceIDs {
+		if _, err := f.db.Admin.ExecContext(t.Context(), `UPDATE invoices SET status = 'void' WHERE id = $1`, id); err != nil {
+			t.Fatalf("void: %v", err)
+		}
+	}
+}
+
+func (f fixture) toldAbout(t *testing.T, invoiceID string) int {
+	t.Helper()
+	return testdb.Scalar[int](t, f.db.Admin,
+		`SELECT count(*) FROM activity WHERE action = 'invoice_notice_sent' AND diff->>'notice' = 'raised' AND diff->>'invoiceId' = $1`, invoiceID)
+}
+
+func TestWorker_SendsOneMailForAPaymentScheduleAboutTheInvoicesStillOpen(t *testing.T) {
+	cases := []struct {
+		name    string
+		voided  []int
+		subject string
+	}{
+		{"none voided", nil, "You have new invoices"},
+		{"the first voided", []int{0}, "You have new invoices"},
+		{"all but one voided", []int{0, 2}, "You have a new invoice"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, clientAddress)
+			f.acceptedClient(t)
+			ids := f.queueSchedule(t, 3)
+			for _, i := range tc.voided {
+				f.void(t, ids[i])
+			}
+
+			sent := f.mails(t)
+
+			if len(sent) != 1 || sent[0].To != clientAddress || sent[0].Subject != tc.subject {
+				t.Fatalf("sent = %+v, want one %q", sent, tc.subject)
+			}
+			if link := appBaseURL + "/portal/engagements/" + f.engagementID + "/invoices"; !strings.Contains(sent[0].Text, "\n"+link+"\n") {
+				t.Fatalf("text = %q, want the link %q on its own line", sent[0].Text, link)
+			}
+			requireContentFree(t, sent[0])
+			for i, id := range ids {
+				want := 1
+				if slices.Contains(tc.voided, i) {
+					want = 0
+				}
+				if got := f.toldAbout(t, id); got != want {
+					t.Fatalf("entries for Invoice %d = %d, want %d", i+1, got, want)
+				}
+			}
+			if again := f.mails(t); len(again) != 0 {
+				t.Fatalf("a second run sent %d messages, want 0", len(again))
+			}
+		})
+	}
+}
+
+func TestWorker_DropsAScheduleMailWithNoInvoiceLeftOpen(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.void(t, f.queueSchedule(t, 2)...)
+
+	if sent := f.mails(t); len(sent) != 0 {
+		t.Fatalf("sent %d messages, want 0", len(sent))
+	}
+	if got := testdb.Scalar[string](t, f.db.Admin, `SELECT status::text || ' ' || skip_reason::text FROM invoice_notice_outbox`); got != "skipped already_resolved" {
+		t.Fatalf("row = %q, want skipped as already_resolved", got)
+	}
+	if entries := f.sentEntries(t); len(entries) != 0 {
+		t.Fatalf("activity = %v, want none for a mail never sent", entries)
 	}
 }
 

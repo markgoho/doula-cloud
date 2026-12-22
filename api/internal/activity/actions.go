@@ -629,7 +629,7 @@ const (
 
 	// ActionInvoiceNoticeSent records DoulaCloud emailing the Client that she
 	// has a new invoice, or that her card payment arrived (#3427). One entry
-	// per mail sent, as the system; the diff names which. In staffingActions
+	// for each Invoice a sent mail told her about, as the system; the diff names which. In staffingActions
 	// below, and in no money set: the mail names no amount.
 	ActionInvoiceNoticeSent EngagementAction = "invoice_notice_sent"
 
