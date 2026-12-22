@@ -4,14 +4,6 @@
 // and subject id for a caller that has already established access to
 // that one subject itself (a Client-portal ownership check, say) rather
 // than needing the gate's own per-row decision.
-//
-// It does not replace engagement.ListActivityHandler's own per-Engagement
-// reader, which keeps its SQL-level money exclusion for pagination
-// correctness on a single subject (see that file's own doc comment) --
-// this package's job is the two shapes that reader cannot express: many
-// subject kinds in one ordered, cursor-stable list, and a record-scoped
-// read for a population (the Client portal) the gate has no reader for
-// at all.
 package activityfeed
 
 import (
@@ -26,8 +18,7 @@ import (
 // SubjectID), what happened (Action), and who did it -- the DTO #486's
 // Key interfaces name: "subject kind, subject id, action, actor kind, the
 // actor's name ... and the created-at timestamp." ActorName is always
-// populated, never a bare id a reader has to resolve itself, matching
-// engagement.ActivityEntry's own reasoning. Relative-versus-absolute date
+// populated, never a bare id a reader has to resolve itself. Relative-versus-absolute date
 // rendering is left to the UI, per the same Key interfaces bullet.
 type Entry struct {
 	SubjectKind string `json:"subjectKind"`
@@ -58,7 +49,7 @@ type Entry struct {
 
 	// ReassignedFromName and ReassignedToName are the Doula a
 	// visit_reassigned row moved the Visit from and to (#2672), resolved
-	// the way the Engagement ledger resolves them. Practice-wide feed only:
+	// to names server-side. Practice-wide feed only:
 	// the Client portal's projection never sets them, and excludes the
 	// action besides.
 	ReassignedFromName string `json:"reassignedFromName,omitempty"`
@@ -72,8 +63,7 @@ type Entry struct {
 	Diff jsontext.Value `json:"diff,omitempty"`
 }
 
-// ListResponse is docs/api-design.md section 4's envelope, the same shape
-// engagement.ActivityListResponse already uses.
+// ListResponse is docs/api-design.md section 4's envelope.
 type ListResponse struct {
 	Items      []Entry `json:"items"`
 	NextCursor *string `json:"nextCursor,omitempty"`

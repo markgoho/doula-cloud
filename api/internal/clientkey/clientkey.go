@@ -145,6 +145,49 @@ func Seal(ctx context.Context, tx *sql.Tx, clientID string, plaintext []byte) (j
 // the design, and the case every reader has to render rather than treat
 // as an error.
 func Open(ctx context.Context, tx *sql.Tx, clientID string, envelope jsontext.Value) ([]byte, error) {
+	keys, err := ReadKeys(ctx, tx, []string{clientID})
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	return keys.Open(clientID, envelope)
+}
+
+// Keys is several Clients' keys, read at once for a page that opens many
+// envelopes.
+type Keys struct{ byClient map[string][]byte }
+
+// KeysQuery is what ReadKeys runs, exported so its plan can be checked.
+const KeysQuery = `SELECT client_id::text, key FROM client_data_keys WHERE client_id = ANY($1::uuid[])`
+
+// ReadKeys reads the key of each of clientIDs that has one. RLS confines
+// it to the caller's own Practice, as it does fetchKey.
+func ReadKeys(ctx context.Context, tx *sql.Tx, clientIDs []string) (Keys, error) {
+	keys := Keys{byClient: map[string][]byte{}}
+	rows, err := tx.QueryContext(ctx, KeysQuery, clientIDs)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Keys{}, fmt.Errorf("clientkey: read keys: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var clientID string
+		var key []byte
+		if err := rows.Scan(&clientID, &key); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return Keys{}, fmt.Errorf("clientkey: scan key: %w", err)
+		}
+		keys.byClient[clientID] = key
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return Keys{}, fmt.Errorf("clientkey: iterate keys: %w", err)
+	}
+	return keys, nil
+}
+
+// Open is the package's Open with the keys already read.
+func (k Keys) Open(clientID string, envelope jsontext.Value) ([]byte, error) {
 	var s Sealed
 	if err := json.Unmarshal(envelope, &s); err != nil || s.Version != sealedVersion {
 		return nil, fmt.Errorf("clientkey: unrecognized sealed envelope")
@@ -153,9 +196,9 @@ func Open(ctx context.Context, tx *sql.Tx, clientID string, envelope jsontext.Va
 	if err != nil {
 		return nil, fmt.Errorf("clientkey: decode sealed envelope: %w", err)
 	}
-	key, err := fetchKey(ctx, tx, clientID)
-	if err != nil {
-		return nil, err
+	key, ok := k.byClient[clientID]
+	if !ok {
+		return nil, ErrNoKey
 	}
 	gcm, err := newGCM(key)
 	if err != nil {

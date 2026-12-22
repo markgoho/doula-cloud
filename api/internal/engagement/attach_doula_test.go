@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -105,9 +106,9 @@ func TestAttachDoulaHandler_RoleTable(t *testing.T) {
 			}
 
 			// The audit trail: the caller is the actor, the diff and the
-			// ledger's sentence name the Doula, and the entry has a time.
+			// Activity entry name the Doula, and the entry has a time.
 			assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "doula_attached"), map[string]any{"attachedStaffId": e.Doula.ID})
-			e.assertOneLedgerEntry(e.Staff, attachingOwnerName, "Doula added: "+attachedDoulaName)
+			e.assertDoulaEntry(e.Staff, activity.ActionDoulaAttached, attachingOwnerName, attachedDoulaName)
 		})
 	}
 }

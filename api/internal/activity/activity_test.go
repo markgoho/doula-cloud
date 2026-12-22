@@ -201,8 +201,8 @@ func TestMoneyActions_ContainsExactlyTheADR0008MoneySet(t *testing.T) {
 	})
 }
 
-// TestMoneyActions_Sorted proves the deterministic ordering
-// engagement.ListActivityHandler's SQL-literal clause relies on.
+// TestMoneyActions_Sorted proves the deterministic ordering MoneyActions
+// documents.
 func TestMoneyActions_Sorted(t *testing.T) {
 	requireStrictlySorted(t, "MoneyActions()", activity.MoneyActions())
 }

@@ -3,23 +3,16 @@ package engagement
 import (
 	"context"
 	"database/sql"
-	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
-	"strings"
 	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clientkey"
 )
 
-// erasedDiff is what an Engagement ledger row shows in place of a sealed
-// diff whose key is gone (Erasure, ADR-0027): the fact that it happened
-// stays, what it said does not.
 // diffAfter is the key a Payer diff holds the period as it stands after the act.
 const diffAfter = "after"
-
-const erasedDiff = `{"erased":true}`
 
 // recordSealedFact is recordFact for a fact whose diff carries PHI: the diff
 // is sealed under the Engagement's Client's key before it is written
@@ -74,62 +67,45 @@ func RecordSealedFact(ctx context.Context, tx *sql.Tx, practiceID, engagementID 
 	return recordSealedFactAs(ctx, tx, practiceID, engagementID, clientID, actor, action, diff)
 }
 
-// openSealedEntries opens every sealed diff on a page of the Engagement's
-// ledger with the Engagement's Client's key, and writes the sentence a Payer
-// action says from what it opened. A diff whose key is gone reads as
-// erasedDiff and its entry keeps only the action's own name. Without it
-// the ledger would hand Staff the ciphertext envelope.
-func openSealedEntries(ctx context.Context, tx *sql.Tx, engagementID string, items []ActivityEntry) error {
-	var clientID string
-	for i, item := range items {
-		if !clientkey.IsSealed(item.Diff) {
-			continue
-		}
-		if clientID == "" {
-			if err := tx.QueryRowContext(ctx, `SELECT client_id FROM engagements WHERE id = $1`, engagementID).Scan(&clientID); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				return fmt.Errorf("engagement: read client of ledger: %w", err)
-			}
-		}
-		opened, err := clientkey.Open(ctx, tx, clientID, item.Diff)
-		if err != nil {
-			items[i].Diff = jsontext.Value(erasedDiff)
-			continue
-		}
-		items[i].Diff = opened
-		items[i].Detail = payerDetail(item.Action, opened)
-	}
-	return nil
-}
+// The values a Payer entry carries beside the Payer's own days.
+const (
+	factPayer       = "payer"
+	factPayerBefore = "payerBefore"
+	factOutcome     = "outcome"
+)
 
-// payerDetail is the sentence a Payer entry reads as: who pays and from or
-// to when, never the member ID.
-func payerDetail(action string, diff []byte) string {
+// PayerFacts is what an opened Payer entry says to a Staff reader: who pays,
+// from or to which day, and how an Eligibility check came out. Never the
+// member ID or the sex the payer records: these keys are the whole of what
+// leaves the sealed diff.
+func PayerFacts(action string, diff []byte) map[string]string {
+	type period struct {
+		Kind          string `json:"kind"`
+		Plan          string `json:"plan"`
+		EffectiveFrom string `json:"effectiveFrom"`
+		EffectiveTo   string `json:"effectiveTo"`
+	}
 	var fields struct {
 		Outcome string `json:"outcome"`
-		Reason  string `json:"reason"`
-		After   struct {
-			Kind          string `json:"kind"`
-			Plan          string `json:"plan"`
-			EffectiveFrom string `json:"effectiveFrom"`
-			EffectiveTo   string `json:"effectiveTo"`
-		} `json:"after"`
+		Before  period `json:"before"`
+		After   period `json:"after"`
 	}
-	if err := json.Unmarshal(diff, &fields); err != nil {
-		return ""
+	if err := json.Unmarshal(diff, &fields); err != nil || fields.After.Kind == "" {
+		return nil
 	}
-	who := payerLabel(fields.After.Kind, fields.After.Plan)
+	facts := map[string]string{factPayer: payerLabel(fields.After.Kind, fields.After.Plan)}
 	switch action {
-	case string(activity.ActionPayerRecorded):
-		return "Payer recorded: " + who + ", from " + payerDay(fields.After.EffectiveFrom)
 	case string(activity.ActionPayerChanged):
-		return "Payer changed to " + who + ", from " + payerDay(fields.After.EffectiveFrom)
-	case string(activity.ActionEligibilityChecked):
-		return "Eligibility check for " + who + ": " + strings.ReplaceAll(fields.Outcome, "_", " ")
+		facts[factPayerBefore] = payerLabel(fields.Before.Kind, fields.Before.Plan)
+		facts[fieldPayerEffectiveFrom] = fields.After.EffectiveFrom
 	case string(activity.ActionPayerEnded):
-		return "Payer ended: " + who + ", last day " + payerDay(fields.After.EffectiveTo)
+		facts[fieldPayerEffectiveTo] = fields.After.EffectiveTo
+	case string(activity.ActionEligibilityChecked):
+		facts[factOutcome] = fields.Outcome
+	default:
+		facts[fieldPayerEffectiveFrom] = fields.After.EffectiveFrom
 	}
-	return ""
+	return facts
 }
 
 func payerDay(day string) string {

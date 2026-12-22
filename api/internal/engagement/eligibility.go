@@ -74,7 +74,6 @@ type Option func(*mountOptions)
 
 type mountOptions struct {
 	eligibility *Eligibility
-	opener      Opener
 }
 
 // WithEligibility gives the Payer routes the checker they run.

@@ -521,3 +521,10 @@ func DetailHandler() apierr.Endpoint[Detail] {
 		w.JSON(http.StatusOK, d)
 	}, staffauth.EngagementID())
 }
+
+func staffDisplayName(name sql.NullString) string {
+	if !name.Valid {
+		return activity.DepartedStaffName
+	}
+	return name.String
+}

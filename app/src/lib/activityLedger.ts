@@ -1,12 +1,9 @@
 /**
  * #486's activity ledger, the shape every surface it appears on shares:
- * the practice-wide feed on the hub, the record-scoped ledger on the
- * staff Engagement page, and the same record-scoped read behind the
- * Client portal's own closed disclosure. One DTO
- * (activityfeed.Entry, api/internal/activityfeed/activityfeed.go --
- * engagement.ActivityEntry is the same shape plus the optional `detail`
- * sentence #887 added, which no screen reads). Staff
- * read it as Activity entries (`activityEntry.ts`, #3624); the Client
+ * the practice-wide feed, that feed narrowed to one Client or one piece
+ * of care, and the record-scoped read behind the Client portal's own
+ * closed disclosure. One DTO (activityfeed.Entry,
+ * api/internal/activityfeed/activityfeed.go). Staff read it as Activity entries (`activityEntry.ts`, #3624); the Client
  * portal reads `clientActivityText`.
  */
 
@@ -19,15 +16,6 @@ import { refusalError } from './formErrors.js';
 import { clientActivityPhrase } from './clientRegister.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 
-/**
- * subjectKind/subjectId are optional because loadEngagementActivityPage
- * reads the pre-existing engagement.ActivityEntry (Go), which #486
- * deliberately left untouched (see that loader's own doc comment) and
- * which carries neither -- it already knows which Engagement it is,
- * since the path itself names it. The two new readers
- * (activityfeed.Entry) always carry both; no route here renders either
- * field, so the difference is never user-visible.
- */
 export interface ActivityEntry {
 	subjectKind?: string;
 	subjectId?: string;
@@ -36,9 +24,7 @@ export interface ActivityEntry {
 	 * staff member on a Membership row ("Renata Alvarez", or the server's
 	 * word for someone who has left, #1148), and the Client on an
 	 * Engagement's or a Client record's row on the Practice-wide feed
-	 * (#2006). Optional because a Practice's own rows carry none, and the
-	 * Engagement page's ledger sends none -- the page already names its
-	 * Client.
+	 * (#2006). Optional because a Practice's own rows carry none.
 	 */
 	subjectName?: string;
 	action: string;
@@ -47,9 +33,8 @@ export interface ActivityEntry {
 	actorStaffId?: string;
 	createdAt: string;
 	/**
-	 * The Staff readers' own (#3623): the Practice-wide feed and the
-	 * Engagement's ledger send them, the Client portal never does (#1150).
-	 * `facts` and `count` come on the Practice-wide feed only.
+	 * The Staff readers' own (#3623): the Practice-wide feed
+	 * sends them, the Client portal never does (#1150).
 	 */
 	id?: string;
 	group?: ActivityGroup;

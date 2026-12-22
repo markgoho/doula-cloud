@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
@@ -351,18 +352,13 @@ func TestCheckOnDate_WithoutAClearinghouseRefusesAsNotSetUp(t *testing.T) {
 	}
 }
 
-func TestEligibilityActivityReadsAsASentence(t *testing.T) {
+func TestEligibilityActivityCarriesThePayerAndTheOutcome(t *testing.T) {
 	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan(medicaidName), nil)
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)
-	var detail string
-	for _, item := range reqtest.Expect[engagement.ActivityListResponse](t, http.MethodGet, e.engagementURL("/activity"), http.StatusOK, e.SignedIn).Items {
-		if item.Action == "eligibility_checked" {
-			detail = item.Detail
-		}
-	}
-	if detail != "Eligibility check for New York Medicaid: covered" {
-		t.Fatalf("detail = %q", detail)
+	got := e.entryOf(e.Staff, activity.ActionEligibilityChecked, e.Staff.Name).Facts.Values
+	if len(got) != 2 || got[factPayer] != nyMedicaid || got["outcome"] != "covered" {
+		t.Fatalf("facts = %v, want the Payer and covered, and nothing else", got)
 	}
 }

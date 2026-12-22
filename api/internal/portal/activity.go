@@ -15,8 +15,7 @@ import (
 	"doula-cloud/api/internal/pagecursor"
 )
 
-// activityPageSize matches engagement.activityPageSize's own reasoning --
-// there is nothing portal-specific about how many rows one page carries.
+// activityPageSize is one page of the ledger.
 const activityPageSize = 30
 
 // staffingActions is the exclusion list built once from

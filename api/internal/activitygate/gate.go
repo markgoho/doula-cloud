@@ -1,7 +1,6 @@
 // Package activitygate is the subject-kind-agnostic read gate #485 asks
 // for: given a subject kind, a reader, and (for a row) an action, it
-// decides visibility, the way engagement.ListActivityHandler decided it
-// inline before this package existed. It lives beside activity rather
+// decides visibility. It lives beside activity rather
 // than inside it because staffauth already imports activity (to record
 // Membership/session activity rows), and this gate needs staffauth's
 // Reader and its per-kind access checks (CanAccessEngagement,
@@ -213,7 +212,7 @@ var unregistered = map[string]string{
 
 // engagementRestrictedActions adapts activity.MoneyActions() (the write
 // side's own source of truth) to the []string shape Rule.RestrictedActions
-// and RestrictedActions() below need, so the write side's action names and
+// needs, so the write side's action names and
 // this gate's exclusion list can never drift apart.
 func engagementRestrictedActions() []string {
 	actions := activity.MoneyActions()
@@ -238,10 +237,7 @@ func CanAccessSubject(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, 
 // CanSeeAction reports whether reader may see a row recording action for
 // subjectKind, once CanAccessSubject has already allowed the subject
 // itself -- the row-level decision a cross-subject reader spanning many
-// subject kinds in one feed applies per row, rather than each kind
-// building its own SQL exclusion (see RestrictedActions for that path,
-// which engagement.ListActivityHandler keeps using for pagination
-// correctness). A subjectKind with no registered Rule is refused.
+// subject kinds in one feed applies per row. A subjectKind with no registered Rule is refused.
 func CanSeeAction(reader staffauth.Reader, subjectKind, action string) bool {
 	rule, ok := registry[subjectKind]
 	if !ok {
@@ -253,22 +249,9 @@ func CanSeeAction(reader staffauth.Reader, subjectKind, action string) bool {
 	return bypassesRestriction(reader)
 }
 
-// RestrictedActions returns the action strings ADR-0008's money tier
-// excludes for subjectKind, for a caller building its own SQL exclusion
-// clause (see engagement.ListActivityHandler). Nil for a subject kind
-// with no restricted actions, or none registered at all -- a caller must
-// check CanAccessSubject first; RestrictedActions alone never says
-// whether subjectKind is registered.
-func RestrictedActions(subjectKind string) []string {
-	return registry[subjectKind].RestrictedActions
-}
-
 // Bypasses reports whether reader sees every subject kind's restricted
 // actions regardless -- ADR-0008's money tier, as amended by #282, which
-// admits an employed Doula alongside an Owner and an Admin. Exposed
-// alongside RestrictedActions for a caller (engagement.ListActivityHandler)
-// building a SQL boolean parameter rather than calling CanSeeAction per
-// row.
+// admits an employed Doula alongside an Owner and an Admin.
 func Bypasses(reader staffauth.Reader) bool {
 	return bypassesRestriction(reader)
 }

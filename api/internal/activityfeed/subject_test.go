@@ -22,9 +22,7 @@ func beginScopedTx(t *testing.T, db *testdb.DB, practiceID string) *sql.Tx {
 }
 
 // TestListForSubject_ScopesToOneSubjectOnly proves the record-scoped
-// reader answers only for the one subject it is given, the same
-// isolation engagement.listEngagementActivity's own WHERE clause already
-// gives a per-Engagement caller.
+// reader answers only for the one subject it is given.
 func TestListForSubject_ScopesToOneSubjectOnly(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "ListForSubject Scope Practice")
@@ -47,9 +45,7 @@ func TestListForSubject_ScopesToOneSubjectOnly(t *testing.T) {
 
 // TestListForSubject_ExcludedActionsNotInHidesThoseRows proves the
 // caller-supplied exclusion clause portal.ActivityHandler builds from
-// activity.StaffingActions() actually filters at the SQL level, the same
-// way engagement.moneyActionsNotIn already filters
-// engagement.ListActivityHandler's own query.
+// activity.StaffingActions() actually filters at the SQL level.
 func TestListForSubject_ExcludedActionsNotInHidesThoseRows(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "ListForSubject Exclude Practice")
@@ -69,9 +65,8 @@ func TestListForSubject_ExcludedActionsNotInHidesThoseRows(t *testing.T) {
 	}
 }
 
-// TestListForSubject_PaginatesNewestFirst mirrors
-// engagement.TestListActivityHandler_PaginatesNewestFirst one layer down,
-// against the generic reader directly.
+// TestListForSubject_PaginatesNewestFirst pages the generic reader
+// directly.
 func TestListForSubject_PaginatesNewestFirst(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "ListForSubject Paginate Practice")

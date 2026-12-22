@@ -62,6 +62,8 @@ const (
 	DetailExport DetailKind = "export"
 	DetailReason DetailKind = "reason"
 	DetailGap    DetailKind = "gap"
+	// DetailPayer is who pays, opened from a sealed diff (engagement.PayerFacts).
+	DetailPayer DetailKind = "payer"
 )
 
 // Kind is what DoulaCloud decides about one action, once: its subject
@@ -278,9 +280,9 @@ var catalog = map[string]Kind{
 	string(ActionSuperbillIssued):          money(TargetSuperbill).with(DetailAmount, "totalCents"),
 	string(ActionSuperbillDownloaded):      money(TargetSuperbill).small(),
 	string(ActionSuperbillVoided):          money(TargetSuperbill),
-	string(ActionPayerRecorded):            money(TargetEngagement),
-	string(ActionPayerChanged):             money(TargetEngagement),
-	string(ActionPayerEnded):               money(TargetEngagement),
+	string(ActionPayerRecorded):            money(TargetEngagement).with(DetailPayer),
+	string(ActionPayerChanged):             money(TargetEngagement).with(DetailPayer),
+	string(ActionPayerEnded):               money(TargetEngagement).with(DetailPayer),
 	string(ActionClaimDrafted):             money(TargetClaim),
 	string(ActionClaimDraftDeleted):        money(TargetClaim),
 	string(ActionBirthAttestationRecorded): money(TargetClaim),
@@ -296,7 +298,7 @@ var catalog = map[string]Kind{
 	string(ActionClaimLineChanged):         money(TargetClaim).small(),
 	string(ActionClaimCorrectionDiscarded): money(TargetClaim),
 	string(ActionClaimVoided):              money(TargetClaim),
-	string(ActionEligibilityChecked):       money(TargetEngagement),
+	string(ActionEligibilityChecked):       money(TargetEngagement).with(DetailPayer),
 	string(ActionInvoiceMedicaidOverride):  money(TargetNothing),
 
 	string(ActionDoulaAttached):                doulas(TargetEngagement).naming(DiffKeyAttachedStaffID),

@@ -74,7 +74,7 @@ So the rule this ADR sets is about Practice-scoped history, which is all the his
 - **Kind and birth outcome.** `kind_changed` and `birth_outcome_recorded` are new actions with both sides in the diff. ADR-0015 makes the birth outcome "staff-only, never Client-facing".
 - **What a Client sees does not change.** `engagement_reopened`, `kind_changed` and `birth_outcome_recorded` are in `StaffingActions()`, so they are exactly as far from a Client as the dropped table was.
 
-A Staff member reads the three facts on the Engagement's own Activity ledger (`engagement.ListActivityHandler`), through the same `reader.CanAccessEngagement` gate as every other entry there. The ledger shows each entry as the change it records, for example "Kind changed: Birth to Postpartum". The Practice-wide feed shows the action name without the diff, as it does for every other subject.
+A Staff member reads the three facts on the Practice's Activity (`activityfeed.PracticeHandler`), narrowed to the Engagement on its own page, through the same `reader.CanAccessEngagement` gate as every other entry there. Each entry carries the change it records as values, for example "Birth" and "Postpartum" under "Type of care changed". The Engagement's own ledger endpoint and its `detail` sentence were retired on 2026-12-22 (#3644), when who pays, the last thing only that endpoint opened, moved to the same values.
 
 **The rule this sets.** A new fact that must stay away from a Client is a new action in `StaffingActions()`. It is not a new table. The second paragraph of "One log, keyed by subject" gives the cost of a new table, and `engagement_events` paid it: one more table with no reader, and no shared cursor for the feed.
 

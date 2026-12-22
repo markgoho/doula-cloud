@@ -7,14 +7,14 @@ import (
 	"doula-cloud/api/internal/fixture"
 )
 
-// #3623: a ledger entry carries its id and group, and what it opens for
+// #3623: an entry carries its id and group, and what it opens for
 // the reader; one that opens nothing for her carries no target.
-func TestListActivity_EntriesCarryTheirIDGroupAndWhatTheyOpen(t *testing.T) {
+func TestEngagementActivity_EntriesCarryTheirIDGroupAndWhatTheyOpen(t *testing.T) {
 	e := newEnv(t, fixture.SignedInAs(fixture.Owner()))
 	e.seedActivity(activity.ActionDueDateChanged, activity.StaffActor(e.Staff.ID))
 	e.seedActivity(activity.ActionInvoiceMedicaidOverride, activity.StaffActor(e.Staff.ID))
 
-	items := e.activityAs(e.Staff).Items
+	items := e.activityAs(e.Staff)
 	if len(items) != 2 {
 		t.Fatalf("items = %+v, want 2", items)
 	}

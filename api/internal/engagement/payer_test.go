@@ -1,7 +1,6 @@
 package engagement_test
 
 import (
-	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"strings"
@@ -21,6 +20,10 @@ const (
 	fieldPlan   = "plan"
 	fieldMember = "memberId"
 	memberID    = "AB12345C"
+	fieldFrom   = "effectiveFrom"
+	factPayer   = "payer"
+	marchFirst  = "2027-03-01"
+	nyMedicaid  = "New York Medicaid"
 	nyFFSPlan   = "medicaid-ny"
 	nyPlan      = "mmc-ny-fidelis"
 )
@@ -59,7 +62,7 @@ func (e *env) payers() []engagement.PayerPeriod {
 
 func TestRecordPayerHandler_RolesMayRecord(t *testing.T) {
 	eachFactWriter(t, func(t *testing.T, e *env, wantOK bool) {
-		e.recordPayer(medicaid("2027-01-01"), okOrCreated(wantOK))
+		e.recordPayer(medicaid(periodStart), okOrCreated(wantOK))
 		wantRows, wantEntries := 0, 0
 		if wantOK {
 			wantRows, wantEntries = 1, 1
@@ -84,12 +87,12 @@ func okOrCreated(allowed bool) int {
 func TestRecordPayerHandler_TheClientWritesNothing(t *testing.T) {
 	e := newEnv(t, fixture.WithClient(fixture.WithPortalLogin()))
 	reqtest.ExpectStatus(t, http.MethodPost, e.engagementURL("/payer-periods"), http.StatusUnauthorized,
-		e.As(e.Engagement.Client), reqtest.JSON(medicaid("2027-01-01")), reqtest.Header("Idempotency-Key", nextPayerKey()))
+		e.As(e.Engagement.Client), reqtest.JSON(medicaid(periodStart)), reqtest.Header("Idempotency-Key", nextPayerKey()))
 }
 
 func TestRecordPayerHandler_SealsTheDiffAndKeepsTheMemberIDOutOfThePlaintext(t *testing.T) {
 	e := newEnv(t)
-	p := e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
+	p := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	if p.Plan != nyFFSPlan || p.PlanName == "" || p.MemberID != memberID || p.Confirmed {
 		t.Fatalf("period = %+v, want the NY fee-for-service plan, unconfirmed", p)
 	}
@@ -103,27 +106,16 @@ func TestRecordPayerHandler_SealsTheDiffAndKeepsTheMemberIDOutOfThePlaintext(t *
 		t.Fatalf("stored diff = %s, want a sealed envelope without the member ID", stored)
 	}
 
-	entries := e.activityAs(e.Staff).Items
-	var got *engagement.ActivityEntry
-	for i := range entries {
-		if entries[i].Action == "payer_recorded" {
-			got = &entries[i]
-		}
-	}
-	if got == nil || !strings.HasPrefix(got.Detail, "Payer recorded: ") || got.ActorName == "" {
-		t.Fatalf("ledger entry = %+v, want an opened Payer sentence naming who recorded it", got)
-	}
-	var diff map[string]map[string]any
-	if err := json.Unmarshal(got.Diff, &diff); err != nil || diff["after"]["memberId"] != memberID {
-		t.Fatalf("ledger diff = %s (%v), want it opened for Staff", got.Diff, err)
+	if entry := e.entryOf(e.Staff, activity.ActionPayerRecorded, e.Staff.Name); entry.Facts.Values[factPayer] != nyMedicaid {
+		t.Fatalf("entry says %v, want who pays", entry.Facts.Values)
 	}
 }
 
 func TestRecordPayerHandler_ChangeFromADateClosesTheLastDayBefore(t *testing.T) {
 	e := newEnv(t)
-	first := e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
+	first := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 
-	changed := medicaid("2027-03-01")
+	changed := medicaid(marchFirst)
 	changed.Kind, changed.Plan = engagement.PayerMedicaidManaged, nyPlan
 	second := e.recordPayer(changed, http.StatusCreated)
 
@@ -134,23 +126,14 @@ func TestRecordPayerHandler_ChangeFromADateClosesTheLastDayBefore(t *testing.T) 
 	if e.countActivity("payer_recorded") != 1 || e.countActivity("payer_changed") != 1 {
 		t.Fatal("want one payer_recorded and one payer_changed entry")
 	}
-	var detail string
-	for _, entry := range e.activityAs(e.Staff).Items {
-		if entry.Action == "payer_changed" {
-			detail = entry.Detail
-		}
-	}
-	if !strings.HasPrefix(detail, "Payer changed to ") {
-		t.Fatalf("detail = %q", detail)
-	}
 }
 
 func TestRecordPayerHandler_RefusesAnOverlapInTheHandlerAndTheDatabase(t *testing.T) {
 	e := newEnv(t)
-	first := e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
+	first := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	e.endPayer(first.ID, "2027-06-30", http.StatusOK)
 
-	for _, from := range []string{"2027-03-01", "2027-01-01", "2026-12-01"} {
+	for _, from := range []string{marchFirst, periodStart, "2026-12-01"} {
 		if body := e.recordPayer(medicaid(from), http.StatusConflict); body.ID != "" {
 			t.Fatalf("from %s recorded %+v", from, body)
 		}
@@ -172,7 +155,7 @@ func TestRecordPayerHandler_RefusesWhatItCannotRecord(t *testing.T) {
 		field  string
 	}{
 		"unknown kind":          {func(r *engagement.PayerRequest) { r.Kind = "cash" }, fieldKind},
-		"no date":               {func(r *engagement.PayerRequest) { r.EffectiveFrom = "" }, "effectiveFrom"},
+		"no date":               {func(r *engagement.PayerRequest) { r.EffectiveFrom = "" }, fieldFrom},
 		"no state":              {func(r *engagement.PayerRequest) { r.Jurisdiction = "" }, "jurisdiction"},
 		"plan of another kind":  {func(r *engagement.PayerRequest) { r.Plan = nyPlan }, fieldPlan},
 		"managed care unknown":  {func(r *engagement.PayerRequest) { r.Kind, r.Plan = engagement.PayerMedicaidManaged, "nope" }, fieldPlan},
@@ -186,7 +169,7 @@ func TestRecordPayerHandler_RefusesWhatItCannotRecord(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			req := medicaid("2027-01-01")
+			req := medicaid(periodStart)
 			tc.mutate(&req)
 			body := reqtest.Expect[struct {
 				Code    apierr.Code       `json:"code"`
@@ -205,12 +188,12 @@ func TestRecordPayerHandler_RefusesWhatItCannotRecord(t *testing.T) {
 
 func TestRecordPayerHandler_RecordsTheOtherKinds(t *testing.T) {
 	e := newEnv(t)
-	e.recordPayer(engagement.PayerRequest{Kind: engagement.PayerPrivatePay, Plan: "ignored", MemberID: "ignored", EffectiveFrom: "2027-01-01"}, http.StatusCreated)
+	e.recordPayer(engagement.PayerRequest{Kind: engagement.PayerPrivatePay, Plan: "ignored", MemberID: "ignored", EffectiveFrom: periodStart}, http.StatusCreated)
 	tricare := e.recordPayer(engagement.PayerRequest{Kind: engagement.PayerTricare, MemberID: "123456789", Sex: "M", EffectiveFrom: "2027-02-01"}, http.StatusCreated)
 	if tricare.Plan != "" {
 		t.Fatalf("tricare = %+v", tricare)
 	}
-	e.recordPayer(engagement.PayerRequest{Kind: engagement.PayerCommercial, MemberID: "X1", Sex: "U", EffectiveFrom: "2027-03-01"}, http.StatusCreated)
+	e.recordPayer(engagement.PayerRequest{Kind: engagement.PayerCommercial, MemberID: "X1", Sex: "U", EffectiveFrom: marchFirst}, http.StatusCreated)
 	got := e.payers()
 	if len(got) != 3 || got[0].MemberID != "" || got[0].Plan != "" {
 		t.Fatalf("periods = %+v, want private pay to hold nothing", got)
@@ -220,17 +203,17 @@ func TestRecordPayerHandler_RecordsTheOtherKinds(t *testing.T) {
 func TestRecordPayerHandler_RefusesAnErasedClient(t *testing.T) {
 	e := newEnv(t)
 	fixture.EraseClient(t, e.DB, e.Engagement.Client.ID)
-	e.recordPayer(medicaid("2027-01-01"), http.StatusConflict)
+	e.recordPayer(medicaid(periodStart), http.StatusConflict)
 }
 
 func TestRecordPayerHandler_RefusesAnUnreadableRequest(t *testing.T) {
 	e := newEnv(t)
-	e.refusesAnUnreadableRequest(t, http.MethodPost, "/payer-periods", reqtest.JSON(medicaid("2027-01-01")))
+	e.refusesAnUnreadableRequest(t, http.MethodPost, "/payer-periods", reqtest.JSON(medicaid(periodStart)))
 }
 
 func TestEndPayerHandler(t *testing.T) {
 	e := newEnv(t)
-	p := e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
+	p := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 
 	e.endPayer(p.ID, "not a day", http.StatusBadRequest)
 	e.endPayer(p.ID, "2026-12-31", http.StatusBadRequest)
@@ -239,14 +222,9 @@ func TestEndPayerHandler(t *testing.T) {
 	if ended.EffectiveTo != "2027-02-01" {
 		t.Fatalf("ended = %+v", ended)
 	}
-	e.endPayer(p.ID, "2027-03-01", http.StatusConflict)
+	e.endPayer(p.ID, marchFirst, http.StatusConflict)
 	if e.countActivity("payer_ended") != 1 {
 		t.Fatal("want one payer_ended entry")
-	}
-	for _, entry := range e.activityAs(e.Staff).Items {
-		if entry.Action == "payer_ended" && !strings.HasPrefix(entry.Detail, "Payer ended: ") {
-			t.Fatalf("detail = %q", entry.Detail)
-		}
 	}
 }
 
@@ -265,7 +243,7 @@ func TestEndPayerHandler_ContractorAndErasedAreRefused(t *testing.T) {
 		e.endPayer(id, "2027-02-01", want)
 	})
 	e := newEnv(t)
-	p := e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
+	p := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	fixture.EraseClient(t, e.DB, e.Engagement.Client.ID)
 	e.endPayer(p.ID, "2027-02-01", http.StatusConflict)
 }
@@ -280,7 +258,7 @@ func TestPayerOfferHandler(t *testing.T) {
 		t.Fatal("offered a Payer before the Client had one")
 	}
 
-	e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
+	e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	got := offer(next.ID)
 	if got == nil || got.MemberID != memberID || got.Plan != nyFFSPlan || got.Sex != "F" {
 		t.Fatalf("offer = %+v", got)
@@ -300,20 +278,6 @@ func TestPayerOfferHandler(t *testing.T) {
 func TestPayerOfferHandler_RefusesAContractor(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.ContractorDoulaCase.Opts...))
 	reqtest.ExpectStatus(t, http.MethodGet, e.engagementURL("/payer-offer"), http.StatusForbidden, e.SignedIn)
-}
-
-func TestSealedLedgerEntryOfAnErasedClientReadsAsErased(t *testing.T) {
-	e := newEnv(t)
-	e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
-	fixture.EraseClient(t, e.DB, e.Engagement.Client.ID)
-	if _, err := e.DB.Admin.ExecContext(t.Context(), `DELETE FROM client_data_keys WHERE client_id = $1`, e.Engagement.Client.ID); err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range e.activityAs(e.Staff).Items {
-		if entry.Action == "payer_recorded" && string(entry.Diff) != `{"erased":true}` {
-			t.Fatalf("diff = %s, want the erased marker", entry.Diff)
-		}
-	}
 }
 
 func TestPayerPeriodsHoldNoPrivatePayDetail(t *testing.T) {

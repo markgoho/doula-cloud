@@ -649,10 +649,6 @@
 	// in the state line so the notes a Doula wrote last time are one press away.
 	let lastVisit = $state<Visit | undefined>();
 
-	// #486 AC4: the same record-scoped ledger the practice-wide feed reuses,
-	// through engagement.ListActivityHandler (unchanged by #486) --
-	// ADR-0008's money tier already applies there, per that handler's own
-	// doc comment.
 	// #2755: the kind the BFF narrows the ledger to; never a filter over the
 	// rows already loaded.
 	// The kind is in the address (`?activity=`, #2755), so Back and a shared link

@@ -26,20 +26,18 @@ func TestPayerLabel(t *testing.T) {
 	}
 }
 
-func TestPayerDetail(t *testing.T) {
-	cases := []struct{ name, action, diff, want string }{
-		{"recorded", string(activity.ActionPayerRecorded), `{"after":{"kind":"tricare","effectiveFrom":"2027-01-05"}}`, "Payer recorded: TRICARE, from Jan 5, 2027"},
-		{"changed", string(activity.ActionPayerChanged), `{"after":{"kind":"tricare","effectiveFrom":"2027-01-05"}}`, "Payer changed to TRICARE, from Jan 5, 2027"},
-		{"ended", string(activity.ActionPayerEnded), `{"after":{"kind":"tricare","effectiveTo":"2027-02-01"}}`, "Payer ended: TRICARE, last day Feb 1, 2027"},
-		{"a day that is not one reads as it was written", string(activity.ActionPayerEnded), `{"after":{"kind":"tricare","effectiveTo":"soon"}}`, "Payer ended: TRICARE, last day soon"},
-		{"another action", "due_date_changed", `{"after":{}}`, ""},
-		{"not JSON", string(activity.ActionPayerEnded), `[`, ""},
+func TestPayerFacts_NothingFromADiffThatNamesNoPayer(t *testing.T) {
+	for _, diff := range []string{`[`, `{}`, `{"after":{"memberId":"AB12345C"}}`} {
+		if got := PayerFacts(string(activity.ActionPayerRecorded), []byte(diff)); got != nil {
+			t.Errorf("PayerFacts(%s) = %v, want nothing", diff, got)
+		}
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := payerDetail(tc.action, []byte(tc.diff)); got != tc.want {
-				t.Fatalf("payerDetail = %q, want %q", got, tc.want)
-			}
-		})
+}
+
+func TestPayerDay(t *testing.T) {
+	for day, want := range map[string]string{"2027-02-01": "Feb 1, 2027", "soon": "soon"} {
+		if got := payerDay(day); got != want {
+			t.Errorf("payerDay(%q) = %q, want %q", day, got, want)
+		}
 	}
 }
