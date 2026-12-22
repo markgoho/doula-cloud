@@ -145,6 +145,7 @@
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import type { SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { actStatus, provideActStatus } from '#lib/actStatus.svelte.js';
 	import { beginRefresh, dropHeld, heldRead, holdKey, isRefusedRead, sharedRead, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
 	import {
 		loadInvoices,
@@ -234,6 +235,16 @@
 	}: { data: Omit<PageData, 'read'> & EngagementSummary; outcome?: string } = $props();
 	const detail = $derived(data);
 
+	provideActStatus(
+		() => pickedSection,
+		(tab) => homeHeadings.some((heading) => sectionId(heading) === tab)
+	);
+	const arrival = actStatus();
+	untrack(() => {
+		if (outcome) arrival.say(outcome);
+	});
+	const recordActed = actStatus();
+
 	// The Contract's PDF download opens to an Owner, an Admin, and an
 	// employed Doula (ADR-0008's money row as amended by #282) and refuses
 	// only a contractor -- this drawing decision is not the gate:
@@ -301,7 +312,6 @@
 	// it open, beside the refusal.
 	type SummaryChange = 'due' | 'carePhase' | 'doula';
 	let openChange = $state<SummaryChange | undefined>();
-	let statusChangedMessage = $state('');
 
 	const closeChangeDialog = (change: SummaryChange) => (isOpen: boolean) => {
 		if (!isOpen && openChange === change) cancelChange(change);
@@ -322,16 +332,14 @@
 
 	function openAct(change: SummaryChange) {
 		openChange = change;
-		statusChangedMessage = '';
-		selfAttachedMessage = '';
-		dueChangedMessage = '';
+		recordActed.clear();
 		attachSubmission.errors = [];
 		if (change === 'due') openDueForm();
 	}
 
 	function closeChange(message: string) {
 		openChange = undefined;
-		statusChangedMessage = message;
+		recordActed.say(message);
 	}
 
 	async function handleStatusMoveClick(move: string) {
@@ -339,9 +347,7 @@
 			openAct('carePhase');
 			return;
 		}
-		statusChangedMessage = '';
-		selfAttachedMessage = '';
-		dueChangedMessage = '';
+		recordActed.clear();
 		const hasMoved = await directMove.mutate(async () => {
 			statusOverride = await changeEngagementStatus(apiFetchWithSession, reference, move);
 		}, 'We could not change the status.');
@@ -472,7 +478,7 @@
 	// status section's own reopen/activate moves use.
 	const kindChange = new SectionState<void>(undefined);
 	let kindOverride = $state<string | undefined>();
-	let kindChangedMessage = $state('');
+	const kindChanged = actStatus();
 	const displayKind = $derived(kindOverride ?? detail?.kind ?? '');
 	// ADR-0015's other kind rule, beside the role gate every mutable fact
 	// shares: "the product stops offering a postpartum -> birth change
@@ -488,12 +494,12 @@
 
 	async function handleChangeKind(target: string) {
 		if (target === displayKind || kindChange.isBusy) return;
-		kindChangedMessage = '';
+		kindChanged.clear();
 		const isChanged = await kindChange.mutate(async () => {
 			const result = await changeEngagementKind(apiFetchWithSession, reference, target);
 			kindOverride = result.kind;
 			void refreshBirthPlanOffer();
-			kindChangedMessage = `Now set to ${kindLabel(result.kind)}.`;
+			kindChanged.say(`Now set to ${kindLabel(result.kind)}.`);
 		}, 'We could not change what the Practice sold.');
 		if (isChanged) await loadActivity();
 	}
@@ -509,7 +515,6 @@
 	// freezes the outcome and its date, not the due date.
 	let dueDateOverride = $state<string | undefined>();
 	const displayDueDate = $derived(dueDateOverride ?? detail?.dueDate);
-	let dueChangedMessage = $state('');
 	let dueParts = $state<DateParts>({ ...EMPTY_DATE_PARTS });
 	const dueSubmission = new FormSubmission();
 	const DUE_DATE_NAME = 'due-date';
@@ -535,7 +540,7 @@
 			const result = await changeEngagementDueDate(apiFetchWithSession, reference, date.value);
 			dueDateOverride = result.dueDate;
 			openChange = undefined;
-			dueChangedMessage = `The due date is now ${formatCalendarDay(result.dueDate)}.`;
+			recordActed.say(`The due date is now ${formatCalendarDay(result.dueDate)}.`);
 			isSaved = true;
 		}, orThrownErrors(dueFieldIds));
 		if (!isSaved) return;
@@ -562,9 +567,7 @@
 	// Q7), so there is no confirmation step either: she puts herself on
 	// work at her own Practice, and the ledger below records it.
 	const selfAttach = new SectionState<void>(undefined);
-	let selfAttachedMessage = $state('');
-	let coverMessage = $state('');
-	const savedMessage = $derived(selfAttachedMessage || dueChangedMessage || statusChangedMessage || coverMessage);
+	const savedMessage = $derived(recordActed.message);
 
 	let savedRegion = $state<HTMLElement>();
 	// A closing dialog gives focus back to its opener; the saved Notice takes it a tick later.
@@ -576,13 +579,11 @@
 	});
 
 	async function handleAttachSelf() {
-		selfAttachedMessage = '';
-		dueChangedMessage = '';
-		statusChangedMessage = '';
+		recordActed.clear();
 		const isAttached = await selfAttach.mutate(async () => {
 			whoIsOnOverride = await attachSelf(apiFetchWithSession, reference);
 			openChange = undefined;
-			selfAttachedMessage = 'You are on this work.';
+			recordActed.say('You are on this work.');
 		}, 'We could not put you on this work. Try again.');
 		if (!isAttached) return;
 		// A birth with a Doula on it can have an On-call window, and the
@@ -607,10 +608,6 @@
 				reference
 			);
 			whoIsOnOverride = { doulas: refreshedDoulas, canAttachSelf: refreshedCanAttach };
-			// "You are on this work." was true when it was said. A
-			// later write can end her Attachment (completion), so the
-			// message goes when who is on it is read again.
-			selfAttachedMessage = '';
 		} catch {
 			// Left as it was; a reload reads who is on it.
 		}
@@ -1054,7 +1051,7 @@
 
 	async function handleAttachSubmit(event: SubmitEvent) {
 		event.preventDefault();
-		selfAttachedMessage = '';
+		recordActed.clear();
 		let isAttached = false;
 		await attachSubmission.run(async () => {
 			const chosen = attachOptions.find((option) => option.value === attachChoice);
@@ -1064,10 +1061,11 @@
 			whoIsOnOverride = await attachDoula(apiFetchWithSession, reference, chosen.value);
 			openChange = undefined;
 			attachChoice = undefined;
-			selfAttachedMessage =
+			recordActed.say(
 				chosen.value === callerStaffId
 					? 'You are on this work.'
-					: `${doulas!.find((doula) => doula.staffId === chosen.value)!.name} is on this work.`;
+					: `${doulas!.find((doula) => doula.staffId === chosen.value)!.name} is on this work.`
+			);
 			isAttached = true;
 		}, orThrownMessage);
 		if (!isAttached) return;
@@ -1128,7 +1126,7 @@
 		isTakeOffConfirmShown = false;
 		takeOffChoice = undefined;
 		openChange = undefined;
-		selfAttachedMessage = takenOffMessage(doula, doula.staffId === callerStaffId);
+		recordActed.say(takenOffMessage(doula, doula.staffId === callerStaffId));
 		await Promise.all([loadVisits(), loadOnCall(), loadActivity()]);
 	}
 
@@ -1342,7 +1340,7 @@
 	 */
 	const shownPlanForms = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
 	const planDraft = $state<Record<PlanType, Answers>>({ care_plan: {}, birth_plan: {} });
-	const planSavedMessage = $state<Record<PlanType, string>>({ care_plan: '', birth_plan: '' });
+	const planSaved = actStatus();
 	// #2103: the Plan whose Cancel hands focus back to its "Change the …"
 	// opener, drawn again once the form has gone.
 	let refocusedPlanOpener = $state<PlanType | undefined>();
@@ -1350,7 +1348,7 @@
 	function openPlanForm(planType: PlanType) {
 		refocusedPlanOpener = undefined;
 		planDraft[planType] = { ...planState[planType].value?.answers };
-		planSavedMessage[planType] = '';
+		planSaved.clear();
 		planState[planType].error = '';
 		shownPlanForms[planType] = true;
 	}
@@ -1439,7 +1437,7 @@
 		);
 		if (!isSaved) return;
 		shownPlanForms[planType] = false;
-		planSavedMessage[planType] = `${heading} saved.`;
+		planSaved.say(`${heading} saved.`);
 		await loadActivity();
 	}
 
@@ -1480,7 +1478,7 @@
 	 */
 	let isContractFormOpen = $state(false);
 	let contractDraft = $state<Record<string, string>>({});
-	let contractSavedMessage = $state('');
+	const contractActed = actStatus();
 	// #2103: Cancel hands focus back to "Change the Draft Contract", drawn
 	// again once the form has gone. Only Cancel sets it.
 	let isContractOpenerRefocused = $state(false);
@@ -1488,7 +1486,7 @@
 	function openContractForm() {
 		isContractOpenerRefocused = false;
 		contractDraft = { ...contractState.value?.values };
-		contractSavedMessage = '';
+		contractActed.clear();
 		contractState.error = '';
 		isContractFormOpen = true;
 	}
@@ -1530,25 +1528,25 @@
 		);
 		if (!isSaved) return;
 		isContractFormOpen = false;
-		contractSavedMessage = 'Contract saved.';
+		contractActed.say('Contract saved.');
 		await loadActivity();
 	}
 
 	async function handleSendContract() {
-		contractSavedMessage = '';
+		contractActed.clear();
 		const isSent = await contractState.mutate(
 			() => sendContract(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
 			'We could not send the Contract.'
 		);
 		if (!isSent) return;
-		contractSavedMessage = 'Contract sent.';
+		contractActed.say('Contract sent.');
 		await loadActivity();
 	}
 
 	// ContractStatus.svelte shows a refusal beside its button, so this one
 	// throws it instead of writing contractState.error, as Void does.
 	async function handleRemindContract() {
-		contractSavedMessage = '';
+		contractActed.clear();
 		contractState.value = await remindContract(
 			apiFetchWithSession,
 			page.params.practiceId!,
@@ -2059,7 +2057,7 @@ if (contractBilling) {
 	]);
 
 	async function handleCoverDone(message: string) {
-		coverMessage = message;
+		recordActed.say(message);
 		await Promise.all([loadOnCall(), loadActivity(), refreshWhoIsOn()]);
 	}
 
@@ -2359,7 +2357,7 @@ if (contractBilling) {
 			{:else}
 				<p class="care-kind">{kindLabel(displayKind)}</p>
 			{/if}
-			<p class="care-note" role="status">{kindChangedMessage}</p>
+			<p class="care-note" role="status">{kindChanged.message}</p>
 			{#if kindChange.error}
 				<Notice variant="error" message={kindChange.error} />
 			{/if}
@@ -2721,8 +2719,8 @@ if (contractBilling) {
 			{/if}
 			{#if instance}
 				<RecordFacts facts={birthPlanFacts(instance)} />
-				{#if planSavedMessage.birth_plan}
-					<Notice variant="status" message={planSavedMessage.birth_plan} isFocusedOnAppear />
+				{#if planSaved.message}
+					<Notice variant="status" message={planSaved.message} isFocusedOnAppear />
 				{/if}
 				<!-- #3029: the Birth Plan is the whole plan, folded into its parts. -->
 				<PlanInstanceView fields={instance.fields} answers={instance.answers} headingLevel={3} isFolded />
@@ -2835,8 +2833,8 @@ if (contractBilling) {
 			{#if contractError}
 				<Notice variant="error" message={contractError} />
 			{/if}
-			{#if contractSavedMessage}
-				<Notice variant="status" message={contractSavedMessage} isFocusedOnAppear />
+			{#if contractActed.message}
+				<Notice variant="status" message={contractActed.message} isFocusedOnAppear />
 			{/if}
 			{@render yourFeeBlock()}
 			<ContractStatus
@@ -3345,7 +3343,7 @@ if (contractBilling) {
      "Work with Pat started." at the end of a new Client's flow. -->
 <RecordDetail
 	title={detail.clientDisplayName}
-	{outcome}
+	outcome={arrival.message}
 	lead={recordLead}
 	{underTitle}
 	statusLine={recordNotices}

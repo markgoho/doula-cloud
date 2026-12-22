@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import type { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import type { SectionState } from '#lib/sectionState.svelte.js';
@@ -131,7 +132,7 @@
 	);
 	// What the last add or change did; it takes focus, because the control
 	// she pressed went with the form it was in.
-	let visitsSavedMessage = $state('');
+	const visitsActed = actStatus();
 	// A save from a form in the entry says so where the form was; one from a
 	// drawer leaves focus on the control that opened it.
 	let isSavedMessageFocused = $state(true);
@@ -150,7 +151,7 @@
 	function openVisitForm(change?: VisitChange) {
 		openVisitChange = change;
 		refocusedVisitOpener = '';
-		visitsSavedMessage = '';
+		visitsActed.clear();
 		isSavedMessageFocused = true;
 		changeSubmission.errors = [];
 		reassignSubmission.errors = [];
@@ -334,9 +335,11 @@
 		if (!hasWritten) return;
 		await loadVisits();
 		if (wasSaved) {
-			visitsSavedMessage = visit.scheduledAt
-				? `Visit saved: ${formatScheduledVisit(visit.scheduledAt, timeZone)}.`
-				: 'Visit saved. Not yet scheduled.';
+			visitsActed.say(
+				visit.scheduledAt
+					? `Visit saved: ${formatScheduledVisit(visit.scheduledAt, timeZone)}.`
+					: 'Visit saved. Not yet scheduled.'
+			);
 		}
 		await loadActivity();
 	}
@@ -366,7 +369,7 @@
 		// sent and still not be read.
 		const emailedNames = emailed.map((id) => (id === newStaffId ? staffName(newStaffId) : visit.staffName));
 		const told = emailedNames.length > 0 ? ` We emailed ${emailedNames.join(' and ')} to say so.` : '';
-		visitsSavedMessage = `${which} is ${staffName(newStaffId)}'s now, not ${visit.staffName}'s.${told}`;
+		visitsActed.say(`${which} is ${staffName(newStaffId)}'s now, not ${visit.staffName}'s.${told}`);
 		await refreshWhoIsOn();
 		await loadOnCall();
 		await loadActivity();
@@ -396,7 +399,7 @@
 	function openAdd() {
 		rememberOpener();
 		isSavedMessageFocused = false;
-		visitsSavedMessage = '';
+		visitsActed.clear();
 		isAddOpen = true;
 	}
 
@@ -418,10 +421,11 @@
 		await loadVisits();
 		// #2540: the same words a move uses when the Doula it names is emailed.
 		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
-		visitsSavedMessage =
+		visitsActed.say(
 			staffId && staffId !== callerStaffId
 				? `The Visit for ${staffName(staffId)} is added.${told}`
-				: 'Your Visit is added.';
+				: 'Your Visit is added.'
+		);
 		await refreshStatusAfterScheduling(scheduledAt);
 		await refreshWhoIsOn();
 		await loadOnCall();
@@ -438,7 +442,7 @@
 		rememberOpener();
 		isSavedMessageFocused = false;
 		movingVisit = visit;
-		visitsSavedMessage = '';
+		visitsActed.clear();
 		isMoveOpen = true;
 	}
 
@@ -454,9 +458,11 @@
 	async function handleMoved({ scheduledAt }: { scheduledAt: string | undefined }) {
 		const moved = movingVisit;
 		await loadVisits();
-		visitsSavedMessage = scheduledAt
-			? `Visit saved: ${formatScheduledVisit(scheduledAt, timeZone)}.`
-			: 'Visit saved. Not yet scheduled.';
+		visitsActed.say(
+			scheduledAt
+				? `Visit saved: ${formatScheduledVisit(scheduledAt, timeZone)}.`
+				: 'Visit saved. Not yet scheduled.'
+		);
 		await refreshStatusAfterScheduling(scheduledAt);
 		await loadActivity();
 		if (!moved) return;
@@ -690,8 +696,8 @@
 			{/if}
 		</cluster-l>
 	{/if}
-	{#if visitsSavedMessage}
-		<Notice variant="status" message={visitsSavedMessage} isFocusedOnAppear={isSavedMessageFocused} />
+	{#if visitsActed.message}
+		<Notice variant="status" message={visitsActed.message} isFocusedOnAppear={isSavedMessageFocused} />
 	{/if}
 	{#if erasedVisitsNote}
 		<Notice variant="info" message={erasedVisitsNote} />

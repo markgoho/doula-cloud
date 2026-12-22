@@ -14,6 +14,7 @@
 	 * change; this component reports what was typed and shows what either
 	 * callback throws.
 	 */
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { tick, untrack } from 'svelte';
 	import {
 		formatFee,
@@ -257,7 +258,7 @@
 			// Once the dialog has closed and handed focus back to its opener,
 			// so the status is where focus ends.
 			await tick();
-			sentMessage = sent;
+			offerSent.say(sent);
 		}, refusedAs(refusalFieldIds, (message) => (offerForbidden = message)));
 	}
 
@@ -267,10 +268,10 @@
 	 * Escape. A send says who was offered the work, in a status that takes
 	 * focus, because the button pressed went with the form.
 	 */
-	let sentMessage = $state('');
+	const offerSent = actStatus();
 
 	function openForm() {
-		sentMessage = '';
+		offerSent.clear();
 		isFormOpen = true;
 	}
 
@@ -321,7 +322,7 @@
 
 	function startWithdraw(offerId: string) {
 		withdrawError = '';
-		sentMessage = '';
+		offerSent.clear();
 		canceledWithdrawId = '';
 		withdrawingId = offerId;
 	}
@@ -429,8 +430,8 @@
 	{/if}
 </stack-l>
 
-{#if sentMessage}
-	<Notice variant="status" message={sentMessage} isFocusedOnAppear />
+{#if offerSent.message}
+	<Notice variant="status" message={offerSent.message} isFocusedOnAppear />
 {/if}
 
 {#if createRefusal}

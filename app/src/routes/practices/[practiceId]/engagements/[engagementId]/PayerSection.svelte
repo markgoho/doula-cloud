@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { onMount } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatActivityDay, formatCalendarDay } from '#lib/dates.js';
@@ -80,7 +81,7 @@
 	let sex = $state<string>();
 	let fromParts = $state<DateParts>({ ...EMPTY_DATE_PARTS });
 	let toParts = $state<DateParts>({ ...EMPTY_DATE_PARTS });
-	let saved = $state('');
+	const payerActed = actStatus();
 	let checkingId = $state('');
 	let checkError = $state('');
 	const heard = $state<Record<string, PayerPeriod>>({});
@@ -104,7 +105,7 @@
 
 	function openRecord(from?: PayerOffer) {
 		mode = 'record';
-		saved = '';
+		payerActed.clear();
 		submission.errors = [];
 		kind = from?.kind;
 		jurisdiction = from?.jurisdiction ?? '';
@@ -116,7 +117,7 @@
 	function openEnd(item: PayerPeriod) {
 		mode = 'end';
 		endingId = item.id;
-		saved = '';
+		payerActed.clear();
 		submission.errors = [];
 		toParts = { ...EMPTY_DATE_PARTS };
 	}
@@ -144,7 +145,7 @@
 				effectiveFrom: from.value
 			});
 			heard[period.id] = period;
-			saved = `${payerLabel(period)} recorded from ${formatCalendarDay(period.effectiveFrom)}.`;
+			payerActed.say(`${payerLabel(period)} recorded from ${formatCalendarDay(period.effectiveFrom)}.`);
 			mode = 'idle';
 			offer = undefined;
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
@@ -159,7 +160,7 @@
 			if (!to.ok) return [dateRefusalError(TO_NAME, to)];
 			if (to.value === '') return [{ message: 'Enter the last day this Payer covers', targetId: ids.effectiveTo }];
 			const period = await endPayer(apiFetchWithSession, practiceId, engagementId, endingId, to.value);
-			saved = `${payerLabel(period)} ends on ${formatCalendarDay(to.value)}.`;
+			payerActed.say(`${payerLabel(period)} ends on ${formatCalendarDay(to.value)}.`);
 			mode = 'idle';
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
 		}, mapRefusal);
@@ -260,8 +261,8 @@
 			<Notice variant="error" message={checkError} />
 		{/if}
 
-		{#if saved}
-			<p role="status">{saved}</p>
+		{#if payerActed.message}
+			<p role="status">{payerActed.message}</p>
 		{/if}
 
 		{#if isOfferShown && offer}
