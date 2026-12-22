@@ -116,8 +116,12 @@ func TestPostRemindContractHandler_RemindsTheClient(t *testing.T) {
 	if got, want := e.reminders(), []string{"staff " + e.Staff.ID}; len(got) != 1 || got[0] != want[0] {
 		t.Fatalf("reminders = %v, want %v", got, want)
 	}
-	if calls := e.pusher.Calls(); len(calls) != 1 {
+	calls := e.pusher.Calls()
+	if len(calls) != 1 {
 		t.Fatalf("pushes = %d, want 1", len(calls))
+	}
+	if got, want := string(calls[0].Payload), `{"engagementId":"`+e.Engagement.ID+`","kind":"contract"}`; got != want {
+		t.Fatalf("push payload = %s, want %s", got, want)
 	}
 	if got := e.contract().Reminded; got == nil || !got.At.Equal(remindedNov20) {
 		t.Fatalf("GET reminded = %+v, want the reminder", got)

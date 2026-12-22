@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	asPushMessage,
 	notificationFor,
+	notificationURLFor,
 	parsePushPayload,
 	PUSH_MESSAGE_TYPE,
-	pushMessageFor,
-	threadURLFor
+	pushMessageFor
 } from './push.js';
 
 describe('parsePushPayload', () => {
@@ -41,24 +41,58 @@ describe('parsePushPayload', () => {
 	});
 });
 
-describe('notificationFor', () => {
-	it('builds a content-free notification carrying only the payload as data', () => {
-		const { title, options } = notificationFor({ engagementId: 'e1', practiceId: 'p1' });
-		expect(title).toBe('New message');
-		expect(options.body).not.toContain('e1');
-		expect(options.data).toEqual({ engagementId: 'e1', practiceId: 'p1' });
+describe('the payload kind', () => {
+	it('keeps a contract kind', () => {
+		expect(parsePushPayload('{"engagementId":"e1","kind":"contract"}')).toEqual({
+			engagementId: 'e1',
+			kind: 'contract'
+		});
+	});
+
+	it.each(['"invoice"', '""', '42'])('reads the kind %s as unknown', (kind) => {
+		expect(parsePushPayload(`{"engagementId":"e1","kind":${kind}}`)).toEqual({
+			engagementId: 'e1',
+			kind: 'unknown'
+		});
 	});
 });
 
-describe('threadURLFor', () => {
-	it('routes to the Practice-scoped Staff thread when practiceId is present', () => {
-		expect(threadURLFor({ engagementId: 'e1', practiceId: 'p1' })).toBe(
-			'/practices/p1/engagements/e1'
-		);
+describe('notificationFor', () => {
+	it('says a Message for a payload with no kind', () => {
+		const { title, options } = notificationFor({ engagementId: 'e1', practiceId: 'p1' });
+		expect(title).toBe('New message');
+		expect(options.body).toBe('You have a new message.');
+		expect(options.data).toEqual({ engagementId: 'e1', practiceId: 'p1' });
 	});
 
-	it('routes to the Client-portal thread when practiceId is absent', () => {
-		expect(threadURLFor({ engagementId: 'e1' })).toBe('/portal/engagements/e1');
+	it('says a contract is ready to sign', () => {
+		const { title, options } = notificationFor({ engagementId: 'e1', kind: 'contract' });
+		expect(title).toBe('Contract');
+		expect(options.body).toBe('Ready for your signature');
+	});
+
+	it('claims neither for an unknown kind', () => {
+		const { title, options } = notificationFor({ engagementId: 'e1', kind: 'unknown' });
+		expect(title).toBe('DoulaCloud');
+		expect(options.body).toBe('Open to see what is new');
+	});
+});
+
+describe('notificationURLFor', () => {
+	it('routes to the Practice-scoped Staff thread when practiceId is present', () => {
+		expect(notificationURLFor({ engagementId: 'e1', practiceId: 'p1' })).toBe('/practices/p1/engagements/e1');
+	});
+
+	it('routes a Message to the Client-portal Engagement', () => {
+		expect(notificationURLFor({ engagementId: 'e1' })).toBe('/portal/engagements/e1');
+	});
+
+	it("routes a contract to the Client's Contract page", () => {
+		expect(notificationURLFor({ engagementId: 'e1', kind: 'contract' })).toBe('/portal/engagements/e1/contract');
+	});
+
+	it('routes an unknown kind to the Client-portal Engagement', () => {
+		expect(notificationURLFor({ engagementId: 'e1', kind: 'unknown' })).toBe('/portal/engagements/e1');
 	});
 });
 

@@ -59,6 +59,9 @@ func TestCreateHandler_NotifiesClientPushSubscription(t *testing.T) {
 	if payload.EngagementID != engagement.ID || payload.PracticeID != "" {
 		t.Fatalf("push payload = %+v, want {EngagementID: %q, PracticeID: \"\"}", payload, engagement.ID)
 	}
+	if got, want := string(calls[0].Payload), `{"engagementId":"`+engagement.ID+`"}`; got != want {
+		t.Fatalf("push payload = %s, want %s (no kind: a Message)", got, want)
+	}
 	if raw := string(calls[0].Payload); strings.Contains(raw, "Hi, checking in") {
 		t.Fatalf("push payload leaked message content: %s", raw)
 	}

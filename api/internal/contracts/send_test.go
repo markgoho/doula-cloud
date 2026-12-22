@@ -21,10 +21,11 @@ import (
 // sendPushNotificationPayload mirrors send.go's sendPushPayload's JSON
 // shape (that type is unexported, so tests in this external package
 // redeclare the wire shape to decode against) -- the AC this proves is
-// "a body-free payload: no Contract content", so only this one field
+// "a body-free payload: no Contract content", so only these fields
 // should ever appear.
 type sendPushNotificationPayload struct {
 	EngagementID string `json:"engagementId"`
+	Kind         string `json:"kind"`
 }
 
 func (e *env) send() string {
@@ -161,7 +162,7 @@ func TestPostSendContractHandler_NoPortalInvite(t *testing.T) {
 // that the response reflects the new status while keeping the Contract's
 // prose/mergeFields/values intact, and that it triggers exactly one
 // Pusher.Send call to the Client's registered subscription with a
-// body-free payload (just the Engagement id -- no Contract content). The
+// body-free payload (the Engagement id and kind -- no Contract content). The
 // Client holds a pending (not yet accepted) portal invite -- #255's own
 // AC that Send succeeds before acceptance, not only after it.
 func TestPostSendContractHandler_Success(t *testing.T) {
@@ -193,15 +194,15 @@ func TestPostSendContractHandler_Success(t *testing.T) {
 	if err := json.Unmarshal(calls[0].Payload, &payload); err != nil {
 		t.Fatalf("decode push payload: %v", err)
 	}
-	if payload.EngagementID != e.Engagement.ID {
-		t.Fatalf("push payload engagementId = %q, want %q", payload.EngagementID, e.Engagement.ID)
+	if payload.EngagementID != e.Engagement.ID || payload.Kind != "contract" {
+		t.Fatalf("push payload = %+v, want engagement %q, kind contract", payload, e.Engagement.ID)
 	}
 	var raw map[string]jsontext.Value
 	if err := json.Unmarshal(calls[0].Payload, &raw); err != nil {
 		t.Fatalf("decode push payload as raw map: %v", err)
 	}
-	if len(raw) != 1 {
-		t.Fatalf("push payload keys = %v, want only engagementId (body-free, no Contract content)", raw)
+	if len(raw) != 2 {
+		t.Fatalf("push payload keys = %v, want only engagementId and kind (body-free, no Contract content)", raw)
 	}
 }
 
