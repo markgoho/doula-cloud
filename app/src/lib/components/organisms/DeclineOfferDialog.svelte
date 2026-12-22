@@ -26,6 +26,9 @@
 	let reason = $state('');
 	let reasonError = $state('');
 
+	// A failure takes a line of the field, so the dialog still fits a 568px screen without scrolling.
+	const lines = $derived(error ? 2 : 3);
+
 	async function confirm() {
 		reasonError = declineReasonError(reason);
 		if (reasonError) throw new Error(reasonError);
@@ -48,8 +51,8 @@
 				{id}
 				{describedBy}
 				{invalid}
-				rows={2}
-				maxLines={2}
+				rows={lines}
+				maxLines={lines}
 				maxLength={DECLINE_REASON_MAX}
 				value={reason}
 				onInput={(value) => (reason = value)}
