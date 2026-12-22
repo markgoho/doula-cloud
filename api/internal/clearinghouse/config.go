@@ -102,6 +102,11 @@ func (Unconfigured) CreateEnrollment(context.Context, EnrollmentRequest) (Enroll
 	return Enrollment{}, errNotConfigured
 }
 
+// ListEnrollments fails as not configured.
+func (Unconfigured) ListEnrollments(context.Context, EnrollmentQuery) ([]Enrollment, error) {
+	return nil, errNotConfigured
+}
+
 // RetrieveEnrollment fails as not configured.
 func (Unconfigured) RetrieveEnrollment(context.Context, string) (Enrollment, error) {
 	return Enrollment{}, errNotConfigured

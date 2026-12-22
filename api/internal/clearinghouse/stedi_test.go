@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,6 +24,7 @@ const (
 
 type seen struct {
 	method, path, auth, idempotency string
+	query                           url.Values
 	body                            map[string]any
 	raw                             string
 }
@@ -37,10 +39,14 @@ func stediServer(t *testing.T, replies map[string]struct {
 	var log []seen
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
-		s := seen{method: r.Method, path: r.URL.Path, auth: r.Header.Get("Authorization"), idempotency: r.Header.Get("Idempotency-Key"), raw: string(raw)}
+		s := seen{method: r.Method, path: r.URL.Path, query: r.URL.Query(), auth: r.Header.Get("Authorization"), idempotency: r.Header.Get("Idempotency-Key"), raw: string(raw)}
 		_ = json.Unmarshal(raw, &s.body)
 		log = append(log, s)
-		reply, ok := replies[r.Method+" "+r.URL.Path]
+		route := r.Method + " " + r.URL.Path
+		if token := r.URL.Query().Get("pageToken"); token != "" {
+			route += "?pageToken=" + token
+		}
+		reply, ok := replies[route]
 		if !ok {
 			t.Errorf("unexpected call %s %s", r.Method, r.URL.Path)
 			http.NotFound(w, r)
@@ -167,8 +173,9 @@ func TestStedi_CreatesAnEnrollmentRegisteringTheProviderOnlyWhenNoneIsGiven(t *t
 		enrollmentsRoute:             {200, `{"id":"enr-1"}`},
 	})
 	req := clearinghouse.EnrollmentRequest{
-		Provider: clearinghouse.Provider{Name: "Maya Doula LLC", NPI: "1999999984", TaxID: "12-3456789", Contact: clearinghouse.Contact{FirstName: "Maya", Email: "maya@example.org"}},
-		PayerID:  payerID, Transactions: []string{clearinghouse.TransactionClaims, clearinghouse.TransactionRemittance},
+		Provider: clearinghouse.Provider{Name: "Maya Doula LLC", NPI: "1999999984", TaxID: taxID, Contact: clearinghouse.Contact{FirstName: "Maya", Email: "maya@example.org",
+			Address: clearinghouse.Address{Line1: mainSt, City: city, State: "NY", PostalCode: "14604"}}},
+		PayerID: payerID, Transactions: []string{clearinghouse.TransactionClaims, clearinghouse.TransactionRemittance},
 		RequestedEffective: "2027-01-01", UserEmail: "maya@example.org",
 	}
 	got, err := s.CreateEnrollment(context.Background(), req)
@@ -182,6 +189,11 @@ func TestStedi_CreatesAnEnrollmentRegisteringTheProviderOnlyWhenNoneIsGiven(t *t
 	txs, _ := body["transactions"].(map[string]any)
 	if _, ok := txs["professionalClaimSubmission"]; !ok || len(txs) != 2 || body["requestedEffectiveDate"] != "20270101" {
 		t.Errorf("enrollment body = %v", body)
+	}
+	for field, want := range map[string]string{"streetAddress1": mainSt, "city": city, "state": "NY", "zipCode": "14604"} {
+		if got := dig(body, "primaryContact", field); got != want {
+			t.Errorf("primaryContact.%s = %v, want %q: Stedi requires the address", field, got, want)
+		}
 	}
 
 	req.ProviderID = "prv-9"
@@ -203,10 +215,10 @@ func TestStedi_ACreateEnrollmentFailureAtEitherStepIsReturned(t *testing.T) {
 
 func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 	s, _ := stediServer(t, map[string]reply{"GET /2024-09-01/enrollments/enr-1": {200, `{
-		"id":"enr-1","status":"PROVIDER_ACTION_REQUIRED","statusNote":"Sign the form","provider":{"id":"prv-1"},"payer":{"id":"MCDNY"},
+		"id":"enr-1","status":"PROVIDER_ACTION_REQUIRED","reason":"Sign the form","provider":{"id":"prv-1"},"payer":{"stediPayerId":"VNVDR","submittedPayerIdOrAlias":"MCDNY"},
 		"transactions":{"professionalClaimSubmission":{"enroll":true},"claimPayment":{"enroll":true},"claimStatus":{"enroll":false}},
 		"tasks":[
-		  {"id":"t1","responsibleParty":"PROVIDER","isComplete":false,"definition":{"manualTask":{"instructions":"Sign and upload","fields":[{"key":"signed","type":"DOCUMENT"},{"key":"note","type":"TEXT"}],"links":[{"url":"https://example.test/form.pdf"}]}}},
+		  {"id":"t1","responsibleParty":"PROVIDER","isComplete":false,"definition":{"manualTask":{"instructions":"Sign and upload","fields":[{"key":"signed","fieldType":"DOCUMENT"},{"key":"note","fieldType":"TEXT"}],"links":[{"url":"https://example.test/form.pdf"}]}}},
 		  {"id":"t2","responsibleParty":"STEDI","isComplete":true,"definition":{"manualTask":{"instructions":"Wait"}}}]}`}})
 	got, err := s.RetrieveEnrollment(context.Background(), enr1)
 	if err != nil {
@@ -227,6 +239,50 @@ func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 	}
 	if second.ResponsibleParty != clearinghouse.TaskForClearinghouse || !second.Complete {
 		t.Errorf("second task = %+v", second)
+	}
+}
+
+func TestStedi_ListsAProvidersEnrollmentsWithAPayerAcrossEveryPage(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{
+		enrollmentListRoute: {200, `{"items":[
+			{"id":"enr-1","status":"SUBMITTED","provider":{"id":"prv-1"},"payer":{"stediPayerId":"VNVDR","submittedPayerIdOrAlias":"MCDNY"},"transactions":{"claimPayment":{"enroll":true}}},
+			{"id":"enr-2","status":"SOMETHING_NEW","provider":{"id":"prv-1"},"payer":{"stediPayerId":"KMQTZ","submittedPayerIdOrAlias":"87726"},"transactions":{"claimPayment":{"enroll":true}}}],
+			"nextPageToken":"p2"}`},
+		enrollmentListRoute + "?pageToken=p2": {200, `{"items":[
+			{"id":"enr-3","status":"LIVE","provider":{"id":"prv-1"},"payer":{"stediPayerId":"MCDNY"},"transactions":{"claimStatus":{"enroll":true}}}]}`},
+	})
+
+	got, err := s.ListEnrollments(context.Background(), clearinghouse.EnrollmentQuery{ProviderNPI: "1999999984", ProviderTaxID: taxID, PayerIDs: []string{payerID}})
+
+	if err != nil || len(got) != 2 {
+		t.Fatalf("got = %+v, %v, want the two with this payer", got, err)
+	}
+	if got[0].ID != enr1 || got[0].Status != clearinghouse.EnrollmentClearinghouseAction || got[0].ProviderID != prv1 || got[0].PayerID != payerID ||
+		!slices.Equal(got[0].Transactions, []string{clearinghouse.TransactionRemittance}) {
+		t.Errorf("first = %+v", got[0])
+	}
+	if got[1].ID != "enr-3" || got[1].Status != clearinghouse.EnrollmentLive || got[1].PayerID != payerID {
+		t.Errorf("second = %+v", got[1])
+	}
+	sent := (*log)[0].query
+	if sent.Get("providerNpis") != "1999999984" || sent.Get("providerTaxIds") != "123456789" || sent.Get("sortBy") != "createdAt:asc" || sent.Has("payerIds") {
+		t.Errorf("query = %v, want the provider's NPI and bare EIN, oldest first, and no payerIds", sent)
+	}
+}
+
+func TestStedi_AListItCannotReadInFullIsAnErrorNotAShorterList(t *testing.T) {
+	for name, second := range map[string]reply{
+		"a page that fails":         {503, ``},
+		"a status it does not know": {200, `{"items":[{"id":"enr-2","status":"SOMETHING_NEW","payer":{"submittedPayerIdOrAlias":"MCDNY"}}]}`},
+	} {
+		s, _ := stediServer(t, map[string]reply{
+			enrollmentListRoute:                   {200, `{"items":[{"id":"enr-1","status":"LIVE","payer":{"submittedPayerIdOrAlias":"MCDNY"}}],"nextPageToken":"p2"}`},
+			enrollmentListRoute + "?pageToken=p2": second,
+		})
+		got, err := s.ListEnrollments(context.Background(), clearinghouse.EnrollmentQuery{PayerIDs: []string{payerID}})
+		if got != nil || !clearinghouse.IsRetryable(err) {
+			t.Errorf("%s: got %+v, %v, want only a retryable error", name, got, err)
+		}
 	}
 }
 
@@ -303,9 +359,9 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 	s, log := stediServer(t, map[string]reply{claimRoute: {201, `{"claimId":"clm_1","submissionId":"sbm_1"}`}})
 	claim := clearinghouse.ClaimSubmission{
 		PatientControlNumber: pcn17, IdempotencyKey: pcn17, PayerID: payerID, PayerName: "Medicaid New York",
-		BillingProvider: clearinghouse.Provider{Name: billingName, NPI: "1999999984", TaxID: "12-3456789", Contact: clearinghouse.Contact{Phone: "(585) 555-0123"}},
+		BillingProvider: clearinghouse.Provider{Name: billingName, NPI: "1999999984", TaxID: taxID, Contact: clearinghouse.Contact{Phone: "(585) 555-0123"}},
 		Taxonomy:        "374J00000X", InsuranceType: clearinghouse.InsuranceMedicaid,
-		BillingAddress: clearinghouse.Address{Line1: "1 Main St", Line2: "Suite 2", City: "Rochester", State: "NY", PostalCode: "14604-1234"},
+		BillingAddress: clearinghouse.Address{Line1: mainSt, Line2: "Suite 2", City: city, State: "NY", PostalCode: "14604-1234"},
 		MemberID:       memberID, Subscriber: clearinghouse.Person{FirstName: firstName, LastName: lastName}, DateOfBirth: dob, Gender: "f",
 		Diagnoses: []string{diagnosisZ322, "Z39.2"}, TotalChargeCents: 12345,
 		Lines: []clearinghouse.ClaimLine{{

@@ -99,6 +99,31 @@ func TestFake_KeepsAnEnrollmentItCreatedAndAnswersARepeatedClaimTheSame(t *testi
 	}
 }
 
+func TestFake_ListsOnlyWhatItCreatedForTheProviderAndPayersAskedAbout(t *testing.T) {
+	ctx := context.Background()
+	f := clearinghouse.NewFake()
+	mine := clearinghouse.Provider{NPI: "1", TaxID: "2"}
+	create := func(p clearinghouse.Provider, payer string) string {
+		e, err := f.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{Provider: p, PayerID: payer, Transactions: []string{clearinghouse.TransactionClaims}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.ID
+	}
+	first := create(mine, payerID)
+	create(mine, "87726")
+	create(clearinghouse.Provider{NPI: "1", TaxID: "3"}, payerID)
+	create(clearinghouse.Provider{NPI: "9", TaxID: "2"}, payerID)
+	second := create(mine, payerID)
+
+	got, err := f.ListEnrollments(ctx, clearinghouse.EnrollmentQuery{ProviderNPI: "1", ProviderTaxID: "2", PayerIDs: []string{payerID}})
+
+	if err != nil || len(got) != 2 || got[0].ID != first || got[1].ID != second || got[0].PayerID != payerID ||
+		!slices.Equal(got[0].Transactions, []string{clearinghouse.TransactionClaims}) {
+		t.Fatalf("got = %+v, %v, want %s then %s", got, err, first, second)
+	}
+}
+
 func TestFake_VerifiesAWebhookAsTheRealClientDoes(t *testing.T) {
 	body := enrollmentActivated
 	if _, err := clearinghouse.NewFake().VerifyWebhook(signed(t, body), []byte(body), secret, deliveredAt); err != nil {
@@ -177,6 +202,8 @@ func TestUnconfigured_FailsEveryCallAndVerifiesNothingWithoutASecret(t *testing.
 	_, err := c.CheckEligibility(ctx, clearinghouse.EligibilityRequest{})
 	errs = append(errs, err)
 	_, err = c.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{})
+	errs = append(errs, err)
+	_, err = c.ListEnrollments(ctx, clearinghouse.EnrollmentQuery{})
 	errs = append(errs, err)
 	_, err = c.RetrieveEnrollment(ctx, "")
 	errs = append(errs, err)

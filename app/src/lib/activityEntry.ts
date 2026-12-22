@@ -192,6 +192,7 @@ const TITLES: Record<string, string> = {
 	baa_accepted: 'Business associate agreement accepted',
 	signing_consent_withdrawn: 'Signing consent withdrawn',
 	payer_enrollment_requested: 'Payer enrollment asked for',
+	payer_enrollment_found: 'Earlier payer enrollment found',
 	payer_enrollment_status_changed: 'Payer enrollment status changed',
 	enrollment_task_assigned: 'Enrollment task assigned',
 	enrollment_task_uploaded: 'Enrollment form uploaded',
