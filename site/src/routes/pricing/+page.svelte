@@ -66,6 +66,10 @@
 		<p>There's one price and no plans.</p>
 	</EntrySection>
 
+	<EntrySection heading="The price is flat">
+		<p>A Credit is {price} whatever you charge your client. The price isn't a percentage of your fee.</p>
+	</EntrySection>
+
 	<EntrySection heading="What your clients pay goes to you">
 		<p>
 			To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes

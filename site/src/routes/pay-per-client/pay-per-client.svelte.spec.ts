@@ -37,6 +37,23 @@ describe('/pay-per-client (#3088)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: `What ${price} buys` })).toBeVisible();
 	});
 
+	it('says the price is the same whatever the doula charges, and what a card payment costs (#3945)', async () => {
+		await render(Page);
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'The price is flat' })).toBeVisible();
+		await expect
+			.element(
+				testPage.getByText(`Each new client is ${price} whatever you charge. The price isn't a percentage of your fee.`)
+			)
+			.toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Card payments' })).toBeVisible();
+		await expect
+			.element(testPage.getByText('When a client pays you by card, the card processor charges you its fee.'))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'its fee' }))
+			.toHaveAttribute('href', 'https://stripe.com/pricing');
+	});
+
 	it('says what a Credit covers', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();

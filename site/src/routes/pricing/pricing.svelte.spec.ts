@@ -36,6 +36,20 @@ describe('/pricing (#284)', () => {
 			.toBeVisible();
 	});
 
+	it('says the price is the same whatever the doula charges, and what a card payment costs (#3945)', async () => {
+		await setup();
+		await expect
+			.element(
+				testPage.getByText(
+					`A Credit is ${price} whatever you charge your client. The price isn't a percentage of your fee.`
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(testPage.getByText('Stripe charges you its fee on each payment.', { exact: false }))
+			.toBeVisible();
+	});
+
 	it('has each section the copy document names, in order', async () => {
 		await setup();
 		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
@@ -44,6 +58,7 @@ describe('/pricing (#284)', () => {
 			'A new practice gets three free Credits',
 			"There's no subscription",
 			'Every feature is included',
+			'The price is flat',
 			'What your clients pay goes to you',
 			'If the price goes up',
 			'Refunds',
