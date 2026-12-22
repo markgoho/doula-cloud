@@ -2,7 +2,7 @@
 
 [ADR-0044](0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md) runs two channels through January, buys presence and no advertising before launch, lets the first product-name post be launch week's, and writes to nobody cold. On 2026-12-22 the founder asked for a plan that makes as many doulas across the United States as possible aware of DoulaCloud for under $500, read it, and approved it with changes. The plan is [`docs/marketing/channel-plan.md`](../marketing/channel-plan.md). This ADR records what it changes.
 
-**From launch day, DoulaCloud posts under its own name on four platforms, runs a first small ad test, and writes once to a podcast or an association. Every one of them says what DoulaCloud is first.**
+**From launch day, DoulaCloud posts under its own name on four platforms, runs a first small ad test, and writes once to an association. Every one of them says what DoulaCloud is first.**
 
 ## The decision
 
@@ -16,7 +16,7 @@ Google Search gets $150. Facebook and Instagram get $60, and $140 more only if a
 
 ### One personal email to an organization
 
-The founder may write once, personally, to a podcast, a doula association, or a group's administrators. This narrows "No cold email" to individual doulas: nobody on a directory, a register or an attendee list gets one.
+The founder may write once, personally, to a doula association, a group's administrators, or a podcast. Podcasts wait until Practices are using DoulaCloud with real Clients: the founder does not expect an invitation before then. This narrows "No cold email" to individual doulas: nobody on a directory, a register or an attendee list gets one.
 
 ### DoulaCloud comes first
 

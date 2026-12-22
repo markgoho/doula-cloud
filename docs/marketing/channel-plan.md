@@ -36,7 +36,7 @@ Member counts and rules were read on 2026-09-15 ([#1373](https://github.com/mark
 | Doulas & Dollars; 2026 Doulas Doing Business | about 1,200; 283 | No | Quiet or small, and the rules were not read |
 | DONA groups, r/Doula | | No | Could not be opened |
 | Rochester Doula Cooperative, Beautiful Birth Choices, the 14-doula agency | | Yes | In person |
-| Podcasts | | Ask | A guest spot, never paid |
+| Podcasts | | Not yet | A guest spot, never paid. The founder asks once Practices are using DoulaCloud with real Clients. Look again in April |
 | State associations | | Ask | One personal email each |
 | ProDoula, ICEA, CAPPA, NBDA | | No, in January | Paid membership or ads at unpublished or higher prices |
 | Conferences | | No, in January | None in reach on this budget. Decide on the Indiana Doula Conference, May 15, in February |
@@ -65,7 +65,7 @@ The $140 is released on February 1, and only if a Practice created from the firs
 | Fri, Jan 1 | The site switches to Start, the founder opens signup in ops, the broadcast goes out, and the price video is posted | `waitlist` |
 | Sat, Jan 2 | The Western New York group, the promo threads at Doula Office Hours and r/doulas, and the email to bebo mia | one per group |
 | By Sun, Jan 3 | First Rochester visit | `rochester` |
-| Mon, Jan 4 | Podcast and association emails. Google ads start at $7 a day | one per organization; `google` |
+| Mon, Jan 4 | Association emails. Google ads start at $7 a day | one per organization; `google` |
 | Fri, Jan 8 | The founder's one follow-up note to the waitlist. The Facebook and Instagram test starts, $10 a day for 6 days | `waitlist`; `meta` |
 | By Sun, Jan 10 | Second Rochester visit | `rochester` |
 | Fri, Jan 15 | Google has spent about $75. Stop if most searches are not for doula business software | |
@@ -86,7 +86,6 @@ Two counts by source: Practices created, and Practices that started work with a 
 | Facebook and Instagram ad | `meta` | `cpc` |
 | A profile link | `instagram`, `tiktok`, `facebook`, `youtube` | `profile` |
 | A group | `wny-doulas`, `doula-office-hours`, `reddit-doulas`, `bebo-mia`, `the-doula-group`, `business-of-being-a-doula` | `group` |
-| A podcast | the show's name | `podcast` |
 | An association | the state, as in `missouri` | `association` |
 | Rochester, in person | `rochester` | `in-person` |
 
@@ -115,14 +114,6 @@ Nobody gets an invitation by name. The founding grant it carried is withdrawn ([
 > I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged.
 
 The ad adds: "Adding another doula doesn't change what you pay."
-
-### To a podcast
-
-> I'm Mark, and I built DoulaCloud, software for running a doula practice. It opened this month.
->
-> Would you have me on? I could talk about why it's $20 a client instead of a monthly fee, what it does and doesn't do, and what Medicaid pays doulas in each state, which I looked up for the site.
->
-> It's at https://doula.cloud if you'd like to see it first.
 
 ### To a state association
 
