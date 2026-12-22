@@ -52,7 +52,7 @@ func TestSettings_RefusesOutOfRangeValuesAndADoula(t *testing.T) {
 
 	got := reqtest.Expect[refusal](t, http.MethodPut, e.settingsURL(), http.StatusBadRequest, e.SignedIn,
 		reqtest.JSON(oncall.Settings{StartRule: "whenever", StartWeek: 12, GraceDays: 60}))
-	for _, field := range []string{"startRule", fieldWeek, "graceDays"} {
+	for _, field := range []string{fieldRule, fieldWeek, "graceDays"} {
 		if _, ok := got.Details[field]; !ok {
 			t.Errorf("no refusal under %q: %v", field, got.Details)
 		}

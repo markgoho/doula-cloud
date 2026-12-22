@@ -22,6 +22,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, enq tasknudge.Enque
 	ir.ExemptGated("PUT /api/practices/{practiceId}/on-call-settings",
 		"full-replace UPDATE of the Practice's one on-call rule; re-sending the same body writes and records nothing (see PutSettingsHandler)",
 		false, staffauth.OwnerAndAdmin, PutSettingsHandler())
+	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/on-call-rule/effect", staffauth.OwnerAndAdmin, GetRuleEffectHandler())
 	ir.ExemptGated("PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule",
 		"full-replace UPDATE of one Engagement's start-rule override; re-sending the same body writes and records nothing",
 		true, staffauth.OwnerAndAdmin, PutRuleHandler())

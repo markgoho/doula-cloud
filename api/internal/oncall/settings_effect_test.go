@@ -105,7 +105,7 @@ func TestEffect_RefusesWhatTheWriteRefusesUnderTheSameKeys(t *testing.T) {
 				t.Errorf("message = %q, want %q", got.Message, oncall.MsgEffectNotShown)
 			}
 			if query == "?startRule=whenever&startWeek=50&graceDays=60" {
-				if got.Details["startRule"] != oncall.MsgUnknownStartRule || got.Details[fieldWeek] != oncall.MsgStartWeekRange || got.Details["graceDays"] != oncall.MsgGraceDaysRange {
+				if got.Details[fieldRule] != oncall.MsgUnknownStartRule || got.Details[fieldWeek] != oncall.MsgStartWeekRange || got.Details["graceDays"] != oncall.MsgGraceDaysRange {
 					t.Errorf("details = %v, want the write's three words", got.Details)
 				}
 			}

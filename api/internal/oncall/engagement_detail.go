@@ -110,10 +110,12 @@ func otherBirthsHeldTonight(ctx context.Context, tx *sql.Tx, practiceID string, 
 }
 
 // RuleView is the rule in force and where it came from. Overridden is
-// true where the Engagement carries its own start rule.
+// true where the Engagement carries its own start rule; Practice is the
+// rule it goes back to.
 type RuleView struct {
 	Settings
-	Overridden bool `json:"overridden"`
+	Overridden bool     `json:"overridden"`
+	Practice   Settings `json:"practice"`
 }
 
 // EngagementDoula is one Doula with an open, granted Attachment on the
@@ -133,6 +135,58 @@ type EngagementDoula struct {
 	OtherBirthsTonight int `json:"otherBirthsTonight"`
 }
 
+// oneEngagement is one Engagement and its Practice's settings, as the on-call
+// panel and the preview of its start rule both read them. live is empty where
+// the Engagement is not a birth still in care.
+type oneEngagement struct {
+	kind, status string
+	overridden   bool
+	settings     practiceSettings
+	live         []engagementOnCall
+}
+
+// readOneEngagement reads the Engagement in the path, answering the refusal
+// itself and reporting false where this reader may not read it.
+func readOneEngagement(w http.ResponseWriter, r *http.Request, c staffauth.Call) (oneEngagement, bool) {
+	canAccess, err := c.Reader.CanAccessEngagement(r.Context(), c.Tx, c.EngagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return oneEngagement{}, false
+	}
+
+	var read oneEngagement
+	err = c.Tx.QueryRowContext(r.Context(),
+		`SELECT kind::text, status::text, on_call_start_rule IS NOT NULL
+		   FROM engagements WHERE id = $1 AND practice_id = $2`,
+		c.EngagementID, c.PracticeID,
+	).Scan(&read.kind, &read.status, &read.overridden)
+	switch {
+	case errors.Is(err, sql.ErrNoRows) || (err == nil && !canAccess):
+		apierr.WriteError(w, MsgEngagementGone, http.StatusNotFound)
+		return oneEngagement{}, false
+	case err != nil:
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return oneEngagement{}, false
+	}
+
+	read.settings, err = loadPracticeSettings(r.Context(), c.Tx, c.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return oneEngagement{}, false
+	}
+	today := clock.Now(r.Context()).In(read.settings.zone).Format(dateLayout)
+	read.live, err = loadEngagements(r.Context(), c.Tx, c.PracticeID, read.settings, oneEngagementFilter(c.EngagementID, today))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return oneEngagement{}, false
+	}
+	return read, true
+}
+
 // EngagementHandler reads one Engagement's on-call panel. Mounted
 // AnyStaff and refused here, as every Engagement-scoped read is, with
 // Reader.CanAccessEngagement: a contractor not on the birth gets the
@@ -141,57 +195,25 @@ type EngagementDoula struct {
 // Must be mounted behind staffauth.Middleware.
 func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 	return staffauth.HandlerOf(func(w apierr.Reply[EngagementOnCall], r *http.Request, c staffauth.Call) {
-		canAccess, err := c.Reader.CanAccessEngagement(r.Context(), c.Tx, c.EngagementID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		read, ok := readOneEngagement(w, r, c)
+		if !ok {
 			return
 		}
-
-		var kind, status string
-		var overridden bool
-		err = c.Tx.QueryRowContext(r.Context(),
-			`SELECT kind::text, status::text, on_call_start_rule IS NOT NULL
-			   FROM engagements WHERE id = $1 AND practice_id = $2`,
-			c.EngagementID, c.PracticeID,
-		).Scan(&kind, &status, &overridden)
-		switch {
-		case errors.Is(err, sql.ErrNoRows) || (err == nil && !canAccess):
-			apierr.WriteError(w, MsgEngagementGone, http.StatusNotFound)
-			return
-		case err != nil:
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		settings, err := loadPracticeSettings(r.Context(), c.Tx, c.PracticeID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
+		settings := read.settings
 		resp := EngagementOnCall{
-			Rule:   RuleView{Settings: settingsOf(settings.rule), Overridden: overridden},
+			Rule:   RuleView{Settings: settingsOf(settings.rule), Overridden: read.overridden, Practice: settingsOf(settings.rule)},
 			Doulas: []EngagementDoula{},
 			Gaps:   []Gap{},
 		}
 
-		today := clock.Now(r.Context()).In(settings.zone).Format(dateLayout)
-		engagements, err := loadEngagements(r.Context(), c.Tx, c.PracticeID, settings, oneEngagementFilter(c.EngagementID, today))
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if len(engagements) == 0 {
+		if len(read.live) == 0 {
 			// Not a live birth with anyone granted: DeriveWindow says which.
-			_, resp.NoWindowReason = DeriveWindow(WindowInput{Kind: kind, Status: status})
+			_, resp.NoWindowReason = DeriveWindow(WindowInput{Kind: read.kind, Status: read.status})
 			w.JSON(http.StatusOK, resp)
 			return
 		}
 
-		e := engagements[0]
+		e := read.live[0]
 		resp.Rule.Settings = settingsOf(e.rule)
 		resp.Window, resp.NoWindowReason = e.window, e.reason
 		for _, d := range e.doulas {

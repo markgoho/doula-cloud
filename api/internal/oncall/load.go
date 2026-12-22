@@ -61,6 +61,18 @@ type engagementOnCall struct {
 	doulas     []attachedDoula
 	ownStart   *OwnStart
 	noDoula    bool
+	facts      WindowInput
+}
+
+// under is the window this birth has with rule in place of the one in force.
+func (e engagementOnCall) under(rule Rule) (*Window, NoWindowReason) {
+	in := e.facts
+	in.Rule = rule
+	window, reason := DeriveWindow(in)
+	if e.noDoula && reason == NoWindowNoDueDate {
+		reason = NoWindowNoDueDateNoDoula
+	}
+	return window, reason
 }
 
 // OwnStart is the start rule one Engagement carries of its own, over the
@@ -198,17 +210,14 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 				granted = filter.unattendedOn
 			}
 			current := &out[len(out)-1]
-			current.window, current.reason = DeriveWindow(WindowInput{
+			current.facts = WindowInput{
 				Kind:             KindBirth,
 				Status:           status,
 				DueDate:          current.dueDate,
 				PregnancyEndedOn: nullString(endedOn),
 				FirstGrantedOn:   &granted,
-				Rule:             current.rule,
-			})
-			if current.noDoula && current.reason == NoWindowNoDueDate {
-				current.reason = NoWindowNoDueDateNoDoula
 			}
+			current.window, current.reason = current.under(current.rule)
 		}
 		current := &out[len(out)-1]
 		if staffID.Valid {

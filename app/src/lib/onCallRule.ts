@@ -2,11 +2,12 @@
  * The Practice's on-call rule (#1093, #2291): when on call opens for a
  * birth and how long it runs past the due date. Its read, its save and what
  * a save says, apart from the roster so the settings screen and the
- * Settings summary read the rule without the roster's words.
+ * Settings summary read the rule without the roster's words. One birth's
+ * own start (#3942) is here too: it is the same rule, for that birth only.
  */
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
-import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged } from './bff.generated.js';
+import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged, OncallRuleEffect } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
@@ -33,6 +34,12 @@ export type OnCallEffectBirth = OncallEffectBirth;
  */
 export type OnCallEffect = OncallEffect;
 
+/**
+ * When on call starts, as a birth carries it: the week is left out under the
+ * day-a-Doula-takes-it rule.
+ */
+export type OnCallStart = Pick<OnCallSettings, 'startRule'> & { startWeek?: number };
+
 const START_WEEK_FROM = 20;
 const START_WEEK_TO = 42;
 const GRACE_DAYS_FROM = 0;
@@ -41,6 +48,9 @@ const GRACE_DAYS_TO = 42;
 const READ = 'GET /api/practices/{practiceId}/on-call-settings' as const;
 const SAVE = 'PUT /api/practices/{practiceId}/on-call-settings' as const;
 const EFFECT = 'GET /api/practices/{practiceId}/on-call-settings/effect' as const;
+
+const SAVE_START = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule' as const;
+const START_EFFECT = 'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule/effect' as const;
 
 function isWholeNumberFrom(value: string, from: number, to: number): boolean {
 	return /^\d{1,3}$/.test(value.trim()) && Number(value) >= from && Number(value) <= to;
@@ -55,10 +65,13 @@ export function isTypedRuleSavable(
 	graceDays: string
 ): boolean {
 	return (
-		(startRule === 'attachment_granted' ||
-			isWholeNumberFrom(startWeek, START_WEEK_FROM, START_WEEK_TO)) &&
+		(startRule === 'attachment_granted' || isStartWeekSavable(startWeek)) &&
 		isWholeNumberFrom(graceDays, GRACE_DAYS_FROM, GRACE_DAYS_TO)
 	);
+}
+
+export function isStartWeekSavable(startWeek: string): boolean {
+	return isWholeNumberFrom(startWeek, START_WEEK_FROM, START_WEEK_TO);
 }
 
 /** What the On-call rule screen says once a rule is saved (#2291): the
@@ -165,4 +178,48 @@ export async function loadOnCallEffect(
 		throw await refusalError(response);
 	}
 	return readRoute(EFFECT, response);
+}
+
+/**
+ * When on call starts, as a value: "Week 37".
+ */
+export function onCallStartWords(start: OnCallStart): string {
+	return start.startRule === 'gestational_week' ? `Week ${start.startWeek}` : 'The day a Doula took the birth';
+}
+
+/**
+ * Sets when on call starts for one birth, or goes back to the Practice's
+ * rule when `start` is left out. A RefusalError, as the Practice's save is.
+ */
+export async function saveBirthOnCallStart(
+	fetcher: Fetcher,
+	reference: { practiceId: string; engagementId: string },
+	start?: OnCallStart
+): Promise<void> {
+	const response = await fetcher(
+		...routeRequest(SAVE_START, reference, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(start ?? {}) })
+	);
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+}
+
+/**
+ * Reads the on-call days one birth would have under `start`, or under the
+ * Practice's rule when it is left out. Read only: nothing is saved.
+ */
+export async function loadBirthOnCallStartEffect(
+	fetcher: Fetcher,
+	reference: { practiceId: string; engagementId: string },
+	start?: OnCallStart,
+	signal?: AbortSignal
+): Promise<OncallRuleEffect> {
+	const query = new URLSearchParams();
+	if (start) query.set('startRule', start.startRule);
+	if (start?.startWeek !== undefined) query.set('startWeek', String(start.startWeek));
+	const response = await fetcher(...routeRequest(START_EFFECT, reference, { signal }, query));
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return readRoute(START_EFFECT, response);
 }

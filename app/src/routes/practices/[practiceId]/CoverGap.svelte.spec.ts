@@ -15,7 +15,7 @@ function onCallWith(gaps: EngagementOnCall['gaps']): EngagementOnCall {
 	const today = new Date().toISOString().slice(0, 10);
 	return {
 		window: { start: today, end: today },
-		rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false },
+		rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false, practice: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } },
 		doulas: [{ staffId: 'staff-1', name: 'Priya Raman', onCallFrom: today, onCallTo: today, otherBirthsTonight: 0 }],
 		gaps
 	};

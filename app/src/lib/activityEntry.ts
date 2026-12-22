@@ -24,6 +24,7 @@ import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, form
 import { engagementStatusText, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
 import { formatAmount } from './invoice.js';
+import { onCallStartWords, type OnCallStart } from './onCallRule.js';
 import { employmentTypeLabel, roleLabel } from './roles.js';
 
 /**
@@ -130,7 +131,7 @@ const TITLES: Record<string, string> = {
 	coverage_gap_updated: 'Time away changed',
 	coverage_gap_cleared: 'Time away removed',
 	on_call_narrowing_changed: 'Doulas on call changed',
-	on_call_rule_changed: 'On-call rule changed',
+	on_call_rule_changed: 'On-call start changed',
 
 	created: 'Client added',
 	updated: 'Details changed',
@@ -371,9 +372,15 @@ function careCause(action: string, values: Record<string, unknown>, zone: string
 	return act && day ? `${act} ${formatInstantThisYear(day, zone)}` : undefined;
 }
 
+function birthStart(side: unknown): string {
+	const { startRule, startWeek } = (side ?? {}) as Partial<OnCallStart>;
+	return startRule ? onCallStartWords({ startRule, startWeek }) : "The Practice's rule";
+}
+
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
 	const cause = careCause(action, values, zone);
 	if (cause) return { fact: cause };
+	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
 	if (action === 'birth_outcome_recorded') {
 		const ended = text(values.pregnancyEndedOnAfter);
 		return ended ? { fact: formatCalendarDayThisYear(ended, zone) } : undefined;

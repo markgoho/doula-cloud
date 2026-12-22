@@ -1676,6 +1676,11 @@ export interface OncallRosterWindow {
 	tonight?: OncallTonight;
 }
 
+export interface OncallRuleEffect {
+	window?: OncallWindow;
+	noWindowReason?: OncallNoWindowReason;
+}
+
 export interface OncallRuleResponse {
 	startRule?: OncallStartRule;
 	startWeek?: number;
@@ -1686,6 +1691,7 @@ export interface OncallRuleView {
 	startWeek: number;
 	graceDays: number;
 	overridden: boolean;
+	practice: OncallSettings;
 }
 
 export interface OncallSettings {
@@ -2822,6 +2828,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/offers': OfferListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call': OncallEngagementOnCall;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule/effect': OncallRuleEffect;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-offer': EngagementPayerOfferResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-periods': EngagementPayerListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;

@@ -32,7 +32,7 @@ const nobodyOn = (path: string) =>
 	path.endsWith('/on-call') && !path.includes('coverage')
 		? jsonResponse({
 				noWindowReason: 'nobody_attached',
-				rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false },
+				rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false, practice: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } },
 				doulas: [],
 				gaps: []
 			})
@@ -674,7 +674,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await setupOnCall(
 			answer({
 				noWindowReason: 'no_due_date',
-				rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false },
+				rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false, practice: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } },
 				doulas: [],
 				gaps: []
 			})
@@ -689,7 +689,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await setupOnCall(
 			answer({
 				noWindowReason: 'ended_before_start',
-				rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false },
+				rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false, practice: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } },
 				doulas: [{ staffId: 'doula-1', name: 'Maya Okonkwo', openVisits: 0 }],
 				gaps: []
 			})
