@@ -117,6 +117,16 @@ The basis: the orchestrator of the Client record climb ([#2754](https://github.c
 
 Who reads her notes before an erasure is [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)'s, not this document's: the founder confirmed on 2026-12-12 that an employed Doula reads every Client's notes, on her care or not, and it is recorded in that ADR's notes amendment ([#3231](https://github.com/markgoho/doula-cloud/issues/3231)).
 
+## Amendment, 2026-12-22: the founder confirmed that the notes are deleted ([#4031](https://github.com/markgoho/doula-cloud/issues/4031))
+
+On 2026-12-22 the founder confirmed in words that erasure keeps deleting a Client's Staff-only notes. This closes the point the 2026-12-12 amendment left open.
+
+## Amendment, 2026-12-22: a notice's copy of her email address goes with her row ([#4031](https://github.com/markgoho/doula-cloud/issues/4031))
+
+A notice to a Client about a Contract, an Invoice, a Superbill or a Visit Request writes the address it went to on its outbox row. Erasure empties that address, by the rule the 2026-10-31 amendment states: a copy goes the way the column it was copied from goes. The row keeps what was sent and when.
+
+`api/internal/client/datamap.go` now says, for each table that holds a Client's data, what erasure, merge and export do with it, and a test holds each answer to the schema and to the acts.
+
 ## Considered and rejected
 
 **Deleting the `clients` row.** It would take every Invoice, Contract and Visit with it, or leave them dangling. The Practice's financial and clinical record is not hers to delete, and it is not the product's either.

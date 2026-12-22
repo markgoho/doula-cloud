@@ -306,6 +306,29 @@ const absorbedChainCTE = `WITH RECURSIVE absorbed AS (
 		 )
 		 `
 
+// movingTables is the tables whose client_id a merge re-points, read by the
+// merge and by its preview. client_portal_users moves too, through its own
+// door below.
+func movingTables() []string {
+	var out []string
+	for _, d := range DataTables() {
+		if d.Moves && d.Name != portalUsers {
+			out = append(out, d.Name)
+		}
+	}
+	return out
+}
+
+// of is the count a moving table adds to.
+func (m *movedCounts) of(table string) *int {
+	return map[string]*int{
+		"engagements":           &m.Engagements,
+		"engagement_requests":   &m.EngagementRequests,
+		"consultation_requests": &m.ConsultationRequests,
+		"client_notes":          &m.Notes,
+	}[table]
+}
+
 // movedCounts is what a merge moved off the absorbed record, by table.
 // It is the survivor's activity diff's honest account of the act -- a
 // count, never a value -- and it is what the endpoint's own response
@@ -350,37 +373,14 @@ type movedCounts struct {
 func moveAttachments(ctx context.Context, tx *sql.Tx, absorbedID, survivorID, staffID string) (movedCounts, error) {
 	var moved movedCounts
 
-	engagements, err := moveRows(ctx, tx,
-		`UPDATE engagements SET client_id = $2 WHERE client_id = $1`, absorbedID, survivorID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests -- the narrowed trigger's own refusal is covered by TestEngagementFreezeStillRefusesAnUntombstonedMove
-		return movedCounts{}, err
+	for _, table := range movingTables() {
+		n, err := moveRows(ctx, tx, "UPDATE "+table+" SET client_id = $2 WHERE client_id = $1", absorbedID, survivorID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests -- the narrowed trigger's own refusal is covered by TestEngagementFreezeStillRefusesAnUntombstonedMove, and the pending-Request collision is refused before this runs
+			return movedCounts{}, err
+		}
+		*moved.of(table) = n
 	}
-	moved.Engagements = engagements
-
-	requests, err := moveRows(ctx, tx,
-		`UPDATE engagement_requests SET client_id = $2 WHERE client_id = $1`, absorbedID, survivorID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests -- the one reachable failure (two pending Requests of one kind) is refused before this runs
-		return movedCounts{}, err
-	}
-	moved.EngagementRequests = requests
-
-	consultationRequests, err := moveRows(ctx, tx,
-		`UPDATE consultation_requests SET client_id = $2 WHERE client_id = $1`, absorbedID, survivorID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return movedCounts{}, err
-	}
-	moved.ConsultationRequests = consultationRequests
-
-	notes, err := moveRows(ctx, tx,
-		`UPDATE client_notes SET client_id = $2 WHERE client_id = $1`, absorbedID, survivorID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return movedCounts{}, err
-	}
-	moved.Notes = notes
 
 	// A pending invitation is revoked rather than moved. It is
 	// re-sendable, moving one would collide with
