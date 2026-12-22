@@ -43,7 +43,7 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 | `internal/payerenrollment/handlers.go`:315 | A payer or task id and the Stedi adapter's error: fixed text and a status | No PHI |
 | `internal/payerenrollment/handlers.go`:343, 465 | Practice, provider and enrollment ids | No PHI |
 | `internal/payerenrollment/tasks.go`:400, 446 | A payer or task id and the Stedi adapter's error: fixed text and a status | No PHI |
-| `internal/payerrates/payerrates.go`:170 | A failure to load data built into the binary (a time zone, the payer rates file) | No PHI |
+| `internal/payerrates/payerrates.go`:172 | A failure to load data built into the binary (a time zone, the payer rates file) | No PHI |
 | `internal/payments/client_pay.go`:157 | Fixed text | No PHI |
 | `internal/payments/client_pay.go`:196, 215 | A Payment or Stripe id and a Stripe error. stripe-go's error text was the whole JSON answer, with the payer's billing details and the client secret; `stripeapi` now gives the status, code and request id | Could carry PHI. Fixed |
 | `internal/payments/client_pay.go`:206 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |
