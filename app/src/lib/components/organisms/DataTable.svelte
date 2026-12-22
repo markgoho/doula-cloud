@@ -167,7 +167,6 @@
 	import { headingOrder, type ColumnOrder } from '#lib/headingOrder.js';
 	import { rowPress, rowTarget } from '#lib/rowTarget.js';
 	import Button from '../atoms/Button.svelte';
-	import Details from '../atoms/Details.svelte';
 	import Link from '../atoms/Link.svelte';
 	import Notice from '../atoms/Notice.svelte';
 	import EmptyState, { type EmptyStateAction } from '../molecules/EmptyState.svelte';
@@ -241,16 +240,6 @@
 		 * heard twice (`EmptyState`'s `isMessageSpoken`).
 		 */
 		isEmptyMessageSpoken?: boolean;
-		/**
-		 * Wraps the whole table in a closed-by-default `Details` (#1520),
-		 * named by this string -- the Client portal's own placement for the
-		 * activity ledger (brief.md's #433 amendment: "behind a closed
-		 * disclosure in the Client portal"). Absent everywhere else this
-		 * component is used today (the hub feed and the staff Engagement
-		 * page render it open, per the same amendment's "sits low on the
-		 * page").
-		 */
-		disclosure?: string;
 		/**
 		 * How the table's columns take their widths (#2038). `content`, the
 		 * default, is the shrink-to-fit #542 chose: each column as wide as
@@ -399,7 +388,6 @@
 		onLoadMore,
 		isLoadingMore = false,
 		loadMoreError,
-		disclosure,
 		emptyMessage,
 		emptyAction,
 		isEmptyMessageSpoken = true,
@@ -598,7 +586,6 @@
 	{#if field.column.recordLabel}{`${field.column.recordLabel} `}{:else}<span class="visually-hidden">{`${field.label}: `}</span>{/if}
 {/snippet}
 
-{#snippet ledgerContent()}
 <stack-l class="frame" bind:this={frame}>
 	<!-- One empty state, not one per tree (#2015): the container query
 	     below picks which tree shows, and both would draw it. An empty
@@ -840,15 +827,6 @@
 		/>
 	{/if}
 </stack-l>
-{/snippet}
-
-{#if disclosure}
-	<Details summary={disclosure}>
-		{@render ledgerContent()}
-	</Details>
-{:else}
-	{@render ledgerContent()}
-{/if}
 
 <style>
 	@layer components {

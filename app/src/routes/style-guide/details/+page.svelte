@@ -8,9 +8,8 @@
 	<section>
 		<h2>Closed</h2>
 		<!--
-			"Show what has happened" is the Client portal's own summary --
-			the activity ledger DataTable's `disclosure` prop wraps on the
-			Portal's Engagement page (#486).
+			The Client portal's Engagement page keeps its Activity behind one
+			of these (#486).
 		-->
 		<Details summary="Show what has happened">
 			<p>Everything that has happened, revealed once the reader opens it.</p>

@@ -7,11 +7,11 @@
 	 * keyboard handling, focus and the expanded/collapsed announcement do
 	 * the work; nothing here adds an ARIA attribute on top of the element.
 	 *
-	 * `organisms/DataTable.svelte`'s `disclosure` prop and the Staff
-	 * roster's per-row history (since deleted, #2085) each hand-wrote this
-	 * shape before this atom existed (#1520), which is why the summary's
-	 * sizing, the closed-content-hiding fix and the WCAG 2.2 target-size
-	 * fix live here once.
+	 * The Client portal's Activity and the Staff roster's per-row history
+	 * (since deleted, #2085) each hand-wrote this shape before this atom
+	 * existed (#1520), which is why the summary's sizing, the
+	 * closed-content-hiding fix and the WCAG 2.2 target-size fix live
+	 * here once.
 	 * `organisms/StepRail.svelte` keeps its own `<details>` -- see the
 	 * comment at its own element for why.
 	 */
@@ -44,9 +44,8 @@
 
 	/*
 	 * `open` seeds this once; nothing keeps writing it back from the prop.
-	 * A caller such as `DataTable` rerenders on
-	 * unrelated state (a page arriving, a row's own data changing), and
-	 * `{open}` bound straight to the prop would reassert on every one of
+	 * A caller rerenders on unrelated state (a page arriving, a row's own
+	 * data changing), and `{open}` bound straight to the prop would reassert on every one of
 	 * those passes -- closing a disclosure the reader had just opened,
 	 * because the prop itself never changed away from its own default.
 	 * Measured directly: a plain `<details {open}>` closed a user-opened
@@ -76,8 +75,8 @@
 		 * own `display` -- wins over user-agent styles regardless of
 		 * specificity (CSS cascade origin order). `!important` makes the
 		 * closed state explicit rather than depending on a caller's content
-		 * never declaring its own display (the bug DataTable's own
-		 * disclosure carried before it routed through here, #486).
+		 * never declaring its own display (the bug the Client portal's
+		 * Activity carried before it routed through here, #486).
 		 *
 		 * `:global()` on the child side, not on `details` itself: the
 		 * caller's content arrives through the `children` snippet, so it
