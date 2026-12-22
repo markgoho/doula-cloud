@@ -143,6 +143,7 @@ func TestPut_RefusesWhatIsNotACharge(t *testing.T) {
 		"a code no Claim bills":       {[]claimcharge.Charge{charge("99213", unitVisit, 12000)}, "charges[0].procedureCode", claimcharge.MsgNotOffered},
 		"a unit no Claim bills it by": {[]claimcharge.Charge{charge(codeVisit, "15-minute", 12000)}, "charges[0].procedureCode", claimcharge.MsgNotOffered},
 	} {
+		// jscpd:ignore-start -- the refusal loop and the unreadable-body refusal every Practice settings package's test makes of its own route
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
 			body := reqtest.Expect[struct {
@@ -159,7 +160,6 @@ func TestPut_RefusesWhatIsNotACharge(t *testing.T) {
 	}
 }
 
-// jscpd:ignore-start -- the unreadable-body refusal every Practice settings package's test makes of its own route
 func TestPut_RefusesABodyItCannotRead(t *testing.T) {
 	e := newEnv(t)
 
