@@ -56,7 +56,7 @@ const grantedAttachmentPredicate = `state = 'granted'`
 // function adds is the Visit's own exception: a person who has agreed
 // already may be handed a Visit.
 //
-// This is the single copy. requireEligibleAssignee (roles.go) calls it on
+// This is the single copy. decideEligible (roles.go) calls it on
 // the write and turns each reason into the refusal it has always written;
 // AssigneesHandler below calls it on the read and hands each reason
 // to the screen. The two gather the same facts differently -- the write
@@ -135,7 +135,7 @@ type AssigneesResponse struct {
 //
 // A read surface only -- nothing here changes state, so there is nothing
 // for the audit trail to record. It is drawing only, too: the BFF refuses
-// the same write whatever this answered (requireEligibleAssignee), which
+// the same write whatever this answered (decideEligible), which
 // is why both halves compute the answer from decideNameable rather than
 // from two independent queries.
 func AssigneesHandler() apierr.Endpoint[AssigneesResponse] {
@@ -177,7 +177,7 @@ const grantedAttachmentsQuery = `SELECT staff_id FROM engagement_attachments
 // The caller's own row is answered by the rule that actually applies to
 // her, which is not the named-colleague rule. resolveAssignee (roles.go)
 // takes the self path whenever the requested id equals the caller's, and
-// requireEligibleAssignee never runs on it. Nameable-as-self is "she
+// decideEligible never runs on it. Nameable-as-self is "she
 // holds the Doula role", which the roster query above has already
 // established for every row it returned. Since #1625 the named-colleague
 // rule gives a caller of this read the same answer, because she holds

@@ -407,6 +407,17 @@ function expectOneWrite(field: string, body: unknown) {
 	expect(sentJson(init)).toEqual(body);
 }
 
+describe('Visits: several at once (#3936)', () => {
+	it('leads to the days beside "Add a Visit"', async () => {
+		apiFetchWithSession.mockImplementation(paths(() => refuse(400, 'Not asked.', {})));
+		await renderVisits({ upcoming: [], items: [], doulas: twoDoulas });
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Add several Visits' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/add-visits');
+	});
+});
+
 describe('Visits: a refused save keeps what was typed and names the field (item 18)', () => {
 	it('lists each field the BFF named in the drawer’s order, keeps the typed values, and focuses the summary', async () => {
 		apiFetchWithSession.mockImplementation(
@@ -426,7 +437,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await expect
 			.poll(() => document.activeElement?.contains(testPage.getByText('There is a problem').element()))
 			.toBe(true);
-		const lines = testPage.getByRole('link').elements().map((link) => link.textContent.trim());
+		const lines = summary.getByRole('link').elements().map((link) => link.textContent.trim());
 		expect(lines).toEqual(['Select who this Visit is for', 'Enter a date that is not in the past']);
 		expect(testPage.getByText('Check what you entered.').elements()).toHaveLength(0);
 		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2020-01-02');

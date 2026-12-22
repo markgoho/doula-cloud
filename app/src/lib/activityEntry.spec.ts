@@ -143,6 +143,10 @@ describe('entryValue', () => {
 	it('says a Visit was saved over another, on every entry that can be (#3935)', () => {
 		const at = '2026-12-18T18:00:00Z';
 		expect(value({ kind: 'doula', values: { visitScheduledAt: at, overlapAllowed: true } })).toEqual({ fact: 'Dec 18, 1:00pm, overlapped another Visit' });
+		expect(value({ kind: 'doula', values: { visitScheduledAt: at, visitsAddedTogether: 12 } })).toEqual({ fact: 'Dec 18, 1:00pm, one of 12 added together' });
+		expect(value({ kind: 'doula', values: { visitScheduledAt: at, visitsAddedTogether: 12, overlapAllowed: true } })).toEqual({
+			fact: 'Dec 18, 1:00pm, one of 12 added together, overlapped another Visit'
+		});
 		expect(value({ kind: 'change', values: { scheduledAtBefore: at, scheduledAtAfter: at, overlapAllowed: true } })).toEqual({
 			was: 'Dec 18, 1:00pm',
 			now: 'Dec 18, 1:00pm, overlapped another Visit'

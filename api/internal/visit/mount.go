@@ -6,11 +6,11 @@ import (
 	"doula-cloud/api/internal/tasknudge"
 )
 
-// Mount registers the Visit list and its four writes. None of the four
+// Mount registers the Visit list and its writes. None of the writes
 // declares a role of its own beyond attaching=true: reaching the
 // Engagement is AttachingWrite's CanAccessEngagement check, and who a
 // Visit may be assigned to is decided per act inside the handler (#268,
-// see assignee in roles.go) rather than per endpoint. All four carry
+// see assignee in roles.go) rather than per endpoint. Each carries
 // attaching=true: staffauth.AttachingWrite is ADR-0008's write-side seam,
 // attaching the acting Doula to the Engagement once the write succeeds.
 // CreateHandler was newly wrapped Replayable in the 2026 idempotency-stance
@@ -66,6 +66,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, enq tasknudge.Enque
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/visit-assignees",
 		staffauth.OwnerAndAdmin, AssigneesHandler())
 	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/visits", true, CreateHandler(enq))
+	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch", true, CreateBatchHandler(enq))
 	ir.Exempt("PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}",
 		"plain UPDATE staff_id = $1 WHERE id = $2; sets the assignment to the given value, so re-sending the same body is a no-op",
 		true, ReassignHandler(enq))

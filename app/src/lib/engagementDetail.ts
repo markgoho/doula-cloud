@@ -38,6 +38,7 @@ import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
 import { readRoute, readRouteAlso, routePath, routeRequest, type RouteParameters } from './bffRoute.js';
 
 const CREATE_VISIT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
+const CREATE_VISITS = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch' as const;
 const REASSIGN_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}' as const;
 const LOAD_ENGAGEMENT = 'GET /api/practices/{practiceId}/engagements/{engagementId}' as const;
 const CHANGE_KIND = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/kind' as const;
@@ -627,7 +628,7 @@ export class VisitOverlapError extends RefusalError {
 }
 
 async function visitWriteRefusal(
-	route: typeof CREATE_VISIT | typeof REASSIGN_VISIT | typeof SCHEDULE_VISIT,
+	route: typeof CREATE_VISIT | typeof CREATE_VISITS | typeof REASSIGN_VISIT | typeof SCHEDULE_VISIT,
 	response: Response
 ): Promise<RefusalError> {
 	if (response.status !== 409) return refusalError(response);
@@ -665,6 +666,24 @@ export async function createVisit(
 	if (!response.ok) throw await visitWriteRefusal(CREATE_VISIT, response);
 	// #2540: the Staff members the BFF queued an email to about the Visit.
 	const created = await readRoute(CREATE_VISIT, response);
+	return created.notifiedStaffIds;
+}
+
+/**
+ * Adds several Visits to this Engagement at once (#3936), all or none, and
+ * answers with who was emailed. A `VisitOverlapError` names each by its place
+ * in `visits`.
+ */
+export async function createVisits(
+	fetcher: Fetcher,
+	reference: EngagementReference,
+	request: { visits: { scheduledAt: string; scheduledEndAt?: string; staffId?: string }[]; allowOverlap?: true }
+): Promise<string[]> {
+	const response = await fetcher(
+		...routeRequest(CREATE_VISITS, reference, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) })
+	);
+	if (!response.ok) throw await visitWriteRefusal(CREATE_VISITS, response);
+	const created = await readRoute(CREATE_VISITS, response);
 	return created.notifiedStaffIds;
 }
 

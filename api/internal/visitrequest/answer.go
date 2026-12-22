@@ -77,6 +77,20 @@ func Answer(ctx context.Context, tx *sql.Tx, practiceID, engagementID, requestID
 		activity.StaffActor(staffID), activity.About(activity.DiffKeyVisitID, visitID))
 }
 
+// QueueAdded queues the Client's one Practice Notification that staffID added
+// visitIDs to engagementID in one act (#3936), however many there are.
+func QueueAdded(ctx context.Context, tx *sql.Tx, practiceID, engagementID, staffID string, visitIDs []string) error {
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO visit_request_notice_outbox (practice_id, engagement_id, visit_ids, triggered_by_staff_id, next_attempt_at, created_at)
+		 VALUES ($1, $2, $3::uuid[], $4, $5, $5)`,
+		practiceID, engagementID, visitIDs, staffID, clock.Now(ctx),
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("visitrequest: queue client notice of several visits: %w", err)
+	}
+	return nil
+}
+
 // Close ends the locked request without a Visit, because staffID replied to
 // it with the Message messageID. Call Lock first, in the same transaction.
 func Close(ctx context.Context, tx *sql.Tx, practiceID, engagementID, requestID, staffID, messageID string) error {

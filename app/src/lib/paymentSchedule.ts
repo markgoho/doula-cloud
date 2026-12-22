@@ -1,9 +1,10 @@
 import { readRoute, routeRequest } from './bffRoute.js';
 import type { PaymentsInvoiceView } from './bff.generated.js';
+import { noClientEmailReason } from './clientEmail.js';
 import { formatCalendarDay } from './dates.js';
 import type { EngagementSummary } from './engagementDetail.js';
 import type { Fetcher } from './fetcher.js';
-import { CONNECTION_PROBLEM, errorsFromCause, isFormErrors, refusalError, RefusalError, type FormError } from './formErrors.js';
+import { refusalError, namedRefusals, type FormError } from './formErrors.js';
 import {
 	canBillByWeek,
 	formatAmount,
@@ -14,7 +15,6 @@ import {
 	type BillingMode,
 	type InvoiceDueChoice
 } from './invoice.js';
-import { clientSignInText, hasAcceptedPortalInvite } from './portalInvite.js';
 import { dollarsToCents } from './rates.js';
 
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule' as const;
@@ -117,11 +117,7 @@ export function scheduledInvoiceText({ amountCents, due, dueDay }: ScheduledInvo
 }
 
 function emailText(engagement: EngagementSummary, count: number): string {
-	if (!engagement.clientHasEmail) return 'None. No email address on file';
-	const signIn = { portalInviteStatus: engagement.clientPortalInviteStatus, portalInviteDelivery: engagement.clientPortalInviteDelivery, emailSuppressed: engagement.clientEmailSuppressed };
-	if (!hasAcceptedPortalInvite(signIn)) return `None. Client sign-in: ${clientSignInText(signIn)}`;
-	if (engagement.clientEmailSuppressed) return 'None. The email address is blocked';
-	return `${count} emails now, one for each Invoice`;
+	return noClientEmailReason(engagement) ?? `${count} emails now, one for each Invoice`;
 }
 
 /**
@@ -154,12 +150,9 @@ export async function createPaymentSchedule(
 const REFUSED_FIELDS: Record<string, 'due-on' | 'week'> = { dueOn: 'due-on', gestationalWeek: 'week' };
 
 export function scheduleRefusals(cause: unknown, partsHref: string): FormError[] {
-	if (isFormErrors(cause)) return cause;
-	if (cause instanceof TypeError) return [{ message: CONNECTION_PROBLEM }];
-	if (!(cause instanceof RefusalError) || !cause.details) return errorsFromCause(cause);
-	return Object.entries(cause.details).map(([key, detail]) => {
+	return namedRefusals(cause, (key, detail, message) => {
 		const part = /^parts\[(\d+)\]\.(\w+)$/.exec(key);
-		if (!part) return { message: cause.message, href: partsHref };
+		if (!part) return { message, href: partsHref };
 		const index = Number(part[1]);
 		return { message: about(index, detail), href: `${partsHref}#${partFieldId(index, REFUSED_FIELDS[part[2]!] ?? 'amount')}` };
 	});

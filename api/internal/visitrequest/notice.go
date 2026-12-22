@@ -16,13 +16,13 @@ const table = "visit_request_notice_outbox"
 // time, no Practice name. It speaks to her in her own register with "you".
 // The link is the only variable.
 const (
-	subjectAdded = "A visit was added for you"
-	lineAdded    = "A visit was added for you."
+	addedOne     = "A visit was added for you"
+	addedSeveral = "Visits were added for you"
 )
 
-func message(link string) (subject, text string) {
-	return subjectAdded, "Hello,\n\n" +
-		lineAdded + "\n\n" +
+func message(added, link string) (subject, text string) {
+	return added, "Hello,\n\n" +
+		added + ".\n\n" +
 		link + "\n\n" +
 		"If you weren't expecting this, you can safely ignore this email.\n"
 }
@@ -44,6 +44,7 @@ func NewWorker(mailer outbox.Mailer) Worker {
 type pendingRow struct {
 	id           string
 	engagementID string
+	isSet        bool
 	email        sql.NullString
 	state        sql.NullString
 	expiresAt    sql.NullTime
@@ -54,18 +55,18 @@ type pendingRow struct {
 
 // The claim reads the request through the worker door 00271 opened, her
 // Engagement through 00182's, and the Client and her access through 00032's.
-const claimQuery = `SELECT o.id, o.attempt_count, o.id, vr.engagement_id, c.email,
+const claimQuery = `SELECT o.id, o.attempt_count, o.id, e.id, o.visit_ids IS NOT NULL, c.email,
 	        ` + portalinvite.HerAccessColumns + `
 	   FROM visit_request_notice_outbox o
-	   JOIN visit_requests vr ON vr.id = o.request_id
-	   JOIN engagements e ON e.id = vr.engagement_id
+	   LEFT JOIN visit_requests vr ON vr.id = o.request_id
+	   JOIN engagements e ON e.id = COALESCE(vr.engagement_id, o.engagement_id)
 	   JOIN clients c ON c.id = e.client_id
 	   ` + portalinvite.HerAccessJoin + `
 	  ` + outbox.ClaimNextAliasO
 
 func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 	var p pendingRow
-	meta, err := outbox.ScanMeta(rows, &p.id, &p.engagementID, &p.email, &p.state, &p.expiresAt, &p.delivery)
+	meta, err := outbox.ScanMeta(rows, &p.id, &p.engagementID, &p.isSet, &p.email, &p.state, &p.expiresAt, &p.delivery)
 	if err != nil {
 		// coverage:ignore reason: DB scan failure, not exercised by unit tests
 		return meta, p, fmt.Errorf("visitrequest: scan outbox row: %w", err)
@@ -73,13 +74,29 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 	return meta, p, nil
 }
 
-// compose has nothing to recheck: the Visit was added in the transaction
-// that queued this row, and a Visit once added is not taken back by this
-// package. A Client with no way into the portal, or no address on file, is
-// dead-lettered: nothing about waiting fixes it. The address it goes to is
-// written on the row before the send, so the row says whom it reached.
+// compose has nothing to recheck on an answered request: the Visit was added
+// in the transaction that queued this row, and a Visit once added is not taken
+// back by this package. A set (#3936) sends nothing once none of its Visits is
+// still to come, and speaks of one when one is left. A Client with no way into
+// the portal, or no address on file, is dead-lettered: nothing about waiting
+// fixes it. The address it goes to is written on the row before the send, so
+// the row says whom it reached.
 func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, time.Time) (string, string, string, error) {
 	return func(ctx context.Context, tx *sql.Tx, p pendingRow, now time.Time) (string, string, string, error) {
+		added := addedOne
+		if p.isSet {
+			ahead, err := visitsAhead(ctx, tx, p.id, now)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", err
+			}
+			if ahead == 0 {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			if ahead > 1 {
+				added = addedSeveral
+			}
+		}
 		access := portalinvite.Derive(p.state, p.expiresAt, p.delivery, now)
 		if access == nil || access.State != portalinvite.StateAccepted {
 			return "", "", "", &outbox.DeadLetterError{Reason: "client has no way into the portal"}
@@ -94,9 +111,24 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			return "", "", "", fmt.Errorf("visitrequest: record address: %w", err)
 		}
 		link := mailer.AppBaseURL + "/portal/engagements/" + p.engagementID
-		subject, text := message(link)
+		subject, text := message(added, link)
 		return p.email.String, subject, text, nil
 	}
 }
 
 // jscpd:ignore-end
+
+// visitsAhead counts the Visits of a set that are still planned and not over
+// at now, read as they stand now through the worker door 00142 opened.
+func visitsAhead(ctx context.Context, tx *sql.Tx, noticeID string, now time.Time) (int, error) {
+	var ahead int
+	if err := tx.QueryRowContext(ctx,
+		`SELECT count(*) FROM visit_request_notice_outbox o
+		   JOIN visits v ON v.id = ANY(o.visit_ids) AND v.engagement_id = o.engagement_id
+		  WHERE o.id = $1 AND COALESCE(v.scheduled_end_at, v.scheduled_at) > $2`, noticeID, now,
+	).Scan(&ahead); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, fmt.Errorf("visitrequest: count visits ahead: %w", err)
+	}
+	return ahead, nil
+}

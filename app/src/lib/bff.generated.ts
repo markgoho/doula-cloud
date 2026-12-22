@@ -2598,6 +2598,13 @@ export interface Visit {
 	isOffEngagement: boolean;
 }
 
+export interface VisitAddedVisit {
+	visitId: string;
+	staffId: string;
+	scheduledAt: string;
+	scheduledEndAt?: string;
+}
+
 export interface VisitAssignee {
 	staffId: string;
 	name: string;
@@ -2608,6 +2615,11 @@ export interface VisitAssignee {
 
 export interface VisitAssigneesResponse {
 	items: VisitAssignee[];
+}
+
+export interface VisitBatchResponse {
+	visits: VisitAddedVisit[];
+	notifiedStaffIds: string[];
 }
 
 export interface VisitCreateResponse {
@@ -2635,6 +2647,7 @@ export interface VisitNotesResponse {
 }
 
 export interface VisitOverlap {
+	visitIndex?: number;
 	staffId: string;
 	staffName: string;
 	scheduledAt: string;
@@ -2775,6 +2788,7 @@ export interface BffAlsoBodies {
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitOverlapResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitOverlapResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientEditConflictResponse;
 }
 
@@ -3019,6 +3033,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitCreateResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitBatchResponse;
 	'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion': PayerenrollmentTask;
 	'POST /api/practices/{practiceId}/invoices/export': Blob;
 	'POST /api/practices/{practiceId}/invoices/list': PaymentsPracticeInvoicesResponse;
