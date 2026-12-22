@@ -53,7 +53,7 @@
 	const problemsOn = (line: ClaimLine) => draft?.problems.filter((problem) => problem.lineId === line.lineId) ?? [];
 	const wholeClaimProblems = $derived(draft?.problems.filter((problem) => !problem.lineId) ?? []);
 
-	const isCorrection = $derived(draft?.status === 'draft' && draft.frequencyCode === '7');
+	const isCorrection = $derived(draft?.status === 'draft' && draft.correction !== undefined);
 	const isClosed = $derived(draft?.claimStatus.state === 'cannot_send_again');
 	const named = $derived(draft?.correction?.namedField);
 	const namedHelp = $derived(named ? namedFieldHelp[named] : undefined);

@@ -73,10 +73,10 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View, error) {
 	v := View{ClaimID: claimID}
 	err := tx.QueryRowContext(ctx,
-		`SELECT c.engagement_id, v.id, v.version, v.frequency_code, v.patient_control_number, v.status, c.created_at
+		`SELECT c.engagement_id, v.id, v.version, v.frequency_code, v.patient_control_number, v.status, c.created_at, v.corrects_version_id IS NOT NULL
 		   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
 		  WHERE c.id = $1 AND c.practice_id = $2 ORDER BY v.version DESC LIMIT 1`, claimID, practiceID,
-	).Scan(&v.EngagementID, &v.VersionID, &v.Version, &v.FrequencyCode, &v.PatientControlNumber, &v.Status, &v.CreatedAt)
+	).Scan(&v.EngagementID, &v.VersionID, &v.Version, &v.FrequencyCode, &v.PatientControlNumber, &v.Status, &v.CreatedAt, &v.follows)
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, errNoClaim
 	}
@@ -114,7 +114,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	}
 	if v.ClaimStatus, err = deriveStatus(ctx, tx, statusInput{
 		practiceID: practiceID, claimID: claimID, versionID: v.VersionID, versionStatus: v.Status, frequency: v.FrequencyCode,
-		lines: v.Lines, submission: v.Submission,
+		follows: v.follows, lines: v.Lines, submission: v.Submission,
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
@@ -124,7 +124,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			v.ClaimStatus.Action = nil
 		}
 	}
-	if v.Status == StatusDraft && v.FrequencyCode == FrequencyCorrection {
+	if v.Status == StatusDraft && v.isCorrection() {
 		if v.Correction, err = loadCorrection(ctx, tx, v.VersionID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return v, err
@@ -156,15 +156,15 @@ func fillCharges(ctx context.Context, tx *sql.Tx, practiceID string, lines []Lin
 
 // summaryStatus is a Claim's standing for a list row, without the Check a full
 // read runs.
-func summaryStatus(ctx context.Context, tx *sql.Tx, practiceID, claimID, versionID string, versionStatus Status, frequency string) (Standing, error) {
-	lines, err := loadLines(ctx, tx, versionID)
+func summaryStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, error) {
+	lines, err := loadLines(ctx, tx, in.versionID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Standing{}, err
 	}
-	in := statusInput{practiceID: practiceID, claimID: claimID, versionID: versionID, versionStatus: versionStatus, frequency: frequency, lines: lines}
-	if versionStatus == StatusFrozen {
-		sub, found, err := loadSubmission(ctx, tx, versionID, lines)
+	in.lines = lines
+	if in.versionStatus == StatusFrozen {
+		sub, found, err := loadSubmission(ctx, tx, in.versionID, lines)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return Standing{}, err
@@ -212,7 +212,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			return
 		}
 		rows, err := c.Tx.QueryContext(r.Context(),
-			`SELECT c.id, v.version, v.status, c.created_at, v.id, v.frequency_code,
+			`SELECT c.id, v.version, v.status, c.created_at, v.id, v.frequency_code, v.corrects_version_id IS NOT NULL,
 			        (SELECT count(*) FROM claim_lines l WHERE l.version_id = v.id)::int,
 			        COALESCE((SELECT min(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, ''),
 			        COALESCE((SELECT max(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, ''),
@@ -228,18 +228,18 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		}
 		defer func() { _ = rows.Close() }()
 		items := []Summary{}
-		var versionIDs, frequencies []string
+		var newest []statusInput
 		for rows.Next() {
 			var s Summary
-			var versionID, frequency string
-			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &versionID, &frequency, &s.LineCount, &s.FirstServiceDate, &s.LastServiceDate, &s.ExpectedCents); err != nil {
+			in := statusInput{practiceID: c.PracticeID}
+			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &in.versionID, &in.frequency, &in.follows, &s.LineCount, &s.FirstServiceDate, &s.LastServiceDate, &s.ExpectedCents); err != nil {
 				// coverage:ignore reason: DB scan failure, not exercised by unit tests
 				internalError(w)
 				return
 			}
 			items = append(items, s)
-			versionIDs = append(versionIDs, versionID)
-			frequencies = append(frequencies, frequency)
+			in.claimID, in.versionStatus = s.ClaimID, s.Status
+			newest = append(newest, in)
 		}
 		if err := rows.Err(); err != nil {
 			// coverage:ignore reason: DB iteration failure, not exercised by unit tests
@@ -248,7 +248,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		}
 		_ = rows.Close()
 		for i := range items {
-			st, err := summaryStatus(r.Context(), c.Tx, c.PracticeID, items[i].ClaimID, versionIDs[i], items[i].Status, frequencies[i])
+			st, err := summaryStatus(r.Context(), c.Tx, newest[i])
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				internalError(w)
@@ -276,7 +276,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			internalError(w)
 			return
 		}
-		discarding := view.Status == StatusDraft && view.FrequencyCode == FrequencyCorrection
+		discarding := view.Status == StatusDraft && view.isCorrection()
 		if view.Status != StatusDraft || (view.Version != 1 && !discarding) {
 			refuse(w, MsgNotADraft)
 			return

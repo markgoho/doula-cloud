@@ -81,7 +81,7 @@ func TestCorrect_OpensTheSentVersionAsADraftWithANewNumberAndThePayersClaimNumbe
 	}
 	st := draft.ClaimStatus
 	if st.State != claim.StateNotSent || st.Action == nil || st.Action.Code != claim.ActionSend || st.TriesLeft == nil || *st.TriesLeft != 2 ||
-		st.Deadline == nil || st.Deadline.Label != "Correct by" || st.Deadline.Date != "2027-05-17" || st.Reason != "" {
+		st.Deadline == nil || st.Deadline.Label != "Correct by" || st.Deadline.Date != correctByDay || st.Reason != "" {
 		t.Fatalf("a correction shows its tries and its deadline: %+v", st)
 	}
 	if testdb.Scalar[string](t, e.DB.Admin, `SELECT payer_claim_number FROM claim_versions WHERE id = $1`, draft.VersionID) != payerNumber ||
@@ -97,7 +97,7 @@ func TestCorrect_OpensTheSentVersionAsADraftWithANewNumberAndThePayersClaimNumbe
 	}
 }
 
-func TestCorrect_IsOpenOnlyToAClaimThePayerPaidOrPaidInPart(t *testing.T) {
+func TestCorrect_IsOpenOnlyToAClaimThePayerDeniedOrDidNotPayInFull(t *testing.T) {
 	t.Run("a draft", func(t *testing.T) {
 		e := newEnv(t)
 		e.act(e.readyDraft().ClaimID, "correct", http.StatusConflict)
@@ -112,7 +112,11 @@ func TestCorrect_IsOpenOnlyToAClaimThePayerPaidOrPaidInPart(t *testing.T) {
 		e := newEnv(t)
 		paid := e.partlyPaid()
 		e.Exec(`UPDATE claim_payments SET payer_claim_number = NULL`)
-		e.Exec(`UPDATE claim_acknowledgments SET payer_claim_number = NULL`)
+		e.acknowledge(paid.PatientControlNumber, accepted())
+		st := e.read(paid.ClaimID).ClaimStatus
+		if st.Action != nil || st.CanVoid || !strings.Contains(st.Reason, claim.MsgNoPayerNumber) {
+			t.Fatalf("a number from an acknowledgment was taken for the payment's: %+v", st)
+		}
 		e.act(paid.ClaimID, "correct", http.StatusConflict)
 	})
 	t.Run("a Claim with no Owner, Admin or rendering Doula", func(t *testing.T) {
@@ -154,7 +158,7 @@ func TestCorrect_TheNamedFieldComesFromThePayersCodesThenItsWords(t *testing.T) 
 			status := accepted()
 			status.Message = c.words
 			e.acknowledge(v.PatientControlNumber, status)
-			e.remit("TRN-N", paying(v.PatientControlNumber, 0, clearinghouse.Adjustment{GroupCode: "CO", ReasonCode: c.code}))
+			e.remit("TRN-N", remitted("4", v.PatientControlNumber, payerNumber, 0, c.code))
 			got := e.correct(v.ClaimID).Correction
 			if got == nil || got.NamedField != c.want || got.NamedBecause == "" {
 				t.Fatalf("correction = %+v, want field %q and the payer's reason", got, c.want)
@@ -322,12 +326,11 @@ func TestCorrect_ARejectedCorrectionIsFiledAgainAsACorrectionWithTheSameNumber(t
 	}
 }
 
-func TestVoid_WithdrawsAClaimThePayerHoldsAndFreesItsVisitsOnceThePayerAcceptsIt(t *testing.T) {
+func TestVoid_WithdrawsAPaidClaimAndFreesItsVisitsOnceThePayerAcceptsIt(t *testing.T) {
 	e := newEnv(t)
-	v := e.sent()
-	e.acknowledge(v.PatientControlNumber, accepted())
-	if !e.read(v.ClaimID).ClaimStatus.CanVoid {
-		t.Fatal("a Claim the payer holds cannot be withdrawn")
+	v := e.partlyPaid()
+	if !v.ClaimStatus.CanVoid {
+		t.Fatal("a paid Claim cannot be withdrawn")
 	}
 	visitID := v.Lines[0].VisitID
 
@@ -377,8 +380,7 @@ func (e *env) heldVisits(visitID string) int {
 
 func TestVoid_RefusedByTheClearinghouseKeepsTheVisitsHeld(t *testing.T) {
 	e := newEnv(t)
-	v := e.sent()
-	e.acknowledge(v.PatientControlNumber, accepted())
+	v := e.partlyPaid()
 	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
 	clearinghouse.Script(e.fake, clearinghouse.MethodSubmitClaim, clearinghouse.SubmissionReceipt{Accepted: false, Problems: []string{zipProblem}}, nil)
 
@@ -400,12 +402,11 @@ func TestVoid_RefusedByTheClearinghouseKeepsTheVisitsHeld(t *testing.T) {
 	}
 }
 
-// withdrawn is a Claim the payer holds, withdrawn and filed with the
+// withdrawn is a paid Claim, withdrawn and filed with the
 // clearinghouse; v is the Claim as first sent, w its withdrawal.
 func (e *env) withdrawn() (v, w claim.View) {
 	e.T.Helper()
-	v = e.sent()
-	e.acknowledge(v.PatientControlNumber, accepted())
+	v = e.partlyPaid()
 	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
 	e.drain()
 	return v, e.read(v.ClaimID)
@@ -429,37 +430,40 @@ func TestVoid_RejectedByThePayerKeepsTheVisitsHeldAndTheClaimAsItWas(t *testing.
 func TestVoid_AReversingRemittanceFreesTheVisits(t *testing.T) {
 	e := newEnv(t)
 	v, _ := e.withdrawn()
-	reversal := paying(v.PatientControlNumber, 0)
-	reversal.StatusCode = "22"
 
-	e.remit("TRN-REV", reversal)
+	e.remit("TRN-REV", remitted("22", v.PatientControlNumber, payerNumber, -5000, ""))
 
 	if e.heldVisits(v.Lines[0].VisitID) != 0 {
 		t.Fatal("a reversing 835 did not free the Visit")
 	}
+	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateVoided || st.Label != "Withdrawn" {
+		t.Fatalf("a withdrawal the payer answered with a reversal reads as %+v", st)
+	}
 }
 
-func TestVoid_IsOpenOnlyToAClaimThePayerHoldsAndAsksWhy(t *testing.T) {
+func TestVoid_IsOpenOnlyToAPaidClaimAndAsksWhy(t *testing.T) {
 	t.Run("a draft", func(t *testing.T) {
 		e := newEnv(t)
 		e.void(e.readyDraft().ClaimID, http.StatusConflict, reasonWithdraw)
 	})
-	t.Run("a Claim the payer has no number for", func(t *testing.T) {
+	t.Run("a Claim the payer accepted and has not paid", func(t *testing.T) {
 		e := newEnv(t)
 		v := e.sent()
+		e.acknowledge(v.PatientControlNumber, accepted())
+		if e.read(v.ClaimID).ClaimStatus.CanVoid {
+			t.Fatal("a Claim nobody paid offers a withdrawal")
+		}
 		e.void(v.ClaimID, http.StatusConflict, reasonWithdraw)
 	})
 	t.Run("no reason", func(t *testing.T) {
 		e := newEnv(t)
-		v := e.sent()
-		e.acknowledge(v.PatientControlNumber, accepted())
+		v := e.partlyPaid()
 		e.void(v.ClaimID, http.StatusBadRequest, "  ")
 		e.void(v.ClaimID, http.StatusBadRequest, strings.Repeat("a", 501))
 	})
 	t.Run("a stranger", func(t *testing.T) {
 		e := newEnv(t)
-		v := e.sent()
-		e.acknowledge(v.PatientControlNumber, accepted())
+		v := e.partlyPaid()
 		reqtest.ExpectStatus(t, http.MethodPost, e.base()+"/"+v.ClaimID+"/void", http.StatusForbidden, e.As(e.Colleague()),
 			reqtest.JSON(claim.VoidRequest{Reason: reasonWithdraw}))
 	})

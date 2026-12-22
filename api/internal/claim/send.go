@@ -108,7 +108,7 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 }
 
 func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {
-	if view.FrequencyCode == FrequencyCorrection && view.ClaimStatus.State == StateCannotSend {
+	if view.isCorrection() && view.ClaimStatus.State == StateCannotSend {
 		refuse(w, view.ClaimStatus.Reason)
 		return
 	}
@@ -261,7 +261,7 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 		}
 	}
 	return wrap(engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), "frequencyCode": view.FrequencyCode}))
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), diffFrequency: view.FrequencyCode}))
 }
 
 // pgDates writes a date list as a Postgres array literal, or null for none.

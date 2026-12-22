@@ -913,6 +913,7 @@
         {"region": "nyc", "source": "https://data.ny.gov/d/juva-r6g2", "places": ["10047", "10048", "10072", "10082", "10087", "10102", "10109", "10114", "10132", "10149", "10161", "10197", "10242", "10249", "10256", "10259", "10260", "10261", "10265", "10270", "10273", "10286", "10292", "10499", "11381", "11690", "11695"]}
       ]},
       "filing": {"timelyDays": 90, "finalMonths": 24, "correctionDays": 60, "correctionTries": 2, "reviewRoute": "To ask the Department of Health to look at it again, send a written Two Year Claim Review request with the remittance statements that show what happened.", "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf"},
+      "afterDenial": {"send": "original", "source": "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*"},
       "retention": {"years": 6, "from": "payment", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
       "standingOrder": {"from": "2024-06-10", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "billingProvider": {"groupAffiliation": true, "individualOwnServicesOnly": true, "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
@@ -945,6 +946,7 @@
       "claimSources": [
         {"url": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf", "title": "Doula Services Policy Manual", "checked": "2026-12-15"},
         {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf", "title": "Information for All Providers, General Billing", "checked": "2026-12-15"},
+        {"url": "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*", "title": "eMedNY HIPAA Support FAQs, GB01, Adjustments and Voids", "checked": "2026-12-22"},
         {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
         {"url": "https://www.huduser.gov/hudapi/public/usps?type=2&query=NY&year=2026&quarter=3", "title": "HUD USPS ZIP Code Crosswalk, ZIP to county, 2026 quarter 3", "checked": "2026-12-22"},

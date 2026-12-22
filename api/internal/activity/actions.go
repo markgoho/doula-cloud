@@ -721,7 +721,8 @@ const (
 	ActionClaimStatusChecked EngagementAction = "claim_status_checked"
 	ActionClaimRefiled       EngagementAction = "claim_refiled"
 	// ActionClaimCorrected records a person opening a sent Claim as a
-	// correction (frequency code 7), with the version it replaces.
+	// correction, with the version it follows and the frequency code it goes
+	// with: 7 replaces a paid version, 1 sends a denied one again (#3863).
 	// ActionClaimLineChanged records her changing a field on a line of that
 	// draft, with what it was and what it became. ActionClaimCorrectionDiscarded
 	// records her dropping the draft unsent. ActionClaimVoided records her

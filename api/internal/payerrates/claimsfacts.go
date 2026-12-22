@@ -86,6 +86,23 @@ type Filing struct {
 	Source      string `json:"source"`
 }
 
+// DenialSend is how a payer takes a claim it denied when it is sent again.
+type DenialSend string
+
+// The two ways a denied claim goes again: as a new original (claim frequency
+// code 1), or as a replacement naming the payer's number (7).
+const (
+	SendOriginal    DenialSend = "original"
+	SendReplacement DenialSend = "replacement"
+)
+
+// AfterDenial is the payer's rule for a claim it denied and paid nothing on.
+// A payer with none has not said, and its denied claims are not sent again.
+type AfterDenial struct {
+	Send   DenialSend `json:"send"`
+	Source string     `json:"source"`
+}
+
 // Counted names the date a retention period counts from.
 type Counted string
 
@@ -309,6 +326,11 @@ func (p Payer) validateClaimsFacts() error {
 			return fail("filing", "needs a window it states and a source the payer lists")
 		}
 	}
+	if a := p.AfterDenial; a != nil {
+		if (a.Send != SendOriginal && a.Send != SendReplacement) || !listed(a.Source) {
+			return fail("afterDenial", "needs original or replacement and a source the payer lists")
+		}
+	}
 	if r := p.Retention; r != nil {
 		if r.Years <= 0 || (r.From != FromPayment && r.From != FromService) || !listed(r.Source) {
 			return fail("retention", "needs years, payment or service to count from, and a source the payer lists")
@@ -360,8 +382,8 @@ func (f File) validateProgram(p Payer) error {
 
 // inherit gives each Managed Care plan the program's region rule, standing
 // order, billing provider rules, not-covered list and unmodeled limits, so a plan answers every
-// lookup the program does. Filing is not inherited: a plan's own deadlines
-// are not published, and no deadline shows for it.
+// lookup the program does. Filing and AfterDenial are not inherited: a plan's
+// own deadlines and its rule for a denied claim are not published.
 func (f File) inherit() {
 	for index, p := range f.Payers {
 		if p.Kind != KindManagedCare {

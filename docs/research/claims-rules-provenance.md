@@ -25,16 +25,16 @@
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 58 | 32 | 1 | 25 | 0 | 10 |
-| New York Managed Care | 12 | 4 | 0 | 8 | 0 | 2 |
+| New York fee-for-service | 59 | 38 | 1 | 20 | 0 | 6 |
+| New York Managed Care | 12 | 5 | 0 | 7 | 0 | 1 |
 | Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
-| Sending, responses and money | 14 | 9 | 0 | 5 | 0 | 1 |
+| Sending, responses and money | 14 | 11 | 0 | 3 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **212** | **132** | **1** | **68** | **11** | **28** |
+| **All** | **213** | **141** | **1** | **60** | **11** | **22** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 95 of 175.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 104 of 176.
 
 ## New York Medicaid, fee-for-service
 
@@ -110,14 +110,14 @@
 | N46 | After 90 days the Claim can still go until 24 months, with nothing extra on it | claim/status.go:451-463, claim/submission.go:219-292 | [GB] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code." | inferred | hardcoded | **Wrong**: the Claim carries no delay reason code. [#3864](https://github.com/markgoho/doula-cloud/issues/3864) |
 | N47 | Nothing is payable after 24 months | rates.json:913, payerrates/claimsfacts.go:176 | [GB] | "All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished" | quoted | data | |
 | N48 | A returned claim is corrected within 60 days | rates.json:913, payerrates/claimsfacts.go:185 | [GB] | "it must be corrected and resubmitted within 60 days of the date of notification to the provider" | quoted | data | |
-| N49 | The 60 days run from the day of the payment decision | claim/status.go:429, claim/correct.go:109-128 | [GB] | "the date of notification" | inferred | data | No source says whether that is the remittance date, its release two weeks on, or the day it is received. Q-EMED-5 |
+| N49 | The 60 days run from the day of the payment decision | claim/status.go, claim/correct.go | [TG] | "(date of the remittance)" | quoted | data | The guide says it beside the 60 days. [GB] says "the date of notification". A denied Claim sent again as an original keeps the same 60 days |
 | N50 | Two corrections, then no more | rates.json:913, claim/correct.go:97-106 | [GB] | "Claims not correctly resubmitted within 60 days, or those continuing to not be payable after the second resubmission, are neither valid nor enforceable." | quoted | data | |
-| N51 | What counts as one of the two | claim/correct.go:97-106 | [GB] | "the second resubmission" | inferred | hardcoded | We count corrections the clearinghouse accepted. Whether an adjustment to a paid claim uses one is not stated. Q-EMED-5 |
+| N51 | What counts as one of the two | claim/correct.go, `correctionsSpent` | [GB] | "If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days" | inferred | hardcoded | Each resend the clearinghouse accepted counts, a denied Claim sent again as an original included. The rule is written for those. Whether an adjustment to a paid claim uses one is not stated, and it is counted. Q-EMED-5 |
 | N52 | When the time or the tries run out, ask for a Two Year Claim Review | rates.json:913, claim/status.go:442-446 | [GB] | "The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department" | inferred | data | **Wrong**: that review is only for a claim over two years old. No source read gives a route for the rest. [#3866](https://github.com/markgoho/doula-cloud/issues/3866) |
-| N53 | A denied Claim goes again as a replacement, frequency 7, with the payer's number | claim/status.go:408, 438; claim/correct.go:268 | [GP837] | "Leave this field blank when submitting an original claim or resubmission of a denied claim." | inferred | hardcoded | **Wrong**: only a paid claim is replaced. [#3383](https://github.com/markgoho/doula-cloud/issues/3383) decided it the other way. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
+| N53 | A denied Claim goes again as a new original, frequency 1, with no payer number | rates.json, `afterDenial`; claim/decision.go | [FAQ] | "Claims that were denied or rejected due to billing error should be corrected and rebilled as original claims." | quoted | data | [GP837] agrees: "Leave this field blank when submitting an original claim or resubmission of a denied claim." Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) on 2026-12-22, which reversed [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
 | N54 | A Claim paid in part goes again as frequency 7 | claim/correct.go:268 | [TG] | "Only previously paid claims can be adjusted" | quoted | hardcoded | |
-| N55 | The number a correction names is the newest one | claim/correct.go:73-92 | [DF] | "Provider-initiated adjustments would use the most recent paid TCN number." | inferred | hardcoded | **Wrong** when the newest was denied or only acknowledged. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
-| N56 | A Claim the payer holds, or did not pay, can be withdrawn with frequency 8 | claim/status.go:84-86, 288-292 | [TG] | "Only previously paid claims can be voided" | inferred | hardcoded | **Wrong**: a claim that was denied or is still pending has nothing to void. A claim paid at zero can be. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
+| N55 | A correction or a withdrawal names the last paid version's number | claim/decision.go, `lastPaid` | [DF] | "Provider-initiated adjustments would use the most recent paid TCN number." | quoted | generic | After a denied adjustment too: "You would adjust the original paid claim TCN number since that is the only paid claim in eMedNY." A number from an acknowledgment is never used. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
+| N56 | Only a Claim with a payment standing, even one of zero, can be withdrawn with frequency 8 | claim/decision.go, `canVoid` | [TG] | "Only previously paid claims can be voided" | quoted | generic | [DF]: "a provider can void any paid claim even if the paid amount is zero". Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | N57 | A Claim refused before the payer decided it goes again as frequency 1, with the same control number | claim/refile.go:25-76 | [ST-RE] | "Same PCN as original submission", in the row for "Pre-adjudication (all payers)"; "Professional/Dental: 1 (Admit thru Discharge Claim)" for the frequency code | quoted | generic | |
 | N58 | Records are kept 6 years from payment | rates.json:914, payerrates/claimsfacts.go:194 | [DM] | "FFS records must be maintained for six years following the date of payment" | quoted | data | 18 NYCRR 504.3(a) counts from the service. Payment is later, so the longer rule is the one kept |
 | N59 | The Client is never billed the difference | payments/medicaid_block.go | [PM] §13.2.3 | "Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered." | quoted | generic | 42 CFR 447.15 says it for every state |
@@ -135,7 +135,7 @@
 | M3 | Each plan takes T1032 and T1033 with no modifier | rates.json:953-1278 | [PM] §18.3 | "providers must contact the member's MMC plan for billing instructions that apply on and after April 1, 2025." | inferred | data | Q-PLAN |
 | M4 | Each plan pays for 8 visits and 1 birth, 30 minutes at least | rates.json:953-1278, payerrates/claimsfacts.go:273-297 | [PM] §4 | "New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members" | inferred | data | The benefit is the same. That no plan has a rule of its own is not stated. Q-PLAN |
 | M5 | A plan has no filing window on file, so no deadline is shown | payerrates/claimsfacts.go:303-312 | none | none | inferred | data | Right to leave blank. Each plan's window has to be asked for. Q-PLAN |
-| M6 | A denied plan Claim goes again as frequency 7, with no limit on tries | claim/status.go:408, 438 | [ST-RE] | "Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide." | inferred | hardcoded | Stedi's general rule is 7 after a decision, which is what the code does. Q-PLAN |
+| M6 | A denied plan Claim is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries | claim/decision.go, `resendOf` | [ST-RE] | "Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide." | inferred | data | No plan's rule was found, and a wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-PLAN |
 | M7 | Records are kept 10 years from the service | rates.json, `retention` on each plan | [DM] | "MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service" | quoted | data | For a minor: 10 years, or 3 years after majority if later |
 | M8 | The doula needs an enrollment with the plan, with the group's NPI on it where the Practice bills as a group | rates.json:917, programenrollment/programenrollment.go:213 | [PM] §15 | the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan | inferred | data | The contract is stated. That the plan ties the doula to the group by NPI is not. Q-PLAN |
 | M9 | A plan Claim needs the New York Certification Statement | programenrollment/programenrollment.go:137, 186-191 | [ETIN] | "any electronic transaction with eMedNY" | inferred | hardcoded | **Wrong**: a plan's Claim does not go to eMedNY. [#3867](https://github.com/markgoho/doula-cloud/issues/3867) |
@@ -168,8 +168,8 @@
 | S1 | The New York claims id is MCDNY | rates.json:909 | [ST-PAY] | "Medicaid New York", in the MCDNY row | quoted | data | |
 | S2 | A correction or a void has a control number of its own | claim/correct.go:268-303 | [ST-RE] | "Use a new, unique PCN for adjudication non-Medicare resubmissions." | quoted | generic | |
 | S3 | The control number is 16 characters | claim/claim.go:221-235 | [ST-RE] | "Keep it 17 characters or less." | quoted | generic | New York allows 20 |
-| S4 | 835 claim status 22 is a reversal | claim/responses.go:49 | [ST-RE] | none read in this pass | inferred | generic | X12's list is sold. Q-STEDI-2 |
-| S5 | A Claim that was paid nothing is "Not paid", whatever status the payer gave | claim/status.go:400-411 | [DF] | "a provider can submit an adjustment even if the claim paid zero" | inferred | generic | **Wrong**: paid at zero and denied have different next steps. The payer's status is stored and not read. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
+| S4 | 835 claim status 22 is a reversal, and the payment that replaces it can be in the same remittance | claim/responses.go | [FAQ] | "The CLP segment contains 22 (Reversal) in CLP02" | quoted | generic | Both are kept. A reversal frees the Visits only of a Claim that was withdrawn |
+| S5 | A Claim paid nothing is a denial when the payer says so, by claim status 4 or a claim status answer of F2, and paid at zero on F1 | claim/decision.go, `verdictOf` | [CSC] | "Finalized/Denial-The claim/line has been denied" | quoted | generic | Not by the 835 alone: eMedNY's [sample files](https://www.emedny.org/HIPAA/5010/5010_sample_files/index.aspx) carry denials under status 1, 2 and 3. Until the payer says, the Claim is "Not paid" and offers Check status. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-EMED-6 |
 | S6 | Adjustment 45 is the contract write-off, not a problem | claim/status.go:47 | [CARC] | "Charge exceeds fee schedule/maximum allowable or contracted/legislated fee arrangement." | quoted | generic | |
 | S7 | A deposit is matched to its remittance by trace number | claimmoney/claimmoney.go:190-202 | none | none | inferred | generic | The CORE operating rules require it of a health plan. The rule text was not read. Q-STEDI-2 |
 | S8 | Claim status is asked for in a window of 30 days | claim/checkstatus.go:27, 107-109 | [ST-ST] | "Keep the date range to 30 days or less." | quoted | generic | HIP takes no status check at all, so none is offered: [#3868](https://github.com/markgoho/doula-cloud/issues/3868) |
@@ -214,7 +214,7 @@
 | C26 | M51 | "Missing/incomplete/invalid procedure code(s)." | quoted | |
 | C27 | M76 | "Missing/incomplete/invalid diagnosis or condition." | quoted | |
 | C28 | M77 | "Missing/incomplete/invalid/inappropriate place of service." | quoted | |
-| C29 | MA130 | "Your claim contains incomplete and/or invalid information, and no appeal rights are afforded because the claim is unprocessable. Please submit a new claim with the complete/correct information." | quoted | "A new claim" is frequency 1, and the code sends 7. [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
+| C29 | MA130 | "Your claim contains incomplete and/or invalid information, and no appeal rights are afforded because the claim is unprocessable. Please submit a new claim with the complete/correct information." | quoted | "A new claim" is frequency 1, which is what a denied Claim goes as for New York since [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | C30 | N20 | "Service not payable with other service rendered on the same date." | quoted | |
 | C31 | N30 | "Patient ineligible for this service." | quoted | |
 | C32 | N211 | "Alert: You may not appeal this decision." | quoted | |
@@ -356,14 +356,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 11 | 24 | 23 |
-| New York Managed Care | 0 | 8 | 4 |
+| New York fee-for-service | 13 | 28 | 18 |
+| New York Managed Care | 0 | 11 | 1 |
 | Eligibility | 10 | 3 | 0 |
 | Sending, responses and money | 13 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **71** | **114** | **27** |
+| **All** | **73** | **121** | **19** |
 
 What another state's Claim needs that is Go today, and not data:
 
@@ -373,10 +373,9 @@ What another state's Claim needs that is Go today, and not data:
 4. **Diagnosis.** Z32.2 and Z32.3 only (N19, N20).
 5. **Place of service** (N23 to N26).
 6. **Limits by the year, by the day, by a pool or by dollars** (N18).
-7. **What a denied claim becomes, which number it names, and when a void is allowed** (N53 to N56).
-8. **Program rules by jurisdiction:** the Certification Statement is one `if` on New York (N39 to N41). The group link is in the rates file (N36, N37a).
-9. **The birth attestation** (N16).
-10. **Medicaid billed first** (N32).
+7. **Program rules by jurisdiction:** the Certification Statement is one `if` on New York (N39 to N41). The group link is in the rates file (N36, N37a).
+8. **The birth attestation** (N16).
+9. **Medicaid billed first** (N32).
 
 ## Tickets
 
@@ -386,7 +385,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 |---|---|
 | [An eligibility check asks about the date of service, not today (#3862)](https://github.com/markgoho/doula-cloud/issues/3862) | E1 |
 | [An eligibility check for a Payer that starts in a later month waits for that month (#3887)](https://github.com/markgoho/doula-cloud/issues/3887) | E12, E13 |
-| [New York: a denied claim goes again as an original, and a correction or void names the last paid claim (#3863)](https://github.com/markgoho/doula-cloud/issues/3863) | N53, N55, N56, S5, C29 |
+| [New York: a denied claim goes again as an original, and a correction or void names the last paid claim (#3863)](https://github.com/markgoho/doula-cloud/issues/3863) | N53, N55, N56, S5, C29, M6, built 2026-12-22 |
 | [New York: a claim sent after 90 days carries a delay reason code, or is not offered (#3864)](https://github.com/markgoho/doula-cloud/issues/3864) | N46 |
 | [A Visit says where it happened, so a claim carries the right place of service and telehealth modifier (#3865)](https://github.com/markgoho/doula-cloud/issues/3865) | N23 to N26 |
 | [New York: the Two Year Claim Review is offered only for a claim more than two years old (#3866)](https://github.com/markgoho/doula-cloud/issues/3866) | N52 |
@@ -426,7 +425,8 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-EMED-2** (N41): "A doula-only group bills through a clearinghouse. Does the group sign a Certification Statement for its own NPI, does each doula sign one, or both?"
 - **Q-EMED-3** (N30): "Is a billing provider taxonomy code needed on an 837P for doula services, and is 374J00000X right for a doula-only group?"
 - **Q-EMED-4** (N28): "A labor starts on one day and the birth is on the next. Which date of service goes on the T1033 line?"
-- **Q-EMED-5** (N49, N51): "Do the 60 days to correct a claim run from the date on the remittance advice? Does an adjustment to a paid claim count toward the two resubmissions?"
+- **Q-EMED-5** (N51): "Does an adjustment to a paid claim count toward the two resubmissions?"
+- **Q-EMED-6** (S5): "In an 835 with a paid amount of zero, what tells a denied claim from one that was approved and paid at zero? Does a 276/277 status answer give F2 for the first and F1 for the second, or can it give F0 or F4 for either?"
 
 ### Each Medicaid Managed Care plan
 
@@ -439,7 +439,7 @@ The provider line for each plan is in [MC].
 Support, from the Practice-facing Stedi account.
 
 - **Q-STEDI-1** (M12): "Is each of these the id for the plan's New York Medicaid Managed Care members, for claims and for eligibility: CDPHP 141641028, Excellus 10323, Fidelis Care 11315, Healthfirst 80141, HIP 55247, Independent Health 95308, MetroPlusHealth 13265, Molina 16146, UnitedHealthcare 87726? The payer list names no Medicaid program for them."
-- **Q-STEDI-2** (E3, E6, E7, E8, E9, S4, S7, S9, S11): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? In your 835 JSON, is claim status 22 always a reversal? Is the trace number on the remittance always the one on the deposit? Which 277CA categories mean the claim was refused? Is `insuranceType` `MEDICAID` right for a Medicaid Managed Care plan?"
+- **Q-STEDI-2** (E3, E6, E7, E8, E9, S7, S9, S11): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? Is the trace number on the remittance always the one on the deposit? Which 277CA categories mean the claim was refused? Is `insuranceType` `MEDICAID` right for a Medicaid Managed Care plan?"
 
 ### State Medicaid agencies
 
@@ -471,6 +471,7 @@ Support, from the Practice-facing Stedi account.
 - **GP837**: eMedNY, [General Professional Billing Guidelines](https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf), January 2022, the entries for CLM05-3 and REF F8
 - **TG**: eMedNY, [Guide to Timely Billing](https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf), 2018
 - **DF**: eMedNY, [FAQs on Delayed Claim Submission](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf)
+- **FAQ**: eMedNY, [HIPAA Support FAQs](https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*), GB01 and "Retros 835", updated June 1, 2026
 - **ETIN**: eMedNY, [ETIN](https://www.emedny.org/info/etin/)
 - **x12-CG**: eMedNY, [Transaction Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf), version 5.2.1, July 7, 2026
 - **MC**: eMedNY, [Managed Care Information](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf)
@@ -482,6 +483,7 @@ Support, from the Practice-facing Stedi account.
 - **447.15**: [42 CFR 447.15](https://www.ecfr.gov/current/title-42/section-447.15); also [447.10](https://www.ecfr.gov/current/title-42/section-447.10) and [455.410](https://www.ecfr.gov/current/title-42/section-455.410)
 - **NUCC**: National Uniform Claim Committee, [taxonomy code set](https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv)
 - **CARC**: X12, [claim adjustment reason codes](https://x12.org/codes/claim-adjustment-reason-codes) and [remittance advice remark codes](https://x12.org/codes/remittance-advice-remark-codes)
+- **CSC**: X12, [claim status category codes](https://x12.org/codes/claim-status-category-codes)
 - **ST-EL**: Stedi, [Send eligibility checks](https://www.stedi.com/docs/healthcare/send-eligibility-checks)
 - **ST-TR**: Stedi, [Eligibility troubleshooting](https://www.stedi.com/docs/healthcare/eligibility-troubleshooting)
 - **ST-RE**: Stedi, [Resubmit or cancel claims](https://www.stedi.com/docs/healthcare/resubmit-cancel-claims)
@@ -499,6 +501,7 @@ Support, from the Practice-facing Stedi account.
 [GP837]: https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf
 [TG]: https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf
 [DF]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf
+[FAQ]: https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*
 [ETIN]: https://www.emedny.org/info/etin/
 [x12-CG]: https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf
 [MC]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf
@@ -509,6 +512,7 @@ Support, from the Practice-facing Stedi account.
 [447.15]: https://www.ecfr.gov/current/title-42/section-447.15
 [NUCC]: https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv
 [CARC]: https://x12.org/codes/claim-adjustment-reason-codes
+[CSC]: https://x12.org/codes/claim-status-category-codes
 [ST-EL]: https://www.stedi.com/docs/healthcare/send-eligibility-checks
 [ST-TR]: https://www.stedi.com/docs/healthcare/eligibility-troubleshooting
 [ST-RE]: https://www.stedi.com/docs/healthcare/resubmit-cancel-claims

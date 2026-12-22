@@ -123,7 +123,7 @@ func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 		l := &v.Lines[i]
 		at := slices.IndexFunc(all, func(o visitFound) bool { return o.opt.VisitID == l.VisitID })
 		if at >= 0 {
-			checkVisit(res, f, all, all[at].row, l, v.FrequencyCode == FrequencyCorrection)
+			checkVisit(res, f, all, all[at].row, l, v.isCorrection())
 		}
 	}
 	return nil

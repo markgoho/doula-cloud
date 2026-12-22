@@ -33,7 +33,7 @@
 
 <Details summary="Withdraw this Claim">
 	<div class="void">
-		<Text text="The payer is told you are withdrawing it. Its Visits can be billed again once the clearinghouse takes the withdrawal." />
+		<Text text="The payer is told you are withdrawing it. Its Visits can be billed again once the payer accepts the withdrawal." />
 		<LabeledField label="Why are you withdrawing it?">
 			{#snippet children(control)}
 				<Textarea {...control} value={reason} maxLength={500} onInput={(value) => (reason = value)} />

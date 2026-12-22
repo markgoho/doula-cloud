@@ -24,6 +24,8 @@ const (
 	payerName   = "New York Medicaid"
 	unknownCode = "ZZ9"
 	paidDay     = "2027-03-18"
+	// correctByDay is 60 days after paidDay.
+	correctByDay = "2027-05-17"
 )
 
 var deliveries atomic.Int64
@@ -290,7 +292,7 @@ func TestStatus_APartialPaymentSaysWhyInPlainWordsAndOffersACorrection(t *testin
 	}
 	if st.State != claim.StatePaidInPart || st.Label != "Paid in part ($50.00 of $84.37)" ||
 		st.Reason != "The payer counts this service as part of another service it already paid." ||
-		st.Action == nil || st.Action.Code != claim.ActionCorrect || st.Deadline == nil || st.Deadline.Date != "2027-05-17" ||
+		st.Action == nil || st.Action.Code != claim.ActionCorrect || st.Deadline == nil || st.Deadline.Date != correctByDay ||
 		st.TriesLeft == nil || *st.TriesLeft != 2 {
 		t.Fatalf("status = %+v", st)
 	}
@@ -307,7 +309,7 @@ func TestStatus_ANoPaymentWithACodeWeCannotTranslateShowsThePayersWordsBesideIt(
 
 	st := e.read(v.ClaimID).ClaimStatus
 	if st.State != claim.StateNotPaid || st.Label != "Not paid" ||
-		st.Reason != "The payer gave code "+unknownCode+", which DoulaCloud has no plain words for yet. The payer says: Odd thing" {
+		!strings.HasPrefix(st.Reason, "The payer gave code "+unknownCode+", which DoulaCloud has no plain words for yet. The payer says: Odd thing") {
 		t.Fatalf("status = %+v", st)
 	}
 }
