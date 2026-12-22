@@ -1,0 +1,24 @@
+name: tmp-3899
+on: pull_request
+jobs:
+  part:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 1
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - run: '[ ${{ matrix.shard }} = 2 ] || sleep 300'
+  gate-always:
+    needs: part
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    steps:
+      - run: '[ "${{ needs.part.result }}" = success ]'
+  gate-not-cancelled:
+    needs: part
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    steps:
+      - run: '[ "${{ needs.part.result }}" = success ]'
