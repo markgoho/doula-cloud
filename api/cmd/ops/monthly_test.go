@@ -47,7 +47,12 @@ type monthlyStack struct {
 func newMonthlyStack(t *testing.T) *monthlyStack {
 	t.Helper()
 	s := &monthlyStack{opsStack: newOpsStack(t, false)}
-	s.practiceID = testdb.SeedPractice(t, s.db, grantPracticeName)
+	if err := s.db.Admin.QueryRowContext(t.Context(),
+		`INSERT INTO practices (name, timezone, utm_source, utm_medium, utm_campaign, utm_content)
+		 VALUES ($1, 'America/New_York', 'fb-group', 'social', 'january', 'post-2') RETURNING id`,
+		grantPracticeName).Scan(&s.practiceID); err != nil {
+		t.Fatalf("seed tagged Practice: %v", err)
+	}
 	s.signedUp(s.practiceID, nyTime(time.July, 20))
 	s.ledger(s.practiceID, "signup_bonus", 5, nyTime(time.July, 20))
 	actID := testdb.SeedOperatorAct(t, s.db, "Mark Goho")
@@ -121,7 +126,7 @@ func TestMonthlyCredits_CountsTheMonthAskedForPerPracticeWithTotals(t *testing.T
 	got, _ := json.Marshal(read.Practices)
 	want := compactJSON(t, `[
 		{"id": "`+other+`", "name": "Atlas Doulas", "creditsBought": 3, "creditsSpent": 0, "boughtBefore": false, "forTesting": false},
-		{"id": "`+s.practiceID+`", "name": "`+grantPracticeName+`", "creditsBought": 10, "creditsSpent": 2, "boughtBefore": true, "forTesting": false}
+		{"id": "`+s.practiceID+`", "name": "`+grantPracticeName+`", "creditsBought": 10, "creditsSpent": 2, "boughtBefore": true, "forTesting": false, "utmSource": "fb-group", "utmMedium": "social", "utmCampaign": "january", "utmContent": "post-2"}
 	]`)
 	if compactJSON(t, string(got)) != want {
 		t.Errorf("practices =\n%s\nwant\n%s", got, want)
@@ -249,7 +254,8 @@ func TestMonthlyCredits_CarriesNoPersonAndWritesNoReadRow(t *testing.T) {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
-	if want := []string{"boughtBefore", "creditsBought", "creditsSpent", "forTesting", "id", nameField}; !slices.Equal(keys, want) {
+	if want := []string{"boughtBefore", "creditsBought", "creditsSpent", "forTesting", "id", nameField,
+		"utmCampaign", "utmContent", "utmMedium", "utmSource"}; !slices.Equal(keys, want) {
 		t.Errorf("fields = %v, want %v", keys, want)
 	}
 	if after := s.count(`SELECT count(*) FROM operator_acts`); after != before {

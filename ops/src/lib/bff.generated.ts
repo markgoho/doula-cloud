@@ -522,6 +522,10 @@ export interface PracticeMonth {
 	creditsSpent: number;
 	boughtBefore: boolean;
 	forTesting: boolean;
+	utmSource?: string;
+	utmMedium?: string;
+	utmCampaign?: string;
+	utmContent?: string;
 }
 
 export interface PracticeOwner {

@@ -9,6 +9,7 @@
 	 * #1536 (decided on #1493): her name comes first, because an empty
 	 * Practice name, two pages on, takes it.
 	 */
+	import { page } from '$app/state';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
@@ -19,6 +20,8 @@
 
 	// #1539: the list loads while she types, not when she continues.
 	preloadCommonPasswords();
+
+	signupDraft.takeSource(page.url.searchParams);
 </script>
 
 <SignupQuestion
@@ -27,6 +30,12 @@
 	validate={() => youRefusals(signupDraft.answers, signupDraft.password, signupDraft.identity !== undefined)}
 >
 	{#snippet controls({ errorFor })}
+		<!-- eslint-disable svelte/no-restricted-html-elements -- #1393, ADR-0016: hidden inputs, which no atom draws, carrying the address's UTM tags. -->
+		<input type="hidden" name="utm_source" value={signupDraft.source.utmSource} />
+		<input type="hidden" name="utm_medium" value={signupDraft.source.utmMedium} />
+		<input type="hidden" name="utm_campaign" value={signupDraft.source.utmCampaign} />
+		<input type="hidden" name="utm_content" value={signupDraft.source.utmContent} />
+		<!-- eslint-enable svelte/no-restricted-html-elements -->
 		<stack-l space="var(--space-5)">
 			<StaffNameFields
 				bind:firstName={

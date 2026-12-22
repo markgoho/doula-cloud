@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PREVIEW_SERVER_ORIGIN } from './ports';
+import { practiceSignupSource } from './stack';
 import { seedAccountWithNoPractice, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 
 // Every other spec in this suite provisions its Practice with
@@ -12,8 +13,11 @@ import { seedAccountWithNoPractice, uniqueEmail, STAFF_PASSWORD } from './staffS
  * Walks the journey from its first page to the check page: about you,
  * the Practice's name (left empty when none is given), where she works.
  */
-async function walkToCheck(page: Page, { email, practiceName }: { email: string; practiceName?: string }) {
-	await page.goto('/signup');
+async function walkToCheck(
+	page: Page,
+	{ email, practiceName, query = '' }: { email: string; practiceName?: string; query?: string }
+) {
+	await page.goto(`/signup${query}`);
 	await page.getByLabel('First name').fill('Jamie');
 	await page.getByLabel('Last name').fill('Owner');
 	await page.getByLabel('Email address').fill(email);
@@ -113,6 +117,26 @@ test('Signing up through the journey lands the new Owner on her Practice overvie
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 	await expect(created).toHaveCount(0);
+});
+
+// #1393: the tags on the first address reach the Practice's row, across the
+// journey's pages and a reload that drops them from the address.
+test('The UTM tags she arrived with are stored on the Practice and dropped from the tab', async ({ page }) => {
+	await walkToCheck(page, {
+		email: uniqueEmail('signup-tagged'),
+		query: '?utm_source=booth&utm_medium=card&utm_campaign=january&utm_content=front'
+	});
+	await page.reload();
+	await page.getByRole('button', { name: 'Create your Practice' }).click();
+	await page.getByRole('link', { name: 'Enter a password' }).click();
+	await page.getByLabel('Password').fill(STAFF_PASSWORD);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByRole('button', { name: 'Create your Practice' }).click();
+
+	await expect(page).toHaveURL(/\/practices\/[^/?]+$/);
+	const practiceId = new URL(page.url()).pathname.split('/').at(-1)!;
+	expect(practiceSignupSource(practiceId)).toBe('booth|card|january|front');
+	expect(await page.evaluate(() => sessionStorage.getItem('signup-draft'))).toBeNull();
 });
 
 // #1536: a solo doula who works under her own name leaves the Practice
