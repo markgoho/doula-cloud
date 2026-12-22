@@ -157,11 +157,14 @@ func Open(ctx context.Context, tx *sql.Tx, clientID string, envelope jsontext.Va
 // envelopes.
 type Keys struct{ byClient map[string][]byte }
 
+// KeysQuery is what ReadKeys runs, exported so its plan can be checked.
+const KeysQuery = `SELECT client_id::text, key FROM client_data_keys WHERE client_id = ANY($1::uuid[])`
+
 // ReadKeys reads the key of each of clientIDs that has one. RLS confines
 // it to the caller's own Practice, as it does fetchKey.
 func ReadKeys(ctx context.Context, tx *sql.Tx, clientIDs []string) (Keys, error) {
 	keys := Keys{byClient: map[string][]byte{}}
-	rows, err := tx.QueryContext(ctx, `SELECT client_id::text, key FROM client_data_keys WHERE client_id = ANY($1::uuid[])`, clientIDs)
+	rows, err := tx.QueryContext(ctx, KeysQuery, clientIDs)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Keys{}, fmt.Errorf("clientkey: read keys: %w", err)
