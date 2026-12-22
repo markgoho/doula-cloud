@@ -184,3 +184,33 @@ describe('the pre-account Offer read refuses its own submit', () => {
 		expect(openButton().elements()).toHaveLength(0);
 	});
 });
+
+async function openAndDecline(answer: Response) {
+	await setup({ responses: [jsonOK(offerBody), answer] });
+	await testPage.getByLabelText('Access code').fill('123456');
+	await openButton().click();
+	await testPage.getByRole('button', { name: 'Decline', exact: true }).click();
+	await testPage.getByLabelText('Reason (optional)').fill('I am away that week');
+	await testPage.getByRole('button', { name: 'Decline offer' }).click();
+}
+
+describe('declining from the emailed link', () => {
+	it('sends the reason and shows the Offer declined', async () => {
+		await openAndDecline(jsonOK({ offerId: 'offer-1', state: 'declined' }));
+
+		await expect.element(testPage.getByText('Declined', { exact: true })).toBeVisible();
+		expect(apiFetch).toHaveBeenLastCalledWith(
+			'/api/offers/offer-1/decline',
+			expect.objectContaining({
+				body: JSON.stringify({ token: 'offer-token-1', code: '123456', reason: 'I am away that week' })
+			})
+		);
+	});
+
+	it('keeps the dialog and the reason when the decline is refused', async () => {
+		await openAndDecline(refusal('This Offer has been withdrawn, so you cannot decline it.', 409));
+
+		await expect.element(testPage.getByText('This Offer has been withdrawn, so you cannot decline it.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Reason (optional)')).toHaveValue('I am away that week');
+	});
+});

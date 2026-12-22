@@ -19,7 +19,11 @@
 			employmentType: 'employee',
 			offeredAt: '2026-07-20T00:00:00Z',
 			expiresAt: '2026-07-27T00:00:00Z',
-			decidedAt: '2026-07-21T00:00:00Z'
+			decidedAt: '2026-07-21T00:00:00Z',
+			targetName: 'Renata Chiamaka Okonkwo-Adeyemi',
+			targetStaffId: 'st_2',
+			declineReason:
+				'I am already on call for two births that month, and the second is a planned home birth an hour south of the city. Details are at https://example.org/calendars/november-2027/on-call-and-backup-arrangements-for-the-whole-team'
 		}
 	];
 

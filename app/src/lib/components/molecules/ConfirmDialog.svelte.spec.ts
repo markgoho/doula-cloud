@@ -1,6 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { createRawSnippet } from 'svelte';
 import '#lib/styles/tokens.css';
 import ConfirmDialog from './ConfirmDialog.svelte';
 
@@ -60,6 +61,20 @@ describe('ConfirmDialog', () => {
 		expect(frame.height).toBeLessThanOrEqual(height);
 		expect(frame.left).toBeGreaterThanOrEqual(0);
 		expect(frame.right).toBeLessThanOrEqual(width);
+	});
+
+	it('draws a field it is given, and still opens on the heading', async () => {
+		await render(ConfirmDialog, {
+			open: true,
+			title: 'Remove from Practice',
+			consequence: 'This cannot be undone.',
+			confirmLabel: 'Remove from Practice',
+			onConfirm: vi.fn(),
+			children: createRawSnippet(() => ({ render: () => '<input aria-label="Reason" />' }))
+		});
+
+		await expect.element(page.getByLabelText('Reason')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Remove from Practice' })).toHaveFocus();
 	});
 
 	it('never uses a generic confirm label', async () => {

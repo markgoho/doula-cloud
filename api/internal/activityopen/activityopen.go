@@ -88,6 +88,11 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
+	reasons, err := readDeclineReasons(ctx, tx, work)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
 	names, err := readNames(ctx, tx, doulaIDs(entries, work, facts, erasedClients))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -105,6 +110,9 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		said[i].Detail = detail(work[i].kind, work[i].diff, names)
 		if payer := payers[i]; payer != nil {
 			said[i].Detail = payer
+		}
+		if declineReasonFor(work[i]) != "" {
+			said[i].Detail = declined(reasons[work[i].opens.OfferID])
 		}
 	}
 	return said, nil
@@ -146,6 +154,33 @@ func openPayers(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending
 		}
 	}
 	return payers, nil
+}
+
+// declineReasonFor is the Offer whose reason p carries: empty unless p is a
+// decline whose Offers its reader may open.
+func declineReasonFor(p pending) string {
+	if p.kind.Detail != activity.DetailDecline || p.opens == nil {
+		return ""
+	}
+	return p.opens.OfferID
+}
+
+func readDeclineReasons(ctx context.Context, tx *sql.Tx, work []pending) (map[string]string, error) {
+	var offerIDs []string
+	for _, p := range work {
+		if id := declineReasonFor(p); id != "" {
+			offerIDs = append(offerIDs, id)
+		}
+	}
+	reasons := map[string]string{}
+	return reasons, readPairs(ctx, tx, declineReasonsQuery, offerIDs, reasons)
+}
+
+func declined(reason string) *Detail {
+	if reason == "" {
+		return nil
+	}
+	return &Detail{Kind: activity.DetailDecline, Values: map[string]activitypage.Value{"reason": reason}}
 }
 
 func readDiff(raw []byte) map[string]jsontext.Value {
@@ -323,14 +358,15 @@ const (
 	// answers with: its newest.
 	currentContractsQuery = `SELECT DISTINCT ON (engagement_id) engagement_id::text, id::text FROM contracts
 	  WHERE engagement_id = ANY($1::uuid[]) ORDER BY engagement_id, created_at DESC, id DESC`
-	plansQuery     = `SELECT engagement_id::text || '|' || plan_type::text FROM plan_instances WHERE engagement_id = ANY($1::uuid[])`
-	invoicesQuery  = `SELECT id::text FROM invoices WHERE id = ANY($1::uuid[])`
-	visitsQuery    = `SELECT id::text FROM visits WHERE id = ANY($1::uuid[])`
-	superbillQuery = `SELECT id::text FROM superbills WHERE id = ANY($1::uuid[])`
-	claimsQuery    = `SELECT DISTINCT c.id::text FROM claims c JOIN claim_versions v ON v.claim_id = c.id WHERE c.id = ANY($1::uuid[])`
-	requestsQuery  = `SELECT id::text FROM consultation_requests WHERE id = ANY($1::uuid[])`
-	staffQuery     = `SELECT staff_id::text FROM practice_memberships WHERE staff_id = ANY($1::uuid[])`
-	namesQuery     = `SELECT id::text, name FROM staff WHERE id = ANY($1::uuid[])`
+	plansQuery          = `SELECT engagement_id::text || '|' || plan_type::text FROM plan_instances WHERE engagement_id = ANY($1::uuid[])`
+	invoicesQuery       = `SELECT id::text FROM invoices WHERE id = ANY($1::uuid[])`
+	visitsQuery         = `SELECT id::text FROM visits WHERE id = ANY($1::uuid[])`
+	superbillQuery      = `SELECT id::text FROM superbills WHERE id = ANY($1::uuid[])`
+	claimsQuery         = `SELECT DISTINCT c.id::text FROM claims c JOIN claim_versions v ON v.claim_id = c.id WHERE c.id = ANY($1::uuid[])`
+	requestsQuery       = `SELECT id::text FROM consultation_requests WHERE id = ANY($1::uuid[])`
+	staffQuery          = `SELECT staff_id::text FROM practice_memberships WHERE staff_id = ANY($1::uuid[])`
+	declineReasonsQuery = `SELECT id::text, decline_reason FROM engagement_offers WHERE id = ANY($1::uuid[]) AND decline_reason IS NOT NULL`
+	namesQuery          = `SELECT id::text, name FROM staff WHERE id = ANY($1::uuid[])`
 )
 
 func (c candidates) find(ctx context.Context, tx *sql.Tx) (present, error) {

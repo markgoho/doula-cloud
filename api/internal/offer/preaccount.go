@@ -66,10 +66,11 @@ func ReadHandler(db *sql.DB) apierr.Endpoint[PreAccountOffer] {
 
 // DeclineByTokenRequest is the body of a pre-account decline: the same
 // two credentials the read takes, in a body rather than a query string
-// because this one changes something.
+// because this one changes something, and the reason, when one is given.
 type DeclineByTokenRequest struct {
-	Token string `json:"token"`
-	Code  string `json:"code"`
+	Token  string `json:"token"`
+	Code   string `json:"code"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // DeclineByTokenHandler lets the pre-account reader turn the work down
@@ -91,9 +92,13 @@ func DeclineByTokenHandler(db *sql.DB) apierr.Endpoint[DecisionResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		// Checked before withTokenTx: an unconfirmed request must not
+		// Both checked before withTokenTx: a request refused here must not
 		// spend one of 00041's bounded code-guess attempts (#473).
 		if !staffauth.RequireConfirmed(w, r) {
+			return
+		}
+		reason, ok := parseDeclineReason(w, req.Reason)
+		if !ok {
 			return
 		}
 		withTokenTx(w, r, db, strings.TrimSpace(req.Token), strings.TrimSpace(req.Code),
@@ -108,6 +113,10 @@ func DeclineByTokenHandler(db *sql.DB) apierr.Endpoint[DecisionResponse] {
 					TransitionDeclineByToken.update(`id = $3`, ""),
 					clock.Now(ctx), nil, o.OfferID,
 				); err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return nil, http.StatusInternalServerError, apierr.MsgInternalError
+				}
+				if err := storeDeclineReason(ctx, tx, o.OfferID, reason); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, http.StatusInternalServerError, apierr.MsgInternalError
 				}

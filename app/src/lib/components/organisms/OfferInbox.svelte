@@ -21,16 +21,16 @@
 		isOpen,
 		offerStateLabels,
 		offerStateVariants,
+		type DecideOffer,
 		type DecisionOutcome,
-		type Offer,
-		type OfferDecision
+		type Offer
 	} from '#lib/offer.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import DeclineOfferDialog from './DeclineOfferDialog.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 
 	/*
@@ -53,7 +53,7 @@
 		The Practice's zone, which reads when each Offer was sent.
 		*/
 		timeZone: string;
-		onDecide: (offerId: string, action: 'accept' | 'decline') => Promise<OfferDecision>;
+		onDecide: DecideOffer;
 		practiceName: string;
 		engagementHref: (engagementId: string) => string;
 		outcome?: DecisionOutcome;
@@ -97,12 +97,13 @@
 	let decidingId = $state('');
 	let decideError = $state('');
 
-	async function handleDecide(offerId: string, action: 'accept' | 'decline') {
+	async function handleDecide(offerId: string, action: 'accept' | 'decline', reason?: string): Promise<void> {
 		decideError = '';
 		outcome = undefined;
 		decidingId = offerId;
 		try {
-			outcome = decisionOutcome(await onDecide(offerId, action), practiceName, engagementHref);
+			outcome = decisionOutcome(await onDecide(offerId, action, reason), practiceName, engagementHref);
+			declining = '';
 		} catch (error_) {
 			decideError = error_ instanceof Error ? error_.message : 'Failed to answer this offer';
 		} finally {
@@ -122,10 +123,11 @@
 
 	// Closed before the answer is sent, so the dialog's own return of
 	// focus to Decline comes before the outcome takes it.
-	async function confirmDecline() {
+	// What was typed is kept until the answer has gone through.
+	async function confirmDecline(reason: string | undefined) {
 		isConfirmOpen = false;
 		await tick();
-		await handleDecide(declining, 'decline');
+		await handleDecide(declining, 'decline', reason);
 	}
 </script>
 
@@ -183,14 +185,9 @@
 	<Notice message={decideError} variant="error" />
 {/if}
 
-<ConfirmDialog
-	bind:open={isConfirmOpen}
-	title="Decline this offer?"
-	consequence="You can't undo this. {practiceName} can send you a new offer later."
-	confirmLabel="Decline offer"
-	cancelLabel="Keep the offer"
-	onConfirm={confirmDecline}
-/>
+{#key declining}
+	<DeclineOfferDialog bind:open={isConfirmOpen} {practiceName} onConfirm={confirmDecline} />
+{/key}
 
 <style>
 	@layer components {
