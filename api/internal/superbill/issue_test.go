@@ -121,7 +121,7 @@ func TestIssue_ThePDFCarriesWhatAPayerReads(t *testing.T) {
 		"Rochester, NY, 14604",
 		"Phone: 585-555-0100",
 		"EIN: 123456789",
-		"Organization NPI: 1111111112",
+		"Billing NPI: 1111111112",
 		"Patient",
 		"Nadia Haddad",
 		"Date of birth: May 4, 1991",

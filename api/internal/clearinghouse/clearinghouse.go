@@ -224,9 +224,13 @@ const (
 	FieldUnknown = "unknown"
 )
 
-// Provider is the billing provider an enrollment is for.
+// Provider is the billing provider an enrollment or a claim is for.
 type Provider struct {
-	Name    string
+	Name string
+	// Person is the provider's full name, first name first, when the NPI is a
+	// person's own. A claim then names the person and not Name. Empty for a
+	// group.
+	Person  string
 	NPI     string
 	TaxID   string
 	Contact Contact
@@ -354,7 +358,8 @@ type ClaimLine struct {
 	ChargeCents    int64
 	ServiceDate    Date
 	PlaceOfService string
-	RenderingNPI   string
+	// RenderingNPI is empty when the billing provider gave the service.
+	RenderingNPI string
 	// RenderingName is the rendering provider's full name, first name first;
 	// the clearinghouse refuses a line that names an NPI and no person.
 	RenderingName string
@@ -418,12 +423,15 @@ type ClaimStatusRequest struct {
 	PayerID     string
 	ProviderNPI string
 	ProviderOrg string
-	MemberID    string
-	Name        Person
-	DateOfBirth Date
-	Gender      string
-	From        Date
-	Through     Date
+	// ProviderPerson is the billing provider's full name when the NPI is a
+	// person's own, sent in place of ProviderOrg.
+	ProviderPerson string
+	MemberID       string
+	Name           Person
+	DateOfBirth    Date
+	Gender         string
+	From           Date
+	Through        Date
 }
 
 // ClaimStatus is one claim's standing at the payer.

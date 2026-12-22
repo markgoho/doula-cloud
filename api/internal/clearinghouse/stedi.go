@@ -677,14 +677,25 @@ func stediAddress(a Address) map[string]any {
 	return out
 }
 
-// stediPerson splits a full name, first name first, at its last space.
-func stediPerson(full string) map[string]any {
+// splitName splits a full name, first name first, at its last space.
+func splitName(full string) (first, last string) {
 	full = strings.TrimSpace(full)
-	first, last := "", full
 	if i := strings.LastIndex(full, " "); i >= 0 {
-		first, last = full[:i], full[i+1:]
+		return full[:i], full[i+1:]
 	}
-	return map[string]any{keyName: map[string]any{keyPerson: map[string]any{keyFirstName: first, keyLastName: last}}}
+	return "", full
+}
+
+func stediPerson(full string) map[string]any {
+	first, last := splitName(full)
+	return map[string]any{keyPerson: map[string]any{keyFirstName: first, keyLastName: last}}
+}
+
+func stediBillingName(p Provider) map[string]any {
+	if p.Person != "" {
+		return stediPerson(p.Person)
+	}
+	return map[string]any{keyOrg: p.Name}
 }
 
 func stediInsuranceType(kind string) string {
@@ -706,16 +717,17 @@ func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (Submissio
 		if len(l.Modifiers) > 0 {
 			procedure["modifiers"] = l.Modifiers
 		}
-		rendering := stediPerson(l.RenderingName)
-		rendering["identifiers"] = map[string]any{keyNPI: l.RenderingNPI}
-		lines = append(lines, map[string]any{
+		line := map[string]any{
 			"procedureCode":        procedure,
 			"lineItemChargeAmount": dollars(l.ChargeCents), "units": strconv.Itoa(l.Units), "diagnosisCodes": diagnoses,
 			"datesOfService":        map[string]any{"start": string(l.ServiceDate), "end": string(l.ServiceDate)},
 			"placeOfService":        l.PlaceOfService,
-			"renderingProvider":     rendering,
 			"lineItemControlNumber": l.ControlNumber,
-		})
+		}
+		if l.RenderingNPI != "" {
+			line["renderingProvider"] = map[string]any{keyName: stediPerson(l.RenderingName), "identifiers": map[string]any{keyNPI: l.RenderingNPI}}
+		}
+		lines = append(lines, line)
 	}
 	encounter := map[string]any{}
 	if len(req.Diagnoses) > 0 {
@@ -757,7 +769,7 @@ func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (Submissio
 		"billing": map[string]any{
 			"patientControlNumber": req.PatientControlNumber, "totalCharge": dollars(req.TotalChargeCents),
 			"billingProvider": map[string]any{
-				keyName:       map[string]any{keyOrg: req.BillingProvider.Name},
+				keyName:       stediBillingName(req.BillingProvider),
 				"identifiers": map[string]any{keyNPI: req.BillingProvider.NPI, "taxonomyCode": req.Taxonomy},
 				keyAddress:    stediAddress(req.BillingAddress),
 			},
@@ -787,9 +799,15 @@ func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (Submissio
 
 // CheckClaimStatus posts a real-time claim status request.
 func (s *Stedi) CheckClaimStatus(ctx context.Context, req ClaimStatusRequest) (ClaimStatusResult, error) {
+	provider := map[string]any{keyNPI: req.ProviderNPI, "providerType": "BillingProvider"}
+	if req.ProviderPerson == "" {
+		provider["organizationName"] = req.ProviderOrg
+	} else {
+		provider[keyFirstName], provider[keyLastName] = splitName(req.ProviderPerson)
+	}
 	body := map[string]any{
 		"tradingPartnerServiceId": req.PayerID,
-		"providers":               []map[string]any{{keyNPI: req.ProviderNPI, "organizationName": req.ProviderOrg, "providerType": "BillingProvider"}},
+		"providers":               []map[string]any{provider},
 		"subscriber": map[string]any{
 			keyFirstName: req.Name.FirstName, keyLastName: req.Name.LastName,
 			keyDateOfBirth: compactDate(req.DateOfBirth), keyGender: req.Gender, keyMemberID: req.MemberID,

@@ -144,6 +144,18 @@ func TestBlock_ListsARejectionUntilItIsSentAgain(t *testing.T) {
 	}
 }
 
+func TestBlock_LeavesOutARejectionThePayerNoLongerNeedsAnswered(t *testing.T) {
+	e := newEnv(t)
+	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at)
+	        VALUES ($1, 'mmc-ny-fidelis', 'claims', 'rejected', now(), now()),
+	               ($1, 'mmc-ny-fidelis', 'remittance', 'rejected', now(), now()),
+	               ($1, 'mmc-ny-hip', 'claim_status', 'rejected', now(), now())`, e.Practice.ID)
+
+	if got := e.block().Rejections; len(got) != 1 || got[0].TransactionType != "remittance" {
+		t.Fatalf("rejections = %+v, want only the remittance one, which Fidelis Care still needs", got)
+	}
+}
+
 func TestBlock_ANamelessPayerIsShownByItsId(t *testing.T) {
 	e := newEnv(t)
 	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at)

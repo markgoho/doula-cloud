@@ -159,6 +159,9 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		return wrap(err)
 	default:
 		for _, reason := range ready.Reasons {
+			if reason.Code == programenrollment.ReasonNoDoulaNPI {
+				continue
+			}
 			res.add(codeDoulaPrefix+reason.Code, l.RenderingName+": "+reason.Text, l.LineID)
 		}
 	}

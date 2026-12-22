@@ -7,7 +7,8 @@
 	 * gate of its own: a refused read says so.
 	 *
 	 * The page shows what is recorded, then one form to record or change an
-	 * enrollment (choosing the program loads what is there), then the
+	 * enrollment (choosing the program loads what is there; it asks for a
+	 * group only where the Practice bills as one, #3869), then the
 	 * Certification Statement date where a program asks for it, with the
 	 * renewal date worked out from it.
 	 */
@@ -20,6 +21,7 @@
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
+		billerRowsFor,
 		loadEnrollmentRecord,
 		saveCertification,
 		saveEnrollment,
@@ -216,10 +218,13 @@
 			{/snippet}
 		</LabeledField>
 		{#if program?.needsGroup}
+			<SummaryList rows={billerRowsFor(record)} />
+		{/if}
+		{#if program?.needsGroup && record.biller.billsAs === 'group'}
 			<LabeledField
 				id={ids.groupNpi}
 				label="Group NPI"
-				hint="The NPI of the group affiliated with. A claim goes out through this Practice only when it is this Practice's NPI."
+				hint="The group's own NPI. A Claim needs it to match the billing NPI."
 				error={submission.errorFor(ids.groupNpi)}
 			>
 				{#snippet children({ id, describedBy, invalid })}

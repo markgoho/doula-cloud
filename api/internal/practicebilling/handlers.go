@@ -1,5 +1,5 @@
 // Package practicebilling owns a Practice's billing details (#3390): the
-// name, address, phone, EIN and organization NPI a Superbill's provider
+// name, address, phone, EIN and billing NPI a Superbill's provider
 // block reads (#3378).
 package practicebilling
 

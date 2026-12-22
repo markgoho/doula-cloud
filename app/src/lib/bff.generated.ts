@@ -2149,6 +2149,14 @@ export interface PracticetimezoneResponse {
 	timezone: string;
 }
 
+export interface ProgramenrollmentBiller {
+	billsAs: ProgramenrollmentBillsAs;
+	npi: string;
+	name: string;
+}
+
+export type ProgramenrollmentBillsAs = 'individual' | 'group' | 'unknown';
+
 export interface ProgramenrollmentCell {
 	payerId: string;
 	status: ProgramenrollmentCellStatus;
@@ -2175,6 +2183,7 @@ export interface ProgramenrollmentEnrollment {
 
 export interface ProgramenrollmentGrid {
 	today: string;
+	biller: ProgramenrollmentBiller;
 	columns: ProgramenrollmentProgram[];
 	rows: ProgramenrollmentGridRow[];
 }
@@ -2204,6 +2213,8 @@ export interface ProgramenrollmentRecord {
 	programs: ProgramenrollmentProgram[];
 	enrollments: ProgramenrollmentEnrollment[];
 	certification: ProgramenrollmentCertification;
+	biller: ProgramenrollmentBiller;
+	npi: string;
 	certificationRequired: boolean;
 }
 

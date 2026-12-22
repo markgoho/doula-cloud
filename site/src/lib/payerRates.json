@@ -915,6 +915,7 @@
       "filing": {"timelyDays": 90, "finalMonths": 24, "correctionDays": 60, "correctionTries": 2, "reviewRoute": "To ask the Department of Health to look at it again, send a written Two Year Claim Review request with the remittance statements that show what happened.", "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf"},
       "retention": {"years": 6, "from": "payment", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
       "standingOrder": {"from": "2024-06-10", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
+      "billingProvider": {"groupAffiliation": true, "individualOwnServicesOnly": true, "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "notCovered": [
         "Medical and healthcare-related services, including case management, that require a license",
         "Services outside the level of training and certification the doula has attained",

@@ -96,23 +96,28 @@
 	const options = $derived((overview?.payers ?? []).map((payer) => ({ value: payer.id, label: payer.name })));
 	const billingDetails = $derived(resolve('/practices/[practiceId]/settings/billing-details', { practiceId }));
 
-	function describe(row: PayerEnrollmentRow): string {
-		const parts = [statusLabel(row.status)];
-		const waiting = waitingLabel(row);
-		if (waiting) parts.push(waiting);
-		parts.push(`since ${formatInstant(row.since, timezone)}`);
-		if (row.note) parts.push(row.note);
-		return parts.join('. ');
+	interface EnrollmentRow extends SummaryListRow {
+		enrollment?: PayerEnrollmentRow;
 	}
 
-	const rowsOf = (payer: PayerEnrollmentPayer): SummaryListRow[] =>
+	const rowsOf = (payer: PayerEnrollmentPayer): EnrollmentRow[] =>
 		payer.needs.map((need) => {
 			const row = payer.enrollments.find((one) => one.transactionType === need.transactionType);
-			return { label: transactionLabel(need.transactionType), value: row ? describe(row) : needLabel(need) };
+			return { label: transactionLabel(need.transactionType), value: row ? statusLabel(row.status) : needLabel(need), enrollment: row };
 		});
 
 	const chosenPayer = $derived(overview?.payers.find((payer) => payer.id === chosen && payer.enrollments.length === 0));
 </script>
+
+{#snippet status(row: EnrollmentRow)}
+	<Text text={row.value} />
+	{#if row.enrollment}
+		{@const waiting = waitingLabel(row.enrollment)}
+		{#if waiting}<Text text={waiting} />{/if}
+		<Text text={`Since ${formatInstant(row.enrollment.since, timezone)}`} step="meta" tone="muted" />
+		{#if row.enrollment.note}<Text text={row.enrollment.note} />{/if}
+	{/if}
+{/snippet}
 
 <stack-l space="var(--space-related)">
 	<Heading level={3} variant="card" text="Payer enrollments" />
@@ -133,7 +138,7 @@
 		{#each enrolled as payer (payer.id)}
 			<stack-l space="var(--space-related)">
 				<Heading level={4} variant="card" text={payer.name} />
-				<SummaryList rows={rowsOf(payer)} />
+				<SummaryList rows={rowsOf(payer)} value={status} />
 				{#if payer.enrollments.some((row) => row.status === 'draft')}
 					<Button label={`Send ${payer.name} enrollment`} loading={isSubmitting} onClick={() => act(payer.id)} />
 				{/if}

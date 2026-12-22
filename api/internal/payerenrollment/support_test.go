@@ -85,3 +85,11 @@ func TestEnrollment_LiveNeedsNoEnrollmentWhereThePayerAsksForNone(t *testing.T) 
 		}
 	}
 }
+
+func TestNoLongerNeeded_OnlyWhereTheListSaysThePayerNeedsNone(t *testing.T) {
+	for payerID, want := range map[string]bool{hip: true, "medicaid-ny": false, "dropped-payer": false} {
+		if got := payerenrollment.NoLongerNeeded(payerID, clearinghouse.TransactionClaims); got != want {
+			t.Errorf("%s: %v, want %v", payerID, got, want)
+		}
+	}
+}

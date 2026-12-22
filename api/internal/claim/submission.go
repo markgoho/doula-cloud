@@ -215,11 +215,14 @@ func (Worker) recordFailed(ctx context.Context, tx *sql.Tx, p pendingSubmission,
 var (
 	errNoClearinghousePayer = errors.New("claim: this Payer has no clearinghouse id for claims")
 	errNoCharge             = errors.New("claim: a line has no charge")
+	errNoRenderingNPI       = errors.New("claim: a line has no NPI for its Doula")
 )
 
 // buildSubmission is the clearinghouse request for a frozen version: the
 // lines as frozen, the Practice as the billing provider, and the Client as the
-// subscriber, spelled as the payer last spelled her when a check said.
+// subscriber, spelled as the payer last spelled her when a check said. A Doula
+// who bills as an individual is the billing provider by name, and that Doula's
+// lines name no rendering provider.
 func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (clearinghouse.ClaimSubmission, error) {
 	var req clearinghouse.ClaimSubmission
 	var clientID, frequency, payerNumber string
@@ -274,14 +277,18 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 			return req, errNoCharge
 		}
 		charge := int64(*l.ChargeCents)
-		npi := ""
-		if l.RenderingNPI != nil {
-			npi = strings.TrimSpace(*l.RenderingNPI)
+		if l.RenderingNPI == nil {
+			return req, errNoRenderingNPI
+		}
+		npi, name := strings.TrimSpace(*l.RenderingNPI), l.RenderingName
+		if npi == billing.NPI {
+			req.BillingProvider.Person = name
+			npi, name = "", ""
 		}
 		req.Lines = append(req.Lines, clearinghouse.ClaimLine{
 			ControlNumber: strconv.Itoa(i + 1), ProcedureCode: l.ProcedureCode, Modifiers: l.Modifiers, Units: l.Units,
 			ChargeCents: charge, ServiceDate: clearinghouse.Date(l.ServiceDate), PlaceOfService: l.PlaceOfService,
-			RenderingNPI: npi, RenderingName: l.RenderingName, Diagnoses: []string{l.DiagnosisCode},
+			RenderingNPI: npi, RenderingName: name, Diagnoses: []string{l.DiagnosisCode},
 		})
 		req.TotalChargeCents += charge
 		if !slices.Contains(req.Diagnoses, l.DiagnosisCode) {

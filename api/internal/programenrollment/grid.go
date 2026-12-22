@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/payerrates"
@@ -30,6 +31,8 @@ type GridRow struct {
 // Grid is Billing setup's doulas-by-programs table, as of Today.
 type Grid struct {
 	Today string `json:"today"`
+	// Biller is who the Practice's Claims name as the billing provider.
+	Biller Biller `json:"biller"`
 	// Columns are the programs, then any plan somebody here is enrolled
 	// with.
 	Columns []Program `json:"columns"`
@@ -37,13 +40,13 @@ type Grid struct {
 }
 
 type doulaFacts struct {
-	staffID, name, signedOn string
-	enrollments             map[string]*Enrollment
+	staffID, name, signedOn, npi string
+	enrollments                  map[string]*Enrollment
 }
 
 func scanDoulas(ctx context.Context, tx *sql.Tx, practiceID string) ([]doulaFacts, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT pm.staff_id, s.name, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), '')
+		`SELECT pm.staff_id, s.name, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, '')
 		   FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
 		  WHERE pm.practice_id = $1 AND 'doula' = ANY (pm.roles)
 		  ORDER BY s.name, pm.staff_id`, practiceID)
@@ -55,7 +58,7 @@ func scanDoulas(ctx context.Context, tx *sql.Tx, practiceID string) ([]doulaFact
 	var out []doulaFacts
 	for rows.Next() {
 		d := doulaFacts{enrollments: map[string]*Enrollment{}}
-		if err := rows.Scan(&d.staffID, &d.name, &d.signedOn); err != nil {
+		if err := rows.Scan(&d.staffID, &d.name, &d.signedOn, &d.npi); err != nil {
 			// coverage:ignore reason: plain columns always scan
 			return nil, fmt.Errorf("programenrollment: scan doula: %w", err)
 		}
@@ -106,15 +109,6 @@ func anyEnrolled(doulas []doulaFacts, payerID string) bool {
 	return false
 }
 
-func practiceNPI(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
-	var n string
-	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(billing_npi, '') FROM practices WHERE id = $1`, practiceID).Scan(&n); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", fmt.Errorf("programenrollment: practice NPI: %w", err)
-	}
-	return n, nil
-}
-
 // BuildGrid reads every doula of the Practice against every program, each
 // cell derived by the same rule Ready answers.
 func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error) {
@@ -124,17 +118,17 @@ func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error)
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Grid{}, err
 	}
-	npi, err := practiceNPI(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return Grid{}, err
-	}
 	doulas, err := loadDoulas(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Grid{}, err
 	}
-	grid := Grid{Today: on, Columns: columns(f, doulas), Rows: []GridRow{}}
+	biller, err := loadBiller(ctx, tx, practiceID, slices.ContainsFunc(doulas, func(d doulaFacts) bool { return d.npi != "" }))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Grid{}, err
+	}
+	grid := Grid{Today: on, Biller: biller, Columns: columns(f, doulas), Rows: []GridRow{}}
 	for _, d := range doulas {
 		row := GridRow{
 			StaffID:       d.staffID,
@@ -146,7 +140,7 @@ func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error)
 			payer, _ := f.Payer(col.PayerID)
 			e := d.enrollments[col.PayerID]
 			cell := Cell{PayerID: col.PayerID, Status: CellNone,
-				Readiness: evaluate(f, payer, facts{enrollment: e, signedOn: d.signedOn, practiceNPI: npi}, on)}
+				Readiness: evaluate(f, payer, facts{enrollment: e, signedOn: d.signedOn, biller: biller, doulaNPI: d.npi}, on)}
 			if e != nil {
 				cell.Status = CellStatus(e.Status)
 			}

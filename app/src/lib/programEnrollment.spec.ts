@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import {
+	billerRows,
+	billerRowsFor,
 	cellSummary,
 	loadEnrollmentRecord,
 	loadGrid,
@@ -45,6 +47,22 @@ describe('programEnrollment', () => {
 		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/p1/staff/s1/program-enrollments/medicaid-ny');
 		expect(sentRequests(fetcher)[0]?.[1]?.method).toBe('PUT');
 		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toEqual({ signedOn: '2027-01-02' });
+	});
+
+	it('says a Practice bills as an individual by name, or as a group', () => {
+		expect(billerRows({ billsAs: 'individual', npi: '1234567893', name: 'Maya Chen' })).toEqual([
+			{ label: 'Bills as', value: 'Individual doula, Maya Chen' },
+			{ label: 'Billing NPI', value: '1234567893' }
+		]);
+		expect(billerRows({ billsAs: 'group', npi: '1234567893', name: '' })[0]?.value).toBe('Group');
+	});
+
+	it('says which NPI is missing before the way of billing is known', () => {
+		expect(billerRowsFor({ biller: { billsAs: 'unknown', npi: '', name: '' }, name: 'Maya Chen', npi: '' })).toEqual([
+			{ label: 'Bills as', value: 'Not known yet' },
+			{ label: 'Billing NPI', value: 'Not on file' },
+			{ label: 'NPI for Maya Chen', value: 'Not on file' }
+		]);
 	});
 
 	it('summarizes a cell as ready or by its reasons', () => {

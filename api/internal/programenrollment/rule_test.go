@@ -13,20 +13,25 @@ var ohio = payerrates.Payer{ID: "medicaid-oh", Kind: payerrates.KindMedicaid, Ju
 
 func TestEvaluate_AProgramWithNoNewYorkRulesNeedsOnlyTheEnrollment(t *testing.T) {
 	f := payerrates.File{Payers: []payerrates.Payer{ohio}}
+	group := Biller{BillsAs: BillsAsGroup, NPI: "1234567893"}
 	active := &Enrollment{PayerID: ohio.ID, Status: StatusActive, EffectiveFrom: "2027-01-02", RevalidationDue: "2027-12-31"}
 
-	if got := evaluate(f, ohio, facts{enrollment: active}, "2027-03-10"); !got.Ready || got.Reasons == nil {
+	if got := evaluate(f, ohio, facts{enrollment: active, biller: group, doulaNPI: "1245319599"}, "2027-03-10"); !got.Ready || got.Reasons == nil {
 		t.Fatalf("got %+v, want ready with an empty list of reasons", got)
 	}
-	if got := evaluate(f, ohio, facts{}, "2027-03-10"); got.Ready || len(got.Reasons) != 1 || got.Reasons[0].Code != ReasonNotEnrolled {
+	if got := evaluate(f, ohio, facts{biller: group, doulaNPI: "1245319599"}, "2027-03-10"); got.Ready || len(got.Reasons) != 1 || got.Reasons[0].Code != ReasonNotEnrolled {
 		t.Fatalf("got %+v, want only not enrolled", got)
+	}
+	individual := Biller{BillsAs: BillsAsIndividual, NPI: "1234567893", Name: "Maya Chen"}
+	if got := evaluate(f, ohio, facts{enrollment: active, biller: individual, doulaNPI: "1245319599"}, "2027-03-10"); !got.Ready {
+		t.Fatalf("got %+v, want ready: only a payer with the rule holds an individual to that doula's own Visits", got)
 	}
 }
 
 func TestNormalize_AProgramThatAsksForNoGroupRefusesOne(t *testing.T) {
 	req := PutRequest{Status: StatusApplied, GroupNPI: "1234567893"}
 
-	if details := req.normalize(false); details[fieldGroupNPI] == "" {
+	if details := req.normalize(false, BillsAsGroup); details[fieldGroupNPI] == "" {
 		t.Fatalf("details = %v, want a refusal under the group", details)
 	}
 }
@@ -34,7 +39,7 @@ func TestNormalize_AProgramThatAsksForNoGroupRefusesOne(t *testing.T) {
 func TestNormalize_AcceptsADigitGroupedNPI(t *testing.T) {
 	req := PutRequest{Status: StatusApplied, GroupNPI: "1234-567 893"}
 
-	if details := req.normalize(true); details != nil || req.GroupNPI != "1234567893" {
+	if details := req.normalize(true, BillsAsGroup); details != nil || req.GroupNPI != "1234567893" {
 		t.Fatalf("details = %v, group = %q, want accepted and stripped", details, req.GroupNPI)
 	}
 }
