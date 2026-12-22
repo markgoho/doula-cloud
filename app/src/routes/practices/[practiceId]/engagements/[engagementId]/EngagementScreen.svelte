@@ -145,7 +145,7 @@
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import type { SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { actStatus, provideActStatus } from '#lib/actStatus.svelte.js';
+	import { actStatus, provideActStatus, type ActStatus } from '#lib/actStatus.svelte.js';
 	import { beginRefresh, dropHeld, heldRead, holdKey, isRefusedRead, sharedRead, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
 	import {
 		loadInvoices,
@@ -786,6 +786,7 @@
 		if (!canClientReachPortal) return newInviteBeforeContractMessage;
 		return 'The Contract can only be viewed and signed once this Client has set up Client sign-in.';
 	});
+	const draftInviteBlock = $derived(canClientReachPortal ? undefined : contractInviteBlock);
 
 	let messages = $state<Message[]>([]);
 	const isInviteLeadMerged = $derived(Boolean(messageBlock) && hasNeverInvitedClient && hasClientEmailOnFile && messages.length === 0);
@@ -1479,6 +1480,7 @@
 	let isContractFormOpen = $state(false);
 	let contractDraft = $state<Record<string, string>>({});
 	const contractActed = actStatus();
+	const messagesActed = actStatus();
 	// #2103: Cancel hands focus back to "Change the Draft Contract", drawn
 	// again once the form has gone. Only Cancel sets it.
 	let isContractOpenerRefocused = $state(false);
@@ -2277,7 +2279,8 @@ if (contractBilling) {
 		});
 	});
 
-	async function handleSendPortalInvite() {
+	async function handleSendPortalInvite(acted: ActStatus) {
+		acted.clear();
 		const isSent = await portalInvite.mutate(async () => {
 			const created = await sendPortalInvite(apiFetchWithSession, reference);
 			// #255: a fresh invite is always pending, never suppressed --
@@ -2286,7 +2289,9 @@ if (contractBilling) {
 			clientPortalOverride = { portalInviteStatus: 'invited', portalInviteDelivery: 'pending', emailSuppressed: false };
 			return `${location.origin}/portal/accept-invite?token=${created.inviteToken}`;
 		}, 'We could not send the invitation to sign in.');
-		if (isSent) await loadActivity();
+		if (!isSent) return;
+		acted.say(`${clientFirstName} is invited to sign in. The email is on its way.`);
+		await loadActivity();
 	}
 
 	// Reuses loadMessagesPage rather than re-fetching by hand: the query
@@ -2646,13 +2651,6 @@ if (contractBilling) {
 	{#if directMove.error}
 		<Notice variant="error" message={directMove.error} />
 	{/if}
-	{#if portalInviteError}
-		<Notice variant="error" message={portalInviteError} />
-	{/if}
-	{#if portalInviteLink}
-		<Text text={`Invited. ${detail!.clientName} has an email with the link. To share the link yourself, here it is:`} />
-		<div><code>{portalInviteLink}</code></div>
-	{/if}
 	{#if selfAttach.error && openChange !== 'doula'}
 		<Notice variant="error" message={selfAttach.error} />
 	{/if}
@@ -2807,6 +2805,30 @@ if (contractBilling) {
 	{/if}
 {/snippet}
 
+{#snippet inviteControl(acted: ActStatus)}
+	<Button
+		label={inviteToSignInLabel}
+		variant="secondary"
+		onClick={() => handleSendPortalInvite(acted)}
+		loading={isSendingPortalInvite}
+	/>
+{/snippet}
+
+{#snippet inviteRefusal()}
+	{#if portalInviteError}
+		<Notice variant="error" message={portalInviteError} />
+	{/if}
+{/snippet}
+
+{#snippet inviteResult(acted: ActStatus)}
+	{#if acted.message}
+		<Notice variant="status" message={acted.message} isFocusedOnAppear />
+	{/if}
+	{#if portalInviteLink}
+		<p class="invite-link">Link to share: <code>{portalInviteLink}</code></p>
+	{/if}
+{/snippet}
+
 {#snippet contractSection()}
 	{#if isContractLoaded}
 		{#if detail.hasContract && !contract && contractError}
@@ -2833,9 +2855,7 @@ if (contractBilling) {
 			{#if contractError}
 				<Notice variant="error" message={contractError} />
 			{/if}
-			{#if contractActed.message}
-				<Notice variant="status" message={contractActed.message} isFocusedOnAppear />
-			{/if}
+			{@render inviteResult(contractActed)}
 			{@render yourFeeBlock()}
 			<ContractStatus
 				{timeZone}
@@ -2880,14 +2900,14 @@ if (contractBilling) {
 								.map((key) => mergeFieldLabel(key))
 								.join(', ')}.`}
 						/>
-					{:else if isInviteRefused}
-						<Notice variant="info" message={refusedBeforeContractMessage} />
-					{:else if hasNeverInvitedClient}
-						<Notice variant="info" message={inviteBeforeContractMessage} />
-					{:else if !canClientReachPortal}
-						<Notice variant="info" message={newInviteBeforeContractMessage} />
+					{:else if draftInviteBlock}
+						<Notice variant="info" message={draftInviteBlock} />
+						{@render inviteRefusal()}
 					{/if}
 					<cluster-l space="var(--space-3)">
+						{#if missingMergeFields.length === 0 && draftInviteBlock && hasClientEmailOnFile && !isInviteRefused}
+							{@render inviteControl(contractActed)}
+						{/if}
 						{#if missingMergeFields.length === 0 && canClientReachPortal}
 							<Button label="Send Contract" onClick={handleSendContract} loading={isContractBusy} />
 						{/if}
@@ -2944,6 +2964,7 @@ if (contractBilling) {
 				and never the Practice's price; the BFF sends it only to the
 				person whose fee it is.
 			-->
+			{@render inviteResult(contractActed)}
 			{@render yourFeeBlock()}
 			{#if contractError}
 				<Notice variant="error" message={contractError} />
@@ -2963,15 +2984,11 @@ if (contractBilling) {
 					<EmptyState message="No Contract yet." />
 					<Notice variant="info" message={contractInviteBlock} />
 				{/if}
+				{@render inviteRefusal()}
 				{#if hasClientEmailOnFile || canCreateContract}
 					<cluster-l space="var(--space-3)">
 						{#if hasClientEmailOnFile}
-							<Button
-								label={inviteToSignInLabel}
-								variant="secondary"
-								onClick={handleSendPortalInvite}
-								loading={isSendingPortalInvite}
-							/>
+							{@render inviteControl(contractActed)}
 						{/if}
 						{#if canCreateContract}
 							<Button label="Create a Draft Contract" variant="secondary" onClick={handleCreateContract} />
@@ -3142,11 +3159,9 @@ if (contractBilling) {
 	{:else if messagesLoad.error}
 		{@render loadFailure('the Messages', loadMessages)}
 	{/if}
+	{@render inviteResult(messagesActed)}
 	{#if messagesLoad.hasSettled && !messagesLoad.error && isInviteLeadMerged}
-		<EmptyState
-			message={`No Messages yet. ${detail.clientName} has not set up Client sign-in yet.`}
-			action={{ label: inviteToSignInLabel, onClick: handleSendPortalInvite }}
-		/>
+		<EmptyState message={`No Messages yet. ${detail.clientName} has not set up Client sign-in yet.`} />
 	{:else if messagesLoad.hasSettled && !messagesLoad.error}
 	<MessageThread
 		{timeZone}
@@ -3168,15 +3183,9 @@ if (contractBilling) {
 	/>
 	{/if}
 	<!-- The way out the block names, beside it (#2004). -->
-	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile && !isInviteLeadMerged}
-		<div>
-			<Button
-				label={inviteToSignInLabel}
-				variant="secondary"
-				onClick={handleSendPortalInvite}
-				loading={isSendingPortalInvite}
-			/>
-		</div>
+	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile}
+		{@render inviteRefusal()}
+		<div>{@render inviteControl(messagesActed)}</div>
 	{/if}
 {/snippet}
 
@@ -3413,6 +3422,11 @@ if (contractBilling) {
 
 	.reserved {
 		visibility: hidden;
+	}
+
+	.invite-link {
+		margin: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.on-work {
