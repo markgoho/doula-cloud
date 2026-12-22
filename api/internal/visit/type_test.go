@@ -125,7 +125,7 @@ func TestDeriveType(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := visit.DeriveType(tt.at, tt.pregnancyEndedOn, tt.zone); got != tt.want {
+			if got := visit.DeriveType(visit.Moment{Start: tt.at}, tt.pregnancyEndedOn, tt.zone); got != tt.want {
 				t.Errorf("DeriveType(%v, %v, %v) = %q, want %q", tt.at, deref(tt.pregnancyEndedOn), tt.zone, got, tt.want)
 			}
 		})

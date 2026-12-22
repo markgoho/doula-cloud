@@ -415,7 +415,7 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 // picked; `$5` is the contractor rule she did not pick, and is NULL for
 // every caller ADR-0008 grants ambient reach.
 var scheduleSelect = `SELECT v.id, e.id, cl.given_name, cl.preferred_name, cl.family_name, s.id, s.name, v.scheduled_at,
-	       ` + offEngagementBefore + `$7` + offEngagementAfter + `, e.pregnancy_ended_on::text` + scheduleFromWhere
+	       ` + offEngagementBefore + `$7` + offEngagementAfter + `, e.pregnancy_ended_on::text, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type` + scheduleFromWhere
 
 // scheduleFromWhere is the rows the schedule holds, shared by the page and
 // by the count (#2867), so the total can never be of a different set than
@@ -444,10 +444,13 @@ var scheduleFromWhere = `
 	   AND ($6::text = '' OR ` + textmatch.ClientNameExpr("cl", 6) + `)
 	   AND (NOT $8::boolean OR ` + offEngagementBefore + `$7` + offEngagementAfter + `)
 	   AND ($9::text = '' OR (CASE
+	         WHEN v.recorded_type IS NOT NULL THEN v.recorded_type
 	         WHEN e.pregnancy_ended_on IS NULL THEN '` + string(TypePrenatal) + `'
-	         WHEN (v.scheduled_at AT TIME ZONE $10::text)::date < e.pregnancy_ended_on THEN '` + string(TypePrenatal) + `'
-	         WHEN (v.scheduled_at AT TIME ZONE $10::text)::date = e.pregnancy_ended_on THEN '` + string(TypeBirth) + `'
-	         ELSE '` + string(TypePostpartum) + `' END) = $9::text)`
+	         WHEN (COALESCE(v.started_at, v.scheduled_at) AT TIME ZONE $10::text)::date > e.pregnancy_ended_on THEN '` + string(TypePostpartum) + `'
+	         WHEN (COALESCE(v.started_at, v.scheduled_at) AT TIME ZONE $10::text)::date = e.pregnancy_ended_on THEN '` + string(TypeBirth) + `'
+	         WHEN ((COALESCE(v.started_at, v.scheduled_at) + v.duration_minutes * interval '1 minute' - interval '1 microsecond')
+	               AT TIME ZONE $10::text)::date >= e.pregnancy_ended_on THEN '` + string(TypeBirth) + `'
+	         ELSE '` + string(TypePrenatal) + `' END) = $9::text)`
 
 // nullableID turns "the caller named none" into a real SQL NULL, which is
 // what the `$n::uuid IS NULL` halves above test. An empty string would be
@@ -531,13 +534,15 @@ func listScheduledVisits(
 		var givenName string
 		var preferredName, familyName sql.NullString
 		var endedOn *string
+		var moment Moment
 		if err := rows.Scan(&item.VisitID, &item.EngagementID, &givenName, &preferredName, &familyName,
-			&item.StaffID, &item.StaffName, &item.ScheduledAt, &item.IsOffEngagement, &endedOn); err != nil {
+			&item.StaffID, &item.StaffName, &item.ScheduledAt, &item.IsOffEngagement, &endedOn,
+			&moment.Start, &moment.Minutes, &moment.Recorded); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("visit: scan practice schedule row: %w", err)
 		}
 		item.ClientName = personname.Full(givenName, preferredName.String, familyName.String)
-		item.Type = DeriveType(item.ScheduledAt, endedOn, filter.zone)
+		item.Type = DeriveType(moment, endedOn, filter.zone)
 		list = append(list, item)
 	}
 	if err := rows.Err(); err != nil {

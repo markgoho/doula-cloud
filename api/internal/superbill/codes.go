@@ -144,15 +144,15 @@ func hasValue(options []Option, value string) bool {
 	return slices.ContainsFunc(options, func(o Option) bool { return o.Value == value })
 }
 
-// DefaultServiceType reads a Visit's date against the day the pregnancy
+// DefaultServiceType reads a Visit against the day the pregnancy
 // ended through visit.DeriveType, the one place ADR-0015's rule is written. A
 // postpartum-kind Engagement has no pregnancy end, so every line is
-// postpartum.
-func DefaultServiceType(at time.Time, pregnancyEndedOn *string, zone *time.Location, engagementKind string) ServiceType {
-	if engagementKind == "postpartum" {
+// postpartum unless a Staff member said otherwise.
+func DefaultServiceType(m visit.Moment, pregnancyEndedOn *string, zone *time.Location, engagementKind string) ServiceType {
+	if engagementKind == "postpartum" && m.Recorded == nil {
 		return Postpartum
 	}
-	switch visit.DeriveType(at, pregnancyEndedOn, zone) {
+	switch visit.DeriveType(m, pregnancyEndedOn, zone) {
 	case visit.TypeBirth:
 		return LaborAndBirth
 	case visit.TypePostpartum:

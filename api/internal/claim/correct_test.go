@@ -125,7 +125,7 @@ func TestCorrect_IsOpenOnlyToAClaimThePayerPaidOrPaidInPart(t *testing.T) {
 
 func TestCorrectAndVoid_AreRefusedToStaffWithNoRole(t *testing.T) {
 	e := newEnvAs(t, []fixture.StaffOption{fixture.NoRole()})
-	id := "00000000-0000-0000-0000-000000000000"
+	id := noSuchID
 	reqtest.ExpectStatus(t, http.MethodPost, e.base()+"/"+id+"/correct", http.StatusForbidden, e.SignedIn)
 	reqtest.ExpectStatus(t, http.MethodPost, e.base()+"/"+id+"/void", http.StatusForbidden, e.SignedIn, reqtest.JSON(claim.VoidRequest{Reason: reasonWithdraw}))
 	reqtest.ExpectStatus(t, http.MethodPut, e.base()+"/"+id+"/lines/"+id, http.StatusForbidden, e.SignedIn, reqtest.JSON(claim.LineEdit{}))
@@ -190,7 +190,7 @@ func TestEditLine_ChangesOnlyACorrectionsDraftAndSaysWhatChanged(t *testing.T) {
 	if sent.Units != 1 || sent.PlaceOfService == "21" {
 		t.Fatalf("the sent version was edited: %+v", sent)
 	}
-	e.editLine(paid.ClaimID, "00000000-0000-0000-0000-000000000000", http.StatusNotFound, claim.LineEdit{})
+	e.editLine(paid.ClaimID, noSuchID, http.StatusNotFound, claim.LineEdit{})
 }
 
 func (e *env) readSentVersionLine(v claim.View) claim.Line {

@@ -33,6 +33,8 @@ const (
 	CodeUnderMinimum           = "under_minimum"
 	CodeLimitExceeded          = "limit_exceeded"
 	CodeBirthAttestationNeeded = "birth_attestation_missing"
+	CodeVisitChanged           = "visit_changed"
+	CodeBirthUnclear           = "birth_unclear"
 	codeDoulaPrefix            = "doula_"
 
 	pregnancyWindowDays = 300
@@ -53,7 +55,7 @@ var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", servic
 // each read and never stored: the Practice's agreement, the Payer in force on
 // each date (confirmed by an Eligibility check), a live claims enrollment with
 // the Payer on the day it is sent, each rendering Doula's Program enrollment,
-// the Practice's charge for each service, the minimum duration, the count limits across the Client's Engagements for
+// the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
 // the pregnancy, and the birth attestation. A limit the rates file cannot
 // model is a warning, never a refusal. The send (#3474) calls it and refuses
 // while Problems is not empty.
@@ -96,6 +98,12 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 	}
 	for _, u := range file.ProgramOf(payer).Unmodeled {
 		res.Warnings = append(res.Warnings, u.Text)
+	}
+	if v.Status == StatusDraft && v.FrequencyCode != FrequencyVoid {
+		if err := checkVisits(ctx, tx, practiceID, v, &res); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return res, err
+		}
 	}
 	for i := range res.Lines {
 		if err := checkLine(ctx, tx, practiceID, v, &res, i, today); err != nil {
@@ -234,7 +242,7 @@ func checkLimits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 		case payerrates.KindCount:
 			var before int
 			if err := tx.QueryRowContext(ctx, countBefore,
-				practiceID, v.EngagementID, l.programID, l.ServiceID, l.ServiceDate, l.LineID, pregnancyWindowDays).Scan(&before); err != nil {
+				practiceID, v.EngagementID, l.programID, l.ServiceID, l.ServiceDate, l.LineID, pregnancyWindowDays, v.ClaimID).Scan(&before); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return wrap(err)
 			}
@@ -248,7 +256,8 @@ func checkLimits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 }
 
 // countBefore counts the live lines for the same program and service that
-// come before a line (by date of service, then id) on every Engagement of the
+// come before a line (by date of service, then id), or that another Claim has
+// already sent whatever their date, on every Engagement of the
 // same Client at the Practice whose pregnancy is the same one: the same
 // Engagement, or one whose end or due date is within 300 days of this one's.
 // Only each Claim's newest version counts, so a correction is not counted
@@ -262,7 +271,7 @@ SELECT count(*) FROM claim_lines l2
   JOIN engagements e1 ON e1.id = $2
  WHERE l2.practice_id = $1 AND l2.program_id = $3 AND l2.service_id = $4 AND e2.client_id = e1.client_id
    AND (e2.id = e1.id OR abs(COALESCE(e2.pregnancy_ended_on, e2.due_date) - COALESCE(e1.pregnancy_ended_on, e1.due_date)) <= $7)
-   AND (l2.service_date, l2.id) < ($5::date, $6::uuid)`
+   AND ((l2.service_date, l2.id) < ($5::date, $6::uuid) OR (v2.status = 'frozen' AND c2.id <> $8))`
 
 func friendlyDay(day string) string {
 	t, err := time.Parse(time.DateOnly, day)

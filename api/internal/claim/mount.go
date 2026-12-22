@@ -31,6 +31,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 	ir.Exempt("PUT "+engagementBase+"/{claimId}/lines/{lineId}",
 		"naturally idempotent (docs/api-design.md rule 4): setting a field of a correction's line to the value it holds changes nothing and answers the same 200",
 		true, EditLineHandler())
+	ir.Exempt("PUT "+engagementBase+"/{claimId}/lines/{lineId}/from-visit",
+		"naturally idempotent (docs/api-design.md rule 4): filling a line that already agrees with its Visit changes nothing and answers the same 200",
+		true, RefillLineHandler())
 	ir.Exempt("DELETE "+engagementBase+"/{claimId}",
 		"deleting a draft that is already gone refuses with a 404 and changes nothing",
 		true, DeleteHandler())

@@ -125,7 +125,7 @@ func TestResponses_ALateAnswerForASentVersionNeverLandsOnARefileDraftThatSharesI
 
 func TestCheckStatusAndRefile_NeedAClaimOnThisEngagement(t *testing.T) {
 	e := newEnv(t)
-	none := "00000000-0000-0000-0000-000000000000"
+	none := noSuchID
 	e.checkStatus(none, http.StatusNotFound)
 	reqtest.ExpectStatus(t, http.MethodPost, e.base()+"/"+none+"/refile", http.StatusNotFound, e.SignedIn,
 		reqtest.Header("Idempotency-Key", fmt.Sprintf("refile-%d", sends.Add(1))))

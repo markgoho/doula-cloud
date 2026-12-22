@@ -21,7 +21,7 @@ import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
 import { DISMISSAL_REASONS } from './consultationRequest.js';
 import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
-import { engagementStatusText } from './engagementDetail.js';
+import { engagementStatusText, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
 import { formatAmount } from './invoice.js';
 import { employmentTypeLabel, roleLabel } from './roles.js';
@@ -59,6 +59,7 @@ const TITLES: Record<string, string> = {
 	visit_scheduled: 'Visit moved',
 	visit_notes_edited: 'Visit notes changed',
 	visit_timing_recorded: 'Visit length recorded',
+	visit_type_set: 'Visit type changed',
 
 	visit_requested: 'Visit requested',
 	visit_request_changed: 'Visit request changed',
@@ -348,6 +349,7 @@ const CHANGES: readonly (readonly [key: string, side: Side])[] = [
 	['status', (value) => text(value) && engagementStatusText(value as string)],
 	['kind', (value) => text(value) && kindLabel(value as string)],
 	['dueDate', (value, zone) => text(value) && formatCalendarDayThisYear(value as string, zone)],
+	['visitType', (value) => text(value) && visitTypeLabel(value as string)],
 	['scheduledAt', (value, zone) => text(value) && atClock(value as string, zone)],
 	['amountCents', (value) => cents(value)],
 	['netDays', (value) => (typeof value === 'number' ? `${value} ${value === 1 ? 'day' : 'days'}` : undefined)],

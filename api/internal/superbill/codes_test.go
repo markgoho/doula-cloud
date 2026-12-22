@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/superbill"
+	"doula-cloud/api/internal/visit"
 )
 
 func TestUnitsFromMinutes(t *testing.T) {
@@ -59,10 +60,18 @@ func TestDefaultServiceType(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := superbill.DefaultServiceType(at(tt.day), tt.ended, zone, tt.kind); got != tt.want {
+			if got := superbill.DefaultServiceType(visit.Moment{Start: at(tt.day)}, tt.ended, zone, tt.kind); got != tt.want {
 				t.Fatalf("DefaultServiceType = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestDefaultServiceType_AStaffMembersWordWins(t *testing.T) {
+	birth := visit.TypeBirth
+	m := visit.Moment{Start: time.Date(2027, 1, 5, 15, 0, 0, 0, time.UTC), Recorded: &birth}
+	if got := superbill.DefaultServiceType(m, nil, time.UTC, "postpartum"); got != superbill.LaborAndBirth {
+		t.Fatalf("DefaultServiceType = %q", got)
 	}
 }
 
