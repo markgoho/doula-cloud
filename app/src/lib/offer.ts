@@ -142,9 +142,9 @@ export interface DecisionOutcome {
 	link?: { href: string; label: string };
 }
 
-/** The words for what an answer did, from three persona consults on
- * #2268. A decline mails nobody (GLOSSARY.md's Offer entry), so the line
- * says where the Practice reads it. */
+/** The words for what an answer did (#2268), as facts (the brief's Voice
+ * rule 10, #3749). A decline mails nobody (GLOSSARY.md's Offer entry), so
+ * the line says the Practice can see it, never that it was told. */
 export function decisionOutcome(
 	decision: OfferDecision,
 	practiceName: string,
@@ -154,14 +154,14 @@ export function decisionOutcome(
 		const work = decision.engagementKind === 'postpartum' ? 'postpartum care' : 'birth';
 		const name = `${decision.clientName}'s ${work}`;
 		return {
-			message: `You accepted. You're on ${name}.`,
+			message: `Offer accepted, ${name}`,
 			link: { href: engagementHref(decision.engagementId), label: `Open ${name}` }
 		};
 	}
 	if (decision.state === 'accepted') {
-		return { message: 'You accepted.' };
+		return { message: 'Offer accepted' };
 	}
-	return { message: `You declined. ${practiceName} can see that on the Client's page.` };
+	return { message: `Offer declined, visible to ${practiceName}` };
 }
 
 /** Decides one of the caller's own Offers: 'accept' or 'decline'.

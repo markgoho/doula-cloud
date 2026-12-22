@@ -8,7 +8,7 @@
 	import { dueLine, nameOnly, type Need } from '#lib/overview.js';
 	import { CONNECT_STATUS_BADGES } from '#lib/payments.js';
 	import type { ConnectHealth } from '#lib/practiceLanding.js';
-	import { decideOffer, type DecisionOutcome } from '#lib/offer.js';
+	import type { OfferDecision } from '#lib/offer.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import IconCircle from '#lib/components/atoms/IconCircle.svelte';
@@ -44,8 +44,7 @@
 		isFocusedOnAppear: boolean;
 		onResolved: (id: string, message: string) => void;
 		onReminded: (contractId: string) => void;
-		onDecided: () => Promise<void>;
-		offerOutcome: DecisionOutcome | undefined;
+		onAnswerOffer: (offerId: string, action: 'accept' | 'decline') => Promise<OfferDecision>;
 	}
 
 	let {
@@ -60,8 +59,7 @@
 		isFocusedOnAppear,
 		onResolved,
 		onReminded,
-		onDecided,
-		offerOutcome = $bindable()
+		onAnswerOffer
 	}: Properties = $props();
 
 	const base = $derived({ practiceId });
@@ -321,15 +319,10 @@
 		<PanelHeader name={need.name} line={`Due ${day(need.offer.dueDate)}`} {lead} {isFocusedOnAppear} />
 		<OfferInbox
 			offers={[need.offer]}
-			onDecide={async (offerId, action) => {
-				const decision = await decideOffer(apiFetchWithSession, practiceId, offerId, action);
-				await onDecided();
-				return decision;
-			}}
+			onDecide={onAnswerOffer}
 			{practiceName}
 			{timeZone}
 			{engagementHref}
-			bind:outcome={offerOutcome}
 		/>
 	{:else if need.kind === 'billing'}
 		<PanelHeader name={need.name} line={need.status} {lead} {isFocusedOnAppear} />

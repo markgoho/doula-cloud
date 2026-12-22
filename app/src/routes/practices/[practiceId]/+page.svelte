@@ -8,7 +8,7 @@
 		isHomeScreenRequiredForPush,
 		registerPushSubscription
 	} from '#lib/pushRegistration.js';
-	import { decideOffer, isOpen, type DecisionOutcome } from '#lib/offer.js';
+	import { decideOffer, decisionOutcome, isOpen, type DecisionOutcome, type OfferDecision } from '#lib/offer.js';
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
 	import {
 		closeSecondFactorRecommendation,
@@ -157,8 +157,6 @@
 		}, 'Failed to load your Practice');
 	}
 
-	let offerOutcome = $state<DecisionOutcome>();
-
 	const practiceId = $derived(page.params.practiceId!);
 	const timeZone = $derived(session.timezone);
 	const isOneDoula = $derived(!hasDoulaChoice(session));
@@ -184,6 +182,12 @@
 
 	let resolvedIds = $state<string[]>([]);
 	let resolvedNote = $state('');
+	let offerOutcome = $state<DecisionOutcome>();
+
+	const offerNeedId = (offerId: string) => `offer-${offerId}`;
+	const openOffers = $derived(
+		(landing?.openOffers ?? []).filter((offer) => isOpen(offer) && !resolvedIds.includes(offerNeedId(offer.offerId)))
+	);
 
 	const needs = $derived.by<Need[]>(() => {
 		if (!landing) return [];
@@ -195,7 +199,7 @@
 			noDoula: landing.declined && landing.declined !== 'unavailable' ? landing.declined.items : undefined,
 			messages: waitingOnReply.items,
 			invoices: landing.overdueInvoices && landing.overdueInvoices !== 'unavailable' ? landing.overdueInvoices : undefined,
-			offers: landing.openOffers.filter((offer) => isOpen(offer)),
+			offers: openOffers,
 			requests: landing.requests && landing.requests !== 'unavailable' ? landing.requests.items : undefined,
 			consultations:
 				landing.consultationRequests && landing.consultationRequests !== 'unavailable'
@@ -225,7 +229,9 @@
 
 	let noteFor = $state('');
 	$effect(() => {
-		if ((chosenId ?? '') !== noteFor) resolvedNote = '';
+		if ((chosenId ?? '') === noteFor) return;
+		resolvedNote = '';
+		offerOutcome = undefined;
 	});
 
 	function itemHref(need: Need): string {
@@ -239,7 +245,21 @@
 		void goto(itemHref(need), { reset: false });
 	}
 
+	async function answerOffer(offerId: string, action: 'accept' | 'decline'): Promise<OfferDecision> {
+		resolvedNote = '';
+		offerOutcome = undefined;
+		const decision = await decideOffer(apiFetchWithSession, practiceId, offerId, action);
+		chosenId = '';
+		noteFor = '';
+		resolvedIds = [...resolvedIds, offerNeedId(offerId)];
+		offerOutcome = decisionOutcome(decision, session.practiceName, offerEngagementHref);
+		void goto(resolve('/practices/[practiceId]', { practiceId }), { replace: true, reset: false });
+		await refreshLanding();
+		return decision;
+	}
+
 	async function resolveNeed(id: string, message: string) {
+		offerOutcome = undefined;
 		const at = Math.max(needs.findIndex((need) => need.id === id), 0);
 		if (id.startsWith('cover-')) {
 			await refreshLanding();
@@ -260,6 +280,7 @@
 	}
 
 	function reminded(contractId: string) {
+		offerOutcome = undefined;
 		resolvedNote = 'Reminder sent';
 		void contractId;
 	}
@@ -274,7 +295,7 @@
 
 	const zoneNote = $derived(
 		practiceZoneNote(
-			(isDoula(session) && (landing?.openOffers.some((offer) => isOpen(offer)) ?? false)) ||
+			(isDoula(session) && openOffers.length > 0) ||
 				waitingOnReply.items.some((item) => hasClockTime(item.lastMessageAt))
 		)
 	);
@@ -402,8 +423,7 @@
 			isFocusedOnAppear={chosenId === need.id}
 			onResolved={resolveNeed}
 			onReminded={reminded}
-			onDecided={refreshLanding}
-			bind:offerOutcome
+			onAnswerOffer={answerOffer}
 		/>
 	{/key}
 {/snippet}
@@ -423,6 +443,12 @@
 			/>
 		{/if}
 		{#if resolvedNote}<Notice variant="status" message={resolvedNote} />{/if}
+		{#if offerOutcome}
+			<stack-l space="var(--space-2)">
+				<Notice variant="status" message={offerOutcome.message} isFocusedOnAppear />
+				{#if offerOutcome.link}<Link href={offerOutcome.link.href} label={offerOutcome.link.label} />{/if}
+			</stack-l>
+		{/if}
 		{#if overviewRead.refreshError}<Notice variant="error" message={overviewRead.refreshError} />{/if}
 	</stack-l>
 {/snippet}
@@ -637,14 +663,10 @@
 		{/if}
 		{#if isAmbientContractor(session)}
 			<Text text="Work at this Practice reaches you as an Offer. Once you accept one, your work with the Client is here." />
-			{#if landing && landing.openOffers.length > 0}
+			{#if openOffers.length > 0 || offerOutcome}
 				<OfferInbox
-					offers={landing.openOffers}
-					onDecide={async (offerId, action) => {
-						const decision = await decideOffer(apiFetchWithSession, practiceId, offerId, action);
-						await refreshLanding();
-						return decision;
-					}}
+					offers={openOffers}
+					onDecide={answerOffer}
 					practiceName={session.practiceName}
 					timeZone={session.timezone}
 					engagementHref={offerEngagementHref}

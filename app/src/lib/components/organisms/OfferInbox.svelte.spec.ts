@@ -170,7 +170,7 @@ describe('OfferInbox.svelte', () => {
 
 		expect(onDecide).toHaveBeenCalledWith('offer-1', 'decline');
 		const status = page.getByRole('status');
-		await expect.element(status).toHaveTextContent('You declined. Rooted Birth Collective can see that on the Client\'s page.');
+		await expect.element(status).toHaveTextContent('Offer declined, visible to Rooted Birth Collective');
 		await expect.element(status).toHaveFocus();
 	});
 
@@ -197,7 +197,7 @@ describe('OfferInbox.svelte', () => {
 		await page.getByRole('button', { name: 'Accept' }).click();
 
 		const status = page.getByRole('status');
-		await expect.element(status).toHaveTextContent("You accepted. You're on Adaeze Nwosu's birth.");
+		await expect.element(status).toHaveTextContent("Offer accepted, Adaeze Nwosu's birth");
 		await expect.element(status).toHaveFocus();
 		await expect
 			.element(page.getByRole('link', { name: "Open Adaeze Nwosu's birth" }))
