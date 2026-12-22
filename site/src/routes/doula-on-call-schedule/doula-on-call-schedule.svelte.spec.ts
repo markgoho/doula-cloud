@@ -31,10 +31,10 @@ describe('/doula-on-call-schedule (#3089)', () => {
 		]) {
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
 		}
-		await expect.element(testPage.getByText('the screen lists the days nobody is on call', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('On days nobody is on call', { exact: false })).toBeVisible();
 	});
 
-	it('puts plain words beside the on-call window and the coverage gap (R14)', async () => {
+	it('puts plain words beside the on-call window and time away (R14)', async () => {
 		await render(Page);
 		await expect
 			.element(testPage.getByText('meaning the days a doula can be reached for that birth', { exact: false }))
@@ -44,11 +44,11 @@ describe('/doula-on-call-schedule (#3089)', () => {
 			.toBeVisible();
 	});
 
-	it('says plainly that it does not find, send or message a backup, and covers births only (R7)', async () => {
+	it('says plainly that it does not pick a backup or email a covering doula, and covers births only (R7)', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText('Finding a backup is up to you.', { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByText('won\'t send a backup to a birth or message the backup doula', { exact: false }))
+			.element(testPage.getByText("won't pick one, and naming a covering doula sends that doula no email", { exact: false }))
 			.toBeVisible();
 		await expect.element(testPage.getByText('no email goes out', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Postpartum care has no on-call days.')).toBeVisible();
