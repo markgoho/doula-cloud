@@ -2,7 +2,7 @@
 
 The copy below is **final and verbatim**. It was written on [Publish the Terms of Service and the Privacy Policy at /terms and /privacy (#1556)](https://github.com/markgoho/doula-cloud/issues/1556), with [ADR-0054](../adr/0054-the-terms-hold-the-refund-rule-a-dispute-goes-to-court-and-only-an-owner-agrees.md) for the decisions no record held before 2026-09-28.
 
-The text of the version of 2026-12-17 is `site/src/lib/legalTexts/PrivacyPolicy20261217.svelte` ([#3671](https://github.com/markgoho/doula-cloud/issues/3671), after [#3178](https://github.com/markgoho/doula-cloud/issues/3178) and [#3138](https://github.com/markgoho/doula-cloud/issues/3138)), shown at `/privacy` and at `/privacy/2026-12-17` by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/privacy/+page.svelte` asserts the sentences that do legal work by their words.
+The text of the version of 2027-01-01 is `site/src/lib/legalTexts/PrivacyPolicy20270101.svelte` ([#1393](https://github.com/markgoho/doula-cloud/issues/1393), after [#3671](https://github.com/markgoho/doula-cloud/issues/3671), [#3178](https://github.com/markgoho/doula-cloud/issues/3178) and [#3138](https://github.com/markgoho/doula-cloud/issues/3138)), shown at `/privacy/2027-01-01`, and at `/privacy` from that date, by `site/src/lib/components/LegalPage.svelte` (#1816). The spec beside `site/src/routes/privacy/+page.svelte` asserts the sentences that do legal work by their words.
 
 **Every claim about a company, a cookie or how long something is kept was checked against the code and the ADR that owns it before it was written.** The table under [Where each claim was checked](#where-each-claim-was-checked) names the source of each. A change to the product that makes a sentence false is a new version of this policy, in the same commit as the change.
 
@@ -23,6 +23,7 @@ The text of the version of 2026-12-17 is `site/src/lib/legalTexts/PrivacyPolicy2
 - **The Client section is written to the Client**, in the second person, because she is the reader least likely to know that a company other than her doula holds her record.
 - **The product name is a token**, through `PRODUCT_NAME`.
 - **The version of October 2, 2026 is not a material change** ([#1595](https://github.com/markgoho/doula-cloud/issues/1595)). It adds GitHub and says how long Feedback is kept, which the policy's own rule ("A change to what happens to anyone's data is material") would make material for a Practice that had agreed to the version before it. No Practice had: DoulaCloud has not launched, and no Practice had agreed to the version of September 29 on the deployed app. A material change exists to email an Owner and ask her to agree again (ADR-0053), and with no Owner who agreed to anything, the version changes nothing anybody agreed to, which is the same reason `api/internal/legal`'s test gives for a first version. The version also takes effect the day it is published, because the page prints only the version in force and has no way to show one that is still pending. After launch, a version like this one is material.
+- **The version of January 1, 2027 is not a material change** ([#1393](https://github.com/markgoho/doula-cloud/issues/1393), ADR-0082). It keeps a new thing, the label of the link a Practice was started from, which the policy's own rule would make material for a Practice that had agreed to the version before it. It rests on the same ground as October 2: signup is closed to the public until January 1, so the only Owners who agreed to an earlier version are those the founder let in, and it changes nothing about data already held. A material version emails each Owner and asks them to agree again, and there is nobody to ask. The Terms of the same date are material because they add a business associate agreement that an Owner has to accept; this adds nothing for an Owner to accept. If a Practice other than the founder's own test Practices exists before January 1, this is material.
 
 ---
 
@@ -30,7 +31,7 @@ The text of the version of 2026-12-17 is `site/src/lib/legalTexts/PrivacyPolicy2
 
 This policy says what Elephantine LLC, which operates DoulaCloud, holds about each person who uses DoulaCloud or visits this site: where it comes from, what it is used for, who else receives it, how long it is kept, and how you see it, correct it or have it erased. “We” and “us” mean Elephantine LLC.
 
-This version takes effect on December 11, 2026. The history of every version is at the end of this page.
+This version takes effect on January 1, 2027. The history of every version is at the end of this page.
 
 ## Who decides about your data
 
@@ -43,9 +44,9 @@ For the account of each person who owns or works at a practice, and for a visito
 ## What we never do
 
 - We do not sell anyone's data.
-- We do not use it for advertising, and DoulaCloud shows no advertisements.
+- We do not use it to advertise to anyone, and DoulaCloud shows no advertisements.
 - No email we send is tracked for opens or clicks. A message from your doula is only a message.
-- We do not study what a named person does in DoulaCloud. The record of who changed what is there for the practice to read, and the only use we measure is how many Credits each practice bought and spent.
+- We do not study what a named person does in DoulaCloud. The record of who changed what is there for the practice to read, and all we count is how many Credits each practice bought and spent, and where practices come from.
 
 ## If you own a practice
 
@@ -53,6 +54,7 @@ When you create a practice, and while you run it, we hold:
 
 - your name and email address, and the password and any second sign-in factor you set. Google Identity Platform checks your password for us, and we do not store it;
 - your practice's name, its time zone, and what else you enter about it;
+- if you start your practice from one of our links, the label in that link, which says which site, email or ad it came from. We keep it with your practice, to count where practices come from. We do not use it for anything else, and we do not give it to an ad company;
 - the Credits your practice buys and spends. Stripe takes the payment, and we never see your card number;
 - your practice's Stripe account number, and whether Stripe says it can take payments;
 - your practice's public page, if you publish one. It is public by design, and shows what you put on it, including the name and email address you give as its contact;
@@ -60,7 +62,7 @@ When you create a practice, and while you run it, we hold:
 - what you tell us through Feedback, with the name and version of your browser;
 - a record of each change you make, with who made it and when.
 
-We use it to run DoulaCloud for your practice, to charge for Credits, to email you about your practice's account, and to answer you.
+We use the rest to run DoulaCloud for your practice, to charge for Credits, to email you about your practice's account, and to answer you.
 
 ## If you work at a practice
 
@@ -110,7 +112,7 @@ What you typed is deleted at once when the practice dismisses your request. If n
 
 ## If you visit this site
 
-This site sets no cookies. Its home page runs two scripts: one of ours, which copies any campaign tags in the address you arrived by, such as `utm_source`, into the waitlist form, and one from Pirsch, which counts visits to that page. Each of the three calculators under `/tools` runs a script of ours, which does its math in your browser and sends nothing. A practice's request page runs a script of ours, which sends your request when you press the button; with scripts off, the form sends it without one. No other page runs a script.
+This site sets no cookies. Every page of doula.cloud runs a short script of ours that passes the label in a link you arrived by along to the next page and to signup. It stores nothing. A page with the waitlist form also runs a script of ours, which copies any campaign tags in the address you arrived by, such as `utm_source`, into the form. The home page also runs one from Pirsch, which counts visits to that page. Each of the three calculators under `/tools` also runs a script of ours, which does its math in your browser and sends nothing. A practice's request page also runs a script of ours, which sends your request when you press the button; with scripts off, the form sends it without one. No page runs any other script.
 
 Pirsch, a German company, counts how many people visit the home page, and holds its counts in Germany. It works out that two visits came from the same person by mixing your IP address, your browser's own description of itself, the date and a secret value into a fingerprint that cannot be unscrambled. Your IP address goes in and is thrown away, never stored. The secret changes daily and differs from site to site, so nothing can recognize you tomorrow or on another site. Your rough location comes from a list Pirsch holds on its own machines, not from keeping your address. Pirsch never sees your name or your email address, and it cannot connect a visit to a signup. We count visits because a waitlist number means little without knowing how many people saw the page. A tracker blocker stops the count, and nothing on the page breaks.
 
@@ -150,6 +152,8 @@ DoulaCloud sets one cookie, `__session`, which keeps you signed in. It is used f
 
 When a person who owns or works at a practice signs in, Google's sign-in library keeps a record of the sign-in in the browser's own storage until they sign out. The app also keeps a form you have not sent yet, such as a new client's intake, in the browser tab's own storage until the tab is closed.
 
+While you set up a practice, the tab's storage also keeps what you have typed, never your password, and the label of the link you arrived by. Both are removed from it when the practice is created.
+
 This site sets no cookies.
 
 ## How long we keep data
@@ -165,7 +169,7 @@ This site sets no cookies.
 - Mailgun deletes its logs of each email within 30 days.
 - Feedback is deleted 24 months after it was sent, unless it is erased sooner as described above. GitHub's note of it names nobody, and stays.
 
-Some records stay after a practice or a login is deleted: the practice's own name and details, the Credits it bought and spent, the record of what was done and by whom, with each client's details made unreadable, and the record of when an Owner agreed to the Terms of Service and to this policy. We keep them for our accounts and taxes, and because the record of an agreement is needed most after the person who agreed has gone.
+Some records stay after a practice or a login is deleted: the practice's own name and details, with the label of the link it was started from, the Credits it bought and spent, the record of what was done and by whom, with each client's details made unreadable, and the record of when an Owner agreed to the Terms of Service and to this policy. We keep them for our accounts and taxes, to count where practices come from, and because the record of an agreement is needed most after the person who agreed has gone.
 
 ## How we protect data
 
@@ -203,12 +207,14 @@ Email [hello@doula.cloud](mailto:hello@doula.cloud). That address reaches a pers
 
 ## Version history
 
-1. December 11, 2026. Not a material change. Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking.
-2. October 27, 2026. Not a material change. Says the waitlist keeps whether you asked to be in the pilot.
-3. October 22, 2026. Not a material change. Names Buttondown, which keeps the waitlist, and Pirsch, which counts visits to the home page without a cookie.
-4. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
-5. October 2, 2026. Not a material change. Says how long Feedback is kept, what erases it, and that GitHub keeps a note of each piece.
-6. September 29, 2026. Not a material change. First version.
+1. January 1, 2027. Not a material change. Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on.
+2. December 17, 2026. Not a material change. Says a person who works at a practice can add a picture of themselves, who sees it, and how it is deleted.
+3. December 11, 2026. Not a material change. Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking.
+4. October 27, 2026. Not a material change. Says the waitlist keeps whether you asked to be in the pilot.
+5. October 22, 2026. Not a material change. Names Buttondown, which keeps the waitlist, and Pirsch, which counts visits to the home page without a cookie.
+6. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
+7. October 2, 2026. Not a material change. Says how long Feedback is kept, what erases it, and that GitHub keeps a note of each piece.
+8. September 29, 2026. Not a material change. First version.
 
 ---
 
@@ -221,13 +227,17 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | Who decides about your data | The Practice decides about a Client's record, and DoulaCloud holds it for her; DoulaCloud decides about account and visitor data. | ADR-0027 (erasure is the Practice's act); ADR-0033 (a login is the person's own). |
 | What we never do | No sale, no advertising. | Nothing in `api/` or `app/` sends data to an advertiser; ADR-0046. |
 | What we never do | No open or click tracking in any email. | ADR-0030. Checked: `mail.MailgunSender.Send` posts only a `text` part, so there is nothing a tracking pixel could ride in, and the tracking CNAME is not installed. |
-| What we never do | No study of a named person's use; the only measure is Credits bought and spent. | ADR-0046, "the app counts nothing about anyone". |
+| What we never do | No study of a named person's use; the only counts are Credits bought and spent, and where Practices come from. | ADR-0046, "the app counts nothing about anyone"; ADR-0082 and #1393 for the source. |
 | If you own a practice | Identity Platform checks the password, and DoulaCloud does not store it. | ADR-0026. Checked: the `staff` table holds `identity_uid`, `name` and `email`, and no password column exists. |
 | If you own a practice | Stripe takes the Credit payment; no card number reaches DoulaCloud. | `docs/environment.md` "No PHI reaches Stripe": the Credit flow sends a Practice id and a count. |
 | If you own a practice | The Practice Page is public and carries a named contact. | `GLOSSARY.md` **Practice Page**; `site/src/routes/p/[slug]/+page.svelte`. |
 | If you own a practice | The date, time and IP address of the agreement. | ADR-0053: one `activity` row with both versions and the IP address from `clientip.From`. Built by #1547. |
 | If you own a practice | Feedback keeps the browser's name and major version, never the raw header. | `api/internal/feedback/browser.go`, `ParseBrowser`. |
 | If you own a practice | A record of each change, with who and when. | ADR-0022; `CLAUDE.md`'s audit-trail expectation. |
+| If you own a practice | The label of the link a Practice was started from is kept with it, used only to count where Practices come from, and given to no ad company. | #1393; ADR-0082; ADR-0016. Checked 2026-12-22: the four columns of migration 00275, written by `staffauth` at creation and read only by `ops_monthly_credits`, which `GET /api/credits/monthly` in `api/cmd/ops` calls. No pixel or ad script exists. |
+| If you visit this site | Every page runs a script of ours that passes the label to the next page and to signup and stores nothing. | ADR-0082, "Consequences". **Not checked against code: the script is built on another branch.** Check it before this version merges. |
+| Cookies and storage | While a Practice is set up, the tab keeps the answers, never the password, and the label, removed when the Practice is created. | Checked 2026-12-22: the `signup-draft` entry in `app/src/routes/(signed-out)/signup/signupJourney.svelte.ts`. |
+| How long we keep data | The label stays with a deleted Practice. | Checked 2026-12-22: `api/internal/practicedeletion` sets `deleted_at` and keeps the `practices` row. |
 | If you work at a practice | One person, one login across Practices; each Practice sees only its own work with her. | ADR-0008; ADR-0015; ADR-0033. The database refuses a read across Practices: row-level security on every Practice table, proved by `api/internal/rlsguardrail`. |
 | If you work at a practice | Login deletion is immediate, replaces the name and email, keeps the work under "Deleted Staff Member", and refuses the last Owner. | ADR-0033. Checked: `api/internal/staffauth/logindeletion.go`. |
 | If you work at a practice | A Staff member can add a picture of themselves, which is cut square, made smaller and stripped of location data, and kept as the copy, not the file sent. It is shown to the Members of each Practice they work at and to a Client who has or had a scheduled Visit with them, and is removed on request or with the login. | ADR-0080. Checked: `api/internal/profileimage` (`Normalize`), `api/internal/staffauth/picture.go` (the read routes), `api/internal/portal/doulapicture.go`, `api/internal/staffauth/logindeletion.go` (the file is deleted before the row is redacted). |
@@ -242,7 +252,7 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | If you are a client of a practice | What erasure removes, that Stripe's Customer is deleted, that her history of changes becomes unreadable, and that free text stays. | ADR-0027 (redact in place; crypto-shredding; free text is not scrubbed; the Stripe Customer is deleted). The Medicaid hold in ADR-0031's amendment is not built (#335), so the policy does not describe it; the version that builds it adds it. |
 | If you are a client of a practice | A Client can send Feedback from the portal; it goes to DoulaCloud, never to her Practice. | `clientauth.FeedbackHandler`, mounted as `POST /api/portal/feedback` in `api/internal/clientauth/mount.go` ("any signed-in Client sends a piece of Feedback from any portal screen"); `PortalFeedback` in `app/src/routes/portal/(authenticated)/+layout.svelte`. `GLOSSARY.md` **Feedback**: "no Staff member reads it and a Practice's export leaves it out". |
 | If you are a client of a practice | Her Feedback is erased when her record is erased, and when her Practice is deleted; a piece sent from a portal page with no single Engagement goes when the last Practice with a record of her erases it. | `client.Erase` calls `eraseFeedback` (`erase_client_feedback`, 00121) for the record and for each record merged into it (`api/internal/client/erase.go`); the Portal Account branch calls `erase_portal_account_feedback` only when `portal_account_reaches_a_live_client` is false. Practice Deletion reaches both through the same cascade: `api/internal/practicedeletion/outbox_test.go`, `TestWorker_FinalizeDestroysClientFeedbackAndLeavesStaffFeedback`. Decided on #1525 and #1501 Q3. |
-| If you visit this site | The site sets no cookies. The home page runs our utm-filling script and Pirsch's; the three calculators and the request page run a script of ours, and no other page runs one. | `site/src/routes/+layout.ts` (`csr = false`); `site/src/routes/+page.svelte` (the Pirsch tag in `<svelte:head>`); `site/src/lib/components/WaitlistCard.svelte` (the inline script); the `csr = true` in `site/src/routes/tools/*/+page.ts` and `site/src/routes/p/[slug]/request/+page.ts` is the whole list (`grep -rn "export const csr" site/src/routes`, checked 2026-12-11). The calculators fetch nothing: `grep -rn "fetch(" site/src/routes/tools` finds none. ADR-0016; ADR-0051; ADR-0070. |
+| If you visit this site | The site sets no cookies. A page with the waitlist form runs our utm-filling script, the home page runs Pirsch's, the three calculators and the request page run a script of ours, and apart from the label script below no page runs another. | `site/src/routes/+layout.ts` (`csr = false`); `site/src/routes/+page.svelte` (the Pirsch tag in `<svelte:head>`); `site/src/lib/components/WaitlistCard.svelte` (the inline script), which the home page and other marketing pages render; the `csr = true` in `site/src/routes/tools/*/+page.ts` and `site/src/routes/p/[slug]/request/+page.ts` (`grep -rn "export const csr" site/src/routes`, checked 2026-12-22). The calculators fetch nothing: `grep -rn "fetch(" site/src/routes/tools` finds none. ADR-0016; ADR-0051; ADR-0070; ADR-0082. |
 | If you send a request to a practice | What is collected: name, email address, optional phone number and message; the IP address only for rate limiting, kept up to a day. | `api/internal/consultationrequest` (`Fields`, the limits, `BucketRetention = 24 * time.Hour` in `sweep.go`); `rate_limit_buckets` and `rate_limit_refusals` are swept for this endpoint's names; ADR-0070, "The abuse boundary". |
 | If you send a request to a practice | Only the practice's Owners and Admins read it; the practice decides and DoulaCloud stores it for her. | ADR-0070, "Who sees it" (`staffauth.OwnerAndAdmin`) and "Privacy" (the founder's ruling of 2026-12-11). |
 | If you send a request to a practice | Mailgun sends the practice an email carrying none of what was typed, at most one an hour; the sender gets no email. | ADR-0070, "Notification"; `api/internal/consultationrequest/notify.go` and its test; ADR-0009's content rule. |

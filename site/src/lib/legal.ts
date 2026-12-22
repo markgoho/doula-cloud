@@ -85,6 +85,12 @@ export const PRIVACY: LegalDocument = {
 			effective: '2026-12-17',
 			material: false,
 			change: 'Says a person who works at a practice can add a picture of themselves, who sees it, and how it is deleted.'
+		},
+		{
+			effective: '2027-01-01',
+			material: false,
+			change:
+				'Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on.'
 		}
 	]
 };

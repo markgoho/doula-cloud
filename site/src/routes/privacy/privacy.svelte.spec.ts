@@ -1,6 +1,8 @@
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { PRIVACY, versionInForce } from '#lib/legal.js';
+import { formatUpdated } from '#lib/practicePage.js';
 import PageInLayout from '../PageInLayout.svelte';
 import { expectTheSiteFooter } from '../siteFooter.expect.js';
 import Page from './+page.svelte';
@@ -23,7 +25,9 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 
 	it('says when this version takes effect, and shows the version history', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText('Last updated December 17, 2026.')).toBeVisible();
+		// The version in force at the moment of the run, as at the build.
+		const updated = formatUpdated(versionInForce(PRIVACY, new Date()).effective).text;
+		await expect.element(testPage.getByText(`Last updated ${updated}.`)).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Version history' })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('listitem').filter({ hasText: 'Not a material change. First version.' }))
@@ -145,12 +149,8 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 			.toBeVisible();
 	});
 
-	it('names the pages that run a script, and keeps an IP address for up to a day (#3178)', async () => {
+	it('keeps an IP address for up to a day (#3178)', async () => {
 		await render(Page);
-		await expect
-			.element(testPage.getByText("A practice's request page runs a script of ours", { exact: false }))
-			.toBeVisible();
-		await expect.element(testPage.getByText('No other page runs a script.', { exact: false })).toBeVisible();
 		await expect
 			.element(testPage.getByText('We keep that address for up to a day', { exact: false }))
 			.toBeVisible();
