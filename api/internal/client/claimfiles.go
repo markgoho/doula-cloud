@@ -39,7 +39,7 @@ func EraseArrivedClaimFile(ctx context.Context, tx *sql.Tx, fileID string, now t
 		          JOIN engagements e ON e.id = c.engagement_id
 		          JOIN clients cl ON cl.id = e.client_id
 		         WHERE v.patient_control_number = ANY (claim_file_control_numbers(f.contents))
-		           AND cl.erased_at IS NOT NULL
+		           AND cl.standing IN ('erased', 'merged_then_erased')
 		           AND NOT EXISTS (SELECT 1 FROM client_erasure_holds h WHERE h.client_id = cl.id AND h.finished_at IS NULL))`,
 		fileID, now); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

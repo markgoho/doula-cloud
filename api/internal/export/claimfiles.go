@@ -19,7 +19,7 @@ const claimFileIsExported = `f.raw IS NOT NULL AND NOT EXISTS (
 	  JOIN claims c ON c.id = v.claim_id
 	  JOIN engagements e ON e.id = c.engagement_id
 	  JOIN clients cl ON cl.id = e.client_id
-	 WHERE v.patient_control_number = ANY (claim_file_control_numbers(f.contents)) AND cl.erased_at IS NOT NULL)`
+	 WHERE v.patient_control_number = ANY (claim_file_control_numbers(f.contents)) AND cl.standing IN ('erased', 'merged_then_erased'))`
 
 func writeClaimFiles(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID string) error {
 	rows, err := tx.QueryContext(r.Context(),
