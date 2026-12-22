@@ -59,10 +59,6 @@ const (
 
 var modifierShape = regexp.MustCompile(`^[A-Z0-9]{2}$`)
 
-// PlacesOfService are the places a correction may name: the places a doula's
-// care happens, by CMS place of service code.
-var PlacesOfService = []string{"11", "12", "21", "22", "25"}
-
 // Correction is what a draft correction shows: the version it replaces, and
 // the field of its lines the payer named, in the payer's own words.
 type Correction struct {
@@ -71,6 +67,9 @@ type Correction struct {
 	// serviceDate or client, absent where the payer's words name none.
 	NamedField   NamedField `json:"namedField,omitempty"`
 	NamedBecause string     `json:"namedBecause,omitempty"`
+	// PlacesOfService is every place of service code the Payer's file names,
+	// the ones a line may be corrected to.
+	PlacesOfService []string `json:"placesOfService"`
 }
 
 // correctionsSpent counts the corrections of a Claim the clearinghouse took,
@@ -384,6 +383,10 @@ func EditLineHandler() apierr.Endpoint[View] {
 			refuse(w, MsgNotACorrection)
 			return
 		}
+		if req.PlaceOfService != nil && !slices.Contains(view.Correction.PlacesOfService, *req.PlaceOfService) {
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, string(fieldPlace), MsgPlaceNotAllowed)
+			return
+		}
 		next, changes := applyLineEdit(line, req)
 		if len(changes) > 0 {
 			if !saveLine(ctx, w, c, view, line, next, changes) {
@@ -424,8 +427,6 @@ func validLineEdit(w http.ResponseWriter, req LineEdit) bool {
 	switch {
 	case req.Units != nil && (*req.Units < 1 || *req.Units > maxUnits):
 		return bad(string(fieldUnits), MsgUnitsRange)
-	case req.PlaceOfService != nil && !slices.Contains(PlacesOfService, *req.PlaceOfService):
-		return bad(string(fieldPlace), MsgPlaceNotAllowed)
 	case req.DiagnosisCode != nil && *req.DiagnosisCode != diagnosisPrenatal && *req.DiagnosisCode != diagnosisPostpartum:
 		return bad("diagnosisCode", MsgDiagnosisAllowed)
 	case req.Modifiers != nil && len(*req.Modifiers) > maxModifiers:

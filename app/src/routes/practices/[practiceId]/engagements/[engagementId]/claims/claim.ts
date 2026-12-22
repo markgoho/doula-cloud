@@ -52,13 +52,20 @@ export const namedFieldHelp: Partial<Record<NamedField, string>> = {
 	client: "Correct the Client's details on the Payer, then send."
 };
 
-export const placesOfService = [
-	{ value: '11', label: '11, office' },
-	{ value: '12', label: '12, home' },
-	{ value: '21', label: '21, inpatient hospital' },
-	{ value: '22', label: '22, outpatient hospital' },
-	{ value: '25', label: '25, birthing center' }
-];
+const PLACE_OF_SERVICE_NAMES: Record<string, string> = {
+	'02': 'video or phone, away from home',
+	'10': 'video or phone, at home',
+	'11': 'office',
+	'12': 'home',
+	'21': 'inpatient hospital',
+	'22': 'outpatient hospital',
+	'25': 'birthing center',
+	'99': 'somewhere else'
+};
+
+export function placeOfServiceOptions(codes: readonly string[]): { value: string; label: string }[] {
+	return codes.map((value) => ({ value, label: [value, PLACE_OF_SERVICE_NAMES[value]].filter(Boolean).join(', ') }));
+}
 
 export const diagnoses = ['Z32.2', 'Z32.3'];
 
@@ -82,7 +89,7 @@ export function problemLink(
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
 	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
-	if (['no_start', 'no_length', 'not_birth_day', 'birth_unclear'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
+	if (['no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
 	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };
 	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
 		return { href: hrefs.payer, label: 'Check eligibility' };

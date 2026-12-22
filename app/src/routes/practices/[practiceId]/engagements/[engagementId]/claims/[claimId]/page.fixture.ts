@@ -148,7 +148,7 @@ export const correctionDraft: ClaimDraft = {
 	...readyDraft,
 	version: 2,
 	frequencyCode: '7',
-	correction: { ofVersion: 1, namedField: 'units', namedBecause: 'The payer counts this service as part of another service it already paid.' },
+	correction: { ofVersion: 1, placesOfService: ['02', '10', '12', '21', '77'], namedField: 'units', namedBecause: 'The payer counts this service as part of another service it already paid.' },
 	claimStatus: {
 		canVoid: false,
 		state: 'not_sent',

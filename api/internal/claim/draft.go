@@ -60,6 +60,7 @@ type visitRow struct {
 	// hasStart is false where nobody recorded or scheduled when it began, so
 	// moment.Start is only when it was logged.
 	hasStart bool
+	place    *visit.Place
 }
 
 type engagementFacts struct {
@@ -98,6 +99,11 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 		// coverage:ignore reason: a payer with a clearinghouse id (New York) lists both services, so only a rates-file edit reaches this
 		return Line{}, false
 	}
+	place, ok := payer.PlaceFor(string(b.place))
+	if !ok {
+		// coverage:ignore reason: TestEveryPayerAClaimReachesTakesEveryPlace holds the rates file to all of them
+		return Line{}, false
+	}
 	program := payerrates.Must().ProgramOf(payer)
 	region := ""
 	if f.zip != "" {
@@ -105,12 +111,9 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 	}
 	l := Line{
 		VisitID: v.id, ServiceDate: b.date, ServiceID: ServiceID(service.ID), ProcedureCode: service.Codes[0],
-		Modifiers: append([]string{}, service.Modifiers...), Units: 1, PlaceOfService: placeHome,
+		Modifiers: slices.Concat([]string{}, service.Modifiers, place.Modifiers), Units: 1, PlaceOfService: place.Code,
 		DiagnosisCode: b.diagnosis, RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
 		Minutes: v.moment.Minutes, Region: region, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
-	}
-	if ServiceID(service.ID) == serviceBirth {
-		l.PlaceOfService = placeHospital
 	}
 	if f.zip != "" {
 		l.RegionPlace = &f.zip

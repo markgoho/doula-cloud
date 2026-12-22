@@ -48,6 +48,7 @@ const LIST_VISITS ='GET /api/practices/{practiceId}/engagements/{engagementId}/v
 const SCHEDULE_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule' as const;
 const SAVE_VISIT_NOTES = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes' as const;
 const SAVE_VISIT_TYPE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type' as const;
+const SAVE_VISIT_PLACE = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/place' as const;
 const SAVE_VISIT_TIMING = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing' as const;
 const MESSAGE_ATTACHMENT = 'GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment' as const;
 const LIST_MESSAGES = 'GET /api/practices/{practiceId}/engagements/{engagementId}/messages' as const;
@@ -303,6 +304,27 @@ export function carePhaseWords(status: string): string {
  * a raw enum value never reaches the screen. */
 export function visitTypeLabel(type: string): string {
 	return { prenatal: 'Prenatal', birth: 'Birth', postpartum: 'Postpartum' }[type] ?? type;
+}
+
+export type VisitPlace = NonNullable<Visit['place']>;
+
+const VISIT_PLACE_LABELS: Record<VisitPlace, string> = {
+	home: "The Client's home",
+	office: 'An office',
+	hospital: 'A hospital, with the Client admitted',
+	hospital_not_admitted: 'A hospital, with the Client not admitted',
+	birth_center: 'A birth center',
+	elsewhere: 'Somewhere else',
+	video_home: 'Video, with the Client at home',
+	video_away: 'Video, with the Client away from home',
+	phone_home: 'Phone, with the Client at home',
+	phone_away: 'Phone, with the Client away from home'
+};
+
+export const visitPlaces = (Object.keys(VISIT_PLACE_LABELS) as VisitPlace[]).map((value) => ({ value, label: VISIT_PLACE_LABELS[value] }));
+
+export function visitPlaceLabel(place: string): string {
+	return visitPlaces.find((known) => known.value === place)?.label ?? place;
 }
 
 /**
@@ -767,6 +789,21 @@ export async function saveVisitTiming(
 		...routeRequest(SAVE_VISIT_TIMING, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(body)
+		})
+	);
+	if (!response.ok) throw await refusalError(response);
+}
+
+export async function saveVisitPlace(
+	fetcher: Fetcher,
+	reference: EngagementReference,
+	visitId: string,
+	place: VisitPlace
+): Promise<void> {
+	const response = await fetcher(
+		...routeRequest(SAVE_VISIT_PLACE, { ...reference, visitId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ place })
 		})
 	);
 	if (!response.ok) throw await refusalError(response);

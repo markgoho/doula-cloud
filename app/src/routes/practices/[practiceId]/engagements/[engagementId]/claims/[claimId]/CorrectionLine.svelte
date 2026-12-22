@@ -5,16 +5,17 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
-	import { diagnoses, placesOfService, saveClaimLine, type ClaimDraft, type ClaimLine, type ClaimReference } from '../claim.js';
+	import { diagnoses, placeOfServiceOptions, saveClaimLine, type ClaimDraft, type ClaimLine, type ClaimReference } from '../claim.js';
 
 	interface Properties {
 		line: ClaimLine;
 		position: number;
+		placesOfService: readonly string[];
 		reference: ClaimReference;
 		onChange: (claim: ClaimDraft) => void;
 	}
 
-	let { line, position, reference, onChange }: Properties = $props();
+	let { line, position, placesOfService, reference, onChange }: Properties = $props();
 
 	// svelte-ignore state_referenced_locally
 	let units = $state(String(line.units));
@@ -58,7 +59,7 @@
 	</LabeledField>
 	<LabeledField label="Place of service">
 		{#snippet children(control)}
-			<Select {...control} options={placesOfService} bind:value={place} />
+			<Select {...control} options={placeOfServiceOptions(placesOfService)} bind:value={place} />
 		{/snippet}
 	</LabeledField>
 	<LabeledField label="Diagnosis">

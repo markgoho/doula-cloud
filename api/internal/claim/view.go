@@ -144,6 +144,8 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return v, err
 		}
+		payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID)
+		v.Correction.PlacesOfService = payer.PlaceCodes()
 	}
 	return v, nil
 }

@@ -92,7 +92,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	});
 
 	it('points a field no line holds to where it is fixed', async () => {
-		await setup({ ...correctionDraft, correction: { ofVersion: 1, namedField: 'client', namedBecause: 'Member ID not on file' } });
+		await setup({ ...correctionDraft, correction: { ofVersion: 1, placesOfService: ['12'], namedField: 'client', namedBecause: 'Member ID not on file' } });
 
 		await expect.element(page.getByText("Correct the Client's details on the Payer, then send.")).toBeVisible();
 	});

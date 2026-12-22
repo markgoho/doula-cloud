@@ -95,13 +95,15 @@ type Payer struct {
 	// CertificationStatement is set on a payer that takes a transaction only
 	// while the provider's Certification Statement is current.
 	CertificationStatement *CertificationStatement `json:"certificationStatement,omitempty"`
-	NotCovered             []string                `json:"notCovered,omitempty"`
-	Unmodeled              []Unmodeled             `json:"unmodeled,omitempty"`
-	Notes                  []string                `json:"notes,omitempty"`
-	Sources                []Source                `json:"sources"`
-	ClaimSources           []Source                `json:"claimSources,omitempty"`
-	CheckedOn              string                  `json:"checkedOn"`
-	RecheckBy              string                  `json:"recheckBy"`
+	// PlacesOfService is what the payer calls each place a Visit can have.
+	PlacesOfService []PlaceOfService `json:"placesOfService,omitempty"`
+	NotCovered      []string         `json:"notCovered,omitempty"`
+	Unmodeled       []Unmodeled      `json:"unmodeled,omitempty"`
+	Notes           []string         `json:"notes,omitempty"`
+	Sources         []Source         `json:"sources"`
+	ClaimSources    []Source         `json:"claimSources,omitempty"`
+	CheckedOn       string           `json:"checkedOn"`
+	RecheckBy       string           `json:"recheckBy"`
 }
 
 // Service is one billable service. Codes holds more than one when the payer

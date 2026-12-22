@@ -375,6 +375,12 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a region rule area citing an unlisted source":        withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["12345"],"source":"https://other.example"}],"source":"https://s.example"}`),
 		"a region rule with a default the payer lacks":        withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
 		"an unmodeled limit with no source":                   withFact(`"unmodeled":[{"text":"t","source":""}]`),
+		"a place twice":                                       withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://s.example"},{"visit":"home","code":"11","source":"https://s.example"}]`),
+		"a place with no two-digit code":                      withFact(`"placesOfService":[{"visit":"home","code":"home","source":"https://s.example"}]`),
+		"a place from an unlisted page":                       withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://elsewhere.example"}]`),
+		"a place with a modifier that is not one":             withFact(`"placesOfService":[{"visit":"video","code":"10","modifiers":["video"],"source":"https://s.example"}]`),
+		"a place refused for a service the payer lacks":       withFact(`"placesOfService":[{"visit":"video","code":"10","notFor":["birth"],"because":"b","source":"https://s.example"}]`),
+		"a place with a reason and nothing refused":           withFact(`"placesOfService":[{"visit":"video","code":"10","because":"b","source":"https://s.example"}]`),
 		"an adjustment twice":                                 `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":"a"},{"kind":"carc","code":"1","plain":"b"}]}`,
 		"an adjustment with no words":                         `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":""}]}`,
 		"an adjustment of an unknown kind":                    `{"payers":[],"adjustments":[{"kind":"xyz","code":"1","plain":"a"}]}`,
@@ -384,6 +390,32 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		if _, err := payerrates.Parse([]byte(data)); err == nil {
 			t.Errorf("%s: Parse accepted it", name)
 		}
+	}
+}
+
+func TestAPlanTakesTheProgramsPlacesUnlessItStatesItsOwn(t *testing.T) {
+	program := newYork(t)
+	place, ok := program.PlaceFor("video_away")
+	if !ok || place.Code != "02" || len(place.Modifiers) != 1 || place.Modifiers[0] != "95" || place.Source == "" {
+		t.Errorf("New York takes a Visit by video, away from home, as %+v", place)
+	}
+	if got := strings.Join(program.PlaceCodes(), " "); got != "02 10 11 12 21 22 25 99" {
+		t.Errorf("PlaceCodes = %s, want each code once, in order", got)
+	}
+	if len(mustPayer(t, "mmc-ny-fidelis").PlacesOfService) != len(program.PlacesOfService) {
+		t.Error("a plan does not follow the program's places of service")
+	}
+	if _, ok := program.PlaceFor("the moon"); ok {
+		t.Error("a place no Visit has was found")
+	}
+	own := `"pools":[],"claimSources":[{"url":"https://p.example","title":"t","checked":"2026-12-22"}],"placesOfService":[{"visit":"video_away","code":"02","modifiers":["GT"],"source":"https://p.example"}]`
+	file, err := payerrates.Parse([]byte(plan(`"pools":[]`, own)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, _ := file.Payer("p")
+	if got, _ := p.PlaceFor("video_away"); len(got.Modifiers) != 1 || got.Modifiers[0] != "GT" {
+		t.Errorf("a plan's own rule was replaced: %+v", got)
 	}
 }
 

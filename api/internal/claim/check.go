@@ -36,6 +36,7 @@ const (
 	CodeBirthAttestationNeeded = "birth_attestation_missing"
 	CodeVisitChanged           = "visit_changed"
 	CodeBirthUnclear           = "birth_unclear"
+	CodePlaceNotPaid           = "place_not_paid"
 	codeDoulaPrefix            = "doula_"
 
 	pregnancyWindowDays = 300

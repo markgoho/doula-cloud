@@ -504,6 +504,33 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		expectOneWrite('type', { type: 'prenatal' });
 	});
 
+	it('asks where it happened with nothing chosen, sends the answer, and shows the one recorded', async () => {
+		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { place: 'Choose where the Visit happened' }));
+		const { loadVisits } = await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		const places = testPage.getByRole('group', { name: 'Where it happened' });
+		await expect.element(places.getByRole('radio', { checked: true })).not.toBeInTheDocument();
+		await places.getByRole('radio', { name: 'Video, with the Client at home' }).click();
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Choose where the Visit happened' }))
+			.toHaveAttribute('href', '#change-visit-place-coming-home');
+
+		apiFetchWithSession.mockClear();
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		expectOneWrite('place', { place: 'video_home' });
+	});
+
+	it('shows where a Visit happened', async () => {
+		await renderVisits({ upcoming: [{ ...coming, place: 'birth_center' }], items: [] });
+
+		await expect.element(testPage.getByText('A birth center')).toBeVisible();
+	});
+
 	it('shows a recorded start and duration, and clears the duration when emptied', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
 		await renderVisits({ upcoming: [{ ...coming, startedAt: '2027-03-15T14:30:00Z', durationMinutes: 1 }], items: [] });

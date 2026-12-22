@@ -28,8 +28,8 @@ func (e *env) visitFrom(wall string, minutes int) string {
 	e.T.Helper()
 	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
 	return testdb.Scalar[string](e.T, e.DB.Admin,
-		`INSERT INTO visits (engagement_id, staff_id, started_at, duration_minutes)
-		 VALUES ($1, $2, $3::timestamp AT TIME ZONE 'America/New_York', NULLIF($4, 0)) RETURNING id`, e.Engagement.ID, e.Staff.ID, wall, minutes)
+		`INSERT INTO visits (engagement_id, staff_id, started_at, duration_minutes, place)
+		 VALUES ($1, $2, $3::timestamp AT TIME ZONE 'America/New_York', NULLIF($4, 0), 'home') RETURNING id`, e.Engagement.ID, e.Staff.ID, wall, minutes)
 }
 
 func (e *env) setType(visitID, to string) {
@@ -49,21 +49,21 @@ func (e *env) attest(v claim.View, at int) {
 
 func TestDraft_WhatTheVisitsTimesBill(t *testing.T) {
 	cases := map[string]struct {
-		start                      string
-		minutes                    int
-		recorded                   string
-		code, date, diagnosis, pos string
+		start                 string
+		minutes               int
+		recorded              string
+		code, date, diagnosis string
 	}{
-		"labor from 10pm, birth at 4am":         {eveningBefore, 360, "", codeBirth, visitDay, diagnosisPrenatal, "21"},
-		"labor of 40 hours":                     {"2027-03-08 14:00", 2400, "", codeBirth, visitDay, diagnosisPrenatal, "21"},
-		"an afternoon visit the day before":     {"2027-03-09 14:00", 60, "", codeVisit, dayBefore, diagnosisPrenatal, "12"},
-		"a visit that ends at midnight":         {"2027-03-09 23:00", 60, "", codeVisit, dayBefore, diagnosisPrenatal, "12"},
-		"a visit that ends 1 minute into it":    {"2027-03-09 23:00", 61, "", codeBirth, visitDay, diagnosisPrenatal, "21"},
-		"the day of the birth":                  {"2027-03-10 02:00", 0, "", codeBirth, visitDay, diagnosisPrenatal, "21"},
-		"false labor past midnight":             {eveningBefore, 180, typePrenatal, codeVisit, dayBefore, diagnosisPrenatal, "12"},
-		"a visit after it, on the day of birth": {"2027-03-10 18:00", 45, typePostpartum, codeVisit, visitDay, postpartumDiagnosis, "12"},
-		"a visit before it, on the birth day":   {"2027-03-10 08:00", 45, typePrenatal, codeVisit, visitDay, diagnosisPrenatal, "12"},
-		"a birth said to be one":                {eveningBefore, 360, typeBirth, codeBirth, visitDay, diagnosisPrenatal, "21"},
+		"labor from 10pm, birth at 4am":         {eveningBefore, 360, "", codeBirth, visitDay, diagnosisPrenatal},
+		"labor of 40 hours":                     {"2027-03-08 14:00", 2400, "", codeBirth, visitDay, diagnosisPrenatal},
+		"an afternoon visit the day before":     {"2027-03-09 14:00", 60, "", codeVisit, dayBefore, diagnosisPrenatal},
+		"a visit that ends at midnight":         {"2027-03-09 23:00", 60, "", codeVisit, dayBefore, diagnosisPrenatal},
+		"a visit that ends 1 minute into it":    {"2027-03-09 23:00", 61, "", codeBirth, visitDay, diagnosisPrenatal},
+		"the day of the birth":                  {"2027-03-10 02:00", 0, "", codeBirth, visitDay, diagnosisPrenatal},
+		"false labor past midnight":             {eveningBefore, 180, typePrenatal, codeVisit, dayBefore, diagnosisPrenatal},
+		"a visit after it, on the day of birth": {"2027-03-10 18:00", 45, typePostpartum, codeVisit, visitDay, postpartumDiagnosis},
+		"a visit before it, on the birth day":   {"2027-03-10 08:00", 45, typePrenatal, codeVisit, visitDay, diagnosisPrenatal},
+		"a birth said to be one":                {eveningBefore, 360, typeBirth, codeBirth, visitDay, diagnosisPrenatal},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -80,7 +80,7 @@ func TestDraft_WhatTheVisitsTimesBill(t *testing.T) {
 			v := e.draft(id)
 
 			l := v.Lines[0]
-			if l.ProcedureCode != c.code || l.ServiceDate != c.date || l.DiagnosisCode != c.diagnosis || l.PlaceOfService != c.pos {
+			if l.ProcedureCode != c.code || l.ServiceDate != c.date || l.DiagnosisCode != c.diagnosis {
 				t.Fatalf("line = %+v", l)
 			}
 			ranOver := slices.ContainsFunc(v.Warnings, func(w string) bool {
@@ -224,7 +224,7 @@ func TestRefill_AVisitCorrectedAfterTheDraftFillsItsLineAgain(t *testing.T) {
 	e.endPregnancy(visitDay)
 	stale := e.read(v.ClaimID)
 	e.wantCodes(stale, claim.CodeVisitChanged)
-	if want := "The Visit now bills as T1033, Z32.2, on Mar 10, 2027. Update this line from the Visit"; stale.Problems[0].Text != want {
+	if want := "The Visit now bills as T1033, Z32.2, on Mar 10, 2027, place 12. Update this line from the Visit"; stale.Problems[0].Text != want {
 		t.Fatalf("text = %q", stale.Problems[0].Text)
 	}
 	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
@@ -232,7 +232,7 @@ func TestRefill_AVisitCorrectedAfterTheDraftFillsItsLineAgain(t *testing.T) {
 	e.refill(v, 0, http.StatusOK)
 	got := e.read(v.ClaimID)
 	e.wantCodes(got, claim.CodeBirthAttestationNeeded)
-	if l := got.Lines[0]; l.ProcedureCode != codeBirth || l.ServiceDate != visitDay || *l.ExpectedCents != 67500 || *l.ChargeCents != 90000 || l.PlaceOfService != "21" {
+	if l := got.Lines[0]; l.ProcedureCode != codeBirth || l.ServiceDate != visitDay || *l.ExpectedCents != 67500 || *l.ChargeCents != 90000 {
 		t.Fatalf("line = %+v", l)
 	}
 	if e.activityCount("claim_line_changed") != 1 {

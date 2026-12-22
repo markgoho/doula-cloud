@@ -25,16 +25,16 @@
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 59 | 41 | 1 | 17 | 0 | 3 |
+| New York fee-for-service | 59 | 44 | 1 | 14 | 0 | 1 |
 | New York Managed Care | 12 | 5 | 0 | 7 | 0 | 0 |
 | Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 14 | 11 | 0 | 3 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **213** | **144** | **1** | **57** | **11** | **18** |
+| **All** | **213** | **147** | **1** | **54** | **11** | **16** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 107 of 176.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 110 of 176.
 
 ## New York Medicaid, fee-for-service
 
@@ -61,7 +61,7 @@
 | N12 | A perinatal visit is at least 30 minutes | rates.json:896, claim/check.go:206-212 | [PM] §13.2.1 | "Each perinatal visit must be at least 30 minutes of direct interaction with the Medicaid member to be reimbursed." | quoted | data | |
 | N13 | A visit that is not kept is not paid (shown as a warning) | rates.json:931 | [PM] §13.2.1 | "Reimbursement is not available for doula service visits/appointments that are not kept." | quoted | data | |
 | N14 | Two visits in a day are paid only as one perinatal visit and one birth (shown as a warning) | rates.json:932 | [PM] §13.2.3 | "Multiple visits are not allowed in the same day except for the following instances: A perinatal doula visit occurs early in the day, and a Labor & Delivery doula visit occurs later in the day" | quoted | data | The manual lists the reverse order too. The code could check this and only warns, on every Claim |
-| N15 | The birth is in person, except for illness or a precipitous birth (shown as a warning) | rates.json:933 | [PM] §13.2.2 | "provided in-person except in extenuating circumstances such as illness or precipitous birth" | quoted | data | |
+| N15 | A birth by video or phone is not sent | rates.json, `placesOfService` | [PM] §11 | "Must be provided to the Medicaid member in-person except in extenuating circumstances, such as illness, emergency or precipitous birth, in which case the current telehealth policy will apply." | quoted | data | The Visit can say it, and its Claim line is blocked with the exception named (it was a warning until [#3865](https://github.com/markgoho/doula-cloud/issues/3865)). Sending one under the exception is [#4018](https://github.com/markgoho/doula-cloud/issues/4018) |
 | N16 | A licensed practitioner attended the birth, and the doula attests to it | claim/check.go:141-143 | [PM] §13.2.2 | "A licensed perinatal services provider must be in attendance for the doula to be reimbursed." | quoted | hardcoded | Asked of every payer's birth line |
 | N17 | The 12 services that are not covered | rates.json:916-929 | [PM] §9 | "Group doula services or group classes", one of the manual's 12 | quoted | data | All 12 were compared with the manual's list and match |
 | N18 | Only what is in `limits` is counted. A yearly limit, a shared pool and a dollar cap are never checked | claim/check.go:213-223 | none | none | inferred | hardcoded | Harmless for New York, whose limits are all per pregnancy. Every state with a yearly or pooled limit needs it. [#3872](https://github.com/markgoho/doula-cloud/issues/3872) |
@@ -73,10 +73,10 @@
 | N19 | Z32.2 and Z32.3 are the only diagnoses | claim/claim.go:40-41, claim/correct.go:33 | [BG] | "Include ICD-10-CM diagnosis code Z32.2 or Z32.3 as appropriate." | quoted | hardcoded | Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth |
 | N20 | Z32.2 before and at the birth, Z32.3 after | claim/draft.go:119, 125-127 | [FS] | the T1033 row prints "Z32.2"; the T1032 row prints both | inferred | hardcoded | The birth is stated. "As appropriate" for a visit is our reading of the ICD-10 titles, childbirth instruction and childcare instruction. Oklahoma prints the same split. Q-DOH-4 |
 | N21 | Units are 1 on every line | claim/draft.go:118 | [BG] | "Enter '1' as the number of units." | quoted | hardcoded | Wrong for a payer that bills by 15 minutes, as 17 payers in the file do |
-| N23 | A visit is at home, place of service 12 | claim/draft.go:118, claim/claim.go:37 | [BG] | "(E.g. 12 - patient's home)" | inferred | hardcoded | The code is right for a home visit. That a visit was at home is a guess the doula cannot change on a first draft. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
-| N24 | A birth is in a hospital, place of service 21 | claim/draft.go:122-124, claim/claim.go:38 | none | none | inferred | hardcoded | A guess: a birth center is 25 and a home birth is 12, and a first draft cannot be changed. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
-| N25 | A correction may name place 11, 12, 21, 22 or 25 | claim/correct.go:61 | [TH] | "On professional claims, place of service (POS) "02", "10", or "11" must be coded to document the location of the NYS Medicaid member during the telehealth visit." | inferred | hardcoded | **Wrong**: 02 and 10 are missing. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
-| N26 | A telehealth visit is billed the same as one in person | claim/draft.go:104-144 | [TH] | "All audio-only claims and encounters must include the "93" or "FQ" modifier unless modifiers are not allowable" | inferred | hardcoded | **Wrong**: the manual pays for a perinatal visit "in-person or via telehealth", and nothing records which. [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
+| N23 | A Visit at the Client's home is place of service 12 | rates.json, `placesOfService` | [BG] | "(E.g. 12 - patient's home)" | quoted | data | A Visit says where it happened, and a Claim is refused until it does. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
+| N24 | An office is 11, a hospital 21 with the Client admitted and 22 without, a birth center 25, and anywhere else 99 | rates.json, `placesOfService` | [PM] | "Medicaid reimbursement is available for doula services provided in the hospital, clinic, or community settings." | inferred | data | New York prints no code for these. They are the national definitions in the [CMS place of service code set][CMS-POS]. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
+| N25 | A correction may name any place the payer's file names, 02 and 10 among them | claim/correct.go, claim/view.go | [TH] | "On professional claims, place of service (POS) "02", "10", or "11" must be coded to document the location of the NYS Medicaid member during the telehealth visit." | quoted | data | Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
+| N26 | A perinatal visit by video or phone is place 10 with the Client at home and 02 away from it, with modifier 95 for video and 93 for phone | rates.json, `placesOfService` | [PM], [TH] | "Can be administered in-person or via telehealth according to current Medicaid telehealth policy."; "95 and GT indicate audio-visual telehealth. Both modifiers are allowable per NYS Medicaid FFS guidance"; "All audio-only claims and encounters must include the "93" or "FQ" modifier unless modifiers are not allowable" | quoted | data | The manual says "must" for the place and for the phone modifier, and "allowable" for the video one. No source names T1032 beside a modifier, and a plan may add to the rule: Q-DOH-3. A phone visit shows a warning with the manual's conditions for one. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865) |
 | N27 | The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type | claim/service.go:41-66, visit/type.go:83-98 | [FS], [DM] | "must be present for the birth"; "The period of attendance at delivery is limited to the visit which results in the actual delivery of the infant." | inferred | hardcoded | The sources name the visit that results in the delivery, and nothing on a Visit says that. The times are our stand-in, and a Staff member can say otherwise on the Visit. The second quote is from the pilot's manual. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870) |
 | N28 | The date of service is the day the Visit starts, in the Practice's time zone; for a birth that started on an earlier day, it is the day of the birth | visit/type.go:54-60, claim/service.go:41-66 | [BG] | "Enter the date on which the service was rendered in the format MM/DD/YY." | inferred | generic | One date and no range: the guidelines leave the from-and-through fields blank for a doula. No source says which day a birth that crosses midnight takes. The day of the birth is chosen because T1033 is paid for being present at the birth. The draft names both days, and a denial over the date of service is shown as one. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870). Q-EMED-4 |
 | N29 | The charge is the rate we expect to be paid | claim/submission.go:270-273 | [BG] | "The Amount Charged may not exceed the provider's customary charge for the procedure." | inferred | generic | **Wrong**: [#3705](https://github.com/markgoho/doula-cloud/issues/3705) |
@@ -356,14 +356,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 13 | 30 | 16 |
+| New York fee-for-service | 13 | 34 | 12 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 3 | 0 |
 | Sending, responses and money | 13 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **73** | **124** | **16** |
+| **All** | **73** | **128** | **12** |
 
 What another state's Claim needs that is Go today, and not data:
 
@@ -371,7 +371,7 @@ What another state's Claim needs that is Go today, and not data:
 2. **Which code.** Always the first (`claim/draft.go:106, 117`). DC, Illinois, Nevada and Virginia have a code for each kind of birth.
 3. **Which service.** Only `perinatal` and `birth` are drafted (N27). Other states name a visit before and a visit after the birth, an intake, an incentive, a group session.
 4. **Diagnosis.** Z32.2 and Z32.3 only (N19, N20).
-5. **Place of service** (N23 to N26).
+5. **Place of service**: the map is in the rates file, and New York's is the only one in it (N15, N23 to N26).
 6. **Limits by the year, by the day, by a pool or by dollars** (N18).
 7. **Program rules by jurisdiction:** which payer asks for a Certification Statement is in the rates file (N40, M9), and so is the group link (N36, N37a). That a statement lasts one year is still Go (N39).
 8. **The birth attestation** (N16).
@@ -387,7 +387,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [An eligibility check for a Payer that starts in a later month waits for that month (#3887)](https://github.com/markgoho/doula-cloud/issues/3887) | E12, E13 |
 | [New York: a denied claim goes again as an original, and a correction or void names the last paid claim (#3863)](https://github.com/markgoho/doula-cloud/issues/3863) | N53, N55, N56, S5, C29, M6, built 2026-12-22 |
 | [New York: a claim sent after 90 days carries a delay reason code, or is not offered (#3864)](https://github.com/markgoho/doula-cloud/issues/3864) | N46, built 2026-12-22 |
-| [A Visit says where it happened, so a claim carries the right place of service and telehealth modifier (#3865)](https://github.com/markgoho/doula-cloud/issues/3865) | N23 to N26 |
+| [A Visit says where it happened, so a claim carries the right place of service and telehealth modifier (#3865)](https://github.com/markgoho/doula-cloud/issues/3865) | N15, N23 to N26, built 2026-12-22 |
 | [New York: the Two Year Claim Review is offered only for a claim more than two years old (#3866)](https://github.com/markgoho/doula-cloud/issues/3866) | N52, built 2026-12-22 |
 | [The New York Certification Statement is checked on the day a claim is sent, and not for a plan's claim (#3867)](https://github.com/markgoho/doula-cloud/issues/3867) | N40, M9 |
 | [The group's own Certification Statement is recorded, and checked before a claim is sent (#3999)](https://github.com/markgoho/doula-cloud/issues/3999) | N41 |
@@ -417,7 +417,7 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 
 - **Q-DOH-1** (N42): "Doula Policy Manual §13.3.1 says members of a doula-only group will be 'owners, members or managing employees'. Can a doula who is an independent contractor (paid on a 1099), is enrolled in Medicaid, is affiliated with the group in eMedNY and has a written agreement with it, be a member, so that the group may bill for that doula's services and be paid?"
 - **Q-DOH-2** (N7, N8): "You told us on December 17 that the member's ZIP code decides the rate. Which list of ZIP codes is priced as NYC? How is a ZIP priced that crosses the city line, such as 11001 or 11040? Which rate applies to a member whose address on file is outside New York State?"
-- **Q-DOH-3** (N23, N26): "For a perinatal visit by telehealth, do T1032 claims carry modifier 95 or GT for video, and 93 or FQ for audio only?" The telehealth manual's own contact is telehealth.policy@health.ny.gov, 518-473-2160.
+- **Q-DOH-3** (N24, N26): "We send T1032 by telehealth with place of service 10 or 02 and modifier 95 for video or 93 for audio only, as the Telehealth Policy Manual says. Does eMedNY take T1032 with those modifiers? For a doula visit that is not at the patient's home, are 11, 21, 22, 25 and 99 the places to use?" The telehealth manual's own contact is telehealth.policy@health.ny.gov, 518-473-2160.
 - **Q-DOH-4** (N5, N20): "Is Z32.2 the diagnosis for a prenatal T1032 visit and Z32.3 for a postpartum one? Have the T1032 and T1033 fees been the same since March 1, 2024?"
 
 ### eMedNY Call Center
@@ -486,6 +486,7 @@ Support, from the Practice-facing Stedi account.
 - **MC**: eMedNY, [Managed Care Information](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf)
 - **DM**: New York State Department of Health, [Doula provider manual](https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm)
 - **TH**: New York State Department of Health, [Telehealth Policy Manual](https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf), July 2026
+- **CMS-POS**: Centers for Medicare & Medicaid Services, [Place of Service Code Set](https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets)
 - **HUD**: HUD, [USPS ZIP Code Crosswalk](https://www.huduser.gov/portal/datasets/usps_crosswalk.html), ZIP to county, 2026 quarter 3, read through its API
 - **ZIP**: New York State, [ZIP Codes-County FIPS Cross-Reference](https://data.ny.gov/d/juva-r6g2), 2007
 - 18 NYCRR [540.6](https://regs.health.ny.gov/content/section-5406-billing-medical-assistance), [504.3](https://www.law.cornell.edu/regulations/new-york/18-NYCRR-504.3) and [517.3](https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3)
@@ -518,6 +519,7 @@ Support, from the Practice-facing Stedi account.
 [MC]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf
 [DM]: https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm
 [TH]: https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf
+[CMS-POS]: https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets
 [HUD]: https://www.huduser.gov/portal/datasets/usps_crosswalk.html
 [ZIP]: https://data.ny.gov/d/juva-r6g2
 [447.15]: https://www.ecfr.gov/current/title-42/section-447.15

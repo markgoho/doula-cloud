@@ -26,6 +26,7 @@ const (
 	ReasonNoLength         ReasonCode = "no_length"
 	ReasonNoBirthDay       ReasonCode = "no_birth_day"
 	ReasonNotBirthDay      ReasonCode = "not_birth_day"
+	ReasonNoPlace          ReasonCode = "no_place"
 )
 
 var reasonWords = map[ReasonCode]string{
@@ -39,6 +40,7 @@ var reasonWords = map[ReasonCode]string{
 	ReasonNoLength:         "This Visit has no length, so it could be the birth. Add how long it lasted under Visits",
 	ReasonNoBirthDay:       "This Visit is the birth, and the day of the birth is not recorded. Add it under Birth outcome",
 	ReasonNotBirthDay:      "This Visit is the birth, but it was not on the day under Birth outcome. Change that day, or the Visit's type or times",
+	ReasonNoPlace:          "This Visit does not say where it happened. Add it under Visits",
 }
 
 // VisitOption is one Visit of an Engagement and whether a Claim can be drafted
@@ -82,7 +84,7 @@ func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visi
 	for rows.Next() {
 		var f visitFound
 		if err := rows.Scan(&f.opt.VisitID, &f.opt.RenderingStaffID, &f.opt.RenderingName, &f.billed,
-			&f.row.hasStart, &f.row.moment.Start, &f.row.moment.Minutes, &f.row.moment.Recorded); err != nil {
+			&f.row.hasStart, &f.row.moment.Start, &f.row.moment.Minutes, &f.row.moment.Recorded, &f.row.place); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}

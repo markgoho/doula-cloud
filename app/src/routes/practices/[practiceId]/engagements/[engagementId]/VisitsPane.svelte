@@ -12,8 +12,11 @@
 		DURATION_MINUTES_ERROR,
 		parseDurationMinutes,
 		saveVisitNotes,
+		saveVisitPlace,
 		saveVisitTiming,
 		saveVisitType,
+		visitPlaceLabel,
+		visitPlaces,
 		visitTimingText,
 		visitTypeLabel,
 		type Visit
@@ -144,6 +147,7 @@
 	let changeStartedAt = $state('');
 	let changeDuration = $state('');
 	let changeType = $state<Visit['type']>('prenatal');
+	let changePlace = $state<Visit['place']>();
 	let reassignStaffId = $state('');
 	let hasAttemptedReassign = $state(false);
 	const overlap = new OverlapCheck(() => timeZone);
@@ -169,6 +173,7 @@
 			changeStartedAt = toDatetimeLocalValue(change.visit.startedAt, timeZone);
 			changeDuration = change.visit.durationMinutes?.toString() ?? '';
 			changeType = change.visit.type;
+			changePlace = change.visit.place;
 		}
 	}
 
@@ -253,10 +258,12 @@
 
 	const VISIT_TYPES = (['prenatal', 'birth', 'postpartum'] as const).map((value) => ({ value, label: visitTypeLabel(value) }));
 	const typeGroupName = (visit: Visit) => `change-visit-type-${visit.visitId}`;
+	const placeGroupName = (visit: Visit) => `change-visit-place-${visit.visitId}`;
 	const changeFieldIds = (visit: Visit) => ({
 		startedAt: `change-visit-started-at-${visit.visitId}`,
 		durationMinutes: `change-visit-duration-${visit.visitId}`,
 		type: radioFieldId(typeGroupName(visit), 'prenatal'),
+		place: radioFieldId(placeGroupName(visit), 'home'),
 		notes: `change-visit-notes-${visit.visitId}`
 	});
 	const reassignFieldId = (visit: Visit) => `reassign-visit-staff-${visit.visitId}`;
@@ -292,7 +299,7 @@
 	/*
 	 * #1999: one Visit's change, sent as the writes its fields call for --
 	 * a field she left alone sends nothing. The writes are separate
-	 * endpoints (timing #3472, type #3870, notes #251), so they go one after the
+	 * endpoints (timing #3472, type #3870, place #3865, notes #251), so they go one after the
 	 * other, and a refusal stops the rest: what was already written stays
 	 * written, the rows are read again so they say so, and the form stays
 	 * open on what is left to send.
@@ -326,6 +333,10 @@
 				}
 				if (changeType !== visit.type) {
 					await saveVisitType(refusing, reference, visit.visitId, changeType);
+					hasWritten = true;
+				}
+				if (changePlace && changePlace !== visit.place) {
+					await saveVisitPlace(refusing, reference, visit.visitId, changePlace);
 					hasWritten = true;
 				}
 				if (hasNewNotes) {
@@ -584,6 +595,14 @@
 			onChange={(value) => (changeType = value)}
 			error={changeSubmission.errorFor(fieldIds.type)}
 		/>
+		<RadioGroup
+			legend="Where it happened"
+			name={placeGroupName(visit)}
+			options={visitPlaces}
+			value={changePlace}
+			onChange={(value) => (changePlace = value)}
+			error={changeSubmission.errorFor(fieldIds.place)}
+		/>
 		<!-- #251: any Staff member who may read this Visit may also write its
 		     notes, so this question is asked of every reader. -->
 		<div {@attach focusNotesAtEnd}>
@@ -656,6 +675,9 @@
 			{@const timing = visitTimingText(visit, (at) => formatScheduledVisit(at, timeZone))}
 			{#if timing}
 				<Text text={timing} />
+			{/if}
+			{#if visit.place}
+				<Text text={visitPlaceLabel(visit.place)} />
 			{/if}
 			{#if visit.notes}
 				<p class="visit-note">{visit.notes}</p>

@@ -608,6 +608,9 @@ const (
 	// prenatal, birth or postpartum (#3870). In staffingActions below: a
 	// Visit's type is never shown to a Client (GLOSSARY.md, Visit).
 	ActionVisitTypeSet EngagementAction = "visit_type_set"
+	// ActionVisitPlaceSet records a Staff member saying where a Visit happened,
+	// or clearing it (#3865), with the place it had and the one it has.
+	ActionVisitPlaceSet EngagementAction = "visit_place_set"
 
 	// ActionBirthPlanAcknowledged records a Client confirming she has
 	// read her Birth Plan (#301, v1: acknowledgment only -- she cannot
@@ -1007,6 +1010,8 @@ var staffingActions = map[EngagementAction]bool{
 	ActionDueDateChanged: true,
 	// #3870: a Visit's type has no Client word.
 	ActionVisitTypeSet: true,
+	// #3865: where a Visit happened is there for the Claim, and the Client was there.
+	ActionVisitPlaceSet: true,
 	// #2066: the Care Plan is staff-only.
 	ActionCarePlanEdited: true,
 	// #2133: so is the fact that it was started.
