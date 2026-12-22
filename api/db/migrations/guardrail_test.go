@@ -178,7 +178,7 @@ func violation(name string, f Finding) string {
 
 This passes every PR (testdb builds an empty database, so no existing row
 can refuse it) and fails the first time trunk's migrate job applies it to
-doula-cloud-pg, which has rows -- taking deploy-api and deploy-app down
+doula-cloud-pg, which has rows -- taking deploy-api and deploy-ops down
 with it. What it hits there:
 
     %s

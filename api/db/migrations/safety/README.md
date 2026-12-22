@@ -1,6 +1,6 @@
 # Migration safety notes
 
-A safety note says why a row-dependent statement in a migration cannot be broken by the rows a table already holds. It exists because the `migrate` job runs only on a push to trunk: a pull request builds an empty database, so a statement that only *existing rows* can refuse is green on the PR and red on trunk, with `deploy-api` and `deploy-app` stuck behind it (see #1021, and the rule stated at the top of `../rowsafety.go`).
+A safety note says why a row-dependent statement in a migration cannot be broken by the rows a table already holds. It exists because the `migrate` job runs only on a push to trunk: a pull request builds an empty database, so a statement that only *existing rows* can refuse is green on the PR and red on trunk, with `deploy-api` and `deploy-ops` stuck behind it (see #1021, and the rule stated at the top of `../rowsafety.go`).
 
 One note per migration, named for the migration file: `00107_portal_account_client_pair_unique.md` covers `../00107_portal_account_client_pair_unique.sql`.
 

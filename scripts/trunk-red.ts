@@ -11,8 +11,11 @@
 // - A run that failed on infrastructure, on its first attempt, opens
 //   nothing (#2819): `ci-heal.yml` is rerunning it, and the rerun's own
 //   completion is what this acts on.
-// - A canceled run opens nothing (#1207); for a push it says so on the
-//   pull request that the commit came from.
+// - A run canceled in the queue, or replaced by a newer run, opens nothing
+//   (#1207); for a push it says so on the pull request that the commit
+//   came from. A run canceled for any other reason after a job started,
+//   which is how GitHub concludes a job's timeout, is red (#3900); which
+//   of the two it is, `ci-canceled.ts` decides.
 //
 // **One alarm per watched workflow.** An alarm issue belongs to the
 // workflow whose file path is in the marker in its body. Every lookup
@@ -29,6 +32,12 @@
 // Every call is `gh api` (REST). `gh issue ...` spends the GraphQL budget
 // that every session shares.
 import { runOrThrow } from '../.claude/hooks/run.ts';
+import {
+  CANCELED,
+  classifyCanceledRun,
+  wasStopped,
+  type CanceledVerdict,
+} from './ci-canceled.ts';
 import { classifyRun } from './ci-transient.ts';
 
 const LABEL = 'trunk-red';
@@ -46,6 +55,7 @@ type Run = {
   conclusion: string | null;
   head_sha: string;
   run_attempt?: number;
+  run_started_at?: string;
   // Absent or null on some payloads; a dispatched run's is the trunk
   // head's, which is not a commit that caused the run.
   head_commit?: { message?: string | null } | null;
@@ -82,10 +92,9 @@ const APPLY_ENV =
 
 const MEANING: Record<string, Meaning> = {
   [CI_PATH]: {
-    unproven:
-      'migrate, deploy-api, deploy-app, deploy-ops and deploy-ops-site have',
+    unproven: 'migrate, deploy-api and deploy-ops have',
     whileOpen:
-      'The migrate, deploy-api, deploy-app, deploy-ops and deploy-ops-site jobs run ONLY on trunk, so a green pull request says nothing about them. While this issue is open, **no deploy is reaching the environment** and trunk is not a safe base to branch from.',
+      'The migrate, deploy-api and deploy-ops jobs run ONLY on trunk, so a green pull request says nothing about them. While this issue is open, **no deploy is reaching the environment** and trunk is not a safe base to branch from.',
   },
   '.github/workflows/firebase-hosting-merge.yml': {
     unproven: 'the build and the deploy of the marketing site have',
@@ -121,7 +130,6 @@ const GENERIC: Meaning = {
 A conclusion that opens the alarm.
 */
 const RED = new Set(['failure', 'timed_out', 'startup_failure']);
-const CANCELED = 'cancelled'; // spelling:ignore: the value GitHub's API sends
 
 const repo = process.env.REPO ?? process.env.GITHUB_REPOSITORY ?? '';
 const replayId = process.env.REPLAY_RUN_ID ?? '';
@@ -198,7 +206,7 @@ function openAlarms(path: string): Issue[] {
 }
 
 /**
- * One line per failed job, with the step that failed inside it. The jobs
+ * One line per failed or stopped job, with the step it ended at. The jobs
  * of the attempt that failed: by the time this runs, a rerun can have
  * started, and the run's own jobs are then the rerun's.
  */
@@ -227,7 +235,13 @@ function failedJobs(jobs: Job[] | null): string {
   if (jobs === null) {
     return '- (the jobs of this run could not be read; see the run)';
   }
-  const lines = jobs
+  const stopped = jobs
+    .filter((job) => wasStopped(job))
+    .map((job) => {
+      const step = job.steps?.find((s) => s.conclusion === CANCELED);
+      return `- **${job.name}** - stopped${step ? ` at step _${step.name}_` : ''}`;
+    });
+  const failed = jobs
     .filter((job) => isRed(job))
     .flatMap((job) => {
       const steps = (job.steps ?? []).filter(
@@ -239,6 +253,7 @@ function failedJobs(jobs: Job[] | null): string {
           )
         : [`- **${job.name}** - \`${job.conclusion}\`, with no failed step`];
     });
+  const lines = [...failed, ...stopped];
   return lines.length > 0
     ? new Set(lines).values().toArray().toSorted(byCodeUnit).join('\n')
     : '- (no job reported a failure conclusion; see the run)';
@@ -347,7 +362,7 @@ function closedAlarmFor(workflowPath: string, sha: string): Issue | undefined {
     });
 }
 
-function openOrUpdate(): void {
+function openOrUpdate(canceled?: CanceledVerdict): void {
   const jobs = readJobs(run);
   const how =
     run.conclusion === 'failure'
@@ -360,6 +375,7 @@ function openOrUpdate(): void {
     awaitingApply(jobs),
     `**${run.name}** ${how} on trunk at **${short}**.`,
     failedJobs(jobs),
+    canceled ? `**Why it stopped:** ${canceled.reason}` : '',
     trigger,
     `**Run:** ${run.html_url}`,
     meaning.whileOpen,
@@ -452,9 +468,22 @@ function close(): void {
 }
 
 /**
- * A canceled run is not a failure (#1207): a run queued behind two
- * others in the same concurrency group is canceled before any job
- * starts, which is routine under a burst of trunk merges. It opens no
+ * A canceled run is red unless it never started or a newer run replaced
+ * it. A verdict that cannot be read is red, as in `isBeingRerun`.
+ */
+function judgeCanceled(): CanceledVerdict {
+  try {
+    return classifyCanceledRun(repo, run);
+  } catch (error) {
+    console.log(`::warning::${(error as Error).message}`);
+    return { red: true, reason: 'the reason could not be read; see the run' };
+  }
+}
+
+/**
+ * A run canceled in the queue is not a failure (#1207): a run queued
+ * behind two others in the same concurrency group is canceled before any
+ * job starts, which is routine under a burst of trunk merges. It opens no
  * alarm. The next run of the same workflow that completes is evidence
  * for this commit too, so this only names the gap, on the pull request
  * the commit came from.
@@ -518,8 +547,14 @@ try {
       );
     } else openOrUpdate();
   } else if (run.conclusion === 'success') close();
-  else if (run.conclusion === CANCELED) flagCanceled();
-  else console.log(`nothing to do for the conclusion ${run.conclusion}`);
+  else if (run.conclusion === CANCELED) {
+    const verdict = judgeCanceled();
+    console.log(
+      `canceled: ${verdict.red ? 'red' : 'routine'} - ${verdict.reason}`
+    );
+    if (verdict.red) openOrUpdate(verdict);
+    else flagCanceled();
+  } else console.log(`nothing to do for the conclusion ${run.conclusion}`);
 } catch (error) {
   fail((error as Error).message);
 }

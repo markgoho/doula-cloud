@@ -10,7 +10,7 @@
 //
 // The reason is the shape of CI. The job that applies migrations to a
 // real database (migrate, .github/workflows/ci.yml) runs only on a push
-// to trunk, alongside deploy-api and deploy-app. Every pull request
+// to trunk, alongside deploy-api and deploy-ops. Every pull request
 // builds an empty Postgres per test process instead, so any statement
 // that only existing rows can refuse is green on the PR and red on the
 // first trunk push -- and the deploys queued behind migrate never run.
