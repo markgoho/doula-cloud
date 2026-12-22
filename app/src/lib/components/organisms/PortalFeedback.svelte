@@ -2,7 +2,7 @@
 	/*
 	 * The Feedback drawer, wired for the Portal shell (#1502, #1528, #3441):
 	 * every signed-in Portal screen gets the same drawer and send behavior
-	 * from `PilotFeedback`, with the words that are the Portal's own. It
+	 * from `BetaFeedback`, with the words that are the Portal's own. It
 	 * draws no bar: the account menu's "Tell us what you think" row calls
 	 * `open()`.
 	 *
@@ -15,12 +15,12 @@
 	 * never narrow to one.
 	 */
 	import type { ClientInput } from '#lib/feedback.js';
-	import PilotFeedback from '#lib/components/organisms/PilotFeedback.svelte';
+	import BetaFeedback from '#lib/components/organisms/BetaFeedback.svelte';
 	import type { Properties } from './PortalFeedback.types.js';
 
 	let { email, practiceName, onSend }: Properties = $props();
 
-	let feedback = $state<PilotFeedback>();
+	let feedback = $state<BetaFeedback>();
 
 	export function open(): void {
 		feedback?.open();
@@ -41,7 +41,7 @@
 	);
 </script>
 
-<PilotFeedback
+<BetaFeedback
 	bind:this={feedback}
 	{email}
 	drawerHeading="Send feedback about this portal"
