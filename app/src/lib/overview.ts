@@ -1,6 +1,6 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { loadPracticeContracts, type ContractListItem } from './contract.js';
-import { formatCalendarDayNear, formatCalendarWeekdayDay, formatScheduledVisit, weeksAlong } from './dates.js';
+import { formatCalendarDayNear, formatCalendarWeekdayDay, formatPlannedVisit, weeksAlong } from './dates.js';
 import type { NoDoulaItem } from './practiceLanding.js';
 import type { PendingRequestItem } from './engagementRequest.js';
 import type { ConsultationRequestItem } from './consultationRequest.js';
@@ -402,7 +402,7 @@ export function visitRows(visits: readonly ScheduledVisit[], timeZone: string, n
 		engagementId: visit.engagementId,
 		clientName: visit.clientName,
 		staffName: visit.staffName,
-		when: formatScheduledVisit(visit.scheduledAt, timeZone, now).replace(',', '')
+		when: formatPlannedVisit(visit, timeZone, now).replace(',', '')
 	}));
 }
 

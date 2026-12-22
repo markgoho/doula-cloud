@@ -17,8 +17,7 @@
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { heldRead, sharedRead } from '#lib/heldReads.svelte.js';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { refusedAs, refusingFetcher } from '#lib/refusalView.js';
-	import { dayWords } from '#lib/scheduleMonth.js';
+	import { refusedAs } from '#lib/refusalView.js';
 	import {
 		loadVisitAssigneesOrNone,
 		newVisitAssignee,
@@ -41,7 +40,8 @@
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import { careChoices, type CareChoice } from '#lib/careChoice.js';
-	import { instantOn, optionalWhenErrors, whenErrors } from '#lib/visitWhen.js';
+	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
+	import { endInstantOn, instantOn, optionalWhenErrors, whenErrors, whenInWords } from '#lib/visitWhen.js';
 	import VisitWhenFields from '#lib/components/molecules/VisitWhenFields.svelte';
 
 	interface Properties {
@@ -105,7 +105,7 @@
 
 	const CARE_FAILED = 'Your Clients did not load.';
 	const SEARCH_SETTLE_MS = 250;
-	const ids = { day: 'add-visit-day', time: 'add-visit-time', staff: 'add-visit-staff' };
+	const ids = { day: 'add-visit-day', time: 'add-visit-time', end: 'add-visit-end', staff: 'add-visit-staff' };
 	const careKey = $derived(`schedule-care ${practiceId}`);
 
 	let care = $state<CareChoice>();
@@ -114,6 +114,7 @@
 	let isCareFailed = $state(false);
 	let chosenDay = $state('');
 	let time = $state('');
+	let endTime = $state('');
 	let staffChoice = $state<string>();
 	let assignees = $state<VisitAssignee[] | undefined>();
 	let isAssigneesLoading = $state(false);
@@ -121,12 +122,14 @@
 	let forbidden = $state('');
 	const submission = new FormSubmission();
 
-	const isYearWhole = $derived(chosenDay >= '1000');
-	const dayInWords = $derived(isYearWhole ? dayWords(chosenDay) : '');
+	const dayInWords = $derived(whenInWords(chosenDay, time, endTime));
 	const choices = $derived(page ? careChoices(page.items, timeZone, now) : []);
 	const isSearchDrawn = $derived(isSearchShown({ count: choices.length, hasNextPage: page?.hasMore, isSearching: needle.trim() !== '' }));
 	const assignee = $derived(newVisitAssignee(assignees, callerStaffId));
 	const staffId = $derived(staffChoice ?? assignee.standing);
+	const overlap = new OverlapCheck(() => timeZone);
+	const plan = $derived([chosenDay, time, endTime, staffId].join(' '));
+	const overlapWarning = $derived(overlap.warningFor(plan));
 	const staffBlock = $derived(newVisitRefusal(assignees, staffId, hasAttempted));
 
 	$effect(() => {
@@ -143,6 +146,8 @@
 		care = undefined;
 		needle = '';
 		time = '';
+		endTime = '';
+		overlap.reset();
 		staffChoice = undefined;
 		assignees = undefined;
 		hasAttempted = false;
@@ -212,21 +217,23 @@
 		forbidden = '';
 		await submission.run(
 			async () => {
-				const missing = (isDayOptional ? optionalWhenErrors : whenErrors)(chosenDay, time, ids);
+				const missing = (isDayOptional && !endTime ? optionalWhenErrors : whenErrors)(chosenDay, time, ids);
 				const block = newVisitRefusal(assignees, staffId, true);
 				const errors = block ? [...missing, { message: block, targetId: ids.staff }] : missing;
 				if (errors.length > 0) return errors;
 				const scheduledAt = chosenDay ? instantOn(chosenDay, time, timeZone) : undefined;
+				const scheduledEndAt = endInstantOn(chosenDay, time, endTime, timeZone);
 				const sent = staffId || undefined;
-				let emailed: string[];
+				let emailed: string[] = [];
 				try {
-					emailed = await createVisit(
-						refusingFetcher(apiFetchWithSession),
-						{ practiceId, engagementId: chosen.engagementId },
-						scheduledAt,
-						sent,
-						request && !isRequestMovedOn ? request.id : undefined
-					);
+					const isSaved = await overlap.save(plan, async (allowOverlap) => {
+						emailed = await createVisit(
+							apiFetchWithSession,
+							{ practiceId, engagementId: chosen.engagementId },
+							{ scheduledAt, scheduledEndAt, staffId: sent, visitRequestId: request && !isRequestMovedOn ? request.id : undefined, allowOverlap }
+						);
+					});
+					if (!isSaved) return;
 				} catch (error) {
 					if (!isAlreadyAnswered(error)) throw error;
 					isRequestMovedOn = true;
@@ -236,7 +243,7 @@
 				open = false;
 				await onAdded({ scheduledAt, staffId: sent, emailed });
 			},
-			refusedAs(assignee.isAsked ? { staffId: ids.staff, scheduledAt: ids.day } : { scheduledAt: ids.day }, (message) => (forbidden = message))
+			refusedAs(assignee.isAsked ? { staffId: ids.staff, scheduledAt: ids.day, scheduledEndAt: ids.end } : { scheduledAt: ids.day, scheduledEndAt: ids.end }, (message) => (forbidden = message))
 		);
 	}
 </script>
@@ -294,10 +301,13 @@
 					<VisitWhenFields
 						dayId={ids.day}
 						timeId={ids.time}
+						endId={ids.end}
 						bind:day={chosenDay}
 						bind:time
+						bind:endTime
 						dayError={submission.errorFor(ids.day)}
 						timeError={submission.errorFor(ids.time)}
+						endError={submission.errorFor(ids.end)}
 						{zoneHint}
 						isOptional={isDayOptional}
 						{askedDays}
@@ -324,8 +334,11 @@
 					{#if forbidden}
 						<Notice variant="error" message={forbidden} isFocusedOnAppear />
 					{/if}
+					{#if overlapWarning}
+						<Notice variant="warning" message={overlapWarning} isFocusedOnAppear />
+					{/if}
 					<FormActions>
-						<Button type="submit" label="Add Visit" loading={submission.isSubmitting} />
+						<Button type="submit" label={overlapWarning ? 'Add anyway' : 'Add Visit'} loading={submission.isSubmitting} />
 						<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
 					</FormActions>
 				</StackedForm>

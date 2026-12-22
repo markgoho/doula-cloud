@@ -350,7 +350,6 @@ const CHANGES: readonly (readonly [key: string, side: Side])[] = [
 	['kind', (value) => text(value) && kindLabel(value as string)],
 	['dueDate', (value, zone) => text(value) && formatCalendarDayThisYear(value as string, zone)],
 	['visitType', (value) => text(value) && visitTypeLabel(value as string)],
-	['scheduledAt', (value, zone) => text(value) && atClock(value as string, zone)],
 	['amountCents', (value) => cents(value)],
 	['netDays', (value) => (typeof value === 'number' ? `${value} ${value === 1 ? 'day' : 'days'}` : undefined)],
 	['name', (value) => text(value)],
@@ -388,6 +387,12 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 			if (now) return { fact: label(now) };
 		}
 	}
+	if (Object.hasOwn(values, 'scheduledAtBefore') || Object.hasOwn(values, 'scheduledAtAfter')) {
+		const now = plannedValue(values.scheduledAtAfter, values.scheduledEndAtAfter, zone);
+		if (now === undefined) return undefined;
+		const was = plannedValue(values.scheduledAtBefore, values.scheduledEndAtBefore, zone);
+		return was ? { was, now } : { fact: now };
+	}
 	for (const [key, side] of CHANGES) {
 		const before = `${key}Before`;
 		const after = `${key}After`;
@@ -404,13 +409,23 @@ function atClock(value: string, zone: string): string {
 	return `${formatInstantThisYear(value, zone)}, ${formatActivityClock(value, zone)}`;
 }
 
+function spanValue(from: string, to: string, zone: string): string {
+	const end = formatInstantThisYear(to, zone) === formatInstantThisYear(from, zone) ? formatActivityClock(to, zone) : atClock(to, zone);
+	return `${atClock(from, zone)} to ${end}`;
+}
+
+function plannedValue(start: unknown, end: unknown, zone: string): string | undefined {
+	const from = text(start);
+	if (!from) return undefined;
+	const to = text(end);
+	return to ? spanValue(from, to, zone) : atClock(from, zone);
+}
+
 function gapValue(values: Record<string, unknown>, zone: string): string | undefined {
 	const side = (values.after ?? values.before) as { startsAt?: unknown; endsAt?: unknown } | undefined;
 	const from = text(side?.startsAt);
 	const to = text(side?.endsAt);
-	if (!from || !to) return undefined;
-	const end = formatInstantThisYear(to, zone) === formatInstantThisYear(from, zone) ? formatActivityClock(to, zone) : atClock(to, zone);
-	return `${atClock(from, zone)} to ${end}`;
+	return from && to ? spanValue(from, to, zone) : undefined;
 }
 
 const COVERAGE: Record<string, string> = {
@@ -463,8 +478,8 @@ export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | 
 			const was = text(values.assignedStaffNameBefore);
 			const now = text(values.assignedStaffNameAfter);
 			if (was && now) return { was, now };
-			const booked = text(values.visitScheduledAt);
-			if (booked) return { fact: atClock(booked, zone) };
+			const booked = plannedValue(values.visitScheduledAt, values.visitScheduledEndAt, zone);
+			if (booked) return { fact: booked };
 			const fact = text(values.attachedStaffName) ?? text(values.assignedStaffName);
 			return fact ? { fact } : undefined;
 		}

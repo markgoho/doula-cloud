@@ -1,8 +1,8 @@
 <script lang="ts">
 	/*
-	 * A Visit's day and its time, side by side, in the Practice's zone
-	 * (ADR-0036): the add and the move steps of the Schedule (#3631). Two
-	 * fields, not one date-and-time, so a day pressed on the month arrives
+	 * A Visit's day, its time and its planned end, side by side, in the Practice's zone
+	 * (ADR-0036): the add and the move steps of the Schedule (#3631). A day
+	 * and a clock, not one date-and-time, so a day pressed on the month arrives
 	 * filled and only the time is asked.
 	 *
 	 * Answering a Visit request (#3687) gives the days the Client asked for as
@@ -10,6 +10,7 @@
 	 * time of day she asked for beside Time.
 	 */
 	import { untrack } from 'svelte';
+	import { endAfterMove, isEndNextDay } from '#lib/visitWhen.js';
 	import { dayLabel } from '#lib/visitRequest.js';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
@@ -19,10 +20,16 @@
 	interface Properties {
 		dayId: string;
 		timeId: string;
+		endId: string;
 		day: string;
 		time: string;
+		/**
+		The planned end's clock, or `''` for none (#3935). One at or before Time is the next day's.
+		*/
+		endTime: string;
 		dayError?: string;
 		timeError?: string;
+		endError?: string;
 		/**
 		The zone the times are in, for a reader whose own zone is another.
 		*/
@@ -40,7 +47,7 @@
 		*/
 		askedTime?: string;
 		/**
-		The day in words, said under the pair. Pass `''` before there is one: the line keeps its place, so nothing moves when it arrives.
+		The day in words, and the day it ends when that is the next one, said under the fields. Pass `''` before there is one: the line keeps its place, so nothing moves when it arrives. Beside the days a Client asked for it is said only for an end the next day.
 		*/
 		dayInWords?: string;
 	}
@@ -48,10 +55,13 @@
 	let {
 		dayId,
 		timeId,
+		endId,
 		day = $bindable(),
 		time = $bindable(),
+		endTime = $bindable(),
 		dayError,
 		timeError,
+		endError,
 		zoneHint,
 		isOptional = false,
 		askedDays,
@@ -64,6 +74,15 @@
 	const describedWithPair = (describedBy: string | undefined) =>
 		[isOptional ? hintId : undefined, describedBy].filter(Boolean).join(' ') || undefined;
 	let isOther = $state(untrack(() => askedDays !== undefined && !askedDays.includes(day)));
+	let lastTime = '';
+
+	function setTime(value: string) {
+		const from = time || lastTime;
+		if (from && value && endTime) endTime = endAfterMove(from, value, endTime);
+		lastTime = from;
+		time = value;
+	}
+
 	const timeHint = $derived([askedTime, zoneHint].filter(Boolean).join('. ') || undefined);
 </script>
 
@@ -82,11 +101,19 @@
 		}}
 		error={dayError}
 	/>
-	<LabeledField id={timeId} label="Time" hint={timeHint} error={timeError}>
-		{#snippet children({ id, describedBy, invalid })}
-			<TextInput {id} {describedBy} {invalid} type="time" value={time} onInput={(value) => (time = value)} />
-		{/snippet}
-	</LabeledField>
+	<div class="when">
+		<FieldRow>
+			<LabeledField id={timeId} label="Time" hint={timeHint} error={timeError}>
+				{#snippet children({ id, describedBy, invalid })}
+					<TextInput {id} {describedBy} {invalid} type="time" value={time} onInput={setTime} />
+				{/snippet}
+			</LabeledField>
+			{@render end()}
+		</FieldRow>
+		{#if dayInWords !== undefined}
+			<p class="day-in-words" role="status">{isEndNextDay(time, endTime) ? dayInWords : ''}</p>
+		{/if}
+	</div>
 {:else}
 	<div class="when">
 		{#if isOptional}
@@ -100,15 +127,24 @@
 			</LabeledField>
 			<LabeledField id={timeId} label="Time" hint={zoneHint} error={timeError}>
 				{#snippet children({ id, describedBy, invalid })}
-					<TextInput {id} describedBy={describedWithPair(describedBy)} {invalid} type="time" value={time} onInput={(value) => (time = value)} />
+					<TextInput {id} describedBy={describedWithPair(describedBy)} {invalid} type="time" value={time} onInput={setTime} />
 				{/snippet}
 			</LabeledField>
+			{@render end()}
 		</FieldRow>
 		{#if dayInWords !== undefined}
 			<p class="day-in-words" role="status">{dayInWords}</p>
 		{/if}
 	</div>
 {/if}
+
+{#snippet end()}
+	<LabeledField id={endId} label="End time (optional)" error={endError}>
+		{#snippet children({ id, describedBy, invalid })}
+			<TextInput {id} {describedBy} {invalid} type="time" value={endTime} onInput={(value) => (endTime = value)} />
+		{/snippet}
+	</LabeledField>
+{/snippet}
 
 {#snippet anotherDay()}
 	<LabeledField id={dayId} label="Day" isLabelHidden>

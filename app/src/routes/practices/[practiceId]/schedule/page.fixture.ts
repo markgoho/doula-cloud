@@ -47,7 +47,8 @@ export const schedulePage: CursorPage<ScheduledVisit> = {
 		visit(5, 'Millie Boyd', bo, '2026-12-18T15:00:00Z'),
 		visit(6, 'Tessa Moreau', persephone, '2026-12-18T17:00:00Z'),
 		visit(7, 'Camille Boyd', bo, '2026-12-18T19:00:00Z', 'postpartum'),
-		visit(8, 'Casey Estrada', persephone, '2026-12-18T21:00:00Z')
+		visit(8, 'Casey Estrada', persephone, '2026-12-18T21:00:00Z'),
+		{ ...visit(9, 'Rosalind Achterberg', bo, '2026-12-23T03:00:00Z', 'postpartum'), scheduledEndAt: '2026-12-23T11:00:00Z' }
 	],
 	hasMore: false
 };

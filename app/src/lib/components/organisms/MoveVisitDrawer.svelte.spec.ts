@@ -4,13 +4,15 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import MoveVisitDrawer from './MoveVisitDrawer.svelte';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { sentJson } from '#testing/sentRequests.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const scheduled = { visitId: 'v1', engagementId: 'e1', scheduledAt: '2026-12-17T19:30:00Z' };
+const overnight = { visitId: 'v3', engagementId: 'e1', scheduledAt: '2026-12-18T03:00:00Z', scheduledEndAt: '2026-12-18T11:00:00Z' };
 const unscheduled = { visitId: 'v2', engagementId: 'e1' };
 
-async function setup(options: { visit?: typeof scheduled | typeof unscheduled; canClear?: boolean } = {}) {
+async function setup(options: { visit?: typeof scheduled | typeof overnight | typeof unscheduled; canClear?: boolean } = {}) {
 	const onMoved = vi.fn();
 	await render(MoveVisitDrawer, {
 		open: true,
@@ -71,5 +73,71 @@ describe('MoveVisitDrawer', () => {
 
 		await expect.element(page.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
+	it('carries the planned end to the new day, and says the day it ends (#3935)', async () => {
+		const { onMoved } = await setup({ visit: overnight });
+
+		await expect.element(page.getByLabelText('End time (optional)')).toHaveValue('06:00');
+		await page.getByLabelText('Day', { exact: true }).fill('2026-12-20');
+		await expect.element(page.getByText('Sunday, December 20 to Monday')).toBeVisible();
+		await page.getByRole('button', { name: 'Move the Visit' }).click();
+
+		await vi.waitFor(() =>
+			expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-21T03:00:00.000Z', scheduledEndAt: '2026-12-21T11:00:00.000Z' })
+		);
+	});
+
+	it('takes the end off when it is emptied', async () => {
+		const { onMoved } = await setup({ visit: overnight });
+
+		await page.getByLabelText('End time (optional)').fill('');
+		await page.getByRole('button', { name: 'Move the Visit' }).click();
+
+		await vi.waitFor(() => expect(onMoved).toHaveBeenCalled());
+		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({ scheduledAt: '2026-12-18T03:00:00.000Z' });
+	});
+
+	it('says what the BFF refused beside the end time', async () => {
+		await setup();
+		apiFetchWithSession.mockResolvedValue(
+			jsonResponse({ code: 'INVALID_ARGUMENT', message: 'No', details: { scheduledEndAt: 'Enter an end time after the Visit starts' } }, 400)
+		);
+
+		await page.getByRole('button', { name: 'Move the Visit' }).click();
+
+		await expect.element(page.getByLabelText('End time (optional)')).toHaveAttribute('aria-invalid', 'true');
+	});
+
+	it.each([
+		{ visit: scheduled, press: 'Move the Visit', again: 'Move anyway' },
+		{ visit: unscheduled, press: 'Schedule the Visit', again: 'Schedule anyway' }
+	])('names every Visit it overlaps, then saves on $again', async ({ visit, press, again }) => {
+		const other = { staffId: 's1', staffName: 'Priya Raman' };
+		const { onMoved } = await setup({ visit });
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse(
+				{
+					code: 'VISIT_OVERLAP',
+					message: 'Priya Raman already has a Visit then',
+					overlaps: [
+						{ ...other, scheduledAt: '2026-12-17T15:00:00Z', scheduledEndAt: '2026-12-17T17:00:00Z' },
+						{ ...other, scheduledAt: '2026-12-17T16:00:00Z' }
+					]
+				},
+				409
+			)
+		);
+		await page.getByLabelText('Day', { exact: true }).fill('2026-12-17');
+		await page.getByLabelText('Time', { exact: true }).fill('11:00');
+		await page.getByRole('button', { name: press }).click();
+
+		await expect
+			.element(page.getByText('Overlaps 2 Visits: Priya Raman, Thu Dec 17, 10:00am to 12:00pm; Priya Raman, Thu Dec 17, 11:00am'))
+			.toBeVisible();
+		await page.getByRole('button', { name: again }).click();
+
+		await vi.waitFor(() => expect(onMoved).toHaveBeenCalled());
+		expect(sentJson(apiFetchWithSession.mock.calls[1]?.[1])).toMatchObject({ allowOverlap: true });
 	});
 });

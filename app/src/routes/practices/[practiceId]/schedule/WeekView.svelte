@@ -8,7 +8,7 @@
 	 */
 	import Button from '#lib/components/atoms/Button.svelte';
 import Heading from '#lib/components/atoms/Heading.svelte';
-	import { scheduledVisitParts } from '#lib/dates.js';
+	import { formatVisitClock } from '#lib/dates.js';
 	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
 	import { firstWord } from '#lib/nonEmpty.js';
 	import { dayWords, weekdayAndDate } from '#lib/scheduleMonth.js';
@@ -19,7 +19,6 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 		days: readonly string[];
 		today: string;
 		timeZone: string;
-		now: Date;
 		byDay: ReadonlyMap<string, readonly ScheduledVisit[]>;
 		hasManyDoulas: boolean;
 		isBusy?: boolean;
@@ -30,9 +29,9 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 		onAddOn?: (day: string) => void;
 	}
 
-	let { days, today, timeZone, now, byDay, hasManyDoulas, isBusy = false, onOpen, onAddOn }: Properties = $props();
+	let { days, today, timeZone, byDay, hasManyDoulas, isBusy = false, onOpen, onAddOn }: Properties = $props();
 
-	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
+	const clockOf = (visit: ScheduledVisit) => formatVisitClock(visit, timeZone);
 	const lastLine = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
 		return visit.isOffEngagement ? NEEDS_A_DOULA : firstWord(visit.staffName);

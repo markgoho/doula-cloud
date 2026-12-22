@@ -423,6 +423,17 @@ describe('Visits (#478)', () => {
 		await expect.element(page.getByText('Tue Apr 20, 11:00am')).toBeVisible();
 	});
 
+	it('says when a Visit ends, on the card and in the list (#3935)', async () => {
+		await page.viewport(1440, 900);
+		const night = { ...visits[0], visitId: 'visit-night', scheduledAt: '2027-02-19T03:00:00Z', scheduledEndAt: '2027-02-19T11:00:00Z' };
+		const later = { ...visits[0], visitId: 'visit-later', scheduledAt: '2027-04-20T15:00:00Z', scheduledEndAt: '2027-04-20T17:00:00Z' };
+
+		await setupVisits({ items: [later, night] });
+
+		await expect.element(page.getByText('Thu Feb 18, 10:00pm to Fri 6:00am')).toBeVisible();
+		await expect.element(page.getByText('Tue Apr 20, 11:00am to 1:00pm')).toBeVisible();
+	});
+
 	it("says once, in the Practice's name, which zone the times are in, to a Client in another (#2872)", async () => {
 		await setupVisits();
 

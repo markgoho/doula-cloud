@@ -12,8 +12,9 @@
 	import { toDatetimeLocalValue } from '#lib/dates.js';
 	import { scheduleVisit } from '#lib/engagementDetail.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
-	import { refusedAs, refusingFetcher } from '#lib/refusalView.js';
-	import { instantOn, whenErrors } from '#lib/visitWhen.js';
+	import { refusedAs } from '#lib/refusalView.js';
+	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
+	import { endInstantOn, instantOn, whenErrors, whenInWords } from '#lib/visitWhen.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -28,7 +29,7 @@
 		/**
 		The Visit to move, as it stood when the drawer was opened; `scheduledAt` is absent for one with no day.
 		*/
-		visit: { visitId: string; engagementId: string; scheduledAt?: string } | undefined;
+		visit: { visitId: string; engagementId: string; scheduledAt?: string; scheduledEndAt?: string } | undefined;
 		/**
 		The one short line under the heading: whose Visit, and when it is now.
 		*/
@@ -42,18 +43,23 @@
 		/**
 		Runs once the Visit is moved and the step has closed; `scheduledAt` is absent when the day was cleared.
 		*/
-		onMoved: (moved: { scheduledAt: string | undefined }) => void | Promise<void>;
+		onMoved: (moved: { scheduledAt: string | undefined; scheduledEndAt: string | undefined }) => void | Promise<void>;
 	}
 
 	let { open = $bindable(), practiceId, visit, description, timeZone, zoneHint, canClear = false, onMoved }: Properties = $props();
 
-	const ids = { day: 'move-visit-day', time: 'move-visit-time' };
+	const ids = { day: 'move-visit-day', time: 'move-visit-time', end: 'move-visit-end' };
 	let day = $state('');
 	let time = $state('');
+	let endTime = $state('');
 	let forbidden = $state('');
 	const submission = new FormSubmission();
 	const isScheduled = $derived(Boolean(visit?.scheduledAt));
 	const verb = $derived(isScheduled ? 'Move the Visit' : 'Schedule the Visit');
+	const overlap = new OverlapCheck(() => timeZone);
+	const plan = $derived([day, time, endTime].join(' '));
+	const overlapWarning = $derived(overlap.warningFor(plan));
+	const anyway = $derived(isScheduled ? 'Move anyway' : 'Schedule anyway');
 
 	$effect(() => {
 		if (!open) return;
@@ -61,6 +67,8 @@
 			const [onDay = '', atTime = ''] = visit?.scheduledAt ? toDatetimeLocalValue(visit.scheduledAt, timeZone).split('T', 2) : [];
 			day = onDay;
 			time = atTime;
+			endTime = toDatetimeLocalValue(visit?.scheduledEndAt, timeZone).slice(-5);
+			overlap.reset();
 			forbidden = '';
 			submission.errors = [];
 		});
@@ -75,12 +83,16 @@
 					const missing = whenErrors(day, time, ids);
 					if (missing.length > 0) return missing;
 				}
-				const instant = isClearing ? undefined : instantOn(day, time, timeZone);
-				await scheduleVisit(refusingFetcher(apiFetchWithSession), { practiceId, engagementId: moving.engagementId }, moving.visitId, instant);
+				const scheduledAt = isClearing ? undefined : instantOn(day, time, timeZone);
+				const scheduledEndAt = isClearing ? undefined : endInstantOn(day, time, endTime, timeZone);
+				const isSaved = await overlap.save(plan, (allowOverlap) =>
+					scheduleVisit(apiFetchWithSession, { practiceId, engagementId: moving.engagementId }, moving.visitId, { scheduledAt, scheduledEndAt, allowOverlap })
+				);
+				if (!isSaved) return;
 				open = false;
-				await onMoved({ scheduledAt: instant });
+				await onMoved({ scheduledAt, scheduledEndAt });
 			},
-			refusedAs({ scheduledAt: ids.day }, (message) => (forbidden = message))
+			refusedAs({ scheduledAt: ids.day, scheduledEndAt: ids.end }, (message) => (forbidden = message))
 		);
 	}
 
@@ -98,17 +110,24 @@
 				<VisitWhenFields
 					dayId={ids.day}
 					timeId={ids.time}
+					endId={ids.end}
 					bind:day
 					bind:time
+					bind:endTime
 					dayError={submission.errorFor(ids.day)}
 					timeError={submission.errorFor(ids.time)}
+					endError={submission.errorFor(ids.end)}
 					{zoneHint}
+					dayInWords={whenInWords(day, time, endTime)}
 				/>
 				{#if forbidden}
 					<Notice variant="error" message={forbidden} isFocusedOnAppear />
 				{/if}
+				{#if overlapWarning}
+					<Notice variant="warning" message={overlapWarning} isFocusedOnAppear />
+				{/if}
 				<FormActions>
-					<Button type="submit" label={verb} loading={submission.isSubmitting} />
+					<Button type="submit" label={overlapWarning ? anyway : verb} loading={submission.isSubmitting} />
 					<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
 					{#if canClear && isScheduled}
 						<Button label="Clear the day" variant="link" onClick={() => write(true)} />

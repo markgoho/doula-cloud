@@ -243,6 +243,16 @@ describe('a Visit as facts', () => {
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/eng-5#visit-visit-5`);
 	});
 
+	it('says when a Visit ends, with its day when that is the next one (#3935)', async () => {
+		await setup();
+
+		await testPage.getByRole('button', { name: 'Rosalind Achterberg, Tuesday, December 22, 10:00pm to Wed 6:00am' }).click();
+
+		await expect
+			.element(testPage.getByRole('dialog', { name: 'Rosalind Achterberg' }).getByText('Tue Dec 22, 10:00pm to Wed 6:00am'))
+			.toBeVisible();
+	});
+
 	it('opens from a row of the list, and closes with its own button', async () => {
 		setAddress('?view=list');
 		await setup();

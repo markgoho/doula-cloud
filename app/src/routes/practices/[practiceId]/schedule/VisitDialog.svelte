@@ -34,7 +34,7 @@
 		const when: RecordFact = {
 			label: 'When',
 			icon: 'clock',
-			value: whenWords(visit.scheduledAt, timeZone, now)
+			value: whenWords(visit, timeZone, now)
 		};
 		if (!hasManyDoulas) return [when];
 		return [

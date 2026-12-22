@@ -35,6 +35,7 @@ describe('weeks', () => {
 		expect(compactClock('9:00am')).toBe('9am');
 		expect(compactClock('11:30am')).toBe('11:30am');
 		expect(compactClock('12:00pm')).toBe('12pm');
+		expect(compactClock('10:00pm to Fri 6:00am')).toBe('10pm to Fri 6am');
 	});
 });
 
@@ -115,9 +116,9 @@ describe('words', () => {
 	it('says when a Visit is', () => {
 		const now = new Date('2026-12-16T15:00:00Z');
 
-		expect(whenWords('2026-12-16T22:30:00Z', 'America/New_York', now)).toBe('Today, 5:30pm');
-		expect(whenWords('2026-12-17T14:00:00Z', 'America/New_York', now)).toBe('Tomorrow, 9:00am');
-		expect(whenWords('2026-12-18T18:00:00Z', 'America/New_York', now)).toBe('Fri Dec 18, 1:00pm');
+		expect(whenWords({ scheduledAt: '2026-12-16T22:30:00Z' }, 'America/New_York', now)).toBe('Today, 5:30pm');
+		expect(whenWords({ scheduledAt: '2026-12-17T14:00:00Z' }, 'America/New_York', now)).toBe('Tomorrow, 9:00am');
+		expect(whenWords({ scheduledAt: '2026-12-18T18:00:00Z' }, 'America/New_York', now)).toBe('Fri Dec 18, 1:00pm');
 	});
 
 	it('heads the calendar’s columns Sunday first', () => {

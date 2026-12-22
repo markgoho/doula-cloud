@@ -24,7 +24,7 @@
 	import { hueOfPerson } from '#lib/personHue.js';
 	import { NEEDS_A_DOULA } from '#lib/engagementDetail.js';
 	import { compactClock, dayWords, monthOfDay, monthWeeks, WEEKDAYS } from '#lib/scheduleMonth.js';
-	import { scheduledVisitParts } from '#lib/dates.js';
+	import { formatVisitClock } from '#lib/dates.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
 	import VisitChip from './VisitChip.svelte';
 
@@ -32,7 +32,6 @@
 		month: string;
 		today: string;
 		timeZone: string;
-		now: Date;
 		byDay: ReadonlyMap<string, readonly ScheduledVisit[]>;
 		hasManyDoulas: boolean;
 		isBusy?: boolean;
@@ -49,13 +48,13 @@
 		onAddOn?: (day: string) => void;
 	}
 
-	let { month, today, timeZone, now, byDay, hasManyDoulas, isBusy = false, pickedDay, onOpen, onPickDay, onShowWeek, onAddOn }: Properties = $props();
+	let { month, today, timeZone, byDay, hasManyDoulas, isBusy = false, pickedDay, onOpen, onPickDay, onShowWeek, onAddOn }: Properties = $props();
 
 	const MOST_VISITS = 3;
 	const MOST_DOTS = 3;
 	const weeks = $derived(monthWeeks(month));
 	const personOf = (visit: ScheduledVisit) => (hasManyDoulas ? visit.staffId : visit.engagementId);
-	const clockOf = (visit: ScheduledVisit) => scheduledVisitParts(visit.scheduledAt, timeZone, now).clock;
+	const clockOf = (visit: ScheduledVisit) => formatVisitClock(visit, timeZone);
 	const visitName = (visit: ScheduledVisit, day: string) => `${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}${visit.isOffEngagement ? `, ${NEEDS_A_DOULA}` : ''}`;
 	const dayLabel = (day: string, count: number) => (count === 0 ? dayWords(day) : `${dayWords(day)}, ${count} ${count === 1 ? 'Visit' : 'Visits'}`);
 	const namesOf = (held: readonly ScheduledVisit[]) => (held.length > MOST_VISITS ? held.slice(0, MOST_VISITS - 1) : held);
