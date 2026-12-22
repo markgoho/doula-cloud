@@ -21,13 +21,14 @@ const (
 	formURL   = "https://example.test/form.pdf"
 	errDown   = "down"
 	taskKey   = "tsk-1"
+	formKey   = "ENROLLMENT_FORM"
 	signedPDF = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
 )
 
 func taskFor() clearinghouse.EnrollmentTask {
 	return clearinghouse.EnrollmentTask{
 		ID: taskKey, ResponsibleParty: clearinghouse.TaskForProvider, Instructions: "Sign the form and send it back",
-		Fields:          []clearinghouse.TaskField{{Key: "form", Type: clearinghouse.FieldDocument}},
+		Fields:          []clearinghouse.TaskField{{Key: formKey, Type: clearinghouse.FieldDocument}},
 		FormDownloadURL: formURL,
 	}
 }
@@ -36,9 +37,14 @@ func taskFor() clearinghouse.EnrollmentTask {
 // enrollment, and returns the task's own id.
 func (e *env) taskArrives(fake *clearinghouse.Fake) string {
 	e.T.Helper()
+	return e.arrives(fake, taskFor())
+}
+
+func (e *env) arrives(fake *clearinghouse.Fake, task clearinghouse.EnrollmentTask) string {
+	e.T.Helper()
 	id := e.enrollmentOf(clearinghouse.TransactionClaims)
 	clearinghouse.Script(fake, clearinghouse.MethodRetrieveEnrollment,
-		clearinghouse.Enrollment{ID: id, Status: clearinghouse.EnrollmentProviderAction, Tasks: []clearinghouse.EnrollmentTask{taskFor()}}, nil)
+		clearinghouse.Enrollment{ID: id, Status: clearinghouse.EnrollmentProviderAction, Tasks: []clearinghouse.EnrollmentTask{task}}, nil)
 	e.webhook("msg_task", "enrollment.task.assigned", id)
 	return testdb.Scalar[string](e.T, e.DB.Admin, `SELECT id FROM payer_enrollment_tasks WHERE task_id = $1`, taskKey)
 }
@@ -88,7 +94,7 @@ func multipartFile(t *testing.T, filename, content string) reqtest.Option {
 func (e *env) upload(taskID, content string, want int, opts ...reqtest.Option) []byte {
 	e.T.Helper()
 	opts = append([]reqtest.Option{e.SignedIn, multipartFile(e.T, "signed.pdf", content)}, opts...)
-	return reqtest.ExpectBody(e.T, http.MethodPost, e.taskURL(taskID, "/document"), want, opts...)
+	return reqtest.ExpectBody(e.T, http.MethodPost, e.taskURL(taskID, "/completion"), want, opts...)
 }
 
 func TestTask_LandsOnTheOwnerWithOneContentFreeNoticeAndAnActivityEntry(t *testing.T) {
@@ -97,7 +103,7 @@ func TestTask_LandsOnTheOwnerWithOneContentFreeNoticeAndAnActivityEntry(t *testi
 
 	task := reqtest.Expect[payerenrollment.Task](t, http.MethodGet, e.taskURL(taskID, ""), http.StatusOK, e.SignedIn)
 	if task.AssignedTo == nil || task.AssignedTo.StaffID != e.Staff.ID || task.Instructions != "Sign the form and send it back" ||
-		task.FormURL != formURL || !task.AsksForDocument || task.IsComplete || task.PayerName == "" {
+		task.FormURL != formURL || !task.AsksForDocument || task.IsComplete || !task.CanComplete || task.HasForm || task.Questions[0].Label != formKey || task.PayerName == "" {
 		t.Fatalf("task = %+v, want an open task for the Owner with the clearinghouse's instructions and form", task)
 	}
 	if got := e.count(`SELECT count(*) FROM staff_notice_outbox WHERE kind = 'enrollment_task_assigned' AND recipient_staff_id = $1 AND subject_id = $2`, e.Staff.ID, taskID); got != 1 {
@@ -207,13 +213,14 @@ func TestUpload_KeepsTheSignedCopySendsItOnAndClosesTheTask(t *testing.T) {
 		t.Fatalf("answer = %s, want the task closed and Kimiko named", body)
 	}
 
-	sent := fake.Calls(clearinghouse.MethodUploadEnrollmentDocument)
+	sent := fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)
 	if len(sent) != 1 {
 		t.Fatalf("clearinghouse uploads = %d, want 1", len(sent))
 	}
-	doc, _ := sent[0].Arg.(clearinghouse.EnrollmentDocument)
-	if doc.TaskID != taskKey || doc.EnrollmentID != e.enrollmentOf(clearinghouse.TransactionClaims) || string(doc.PDF) != signedPDF || doc.Name != "signed.pdf" {
-		t.Fatalf("document = %+v, want the signed PDF for the task", doc)
+	done, _ := sent[0].Arg.(clearinghouse.TaskCompletion)
+	if done.TaskID != taskKey || done.EnrollmentID != e.enrollmentOf(clearinghouse.TransactionClaims) || len(done.Values) != 0 ||
+		string(done.Document.PDF) != signedPDF || done.Document.Name != "signed.pdf" || done.Document.Key != formKey {
+		t.Fatalf("completion = %+v, want the signed PDF under the task's own field key", done)
 	}
 	path := testdb.Scalar[string](t, e.DB.Admin, `SELECT signed_copy_path FROM payer_enrollment_tasks WHERE id = $1`, taskID)
 	stored, err := e.store.Get(t.Context(), path)
@@ -232,7 +239,7 @@ func TestUpload_KeepsTheSignedCopySendsItOnAndClosesTheTask(t *testing.T) {
 	}
 
 	e.upload(taskID, signedPDF, http.StatusConflict, e.As(kimiko))
-	if len(fake.Calls(clearinghouse.MethodUploadEnrollmentDocument)) != 1 {
+	if len(fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)) != 1 {
 		t.Fatal("a second file went to the clearinghouse")
 	}
 }
@@ -278,10 +285,10 @@ func TestUpload_RefusesWhatIsNotASignedPDF(t *testing.T) {
 			t.Fatalf("%s: answer = %s, want it to say %q", name, body, c.says)
 		}
 	}
-	reqtest.ExpectStatus(t, http.MethodPost, e.taskURL(taskID, "/document"), http.StatusBadRequest, e.SignedIn,
+	reqtest.ExpectStatus(t, http.MethodPost, e.taskURL(taskID, "/completion"), http.StatusBadRequest, e.SignedIn,
 		reqtest.Body("application/json", []byte("{}")))
-	reqtest.ExpectStatus(t, http.MethodPost, e.taskURL(taskID, "/document"), http.StatusBadRequest, e.SignedIn, noFilePart(t))
-	if len(fake.Calls(clearinghouse.MethodUploadEnrollmentDocument)) != 0 || e.count(`SELECT count(*) FROM payer_enrollment_tasks WHERE complete`) != 0 {
+	reqtest.ExpectStatus(t, http.MethodPost, e.taskURL(taskID, "/completion"), http.StatusBadRequest, e.SignedIn, noFilePart(t))
+	if len(fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)) != 0 || e.count(`SELECT count(*) FROM payer_enrollment_tasks WHERE complete`) != 0 {
 		t.Fatal("a refused file reached the clearinghouse or closed the task")
 	}
 }
@@ -299,7 +306,7 @@ func noFilePart(t *testing.T) reqtest.Option {
 func TestUpload_AFailureAtTheClearinghouseLeavesTheTaskOpenToTryAgain(t *testing.T) {
 	e, fake := filedEnv(t)
 	taskID := e.taskArrives(fake)
-	fake.Fail(clearinghouse.MethodUploadEnrollmentDocument, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
+	fake.Fail(clearinghouse.MethodCompleteEnrollmentTask, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
 
 	if body := e.upload(taskID, signedPDF, http.StatusBadGateway); !strings.Contains(string(body), "Try again") {
 		t.Fatalf("answer = %s, want the retry advice", body)
@@ -317,7 +324,7 @@ func TestUpload_OnlyThePersonItIsAssignedToOrAnOwnerMayUpload(t *testing.T) {
 
 	e.upload(taskID, signedPDF, http.StatusNotFound, e.As(amy))
 	e.upload("00000000-0000-0000-0000-000000000000", signedPDF, http.StatusNotFound)
-	if len(fake.Calls(clearinghouse.MethodUploadEnrollmentDocument)) != 0 {
+	if len(fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)) != 0 {
 		t.Fatal("a refused upload reached the clearinghouse")
 	}
 }
@@ -357,4 +364,153 @@ func TestTask_BillingSetupListsTasksAPageAtATime(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodGet, e.url("enrollment-tasks")+"?cursor=nonsense", http.StatusBadRequest, e.SignedIn)
 	badTime := pagecursor.EncodeKeyed("open-first", []string{"0", "yesterday"}, first.Items[0].ID)
 	reqtest.ExpectStatus(t, http.MethodGet, e.url("enrollment-tasks")+"?cursor="+badTime, http.StatusBadRequest, e.SignedIn)
+}
+
+const (
+	medicaidID    = "MEDICAID_ID"
+	medicaidLabel = "Medicaid Provider Identifier"
+)
+
+func taskAsking(fields ...clearinghouse.TaskField) clearinghouse.EnrollmentTask {
+	task := taskFor()
+	task.Fields = fields
+	return task
+}
+
+func textField() clearinghouse.TaskField {
+	return clearinghouse.TaskField{Key: medicaidID, Type: clearinghouse.FieldText, Label: medicaidLabel}
+}
+
+func (e *env) complete(taskID string, want int, answers map[string]string, file string) string {
+	e.T.Helper()
+	return string(reqtest.ExpectBody(e.T, http.MethodPost, e.taskURL(taskID, "/completion"), want, e.SignedIn,
+		multipartOf(e.T, func(w *multipart.Writer) error {
+			for key, text := range answers {
+				if err := w.WriteField("answer."+key, text); err != nil {
+					return fmt.Errorf("write answer: %w", err)
+				}
+			}
+			if file == "" {
+				return nil
+			}
+			part, err := w.CreateFormFile("file", "signed.pdf")
+			if err != nil {
+				return fmt.Errorf("form file: %w", err)
+			}
+			if _, err := io.WriteString(part, file); err != nil {
+				return fmt.Errorf("write file: %w", err)
+			}
+			return nil
+		})))
+}
+
+func TestComplete_ATaskWithATextFieldAndADocumentSendsBothTogether(t *testing.T) {
+	e, fake := filedEnv(t)
+	taskID := e.arrives(fake, taskAsking(textField(), clearinghouse.TaskField{Key: "SIGNED_AGREEMENT", Type: clearinghouse.FieldDocument, Label: "Signed agreement"}))
+
+	for name, answer := range map[string]string{"Enter " + medicaidLabel: "  ", medicaidLabel + " must be 500": strings.Repeat("9", 501)} {
+		if body := e.complete(taskID, http.StatusBadRequest, map[string]string{medicaidID: answer}, signedPDF); !strings.Contains(body, name) {
+			t.Fatalf("answer = %s, want %q", body, name)
+		}
+	}
+	if body := e.complete(taskID, http.StatusBadRequest, map[string]string{medicaidID: "ABCD12"}, ""); !strings.Contains(body, "Select a signed PDF") {
+		t.Fatalf("answer = %s, want the PDF asked for", body)
+	}
+	if got := len(fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)); got != 0 {
+		t.Fatalf("completions = %d, want none with an answer missing", got)
+	}
+
+	e.complete(taskID, http.StatusOK, map[string]string{medicaidID: " ABCD12 "}, signedPDF)
+
+	done := fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)[0].Arg.(clearinghouse.TaskCompletion)
+	if len(done.Values) != 1 || done.Values[0] != (clearinghouse.TaskValue{Key: medicaidID, Text: "ABCD12"}) || done.Document.Key != "SIGNED_AGREEMENT" {
+		t.Fatalf("completion = %+v, want both answers under their own keys", done)
+	}
+	if got := e.count(`SELECT count(*) FROM activity WHERE action = 'enrollment_task_closed' AND actor_staff_id = $1 AND diff->'answered' = '["Medicaid Provider Identifier"]'::jsonb AND diff::text NOT LIKE '%ABCD12%'`, e.Staff.ID); got != 1 {
+		t.Fatalf("close entries = %d, want 1 that names the field and not the answer", got)
+	}
+}
+
+func TestComplete_ATaskWithNoFieldIsMarkedDone(t *testing.T) {
+	e, fake := filedEnv(t)
+	taskID := e.arrives(fake, taskAsking())
+
+	reqtest.ExpectStatus(t, http.MethodPost, e.taskURL(taskID, "/completion"), http.StatusOK, e.SignedIn)
+
+	done := fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)[0].Arg.(clearinghouse.TaskCompletion)
+	if done.Document != nil || len(done.Values) != 0 {
+		t.Fatalf("completion = %+v, want nothing but done", done)
+	}
+	if got := e.count(`SELECT count(*) FROM payer_enrollment_tasks WHERE complete AND uploaded_by = $1 AND signed_copy_path IS NULL AND document_id IS NULL`, e.Staff.ID); got != 1 {
+		t.Fatalf("done tasks = %d, want 1 by the Owner with no file", got)
+	}
+	if got := e.count(`SELECT count(*) FROM activity WHERE action = 'enrollment_task_uploaded'`); got != 0 {
+		t.Fatalf("upload entries = %d, want none", got)
+	}
+}
+
+func TestComplete_ATaskDoulaCloudCannotFillIsBlockedAndNothingIsSentOrKept(t *testing.T) {
+	document := clearinghouse.TaskField{Key: "FORM", Type: clearinghouse.FieldDocument}
+	for name, fields := range map[string][]clearinghouse.TaskField{
+		"a kind of field DoulaCloud does not know": {document, {Key: "SEAL", Type: clearinghouse.FieldUnknown}},
+		"two documents": {document, {Key: "W9", Type: clearinghouse.FieldDocument}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e, fake := filedEnv(t)
+			taskID := e.arrives(fake, taskAsking(fields...))
+			if task := reqtest.Expect[payerenrollment.Task](t, http.MethodGet, e.taskURL(taskID, ""), http.StatusOK, e.SignedIn); task.CanComplete {
+				t.Fatalf("task = %+v, want it told apart", task)
+			}
+
+			if body := e.complete(taskID, http.StatusConflict, nil, signedPDF); !strings.Contains(body, "cannot complete this task") {
+				t.Fatalf("answer = %s", body)
+			}
+
+			if len(fake.Calls(clearinghouse.MethodCompleteEnrollmentTask)) != 0 || e.count(`SELECT count(*) FROM payer_enrollment_tasks WHERE complete`) != 0 {
+				t.Fatal("a partial completion was sent, or the task was closed")
+			}
+		})
+	}
+}
+
+func TestComplete_ARefusalSaysAnEarlierStepMayBeOpen(t *testing.T) {
+	e, fake := filedEnv(t)
+	taskID := e.taskArrives(fake)
+	fake.Fail(clearinghouse.MethodCompleteEnrollmentTask, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: http.StatusBadRequest, Message: "no"})
+
+	if body := e.upload(taskID, signedPDF, http.StatusBadGateway); !strings.Contains(string(body), "An earlier step may still be open") {
+		t.Fatalf("answer = %s", body)
+	}
+}
+
+func TestForm_IsReadFromTheClearinghouseForWhoeverMayWorkTheTask(t *testing.T) {
+	e, fake := filedEnv(t)
+	task := taskFor()
+	task.FormDownloadURL, task.FormDocumentID = "", "doc-9"
+	taskID := e.arrives(fake, task)
+	amy := e.Colleague(fixture.Doula(), fixture.StaffName("Amy Adams"))
+	if got := reqtest.Expect[payerenrollment.Task](t, http.MethodGet, e.taskURL(taskID, ""), http.StatusOK, e.SignedIn); !got.HasForm || got.FormURL != "" {
+		t.Fatalf("task = %+v, want a form to download", got)
+	}
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusNotFound, e.As(amy))
+	if len(fake.Calls(clearinghouse.MethodDownloadEnrollmentDocument)) != 0 {
+		t.Fatal("a form was read for someone who may not work the task")
+	}
+
+	form := reqtest.ExpectBody(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusOK, e.SignedIn)
+
+	if !strings.HasPrefix(string(form), "%PDF") || fake.Calls(clearinghouse.MethodDownloadEnrollmentDocument)[0].Arg != "doc-9" {
+		t.Fatalf("form = %q", form)
+	}
+	clearinghouse.Script(fake, clearinghouse.MethodDownloadEnrollmentDocument, []byte("<html>"), nil)
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusBadGateway, e.SignedIn)
+	fake.Fail(clearinghouse.MethodDownloadEnrollmentDocument, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusBadGateway, e.SignedIn)
+}
+
+func TestForm_ATaskWithNoneIsNotFound(t *testing.T) {
+	e, fake := filedEnv(t)
+	taskID := e.taskArrives(fake)
+
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusNotFound, e.SignedIn)
 }

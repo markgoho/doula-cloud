@@ -122,9 +122,14 @@ func (Unconfigured) RetrieveEnrollment(context.Context, string) (Enrollment, err
 	return Enrollment{}, errNotConfigured
 }
 
-// UploadEnrollmentDocument fails as not configured.
-func (Unconfigured) UploadEnrollmentDocument(context.Context, EnrollmentDocument) (DocumentReceipt, error) {
-	return DocumentReceipt{}, errNotConfigured
+// CompleteEnrollmentTask fails as not configured.
+func (Unconfigured) CompleteEnrollmentTask(context.Context, TaskCompletion) (TaskReceipt, error) {
+	return TaskReceipt{}, errNotConfigured
+}
+
+// DownloadEnrollmentDocument fails as not configured.
+func (Unconfigured) DownloadEnrollmentDocument(context.Context, string) ([]byte, error) {
+	return nil, errNotConfigured
 }
 
 // SubmitClaim fails as not configured.

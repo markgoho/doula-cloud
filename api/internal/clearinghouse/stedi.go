@@ -41,10 +41,18 @@ const (
 	keyAddress     = "address"
 	keyPerson      = "person"
 	keyName        = "name"
+	keyValue       = "value"
 	keyMemberID    = "memberId"
 	keyLastName    = "lastName"
 	keyGender      = "gender"
 	keyOrg         = "organization"
+)
+
+const (
+	// documentPolls times DocumentPoll is twice the ten seconds Stedi says a
+	// document takes at most.
+	documentPolls    = 40
+	maxDocumentBytes = 20 << 20
 )
 
 // Stedi is the Client adapter for Stedi's JSON APIs. It sends and reads JSON
@@ -58,6 +66,9 @@ type Stedi struct {
 	Healthcare  string
 	Claims      string
 	Enrollments string
+	// DocumentPoll is the wait between two reads of an uploaded document's
+	// status.
+	DocumentPoll time.Duration
 }
 
 // NewStedi returns the adapter for apiKey. A nil httpClient gets one with
@@ -69,6 +80,7 @@ func NewStedi(apiKey string, httpClient *http.Client) *Stedi {
 	return &Stedi{
 		apiKey: apiKey, HTTP: httpClient,
 		Healthcare: stediHealthcareBase, Claims: stediClaimsBase, Enrollments: stediEnrollmentsBase,
+		DocumentPoll: 500 * time.Millisecond,
 	}
 }
 
@@ -199,7 +211,7 @@ func (s *Stedi) CheckEligibility(ctx context.Context, req EligibilityRequest) (E
 	if service == "" {
 		service = "30"
 	}
-	encounter := map[string]any{"services": []map[string]any{{"system": "STC", "value": service}}}
+	encounter := map[string]any{"services": []map[string]any{{"system": "STC", keyValue: service}}}
 	if req.DateOfService != "" {
 		encounter["dates"] = map[string]any{"service": map[string]any{"start": string(req.DateOfService)}}
 	}
@@ -422,6 +434,19 @@ func (s *Stedi) writeEnrollment(ctx context.Context, path string, body map[strin
 	return resp.enrollment()
 }
 
+var stediFieldTypes = map[string]string{"TEXT": FieldText, "DOCUMENT": FieldDocument}
+
+// stediDocumentID is the id in a link to a document Stedi holds, empty for any
+// other link. Stedi answers those links only to a call that carries the key.
+func stediDocumentID(link string) string {
+	path, held := strings.CutPrefix(link, stediEnrollmentsBase+"/2024-09-01/documents/")
+	id, isDownload := strings.CutSuffix(path, "/download")
+	if !held || !isDownload {
+		return ""
+	}
+	return id
+}
+
 // stediEnrollment is an enrollment as Stedi's Create, Update and Retrieve
 // Enrollment all answer it.
 type stediEnrollment struct {
@@ -438,6 +463,10 @@ type stediEnrollment struct {
 	Transactions map[string]struct {
 		Enroll bool `json:"enroll"`
 	} `json:"transactions"`
+	Documents []struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	} `json:"documents"`
 	Tasks []struct {
 		ID               string `json:"id"`
 		ResponsibleParty string `json:"responsibleParty"`
@@ -446,8 +475,10 @@ type stediEnrollment struct {
 			ManualTask struct {
 				Instructions string `json:"instructions"`
 				Fields       []struct {
-					Key  string `json:"key"`
-					Type string `json:"fieldType"`
+					Key         string `json:"key"`
+					Type        string `json:"fieldType"`
+					Label       string `json:"label"`
+					Description string `json:"description"`
 				} `json:"fields"`
 				Links []struct {
 					URL string `json:"url"`
@@ -485,14 +516,20 @@ func (r stediEnrollment) enrollment() (Enrollment, error) {
 			task.ResponsibleParty = TaskForClearinghouse
 		}
 		for _, f := range t.Definition.ManualTask.Fields {
-			kind := FieldText
-			if f.Type == "DOCUMENT" {
-				kind = FieldDocument
+			kind, known := stediFieldTypes[f.Type]
+			if !known {
+				kind = FieldUnknown
 			}
-			task.Fields = append(task.Fields, TaskField{Key: f.Key, Type: kind})
+			task.Fields = append(task.Fields, TaskField{Key: f.Key, Type: kind, Label: f.Label, Description: f.Description})
 		}
-		if len(t.Definition.ManualTask.Links) > 0 {
-			task.FormDownloadURL = t.Definition.ManualTask.Links[0].URL
+		for _, link := range t.Definition.ManualTask.Links {
+			if id := stediDocumentID(link.URL); id != "" {
+				task.FormDocumentID, task.FormDownloadURL = id, ""
+				break
+			}
+			if task.FormDownloadURL == "" {
+				task.FormDownloadURL = link.URL
+			}
 		}
 		e.Tasks = append(e.Tasks, task)
 	}
@@ -508,43 +545,108 @@ func (s *Stedi) RetrieveEnrollment(ctx context.Context, enrollmentID string) (En
 	return resp.enrollment()
 }
 
-// UploadEnrollmentDocument asks Stedi for an upload URL, puts the PDF there,
-// and completes the task with the document.
-func (s *Stedi) UploadEnrollmentDocument(ctx context.Context, doc EnrollmentDocument) (DocumentReceipt, error) {
+// CompleteEnrollmentTask completes the task with one value for each field,
+// under the field's own key. A document is uploaded first, and the task waits
+// until Stedi reports it uploaded.
+func (s *Stedi) CompleteEnrollmentTask(ctx context.Context, task TaskCompletion) (TaskReceipt, error) {
+	var receipt TaskReceipt
+	values := make([]map[string]any, 0, len(task.Values)+1)
+	for _, v := range task.Values {
+		values = append(values, map[string]any{"key": v.Key, keyValue: map[string]any{"text": v.Text}})
+	}
+	if task.Document != nil {
+		id, err := s.uploadDocument(ctx, task)
+		if err != nil {
+			return TaskReceipt{}, err
+		}
+		receipt.DocumentID = id
+		values = append(values, map[string]any{
+			"key": task.Document.Key, keyValue: map[string]any{"document": map[string]any{"documentId": id}},
+		})
+	}
+	body := map[string]any{"completed": true}
+	if len(values) > 0 {
+		body["responseData"] = map[string]any{"manualTask": map[string]any{"values": values}}
+	}
+	if err := s.do(ctx, request{
+		method: http.MethodPost, url: s.Enrollments + "/2024-09-01/tasks/" + url.PathEscape(task.TaskID), body: body,
+	}, nil); err != nil {
+		return TaskReceipt{}, err
+	}
+	return receipt, nil
+}
+
+func (s *Stedi) uploadDocument(ctx context.Context, task TaskCompletion) (string, error) {
 	var slot struct {
 		UploadURL  string `json:"uploadUrl"`
 		DocumentID string `json:"documentId"`
 	}
-	err := s.do(ctx, request{
-		method: http.MethodPost, url: s.Enrollments + "/2024-09-01/enrollments/" + url.PathEscape(doc.EnrollmentID) + "/documents",
-		body: map[string]any{keyName: doc.Name, "taskId": doc.TaskID},
-	}, &slot)
-	if err != nil {
-		return DocumentReceipt{}, err
+	if err := s.do(ctx, request{
+		method: http.MethodPost, url: s.Enrollments + "/2024-09-01/enrollments/" + url.PathEscape(task.EnrollmentID) + "/documents",
+		body: map[string]any{keyName: task.Document.Name, "taskId": task.TaskID},
+	}, &slot); err != nil {
+		return "", err
 	}
-	put, err := http.NewRequestWithContext(ctx, http.MethodPut, slot.UploadURL, bytes.NewReader(doc.PDF))
-	if err != nil {
-		return DocumentReceipt{}, &Error{Kind: Refused, Message: "the upload URL was not usable"}
+	if _, err := s.presigned(ctx, http.MethodPut, slot.UploadURL, task.Document.PDF); err != nil {
+		return "", err
 	}
-	put.Header.Set("Content-Type", "application/pdf")
-	resp, err := s.HTTP.Do(put)
-	if err != nil {
-		return DocumentReceipt{}, transportError(err)
+	for range documentPolls {
+		var resp stediEnrollment
+		if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/enrollments/" + url.PathEscape(task.EnrollmentID)}, &resp); err != nil {
+			return "", err
+		}
+		for _, d := range resp.Documents {
+			if d.ID == slot.DocumentID && d.Status == "UPLOADED" {
+				return slot.DocumentID, nil
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return "", transportError(ctx.Err())
+		case <-time.After(s.DocumentPoll):
+		}
 	}
-	_ = resp.Body.Close()
+	return "", &Error{Kind: Timeout, Message: "the document was not taken in time"}
+}
+
+// presigned calls a URL that carries its own authorization, so the key is
+// never sent to it.
+func (s *Stedi) presigned(ctx context.Context, method, link string, pdf []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, method, link, bytes.NewReader(pdf))
+	if err != nil {
+		return nil, &Error{Kind: Refused, Message: "the document URL was not usable"}
+	}
+	if method == http.MethodPut {
+		req.Header.Set("Content-Type", "application/pdf")
+	}
+	resp, err := s.HTTP.Do(req)
+	if err != nil {
+		return nil, transportError(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= http.StatusBadRequest {
-		return DocumentReceipt{}, statusError(resp.StatusCode)
+		return nil, statusError(resp.StatusCode)
 	}
-	err = s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/tasks/" + url.PathEscape(doc.TaskID), body: map[string]any{
-		"completed": true,
-		"responseData": map[string]any{"manualTask": map[string]any{"values": []map[string]any{{
-			"key": "document", "value": map[string]any{"document": map[string]any{"documentId": slot.DocumentID}},
-		}}}},
-	}}, nil)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxDocumentBytes))
 	if err != nil {
-		return DocumentReceipt{}, err
+		// coverage:ignore reason: the connection dropping mid-body, which a local test server cannot stage
+		return nil, transportError(err)
 	}
-	return DocumentReceipt{DocumentID: slot.DocumentID}, nil
+	return body, nil
+}
+
+// DownloadEnrollmentDocument asks Stedi for the document's own short-lived URL
+// and reads it.
+func (s *Stedi) DownloadEnrollmentDocument(ctx context.Context, documentID string) ([]byte, error) {
+	var slot struct {
+		DownloadURL string `json:"downloadUrl"`
+	}
+	if err := s.do(ctx, request{
+		method: http.MethodGet, url: s.Enrollments + "/2024-09-01/documents/" + url.PathEscape(documentID) + "/download",
+	}, &slot); err != nil {
+		return nil, err
+	}
+	return s.presigned(ctx, http.MethodGet, slot.DownloadURL, nil)
 }
 
 var stediGenders = map[string]string{"F": "FEMALE", "M": "MALE"}

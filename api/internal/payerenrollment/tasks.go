@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -33,6 +34,8 @@ const (
 	maxPDFBytes        = 10 << 20
 	maxUploadBodyBytes = maxPDFBytes + 64<<10
 	fileField          = "file"
+	answerPrefix       = "answer."
+	maxAnswerRunes     = 500
 	pdfType            = "application/pdf"
 )
 
@@ -45,13 +48,27 @@ const (
 	msgFileMissing    = "Select a signed PDF"
 	msgFileUnreadable = "The selected file could not be read"
 	msgNotAMember     = "Choose someone who works at this Practice"
-	msgUploadFailed   = "DoulaCloud could not send the signed form to the clearinghouse. It is saved here. Try again in a few minutes"
+	msgAnswerMissing  = "Enter %s"
+	msgAnswerTooLong  = "%s must be 500 characters or fewer"
+	msgSendFailed     = "DoulaCloud could not send this to the clearinghouse. Try again in a few minutes"
+	msgTaskRefused    = "The clearinghouse did not take this. An earlier step may still be open. Try again tomorrow, and contact DoulaCloud support if it happens again"
+	msgCannotComplete = "DoulaCloud cannot complete this task. Contact DoulaCloud support"
+	msgNoForm         = "This task has no form to download"
+	msgFormFailed     = "DoulaCloud could not get the form from the clearinghouse. Try again in a few minutes"
 )
 
 // Person is a Staff member as a task names her.
 type Person struct {
 	StaffID string `json:"staffId"`
 	Name    string `json:"name"`
+}
+
+// TaskQuestion is one thing a task asks for, in the clearinghouse's words.
+type TaskQuestion struct {
+	Key         string `json:"key"`
+	Type        string `json:"type"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
 }
 
 // Task is one clearinghouse task that needs a person, as its screen reads it.
@@ -61,9 +78,16 @@ type Task struct {
 	TransactionType string `json:"transactionType"`
 	// Instructions are the clearinghouse's words, as it wrote them.
 	Instructions string `json:"instructions"`
-	// FormURL is where the form to sign downloads from, empty when the task
-	// has none.
+	// FormURL is a public link the task carries, empty when it has none.
 	FormURL string `json:"formUrl"`
+	// HasForm is true when the clearinghouse holds a form for the task, which
+	// FormHandler answers.
+	HasForm bool `json:"hasForm"`
+	// Questions are the task's fields. Every one needs an answer.
+	Questions []TaskQuestion `json:"questions"`
+	// CanComplete is false when the task asks for something DoulaCloud cannot
+	// send, so nothing is sent for it.
+	CanComplete bool `json:"canComplete"`
 	// AsksForDocument is true when the task wants a signed PDF back.
 	AsksForDocument bool    `json:"asksForDocument"`
 	IsComplete      bool    `json:"isComplete"`
@@ -73,6 +97,10 @@ type Task struct {
 	UploadedAt      string  `json:"uploadedAt"`
 	FileName        string  `json:"fileName"`
 	CompletedAt     string  `json:"completedAt"`
+
+	enrollmentID    string
+	clearinghouseID string
+	formDocumentID  string
 }
 
 // ReassignRequest names who the task goes to.
@@ -84,11 +112,14 @@ type taskDiff struct {
 	TaskID     string `json:"taskId"`
 	AssignedTo string `json:"assignedTo,omitzero"`
 	FileName   string `json:"fileName,omitzero"`
+	// Answered names the text fields that were answered, never the answers:
+	// one can be a bank account number, and DoulaCloud does not keep it.
+	Answered []string `json:"answered,omitempty"`
 }
 
 const selectTasks = `
 SELECT t.id, COALESCE(e.payer_id, ''), COALESCE(e.transaction_type, ''), t.instructions, t.form_download_url,
-       t.requested_document <> '' OR t.fields @> '[{"Type":"document"}]'::jsonb, t.complete,
+       t.enrollment_id, t.task_id, t.form_document_id, t.fields, t.complete,
        COALESCE(t.assigned_to::text, ''), COALESCE(a.name, ''), t.assigned_at,
        COALESCE(t.uploaded_by::text, ''), COALESCE(u.name, ''), t.uploaded_at,
        COALESCE(t.signed_copy_name, ''), t.completed_at
@@ -104,11 +135,20 @@ func scanTask(scan func(...any) error) (Task, error) {
 		payerID, assignedID, uploadedID     string
 		assignedName, uploadedName          string
 		assignedAt, uploadedAt, completedAt sql.NullTime
+		rawFields                           []byte
+		fields                              []clearinghouse.TaskField
 	)
-	if err := scan(&t.ID, &payerID, &t.TransactionType, &t.Instructions, &t.FormURL, &t.AsksForDocument, &t.IsComplete,
+	if err := scan(&t.ID, &payerID, &t.TransactionType, &t.Instructions, &t.FormURL,
+		&t.enrollmentID, &t.clearinghouseID, &t.formDocumentID, &rawFields, &t.IsComplete,
 		&assignedID, &assignedName, &assignedAt, &uploadedID, &uploadedName, &uploadedAt, &t.FileName, &completedAt); err != nil {
 		return Task{}, err
 	}
+	if err := json.Unmarshal(rawFields, &fields); err != nil {
+		// coverage:ignore reason: syncTasks wrote the column from the same type
+		return Task{}, fmt.Errorf("payerenrollment: read task fields: %w", err)
+	}
+	t.ask(fields)
+	t.HasForm = t.formDocumentID != ""
 	if p, ok := payerrates.Must().Payer(payerID); ok {
 		t.PayerName = p.Name
 	}
@@ -122,6 +162,27 @@ func scanTask(scan func(...any) error) (Task, error) {
 	t.UploadedAt = rfc3339(uploadedAt)
 	t.CompletedAt = rfc3339(completedAt)
 	return t, nil
+}
+
+// ask sets what the task asks for, and whether DoulaCloud can send all of it:
+// text, and at most one PDF.
+func (t *Task) ask(fields []clearinghouse.TaskField) {
+	t.CanComplete = true
+	t.Questions = make([]TaskQuestion, 0, len(fields))
+	for _, f := range fields {
+		q := TaskQuestion{Key: f.Key, Type: f.Type, Label: f.Label, Description: f.Description}
+		if q.Label == "" {
+			q.Label = f.Key
+		}
+		t.Questions = append(t.Questions, q)
+		switch {
+		case f.Type == clearinghouse.FieldText:
+		case f.Type == clearinghouse.FieldDocument && !t.AsksForDocument:
+			t.AsksForDocument = true
+		default:
+			t.CanComplete = false
+		}
+	}
 }
 
 func rfc3339(t sql.NullTime) string {
@@ -155,8 +216,10 @@ func readTasks(ctx context.Context, tx *sql.Tx, practiceID, assignedTo string) (
 	return out, nil
 }
 
-func readTask(ctx context.Context, tx *sql.Tx, practiceID, taskID string) (Task, bool, error) {
-	t, err := scanTask(tx.QueryRowContext(ctx, selectTasks+` AND t.id = $2`, practiceID, taskID).Scan)
+const lockTask = ` FOR UPDATE OF t`
+
+func readTask(ctx context.Context, tx *sql.Tx, practiceID, taskID, lock string) (Task, bool, error) {
+	t, err := scanTask(tx.QueryRowContext(ctx, selectTasks+` AND t.id = $2`+lock, practiceID, taskID).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Task{}, false, nil
 	}
@@ -292,127 +355,183 @@ func mayWork(c staffauth.Call, t Task) bool {
 	return c.Reader.IsOwnerOrAdmin() || (t.AssignedTo != nil && t.AssignedTo.StaffID == c.StaffID)
 }
 
-// TaskHandler answers one task. A task that is not hers is not found.
+// workable answers the task, or tells the caller it is not found: a task that
+// is not hers is not there.
+func workable(w http.ResponseWriter, r *http.Request, c staffauth.Call, lock string) (Task, bool) {
+	t, found, err := readTask(r.Context(), c.Tx, c.PracticeID, c.ID("taskId"), lock)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		fail(w)
+		return Task{}, false
+	}
+	if !found || !mayWork(c, t) {
+		apierr.WriteError(w, msgNoSuchTask, http.StatusNotFound)
+		return Task{}, false
+	}
+	return t, true
+}
+
+// TaskHandler answers one task.
 func TaskHandler() apierr.Endpoint[Task] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Task], r *http.Request, c staffauth.Call) {
-		t, found, err := readTask(r.Context(), c.Tx, c.PracticeID, c.ID("taskId"))
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			fail(w)
-			return
+		if t, ok := workable(w, r, c, ""); ok {
+			w.JSON(http.StatusOK, t)
 		}
-		if !found || !mayWork(c, t) {
-			apierr.WriteError(w, msgNoSuchTask, http.StatusNotFound)
-			return
-		}
-		w.JSON(http.StatusOK, t)
 	}, staffauth.PathID("task", "taskId"))
 }
 
-// UploadHandler takes the signed PDF: it is kept in the object store beside
-// Message attachments, sent on to the clearinghouse, and the task closes
-// when the clearinghouse takes it.
-func UploadHandler(client clearinghouse.Client, store objectstore.ObjectStore) apierr.Endpoint[Task] {
+// FormHandler answers the form the clearinghouse holds for a task, which only
+// a call with DoulaCloud's own key can read.
+func FormHandler(client clearinghouse.Client) apierr.Endpoint[apierr.Blob] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call) {
+		t, ok := workable(w, r, c, "")
+		if !ok {
+			return
+		}
+		if !t.HasForm {
+			apierr.WriteError(w, msgNoForm, http.StatusNotFound)
+			return
+		}
+		pdf, err := client.DownloadEnrollmentDocument(r.Context(), t.formDocumentID)
+		if err == nil && http.DetectContentType(pdf) != pdfType {
+			err = errors.New("the document is not a PDF")
+		}
+		if err != nil {
+			log.Printf("payerenrollment: reading the form of task %s: %v", t.ID, err)
+			apierr.WriteError(w, msgFormFailed, http.StatusBadGateway)
+			return
+		}
+		w.Header().Set("Content-Type", pdfType)
+		w.Header().Set("Content-Disposition", `attachment; filename="enrollment-form.pdf"`)
+		_, _ = w.Write(pdf)
+	}, staffauth.PathID("task", "taskId"))
+}
+
+// CompleteHandler takes everything the task asks for, sends it to the
+// clearinghouse in one completion, and closes the task when the clearinghouse
+// takes it. A signed PDF is also kept in the object store beside Message
+// attachments; a text answer is passed on and not kept.
+func CompleteHandler(client clearinghouse.Client, store objectstore.ObjectStore) apierr.Endpoint[Task] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Task], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
-		taskID := c.ID("taskId")
-		var enrollmentID, clearinghouseTaskID string
-		err := c.Tx.QueryRowContext(ctx,
-			`SELECT enrollment_id, task_id FROM payer_enrollment_tasks WHERE id = $1 AND practice_id = $2 AND responsible_party = 'provider' FOR UPDATE`,
-			taskID, c.PracticeID).Scan(&enrollmentID, &clearinghouseTaskID)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, msgNoSuchTask, http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			fail(w)
-			return
-		}
-		t, _, err := readTask(ctx, c.Tx, c.PracticeID, taskID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			fail(w)
-			return
-		}
-		if !mayWork(c, t) {
-			apierr.WriteError(w, msgNoSuchTask, http.StatusNotFound)
+		t, ok := workable(w, r, c, lockTask)
+		if !ok {
 			return
 		}
 		if t.IsComplete {
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgTaskDone, nil)
 			return
 		}
-		pdf, name, ok := readPDF(w, r)
+		if !t.CanComplete {
+			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, msgCannotComplete, nil)
+			return
+		}
+		completion, answered, ok := readCompletion(w, r, t)
 		if !ok {
 			return
 		}
 		now := clock.Now(ctx)
-		path := fmt.Sprintf("enrollment-tasks/%s/%s/%d.pdf", c.PracticeID, taskID, now.UnixNano())
-		if err := store.Put(ctx, path, pdfType, bytes.NewReader(pdf)); err != nil {
-			// coverage:ignore reason: the memory store never fails, and a GCS failure is not reproducible in a unit test
-			fail(w)
-			return
+		var path, name string
+		if doc := completion.Document; doc != nil {
+			name = doc.Name
+			path = fmt.Sprintf("enrollment-tasks/%s/%s/%d.pdf", c.PracticeID, t.ID, now.UnixNano())
+			if err := store.Put(ctx, path, pdfType, bytes.NewReader(doc.PDF)); err != nil {
+				// coverage:ignore reason: the memory store never fails, and a GCS failure is not reproducible in a unit test
+				fail(w)
+				return
+			}
 		}
-		receipt, err := client.UploadEnrollmentDocument(ctx, clearinghouse.EnrollmentDocument{
-			EnrollmentID: enrollmentID, TaskID: clearinghouseTaskID, Name: name, PDF: pdf,
-		})
+		receipt, err := client.CompleteEnrollmentTask(ctx, completion)
 		if err != nil {
-			log.Printf("payerenrollment: sending signed form for task %s: %v", taskID, err)
-			apierr.WriteError(w, msgUploadFailed, http.StatusBadGateway)
+			log.Printf("payerenrollment: completing task %s: %v", t.ID, err)
+			msg := msgSendFailed
+			if chErr, ok := errors.AsType[*clearinghouse.Error](err); ok && chErr.Kind == clearinghouse.Refused {
+				msg = msgTaskRefused
+			}
+			apierr.WriteError(w, msg, http.StatusBadGateway)
 			return
 		}
 		if _, err := c.Tx.ExecContext(ctx,
 			`UPDATE payer_enrollment_tasks
-			    SET signed_copy_path = $2, signed_copy_name = $3, document_id = $4, uploaded_by = $5, uploaded_at = $6,
-			        complete = true, completed_at = $6
+			    SET signed_copy_path = NULLIF($2, ''), signed_copy_name = NULLIF($3, ''), document_id = NULLIF($4, ''),
+			        uploaded_by = $5, uploaded_at = $6, complete = true, completed_at = $6
 			  WHERE id = $1`,
-			taskID, path, name, receipt.DocumentID, c.StaffID, now); err != nil {
+			t.ID, path, name, receipt.DocumentID, c.StaffID, now); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			fail(w)
 			return
 		}
 		actor := activity.StaffActor(c.StaffID)
-		for _, e := range []struct {
-			action string
-			diff   taskDiff
-		}{
-			{actionTaskUploaded, taskDiff{TaskID: taskID, FileName: name}},
-			{actionTaskClosed, taskDiff{TaskID: taskID}},
-		} {
-			if err := recordTask(ctx, c.Tx, c.PracticeID, e.action, e.diff, actor, now); err != nil {
+		if completion.Document != nil {
+			if err := recordTask(ctx, c.Tx, c.PracticeID, actionTaskUploaded, taskDiff{TaskID: t.ID, FileName: name}, actor, now); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				fail(w)
 				return
 			}
 		}
-		done, _, err := readTask(ctx, c.Tx, c.PracticeID, taskID)
-		if err != nil {
+		if err := recordTask(ctx, c.Tx, c.PracticeID, actionTaskClosed, taskDiff{TaskID: t.ID, Answered: answered}, actor, now); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			fail(w)
 			return
 		}
-		w.JSON(http.StatusOK, done)
+		if done, ok := workable(w, r, c, ""); ok {
+			w.JSON(http.StatusOK, done)
+		}
 	}, staffauth.PathID("task", "taskId"))
+}
+
+// readCompletion reads an answer for every field of the task, and the labels
+// of the text ones. It has answered the caller when ok is false.
+func readCompletion(w http.ResponseWriter, r *http.Request, t Task) (completion clearinghouse.TaskCompletion, answered []string, ok bool) {
+	completion = clearinghouse.TaskCompletion{EnrollmentID: t.enrollmentID, TaskID: t.clearinghouseID}
+	if len(t.Questions) == 0 {
+		return completion, nil, true
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBodyBytes)
+	if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above
+		if _, tooBig := errors.AsType[*http.MaxBytesError](err); tooBig {
+			refuseField(w, http.StatusRequestEntityTooLarge, fileField, msgFileTooLarge)
+			return completion, nil, false
+		}
+	}
+	for _, q := range t.Questions {
+		if q.Type == clearinghouse.FieldDocument {
+			pdf, name, ok := readPDF(w, r)
+			if !ok {
+				return completion, nil, false
+			}
+			completion.Document = &clearinghouse.TaskDocument{Key: q.Key, Name: name, PDF: pdf}
+			continue
+		}
+		text := strings.TrimSpace(r.FormValue(answerPrefix + q.Key))
+		if text == "" {
+			refuseField(w, http.StatusBadRequest, answerPrefix+q.Key, fmt.Sprintf(msgAnswerMissing, q.Label))
+			return completion, nil, false
+		}
+		if utf8.RuneCountInString(text) > maxAnswerRunes {
+			refuseField(w, http.StatusBadRequest, answerPrefix+q.Key, fmt.Sprintf(msgAnswerTooLong, q.Label))
+			return completion, nil, false
+		}
+		completion.Values = append(completion.Values, clearinghouse.TaskValue{Key: q.Key, Text: text})
+		answered = append(answered, q.Label)
+	}
+	return completion, answered, true
+}
+
+func refuseField(w http.ResponseWriter, status int, field, msg string) {
+	code := apierr.CodeInvalidArgument
+	if status == http.StatusRequestEntityTooLarge {
+		code = apierr.CodePayloadTooLarge
+	}
+	apierr.WriteFieldError(w, status, code, field, msg)
 }
 
 // readPDF reads the one file of an upload, refusing what is not a PDF or is
 // over 10 MB or empty. The type is sniffed, never taken from the header.
 func readPDF(w http.ResponseWriter, r *http.Request) (pdf []byte, name string, ok bool) {
 	refuse := func(status int, msg string) ([]byte, string, bool) {
-		code := apierr.CodeInvalidArgument
-		if status == http.StatusRequestEntityTooLarge {
-			code = apierr.CodePayloadTooLarge
-		}
-		apierr.WriteFieldError(w, status, code, fileField, msg)
+		refuseField(w, status, fileField, msg)
 		return nil, "", false
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBodyBytes)
-	if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above
-		if _, tooBig := errors.AsType[*http.MaxBytesError](err); tooBig {
-			return refuse(http.StatusRequestEntityTooLarge, msgFileTooLarge)
-		}
-		return refuse(http.StatusBadRequest, msgFileMissing)
 	}
 	file, header, err := r.FormFile(fileField)
 	if err != nil {
@@ -483,7 +602,7 @@ func ReassignHandler() apierr.Endpoint[Task] {
 				return
 			}
 		}
-		t, _, err := readTask(ctx, c.Tx, c.PracticeID, c.ID("taskId"))
+		t, _, err := readTask(ctx, c.Tx, c.PracticeID, c.ID("taskId"), "")
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			fail(w)

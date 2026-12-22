@@ -523,7 +523,7 @@ func syncTasks(ctx context.Context, tx *sql.Tx, practiceID string, e clearinghou
 	for _, t := range e.Tasks {
 		fields, err := json.Marshal(t.Fields)
 		if err != nil {
-			// coverage:ignore reason: a slice of two strings always marshals
+			// coverage:ignore reason: a slice of strings always marshals
 			return fmt.Errorf("payerenrollment: marshal task fields: %w", err)
 		}
 		var wasComplete bool
@@ -537,14 +537,14 @@ func syncTasks(ctx context.Context, tx *sql.Tx, practiceID string, e clearinghou
 		}
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO payer_enrollment_tasks
-			   (practice_id, enrollment_id, task_id, responsible_party, instructions, fields, form_download_url, requested_document, complete, first_seen_at, completed_at)
-			 VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, CASE WHEN $9 THEN $10::timestamptz END)
+			   (practice_id, enrollment_id, task_id, responsible_party, instructions, fields, form_download_url, requested_document, complete, first_seen_at, completed_at, form_document_id)
+			 VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, CASE WHEN $9 THEN $10::timestamptz END, $11)
 			 ON CONFLICT (practice_id, task_id) DO UPDATE SET
 			   instructions = EXCLUDED.instructions, fields = EXCLUDED.fields,
-			   form_download_url = EXCLUDED.form_download_url, requested_document = EXCLUDED.requested_document,
+			   form_download_url = EXCLUDED.form_download_url, form_document_id = EXCLUDED.form_document_id, requested_document = EXCLUDED.requested_document,
 			   completed_at = CASE WHEN EXCLUDED.complete AND NOT payer_enrollment_tasks.complete THEN $10::timestamptz ELSE payer_enrollment_tasks.completed_at END,
 			   complete = EXCLUDED.complete`,
-			practiceID, e.ID, t.ID, t.ResponsibleParty, t.Instructions, string(fields), t.FormDownloadURL, t.RequestedDocument, t.Complete, now); err != nil {
+			practiceID, e.ID, t.ID, t.ResponsibleParty, t.Instructions, string(fields), t.FormDownloadURL, t.RequestedDocument, t.Complete, now, t.FormDocumentID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return fmt.Errorf("payerenrollment: keep task %s: %w", t.ID, err)
 		}
@@ -574,9 +574,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghous
 	g.Get("/api/practices/{practiceId}/billing-setup/enrollment-tasks", staffauth.OwnerAndAdmin, AllTasksHandler())
 	g.Get("/api/practices/{practiceId}/staff/{staffId}/enrollment-tasks", staffauth.AnyStaff, MyTasksHandler())
 	g.Get("/api/practices/{practiceId}/enrollment-tasks/{taskId}", staffauth.AnyStaff, TaskHandler())
-	ir.ExemptGated("POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/document",
-		"state-guarded: a task already done refuses a second file, and a repeat before the first finished waits on the task row's lock",
-		false, staffauth.AnyStaff, UploadHandler(client, store))
+	g.Get("/api/practices/{practiceId}/enrollment-tasks/{taskId}/form", staffauth.AnyStaff, FormHandler(client))
+	ir.ExemptGated("POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion",
+		"state-guarded: a task already done refuses a second answer, and a repeat before the first finished waits on the task row's lock",
+		false, staffauth.AnyStaff, CompleteHandler(client, store))
 	ir.ExemptGated("PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee",
 		"full-replace of one assignee; re-sending the same person changes and records nothing",
 		false, staffauth.OwnerAndAdmin, ReassignHandler())

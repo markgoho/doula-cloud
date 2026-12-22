@@ -12,7 +12,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
-import { asAssignedDoula, done, fixture, roster, staffPath, task, taskPath } from './page.fixture.js';
+import { asAssignedDoula, blocked, done, fixture, instructionsOnly, mixed, roster, staffPath, task, taskPath } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState} from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -60,7 +60,7 @@ describe('the enrollment task screen', () => {
 
 		await expect.element(testPage.getByText(/have the billing provider sign and date every page/)).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Download the form (opens in new tab)' }))
+			.element(testPage.getByRole('link', { name: 'Open the clearinghouse’s link (opens in new tab)' }))
 			.toHaveAttribute('href', task.formUrl);
 		await expect.element(testPage.getByText('Bartholomew Featherstonehaugh-Cholmondeley').first()).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith(taskPath);
@@ -75,9 +75,72 @@ describe('the enrollment task screen', () => {
 
 		await expect.element(testPage.getByText('The signed form was sent. This task is done.')).toBeVisible();
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, call]) => call?.method === 'POST')!;
-		expect(path).toBe(`${taskPath}/document`);
+		expect(path).toBe(`${taskPath}/completion`);
 		expect((defined(init).body as FormData).get('file')).toBeInstanceOf(File);
 		await expect.element(testPage.getByText('This task is done.', { exact: true })).toBeVisible();
+	});
+
+	it('sends a text answer with the PDF, and asks for whichever is missing at its own field', async () => {
+		await setup(jsonResponse(mixed));
+
+		await send();
+		await expect.element(testPage.getByRole('link', { name: /Enter Medicaid Provider Identifier/ })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Select the signed PDF' })).toBeVisible();
+
+		await testPage.getByLabelText(/Medicaid Provider Identifier/).fill('ABCD12');
+		choose(pdf());
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(done));
+		await send();
+
+		await expect.element(testPage.getByText('The signed form was sent. This task is done.')).toBeVisible();
+		const [, init] = apiFetchWithSession.mock.calls.find(([, call]) => call?.method === 'POST')!;
+		const body = defined(init).body as FormData;
+		expect(body.get('answer.MEDICAID_ID')).toBe('ABCD12');
+		expect(body.get('file')).toBeInstanceOf(File);
+	});
+
+	it('marks a task with only instructions done, with nothing to upload', async () => {
+		await setup(jsonResponse(instructionsOnly));
+		expect(testPage.getByLabelText('Signed PDF').elements()).toHaveLength(0);
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse({ ...instructionsOnly, isComplete: true, uploadedBy: task.assignedTo, completedAt: '2027-01-07T16:30:00Z' })
+		);
+
+		await testPage.getByRole('button', { name: 'Mark as done' }).click();
+
+		await expect.element(testPage.getByText('This task was sent to the clearinghouse.')).toBeVisible();
+		await expect.element(testPage.getByText(/^By Bartholomew Featherstonehaugh-Cholmondeley, Jan 7, 2027/)).toBeVisible();
+	});
+
+	it('names the button for a task that asks only for text', async () => {
+		await setup(jsonResponse({ ...mixed, questions: mixed.questions.slice(0, 1), asksForDocument: false }));
+
+		await expect.element(testPage.getByRole('button', { name: 'Send to the clearinghouse' })).toBeVisible();
+	});
+
+	it('says a task it cannot complete is blocked, and offers support and nothing to send', async () => {
+		await setup(jsonResponse(blocked));
+
+		await expect.element(testPage.getByText('DoulaCloud cannot complete this task')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Contact DoulaCloud support (opens in new tab)' }))
+			.toHaveAttribute('href', 'https://doula.cloud/support');
+		expect(testPage.getByLabelText('Signed PDF').elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: /^(Send|Mark)/ }).elements()).toHaveLength(0);
+	});
+
+	it('downloads the form the clearinghouse holds, and says when it could not', async () => {
+		await setup();
+		apiFetchWithSession.mockResolvedValueOnce(new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' })));
+		const button = testPage.getByRole('button', { name: 'Download the form' });
+		await button.click();
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledWith(`${taskPath}/form`));
+
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse({ code: 'BAD_GATEWAY', message: 'DoulaCloud could not get the form from the clearinghouse' }, 502)
+		);
+		await button.click();
+		await expect.element(testPage.getByText('DoulaCloud could not get the form from the clearinghouse')).toBeVisible();
 	});
 
 	it('refuses what is not a PDF, an empty file and a file over 10MB before sending', async () => {
@@ -113,10 +176,10 @@ describe('the enrollment task screen', () => {
 		await expect.element(testPage.getByText('The signed form was sent. This task is done.')).toBeVisible();
 	});
 
-	it('shows the server’s refusal where the file was chosen', async () => {
+	it('shows the server’s refusal', async () => {
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ code: 'INTERNAL', message: 'DoulaCloud could not send the signed form to the clearinghouse. It is saved here. Try again in a few minutes' }, 502)
+			jsonResponse({ code: 'INTERNAL', message: 'DoulaCloud could not send this to the clearinghouse. Try again in a few minutes' }, 502)
 		);
 
 		choose(pdf());

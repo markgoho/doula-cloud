@@ -8,6 +8,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import EnrollmentTasks from './EnrollmentTasks.svelte';
 import { enrollmentTasks } from '../settings/billing-setup/page.fixture.js';
+import { blocked, instructionsOnly, mixed } from './[taskId]/page.fixture.js';
 import '#lib/styles/app.css';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -40,6 +41,18 @@ describe('Enrollment tasks', () => {
 		await expect.element(testPage.getByRole('heading', { name: 'Your enrollment tasks' })).toBeVisible();
 		await expect.element(testPage.getByText(/Needs a signed form since Jan 6, 2027/)).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/staff/staff-2/enrollment-tasks');
+	});
+
+	it('names what each kind of open task waits for', async () => {
+		await setup([
+			{ ...blocked, id: 'task-3' },
+			{ ...instructionsOnly, id: 'task-4' },
+			{ ...mixed, id: 'task-5', asksForDocument: false }
+		]);
+
+		await expect.element(testPage.getByText(/^DoulaCloud cannot complete this task on/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Needs a step done on/)).toBeVisible();
+		await expect.element(testPage.getByText(/^Needs information on/)).toBeVisible();
 	});
 
 	it('follows the pages of the Practice’s tasks until the last', async () => {

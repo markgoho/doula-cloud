@@ -51,9 +51,12 @@ type Client interface {
 	// documents. Webhook events are thin, so a handler calls it to learn
 	// what changed.
 	RetrieveEnrollment(ctx context.Context, enrollmentID string) (Enrollment, error)
-	// UploadEnrollmentDocument sends a signed PDF for one enrollment task and
-	// marks the task complete.
-	UploadEnrollmentDocument(ctx context.Context, doc EnrollmentDocument) (DocumentReceipt, error)
+	// CompleteEnrollmentTask gives an enrollment task a value for every field
+	// it has, and closes it. A task with no field is closed as it is.
+	CompleteEnrollmentTask(ctx context.Context, task TaskCompletion) (TaskReceipt, error)
+	// DownloadEnrollmentDocument reads a PDF the clearinghouse holds, such as
+	// the form a task asks for.
+	DownloadEnrollmentDocument(ctx context.Context, documentID string) ([]byte, error)
 	// SubmitClaim files one professional claim. req.IdempotencyKey makes a
 	// retry safe: a repeat with the same key never files twice. A claim the
 	// clearinghouse's own edits refuse comes back as a receipt with
@@ -217,6 +220,8 @@ const (
 const (
 	FieldText     = "text"
 	FieldDocument = "document"
+	// FieldUnknown is a kind of field DoulaCloud has no way to fill.
+	FieldUnknown = "unknown"
 )
 
 // Provider is the billing provider an enrollment is for.
@@ -276,18 +281,25 @@ type EnrollmentSubmission struct {
 
 // TaskField is one thing a task asks the provider to give.
 type TaskField struct {
-	Key  string
-	Type string
+	// Key is what the clearinghouse calls the field, and what its value is
+	// sent under.
+	Key         string
+	Type        string
+	Label       string
+	Description string
 }
 
 // EnrollmentTask is a step on an enrollment someone must take.
 type EnrollmentTask struct {
-	ID                string
-	ResponsibleParty  string
-	Complete          bool
-	Instructions      string
-	Fields            []TaskField
+	ID               string
+	ResponsibleParty string
+	Complete         bool
+	Instructions     string
+	Fields           []TaskField
+	// FormDownloadURL is a public link the task carries. FormDocumentID is a
+	// form the clearinghouse holds, for DownloadEnrollmentDocument.
 	FormDownloadURL   string
+	FormDocumentID    string
 	RequestedDocument string
 }
 
@@ -303,16 +315,31 @@ type Enrollment struct {
 	Tasks []EnrollmentTask
 }
 
-// EnrollmentDocument is a signed PDF for one enrollment task.
-type EnrollmentDocument struct {
-	EnrollmentID string
-	TaskID       string
-	Name         string
-	PDF          []byte
+// TaskValue is the answer to one text field of a task.
+type TaskValue struct {
+	Key  string
+	Text string
 }
 
-// DocumentReceipt acknowledges an uploaded document.
-type DocumentReceipt struct {
+// TaskDocument is the PDF for a task's document field.
+type TaskDocument struct {
+	Key  string
+	Name string
+	PDF  []byte
+}
+
+// TaskCompletion is everything one enrollment task asked for. Document is nil
+// when the task has no document field.
+type TaskCompletion struct {
+	EnrollmentID string
+	TaskID       string
+	Values       []TaskValue
+	Document     *TaskDocument
+}
+
+// TaskReceipt acknowledges a completed task. DocumentID is empty when no
+// document was sent.
+type TaskReceipt struct {
 	DocumentID string
 }
 

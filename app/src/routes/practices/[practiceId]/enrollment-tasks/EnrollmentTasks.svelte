@@ -10,7 +10,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
-	import { loadAllTasks, loadTasksOf, type EnrollmentTask } from '#lib/enrollmentTasks.js';
+	import { loadAllTasks, loadTasksOf, taskNeeds, type EnrollmentTask } from '#lib/enrollmentTasks.js';
 	import { transactionLabel, type TransactionType } from '#lib/payerEnrollments.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -46,7 +46,7 @@
 
 	function describe(task: EnrollmentTask): string {
 		if (task.isComplete) return `Done ${formatInstant(task.completedAt, timezone)}`;
-		const parts = ['Needs a signed form'];
+		const parts = [taskNeeds(task)];
 		if (!staffId && task.assignedTo) parts.push(`on ${task.assignedTo.name}`);
 		if (task.assignedAt) parts.push(`since ${formatInstant(task.assignedAt, timezone)}`);
 		return parts.join(' ');

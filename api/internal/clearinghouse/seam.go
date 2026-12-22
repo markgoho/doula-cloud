@@ -75,8 +75,10 @@ func (s SeamScript) queue(f *Fake) error {
 		return queueValue[RegisteredProvider](f, s)
 	case MethodCreateEnrollment, MethodSubmitEnrollment, MethodRetrieveEnrollment:
 		return queueValue[Enrollment](f, s)
-	case MethodUploadEnrollmentDocument:
-		return queueValue[DocumentReceipt](f, s)
+	case MethodCompleteEnrollmentTask:
+		return queueValue[TaskReceipt](f, s)
+	case MethodDownloadEnrollmentDocument:
+		return queueValue[[]byte](f, s)
 	case MethodSubmitClaim:
 		return queueValue[SubmissionReceipt](f, s)
 	case MethodCheckClaimStatus:

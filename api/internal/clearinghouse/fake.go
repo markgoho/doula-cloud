@@ -16,7 +16,8 @@ const (
 	MethodCreateEnrollment            = "CreateEnrollment"
 	MethodSubmitEnrollment            = "SubmitEnrollment"
 	MethodRetrieveEnrollment          = "RetrieveEnrollment"
-	MethodUploadEnrollmentDocument    = "UploadEnrollmentDocument"
+	MethodCompleteEnrollmentTask      = "CompleteEnrollmentTask"
+	MethodDownloadEnrollmentDocument  = "DownloadEnrollmentDocument"
 	MethodSubmitClaim                 = "SubmitClaim"
 	MethodCheckClaimStatus            = "CheckClaimStatus"
 	MethodRetrieveClaimAcknowledgment = "RetrieveClaimAcknowledgment"
@@ -207,11 +208,21 @@ func (f *Fake) RetrieveEnrollment(_ context.Context, enrollmentID string) (Enrol
 	})
 }
 
-// UploadEnrollmentDocument receives the document and answers with a document
-// id, unless a test scripted otherwise.
-func (f *Fake) UploadEnrollmentDocument(_ context.Context, doc EnrollmentDocument) (DocumentReceipt, error) {
-	return answer(f, MethodUploadEnrollmentDocument, doc, func() DocumentReceipt {
-		return DocumentReceipt{DocumentID: f.id("doc")}
+// CompleteEnrollmentTask closes the task, with a document id when it carried
+// a document, unless a test scripted otherwise.
+func (f *Fake) CompleteEnrollmentTask(_ context.Context, task TaskCompletion) (TaskReceipt, error) {
+	return answer(f, MethodCompleteEnrollmentTask, task, func() TaskReceipt {
+		if task.Document == nil {
+			return TaskReceipt{}
+		}
+		return TaskReceipt{DocumentID: f.id("doc")}
+	})
+}
+
+// DownloadEnrollmentDocument answers a small PDF, or a test's script.
+func (f *Fake) DownloadEnrollmentDocument(_ context.Context, documentID string) ([]byte, error) {
+	return answer(f, MethodDownloadEnrollmentDocument, documentID, func() []byte {
+		return []byte("%PDF-1.4\n%%EOF\n")
 	})
 }
 
