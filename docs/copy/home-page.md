@@ -174,6 +174,7 @@ Or write to me at hello@doula.cloud.
 | Part | What it is doing | The record |
 |---|---|---|
 | The headline and the line under it | Fixed word for word. The price is in the first screen, and it is said per birth (2026-12-22, #4022) | `message.md`; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
+| "A month when you take on nothing new" | "No new birth" would be untrue of a month that starts postpartum care on its own, which is another Credit | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
 | "DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices." | #868 and #284 require that "is this for doulas" and "does it do birth plans" are answered before the reader is asked to start. The headline answers the first. This line answers the second, above the first "Start" | #868's third criterion; `message.md`, the script, part 7 |
 | "Start", and "Or write to me" | The one ask, and the smaller step | ADR-0044 |
 | What DoulaCloud does | The work that comes with each family, as what the product does on trunk. Each line is a label and one sentence. No line says how the work feels | `message.md`, the script, part 2, and the check against trunk; Voice rule 5 |

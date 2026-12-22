@@ -39,7 +39,7 @@ to put a name down.
 			with the visits before and after it.
 		</p>
 		<p>
-			You use the Credit the day you start work with that client. If a client comes back for another
+			You use the Credit the day you start work with a client. If a client comes back for another
 			baby, that's a new Credit. So is postpartum care you sell and start on its own.
 		</p>
 		<p>Sales tax is added where it applies.</p>

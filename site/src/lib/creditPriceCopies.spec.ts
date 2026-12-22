@@ -63,7 +63,7 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	},
 	{
 		path: 'docs/copy/pricing-page.md',
-		sentences: [/A Credit is (\$[\d,.]+)\./g, /A Credit is (\$[\d,.]+) whatever/g, /(\$[\d,.]+) for each birth you take on\./g],
+		sentences: [/A Credit is (\$[\d,.]+)\./g, /A Credit is (\$[\d,.]+) whatever/g, /(\$[\d,.]+) for each birth you take on\./g, /another (\$[\d,]+)[,.]/g],
 		whole: true
 	},
 	{
