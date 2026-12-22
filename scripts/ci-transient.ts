@@ -31,6 +31,12 @@ const SETUP_STEP =
   /^Run (\.\/\.github\/actions\/|actions\/|oven-sh\/|hashicorp\/|google-github-actions\/|docker\/)|\b(install|download|pull|init|set ?up|cache|checkout|restore|authenticate|validate)\b|^Terraform|^Plan\b/i;
 
 /**
+ * The one step of a job that only reports on the jobs it needs (#3899). It
+ * fails because one of them did not pass, so it is no failure of its own.
+ */
+const GATE_STEP = 'Require every part to have passed';
+
+/**
 What a network or a host failure writes, in the logs of the tools this repository runs.
 */
 const SIGNATURES: RegExp[] = [
@@ -72,9 +78,15 @@ export function signatureBeforeError(log: string): string | null {
 The verdict for a failed run's jobs, each with the log it wrote.
 */
 export function classify(jobs: (Job & { log: string })[]): Verdict {
-  const failed = jobs.filter((job) => job.conclusion === 'failure');
+  const failed = jobs.filter(
+    (job) =>
+      job.conclusion === 'failure' &&
+      !job.steps?.some(
+        (step) => step.name === GATE_STEP && step.conclusion === 'failure'
+      )
+  );
   if (failed.length === 0) {
-    return { transient: false, reason: 'no job has the conclusion failure' };
+    return { transient: false, reason: 'no job failed by itself' };
   }
   const found: string[] = [];
   for (const job of failed) {

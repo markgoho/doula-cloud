@@ -530,6 +530,23 @@ describe('this repository', () => {
     });
   });
 
+  test('a script only api-test runs turns api on', () => {
+    expect(
+      findEdges(
+        ['.github/workflows/ci.yml', 'scripts/pull-hub-images.sh'],
+        () =>
+          'jobs:\n  api-test:\n    steps:\n      - run: bash ../scripts/pull-hub-images.sh\n',
+        new Set()
+      )
+    ).toEqual([
+      {
+        consumer: 'api',
+        from: '.github/workflows/ci.yml',
+        target: 'scripts/pull-hub-images.sh',
+      },
+    ]);
+  });
+
   test('the docs job lists specs that exist', () => {
     const specs = alwaysRunSpecs(read('.github/workflows/ci.yml'));
     expect(specs.size).toBeGreaterThan(0);
@@ -538,9 +555,19 @@ describe('this repository', () => {
 
   test('every gated job in ci.yml is classified', () => {
     const ci = read('.github/workflows/ci.yml');
-    for (const job of ['api', 'api-image', 'app', 'ops', 'seed', 'site']) {
+    const gated = {
+      api: 'api',
+      'api-image': 'api',
+      'api-lint': 'api',
+      'api-test': 'api',
+      app: 'app',
+      ops: 'ops',
+      seed: 'seed',
+      site: 'site',
+    };
+    for (const [job, output] of Object.entries(gated)) {
       expect(ciJobBlocks(ci).get(job)).toContain(
-        `needs.changes.outputs.${job === 'api-image' ? 'api' : job} == 'true'`
+        `needs.changes.outputs.${output} == 'true'`
       );
     }
   });
@@ -699,6 +726,47 @@ describe('the trunk deploy gates in ci.yml', () => {
       'api=false\napp=false\nops=false\nseed=false\nsite=true\n'
     );
     expect(push.ran).toEqual([]);
+  });
+
+  describe('the api job, which stands for api-lint and api-test (#3899)', () => {
+    type CiJob = {
+      if: string;
+      needs: string[];
+      steps: { run: string; env: Record<string, string> }[];
+    };
+    const { jobs } = Bun.YAML.parse(ci) as { jobs: { api: CiJob } };
+    const { api } = jobs;
+
+    test('waits for both, and runs even when one of them failed', () => {
+      expect(api.needs).toEqual(['changes', 'api-lint', 'api-test']);
+      expect(api.if).toStartWith('${{ always() && ');
+    });
+
+    const outcome = (results: Record<string, string>) => {
+      const [step] = api.steps;
+      if (!step) throw new Error('no step in the api job');
+      const environment = Object.fromEntries(
+        Object.entries(step.env).map(([name, value]) => {
+          const job = /^\$\{\{ needs\.([\w-]+)\.result \}\}$/.exec(value)?.[1];
+          return [name, results[job ?? ''] ?? ''];
+        })
+      );
+      return runChild(['bash', '-e', '-c', step.run], {
+        env: { ...process.env, ...environment },
+      }).exitCode;
+    };
+
+    test('passes only when both passed', () => {
+      expect(outcome({ 'api-lint': 'success', 'api-test': 'success' })).toBe(0);
+      for (const bad of ['failure', 'cancelled', 'skipped', '']) {
+        expect(outcome({ 'api-lint': 'success', 'api-test': bad })).not.toBe(0);
+        expect(outcome({ 'api-lint': bad, 'api-test': 'success' })).not.toBe(0);
+      }
+    });
+  });
+
+  test('an api range whose api job fails migrates and deploys nothing', () => {
+    expect(deployed({ api: true, app: true, ops: true }, ['api'])).toEqual([]);
   });
 
   test('a docs-only range deploys nothing', () => {

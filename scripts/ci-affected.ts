@@ -270,6 +270,8 @@ const CI_WORKFLOW = '.github/workflows/ci.yml';
 const CI_JOBS: Record<string, Job | undefined> = {
   api: 'api',
   'api-image': 'api',
+  'api-lint': 'api',
+  'api-test': 'api',
   app: 'app',
   'app-lint-types': 'app',
   ops: 'ops',

@@ -134,8 +134,8 @@ describe('ci.yml', () => {
       .map((text) => ({ name: /name: (.+)/.exec(text)?.[1] ?? '', text }));
   }
 
-  test('api pulls the testdb images through the script before Test', () => {
-    const api = steps('api');
+  test('api-test pulls the testdb images through the script before Test', () => {
+    const api = steps('api-test');
     const pull = api.findIndex((s) => s.text.includes('pull-hub-images.sh'));
     const pullRun = api.findIndex((s) => s.name === 'Test');
     expect(pull).toBeGreaterThanOrEqual(0);
@@ -144,7 +144,7 @@ describe('ci.yml', () => {
     expect(api[pull]?.text).toContain('ReaperDefaultImage');
   });
 
-  test('the Postgres ref api pulls is the one testdb asks for', () => {
+  test('the Postgres ref api-test pulls is the one testdb asks for', () => {
     const setup = fs.readFileSync(
       path.join(ROOT, 'api', 'internal', 'testdb', 'setup.go'),
       'utf8'
