@@ -119,9 +119,10 @@ async function reachOf(reader: Reader): Promise<Reach> {
 		do {
 			const page = await send<{ items: { clientId: string; name: string }[]; nextCursor?: string }>(
 				context,
-				'GET',
-				`/api/practices/${practiceId}/clients?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
-				headers
+				'POST',
+				`/api/practices/${practiceId}/clients/list`,
+				headers,
+				{ cursor }
 			);
 			for (const item of page.items) clients.set(item.name, item.clientId);
 			cursor = page.nextCursor ?? '';

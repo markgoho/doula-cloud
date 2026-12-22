@@ -81,9 +81,10 @@ async function reachOf(email: string): Promise<Reach> {
 		do {
 			const page = await send<{ items: { clientId: string; name: string }[]; nextCursor?: string }>(
 				context,
-				'GET',
-				`/api/practices/${practiceId}/clients?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
-				headers
+				'POST',
+				`/api/practices/${practiceId}/clients/list`,
+				headers,
+				{ cursor }
 			);
 			for (const item of page.items) clientIds.set(item.name, item.clientId);
 			cursor = page.nextCursor ?? '';
@@ -166,7 +167,9 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 			const path = new URL(request_.url()).pathname;
 			const body = request_.postData() ?? '';
 			if (request_.method() === 'POST' && /\/api\/practices\/[^/]+\/clients\/list$/.test(path)) return route.continue();
-			if (session.isPassing && request_.method() !== 'GET') {
+			// The page after the first of a list whose cursor holds a person's data is a read sent as a POST (#4011).
+			const isRead = request_.method() === 'GET' || path.endsWith('/visits/list');
+			if (!isRead && session.isPassing) {
 				session.caught.push({ method: request_.method(), path, body: body.slice(0, 300), answered: 'passed through to the BFF' });
 				return route.continue();
 			}
@@ -174,7 +177,7 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 				session.caught.push({ method: request_.method(), path: `${path}${new URL(request_.url()).search}`, body: body.slice(0, 300), answered: 'offline (connection aborted)' });
 				return route.abort('internetdisconnected');
 			}
-			if (request_.method() === 'GET' && session.getRefusal && (!session.getPattern || session.getPattern.test(`${path}${new URL(request_.url()).search}`))) {
+			if (isRead && session.getRefusal && (!session.getPattern || session.getPattern.test(`${path}${new URL(request_.url()).search}`))) {
 				const refusal = session.getRefusal;
 				session.getRefusal = undefined;
 				const sentAt = session.pressedAt === undefined ? 'before the press' : `${Date.now() - session.pressedAt}ms after the press`;
@@ -183,7 +186,7 @@ async function open(browser: Browser, reach: Reach, reader: ReaderName, width: n
 				if (refusal.kind === 'abort') return route.abort('failed');
 				return route.fulfill({ status: refusal.status, contentType: 'application/json', body: JSON.stringify(refusalBody(refusal.status, '', '')) });
 			}
-			if (request_.method() === 'GET') {
+			if (isRead) {
 				session.gets.push(`${path}${new URL(request_.url()).search}`);
 				return route.continue();
 			}
@@ -913,6 +916,8 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	}
 }
 
+const NEXT_PAGE = /[?&]cursor=|\/visits\/list$/;
+
 async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	const lists = [
 		{ key: 'Show earlier Visits (Morgan Calloway)', client: 'Morgan Calloway', pane: 'visits', button: 'Show earlier Visits', count: 'button:has-text("Reassign"), button:has-text("Write notes")' },
@@ -929,9 +934,9 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 					const sec = section(s.page, list.pane);
 					const rowsBefore = await sec.locator(list.count).filter({ visible: true }).count();
 					const textBefore = await sec.innerText();
-					s.getPattern = /[?&]cursor=/;
+					s.getPattern = NEXT_PAGE;
 					s.getHoldMs = 700;
-					const getsBeforePress = s.gets.filter((g) => /[?&]cursor=/.test(g)).length;
+					const getsBeforePress = s.gets.filter((g) => NEXT_PAGE.test(g)).length;
 					const presses: { press: number; rowsBefore: number; rowsAfter: number; nextPageGetSent: boolean }[] = [];
 					let whileHeld: unknown;
 					for (let press = 1; press <= 6; press++) {
@@ -1652,7 +1657,7 @@ function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<
 	break;
 	}
 	case '7-9c': {
-		md += 'The script arms a refusal on the next GET with a `cursor=` parameter before each press, holds it 700ms, then refuses it; it presses again until a next-page request is asked for. `nextPageGetSent: false` means no next-page request went out in six presses.\n\n';
+		md += 'The script arms a refusal on the next read of a later page (a GET with a `cursor=` parameter, or the POST to `/visits/list`) before each press, holds it 700ms, then refuses it; it presses again until a next-page request is asked for. `nextPageGetSent: false` means no next-page request went out in six presses.\n\n';
 		for (const [name, value] of Object.entries(section_)) {
 			const r = value as Record<string, unknown>;
 			md += `- **${name}**: next-page GET sent ${String(r.nextPageGetSent)} (presses ${JSON.stringify(r.pressesUntilTheNextPageWasAsked)}); rows ${String(r.rowsBefore)} -> ${String(r.rowsAfter)}; while held ${JSON.stringify(r.whileHeld)}; words added ${JSON.stringify(r.wordsAdded)}; alerts ${JSON.stringify(r.alertsInSection)}; "Try again" buttons ${String(r.tryAgainButtons)}\n`;
