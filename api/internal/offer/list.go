@@ -43,6 +43,10 @@ type Summary struct {
 	// the Practice-side read, which is Owner/Admin only.
 	TargetName    string `json:"targetName,omitempty"`
 	TargetAddress string `json:"targetAddress,omitempty"`
+	// TargetStaffID and DeclineReason (#3328) are on the Practice-side read
+	// alone, the first only when the Offer went to someone on Staff.
+	TargetStaffID string `json:"targetStaffId,omitempty"`
+	DeclineReason string `json:"declineReason,omitempty"`
 	// FeePaid (#2271) is the Fee Payment that stands against the fee this
 	// accepted Offer put on her Attachment, open or ended. Only her own
 	// inbox carries it, and it is absent until one is recorded.
@@ -111,7 +115,8 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 			             THEN o.engagement_id::text END,
 			        to_char((att.ended_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
 			        CASE WHEN o.state = 'accepted'
-			             THEN to_char((o.decided_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD') END
+			             THEN to_char((o.decided_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD') END,
+			        NULL::text, NULL::text
 			   FROM engagement_offers o
 			   JOIN engagements e ON e.id = o.engagement_id
 			   JOIN practices p ON p.id = e.practice_id
@@ -173,7 +178,8 @@ func EngagementListHandler() apierr.Endpoint[ListResponse] {
 			`SELECT o.id, offer_state_at(o.state, o.expires_at, $5)::text, o.client_first_initial, o.client_area, o.due_date,
 			        o.amount_cents, o.terms, o.employment_type::text, o.offered_at, o.expires_at,
 			        COALESCE(o.decided_at, CASE WHEN NOT offer_open_at(o.state, o.expires_at, $5) THEN o.expires_at END), COALESCE(s.name, ''), COALESCE(s.email, pi.address, ''),
-			        NULL::bigint, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text
+			        NULL::bigint, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text,
+			        o.staff_id::text, o.decline_reason
 			   FROM engagement_offers o
 			   LEFT JOIN staff s ON s.id = o.staff_id
 			   LEFT JOIN practice_invitations pi ON pi.id = o.invitation_id
@@ -207,7 +213,7 @@ func parseCursor(w http.ResponseWriter, r *http.Request) (*cursor, bool) {
 }
 
 // list runs one of the two queries above and scans one page of Summary
-// rows out of it. Both select the same twenty columns in the same order
+// rows out of it. Both select the same twenty-two columns in the same order
 // and take the same first four parameters, which is what lets one scanner
 // serve both; extra is the rest, ending with the instant both read an
 // Offer's state at (offer_state_at), so a lapse shows as expired, dated
@@ -238,12 +244,12 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 		var offeredAt, expiresAt time.Time
 		var dueDate, decidedAt sql.NullTime
 		var amountCents sql.NullInt64
-		var initial, area, terms, paidMethod, paidOn, dueMonth, engagementID, endedOn, acceptedOn sql.NullString
+		var initial, area, terms, paidMethod, paidOn, dueMonth, engagementID, endedOn, acceptedOn, targetStaffID, declineReason sql.NullString
 		var paidCents sql.NullInt64
 		if err := rows.Scan(&s.OfferID, &s.State, &initial, &area, &dueDate,
 			&amountCents, &terms, &s.EmploymentType, &offeredAt, &expiresAt, &decidedAt,
 			&s.TargetName, &s.TargetAddress, &paidCents, &paidMethod, &paidOn, &dueMonth,
-			&engagementID, &endedOn, &acceptedOn); err != nil {
+			&engagementID, &endedOn, &acceptedOn, &targetStaffID, &declineReason); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return ListResponse{}, fmt.Errorf("offer: scan offer row: %w", err)
 		}
@@ -268,6 +274,8 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 		s.EngagementID = engagementID.String
 		s.EndedOn = endedOn.String
 		s.AcceptedOn = acceptedOn.String
+		s.TargetStaffID = targetStaffID.String
+		s.DeclineReason = declineReason.String
 		items = append(items, s)
 		offeredAts = append(offeredAts, offeredAt)
 	}

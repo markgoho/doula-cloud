@@ -30,8 +30,8 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
-	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import DeclineOfferDialog from '#lib/components/organisms/DeclineOfferDialog.svelte';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 	import { LINK_NOT_COMPLETE } from '#lib/formErrors.js';
@@ -118,10 +118,10 @@
 		}, orThrownMessage);
 	}
 
-	async function handleDecline() {
+	async function handleDecline(reason: string | undefined) {
 		declineError = '';
 		try {
-			const decided = await declinePreAccountOffer(apiFetch, offerId, token, code.trim());
+			const decided = await declinePreAccountOffer(apiFetch, offerId, token, code.trim(), reason);
 			offer &&= { ...offer, state: decided.state };
 		} catch (error_) {
 			// Rethrown so ConfirmDialog stays open and renders this inside
@@ -192,14 +192,7 @@
 				/>
 				<Button label="Decline" variant="text" onClick={() => (isDeclineDialogOpen = true)} />
 			</cluster-l>
-			<ConfirmDialog
-				bind:open={isDeclineDialogOpen}
-				title="Decline this offer"
-				consequence="Declining this offer cannot be undone."
-				confirmLabel="Decline this offer"
-				error={declineError}
-				onConfirm={handleDecline}
-			/>
+			<DeclineOfferDialog bind:open={isDeclineDialogOpen} error={declineError} onConfirm={handleDecline} />
 		{/if}
 	{/if}
 {/snippet}

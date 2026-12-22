@@ -352,3 +352,46 @@ func TestRoutes_NamesEveryTargetAndSection(t *testing.T) {
 		t.Errorf("routes = %d, want one per target that opens and one per settings page", got)
 	}
 }
+
+func TestResolve_ADeclinedOffersReasonIsSaidToWhoeverMayReadTheOffer(t *testing.T) {
+	b := newBook(t)
+	declined := func(reason any) string {
+		return testdb.Scalar[string](t, b.db.Admin,
+			`INSERT INTO engagement_offers
+			     (engagement_id, staff_id, employment_type, client_first_initial, client_area, due_date, state,
+			      offered_by, expires_at, decided_at, decided_by, decided_by_kind, decline_reason)
+			 VALUES ($1, $2, 'employee', 'A', 'North side', '2027-02-14', 'declined', $3, now() + interval '7 days', now(), $2, 'staff', $4)
+			 RETURNING id`, b.engagementID, b.memberID, b.ownerID, reason)
+	}
+	entries := []activityopen.Entry{
+		b.on(string(activity.ActionOfferDeclined), map[string]any{activity.DiffKeyOfferID: declined("I am away that week")}),
+		b.on(string(activity.ActionOfferDeclined), map[string]any{activity.DiffKeyOfferID: declined(nil)}),
+		b.on(string(activity.ActionOfferDeclined), nil),
+	}
+	for name, tc := range map[string]struct {
+		reader staffauth.Reader
+		reads  bool
+	}{
+		"the Owner":             {owner(b), true},
+		"an Admin":              {staffauth.NewReader(b.memberID, []string{adminRole}, employee), true},
+		"an employed Doula":     {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), false},
+		"a contractor Doula":    {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), false},
+		"Staff holding no role": {staffauth.NewReader(b.memberID, nil, employee), false},
+	} {
+		said := b.resolve(t, tc.reader, entries...)
+		got, err := json.Marshal(said[0].Detail, json.Deterministic(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := `null`
+		if tc.reads {
+			want = `{"kind":"decline","values":{"reason":"I am away that week"}}`
+		}
+		if string(got) != want {
+			t.Errorf("%s: detail = %s, want %s", name, got, want)
+		}
+		if said[1].Detail != nil || said[2].Detail != nil {
+			t.Errorf("%s: %+v and %+v, want nothing where no reason was given", name, said[1].Detail, said[2].Detail)
+		}
+	}
+}

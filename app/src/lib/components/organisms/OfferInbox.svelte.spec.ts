@@ -152,7 +152,7 @@ describe('OfferInbox.svelte', () => {
 
 		await page.getByRole('button', { name: 'Accept' }).click();
 
-		expect(onDecide).toHaveBeenCalledWith('offer-1', 'accept');
+		expect(onDecide).toHaveBeenCalledWith('offer-1', 'accept', undefined);
 	});
 
 	// #2268: declining is final, so it is confirmed first.
@@ -168,10 +168,45 @@ describe('OfferInbox.svelte', () => {
 
 		await page.getByRole('button', { name: 'Decline offer' }).click();
 
-		expect(onDecide).toHaveBeenCalledWith('offer-1', 'decline');
+		expect(onDecide).toHaveBeenCalledWith('offer-1', 'decline', undefined);
 		const status = page.getByRole('status');
 		await expect.element(status).toHaveTextContent('Offer declined, visible to Rooted Birth Collective');
 		await expect.element(status).toHaveFocus();
+	});
+
+	it('sends the reason, and keeps it for another try when the answer fails', async () => {
+		const onDecide = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('We could not reach the service.'))
+			.mockResolvedValue({ offerId: 'offer-1', state: 'declined' });
+		await setup([openOffer], onDecide);
+		const decline = page.getByRole('button', { name: 'Decline', exact: true });
+		const reason = page.getByLabelText('Reason (optional)');
+
+		await decline.click();
+		await reason.fill('I am away that week');
+		await page.getByRole('button', { name: 'Decline offer' }).click();
+		await expect.element(page.getByText('We could not reach the service.')).toBeVisible();
+
+		await decline.click();
+		await expect.element(reason).toHaveValue('I am away that week');
+		await page.getByRole('button', { name: 'Decline offer' }).click();
+
+		await vi.waitFor(() => expect(onDecide).toHaveBeenCalledTimes(2));
+		expect(onDecide).toHaveBeenLastCalledWith('offer-1', 'decline', 'I am away that week');
+		await expect.element(page.getByRole('status')).toHaveFocus();
+	});
+
+	it("starts another Offer's decline with no reason", async () => {
+		await setup([openOffer, { ...openOffer, offerId: 'offer-2' }]);
+		const reason = page.getByLabelText('Reason (optional)');
+
+		await page.getByRole('button', { name: 'Decline', exact: true }).first().click();
+		await reason.fill('I am away that week');
+		await page.getByRole('button', { name: 'Keep the offer' }).click();
+		await page.getByRole('button', { name: 'Decline', exact: true }).nth(1).click();
+
+		await expect.element(reason).toHaveValue('');
 	});
 
 	it('keeps the offer when she backs out of declining', async () => {
