@@ -24,7 +24,8 @@
 		narrowingQuery,
 		type ActivityNarrowing
 	} from '#lib/activityEntry.js';
-	import type { ActivityEntry, ActivityGroup } from '#lib/activityLedger.js';
+	import type { ActivityEntry } from '#lib/activityLedger.js';
+	import type { ActivityGroup } from '#lib/bff.generated.js';
 	import { formatActivityDay } from '#lib/dates.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';

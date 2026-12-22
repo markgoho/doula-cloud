@@ -42,9 +42,9 @@ func engagementActions(group activity.Group) []string {
 
 // groupOf is action's group, empty for an action the catalog does not
 // decide.
-func groupOf(action string) string {
+func groupOf(action string) activity.Group {
 	k, _ := activity.KindOf(activity.SubjectEngagement, action)
-	return string(k.Group)
+	return k.Group
 }
 
 // activityKindActions is the action names of ?kind=kind: nil for no kind,

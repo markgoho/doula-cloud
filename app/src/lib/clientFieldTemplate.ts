@@ -16,11 +16,6 @@ import type { FieldType } from './planTemplate.js';
 import type { ClientfieldtemplateField, ClientfieldtemplateTemplateResponse } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
-/* The same six field types as a Plan Template (GLOSSARY.md, "Client
- * Field Template"), so one palette and one set of human names (#1252),
- * not a copy of each. */
-export { FIELD_TYPES, FIELD_TYPE_NAMES, FIELD_TYPE_OPTIONS, isSelectType, type FieldType } from './planTemplate.js';
-
 /** A section_header is a heading a Client reads, never a question the
  * Client answers -- fieldCountWarning excludes it from the
  * asked-question count on that basis. */

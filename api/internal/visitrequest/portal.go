@@ -283,11 +283,12 @@ func arrays(fields clean) (days, times string) {
 	return jsonArray(fields.days), jsonArray(fields.times)
 }
 
-func jsonArray(v []string) string {
-	if len(v) == 0 {
-		return "[]"
+func jsonArray[S ~string](v []S) string {
+	quoted := make([]string, len(v))
+	for i, s := range v {
+		quoted[i] = `"` + string(s) + `"`
 	}
-	return `["` + strings.Join(v, `","`) + `"]`
+	return "[" + strings.Join(quoted, ",") + "]"
 }
 
 // recipients are who is told of a request: the Doulas holding a granted

@@ -28,14 +28,14 @@ func TestGet_NothingWaitingIsA200WithANullRequestAndTheDaysToPickFrom(t *testing
 
 func TestGet_AWaitingRequestIsShownAndTheClientMayNotAskAgain(t *testing.T) {
 	e := newEnv(t)
-	asked := e.ask(visitrequest.Input{Days: []string{nextWeek, today}, TimesOfDay: []string{evening, morning}, Note: "  After work  "})
+	asked := e.ask(visitrequest.Input{Days: []string{nextWeek, today}, TimesOfDay: []visitrequest.TimeOfDay{evening, morning}, Note: "  After work  "})
 
 	got := e.state()
 
 	if got.CanAsk || got.Request == nil || got.Request.ID != asked.ID {
 		t.Fatalf("state = %+v, want the waiting request and no canAsk", got)
 	}
-	if !slices.Equal(got.Request.Days, []string{today, nextWeek}) || !slices.Equal(got.Request.TimesOfDay, []string{morning, evening}) || got.Request.Note != "After work" {
+	if !slices.Equal(got.Request.Days, []string{today, nextWeek}) || !slices.Equal(got.Request.TimesOfDay, []visitrequest.TimeOfDay{morning, evening}) || got.Request.Note != "After work" {
 		t.Fatalf("request = %+v, want days and times in order and a trimmed note", got.Request)
 	}
 	if got.Request.ChangedAt != nil {
@@ -118,7 +118,7 @@ func TestAsk_RefusesWhatTheDaysTheTimesAndTheNoteCannotBe(t *testing.T) {
 		{"a day that is past", visitrequest.Input{Days: []string{pastDay}}, fieldDays, visitrequest.MsgDaysOutOfSpan},
 		{"a day beyond the 14", visitrequest.Input{Days: []string{beyond}}, fieldDays, visitrequest.MsgDaysOutOfSpan},
 		{"not a date", visitrequest.Input{Days: []string{"tomorrow"}}, fieldDays, visitrequest.MsgDaysOutOfSpan},
-		{"a time not on the list", visitrequest.Input{Days: []string{today}, TimesOfDay: []string{"midnight"}}, "timesOfDay", visitrequest.MsgBadTime},
+		{"a time not on the list", visitrequest.Input{Days: []string{today}, TimesOfDay: []visitrequest.TimeOfDay{"midnight"}}, "timesOfDay", visitrequest.MsgBadTime},
 		{"a note over 500 characters", visitrequest.Input{Days: []string{today}, Note: strings.Repeat("é", 501)}, "note", visitrequest.MsgNoteLength},
 	}
 	for _, tc := range cases {
@@ -180,7 +180,7 @@ func TestChange_ReplacesWhatWasAskedAndTellsNobody(t *testing.T) {
 	before := e.count(`SELECT count(*) FROM staff_notice_outbox`)
 
 	changed := reqtest.Expect[visitrequest.Request](t, http.MethodPut, e.portalURL(), http.StatusOK, e.AsClient,
-		reqtest.JSON(visitrequest.Input{Days: []string{today, nextWeek}, TimesOfDay: []string{"afternoon"}, Note: "Any afternoon"}))
+		reqtest.JSON(visitrequest.Input{Days: []string{today, nextWeek}, TimesOfDay: []visitrequest.TimeOfDay{visitrequest.TimeAfternoon}, Note: "Any afternoon"}))
 
 	if changed.ID != asked.ID || !slices.Equal(changed.Days, []string{today, nextWeek}) || changed.Note != "Any afternoon" || changed.ChangedAt == nil {
 		t.Fatalf("changed = %+v", changed)

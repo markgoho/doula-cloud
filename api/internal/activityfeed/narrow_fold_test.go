@@ -101,7 +101,7 @@ func TestPracticeHandler_FoldsASameDayRunAcrossAPageEdge(t *testing.T) {
 	if len(counts) != 2 || counts[0] != 2 || counts[1] != 1 {
 		t.Errorf("edit counts = %v, want [2 1]: the run of Dec 10 in Los Angeles, then the one of Dec 9", counts)
 	}
-	if all[0].Action != edited || all[0].Group != string(activity.GroupCare) {
+	if all[0].Action != edited || all[0].Group != activity.GroupCare {
 		t.Errorf("newest = %+v, want the folded edit, in care", all[0])
 	}
 }
@@ -127,7 +127,7 @@ func TestPracticeHandler_NarrowsByKindAndPerson(t *testing.T) {
 	})
 
 	money := readPage(t, db, uid, base+"?kind=money").Items[0]
-	if money.Group != string(activity.GroupMoney) || money.Facts == nil || money.Facts.Kind != activity.DetailAmount ||
+	if money.Group != activity.GroupMoney || money.Facts == nil || money.Facts.Kind != activity.DetailAmount ||
 		len(money.Facts.Values) != 1 || money.Facts.Values["amountCents"] != float64(75000) {
 		t.Errorf("money entry = group %q facts %+v, want money and only its amount", money.Group, money.Facts)
 	}

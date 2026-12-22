@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	archiveField,
 	fieldCountWarning,
-	isSelectType,
 	loadTemplate,
 	saveTemplate,
 	unarchiveField,
@@ -10,20 +9,6 @@ import {
 	type Field
 } from './clientFieldTemplate.js';
 import { jsonResponse } from './testResponse.js';
-
-describe('isSelectType', () => {
-	it('is true for single_select and multi_select', () => {
-		expect(isSelectType('single_select')).toBe(true);
-		expect(isSelectType('multi_select')).toBe(true);
-	});
-
-	it('is false for the other palette types', () => {
-		expect(isSelectType('short_text')).toBe(false);
-		expect(isSelectType('long_text')).toBe(false);
-		expect(isSelectType('checkbox')).toBe(false);
-		expect(isSelectType('section_header')).toBe(false);
-	});
-});
 
 describe('loadTemplate', () => {
 	it('fetches the practice path and returns the decoded template', async () => {

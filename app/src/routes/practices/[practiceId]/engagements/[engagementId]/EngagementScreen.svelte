@@ -84,7 +84,8 @@
 		type LineState,
 		type ReadStatus
 	} from './sectionLines.js';
-	import type { ActivityEntry, ActivityGroup } from '#lib/activityLedger.js';
+	import type { ActivityEntry } from '#lib/activityLedger.js';
+	import type { ActivityGroup } from '#lib/bff.generated.js';
 	import { ACTIVITY_GROUPS, entryView, loadActivityPage } from '#lib/activityEntry.js';
 	import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 	import PlanInstanceForm from '#lib/components/organisms/PlanInstanceForm.svelte';

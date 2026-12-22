@@ -3,6 +3,8 @@
 
 export type ActivityDetailKind = '' | 'amount' | 'change' | 'doula' | 'care' | 'export' | 'reason' | 'gap';
 
+export type ActivityGroup = 'care' | 'money' | 'doulas' | 'practice';
+
 export type ActivityTarget = 'nothing' | 'engagement' | 'contract' | 'invoice' | 'visit' | 'offers' | 'doula_fees' | 'superbill' | 'claim' | 'care_plan' | 'birth_plan' | 'client' | 'consultation_request' | 'staff' | 'settings';
 
 export interface ActivityfeedEntry {
@@ -40,7 +42,7 @@ export interface ActivityfeedPracticeEntry {
 	reassignedToName?: string;
 	diff?: unknown;
 	id: string;
-	group: string;
+	group: ActivityGroup;
 	opens?: ActivitypageOpens;
 	facts?: ActivitypageDetail;
 	count: number;
@@ -1094,7 +1096,7 @@ export interface EngagementActivityEntry {
 	detail?: string;
 	createdAt: string;
 	id: string;
-	group: string;
+	group: ActivityGroup;
 	opens?: ActivitypageOpens;
 }
 
@@ -2644,7 +2646,7 @@ export interface VisitrequestPortalState {
 export interface VisitrequestRequest {
 	id: string;
 	days: string[];
-	timesOfDay: string[];
+	timesOfDay: VisitrequestTimeOfDay[];
 	note: string;
 	requestedAt: string;
 	changedAt?: string;
@@ -2653,7 +2655,7 @@ export interface VisitrequestRequest {
 export interface VisitrequestStaffRequest {
 	id: string;
 	days: string[];
-	timesOfDay: string[];
+	timesOfDay: VisitrequestTimeOfDay[];
 	note: string;
 	requestedAt: string;
 	changedAt?: string;
@@ -2662,6 +2664,8 @@ export interface VisitrequestStaffRequest {
 	clientName: string;
 	doulas: VisitrequestDoula[];
 }
+
+export type VisitrequestTimeOfDay = 'morning' | 'afternoon' | 'evening';
 
 export type WebsiteMode = 'own' | 'hosted' | 'undeclared';
 

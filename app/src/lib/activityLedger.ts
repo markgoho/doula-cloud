@@ -11,6 +11,7 @@
  */
 
 import type { IconName } from './components/atoms/Icon/manifest.js';
+import type { ActivityGroup, ActivitypageDetail, ActivitypageOpens } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
 import { readRoute, routePath } from './bffRoute.js';
@@ -62,51 +63,16 @@ export interface ActivityEntry {
 }
 
 /**
-Mirrors activity.Group (api/internal/activity/catalog.go).
-*/
-export type ActivityGroup = 'care' | 'money' | 'doulas' | 'practice';
-
-/**
- * Mirrors activitypage.Opens: what an entry opens for this reader, as the
- * kind of thing and the ids its address needs. Absent when the thing is
- * gone, was never there, or this reader may not read it.
+ * What an entry opens for this reader, as the kind of thing and the ids its
+ * address needs. Absent when the thing is gone, was never there, or this
+ * reader may not read it.
  */
-export interface ActivityOpens {
-	kind:
-		| 'engagement'
-		| 'contract'
-		| 'invoice'
-		| 'visit'
-		| 'offers'
-		| 'doula_fees'
-		| 'superbill'
-		| 'claim'
-		| 'care_plan'
-		| 'birth_plan'
-		| 'client'
-		| 'consultation_request'
-		| 'staff'
-		| 'settings';
-	engagementId?: string;
-	clientId?: string;
-	contractId?: string;
-	invoiceId?: string;
-	visitId?: string;
-	offerId?: string;
-	superbillId?: string;
-	claimId?: string;
-	requestId?: string;
-	staffId?: string;
-	section?: string;
-}
+export type ActivityOpens = ActivitypageOpens;
 
 /**
-Mirrors activitypage.Detail: what the entry says, as values, never a sentence.
+What the entry says, as values, never a sentence.
 */
-export interface ActivityFacts {
-	kind: 'amount' | 'change' | 'doula' | 'care' | 'export' | 'reason' | 'gap';
-	values: Record<string, unknown>;
-}
+export type ActivityFacts = ActivitypageDetail;
 
 /**
  * A raw action string ("invoice_raised") turned into a sentence-cased

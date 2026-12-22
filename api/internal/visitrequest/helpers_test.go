@@ -31,8 +31,8 @@ func TestMain(m *testing.M) {
 var now = time.Date(2026, 12, 17, 17, 0, 0, 0, time.UTC)
 
 const (
-	evening      = "evening"
-	morning      = "morning"
+	evening      = visitrequest.TimeEvening
+	morning      = visitrequest.TimeMorning
 	mornings     = "Mornings"
 	secondClient = "Second Client"
 	fieldDays    = "days"

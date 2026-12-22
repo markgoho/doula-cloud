@@ -18,6 +18,7 @@ import (
 	"encoding/json/jsontext"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activitypage"
 )
 
@@ -86,7 +87,7 @@ type ListResponse struct {
 type PracticeEntry struct {
 	Entry `json:",inline"`
 	ID    string               `json:"id"`
-	Group string               `json:"group"`
+	Group activity.Group       `json:"group"`
 	Opens *activitypage.Opens  `json:"opens,omitempty"`
 	Facts *activitypage.Detail `json:"facts,omitempty"`
 	Count int                  `json:"count"`
