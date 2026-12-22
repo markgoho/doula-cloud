@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -116,6 +117,9 @@ func TestSender_RefusesASuppressedAddressWithoutCallingMailgun(t *testing.T) {
 	err := s.Send(t.Context(), testMessage(testAddress))
 	if !errors.Is(err, mail.ErrSuppressed) {
 		t.Fatalf("Send error = %v, want mail.ErrSuppressed", err)
+	}
+	if strings.Contains(err.Error(), testAddress) {
+		t.Fatalf("Send error = %q, want it without the address", err)
 	}
 	if len(inner.Sent()) != 0 {
 		t.Fatalf("handed %d messages to Mailgun, want 0", len(inner.Sent()))

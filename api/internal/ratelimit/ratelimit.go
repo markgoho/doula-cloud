@@ -26,6 +26,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/pgerr"
 )
 
 // addressDimension is IPRule's Dimension, the one SetAddressScale scales.
@@ -143,7 +144,7 @@ func Enforce(w http.ResponseWriter, r *http.Request, conn Conn, endpoint string,
 				// into a 500 -- the caller already isn't getting
 				// through, and the log is for investigation, not
 				// enforcement. Logged, not surfaced.
-				log.Printf("ratelimit: record refusal: %v", err)
+				log.Printf("ratelimit: record refusal: %v", pgerr.Loggable(err))
 			}
 			w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 			w.Header().Set("RateLimit-Limit", strconv.Itoa(maxRequests))
@@ -203,7 +204,7 @@ func touch(ctx context.Context, db Conn, key string, window time.Duration, now t
 	).Scan(&count, &windowStart)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return 0, time.Time{}, fmt.Errorf("ratelimit: touch bucket %q: %w", key, err)
+		return 0, time.Time{}, fmt.Errorf("ratelimit: touch bucket: %w", err)
 	}
 	return count, windowStart, nil
 }

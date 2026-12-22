@@ -3,11 +3,12 @@ package mail
 import (
 	"context"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+
+	"doula-cloud/api/internal/httperr"
 )
 
 // mailgunAPIBase is Mailgun's default API host. MailgunSender's BaseURL
@@ -59,28 +60,29 @@ func (m *MailgunSender) Send(ctx context.Context, msg Message) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
 	if err != nil {
 		// coverage:ignore reason: only fails on a malformed URL, unreachable with a well-formed BaseURL/Domain
-		return fmt.Errorf("mail: build request: %w", err)
+		return fmt.Errorf("mail: build request: %w", httperr.WithoutURL(err))
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.SetBasicAuth("api", m.APIKey)
 
 	resp, err := m.HTTPClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("mail: send: %w", err)
+		return fmt.Errorf("mail: send: %w", httperr.WithoutURL(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	return statusError(resp)
 }
 
-// statusError is the error for a Mailgun answer that is not a success, with
-// the start of what Mailgun said, or nil for one that is.
+// statusError is the error for a Mailgun answer that is not a success, or nil
+// for one that is. It carries the status and not the body: Mailgun quotes the
+// address it refused, and this text is logged and kept as an outbox row's
+// last_error.
 func statusError(resp *http.Response) error {
 	if resp.StatusCode < 300 {
 		return nil
 	}
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	return fmt.Errorf("mail: mailgun status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	return fmt.Errorf("mail: mailgun status %d", resp.StatusCode)
 }
 
 // DeleteBounce takes address off Mailgun's own bounce list, which is a
@@ -102,13 +104,13 @@ func (m *MailgunSender) DeleteBounce(ctx context.Context, address string) error 
 	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, endpoint, nil)
 	if err != nil {
 		// coverage:ignore reason: only fails on a malformed URL, unreachable with a well-formed BaseURL/Domain
-		return fmt.Errorf("mail: build request: %w", err)
+		return fmt.Errorf("mail: build request: %w", httperr.WithoutURL(err))
 	}
 	req.SetBasicAuth("api", m.APIKey)
 
 	resp, err := m.HTTPClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("mail: delete bounce: %w", err)
+		return fmt.Errorf("mail: delete bounce: %w", httperr.WithoutURL(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

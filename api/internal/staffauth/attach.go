@@ -11,6 +11,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachmentstate"
+	"doula-cloud/api/internal/pgerr"
 )
 
 // AttachingWrite is ADR-0008's write-side seam. It wraps an
@@ -87,7 +88,7 @@ func AttachingWrite(next http.Handler) http.Handler {
 			// this attachment belonged to is discarded with it, rather than
 			// landing without the attachment ADR-0008 says follows it.
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			log.Printf("staffauth: attach the acting doula to the request's engagement: %v", err)
+			log.Printf("staffauth: attach the acting doula to the request's engagement: %v", pgerr.Loggable(err))
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			_ = tx.Rollback()
 		}

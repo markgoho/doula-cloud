@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/legal"
+	"doula-cloud/api/internal/pgerr"
 )
 
 // creditCurrency is the currency every Credit is priced in: the Terms
@@ -133,7 +134,7 @@ func publishedVersions(ctx context.Context, tx *sql.Tx, terms legal.Document) (m
 func requireCreditPrice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, terms legal.Document) (priceInForce, bool) {
 	pricing, err := creditPriceNow(r.Context(), tx, terms, clock.Now(r.Context()))
 	if err != nil {
-		log.Printf("billing: read credit price: %v", err)
+		log.Printf("billing: read credit price: %v", pgerr.Loggable(err))
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return priceInForce{}, false
 	}

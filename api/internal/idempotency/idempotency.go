@@ -25,6 +25,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -159,7 +160,7 @@ func serve(w http.ResponseWriter, r *http.Request, next http.Handler, tx *sql.Tx
 			// point, so a storage failure can't change what they receive --
 			// it just means the next retry with this key re-runs the
 			// handler instead of replaying. Logged, not surfaced.
-			log.Printf("idempotency: store response for key: %v", err)
+			log.Printf("idempotency: store response for key: %v", pgerr.Loggable(err))
 		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/invoicestatus"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/ratelimit"
 )
 
@@ -202,7 +203,7 @@ func payableIntent(w http.ResponseWriter, r *http.Request, c clientauth.Call, cl
 		var forgotten sql.NullInt64
 		if err := c.Tx.QueryRowContext(r.Context(), `SELECT invoice_forget_payment_intent($1, $2)`, invoiceID, inv.paymentIntentID.String).Scan(&forgotten); err != nil || !forgotten.Valid {
 			// coverage:ignore reason: DB query failure, or a concurrent visit forgot it first; not exercised by unit tests
-			log.Printf("payments: forget canceled payment intent: %v", err)
+			log.Printf("payments: forget canceled payment intent: %v", pgerr.Loggable(err))
 			apierr.WriteError(w, msgClientPaymentUnavailable, http.StatusBadGateway)
 			return PaymentIntent{}, false
 		}

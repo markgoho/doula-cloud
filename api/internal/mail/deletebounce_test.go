@@ -65,7 +65,7 @@ func TestMailgunSender_DeleteBounce_404IsSuccess(t *testing.T) {
 func TestMailgunSender_DeleteBounce_ServerErrorSurfaces(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
-		_, _ = w.Write([]byte("mailgun exploded"))
+		_, _ = w.Write([]byte("cannot delete " + testAddr))
 	}))
 	defer srv.Close()
 
@@ -76,8 +76,8 @@ func TestMailgunSender_DeleteBounce_ServerErrorSurfaces(t *testing.T) {
 	if err == nil {
 		t.Fatal("a 500 from Mailgun read as a successful clear")
 	}
-	if !strings.Contains(err.Error(), "mailgun exploded") {
-		t.Fatalf("error = %v, want it to carry Mailgun's own message", err)
+	if want := "mail: mailgun status 500"; err.Error() != want {
+		t.Fatalf("error = %q, want %q and nothing Mailgun said", err, want)
 	}
 }
 
@@ -89,8 +89,12 @@ func TestMailgunSender_DeleteBounce_TransportFailureSurfaces(t *testing.T) {
 	sender := mail.NewMailgunSender("key-test", "mg.doula.cloud")
 	sender.BaseURL = url
 
-	if err := sender.DeleteBounce(t.Context(), testAddr); err == nil {
+	err := sender.DeleteBounce(t.Context(), testAddr)
+	if err == nil {
 		t.Fatal("an unreachable Mailgun read as a successful clear")
+	}
+	if strings.Contains(err.Error(), "bounces/") {
+		t.Fatalf("error = %q, want it without the URL, which holds the address", err)
 	}
 }
 

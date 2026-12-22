@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -116,7 +117,7 @@ func ClearHandler(clearer BounceClearer) apierr.Endpoint[apierr.NoBody] {
 		default:
 			// Mailgun refused the delete. Nothing local changed, which
 			// is the point of doing the vendor call first.
-			log.Printf("mailsuppress.ClearHandler: %v", err)
+			log.Printf("mailsuppress.ClearHandler: %v", pgerr.Loggable(err))
 			apierr.WriteError(w, "could not reach the email provider; nothing was changed", http.StatusBadGateway)
 		}
 	}))

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/push"
 )
 
@@ -48,7 +49,7 @@ func notifyRecipient(ctx context.Context, tx *sql.Tx, pusher push.Pusher, engage
 		practiceID, err := fetchEngagementPracticeID(ctx, tx, engagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			log.Printf("message: notify recipient: resolve practice id: %v", err)
+			log.Printf("message: notify recipient: resolve practice id: %v", pgerr.Loggable(err))
 			return
 		}
 		payload.PracticeID = practiceID

@@ -24,6 +24,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/tasknudge"
 )
 
@@ -333,7 +334,7 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 				cancel()
 				if err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
-					log.Printf("staffauth: %v", err)
+					log.Printf("staffauth: %v", pgerr.Loggable(err))
 				}
 			}
 		})

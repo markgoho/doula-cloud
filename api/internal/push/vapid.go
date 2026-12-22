@@ -7,6 +7,8 @@ import (
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
+
+	"doula-cloud/api/internal/httperr"
 )
 
 // vapidSendTimeout bounds a single push-service round trip. Message
@@ -53,7 +55,7 @@ func (p *VAPIDPusher) Send(ctx context.Context, sub Subscription, payload []byte
 	// coverage:ignore reason: requires a real push service and network access, not exercised by unit tests
 	if err != nil {
 		// coverage:ignore reason: requires a real push service and network access, not exercised by unit tests
-		return fmt.Errorf("push: send: %w", err)
+		return fmt.Errorf("push: send: %w", httperr.WithoutURL(err))
 	}
 	// coverage:ignore reason: requires a real push service and network access, not exercised by unit tests
 	defer func() { _ = resp.Body.Close() }()

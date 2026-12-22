@@ -82,6 +82,13 @@ linters:
         - pattern: '^staffauth\.Reader\.IsContractor$'
           pkg: '^doula-cloud/api/internal/staffauth$'
           msg: "decide reach with staffauth.Reader.IsAmbientContractor(): an Owner or an Admin may be a contractor and reaches the whole Practice. If this call reads the Employment type as a fact, add //nolint:forbidigo with the reason -- see issue #1635"
+        # #3719: two calls that put a whole request, response or Stripe
+        # error into a log line. This does not detect PHI in a log line;
+        # docs/compliance/log-review.md is the review that does.
+        - pattern: '^httputil\.Dump(Request|RequestOut|Response)$'
+          msg: "a dumped request or response holds the body and the session cookie; log ids and the status -- see issue #3719"
+        - pattern: '^stripe\.NewClient$'
+          msg: "use stripeapi.NewClient: stripe-go's own errors and logger print the Client's billing details -- see issue #3719"
   exclusions:
     rules:
       # opsapi is the body types doula-ops answers with, read by the

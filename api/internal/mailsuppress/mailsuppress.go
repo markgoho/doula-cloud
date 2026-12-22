@@ -123,7 +123,7 @@ func (s Sender) Send(ctx context.Context, msg mail.Message) error {
 		return err
 	}
 	if suppressed {
-		return fmt.Errorf("%w: %s", mail.ErrSuppressed, Normalize(msg.To))
+		return mail.ErrSuppressed
 	}
 	if err := s.Inner.Send(ctx, msg); err != nil {
 		return fmt.Errorf("mailsuppress: %w", err)
