@@ -49,17 +49,20 @@ func TestFake_KeepsAnEnrollmentItCreatedAndAnswersARepeatedClaimTheSame(t *testi
 	ctx := context.Background()
 	f := clearinghouse.NewFake()
 
-	created, err := f.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{PayerID: payerID, Transactions: []string{clearinghouse.TransactionClaims}})
-	if err != nil || created.Status != clearinghouse.EnrollmentClearinghouseAction || created.ProviderID == "" {
-		t.Fatalf("created = %+v, %v", created, err)
-	}
-	again, err := f.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{ProviderID: prv1, PayerID: payerID})
-	if err != nil || again.ProviderID != prv1 || again.ID == created.ID {
-		t.Fatalf("again = %+v, %v, want the provider reused and a new id", again, err)
+	created, err := f.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{ProviderID: prv1, PayerID: payerID, Transactions: []string{clearinghouse.TransactionClaims}})
+	if err != nil || created.Status != clearinghouse.EnrollmentDraft || created.ProviderID != prv1 {
+		t.Fatalf("created = %+v, %v, want a draft for the provider", created, err)
 	}
 	read, err := f.RetrieveEnrollment(ctx, created.ID)
 	if err != nil || read.ID != created.ID || read.Status != created.Status {
 		t.Fatalf("read = %+v, %v, want what was created", read, err)
+	}
+	sent, err := f.SubmitEnrollment(ctx, clearinghouse.EnrollmentSubmission{EnrollmentID: created.ID})
+	if err != nil || sent.ID != created.ID || sent.Status != clearinghouse.EnrollmentClearinghouseAction {
+		t.Fatalf("sent = %+v, %v, want the draft now being worked", sent, err)
+	}
+	if _, err := f.SubmitEnrollment(ctx, clearinghouse.EnrollmentSubmission{EnrollmentID: created.ID}); err == nil || clearinghouse.IsRetryable(err) {
+		t.Fatalf("a second submission = %v, want it refused", err)
 	}
 	if unknown, _ := f.RetrieveEnrollment(ctx, "nope"); unknown.Status != clearinghouse.EnrollmentDraft {
 		t.Errorf("unknown = %+v, want a draft", unknown)
@@ -90,7 +93,7 @@ func TestFake_KeepsAnEnrollmentItCreatedAndAnswersARepeatedClaimTheSame(t *testi
 		methods = append(methods, c.Method)
 	}
 	want := []string{
-		clearinghouse.MethodCreateEnrollment, clearinghouse.MethodCreateEnrollment, clearinghouse.MethodRetrieveEnrollment, clearinghouse.MethodRetrieveEnrollment,
+		clearinghouse.MethodCreateEnrollment, clearinghouse.MethodRetrieveEnrollment, clearinghouse.MethodSubmitEnrollment, clearinghouse.MethodSubmitEnrollment, clearinghouse.MethodRetrieveEnrollment,
 		clearinghouse.MethodSubmitClaim, clearinghouse.MethodSubmitClaim, clearinghouse.MethodUploadEnrollmentDocument,
 		clearinghouse.MethodCheckClaimStatus, clearinghouse.MethodRetrieveClaimAcknowledgment, clearinghouse.MethodRetrieveRemittance,
 	}
@@ -99,28 +102,25 @@ func TestFake_KeepsAnEnrollmentItCreatedAndAnswersARepeatedClaimTheSame(t *testi
 	}
 }
 
-func TestFake_ListsOnlyWhatItCreatedForTheProviderAndPayersAskedAbout(t *testing.T) {
+func TestFake_KeepsOneProviderForAnNPIAndTaxIDWithThePracticeThatRegisteredIt(t *testing.T) {
 	ctx := context.Background()
 	f := clearinghouse.NewFake()
-	mine := clearinghouse.Provider{NPI: "1", TaxID: "2"}
-	create := func(p clearinghouse.Provider, payer string) string {
-		e, err := f.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{Provider: p, PayerID: payer, Transactions: []string{clearinghouse.TransactionClaims}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return e.ID
+	query := clearinghouse.ProviderQuery{NPI: testNPI, TaxID: taxID}
+	registration := clearinghouse.ProviderRegistration{PracticeID: practice1, Provider: clearinghouse.Provider{NPI: testNPI, TaxID: taxID}}
+	if none, err := f.FindProvider(ctx, query); err != nil || none.ID != "" {
+		t.Fatalf("before = %+v, %v, want none", none, err)
 	}
-	first := create(mine, payerID)
-	create(mine, "87726")
-	create(clearinghouse.Provider{NPI: "1", TaxID: "3"}, payerID)
-	create(clearinghouse.Provider{NPI: "9", TaxID: "2"}, payerID)
-	second := create(mine, payerID)
 
-	got, err := f.ListEnrollments(ctx, clearinghouse.EnrollmentQuery{ProviderNPI: "1", ProviderTaxID: "2", PayerIDs: []string{payerID}})
+	registered, err := f.RegisterProvider(ctx, registration)
+	if err != nil || registered.ID == "" || registered.PracticeID != practice1 {
+		t.Fatalf("registered = %+v, %v", registered, err)
+	}
 
-	if err != nil || len(got) != 2 || got[0].ID != first || got[1].ID != second || got[0].PayerID != payerID ||
-		!slices.Equal(got[0].Transactions, []string{clearinghouse.TransactionClaims}) {
-		t.Fatalf("got = %+v, %v, want %s then %s", got, err, first, second)
+	if found, err := f.FindProvider(ctx, query); err != nil || found != registered {
+		t.Errorf("found = %+v, %v, want %+v", found, err, registered)
+	}
+	if _, err := f.RegisterProvider(ctx, registration); err == nil || clearinghouse.IsRetryable(err) {
+		t.Errorf("a second registration = %v, want it refused", err)
 	}
 }
 
@@ -203,7 +203,11 @@ func TestUnconfigured_FailsEveryCallAndVerifiesNothingWithoutASecret(t *testing.
 	errs = append(errs, err)
 	_, err = c.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{})
 	errs = append(errs, err)
-	_, err = c.ListEnrollments(ctx, clearinghouse.EnrollmentQuery{})
+	_, err = c.SubmitEnrollment(ctx, clearinghouse.EnrollmentSubmission{})
+	errs = append(errs, err)
+	_, err = c.FindProvider(ctx, clearinghouse.ProviderQuery{})
+	errs = append(errs, err)
+	_, err = c.RegisterProvider(ctx, clearinghouse.ProviderRegistration{})
 	errs = append(errs, err)
 	_, err = c.RetrieveEnrollment(ctx, "")
 	errs = append(errs, err)

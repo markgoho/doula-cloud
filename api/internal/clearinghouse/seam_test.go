@@ -23,7 +23,9 @@ func TestSeam_ScriptsEveryMethodAndReadsTheCallLog(t *testing.T) {
 	for method, value := range map[string]string{
 		clearinghouse.MethodCheckEligibility:            `{"Plans":[{"Name":"X","Active":true}]}`,
 		clearinghouse.MethodCreateEnrollment:            `{"ID":"e1"}`,
-		clearinghouse.MethodListEnrollments:             `[{"ID":"e1"}]`,
+		clearinghouse.MethodFindProvider:                `{"ID":"p1","PracticeID":"practice-1"}`,
+		clearinghouse.MethodRegisterProvider:            `{"ID":"p1"}`,
+		clearinghouse.MethodSubmitEnrollment:            `{"ID":"e1"}`,
 		clearinghouse.MethodRetrieveEnrollment:          `{"ID":"e1","Status":"live"}`,
 		clearinghouse.MethodUploadEnrollmentDocument:    `{"DocumentID":"d"}`,
 		clearinghouse.MethodSubmitClaim:                 `{"Accepted":true}`,

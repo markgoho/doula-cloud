@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"slices"
 	"sync"
 	"time"
 )
@@ -12,8 +11,10 @@ import (
 // The Client methods, as FakeCall.Method and Script name them.
 const (
 	MethodCheckEligibility            = "CheckEligibility"
+	MethodFindProvider                = "FindProvider"
+	MethodRegisterProvider            = "RegisterProvider"
 	MethodCreateEnrollment            = "CreateEnrollment"
-	MethodListEnrollments             = "ListEnrollments"
+	MethodSubmitEnrollment            = "SubmitEnrollment"
 	MethodRetrieveEnrollment          = "RetrieveEnrollment"
 	MethodUploadEnrollmentDocument    = "UploadEnrollmentDocument"
 	MethodSubmitClaim                 = "SubmitClaim"
@@ -34,11 +35,6 @@ type scripted struct {
 	err   error
 }
 
-type filedEnrollment struct {
-	id  string
-	req EnrollmentRequest
-}
-
 // Fake is an in-memory Client. It answers each call from what a test scripted
 // for that method, in order, and from a plain default when nothing is
 // scripted, and it records every call. The local stack and every test that
@@ -49,12 +45,12 @@ type Fake struct {
 	calls       []FakeCall
 	queues      map[string][]scripted
 	enrollments map[string]Enrollment
-	filed       []filedEnrollment
+	providers   map[ProviderQuery]RegisteredProvider
 }
 
 // NewFake returns a Fake with nothing scripted and no calls recorded.
 func NewFake() *Fake {
-	return &Fake{queues: map[string][]scripted{}, enrollments: map[string]Enrollment{}}
+	return &Fake{queues: map[string][]scripted{}, enrollments: map[string]Enrollment{}, providers: map[ProviderQuery]RegisteredProvider{}}
 }
 
 // Script queues the answer for the next unanswered call to method: a value of
@@ -140,43 +136,64 @@ func (f *Fake) CheckEligibility(_ context.Context, req EligibilityRequest) (Elig
 	})
 }
 
-// CreateEnrollment records a new enrollment in the status the clearinghouse
-// starts one in, unless a test scripted otherwise.
+// FindProvider answers with what RegisterProvider recorded for the NPI and tax
+// id, unless a test scripted otherwise.
+func (f *Fake) FindProvider(_ context.Context, q ProviderQuery) (RegisteredProvider, error) {
+	return answer(f, MethodFindProvider, q, func() RegisteredProvider { return f.providers[q] })
+}
+
+// RegisterProvider records the provider, and refuses an NPI and tax id already
+// recorded, unless a test scripted otherwise.
+func (f *Fake) RegisterProvider(_ context.Context, req ProviderRegistration) (RegisteredProvider, error) {
+	q := ProviderQuery{NPI: req.Provider.NPI, TaxID: req.Provider.TaxID}
+	taken := false
+	p, err := answer(f, MethodRegisterProvider, req, func() RegisteredProvider {
+		if _, taken = f.providers[q]; taken {
+			return RegisteredProvider{}
+		}
+		f.providers[q] = RegisteredProvider{ID: f.id("prv"), PracticeID: req.PracticeID}
+		return f.providers[q]
+	})
+	if taken {
+		return RegisteredProvider{}, &Error{Kind: Refused, Message: "the NPI and tax id are already registered"}
+	}
+	return p, err
+}
+
+// CreateEnrollment records a new draft, unless a test scripted otherwise.
 func (f *Fake) CreateEnrollment(_ context.Context, req EnrollmentRequest) (Enrollment, error) {
 	e, err := answer(f, MethodCreateEnrollment, req, func() Enrollment {
-		providerID := req.ProviderID
-		if providerID == "" {
-			providerID = f.id("prv")
-		}
 		return Enrollment{
-			ID: f.id("enr"), ProviderID: providerID, PayerID: req.PayerID,
-			Status: EnrollmentClearinghouseAction, Transactions: req.Transactions,
+			ID: f.id("enr"), ProviderID: req.ProviderID, PayerID: req.PayerID,
+			Status: EnrollmentDraft, Transactions: req.Transactions,
 		}
 	})
+	return f.keep(e, err)
+}
+
+// SubmitEnrollment moves a draft to the status the clearinghouse works one in
+// and refuses anything else, unless a test scripted otherwise.
+func (f *Fake) SubmitEnrollment(_ context.Context, req EnrollmentSubmission) (Enrollment, error) {
+	isDraft := true
+	e, err := answer(f, MethodSubmitEnrollment, req, func() Enrollment {
+		e := f.enrollments[req.EnrollmentID]
+		isDraft = e.Status == EnrollmentDraft
+		e.Status = EnrollmentClearinghouseAction
+		return e
+	})
+	if !isDraft {
+		return Enrollment{}, &Error{Kind: Refused, Message: "only a draft can be submitted"}
+	}
+	return f.keep(e, err)
+}
+
+func (f *Fake) keep(e Enrollment, err error) (Enrollment, error) {
 	if err == nil {
 		f.mu.Lock()
 		f.enrollments[e.ID] = e
-		f.filed = append(f.filed, filedEnrollment{id: e.ID, req: req})
 		f.mu.Unlock()
 	}
 	return e, err
-}
-
-// ListEnrollments answers with the enrollments CreateEnrollment recorded for
-// the provider and payers asked about, unless a test scripted otherwise.
-func (f *Fake) ListEnrollments(_ context.Context, q EnrollmentQuery) ([]Enrollment, error) {
-	return answer(f, MethodListEnrollments, q, func() []Enrollment {
-		var out []Enrollment
-		for _, filed := range f.filed {
-			if filed.req.Provider.NPI != q.ProviderNPI || filed.req.Provider.TaxID != q.ProviderTaxID || !slices.Contains(q.PayerIDs, filed.req.PayerID) {
-				continue
-			}
-			e := f.enrollments[filed.id]
-			e.PayerID, e.Transactions = filed.req.PayerID, filed.req.Transactions
-			out = append(out, e)
-		}
-		return out
-	})
 }
 
 // RetrieveEnrollment answers with the enrollment CreateEnrollment recorded,

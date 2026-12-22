@@ -108,6 +108,7 @@ async function startEnrollment(
 	await expect(
 		page.getByRole('heading', { level: 4, name: PAYER })
 	).toBeVisible();
+	await expect(page.getByText(/^Sent to the clearinghouse/)).toHaveCount(4);
 	const ids = enrollmentIdsOf(practiceId);
 	expect(ids).toHaveLength(4);
 	for (const [index, id] of ids.entries()) {

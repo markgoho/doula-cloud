@@ -104,6 +104,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await choose(page, page.getByLabel('Payer to enroll with'), PAYER, 'the payer choice');
 	await press(page, page.getByRole('button', { name: 'Start enrollment' }), 'Start enrollment');
 	await expect(page.getByRole('heading', { level: 4, name: PAYER })).toBeVisible();
+	await expect(page.getByText(/^Sent to the clearinghouse/)).toHaveCount(4);
 	const enrollmentIds = enrollmentIdsOf(practiceId);
 	expect(enrollmentIds).toHaveLength(4);
 

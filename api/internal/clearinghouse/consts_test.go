@@ -25,9 +25,17 @@ const (
 	ackRoute       = "GET /2024-04-01/change/medicalnetwork/reports/v2/t-1/277"
 	remitRoute     = "GET /2024-04-01/change/medicalnetwork/reports/v2/t-1/835"
 
-	claimStatusRoute    = "POST /2024-04-01/change/medicalnetwork/claimstatus/v2"
-	eligibilityRoute    = "POST /2026-06-01/eligibility-check"
-	enrollmentRoute     = "GET /2024-09-01/enrollments/enr-1"
-	enrollmentListRoute = "GET /2024-09-01/enrollments"
-	enrollmentsRoute    = "POST /2024-09-01/enrollments"
+	claimStatusRoute  = "POST /2024-04-01/change/medicalnetwork/claimstatus/v2"
+	eligibilityRoute  = "POST /2026-06-01/eligibility-check"
+	enrollmentRoute   = "GET /2024-09-01/enrollments/enr-1"
+	providersRoute    = "POST /2024-09-01/providers"
+	providerListRoute = "GET /2024-09-01/providers"
+	providerRoute     = "GET /2024-09-01/providers/prv-1"
+	submitRoute       = "POST /2024-09-01/enrollments/enr-1"
+	testNPI           = "1999999984"
+	practice1         = "practice-1"
+	enrollmentsRoute  = "POST /2024-09-01/enrollments"
+	ownerEmail        = "maya@example.org"
+	ownerFirst        = "Maya"
+	oneProviderListed = `{"items":[{"id":"prv-1","npi":"1999999984","taxId":"123456789"}]}`
 )

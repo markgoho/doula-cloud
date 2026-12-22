@@ -8,6 +8,9 @@
 	 * is nothing to refresh. A rejection shows the clearinghouse's reason
 	 * and "Send again", which is a new request.
 	 *
+	 * An enrollment is drafted in one request and sent in the next (#3859).
+	 * A payer left with drafts offers "Send enrollment".
+	 *
 	 * The BFF refuses a request before the agreement and consent are
 	 * accepted and while consent is withdrawn; its message is shown as it
 	 * comes. Nobody is emailed about an enrollment that is only taking time.
@@ -20,6 +23,7 @@
 	import {
 		loadPayerEnrollments,
 		sendPayerEnrollmentAgain,
+		sendPayerEnrollments,
 		startPayerEnrollment,
 		statusLabel,
 		transactionLabel,
@@ -59,21 +63,32 @@
 		}
 	});
 
-	async function act(run: () => Promise<PayerEnrollments>) {
+	async function act(payerId: string, begin?: () => Promise<PayerEnrollments>) {
 		error = '';
 		isSubmitting = true;
 		try {
-			overview = await run();
+			await begin?.();
+			overview = await sendPayerEnrollments(apiFetchWithSession, practiceId, payerId);
 			onSaved();
 		} catch (error_) {
 			error = error_ instanceof Error ? error_.message : 'Failed to save this change';
+			await readAgain();
 		} finally {
 			isSubmitting = false;
 		}
 	}
 
-	const start = () => act(() => startPayerEnrollment(apiFetchWithSession, practiceId, chosen));
-	const sendAgain = (row: PayerEnrollmentRow) => act(() => sendPayerEnrollmentAgain(apiFetchWithSession, practiceId, row.id));
+	async function readAgain() {
+		try {
+			overview = await loadPayerEnrollments(apiFetchWithSession, practiceId);
+		} catch {
+			return;
+		}
+	}
+
+	const start = () => act(chosen, () => startPayerEnrollment(apiFetchWithSession, practiceId, chosen));
+	const sendAgain = (payer: PayerEnrollmentPayer, row: PayerEnrollmentRow) =>
+		act(payer.id, () => sendPayerEnrollmentAgain(apiFetchWithSession, practiceId, row.id));
 
 	const enrolled = $derived((overview?.payers ?? []).filter((payer) => payer.enrollments.length > 0));
 	const options = $derived((overview?.payers ?? []).map((payer) => ({ value: payer.id, label: payer.name })));
@@ -112,12 +127,15 @@
 			<stack-l space="var(--space-related)">
 				<Heading level={4} variant="card" text={payer.name} />
 				<SummaryList rows={rowsOf(payer)} />
+				{#if payer.enrollments.some((row) => row.status === 'draft')}
+					<Button label={`Send ${payer.name} enrollment`} loading={isSubmitting} onClick={() => act(payer.id)} />
+				{/if}
 				{#each payer.enrollments.filter((row) => row.canSendAgain) as row (row.id)}
 					<Button
 						variant="secondary"
 						label={`Send ${transactionLabel(row.transactionType)} again`}
 						loading={isSubmitting}
-						onClick={() => sendAgain(row)}
+						onClick={() => sendAgain(payer, row)}
 					/>
 				{/each}
 			</stack-l>

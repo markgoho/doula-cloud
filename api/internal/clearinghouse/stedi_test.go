@@ -182,49 +182,122 @@ func TestStedi_AnswerThatIsNotTheJSONExpectedIsUnavailableNotAZeroResult(t *test
 	}
 }
 
-func TestStedi_CreatesAnEnrollmentRegisteringTheProviderOnlyWhenNoneIsGiven(t *testing.T) {
-	s, log := stediServer(t, map[string]reply{
-		"POST /2024-09-01/providers": {200, `{"id":"prv-1"}`},
-		enrollmentsRoute:             {200, `{"id":"enr-1"}`},
-	})
-	req := clearinghouse.EnrollmentRequest{
-		Provider: clearinghouse.Provider{Name: "Maya Doula LLC", NPI: "1999999984", TaxID: taxID, Contact: clearinghouse.Contact{FirstName: "Maya", Email: "maya@example.org",
-			Address: clearinghouse.Address{Line1: mainSt, City: city, State: "NY", PostalCode: "14604"}}},
-		PayerID: payerID, Transactions: []string{clearinghouse.TransactionClaims, clearinghouse.TransactionRemittance},
-		RequestedEffective: "2027-01-01", UserEmail: "maya@example.org",
-	}
-	got, err := s.CreateEnrollment(context.Background(), req)
-	if err != nil || got.ID != enr1 || got.ProviderID != prv1 || got.Status != clearinghouse.EnrollmentClearinghouseAction {
-		t.Fatalf("got = %+v, %v", got, err)
-	}
-	if len(*log) != 2 {
-		t.Fatalf("calls = %d, want provider then enrollment", len(*log))
-	}
-	body := (*log)[1].body
-	txs, _ := body["transactions"].(map[string]any)
-	if _, ok := txs["professionalClaimSubmission"]; !ok || len(txs) != 2 || body["requestedEffectiveDate"] != "20270101" {
-		t.Errorf("enrollment body = %v", body)
-	}
-	for field, want := range map[string]string{"streetAddress1": mainSt, "city": city, "state": "NY", "zipCode": "14604"} {
-		if got := dig(body, "primaryContact", field); got != want {
-			t.Errorf("primaryContact.%s = %v, want %q: Stedi requires the address", field, got, want)
-		}
-	}
-
-	req.ProviderID = "prv-9"
-	*log = nil
-	if _, err := s.CreateEnrollment(context.Background(), req); err != nil || len(*log) != 1 {
-		t.Errorf("with a provider: err %v, calls %d, want one call", err, len(*log))
+func enrollmentRequest() clearinghouse.EnrollmentRequest {
+	return clearinghouse.EnrollmentRequest{
+		ProviderID: prv1, PayerID: payerID, Transactions: []string{clearinghouse.TransactionClaims, clearinghouse.TransactionRemittance},
+		UserEmail: ownerEmail,
+		Contact: clearinghouse.Contact{FirstName: ownerFirst, LastName: "Chen", Email: ownerEmail, Phone: "5855550123",
+			Address: clearinghouse.Address{Line1: mainSt, City: city, State: "NY", PostalCode: "146040001"}},
 	}
 }
 
-func TestStedi_ACreateEnrollmentFailureAtEitherStepIsReturned(t *testing.T) {
-	s, _ := stediServer(t, map[string]reply{"POST /2024-09-01/providers": {500, ``}, "POST /2024-09-01/enrollments": {400, ``}})
-	if _, err := s.CreateEnrollment(context.Background(), clearinghouse.EnrollmentRequest{}); !clearinghouse.IsRetryable(err) {
-		t.Errorf("provider step: %v, want retryable", err)
+func TestStedi_DraftsAnEnrollmentThenSubmitsTheWholeRequestAgain(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{
+		enrollmentsRoute: {200, `{"id":"enr-1","status":"DRAFT","provider":{"id":"prv-1"}}`},
+		submitRoute:      {200, `{"id":"enr-1","status":"STEDI_ACTION_REQUIRED","provider":{"id":"prv-1"}}`},
+	})
+
+	created, err := s.CreateEnrollment(context.Background(), enrollmentRequest())
+	if err != nil || created.ID != enr1 || created.ProviderID != prv1 || created.Status != clearinghouse.EnrollmentDraft {
+		t.Fatalf("created = %+v, %v, want a draft", created, err)
 	}
-	if _, err := s.CreateEnrollment(context.Background(), clearinghouse.EnrollmentRequest{ProviderID: "p"}); err == nil || clearinghouse.IsRetryable(err) {
-		t.Errorf("enrollment step: %v, want a permanent refusal", err)
+	sent, err := s.SubmitEnrollment(context.Background(), clearinghouse.EnrollmentSubmission{EnrollmentID: enr1, Request: enrollmentRequest()})
+	if err != nil || sent.ID != enr1 || sent.Status != clearinghouse.EnrollmentClearinghouseAction {
+		t.Fatalf("sent = %+v, %v", sent, err)
+	}
+
+	for i, status := range []string{"DRAFT", "STEDI_ACTION_REQUIRED"} {
+		body := (*log)[i].body
+		txs, _ := body["transactions"].(map[string]any)
+		if _, ok := txs["professionalClaimSubmission"]; !ok || len(txs) != 2 || body["status"] != status || dig(body, "provider", "id") != prv1 ||
+			dig(body, "payer", "idOrAlias") != payerID || body["userEmail"] != ownerEmail {
+			t.Errorf("body %d = %v, want the whole request as %s", i, body, status)
+		}
+		if _, isSent := body["requestedEffectiveDate"]; isSent {
+			t.Errorf("body %d names a requestedEffectiveDate, which Stedi refuses for New York Medicaid", i)
+		}
+		for field, want := range map[string]string{"streetAddress1": mainSt, "city": city, "state": "NY", "zipCode": "14604-0001"} {
+			if got := dig(body, "primaryContact", field); got != want {
+				t.Errorf("body %d primaryContact.%s = %v, want %q", i, field, got, want)
+			}
+		}
+	}
+}
+
+func TestStedi_RegistersAProviderMarkedWithItsPracticeAndReadsTheMarkBack(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{
+		providersRoute: {200, `{"id":"prv-1"}`},
+		providerListRoute: {200, `{"items":[{"id":"prv-8","npi":"1999999984","taxId":"999999999"},{"id":"prv-9","npi":"1999999992","taxId":"123456789"}],
+			"nextPageToken":"p2"}`},
+		providerListRoute + "?pageToken=p2": {200, oneProviderListed},
+		providerRoute:                       {200, `{"id":"prv-1","contacts":[{"firstName":"Maya","organizationName":""},{"organizationName":"DoulaCloud Practice practice-1"}]}`},
+	})
+	ctx := context.Background()
+
+	registered, err := s.RegisterProvider(ctx, clearinghouse.ProviderRegistration{PracticeID: practice1, Provider: clearinghouse.Provider{
+		Name: billingName, NPI: testNPI, TaxID: taxID, Contact: enrollmentRequest().Contact}})
+	if err != nil || registered.ID != prv1 || registered.PracticeID != practice1 {
+		t.Fatalf("registered = %+v, %v", registered, err)
+	}
+	body := (*log)[0].body
+	if body["taxId"] != "123456789" || body["taxIdType"] != "EIN" || body["npi"] != testNPI || body["name"] != billingName {
+		t.Errorf("body = %v, want the EIN with no separator", body)
+	}
+	if dig(body, "contacts", "0", "firstName") != ownerFirst || dig(body, "contacts", "0", "organizationName") != nil {
+		t.Errorf("first contact = %v, want the person", dig(body, "contacts", "0"))
+	}
+	if dig(body, "contacts", "1", "organizationName") != "DoulaCloud Practice practice-1" || dig(body, "contacts", "1", "firstName") != nil ||
+		dig(body, "contacts", "1", "zipCode") != "14604-0001" {
+		t.Errorf("second contact = %v, want the Practice's mark", dig(body, "contacts", "1"))
+	}
+
+	found, err := s.FindProvider(ctx, clearinghouse.ProviderQuery{NPI: testNPI, TaxID: taxID})
+	if err != nil || found != registered {
+		t.Fatalf("found = %+v, %v, want %+v and not a record that matches one identifier", found, err, registered)
+	}
+	if sent := (*log)[1].query; sent.Get("providerNpis") != testNPI || sent.Get("providerTaxIds") != "123456789" {
+		t.Errorf("query = %v", sent)
+	}
+}
+
+func TestStedi_AProviderDoulaCloudDidNotRegisterNamesNoPractice(t *testing.T) {
+	s, _ := stediServer(t, map[string]reply{
+		providerListRoute: {200, oneProviderListed},
+		providerRoute:     {200, `{"id":"prv-1","contacts":[{"organizationName":"Rooted Birth"}]}`},
+	})
+
+	found, err := s.FindProvider(context.Background(), clearinghouse.ProviderQuery{NPI: testNPI, TaxID: taxID})
+
+	if err != nil || found.ID != prv1 || found.PracticeID != "" {
+		t.Fatalf("found = %+v, %v, want the record with no Practice", found, err)
+	}
+}
+
+func TestStedi_AnswersNoProviderWhenStediHoldsNone(t *testing.T) {
+	s, _ := stediServer(t, map[string]reply{providerListRoute: {200, `{"items":[]}`}})
+
+	if found, err := s.FindProvider(context.Background(), clearinghouse.ProviderQuery{NPI: testNPI, TaxID: taxID}); err != nil || found.ID != "" {
+		t.Fatalf("found = %+v, %v, want none", found, err)
+	}
+}
+
+func TestStedi_AProviderOrEnrollmentCallThatFailsIsReturned(t *testing.T) {
+	ctx := context.Background()
+	query := clearinghouse.ProviderQuery{NPI: testNPI, TaxID: taxID}
+	down, _ := stediServer(t, map[string]reply{providersRoute: {500, ``}, providerListRoute: {503, ``}, enrollmentsRoute: {400, ``}})
+	if _, err := down.RegisterProvider(ctx, clearinghouse.ProviderRegistration{}); !clearinghouse.IsRetryable(err) {
+		t.Errorf("register: %v, want retryable", err)
+	}
+	if _, err := down.FindProvider(ctx, query); !clearinghouse.IsRetryable(err) {
+		t.Errorf("list: %v, want retryable", err)
+	}
+	if _, err := down.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{}); err == nil || clearinghouse.IsRetryable(err) {
+		t.Errorf("create: %v, want a permanent refusal", err)
+	}
+	unread, _ := stediServer(t, map[string]reply{
+		providerListRoute: {200, oneProviderListed}, providerRoute: {503, ``}})
+	if _, err := unread.FindProvider(ctx, query); !clearinghouse.IsRetryable(err) {
+		t.Errorf("retrieve: %v, want retryable, never a record with no Practice", err)
 	}
 }
 
@@ -254,50 +327,6 @@ func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 	}
 	if second.ResponsibleParty != clearinghouse.TaskForClearinghouse || !second.Complete {
 		t.Errorf("second task = %+v", second)
-	}
-}
-
-func TestStedi_ListsAProvidersEnrollmentsWithAPayerAcrossEveryPage(t *testing.T) {
-	s, log := stediServer(t, map[string]reply{
-		enrollmentListRoute: {200, `{"items":[
-			{"id":"enr-1","status":"SUBMITTED","provider":{"id":"prv-1"},"payer":{"stediPayerId":"VNVDR","submittedPayerIdOrAlias":"MCDNY"},"transactions":{"claimPayment":{"enroll":true}}},
-			{"id":"enr-2","status":"SOMETHING_NEW","provider":{"id":"prv-1"},"payer":{"stediPayerId":"KMQTZ","submittedPayerIdOrAlias":"87726"},"transactions":{"claimPayment":{"enroll":true}}}],
-			"nextPageToken":"p2"}`},
-		enrollmentListRoute + "?pageToken=p2": {200, `{"items":[
-			{"id":"enr-3","status":"LIVE","provider":{"id":"prv-1"},"payer":{"stediPayerId":"MCDNY"},"transactions":{"claimStatus":{"enroll":true}}}]}`},
-	})
-
-	got, err := s.ListEnrollments(context.Background(), clearinghouse.EnrollmentQuery{ProviderNPI: "1999999984", ProviderTaxID: taxID, PayerIDs: []string{payerID}})
-
-	if err != nil || len(got) != 2 {
-		t.Fatalf("got = %+v, %v, want the two with this payer", got, err)
-	}
-	if got[0].ID != enr1 || got[0].Status != clearinghouse.EnrollmentClearinghouseAction || got[0].ProviderID != prv1 || got[0].PayerID != payerID ||
-		!slices.Equal(got[0].Transactions, []string{clearinghouse.TransactionRemittance}) {
-		t.Errorf("first = %+v", got[0])
-	}
-	if got[1].ID != "enr-3" || got[1].Status != clearinghouse.EnrollmentLive || got[1].PayerID != payerID {
-		t.Errorf("second = %+v", got[1])
-	}
-	sent := (*log)[0].query
-	if sent.Get("providerNpis") != "1999999984" || sent.Get("providerTaxIds") != "123456789" || sent.Get("sortBy") != "createdAt:asc" || sent.Has("payerIds") {
-		t.Errorf("query = %v, want the provider's NPI and bare EIN, oldest first, and no payerIds", sent)
-	}
-}
-
-func TestStedi_AListItCannotReadInFullIsAnErrorNotAShorterList(t *testing.T) {
-	for name, second := range map[string]reply{
-		"a page that fails":         {503, ``},
-		"a status it does not know": {200, `{"items":[{"id":"enr-2","status":"SOMETHING_NEW","payer":{"submittedPayerIdOrAlias":"MCDNY"}}]}`},
-	} {
-		s, _ := stediServer(t, map[string]reply{
-			enrollmentListRoute:                   {200, `{"items":[{"id":"enr-1","status":"LIVE","payer":{"submittedPayerIdOrAlias":"MCDNY"}}],"nextPageToken":"p2"}`},
-			enrollmentListRoute + "?pageToken=p2": second,
-		})
-		got, err := s.ListEnrollments(context.Background(), clearinghouse.EnrollmentQuery{PayerIDs: []string{payerID}})
-		if got != nil || !clearinghouse.IsRetryable(err) {
-			t.Errorf("%s: got %+v, %v, want only a retryable error", name, got, err)
-		}
 	}
 }
 
@@ -413,7 +442,7 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 		"submitter.name.organization":                            billingName,
 		"submitter.contact.phoneNumber":                          "5855550123",
 		"billing.billingProvider.name.organization":              billingName,
-		"serviceLines.0.renderingProvider.name.person.firstName": "Maya",
+		"serviceLines.0.renderingProvider.name.person.firstName": ownerFirst,
 		"serviceLines.0.renderingProvider.name.person.lastName":  "Okonkwo",
 		"serviceLines.0.renderingProvider.identifiers.npi":       "1234567893",
 	} {

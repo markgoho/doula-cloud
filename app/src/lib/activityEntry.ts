@@ -197,7 +197,6 @@ const TITLES: Record<string, string> = {
 	signing_consent_withdrawal_sent: 'Stedi told of consent withdrawal',
 	signing_consent_return_sent: 'Stedi told of renewed consent',
 	payer_enrollment_requested: 'Payer enrollment asked for',
-	payer_enrollment_found: 'Earlier payer enrollment found',
 	payer_enrollment_status_changed: 'Payer enrollment status changed',
 	enrollment_task_assigned: 'Enrollment task assigned',
 	enrollment_task_uploaded: 'Enrollment form uploaded',
