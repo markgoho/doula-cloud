@@ -4,17 +4,19 @@
 	interface Properties {
 		isLabelMode?: boolean;
 		hasError?: boolean;
+		hasOutcome?: boolean;
 	}
 
 	/*
 	 * The other states this page renders (#1638, ADR-0025), each its own
 	 * subject for the continuum check and the drag surface: the second h1
 	 * shape, where the question is a fieldset's legend over three inputs,
-	 * and the error region above the question.
+	 * and the error and outcome regions above the question.
 	 */
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'Question page, with a legend as the heading', props: { isLabelMode: false } },
-		{ name: 'Question page, with errors', props: { hasError: true } }
+		{ name: 'Question page, with errors', props: { hasError: true } },
+		{ name: 'Question page, with an outcome', props: { hasOutcome: true } }
 	];
 </script>
 
@@ -65,7 +67,7 @@
 	let day = $state('');
 	let year = $state('');
 
-	let { isLabelMode = true, hasError = false }: Properties = $props();
+	let { isLabelMode = true, hasError = false, hasOutcome = false }: Properties = $props();
 
 	const noop = () => {};
 </script>
@@ -124,6 +126,7 @@
 		backHref="/style-guide/question-page"
 		isPaneled
 		errorSummary={hasError ? errorSummary : undefined}
+		outcome={hasOutcome ? 'Signed out' : undefined}
 		caption="How to reach Anne-Marie Ochieng-Whitfield"
 		question={{
 			as: 'label',

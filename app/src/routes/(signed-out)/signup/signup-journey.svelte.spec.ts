@@ -20,7 +20,13 @@ import { goto, pageState, refreshAll } from '#testing/routePage.js';
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 
-vi.mock('$app/navigation', () => import('#testing/routePage.js'));
+const arrival = vi.hoisted(() => ({ arrived: undefined as (() => void) | undefined }));
+vi.mock('$app/navigation', async () => ({
+	...(await import('#testing/routePage.js')),
+	afterNavigate: (callback: () => void) => {
+		arrival.arrived = callback;
+	}
+}));
 
 const globalFetch = vi.hoisted(() => vi.fn());
 
@@ -320,7 +326,26 @@ describe('the first page when already signed in (#3377)', () => {
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/signup'));
-		await vi.waitFor(() => expect(refreshAll).toHaveBeenCalledOnce());
+		expect(refreshAll).toHaveBeenCalledOnce();
+	});
+
+	it('says it signed out in a focused status, and keeps the names typed (#3758)', async () => {
+		signupDraft.setIdentity(identity);
+		globalFetch.mockResolvedValueOnce(new Response(undefined, { status: 204 }));
+		refreshAll.mockImplementationOnce(async () => signupDraft.setIdentity(undefined));
+		goto.mockImplementationOnce(async () => arrival.arrived?.());
+		await setupYou();
+		await testPage.getByLabelText('First name').fill('Tasha');
+		await testPage.getByLabelText('Last name').fill('Bell');
+		expect(testPage.getByRole('status').elements()).toHaveLength(0);
+		await testPage.getByRole('button', { name: 'Sign out' }).click();
+
+		const status = testPage.getByRole('status');
+		await expect.element(status).toHaveTextContent('Signed out');
+		await expect.element(status).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Email address')).toHaveValue('');
+		await expect.element(testPage.getByLabelText('First name')).toHaveValue('Tasha');
+		await expect.element(testPage.getByLabelText('Last name')).toHaveValue('Bell');
 	});
 
 	it('stays put and says so when sign-out fails', async () => {

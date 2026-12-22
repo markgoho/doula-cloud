@@ -9,20 +9,31 @@
 	 * #1536 (decided on #1493): her name comes first, because an empty
 	 * Practice name, two pages on, takes it.
 	 */
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '#lib/appState.svelte.js';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
 	import StaffNameFields from '#lib/components/molecules/StaffNameFields.svelte';
+	import { takeOutcome } from '#lib/outcome.js';
 	import { PASSWORD_HINT, PASSWORD_RULES, preloadCommonPasswords } from '#lib/passwordRule.js';
 	import SignupQuestion from './SignupQuestion.svelte';
 	import { FIELD_IDS, signOutFromSignup, signupDraft, youRefusals } from './signupJourney.svelte.js';
 
 	// #1539: the list loads while she types, not when she continues.
 	preloadCommonPasswords();
+
+	// Not read at init alone: Sign out here navigates to this same page,
+	// which stays mounted (#3758).
+	let outcome = $state<string | undefined>();
+	afterNavigate(() => {
+		outcome = takeOutcome(page.url);
+	});
 </script>
 
 <SignupQuestion
 	stepId="you"
+	{outcome}
 	question={{ as: 'legend', text: 'About you' }}
 	validate={() => youRefusals(signupDraft.answers, signupDraft.password, signupDraft.identity !== undefined)}
 >

@@ -16,6 +16,11 @@ import type { SignOutOutcome } from './signOutOutcome.js';
  */
 export const SIGN_OUT_FAILED_MESSAGE = 'Sign-out failed. You are still signed in on this device.';
 
+/**
+What a person reads once sign-out went through, on a screen that stays theirs (#3758).
+*/
+export const SIGNED_OUT_MESSAGE = 'Signed out';
+
 export type { SignOutOutcome } from './signOutOutcome.js';
 
 /**

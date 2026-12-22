@@ -36,6 +36,10 @@
 		question: Question;
 		hint?: string;
 		/**
+		What the act that led here did: `takeOutcome`'s message.
+		*/
+		outcome?: string;
+		/**
 		What stops Continue. A page that asks nothing required omits it.
 		*/
 		validate?: () => FormError[] | Promise<FormError[]>;
@@ -48,7 +52,7 @@
 		>;
 	}
 
-	let { stepId, question, hint, validate, controls }: Properties = $props();
+	let { stepId, question, hint, outcome, validate, controls }: Properties = $props();
 
 	const isFromCheck = $derived(page.url.searchParams.get(CHANGE_PARAMETER) === CHANGE_VALUE);
 	const steps = $derived(railSteps(stepId, signupDraft.visited));
@@ -93,6 +97,7 @@
 		caption={JOURNEY_CAPTION}
 		{question}
 		{hint}
+		{outcome}
 		error={question.as === 'label' ? errorFor(question.for) : undefined}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}
 	>
