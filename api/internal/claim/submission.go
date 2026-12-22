@@ -212,7 +212,10 @@ func (Worker) recordFailed(ctx context.Context, tx *sql.Tx, p pendingSubmission,
 		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID}))
 }
 
-var errNoClearinghousePayer = errors.New("claim: this Payer has no clearinghouse id for claims")
+var (
+	errNoClearinghousePayer = errors.New("claim: this Payer has no clearinghouse id for claims")
+	errNoCharge             = errors.New("claim: a line has no charge")
+)
 
 // buildSubmission is the clearinghouse request for a frozen version: the
 // lines as frozen, the Practice as the billing provider, and the Client as the
@@ -267,20 +270,20 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	req.MemberID, req.Gender, req.Subscriber, req.DateOfBirth, req.SubscriberAddress = sub.memberID, sub.gender, sub.name, sub.dateOfBirth, sub.address
 
 	for i, l := range lines {
-		charge := 0
-		if l.ExpectedCents != nil {
-			charge = *l.ExpectedCents
+		if l.ChargeCents == nil {
+			return req, errNoCharge
 		}
+		charge := int64(*l.ChargeCents)
 		npi := ""
 		if l.RenderingNPI != nil {
 			npi = strings.TrimSpace(*l.RenderingNPI)
 		}
 		req.Lines = append(req.Lines, clearinghouse.ClaimLine{
 			ControlNumber: strconv.Itoa(i + 1), ProcedureCode: l.ProcedureCode, Modifiers: l.Modifiers, Units: l.Units,
-			ChargeCents: int64(charge), ServiceDate: clearinghouse.Date(l.ServiceDate), PlaceOfService: l.PlaceOfService,
+			ChargeCents: charge, ServiceDate: clearinghouse.Date(l.ServiceDate), PlaceOfService: l.PlaceOfService,
 			RenderingNPI: npi, RenderingName: l.RenderingName, Diagnoses: []string{l.DiagnosisCode},
 		})
-		req.TotalChargeCents += int64(charge)
+		req.TotalChargeCents += charge
 		if !slices.Contains(req.Diagnoses, l.DiagnosisCode) {
 			req.Diagnoses = append(req.Diagnoses, l.DiagnosisCode)
 		}

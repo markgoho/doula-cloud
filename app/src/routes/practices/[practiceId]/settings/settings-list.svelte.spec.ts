@@ -63,6 +63,7 @@ describe('the Settings list', () => {
 			.element(testPage.getByText('From the day a doula takes the birth, until 14 days past the due date'))
 			.toBeVisible();
 		await expect.element(testPage.getByText('Birth $12,345.00, postpartum $9,876.00')).toBeVisible();
+		await expect.element(testPage.getByText('T1032 HD TS U7 U8 $99,999.99, T1033 none')).toBeVisible();
 		await expect.element(testPage.getByText('128 Credits')).toBeVisible();
 		await expect.element(testPage.getByText('2 addresses')).toBeVisible();
 		await expect.element(testPage.getByText(pageUrl).first()).toBeVisible();
@@ -72,6 +73,7 @@ describe('the Settings list', () => {
 		await expect
 			.element(rowFor('Birth Plan'))
 			.toHaveAttribute('href', '/practices/practice-1/settings/plan-templates?plan=birth_plan');
+		await expect.element(rowFor('Claim charges')).toHaveAttribute('href', '/practices/practice-1/settings/claim-charges');
 		await expect.element(rowFor('Claims')).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
 		await expect.element(rowFor('Stripe and invoices')).toHaveAttribute('href', '/practices/practice-1/settings/payments');
 		await expect.element(rowFor('Credits')).toHaveAttribute('href', '/practices/practice-1/settings/credits');
@@ -95,7 +97,7 @@ describe('the Settings list', () => {
 		await expect.element(rowFor('Birth Plan')).toBeVisible();
 		await expect.element(rowFor('Contract')).toBeVisible();
 		await expect.element(rowFor('Activity')).toBeVisible();
-		for (const hidden of ['Practice name', 'Rates', 'Credits', 'Delete this Practice']) {
+		for (const hidden of ['Practice name', 'Rates', 'Claim charges', 'Credits', 'Delete this Practice']) {
 			expect(rowFor(hidden).query()).toBeNull();
 		}
 	});

@@ -60,6 +60,7 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 			heading: 'Insurance',
 			rows: [
 				{ key: 'billingDetails', label: 'Billing details', href: at('billing-details') },
+				{ key: 'claimCharges', label: 'Claim charges', href: at('claim-charges') },
 				{ key: 'billingSetup', label: 'Claims', href: at('billing-setup') }
 			]
 		},
@@ -100,6 +101,7 @@ const SEGMENTS: Readonly<Record<string, SettingKey>> = {
 	payments: 'gettingPaid',
 	rates: 'rates',
 	'billing-details': 'billingDetails',
+	'claim-charges': 'claimCharges',
 	'billing-setup': 'billingSetup',
 	credits: 'credits',
 	mfa: 'mfa',

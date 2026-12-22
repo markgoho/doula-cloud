@@ -28,6 +28,7 @@ const (
 	CodeRenderingNPIMissing    = "rendering_npi_missing"
 	CodeClientZIPMissing       = "client_zip_missing"
 	CodeNoRate                 = "no_rate"
+	CodeNoCharge               = "no_charge"
 	CodeNoDuration             = "no_duration"
 	CodeUnderMinimum           = "under_minimum"
 	CodeLimitExceeded          = "limit_exceeded"
@@ -52,7 +53,7 @@ var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", servic
 // each read and never stored: the Practice's agreement, the Payer in force on
 // each date (confirmed by an Eligibility check), a live claims enrollment with
 // the Payer on the day it is sent, each rendering Doula's Program enrollment,
-// the minimum duration, the count limits across the Client's Engagements for
+// the Practice's charge for each service, the minimum duration, the count limits across the Client's Engagements for
 // the pregnancy, and the birth attestation. A limit the rates file cannot
 // model is a warning, never a refusal. The send (#3474) calls it and refuses
 // while Problems is not empty.
@@ -134,6 +135,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		res.add(CodeRenderingNPIMissing, l.RenderingName+" has no NPI on file. Add it on the Staff account", l.LineID)
 	}
 	checkPrice(res, l, payer)
+	checkCharge(res, l, payer)
 	if err := checkLimits(ctx, tx, practiceID, v, res, l, payer); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -197,6 +199,25 @@ func checkPrice(res *Result, l *Line, payer payerrates.Payer) {
 		}
 	case l.RateCents == nil:
 		res.add(CodeNoRate, "The rates file has no "+l.Region+" rate for "+friendlyDay(l.ServiceDate), l.LineID)
+	}
+}
+
+// checkCharge blocks a Claim with no customary charge for a line, once for each
+// code, and warns of a charge below the payer's rate, which caps the payment.
+func checkCharge(res *Result, l *Line, payer payerrates.Payer) {
+	if l.ChargeCents == nil {
+		text := "Your Practice has no charge for " + l.ProcedureCode + ". An Owner or Admin sets it in Settings, Claim charges"
+		if !slices.ContainsFunc(res.Problems, func(p Problem) bool { return p.Text == text }) {
+			res.add(CodeNoCharge, text, "")
+		}
+		return
+	}
+	if l.ExpectedCents == nil || *l.ChargeCents >= *l.ExpectedCents {
+		return
+	}
+	warning := "Your charge for " + l.ProcedureCode + " is below the " + payer.Name + " rate, so the payer may pay only your charge"
+	if !slices.Contains(res.Warnings, warning) {
+		res.Warnings = append(res.Warnings, warning)
 	}
 }
 

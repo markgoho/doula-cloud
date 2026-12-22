@@ -15,6 +15,7 @@
 import type { Fetcher } from './fetcher.js';
 import { creditCount, loadBalance } from './billing.js';
 import { billingSetupValue, loadClaimsAgreement } from './billingSetup.js';
+import { claimChargesValue, loadClaimCharges } from './claimCharges.js';
 import { loadTemplate as loadClientFieldTemplate } from './clientFieldTemplate.js';
 import { loadContractTemplate } from './contractTemplate.js';
 import { loadEmailSuppressions } from './emailSuppression.js';
@@ -45,6 +46,7 @@ export type SettingKey =
 	| 'gettingPaid'
 	| 'rates'
 	| 'billingDetails'
+	| 'claimCharges'
 	| 'billingSetup'
 	| 'credits'
 	| 'mfa'
@@ -85,6 +87,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	rates: isOwnerOrAdmin,
 	// practicebilling/mount.go: OwnerAndAdmin, read and write.
 	billingDetails: isOwnerOrAdmin,
+	// claimcharge/handlers.go: OwnerAndAdmin, read and write.
+	claimCharges: isOwnerOrAdmin,
 	// claimsagreement/mount.go: read is OwnerAndAdmin; accepting and withdrawing are OwnerOnly.
 	billingSetup: isOwnerOrAdmin,
 	// billing/mount.go: purchases are OwnerAndAdmin.
@@ -237,6 +241,7 @@ function settingReads(
 			const { billingName, ein, npi } = await loadPracticeBilling(fetcher, practiceId);
 			return billingName === '' && ein === '' && npi === '' ? 'Not set' : 'Entered';
 		},
+		claimCharges: async () => claimChargesValue(await loadClaimCharges(fetcher, practiceId)),
 		billingSetup: async () => billingSetupValue(await loadClaimsAgreement(fetcher, practiceId)),
 		credits: async () => creditCount(await loadBalance(fetcher, practiceId)),
 		mfa: async () => {

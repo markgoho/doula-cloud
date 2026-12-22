@@ -111,6 +111,9 @@ type Line struct {
 	Limits            []payerrates.Limit `json:"limits"`
 	AttestedAt        *time.Time         `json:"practitionerAttestedAt,omitempty"`
 	AttestedByName    *string            `json:"practitionerAttestedByName,omitempty"`
+	// ChargeCents is the Practice's customary charge for the whole line, read
+	// live on a draft and fixed when the version freezes.
+	ChargeCents *int `json:"chargeCents,omitempty"`
 	// TimelyBy is the last day to send in time and DaysLeft the days from
 	// today to it, both absent where the rates file states no window.
 	TimelyBy *string `json:"timelyBy,omitempty"`

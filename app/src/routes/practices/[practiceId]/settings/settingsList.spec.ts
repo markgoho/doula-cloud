@@ -68,6 +68,7 @@ describe('settingAt', () => {
 	it('is the setting a segment names, and none for a segment it does not know', () => {
 		expect(settingAt(at('/payments/payment-terms'))).toBe('gettingPaid');
 		expect(settingAt(at('/credits'))).toBe('credits');
+		expect(settingAt(at('/claim-charges'))).toBe('claimCharges');
 		expect(settingAt(at('/nothing'))).toBeUndefined();
 	});
 

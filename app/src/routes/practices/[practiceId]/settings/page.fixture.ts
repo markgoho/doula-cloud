@@ -26,6 +26,7 @@ import type { RequestLink } from '#lib/requestLink.js';
 import type { PracticeWebsite } from '#lib/website.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { billing as billingDetails } from './billing-details/page.fixture.js';
+import { charges as claimCharges } from './claim-charges/page.fixture.js';
 import { agreement as claimsAgreement } from './billing-setup/page.fixture.js';
 import Page from './SettingsShell.svelte';
 
@@ -85,6 +86,7 @@ export function respond(path: string): Response {
 			]
 		},
 		'billing-details': { ...billingDetails },
+		'claim-charges': { charges: claimCharges },
 		'billing-setup/agreement': { ...claimsAgreement },
 		billing: {
 			balance: 128,

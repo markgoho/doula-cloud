@@ -32,6 +32,7 @@ const line = (index: number, overrides: Partial<ClaimLine> = {}): ClaimLine => (
 	regionPlace: '14604',
 	rateCents: 8437,
 	expectedCents: 8437,
+	chargeCents: 12_000,
 	rateEffectiveFrom: '2024-03-01',
 	limits: [
 		{ kind: 'count', max: 8, per: 'pregnancy' },
@@ -53,11 +54,12 @@ export const draft: ClaimDraft = {
 	status: 'draft',
 	lines: [
 		line(1),
-		line(2, { serviceId: 'birth', procedureCode: 'T1033', placeOfService: '21', rateCents: 67_500, expectedCents: 67_500, minutes: undefined }),
+		line(2, { serviceId: 'birth', procedureCode: 'T1033', placeOfService: '21', rateCents: 67_500, expectedCents: 67_500, chargeCents: undefined, minutes: undefined }),
 		line(3, { expectedCents: undefined, rateCents: undefined, daysLeft: undefined, timelyBy: undefined })
 	],
 	problems: [
 		{ code: 'enrollment_not_live', text: 'Your Practice has no live claims enrollment with New York Medicaid yet', overridable: false },
+		{ code: 'no_charge', text: 'Your Practice has no charge for T1033. An Owner or Admin sets it in Settings, Claim charges', overridable: false },
 		{ code: 'birth_attestation_missing', text: `${longDoula} has not attested that a licensed practitioner attended the birth`, lineId: 'line-2', overridable: false }
 	],
 	warnings: ['A visit that is not kept is not reimbursed.'],

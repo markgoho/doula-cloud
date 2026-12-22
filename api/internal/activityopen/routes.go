@@ -41,6 +41,7 @@ var sectionRoutes = map[string]Route{
 	activity.SectionTimezone:       {base + "/timezone", staffauth.AnyStaff},
 	activity.SectionOnCall:         {base + "/on-call-settings", staffauth.OwnerAndAdmin},
 	activity.SectionBillingDetails: {base + "/billing-details", staffauth.OwnerAndAdmin},
+	activity.SectionClaimCharges:   {base + "/claim-charges", staffauth.OwnerAndAdmin},
 	activity.SectionPayments:       {base + "/payments/connect", staffauth.OwnerAndAdmin},
 	activity.SectionBillingSetup:   {base + "/billing-setup/payer-enrollments", staffauth.OwnerAndAdmin},
 	activity.SectionRequestLink:    {base + "/request-link", staffauth.OwnerAndAdmin},

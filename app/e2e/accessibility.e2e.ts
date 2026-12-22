@@ -1125,6 +1125,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		h1: 'Settings'
 	},
 	{
+		key: 'practices/[practiceId]/settings/claim-charges',
+		archetype: 'F',
+		url: (s) => `/practices/${s.practiceId}/settings/claim-charges`,
+		h1: 'Settings'
+	},
+	{
 		key: 'practices/[practiceId]/staff/[staffId]/program-enrollments',
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/staff/${s.staffId}/program-enrollments`,

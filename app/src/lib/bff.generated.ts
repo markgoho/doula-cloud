@@ -187,6 +187,7 @@ export interface ClaimLine {
 	limits: PayerratesLimit[];
 	practitionerAttestedAt?: string;
 	practitionerAttestedByName?: string;
+	chargeCents?: number;
 	timelyBy?: string;
 	daysLeft?: number;
 }
@@ -302,6 +303,17 @@ export interface ClaimVisitOption {
 
 export interface ClaimVisitsResponse {
 	items: ClaimVisitOption[];
+}
+
+export interface ClaimchargeCharge {
+	procedureCode: string;
+	modifiers: string[];
+	unit: string;
+	amountCents?: number;
+}
+
+export interface ClaimchargeCharges {
+	charges: ClaimchargeCharge[];
 }
 
 export interface ClaimmoneyDeposit {
@@ -2737,6 +2749,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/billing-setup/enrollment-tasks': PayerenrollmentTasksPage;
 	'GET /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
 	'GET /api/practices/{practiceId}/billing-setup/program-enrollments': ProgramenrollmentGrid;
+	'GET /api/practices/{practiceId}/claim-charges': ClaimchargeCharges;
 	'GET /api/practices/{practiceId}/claim-payments': ClaimmoneyResponse;
 	'GET /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'GET /api/practices/{practiceId}/clients': ClientListResponse;
@@ -2968,6 +2981,7 @@ export interface BffRoutes {
 	'PUT /api/portal/engagements/{engagementId}/notification-preference': NotificationprefPreferenceResponse;
 	'PUT /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
+	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeCharges;
 	'PUT /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientRecord;
 	'PUT /api/practices/{practiceId}/contract-template': ContractsTemplateResponse;
