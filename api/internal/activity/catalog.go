@@ -72,6 +72,9 @@ type Kind struct {
 	Subject string
 	Group   Group
 	Opens   Target
+	// OpensVisit has an entry whose diff names a Visit open that Visit in
+	// place of Opens.
+	OpensVisit bool
 	// Section names the settings page a TargetSettings entry opens.
 	Section string
 	Detail  DetailKind
@@ -179,6 +182,11 @@ func (k Kind) naming(doulas ...string) Kind {
 	return k
 }
 
+func (k Kind) orVisit() Kind {
+	k.OpensVisit = true
+	return k
+}
+
 func (k Kind) small() Kind {
 	k.Small = true
 	return k
@@ -215,7 +223,7 @@ var catalog = map[string]Kind{
 	string(ActionEngagementCreated):         care(TargetEngagement).with(DetailCare, "kind"),
 	string(ActionEngagementCompleted):       care(TargetEngagement),
 	string(ActionEngagementReopened):        care(TargetEngagement),
-	string(ActionCarePhaseChanged):          care(TargetEngagement).with(DetailChange, "statusBefore", "statusAfter"),
+	string(ActionCarePhaseChanged):          care(TargetEngagement).orVisit().with(DetailChange, "statusBefore", "statusAfter", DiffKeyCausedBy, DiffKeyVisitScheduledAt),
 	string(ActionKindChanged):               care(TargetEngagement).with(DetailChange, "kindBefore", "kindAfter"),
 	string(ActionDueDateChanged):            care(TargetEngagement).with(DetailChange, "dueDateBefore", "dueDateAfter"),
 	string(ActionBirthOutcomeRecorded):      care(TargetEngagement).with(DetailChange, "birthOutcomeBefore", "birthOutcomeAfter", "pregnancyEndedOnBefore", "pregnancyEndedOnAfter"),

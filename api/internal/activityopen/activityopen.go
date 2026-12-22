@@ -143,6 +143,9 @@ func erased(e Entry, facts map[string]engagementFacts, erasedClients map[string]
 // nil when the reader's role or the handler's own predicate refuses it, or
 // when the entry does not name the record its page needs.
 func candidate(reader staffauth.Reader, e Entry, kind activity.Kind, diff map[string]jsontext.Value, facts map[string]engagementFacts) *Opens {
+	if kind.OpensVisit && diffString(diff, activity.DiffKeyVisitID) != "" {
+		kind.Opens = activity.TargetVisit
+	}
 	r, ok := RouteOf(kind.Opens, kind.Section)
 	if !ok || !staffauth.HoldsAny(reader, r.Roles) {
 		return nil

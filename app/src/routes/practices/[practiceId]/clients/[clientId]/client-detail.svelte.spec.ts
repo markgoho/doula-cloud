@@ -726,6 +726,31 @@ describe('Latest (#3624)', () => {
 		await expect.element(latest.getByText('Postpartum', { exact: true })).toBeVisible();
 	});
 
+	it('names the Visit that started care (#3756)', async () => {
+		await setup({
+			moments: {
+				...momentsPage,
+				items: [
+					{
+						...momentsPage.items[0],
+						action: 'care_phase_changed',
+						opens: { kind: 'visit', engagementId: 'engagement-1', visitId: 'visit-1' },
+						facts: {
+							kind: 'change',
+							values: { statusBefore: 'intake', statusAfter: 'active', causedBy: 'visit_logged', visitScheduledAt: '2031-03-07T17:00:00Z' }
+						}
+					}
+				]
+			}
+		});
+
+		const latest = testPage.getByRole('region', { name: 'Latest' });
+		await expect.element(latest.getByText('Visit added Mar 7, 2031')).toBeVisible();
+		await expect
+			.element(latest.getByRole('link', { name: 'Care started' }))
+			.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1#visit-visit-1`);
+	});
+
 	it('draws no Latest when nothing has happened, and says so when the moments cannot be read', async () => {
 		await setup({ moments: { items: [], hasMore: false } });
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();

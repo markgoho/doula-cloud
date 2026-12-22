@@ -1,9 +1,12 @@
 package visit_test
 
 import (
+	"encoding/json/v2"
+	"maps"
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -72,6 +75,28 @@ func carePhaseActor(t *testing.T, db *testdb.DB, engagementID string) string {
 	return *actor
 }
 
+// requireCarePhaseCause proves the move's one entry holds both sides of the
+// status and the Visit write that made it (#3756).
+func (e *env) requireCarePhaseCause(act activity.EngagementAction, visitID string) {
+	e.T.Helper()
+	raw := testdb.Scalar[string](e.T, e.DB.Admin,
+		`SELECT diff::text FROM activity WHERE subject_id = $1 AND action = 'care_phase_changed'`, e.Engagement.ID)
+	var got map[string]string
+	if err := json.Unmarshal([]byte(raw), &got); err != nil {
+		e.T.Fatalf("care phase diff %s: %v", raw, err)
+	}
+	want := map[string]string{
+		"statusBefore":                   string(engagement.StatusIntake),
+		"statusAfter":                    string(engagement.StatusActive),
+		activity.DiffKeyCausedBy:         string(act),
+		activity.DiffKeyVisitID:          visitID,
+		activity.DiffKeyVisitScheduledAt: firstScheduledAt,
+	}
+	if !maps.Equal(got, want) {
+		e.T.Fatalf("care phase diff = %v, want %v", got, want)
+	}
+}
+
 // schedule PATCHes a Visit's scheduled instant and requires 200. at == ""
 // sends an explicit null, which is the clearing shape.
 func (e *env) schedule(visitID, at string) {
@@ -125,13 +150,14 @@ func TestCreateHandler_ActivatesOnlyOnAScheduledVisit(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t, signedInAs(tc.caller...))
 
-			e.create(tc.request(e))
+			created := e.create(tc.request(e))
 
 			e.requireEngagementAt(tc.wantStatus, tc.wantEntries)
 			if tc.wantEntries > 0 {
 				if got := carePhaseActor(t, e.DB, e.Engagement.ID); got != e.Staff.ID {
 					t.Fatalf("care phase actor = %q, want the booker %q", got, e.Staff.ID)
 				}
+				e.requireCarePhaseCause(activity.ActionVisitLogged, created.VisitID)
 			}
 		})
 	}
@@ -150,6 +176,7 @@ func TestScheduleHandler_ActivatesOnTheLaterSchedule(t *testing.T) {
 	if got := carePhaseActor(t, e.DB, e.Engagement.ID); got != e.Staff.ID {
 		t.Fatalf("care phase actor = %q, want the scheduling Staff member %q", got, e.Staff.ID)
 	}
+	e.requireCarePhaseCause(activity.ActionVisitScheduled, visitID)
 }
 
 // Clearing a Visit's instant is the opposite act, and ADR-0015's move is

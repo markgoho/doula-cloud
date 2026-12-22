@@ -51,16 +51,20 @@ func parseScheduledAt(w http.ResponseWriter, raw *string) (scheduledAt *time.Tim
 // engagement.ActivateFromIntake, which also decides for itself that an
 // Engagement past 'intake' is left alone.
 //
+// act and visitID are the caller's own write, which the move's entry
+// records as its cause (#3756).
+//
 // Runs after the caller's own row write and activity entry, so the ledger
 // reads in the order the acts happened: the Visit was scheduled, and that
 // changed the care phase. It writes the failure response itself and
 // reports whether the request may continue, the same polarity
 // the other Visit writes use.
-func activateOnScheduled(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID string, scheduledAt *time.Time) bool {
+func activateOnScheduled(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID, visitID string, act activity.EngagementAction, scheduledAt *time.Time) bool {
 	if scheduledAt == nil {
 		return true
 	}
-	if _, err := engagement.ActivateFromIntake(r.Context(), c.Tx, c.PracticeID, engagementID, c.StaffID); err != nil {
+	cause := &engagement.ActivationCause{Action: act, VisitID: visitID, ScheduledAt: *scheduledAt}
+	if _, err := engagement.ActivateFromIntake(r.Context(), c.Tx, c.PracticeID, engagementID, c.StaffID, cause); err != nil {
 		// coverage:ignore reason: DB write failure inside the activation, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false

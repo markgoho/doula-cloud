@@ -1029,6 +1029,37 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await expect.element(activity.getByText('Visit notes changed').first()).toBeVisible();
 	});
 
+	it('names the Visit that started care, and opens it (#3756)', async () => {
+		const phases = { statusBefore: 'intake', statusAfter: 'active' };
+		const move = { action: 'care_phase_changed', actorKind: 'staff', actorName: 'Maya Torres', createdAt: new Date().toISOString() };
+		await setup(
+			fixtureDetail,
+			jsonResponse({
+				items: [
+					{
+						...move,
+						id: 'caused',
+						opens: { kind: 'visit', engagementId: 'engagement-1', visitId: 'visit-1' },
+						facts: { kind: 'change', values: { ...phases, causedBy: 'visit_logged', visitScheduledAt: '2031-03-07T17:00:00Z' } }
+					},
+					{ ...move, id: 'before', facts: { kind: 'change', values: phases } }
+				],
+				hasMore: false
+			})
+		);
+		await openSection('Activity');
+
+		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
+		const caused = activity.getByRole('listitem').filter({ hasText: 'Care started' });
+		await expect.element(caused.getByText('Visit added Mar 7, 2031')).toBeVisible();
+		await expect.element(caused.getByText(/^Maya Torres, today/)).toBeVisible();
+		await expect
+			.element(caused.getByRole('link', { name: 'Care started' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visit-visit-1');
+		const before = activity.getByRole('listitem').filter({ hasText: 'Care phase changed' });
+		await expect.element(before.getByText(/^From\s*Intake\s*to\s*Active$/)).toBeVisible();
+	});
+
 	it('shows who changed a fact, from what, to what (#1423)', async () => {
 		await setup(
 			fixtureDetail,

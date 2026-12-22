@@ -81,6 +81,7 @@ describe('titles', () => {
 });
 
 const value = (facts: ActivityEntry['facts'], action = 'x') => entryValue(entry({ action, facts }), ZONE);
+const care = (values: Record<string, unknown>) => value({ kind: 'change', values }, 'care_phase_changed');
 
 describe('entryValue', () => {
 	it('reads no facts as no value', () => {
@@ -112,6 +113,16 @@ describe('entryValue', () => {
 		expect(value({ kind: 'change', values: { timezoneAfter: 'America/Chicago' } })).toEqual({ fact: 'America/Chicago' });
 		expect(value({ kind: 'change', values: { nameAfter: '' } })).toBeUndefined();
 		expect(value({ kind: 'change', values: { other: 1 } })).toBeUndefined();
+	});
+
+	it('reads the Visit that started care, and the phases when no Visit did', () => {
+		const phases = { statusBefore: 'intake', statusAfter: 'active' };
+		const cause = (causedBy: string) => ({ ...phases, causedBy, visitScheduledAt: '2027-03-07T15:00:00Z' });
+		expect(care(cause('visit_logged'))).toEqual({ fact: 'Visit added Mar 7, 2027' });
+		expect(care(cause('visit_scheduled'))).toEqual({ fact: 'Visit booked Mar 7, 2027' });
+		expect(care({ ...cause('visit_logged'), visitScheduledAt: '2026-12-20T03:00:00Z' })).toEqual({ fact: 'Visit added Dec 19' });
+		expect(care(cause('brand_new_thing'))).toEqual({ was: 'Intake', now: 'Active' });
+		expect(care(phases)).toEqual({ was: 'Intake', now: 'Active' });
 	});
 
 	it('reads roles and employment type', () => {
@@ -207,6 +218,13 @@ describe('entryView', () => {
 		const failed = entryView(entry({ action: 'invoice_payment_failed', small: true }), { here, zone: ZONE, now: NOW });
 		expect(failed.isAlarm).toBe(true);
 		expect(failed.isSmall).toBe(true);
+	});
+
+	it('titles care a Visit started, and keeps the title of a move with no cause', () => {
+		const phases = { statusBefore: 'intake', statusAfter: 'active' };
+		const caused = { ...phases, causedBy: 'visit_logged', visitScheduledAt: '2026-12-20T15:00:00Z' };
+		expect(title({ action: 'care_phase_changed', facts: { kind: 'change', values: caused } })).toBe('Care started');
+		expect(title({ action: 'care_phase_changed', facts: { kind: 'change', values: phases } })).toBe('Care phase changed');
 	});
 
 	it('words a loss, a first booking and a folded run', () => {

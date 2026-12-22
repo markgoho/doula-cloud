@@ -356,7 +356,23 @@ const CHANGES: readonly (readonly [key: string, side: Side])[] = [
 	['timezone', (value) => text(value)]
 ];
 
+const CARE_STARTED_BY: Record<string, string> = {
+	visit_logged: 'Visit added',
+	visit_scheduled: 'Visit booked'
+};
+
+/**
+What moved an Engagement from Intake to Active by itself: the Visit write and the Visit's day (#3756).
+*/
+function careCause(action: string, values: Record<string, unknown>, zone: string): string | undefined {
+	const act = action === 'care_phase_changed' ? CARE_STARTED_BY[text(values.causedBy) ?? ''] : undefined;
+	const day = text(values.visitScheduledAt);
+	return act && day ? `${act} ${formatInstantThisYear(day, zone)}` : undefined;
+}
+
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
+	const cause = careCause(action, values, zone);
+	if (cause) return { fact: cause };
 	if (action === 'birth_outcome_recorded') {
 		const ended = text(values.pregnancyEndedOnAfter);
 		return ended ? { fact: formatCalendarDayThisYear(ended, zone) } : undefined;
@@ -445,8 +461,9 @@ export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | 
 	}
 }
 
-function titleOf(entry: ActivityEntry): string {
+function titleOf(entry: ActivityEntry, zone: string): string {
 	let title = actionTitle(entry.action);
+	if (entry.facts && careCause(entry.action, entry.facts.values, zone)) title = 'Care started';
 	if (entry.action === 'birth_outcome_recorded' && entry.facts?.values.birthOutcomeAfter === 'loss') title = 'Pregnancy ended';
 	if (entry.action === 'visit_scheduled' && entry.facts && !text(entry.facts.values.scheduledAtBefore)) title = 'Visit booked';
 	const count = entry.count ?? 1;
@@ -499,7 +516,7 @@ export function entryView(entry: ActivityEntry, options: ViewOptions): ActivityE
 		id: entry.id ?? `${entry.action}-${entry.createdAt}`,
 		at: entry.createdAt,
 		icon: activityIcon(entry.action),
-		title: titleOf(entry),
+		title: titleOf(entry, options.zone),
 		...(opens && { href: opensHref(opens, options.here.practiceId) }),
 		...(options.subjectOf?.(entry) && { subject: options.subjectOf(entry) }),
 		...(value && { value }),
