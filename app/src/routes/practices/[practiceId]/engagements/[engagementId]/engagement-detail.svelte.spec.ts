@@ -3725,7 +3725,6 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 
 const outOfDate = () => testPage.getByText('The Offers may be out of date. They could not be refreshed.');
 
-// #4021: the write stands when the read behind it fails.
 describe('an Offer written before the list fails to load', () => {
 	const open = {
 		offerId: 'offer-1',

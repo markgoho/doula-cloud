@@ -2212,8 +2212,6 @@ if (contractBilling) {
 
 	let isOffersOutOfDate = $state(false);
 
-	// A failure here must not reach OfferSection, which would report it as
-	// the send or the withdrawal failing.
 	async function refreshOffers() {
 		try {
 			const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);

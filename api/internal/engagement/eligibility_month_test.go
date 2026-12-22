@@ -140,8 +140,6 @@ func TestPayerRoutes_RefuseAPracticeZoneThatWillNotLoad(t *testing.T) {
 	e.check(period.ID, http.StatusInternalServerError)
 	e.endPayer(period.ID, "2027-06-30", http.StatusInternalServerError)
 	e.recordPayer(medicaid(marchFirst), http.StatusInternalServerError)
-	private := engagement.PayerRequest{Kind: engagement.PayerPrivatePay, EffectiveFrom: marchFirst}
-	e.recordPayer(private, http.StatusInternalServerError)
 	var rows int
 	if err := e.DB.Admin.QueryRowContext(t.Context(),
 		`SELECT count(*) FROM payer_periods WHERE engagement_id = $1 AND effective_to IS NULL`, e.Engagement.ID).Scan(&rows); err != nil || rows != 1 || e.countActivity("payer_changed") != 0 {

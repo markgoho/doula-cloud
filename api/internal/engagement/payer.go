@@ -190,7 +190,6 @@ func ListPayerHandler() apierr.Endpoint[PayerListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[PayerListResponse], r *http.Request, c staffauth.Call) {
 		items, err := listPayerPeriods(r.Context(), c.Tx, c.PracticeID, c.EngagementID)
 		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
