@@ -28,7 +28,7 @@ const request = {
 	engagementId: detail.engagementId,
 	clientId: detail.clientId,
 	clientName: detail.clientDisplayName,
-	days: ['2026-12-18', '2026-12-21'],
+	days: ['2099-12-18', '2099-12-21'],
 	timesOfDay: ['morning'],
 	note: 'Could we go over the birth plan again?',
 	requestedAt: '2026-12-14T15:00:00Z',
@@ -76,7 +76,7 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		const drawer = testPage.getByRole('dialog', { name: 'Add a Visit' });
 		await expect.element(drawer.getByText('Could we go over the birth plan again?')).toBeVisible();
 		await drawer.getByRole('radio', { name: 'Another day' }).click();
-		await drawer.getByLabelText('Day', { exact: true }).fill('2027-06-01');
+		await drawer.getByLabelText('Day', { exact: true }).fill('2099-12-29');
 		await drawer.getByLabelText('Time', { exact: true }).fill('10:00');
 		await drawer.getByRole('button', { name: 'Add Visit' }).click();
 
