@@ -4,7 +4,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"net/http"
-	"strings"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
@@ -24,46 +24,54 @@ type pushNotificationPayload struct {
 	PracticeID   string `json:"practiceId,omitempty"`
 }
 
+func postMessage(t *testing.T, session, url, text string) {
+	t.Helper()
+	body, _ := json.Marshal(message.CreateRequest{Body: text})
+	resp := authedPost(t, session, url, body)
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusCreated)
+}
+
+type staffSender struct {
+	db         *testdb.DB
+	staff      fixture.StaffRecord
+	engagement fixture.EngagementRecord
+	pusher     *push.FakePusher
+	send       func(text string)
+}
+
+func newStaffSender(t *testing.T, clientOpts ...fixture.ClientOption) staffSender {
+	t.Helper()
+	db := testdb.New(t)
+	p := fixture.Practice(t, db, fixture.PracticeName("Practice"))
+	staff := fixture.Staff(t, db, p)
+	clientOpts = append(clientOpts, fixture.ClientName("Client"), fixture.ClientEmail("client@example.com"))
+	engagement := fixture.Engagement(t, db, p, fixture.NewClient(clientOpts...))
+	pusher := push.NewFakePusher()
+	srv, session := newServerWithPusher(t, db, staff, pusher)
+	t.Cleanup(srv.Close)
+	url := srv.URL + "/api/practices/" + p.ID + "/engagements/" + engagement.ID + "/messages"
+	send := func(text string) {
+		t.Helper()
+		postMessage(t, session, url, text)
+	}
+	return staffSender{db: db, staff: staff, engagement: engagement, pusher: pusher, send: send}
+}
+
 // TestCreateHandler_NotifiesClientPushSubscription proves #61's core AC:
 // a Staff-authored Message triggers exactly one Pusher.Send call, to the
 // Client's registered subscription, with a body-free payload (just the
 // Engagement id -- no sender name, no message text, no practiceId, since
 // the Client-portal route needs only the Engagement id).
 func TestCreateHandler_NotifiesClientPushSubscription(t *testing.T) {
-	db := testdb.New(t)
-	p := fixture.Practice(t, db, fixture.PracticeName("Practice"))
-	staff := fixture.Staff(t, db, p)
-	engagement := fixture.Engagement(t, db, p, fixture.NewClient(fixture.ClientName("Client"), fixture.ClientEmail("client@example.com")))
-	testdb.SeedPushSubscription(t, db, "client", engagement.Client.ID, "https://push.example.com/client-recipient")
+	s := newStaffSender(t)
+	testdb.SeedPushSubscription(t, s.db, "client", s.engagement.Client.ID, "https://push.example.com/client-recipient")
 
-	pusher := push.NewFakePusher()
-	srv, session := newServerWithPusher(t, db, staff, pusher)
-	defer srv.Close()
+	s.send("Hi, checking in.")
 
-	body, _ := json.Marshal(message.CreateRequest{Body: "Hi, checking in."})
-	resp := authedPost(t, session, srv.URL+"/api/practices/"+p.ID+"/engagements/"+engagement.ID+"/messages", body)
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
-
-	calls := pusher.Calls()
-	if len(calls) != 1 {
-		t.Fatalf("Pusher.Send call count = %d, want 1: %+v", len(calls), calls)
-	}
-	if calls[0].Subscription.Endpoint != "https://push.example.com/client-recipient" {
-		t.Fatalf("notified endpoint = %q, want the Client's own subscription", calls[0].Subscription.Endpoint)
-	}
-	var payload pushNotificationPayload
-	if err := json.Unmarshal(calls[0].Payload, &payload); err != nil {
-		t.Fatalf("decode push payload: %v", err)
-	}
-	if payload.EngagementID != engagement.ID || payload.PracticeID != "" {
-		t.Fatalf("push payload = %+v, want {EngagementID: %q, PracticeID: \"\"}", payload, engagement.ID)
-	}
-	if got, want := string(calls[0].Payload), `{"engagementId":"`+engagement.ID+`"}`; got != want {
-		t.Fatalf("push payload = %s, want %s (no kind: a Message)", got, want)
-	}
-	if raw := string(calls[0].Payload); strings.Contains(raw, "Hi, checking in") {
-		t.Fatalf("push payload leaked message content: %s", raw)
+	want := []string{`https://push.example.com/client-recipient {"engagementId":"` + s.engagement.ID + `"}`}
+	if got := s.pusher.Log(); !slices.Equal(got, want) {
+		t.Fatalf("pushes = %v, want %v (no practiceId, no kind, no content)", got, want)
 	}
 }
 
@@ -85,10 +93,7 @@ func TestClientCreateHandler_NotifiesStaffPushSubscriptions(t *testing.T) {
 	srv, session := newPortalServerWithPusher(t, db, engagement.Client, pusher)
 	defer srv.Close()
 
-	body, _ := json.Marshal(message.CreateRequest{Body: "Question about my visit."})
-	resp := authedPost(t, session, srv.URL+"/api/portal/engagements/"+engagement.ID+"/messages", body)
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
+	postMessage(t, session, srv.URL+"/api/portal/engagements/"+engagement.ID+"/messages", "Question about my visit.")
 
 	calls := pusher.Calls()
 	if len(calls) != 2 {
@@ -114,20 +119,10 @@ func TestClientCreateHandler_NotifiesStaffPushSubscriptions(t *testing.T) {
 // still be created when the recipient has never registered a push
 // subscription -- push delivery is best-effort, not a precondition.
 func TestCreateHandler_NoSubscriptionsMeansNoPushCalls(t *testing.T) {
-	db := testdb.New(t)
-	p := fixture.Practice(t, db, fixture.PracticeName("Practice"))
-	staff := fixture.Staff(t, db, p)
-	engagement := fixture.Engagement(t, db, p, fixture.NewClient(fixture.ClientName("Client"), fixture.ClientEmail("client@example.com")))
+	s := newStaffSender(t)
 
-	pusher := push.NewFakePusher()
-	srv, session := newServerWithPusher(t, db, staff, pusher)
-	defer srv.Close()
-
-	body, _ := json.Marshal(message.CreateRequest{Body: "no subscribers yet"})
-	resp := authedPost(t, session, srv.URL+"/api/practices/"+p.ID+"/engagements/"+engagement.ID+"/messages", body)
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
-	if calls := pusher.Calls(); len(calls) != 0 {
+	s.send("no subscribers yet")
+	if calls := s.pusher.Calls(); len(calls) != 0 {
 		t.Fatalf("Pusher.Send call count = %d, want 0: %+v", len(calls), calls)
 	}
 }
@@ -138,22 +133,12 @@ func TestCreateHandler_NoSubscriptionsMeansNoPushCalls(t *testing.T) {
 // time Pusher.Send runs, so a push failure is logged, not surfaced as a
 // 500.
 func TestCreateHandler_PushFailureDoesNotBlockMessageCreation(t *testing.T) {
-	db := testdb.New(t)
-	p := fixture.Practice(t, db, fixture.PracticeName("Practice"))
-	staff := fixture.Staff(t, db, p)
-	engagement := fixture.Engagement(t, db, p, fixture.NewClient(fixture.ClientName("Client"), fixture.ClientEmail("client@example.com")))
-	testdb.SeedPushSubscription(t, db, "client", engagement.Client.ID, "https://push.example.com/gone")
+	s := newStaffSender(t)
+	testdb.SeedPushSubscription(t, s.db, "client", s.engagement.Client.ID, "https://push.example.com/gone")
 
-	pusher := push.NewFakePusher()
-	pusher.Err = errors.New("simulated push service failure")
-	srv, session := newServerWithPusher(t, db, staff, pusher)
-	defer srv.Close()
-
-	body, _ := json.Marshal(message.CreateRequest{Body: "still gets created"})
-	resp := authedPost(t, session, srv.URL+"/api/practices/"+p.ID+"/engagements/"+engagement.ID+"/messages", body)
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
-	if calls := pusher.Calls(); len(calls) != 1 {
+	s.pusher.Err = errors.New("simulated push service failure")
+	s.send("still gets created")
+	if calls := s.pusher.Calls(); len(calls) != 1 {
 		t.Fatalf("Pusher.Send call count = %d, want 1 (still attempted): %+v", len(calls), calls)
 	}
 }
@@ -164,22 +149,12 @@ func TestCreateHandler_PushFailureDoesNotBlockMessageCreation(t *testing.T) {
 // registered subscription -- checked at the send path itself, not only as
 // UI state.
 func TestCreateHandler_MutedEngagementReceivesNoClientPush(t *testing.T) {
-	db := testdb.New(t)
-	p := fixture.Practice(t, db, fixture.PracticeName("Practice"))
-	staff := fixture.Staff(t, db, p)
-	engagement := fixture.Engagement(t, db, p, fixture.NewClient(fixture.WithPortalLogin(), fixture.ClientName("Client"), fixture.ClientEmail("client@example.com")))
-	testdb.SeedPushSubscription(t, db, "client", engagement.Client.ID, "https://push.example.com/muted-client")
-	seedMutedPushPreference(t, db, engagement.Client.PortalUID, engagement.ID)
+	s := newStaffSender(t, fixture.WithPortalLogin())
+	testdb.SeedPushSubscription(t, s.db, "client", s.engagement.Client.ID, "https://push.example.com/muted-client")
+	seedMutedPushPreference(t, s.db, s.engagement.Client.PortalUID, s.engagement.ID)
 
-	pusher := push.NewFakePusher()
-	srv, session := newServerWithPusher(t, db, staff, pusher)
-	defer srv.Close()
-
-	body, _ := json.Marshal(message.CreateRequest{Body: "should not push"})
-	resp := authedPost(t, session, srv.URL+"/api/practices/"+p.ID+"/engagements/"+engagement.ID+"/messages", body)
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
-	if calls := pusher.Calls(); len(calls) != 0 {
+	s.send("should not push")
+	if calls := s.pusher.Calls(); len(calls) != 0 {
 		t.Fatalf("Pusher.Send call count = %d, want 0 (muted): %+v", len(calls), calls)
 	}
 }
@@ -189,23 +164,13 @@ func TestCreateHandler_MutedEngagementReceivesNoClientPush(t *testing.T) {
 // Staff-authored Message must notify only the Client's subscription, even
 // though a Staff member at the same Practice also has one registered.
 func TestCreateHandler_DoesNotNotifyStaffSubscriptionsForClientRecipient(t *testing.T) {
-	db := testdb.New(t)
-	p := fixture.Practice(t, db, fixture.PracticeName("Practice"))
-	staff := fixture.Staff(t, db, p)
-	testdb.SeedPushSubscription(t, db, "staff", staff.ID, "https://push.example.com/staff-own")
-	engagement := fixture.Engagement(t, db, p, fixture.NewClient(fixture.ClientName("Client"), fixture.ClientEmail("client@example.com")))
-	testdb.SeedPushSubscription(t, db, "client", engagement.Client.ID, "https://push.example.com/client-only")
+	s := newStaffSender(t)
+	testdb.SeedPushSubscription(t, s.db, "staff", s.staff.ID, "https://push.example.com/staff-own")
+	testdb.SeedPushSubscription(t, s.db, "client", s.engagement.Client.ID, "https://push.example.com/client-only")
 
-	pusher := push.NewFakePusher()
-	srv, session := newServerWithPusher(t, db, staff, pusher)
-	defer srv.Close()
+	s.send("checking population filter")
 
-	body, _ := json.Marshal(message.CreateRequest{Body: "checking population filter"})
-	resp := authedPost(t, session, srv.URL+"/api/practices/"+p.ID+"/engagements/"+engagement.ID+"/messages", body)
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusCreated)
-
-	calls := pusher.Calls()
+	calls := s.pusher.Calls()
 	if len(calls) != 1 || calls[0].Subscription.Endpoint != "https://push.example.com/client-only" {
 		t.Fatalf("Pusher.Send calls = %+v, want exactly one call to the Client's subscription", calls)
 	}

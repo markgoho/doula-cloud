@@ -41,3 +41,12 @@ func (p *FakePusher) Calls() []FakeCall {
 	defer p.mu.Unlock()
 	return append([]FakeCall(nil), p.calls...)
 }
+
+// Log returns every Send call recorded so far as "endpoint payload".
+func (p *FakePusher) Log() []string {
+	var log []string
+	for _, call := range p.Calls() {
+		log = append(log, call.Subscription.Endpoint+" "+string(call.Payload))
+	}
+	return log
+}

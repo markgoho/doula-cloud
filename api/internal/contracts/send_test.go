@@ -2,10 +2,9 @@ package contracts_test
 
 import (
 	"database/sql"
-	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -17,16 +16,6 @@ import (
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
-
-// sendPushNotificationPayload mirrors send.go's sendPushPayload's JSON
-// shape (that type is unexported, so tests in this external package
-// redeclare the wire shape to decode against) -- the AC this proves is
-// "a body-free payload: no Contract content", so only these fields
-// should ever appear.
-type sendPushNotificationPayload struct {
-	EngagementID string `json:"engagementId"`
-	Kind         string `json:"kind"`
-}
 
 func (e *env) send() string {
 	return e.contractURL("/send")
@@ -183,26 +172,9 @@ func TestPostSendContractHandler_Success(t *testing.T) {
 		t.Fatalf("GET status after Send = %q, want sent (the transition persisted)", got)
 	}
 
-	calls := e.pusher.Calls()
-	if len(calls) != 1 {
-		t.Fatalf("Pusher.Send call count = %d, want 1: %+v", len(calls), calls)
-	}
-	if calls[0].Subscription.Endpoint != "https://push.example.com/client-recipient" {
-		t.Fatalf("notified endpoint = %q, want the Client's own subscription", calls[0].Subscription.Endpoint)
-	}
-	var payload sendPushNotificationPayload
-	if err := json.Unmarshal(calls[0].Payload, &payload); err != nil {
-		t.Fatalf("decode push payload: %v", err)
-	}
-	if payload.EngagementID != e.Engagement.ID || payload.Kind != "contract" {
-		t.Fatalf("push payload = %+v, want engagement %q, kind contract", payload, e.Engagement.ID)
-	}
-	var raw map[string]jsontext.Value
-	if err := json.Unmarshal(calls[0].Payload, &raw); err != nil {
-		t.Fatalf("decode push payload as raw map: %v", err)
-	}
-	if len(raw) != 2 {
-		t.Fatalf("push payload keys = %v, want only engagementId and kind (body-free, no Contract content)", raw)
+	want := []string{`https://push.example.com/client-recipient {"engagementId":"` + e.Engagement.ID + `","kind":"contract"}`}
+	if got := e.pusher.Log(); !slices.Equal(got, want) {
+		t.Fatalf("pushes = %v, want %v (no Contract content)", got, want)
 	}
 }
 
