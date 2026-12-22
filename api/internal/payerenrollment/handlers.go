@@ -191,11 +191,11 @@ func ready(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, payer pa
 // begin answers what the request has left to do, and who it is for with the
 // provider resolved. It has answered the caller already when ok is false,
 // and calls the clearinghouse for nothing when nothing is left.
-func begin[T any](w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, left func() ([]T, error)) (who requester, todo []T, ok bool) {
+func begin[T any](w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, left func(context.Context) ([]T, error)) (who requester, todo []T, ok bool) {
 	if who, ok = ready(w, r, c, payer); !ok {
 		return who, nil, false
 	}
-	todo, err := left()
+	todo, err := left(r.Context())
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		fail(w)
@@ -210,7 +210,7 @@ func begin[T any](w apierr.Reply[Overview], r *http.Request, c staffauth.Call, c
 }
 
 func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
-	who, todo, ok := begin(w, r, c, client, payer, func() ([]string, error) { return unopened(r.Context(), c, payer.ID, wanted) })
+	who, todo, ok := begin(w, r, c, client, payer, func(ctx context.Context) ([]string, error) { return unopened(ctx, c, payer.ID, wanted) })
 	if !ok {
 		return
 	}
@@ -237,7 +237,7 @@ func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client c
 type drafted struct{ rowID, enrollmentID, kind string }
 
 func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer) {
-	who, todo, ok := begin(w, r, c, client, payer, func() ([]drafted, error) { return drafts(r.Context(), c, payer.ID) })
+	who, todo, ok := begin(w, r, c, client, payer, func(ctx context.Context) ([]drafted, error) { return drafts(ctx, c, payer.ID) })
 	if !ok {
 		return
 	}
