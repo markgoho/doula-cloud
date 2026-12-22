@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API_URL } from './ports';
+import { bffUrl } from './bffUrl';
 import { seedInvoice } from './stack';
 import { enterPractice } from './auth';
 import { openSection } from './recordSection';
@@ -52,7 +52,7 @@ test('a Client downloads the Receipt for insurance an Owner issued', async ({ pa
 	const seeded = await seedPortalClient(request, 'Riverside Doulas');
 	const { practiceId, engagementId, clientEmail, staffHeaders } = seeded;
 	await seedIssuedSuperbill(request, seeded, 'INV-0003');
-	const draft = await request.post(`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/superbills`, {
+	const draft = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/superbills', { practiceId, engagementId }), {
 		headers: staffHeaders
 	});
 	expect(draft.status(), await draft.text()).toBe(201);

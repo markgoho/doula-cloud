@@ -1,5 +1,6 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
 import { signIn, sessionCookieFrom } from './auth';
 import { readStaffInviteToken } from './stack';
@@ -42,7 +43,7 @@ async function seedEnrolledOwner(
  * exactly #606's gate and nothing else a stricter role check might also
  * refuse for an unrelated reason. */
 function sessionURL(practiceId: string): string {
-	return `${API_URL}/api/practices/${practiceId}/session`;
+	return bffUrl('GET /api/practices/{practiceId}/session', { practiceId });
 }
 
 async function expectMFARequired(request: APIRequestContext, url: string, headers: { Cookie: string }) {
@@ -63,7 +64,7 @@ test('a Doula with no second factor is barred once the Practice requires MFA for
 }) => {
 	const { practiceId, ownerHeaders } = await seedEnrolledOwner(request, 'Riverside Doulas');
 
-	const throwSwitch = await request.put(`${API_URL}/api/practices/${practiceId}/mfa-required`, {
+	const throwSwitch = await request.put(bffUrl('PUT /api/practices/{practiceId}/mfa-required', { practiceId }), {
 		headers: { ...ownerHeaders, 'X-Confirmed': 'true' },
 		data: { required: true }
 	});
@@ -101,7 +102,7 @@ test('a Doula with no second factor is barred once the Practice requires MFA for
 test('the same Doula is admitted once her session carries a second factor', async ({ request, context }) => {
 	const { practiceId, ownerHeaders } = await seedEnrolledOwner(request, 'Riverside Doulas');
 
-	const throwSwitch = await request.put(`${API_URL}/api/practices/${practiceId}/mfa-required`, {
+	const throwSwitch = await request.put(bffUrl('PUT /api/practices/{practiceId}/mfa-required', { practiceId }), {
 		headers: { ...ownerHeaders, 'X-Confirmed': 'true' },
 		data: { required: true }
 	});
@@ -153,7 +154,7 @@ test('one identity, two Practices: MFA required at one and not the other', async
 	// as a plain Doula there -- one identity holding roles at two
 	// Practices, per #606's own two-Practice-split criterion.
 	const { practiceId: practiceIdB, ownerHeaders: yHeaders } = await seedEnrolledOwner(request, 'Practice B');
-	const throwSwitch = await request.put(`${API_URL}/api/practices/${practiceIdB}/mfa-required`, {
+	const throwSwitch = await request.put(bffUrl('PUT /api/practices/{practiceId}/mfa-required', { practiceId: practiceIdB }), {
 		headers: { ...yHeaders, 'X-Confirmed': 'true' },
 		data: { required: true }
 	});
@@ -161,7 +162,7 @@ test('one identity, two Practices: MFA required at one and not the other', async
 		204
 	);
 
-	const invite = await request.post(`${API_URL}/api/practices/${practiceIdB}/staff/invitations`, {
+	const invite = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId: practiceIdB }), {
 		headers: yHeaders,
 		data: { email: xEmail, roles: ['doula'], employmentType: 'contractor' }
 	});

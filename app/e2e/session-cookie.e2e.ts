@@ -1,6 +1,7 @@
 import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
-import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
+import { bffUrl } from './bffUrl';
+import { E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 
 // The Firebase Auth emulator and the Go BFF -- both host processes -- see
@@ -23,7 +24,7 @@ test('a browser accepts and clears the __session cookie', async ({ page }) => {
 	expect(signUp.ok(), `signUp failed: ${signUp.status()} ${await signUp.text()}`).toBe(true);
 	const { idToken } = await readJson<{ idToken: string }>(signUp);
 
-	const create = await page.request.post(`${API_URL}/api/session`, {
+	const create = await page.request.post(bffUrl('POST /api/session', {}), {
 		headers: { Authorization: `Bearer ${idToken}` }
 	});
 	expect(create.ok(), `create-session failed: ${create.status()} ${await create.text()}`).toBe(true);
@@ -43,7 +44,7 @@ test('a browser accepts and clears the __session cookie', async ({ page }) => {
 	expect(created?.path).toBe('/');
 	expect(created?.value).not.toBe('');
 
-	const end = await page.request.delete(`${API_URL}/api/session`);
+	const end = await page.request.delete(bffUrl('DELETE /api/session', {}));
 	expect(end.ok(), `end-session failed: ${end.status()} ${await end.text()}`).toBe(true);
 
 	const afterEnd = await page.context().cookies();

@@ -1,5 +1,6 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { signIn } from './auth';
 import { readStaffInviteToken } from './stack';
@@ -16,15 +17,15 @@ test('accepting a second Practice lands there, and the next sign-in goes there t
 }) => {
 	const sasha = await seedFoundingOwner(request, { practiceName: 'Rooted Test Collective', staffName: 'Sasha Two' });
 	const sashaAtA = await signIn(request, API_URL, sasha.idToken);
-	const atA = await request.get(`${API_URL}/api/practices/${sasha.practiceId}/clients`, { headers: sashaAtA });
+	const atA = await request.get(bffUrl('GET /api/practices/{practiceId}/clients', { practiceId: sasha.practiceId }), { headers: sashaAtA });
 	expect(atA.ok(), `reading Practice A failed: ${atA.status()}`).toBe(true);
-	const before = await request.get(`${API_URL}/api/staff/session`, { headers: sashaAtA });
+	const before = await request.get(bffUrl('GET /api/staff/session', {}), { headers: sashaAtA });
 	const { lastPracticeId } = await readJson<{ lastPracticeId: string }>(before);
 	expect(lastPracticeId).toBe(sasha.practiceId);
 
 	const other = await seedFoundingOwner(request, { practiceName: 'Ridgeline Test Doulas', staffName: 'Morgan Owner' });
 	const otherHeaders = await signIn(request, API_URL, other.idToken);
-	const invite = await request.post(`${API_URL}/api/practices/${other.practiceId}/staff/invitations`, {
+	const invite = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId: other.practiceId }), {
 		headers: otherHeaders,
 		data: { email: sasha.email, roles: ['doula'], employmentType: 'contractor' }
 	});

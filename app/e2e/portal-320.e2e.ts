@@ -1,3 +1,4 @@
+import { bffPath } from './bffUrl';
 import { expect, test, type Page } from '@playwright/test';
 import { seedInvoice } from './stack';
 import { seedPortalClient, signInPortalClient } from './portalClient';
@@ -70,16 +71,15 @@ test('no signed-in portal screen scrolls sideways at 320px', async ({ page, requ
 	// Each route beside the read its own mount ends on, named rather than
 	// waited out with `networkidle` (mountSettled.ts says why): the loaded
 	// screen is the one that has to fit, not the shell before its content.
-	const api = `/api/portal/engagements/${engagementId}`;
 	const routes: Array<{ path: string; read: string }> = [
-		{ path: hub, read: `${api}/visits` },
-		{ path: `${hub}/messages`, read: `${api}/messages` },
-		{ path: `${hub}/birth-plan`, read: `${api}/birth-plan` },
-		{ path: `${hub}/contract`, read: `${api}/contract` },
-		{ path: `${hub}/notifications`, read: `${api}/notification-preference` },
-		{ path: `${hub}/invoices`, read: `${api}/invoices` },
-		{ path: `${hub}/invoices/${invoiceId}`, read: `${api}/invoices/${invoiceId}` },
-		{ path: `${hub}/sign-in-address`, read: '/api/portal/session' }
+		{ path: hub, read: bffPath('GET /api/portal/engagements/{engagementId}/visits', { engagementId }) },
+		{ path: `${hub}/messages`, read: bffPath('GET /api/portal/engagements/{engagementId}/messages', { engagementId }) },
+		{ path: `${hub}/birth-plan`, read: bffPath('GET /api/portal/engagements/{engagementId}/birth-plan', { engagementId }) },
+		{ path: `${hub}/contract`, read: bffPath('GET /api/portal/engagements/{engagementId}/contract', { engagementId }) },
+		{ path: `${hub}/notifications`, read: bffPath('GET /api/portal/engagements/{engagementId}/notification-preference', { engagementId }) },
+		{ path: `${hub}/invoices`, read: bffPath('GET /api/portal/engagements/{engagementId}/invoices', { engagementId }) },
+		{ path: `${hub}/invoices/${invoiceId}`, read: bffPath('GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}', { engagementId, invoiceId }) },
+		{ path: `${hub}/sign-in-address`, read: bffPath('GET /api/portal/session', {}) }
 	];
 	for (const { path, read } of routes) {
 		const settled = page.waitForResponse((response) => new URL(response.url()).pathname === read);

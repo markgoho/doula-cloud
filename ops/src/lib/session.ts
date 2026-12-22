@@ -42,6 +42,6 @@ export async function readSession(fetcher: Fetch = fetch): Promise<Operator | un
 }
 
 export async function endSession(fetcher: Fetch = fetch): Promise<void> {
-	const response = await fetcher('/api/session', { method: 'DELETE', credentials: 'include' });
+	const response = await fetcher(...routeRequest('DELETE /api/session'));
 	if (!response.ok && response.status !== 401) throw new Error(`sign out: ${response.status}`);
 }

@@ -9,22 +9,39 @@ import { globFiles } from './globFiles';
  * its path, its verb and the type it reads cannot name different routes, and a
  * route the BFF drops fails the type check. A string or template literal that
  * starts a path with `/api/`, or joins one after a base address, is a route
- * the compiler cannot see, so a new one fails here. `bffRoute.ts` is the one
- * place a path is made from a route's own text.
+ * the compiler cannot see, so a new one fails here. Each app's `bffRoute.ts`
+ * is the one place a path is made from a route's own text. #3854 widened the
+ * sweep to `app/e2e` (which goes through `bffUrl.ts`), `ops/src` and `ops/e2e`.
  */
 
-const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
-const OWNER = 'lib/bffRoute.ts';
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
-const files = globFiles('**/*.{ts,svelte}', { cwd: sourceRoot }).filter(
-	(file) =>
-		file !== OWNER &&
-		!file.endsWith('.generated.ts') &&
-		!/\.(?:spec|fixture)\.ts$/.test(file) &&
-		!file.startsWith('testing/')
-);
+const OWNERS = new Set(['app/src/lib/bffRoute.ts', 'ops/src/lib/bffRoute.ts']);
 
-const HAND_BUILT = /(?:['"`]|\})\/api\//;
+const TREES = [
+	{ tree: 'app/src', files: globFiles('app/src/**/*.{ts,svelte}', { cwd: repoRoot }), atLeast: 500 },
+	{ tree: 'app/e2e', files: globFiles('app/e2e/**/*.ts', { cwd: repoRoot }), atLeast: 60 },
+	{ tree: 'ops/src', files: globFiles('ops/src/**/*.{ts,svelte}', { cwd: repoRoot }), atLeast: 50 },
+	{ tree: 'ops/e2e', files: globFiles('ops/e2e/**/*.ts', { cwd: repoRoot }), atLeast: 10 }
+].map(({ tree, files, atLeast }) => ({
+	tree,
+	atLeast,
+	files: files.filter(
+		(file) =>
+			!OWNERS.has(file) &&
+			!file.endsWith('.generated.ts') &&
+			!/\.(?:spec|fixture)\.ts$/.test(file) &&
+			!file.startsWith('app/src/testing/')
+	)
+}));
+
+/*
+ * Paths no route table holds: the sandbox mailbox's own (`app/e2e/mailbox.ts`)
+ * and the seam only the e2e stack mounts (`app/e2e/clearinghouse.ts`).
+ */
+const NOT_THE_BFF = ['messages', 'clock', 'delivery-event', 'e2e/clearinghouse'];
+
+const HAND_BUILT = new RegExp(String.raw`(?:['"\`]|\})\**/api/(?!(?:${NOT_THE_BFF.join('|')})['"\`?])`);
 
 function withoutComments(source: string): string {
 	return source
@@ -35,17 +52,27 @@ function withoutComments(source: string): string {
 }
 
 function sourceOf(file: string): string {
-	return readFileSync(path.join(sourceRoot, file), 'utf8');
+	return readFileSync(path.join(repoRoot, file), 'utf8');
 }
 
 describe('a BFF path is made from its route', () => {
-	it('reads the whole source tree', () => {
-		expect(files.length).toBeGreaterThan(500);
+	it.each(TREES)('reads the whole $tree tree', ({ files, atLeast }) => {
+		expect(files.length).toBeGreaterThan(atLeast);
 	});
 
-	it('writes no `/api/` path by hand', () => {
+	it.each(TREES)('writes no `/api/` path by hand in $tree', ({ files }) => {
 		const offenders = files.filter((file) => HAND_BUILT.test(withoutComments(sourceOf(file))));
 
 		expect(offenders).toEqual([]);
+	});
+
+	it('exempts only paths no route table holds', () => {
+		const tables = ['app/src/lib/bff.generated.ts', 'ops/src/lib/bff.generated.ts'].map((file) => sourceOf(file));
+
+		expect(NOT_THE_BFF.filter((name) => tables.some((table) => table.includes(` /api/${name}'`)))).toEqual([]);
+	});
+
+	it.each(["'/api/x'", '`${API_URL}/api/x`', '`**/api/practices/${id}/session`'])('catches %s', (source) => {
+		expect(HAND_BUILT.test(source)).toBe(true);
 	});
 });

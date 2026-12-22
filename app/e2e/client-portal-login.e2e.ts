@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openMagicLink, seedPortalClient, signInPortalClient } from './portalClient';
 import { enterPractice } from './auth';
-import { API_URL } from './ports';
+import { bffUrl } from './bffUrl';
 
 test('Client-portal login lands on their engagement-scoped URL', async ({ page, request }) => {
 	const practiceName = 'Riverside Doulas';
@@ -63,7 +63,7 @@ test('Signing into the portal over a live Staff session warns first, then evicts
 		page.getByText('Continuing signs you out of your Practice in this browser.')
 	).toBeVisible();
 	await expect(page).toHaveURL(/\/portal\/sign-in\?token=/);
-	const stillLive = await request.get(`${API_URL}/api/staff/session`, { headers: staffHeaders });
+	const stillLive = await request.get(bffUrl('GET /api/staff/session', {}), { headers: staffHeaders });
 	expect(stillLive.ok(), 'the refused sign-in ended the Staff session anyway').toBe(true);
 
 	await page.getByRole('button', { name: 'Continue and sign out' }).click();
@@ -71,6 +71,6 @@ test('Signing into the portal over a live Staff session warns first, then evicts
 
 	// Deleted, not left to expire: presenting the evicted token again
 	// reaches nothing.
-	const evicted = await request.get(`${API_URL}/api/staff/session`, { headers: staffHeaders });
+	const evicted = await request.get(bffUrl('GET /api/staff/session', {}), { headers: staffHeaders });
 	expect(evicted.status(), 'the evicted Staff session still verifies').toBe(401);
 });

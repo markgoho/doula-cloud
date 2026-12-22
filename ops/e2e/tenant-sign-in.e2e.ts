@@ -1,7 +1,9 @@
 import { expect, test, type APIRequestContext } from '../../app/e2e/playwrightTest';
 import { EMULATOR_URL, enrollPhoneFactor, randomPhoneNumber } from '../../app/e2e/mfa';
-import { API_URL, OPS_URL } from '../../app/e2e/ports';
+import { bffUrl } from '../../app/e2e/bffUrl';
+import { OPS_URL } from '../../app/e2e/ports';
 import { OPS_TENANT_ID, SEEDED_OPERATOR, seedOperatorRow } from '../../app/e2e/stack';
+import { routeRequest } from '../src/lib/bffRoute.js';
 import { parseJson, readJson } from '../src/lib/readJson.js';
 
 /*
@@ -18,6 +20,10 @@ import { parseJson, readJson } from '../src/lib/readJson.js';
  * - A tenant's verification codes are listed under the tenant only.
  * - A tenant login cannot sign in without the tenant id.
  */
+
+function opsUrl(route: 'GET /api/session' | 'POST /api/session' | 'POST /api/session/step-up'): string {
+	return `${OPS_URL}${routeRequest(route)[0]}`;
+}
 
 type Tokens = { idToken: string; localId: string; mfaPendingCredential?: string; mfaInfo?: unknown[] };
 
@@ -79,7 +85,7 @@ async function newOperatorLogin(request: APIRequestContext): Promise<Tokens> {
 }
 
 function exchange(request: APIRequestContext, idToken: string) {
-	return request.post(`${OPS_URL}/api/session`, { headers: { Authorization: `Bearer ${idToken}` } });
+	return request.post(opsUrl('POST /api/session'), { headers: { Authorization: `Bearer ${idToken}` } });
 }
 
 test('A login in the operator tenant enrolls the emulator factor, and its token carries both', async ({
@@ -105,7 +111,7 @@ test('doula-ops mints a session from an operator token that passed the emulator 
 	// The cookie is Secure, which an API request context over http keeps
 	// to itself, so it is sent back by hand.
 	const cookie = (response.headers()['set-cookie'] ?? '').split(';', 1).join('');
-	const session = await request.get(`${OPS_URL}/api/session`, { headers: { Cookie: cookie } });
+	const session = await request.get(opsUrl('GET /api/session'), { headers: { Cookie: cookie } });
 	expect(session.status()).toBe(200);
 });
 
@@ -142,7 +148,7 @@ test('#2470: doula-api refuses an operator token, second factor and all', async 
 	const signedIn = await newOperatorLogin(request);
 	const enrolled = await enrollPhoneFactor(request, signedIn.idToken, randomPhoneNumber(), OPS_TENANT_ID);
 
-	const response = await request.post(`${API_URL}/api/session`, {
+	const response = await request.post(bffUrl('POST /api/session', {}), {
 		headers: { Authorization: `Bearer ${enrolled.idToken}` }
 	});
 
@@ -167,7 +173,7 @@ test("#2471: doula-ops steps a session up on a sign-in just now by the session's
 }) => {
 	const { idToken, cookie } = await operatorSession(request);
 
-	const response = await request.post(`${OPS_URL}/api/session/step-up`, {
+	const response = await request.post(opsUrl('POST /api/session/step-up'), {
 		headers: { Cookie: cookie, Authorization: `Bearer ${idToken}` }
 	});
 
@@ -178,8 +184,8 @@ test('#2471: doula-ops refuses a step-up with no fresh sign-in, or with another 
 	const mine = await operatorSession(request);
 	const theirs = await operatorSession(request);
 
-	const none = await request.post(`${OPS_URL}/api/session/step-up`, { headers: { Cookie: mine.cookie } });
-	const other = await request.post(`${OPS_URL}/api/session/step-up`, {
+	const none = await request.post(opsUrl('POST /api/session/step-up'), { headers: { Cookie: mine.cookie } });
+	const other = await request.post(opsUrl('POST /api/session/step-up'), {
 		headers: { Cookie: mine.cookie, Authorization: `Bearer ${theirs.idToken}` }
 	});
 

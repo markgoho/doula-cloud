@@ -1,5 +1,6 @@
 import { parseJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { enterPractice, sessionCookieFrom, signIn } from './auth';
 import { readStaffInviteToken, seedConsultationRequest } from './stack';
@@ -28,7 +29,7 @@ test('switching Practice from the header draws the second Practice, with nothing
 	// contractor Doula.
 	const other = await seedFoundingOwner(request, { practiceName: 'Ridgeline Test Doulas', staffName: 'Morgan Owner' });
 	const otherHeaders = await signIn(request, API_URL, other.idToken);
-	const invite = await request.post(`${API_URL}/api/practices/${other.practiceId}/staff/invitations`, {
+	const invite = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId: other.practiceId }), {
 		headers: otherHeaders,
 		data: { email: sasha.email, roles: ['doula'], employmentType: 'contractor' }
 	});

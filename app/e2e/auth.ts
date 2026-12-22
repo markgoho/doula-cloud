@@ -5,6 +5,7 @@ import {
 	type BrowserContext,
 	type Page
 } from '@playwright/test';
+import { bffPath } from './bffUrl';
 import { PREVIEW_SERVER_ORIGIN } from './ports';
 import { retryPastRateLimit } from './rateLimit';
 
@@ -32,7 +33,7 @@ export async function signIn(
 	// retryPastRateLimit (rateLimit.ts) for why a repeated batch needs it
 	// here too, a repeat or two after it needs it at signup (#1138).
 	const created = await retryPastRateLimit(() =>
-		request.post(`${apiURL}/api/session`, {
+		request.post(`${apiURL}${bffPath('POST /api/session', {})}`, {
 			headers: { Authorization: `Bearer ${idToken}` }
 		})
 	);

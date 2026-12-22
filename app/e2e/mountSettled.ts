@@ -1,3 +1,4 @@
+import { bffPath } from './bffUrl';
 import type { Page, Response } from '@playwright/test';
 
 // Why a spec ever has to wait for these.
@@ -45,9 +46,9 @@ import type { Page, Response } from '@playwright/test';
  */
 export async function staffLandingSettled(tab: Page, practiceId: string): Promise<void> {
 	await Promise.all([
-		tab.waitForResponse((response) => response.url().includes('/api/staff/session')),
+		tab.waitForResponse((response) => response.url().includes(bffPath('GET /api/staff/session', {}))),
 		tab.waitForResponse((response) =>
-			response.url().includes(`/practices/${practiceId}/messages/awaiting-reply`)
+			response.url().includes(bffPath('GET /api/practices/{practiceId}/messages/awaiting-reply', { practiceId }))
 		)
 	]);
 	await tab.getByRole('status', { name: 'Loading your Practice' }).waitFor({ state: 'detached' });

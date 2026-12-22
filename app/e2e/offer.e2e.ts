@@ -1,5 +1,6 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { seedEngagement } from './stack';
 import { enterPractice, signIn } from './auth';
@@ -30,7 +31,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	// A contractor, which is what makes the fee required.
 	const doula = await seedContractorDoula(request, practiceId, headers);
 
-	const createClient = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers,
 		data: { givenName: 'Rosa', familyName: 'Martinez', email: uniqueEmail('client') }
 	});
@@ -119,14 +120,14 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	const { idToken, practiceId, staffId } = await seedFoundingOwner(request);
 	const headers = await signIn(request, API_URL, idToken);
 
-	const editMembership = await request.patch(`${API_URL}/api/practices/${practiceId}/staff/${staffId}/membership`, {
+	const editMembership = await request.patch(bffUrl('PATCH /api/practices/{practiceId}/staff/{staffId}/membership', { practiceId, staffId }), {
 		headers,
 		data: { roles: ['owner', 'admin', 'doula'], employmentType: 'contractor' }
 	});
 	const editMembershipBody = await editMembership.text();
 	expect(editMembership.ok(), `edit membership failed: ${editMembership.status()} ${editMembershipBody}`).toBe(true);
 
-	const createClient = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers,
 		data: { givenName: 'Rosa', familyName: 'Martinez', email: uniqueEmail('client') }
 	});
@@ -157,7 +158,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 	// The Start new work form, for a second Client: she is the only Doula at
 	// the Practice, so her option is there and is selected when the form
 	// opens, and the submit attaches her.
-	const createSecond = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createSecond = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers,
 		data: { givenName: 'Ines', familyName: 'Duarte', email: uniqueEmail('client') }
 	});
@@ -199,7 +200,7 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	const { idToken, practiceId } = await seedFoundingOwner(request);
 	const headers = await signIn(request, API_URL, idToken);
 
-	const createClient = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers,
 		data: { givenName: 'Rosa', familyName: 'Martinez', email: uniqueEmail('client') }
 	});

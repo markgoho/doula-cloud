@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
+import { bffUrl } from './bffUrl';
+import { PREVIEW_SERVER_ORIGIN } from './ports';
 import { seedFoundingOwner } from './staffSignup';
 import { signInEnrolled } from './mfa';
 import { seedContractorDoula } from './portalClient';
@@ -68,7 +69,7 @@ test('a non-Owner Staff member is redirected to the same screen, with no action 
 	const { practiceId, headers: ownerHeaders } = await seedEnrolledOwner(request, 'Hilltop Doulas');
 	const doula = await seedContractorDoula(request, practiceId, ownerHeaders);
 
-	const initiate = await request.post(`${API_URL}/api/practices/${practiceId}/deletion`, {
+	const initiate = await request.post(bffUrl('POST /api/practices/{practiceId}/deletion', { practiceId }), {
 		headers: { ...ownerHeaders, 'X-Confirmed': 'true' }
 	});
 	expect(initiate.ok()).toBe(true);

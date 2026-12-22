@@ -8,7 +8,7 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "bunx --bun svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && bun check --no-script -p e2e",
 		"lint": "bun lint --no-script --type-aware -c oxlint.config.ts . && bun lint --no-script -c eslint.config.js .",
 		"lint:staged": "bun lint --no-script --type-aware --staged -c oxlint.config.ts . && bun lint --no-script --staged -c eslint.config.js .",
 		"test:unit": "vitest",

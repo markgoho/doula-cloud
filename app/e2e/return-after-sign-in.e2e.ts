@@ -1,5 +1,6 @@
 import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import { staffLandingSettled } from './mountSettled';
@@ -21,7 +22,7 @@ test('a saved Birth Plan address opened signed out lands on that Birth Plan afte
 }) => {
 	const { email, password, idToken, practiceId } = await seedFoundingOwner(request);
 	const headers = await signIn(request, API_URL, idToken);
-	const created = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const created = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers,
 		data: { givenName: 'Pat', familyName: 'Client', email: uniqueEmail('client') }
 	});

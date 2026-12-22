@@ -8,6 +8,7 @@ import {
 	type BrowserContext,
 	type Page,
 } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import {
@@ -584,7 +585,7 @@ interface Filed {
 
 async function recordPayerByApi(request: APIRequestContext, seeded: Seeded) {
 	const response = await request.post(
-		`${API_URL}/api/practices/${seeded.practiceId}/engagements/${seeded.engagementId}/payer-periods`,
+		bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods', { practiceId: seeded.practiceId, engagementId: seeded.engagementId }),
 		{
 			headers: { ...seeded.staffHeaders, 'Idempotency-Key': randomUUID() },
 			data: {
@@ -609,18 +610,17 @@ async function draftAndFile(
 	seeded: Seeded,
 	visitId: string
 ): Promise<Filed> {
-	const claims = `${API_URL}/api/practices/${seeded.practiceId}/engagements/${seeded.engagementId}/claims`;
 	const headers = () => ({
 		...seeded.staffHeaders,
 		'Idempotency-Key': randomUUID(),
 	});
-	const drafted = await request.post(claims, {
+	const drafted = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/claims', { practiceId: seeded.practiceId, engagementId: seeded.engagementId }), {
 		headers: headers(),
 		data: { visitIds: [visitId] },
 	});
 	expect(drafted.ok(), `drafting: ${await drafted.text()}`).toBe(true);
 	const { claimId } = (await drafted.json()) as { claimId: string };
-	const sent = await request.post(`${claims}/${claimId}/send`, {
+	const sent = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send', { practiceId: seeded.practiceId, engagementId: seeded.engagementId, claimId }), {
 		headers: headers(),
 		data: { coverageConfirmedElsewhere: false },
 	});

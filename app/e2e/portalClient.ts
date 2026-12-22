@@ -1,6 +1,7 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { sessionCookieFrom, signIn } from './auth';
 import {
@@ -74,7 +75,7 @@ export async function signInPortalClient(page: Page, request: APIRequestContext,
  * the first press and the second.
  */
 export async function openMagicLink(page: Page, request: APIRequestContext, email: string): Promise<void> {
-	const requested = await request.post(`${API_URL}/api/portal/magic-link/request`, { data: { email } });
+	const requested = await request.post(bffUrl('POST /api/portal/magic-link/request', {}), { data: { email } });
 	expect(requested.ok(), `magic-link request failed: ${requested.status()}`).toBe(true);
 	await followMagicLink(page, request, email);
 }
@@ -182,7 +183,7 @@ export async function seedClient(
 	staffHeaders: { Cookie: string },
 	fields: NewClientFields
 ): Promise<string> {
-	const created = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const created = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers: staffHeaders,
 		data: { ...fields, email: uniqueEmail('client') }
 	});
@@ -230,7 +231,7 @@ export async function seedContractorDoula(
 ): Promise<SeededContractorDoula> {
 	const email = uniqueEmail('contractor');
 
-	const invite = await request.post(`${API_URL}/api/practices/${practiceId}/staff/invitations`, {
+	const invite = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId }), {
 		headers: ownerHeaders,
 		data: { email, roles: ['doula'], employmentType: 'contractor' }
 	});
@@ -297,7 +298,7 @@ export async function seedPortalClient(
 	// below: accessibility.e2e.ts's Staff batch does (#1854).
 	const staffHeaders = await signIn(request, API_URL, idToken);
 
-	const createClient = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers: staffHeaders,
 		data: { givenName: 'Pat', familyName: 'Client', email: clientEmail }
 	});
