@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/csrf"
+	"doula-cloud/api/internal/httpcompress"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/stripemode"
@@ -76,7 +77,7 @@ func withStepUp[T any](db *sql.DB, action opsapi.LogAction, e apierr.Endpoint[T]
 // There is no signup route: an operator login is made by hand in the tenant.
 func routes(d Deps) (http.Handler, []string) {
 	r := mount(d)
-	return clock.Middleware(d.Now)(csrf.Wrap(d.Origins, r.mux)), r.routes
+	return httpcompress.Middleware(clock.Middleware(d.Now)(csrf.Wrap(d.Origins, r.mux))), r.routes
 }
 
 func mount(d Deps) *router {
