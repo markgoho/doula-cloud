@@ -1,5 +1,6 @@
 import {
 	downloadedWordsOf,
+	exportedNarrowingWords,
 	exportFailedWords,
 	exportFilename as exportFilenameOf,
 	requestCsvExport,
@@ -9,7 +10,7 @@ import {
 import type { DoulaNarrowing } from './doulaNarrowing.js';
 import type { Fetcher } from './fetcher.js';
 import { invoiceOrderPhrase, type InvoiceOrder, type InvoicesView } from './invoice.js';
-import { sentPeriodWords, type SentDays } from './sentPeriod.js';
+import type { SentDays } from './sentPeriod.js';
 
 /**
  * What the Invoices list shows, as the export is asked for it (#2871): the
@@ -40,16 +41,13 @@ const VIEW_WORDS: Record<string, string> = { all: 'All', unpaid: 'Unpaid', overd
  * was applied is said, never its text.
  */
 export function invoicesExportedDetail(diff: Record<string, unknown>): string | undefined {
-	const { rows, view, mine, doulaId, sentFrom, sentTo, order, searched } = diff;
+	const { rows, view, order, searched } = diff;
 	const viewWords = typeof view === 'string' ? VIEW_WORDS[view] : undefined;
 	if (typeof rows !== 'number' || !viewWords) return undefined;
-	const days = typeof sentFrom === 'string' && typeof sentTo === 'string' ? { from: sentFrom, to: sentTo } : undefined;
 	const orderWords = typeof order === 'string' ? invoiceOrderPhrase(order) : undefined;
 	const parts = [
 		viewWords,
-		mine === true && "the downloader's own",
-		typeof doulaId === 'string' && "one Doula's",
-		days && `sent ${sentPeriodWords(days)}`,
+		...exportedNarrowingWords(diff),
 		orderWords,
 		searched === true ? 'with a search' : undefined
 	].filter(Boolean);

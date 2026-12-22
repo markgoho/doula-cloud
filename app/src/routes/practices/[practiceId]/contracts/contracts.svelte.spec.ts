@@ -513,6 +513,19 @@ describe('a typed name', () => {
 		await expect.element(testPage.getByRole('searchbox', { name: 'Client' })).not.toBeInTheDocument();
 	});
 
+	it('is read again when the Doula changes (#3763)', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([item(2)])));
+		const book = longBook.props as { data: ContractGroupsData };
+		const screen = await setup({ props: { ...ownerProperties, ...book } });
+		await testPage.getByRole('searchbox', { name: 'Client' }).fill('quinn');
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
+
+		await screen.rerender({ data: { ...book.data, doula: 'staff-2' } });
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(6));
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[5])[1])).toMatchObject({ search: 'quinn', doula: 'staff-2' });
+	});
+
 	it('is read by a POST per group, with the name in the body and in no address', async () => {
 		const second = item(2);
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([second])));

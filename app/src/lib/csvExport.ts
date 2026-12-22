@@ -1,6 +1,7 @@
 import type { BffRoutes } from './bff.generated.js';
 import { routeRequest } from './bffRoute.js';
 import type { Fetcher } from './fetcher.js';
+import { sentPeriodWords } from './sentPeriod.js';
 
 type CsvExportRoute = Extract<keyof BffRoutes, `POST /api/practices/{practiceId}/${string}/export`>;
 
@@ -87,4 +88,16 @@ export function saveFile(blob: Blob, filename: string) {
 	link.click();
 	link.remove();
 	URL.revokeObjectURL(url);
+}
+
+/**
+ * Whose rows a download held and the days they were sent on, from its
+ * Activity diff, in the words its feed line says them.
+ */
+export function exportedNarrowingWords({ mine, doulaId, sentFrom, sentTo }: Record<string, unknown>): string[] {
+	const words: string[] = [];
+	if (mine === true) words.push("the downloader's own");
+	if (typeof doulaId === 'string') words.push("one Doula's");
+	if (typeof sentFrom === 'string' && typeof sentTo === 'string') words.push(`sent ${sentPeriodWords({ from: sentFrom, to: sentTo })}`);
+	return words;
 }
