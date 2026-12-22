@@ -145,7 +145,6 @@ interface SetupOptions {
 	isLoadingMore?: boolean;
 	loadMoreError?: string;
 	emptyMessage?: string;
-	disclosure?: string;
 	caption?: string;
 	describedBy?: string;
 	hasRowHeader?: boolean;
@@ -177,7 +176,6 @@ async function setup({
 	isLoadingMore = false,
 	loadMoreError,
 	emptyMessage = 'No records yet.',
-	disclosure,
 	caption,
 	describedBy,
 	hasRowHeader,
@@ -202,7 +200,6 @@ async function setup({
 		isLoadingMore,
 		loadMoreError,
 		emptyMessage,
-		disclosure,
 		caption,
 		describedBy,
 		hasRowHeader,
@@ -850,8 +847,7 @@ describe('DataTable.svelte', () => {
 /*
  * The activity ledger's own signature treatment (brief.md's #433
  * amendment): a meta date column at tabular figures, the event in body
- * text, the actor muted -- and, on the Client portal only, the whole
- * table behind a closed disclosure. Class presence is what's asserted,
+ * text, the actor muted. Class presence is what's asserted,
  * the same way Text.svelte.spec.ts checks its own type-step/tone classes
  * rather than a resolved CSS custom property -- the class is the
  * component's own contract; the token behind it is tokens.spec.ts's job.
@@ -1029,30 +1025,6 @@ describe('the activity ledger treatment (#486)', () => {
 		const { container } = await setup();
 
 		expect(container.querySelector(':scope .table-view time')).toBeNull();
-	});
-
-	it('renders open with no disclosure wrapper when disclosure is omitted', async () => {
-		const { container } = await setup();
-
-		await expect.element(page.getByRole('rowheader', { name: 'Ada Lovelace' })).toBeVisible();
-		expect(container.querySelector('details')).toBeNull();
-	});
-
-	// A closed <details> removes its hidden content from the accessibility
-	// tree entirely (not merely `not visible`), so `getByRole` -- which
-	// queries that tree -- can never resolve a cell inside it; this is the
-	// same "no accessible signal for a visual fact" case svelte-tests.md's
-	// rule 1 already carves out for the table-view/record-view switch
-	// above, checked here by computed style instead.
-	it('wraps the table in a closed disclosure named by the disclosure string, when given', async () => {
-		const { container } = await setup({ disclosure: 'Everything that has happened' });
-
-		await expect.element(page.getByText('Everything that has happened')).toBeVisible();
-		expect(getComputedStyle(container.querySelector('.frame')!).display).toBe('none');
-
-		await page.getByText('Everything that has happened').click();
-		await expect.element(page.getByRole('rowheader', { name: 'Ada Lovelace' })).toBeVisible();
-		expect(getComputedStyle(container.querySelector('.frame')!).display).not.toBe('none');
 	});
 });
 
@@ -1799,15 +1771,6 @@ describe('DataTable.svelte whole-row click target (#2888)', () => {
 
 		expect(followed).toEqual([]);
 		expect(getComputedStyle(container.querySelector(':scope .table-view tbody tr')!).cursor).not.toBe('pointer');
-	});
-
-	it('finds the row only as far as the row: a table inside a closed disclosure still follows', async () => {
-		const { followed } = await setupRowTarget({ disclosure: 'All Clients' });
-		await page.getByText('All Clients').click();
-
-		await cellOf('Active').click();
-
-		expect(followed).toEqual(['/clients/Ada Lovelace']);
 	});
 
 	const newTabClicks: [string, { modifiers?: ('Control' | 'Shift' | 'Meta')[]; button?: 'middle' }][] = [

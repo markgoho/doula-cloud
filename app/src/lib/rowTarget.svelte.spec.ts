@@ -93,6 +93,16 @@ describe('rowTarget', () => {
 		expect(clicked).toHaveBeenCalledOnce();
 	});
 
+	it('looks for a control only as far as the row, so a row inside an open disclosure still follows', async () => {
+		const { row, clicked, words } = setupTarget();
+		const disclosure = document.createElement('details');
+		disclosure.open = true;
+		row.replaceWith(disclosure);
+		disclosure.append(row);
+		await words.click();
+		expect(clicked).toHaveBeenCalledOnce();
+	});
+
 	it('does not click the link when the press ends a text selection', async () => {
 		const { row, clicked, words } = setupTarget();
 		selectWordsOf(row);
