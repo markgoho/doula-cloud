@@ -3,6 +3,8 @@ import {
 	careEndedLabel,
 	careFacts,
 	contactOf,
+	doulasHeading,
+	lastSaid,
 	nextVisit,
 	otherVisits,
 	visitWhen,
@@ -146,6 +148,26 @@ describe('careEndedLabel', () => {
 
 	it('is nothing while care goes on', () => {
 		expect(careEndedLabel(false)).toBeUndefined();
+	});
+});
+
+describe('doulasHeading', () => {
+	it('counts one doula or several, and falls back to the thread when there is none', () => {
+		expect(doulasHeading([{ name: 'Priya Raman' }])).toBe('Your doula');
+		expect(doulasHeading([{ name: 'Bethany Kroll' }, { name: 'Priya Raman' }])).toBe('Your doulas');
+		expect(doulasHeading([])).toBe('Messages');
+	});
+});
+
+describe('lastSaid', () => {
+	it('puts the words under whoever said them', () => {
+		expect(lastSaid(message({}), ZONE, NOW)).toEqual({ words: 'Priya Raman: See you Saturday.', when: 'Dec 15' });
+		expect(lastSaid(message({ senderType: 'client', senderName: 'Camille' }), ZONE, NOW)?.words).toBe('You: See you Saturday.');
+	});
+
+	it('is nothing when nothing was said', () => {
+		expect(lastSaid(undefined, ZONE, NOW)).toBeUndefined();
+		expect(lastSaid(message({ body: '' }), ZONE, NOW)).toBeUndefined();
 	});
 });
 

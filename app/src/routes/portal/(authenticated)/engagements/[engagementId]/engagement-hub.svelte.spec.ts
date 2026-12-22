@@ -7,6 +7,7 @@ import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { askableDays, createdAt, detail, fixture, practiceName, visits } from './page.fixture.js';
 import { isEngagementReadNew, noteEngagementRead } from '#lib/portalEngagementRead.js';
+import { pictureAddress } from '#lib/personPictures.svelte.js';
 import { engagementLabel } from '#lib/clientRegister.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
@@ -79,7 +80,7 @@ describe('Client portal Engagement hub', () => {
 			.getByRole('heading', { level: 2 })
 			.all()
 			.map((heading) => heading.element().textContent.trim());
-		expect(headings).toEqual(['Needs you', 'Next visit', 'Messages', 'Visits']);
+		expect(headings).toEqual(['Needs you', 'Next visit', 'Your doulas', 'Visits']);
 	});
 
 	it('says who pays only when the read carries a confirmed Payer (#3466)', async () => {
@@ -220,7 +221,42 @@ describe('Client portal Engagement hub', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Send a message' }))
 			.toHaveAttribute('href', '/portal/engagements/engagement-1/messages');
-		await expect.element(page.getByText(detail.lastMessage.body)).toBeVisible();
+		await expect.element(page.getByText(`${detail.lastMessage.senderName}: ${detail.lastMessage.body}`)).toBeVisible();
+	});
+
+	it('lists every doula on her care by name, and says nothing of who covers (#3932)', async () => {
+		await setupHub();
+
+		const list = page.getByRole('list').filter({ hasText: 'Priya Raman' }).first();
+		await expect.element(list).toBeVisible();
+		const names = list.getByRole('listitem').all().map((item) => item.element().textContent.trim());
+		expect(names).toEqual(detail.doulas.map((doula) => doula.name));
+		expect(document.body.textContent).not.toMatch(/primary|backup|on call/i);
+	});
+
+	it("draws a doula's picture where there is one (#3932)", async () => {
+		await setupHub({ record: { ...detail, doulas: [{ name: 'Priya Raman', picture: 'version-1' }] } });
+
+		await expect.element(page.getByRole('heading', { name: 'Your doula', exact: true })).toBeVisible();
+		expect(pictureAddress('version-1')).toContain('/engagements/engagement-1/doula-pictures/version-1');
+	});
+
+	it('heads one doula as one, with no message yet and no birth plan offered (#3932)', async () => {
+		await setupHub({
+			record: { ...detail, doulas: [{ name: 'Priya Raman' }], lastMessage: undefined, offersBirthPlan: false, birthPlan: undefined }
+		});
+
+		await expect.element(page.getByRole('heading', { name: 'Your doula', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Send a message' })).toBeVisible();
+	});
+
+	it('keeps the way to write when nobody is on her care (#3932)', async () => {
+		mockFetch({ ...detail, doulas: [] }, [], []);
+		await render(Hub);
+
+		await expect.element(page.getByRole('heading', { name: 'Messages' })).toBeVisible();
+		await expect.element(page.getByText(detail.lastMessage.senderName, { exact: true })).toBeVisible();
+		await expect.element(page.getByText(detail.lastMessage.body, { exact: true })).toBeVisible();
 	});
 
 	it('offers no contract line before one is sent', async () => {
@@ -384,7 +420,7 @@ describe('Visits (#478)', () => {
 		await expect.element(page.getByText('Thu Feb 18, 2:00pm')).toBeVisible();
 		await expect.element(page.getByText('Aug 18, 2026')).toBeVisible();
 		expect(page.getByText(/\w{3} Aug 18|Aug 18, \d{4}, \d/).elements()).toHaveLength(0);
-		await expect.element(page.getByText(defined(visits[1]).doulaName, { exact: true })).toBeVisible();
+		await expect.element(page.getByText(defined(visits[1]).doulaName, { exact: true }).last()).toBeVisible();
 	});
 
 	// CB-G5: a Visit's type is staff-only, and naming a bereavement Visit

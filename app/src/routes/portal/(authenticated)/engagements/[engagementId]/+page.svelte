@@ -1,8 +1,8 @@
 <script lang="ts">
 	/*
 	 * The portal hub -- "Your care" (#2007, #3513). Her care, in the order
-	 * she needs it: what waits on her, the next visit, how to reach her
-	 * Doula, and then the rest. Each is a name, a status or a value, never a
+	 * she needs it: what waits on her, the next visit, every Doula on her
+	 * care and how to reach them (#3932), and then the rest. Each is a name, a status or a value, never a
 	 * sentence. No care phase, at any width: #293 found none true after a
 	 * loss, so the BFF sends none and this page draws no due date or week
 	 * count of its own. Ended care is the exception (#2217): "Care ended" is
@@ -36,7 +36,6 @@
 	import { engagementLabel } from '#lib/clientRegister.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import {
-		MESSAGES_HEADING,
 		NEEDS_HEADING,
 		NEXT_VISIT_HEADING,
 		PAST_VISITS_HEADING,
@@ -44,6 +43,8 @@
 		careEndedLabel,
 		careFacts,
 		contactOf,
+		doulasHeading,
+		lastSaid,
 		nextVisit,
 		otherVisits,
 		visitWhen,
@@ -196,7 +197,10 @@
 				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
 				readVisitRequest(engagementId)
 			]);
-			rememberPortalPictures(engagementId, [detailRead.lastMessage?.senderPicture]);
+			rememberPortalPictures(engagementId, [
+				detailRead.lastMessage?.senderPicture,
+				...detailRead.doulas.map((doula) => doula.picture)
+			]);
 			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead };
 		}, () => SERVICE_PROBLEM);
 	});
@@ -205,6 +209,8 @@
 	const next = $derived(nextVisit(visits.items));
 	const later = $derived(otherVisits(visits.items));
 	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone));
+	const doulas = $derived(detail?.doulas ?? []);
+	const lastWords = $derived(lastSaid(detail?.lastMessage, zone));
 	const needs = $derived(
 		whatNeedsYou(detail?.contract, detail?.openInvoiceCount ?? 0, detail?.totalToPayCents ?? 0)
 	);
@@ -395,16 +401,33 @@
 			{/if}
 
 			<section>
-				<Heading level={2} text={MESSAGES_HEADING} />
+				<Heading level={2} text={doulasHeading(doulas)} />
 				<div class="contact">
-					<div class="who">
-						{@render person(contact.name, contact.isPerson, contact.picture)}
-						<div class="said">
-							<strong>{contact.name}</strong>
-							{#if contact.preview}<span class="preview">{contact.preview}</span>{/if}
-							{#if contact.when}<span class="when">{contact.when}</span>{/if}
+					{#if doulas.length > 0}
+						<ul class="doulas">
+							{#each doulas as doula, index (index)}
+								<li>
+									{@render person(doula.name, true, doula.picture)}
+									<strong>{doula.name}</strong>
+								</li>
+							{/each}
+						</ul>
+						{#if lastWords}
+							<div class="said">
+								<span class="preview">{lastWords.words}</span>
+								<span class="when">{lastWords.when}</span>
+							</div>
+						{/if}
+					{:else}
+						<div class="who">
+							{@render person(contact.name, contact.isPerson, contact.picture)}
+							<div class="said">
+								<strong>{contact.name}</strong>
+								{#if contact.preview}<span class="preview">{contact.preview}</span>{/if}
+								{#if contact.when}<span class="when">{contact.when}</span>{/if}
+							</div>
 						</div>
-					</div>
+					{/if}
 					<Link href={routes.messages} label="Send a message" variant="pill" icon="chat-circle" />
 				</div>
 			</section>
@@ -629,6 +652,26 @@
 
 		.when {
 			color: var(--color-on-surface-muted);
+		}
+
+		.doulas {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-3);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.doulas li {
+			display: flex;
+			align-items: center;
+			gap: var(--space-3);
+		}
+
+		.doulas strong {
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
 		}
 
 		.visits {

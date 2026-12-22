@@ -1,9 +1,10 @@
-// Package portalpicture holds the one rule for whose picture a Client may
-// read (#3671, #3700): a Doula who has a scheduled Visit on the Client's own
+// Package portalpicture holds the rule for whose picture a Client may read
+// because of a Visit (#3671, #3700): a Doula who has a scheduled Visit on the Client's own
 // Engagement, past or coming, and who has not been taken off the work of one
 // still to come. The picture's own route and every read that carries a
 // picture's version for a Client (Messages) put this condition in their SQL,
-// so no read can name a picture the route would refuse.
+// so no read can name a picture the route would refuse. The route also serves
+// the picture of a Doula on her care today (portal.attachedDoulas, #3932).
 package portalpicture
 
 import "fmt"

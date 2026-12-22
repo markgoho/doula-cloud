@@ -125,7 +125,7 @@ describe('A Client asks for a visit', () => {
 	});
 
 	it('offers none on care that has ended, and draws no section for nothing', async () => {
-		setup({ canAsk: false, askableDays }, undefined, { ...detail, careEnded: true }, []);
+		setup({ canAsk: false, askableDays }, undefined, { ...detail, careEnded: true, doulas: [] }, []);
 		await render(Hub);
 		await expect.element(page.getByRole('heading', { name: 'Messages' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Ask for a visit' })).not.toBeInTheDocument();

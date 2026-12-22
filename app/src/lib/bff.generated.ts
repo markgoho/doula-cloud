@@ -2070,6 +2070,12 @@ export interface PortalDetail {
 	contract?: ContractsClientGlance;
 	birthPlan?: PlansClientGlance;
 	lastMessage?: Message;
+	doulas: PortalDoula[];
+}
+
+export interface PortalDoula {
+	name: string;
+	picture?: string;
 }
 
 export interface PortalVisit {

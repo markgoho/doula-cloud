@@ -7,9 +7,11 @@ import '#lib/styles/app.css';
 import { forgetHeldReads, heldReadState, holdScope } from '#lib/heldReads.svelte.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { pageState } from '#testing/routePage.js';
-import { toPageState } from '../../../../routeFixture.js';
+import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { contract, fixture as contractFixture } from './contract/page.fixture.js';
 import { fixture as messagesFixture } from './messages/page.fixture.js';
+import { detail, fixture as hubFixture } from './page.fixture.js';
+import Hub from './+page.svelte';
 import Contract from './contract/+page.svelte';
 import Messages from './messages/+page.svelte';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -171,6 +173,24 @@ describe('who a held portal page may be drawn for', () => {
 		await visit();
 
 		expect(page.getByText(SENT_LABEL).elements()).toHaveLength(0);
+	});
+});
+
+describe('the home of a return visit with no signal (#3932)', () => {
+	it('still names every doula from what the tab holds', async () => {
+		Object.assign(pageState, toPageState(hubFixture));
+		apiFetchWithSession.mockImplementation(toApiResponder(hubFixture));
+		const first = await render(Hub);
+		await expect.element(page.getByRole('heading', { name: 'Your doulas' })).toBeVisible();
+		await first.unmount();
+
+		apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
+		await render(Hub);
+
+		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(true));
+		for (const doula of detail.doulas) {
+			await expect.element(page.getByRole('listitem').filter({ hasText: doula.name }).first()).toBeVisible();
+		}
 	});
 });
 

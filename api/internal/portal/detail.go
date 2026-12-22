@@ -114,6 +114,10 @@ type Detail struct {
 	Contract    *contracts.ClientGlance `json:"contract,omitempty"`
 	BirthPlan   *plans.ClientGlance     `json:"birthPlan,omitzero"`
 	LastMessage *message.Message        `json:"lastMessage,omitempty"`
+	// Doulas is everyone on her care today, by name (#3932): each Doula
+	// with an open, granted Attachment. Empty while nobody is on it and once
+	// care has ended.
+	Doulas []Doula `json:"doulas"`
 }
 
 // DetailHandler views the caller's Engagement's basic detail. Must be
@@ -176,6 +180,16 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
+		}
+
+		doulas, err := attachedDoulas(r.Context(), tx, engagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		for _, doula := range doulas {
+			d.Doulas = append(d.Doulas, doula.Doula)
 		}
 
 		w.JSON(http.StatusOK, d)
