@@ -11,7 +11,7 @@ It is one signup, not two. Capterra's "Get Your Product Listed" button now goes 
 - **Fixed sentences are word for word or absent.** The ones used here: the category sentence, the Credit sentence, the missing-features sentence ([`message.md`](../marketing/message.md), "Fixed word for word"), and the home page's lines for what DoulaCloud does.
 - **Claims are what trunk shows (R7).** Each feature below is checked against `GLOSSARY.md` and the routes under `app/src/routes/practices/[practiceId]/` and `app/src/routes/portal/` on 2026-12-09. The list is the home page's "What DoulaCloud does", which `message.md` checked on 2026-12-06.
 - **No adjective about the product, no "the only", "the first", "unlike", "all in one" or "one place" (ADR-0047, ADR-0048).** No other product is named. No count of users, no testimonial, no award.
-- **No HIPAA claim.** DoulaCloud signs no business associate agreement ([`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing"). Every compliance and certification box stays unticked.
+- **One HIPAA sentence, and no other claim.** DoulaCloud's Terms include a business associate agreement for a practice that is a covered entity ([`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing"). Every compliance and certification box stays unticked. Changed 2026-12-22: the Terms of 2027-01-01 (#3409) include the agreement.
 - **No paid placement, no bought or incentivized review** ([ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): no bought links, no pool spent on this). Both sites sell upgrades; a free listing is the whole of this ticket.
 - **Capterra bars a call to action and contact details in a description** (guidelines, below). So the long description has no "Start", no email address and no link. The email address is in the field that asks for contact.
 - **G2 asks for a description that is not the website's stock text.** The wording below is shorter and plainer than the home page's, and the founder's read-aloud is where it is made his.
@@ -95,7 +95,7 @@ For Capterra's description field and G2's product description. Plain text, no fo
 >
 > In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 >
-> DoulaCloud is for practices in the United States. DoulaCloud doesn't sign a business associate agreement under HIPAA.
+> DoulaCloud is for practices in the United States. DoulaCloud's Terms include a business associate agreement for a practice that is a covered entity under HIPAA.
 
 About 220 words. Each part has a source:
 
@@ -197,7 +197,7 @@ For a field that asks what the product does not do, or for the "cons" of a profi
 
 > In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 
-And for a compliance field, a security field or a certification list: nothing is ticked. If a form needs words, it is one sentence: "DoulaCloud doesn't sign a business associate agreement under HIPAA."
+And for a compliance field, a security field or a certification list: nothing is ticked. If a form needs words, it is one sentence: "DoulaCloud's Terms include a business associate agreement for a practice that is a covered entity under HIPAA."
 
 Working with no signal is not on trunk, and so no field mentions it ([`message.md`](../marketing/message.md), "Working with no signal is not on trunk").
 

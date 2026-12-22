@@ -89,7 +89,7 @@ export const DOULACLOUD_FACTS: readonly string[] = [
 	'You can ask another doula in your practice to take a client. That doula accepts or declines.',
 	'You get a link to put on your website. A family uses it to send you a name, an email address and a message.',
 	"A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.",
-	"DoulaCloud doesn't sign a business associate agreement (BAA) and makes no HIPAA claim."
+	"DoulaCloud's Terms include a business associate agreement (BAA) for a practice that is a covered entity under HIPAA."
 ];
 
 // "$20" or "$20.50" as a number of dollars.

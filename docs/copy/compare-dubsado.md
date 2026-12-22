@@ -32,7 +32,7 @@ Every fact is from Dubsado's own public page, read on 2026-12-11.
 | Contract, birth plan, visits, on-call view, messages, invoices, client sign-in link, ask another doula, a link for your website | [`home-page.md`](home-page.md), "What DoulaCloud does" |
 | A client can't book a visit or fill in an intake form, and there's no app in an app store | `home-page.md`, "What DoulaCloud doesn't have" |
 | No monthly fee, three free Credits, every feature included, sales tax where it applies | [`pricing-page.md`](pricing-page.md) |
-| Signs no BAA, no HIPAA claim | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
+| The Terms include a BAA for a practice that is a covered entity under HIPAA. Changed 2026-12-22: the Terms of 2027-01-01 (#3409) include the agreement. | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
 
 ---
 

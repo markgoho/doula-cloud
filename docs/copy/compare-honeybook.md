@@ -36,7 +36,7 @@ Every fact is from HoneyBook's own public page, read on 2026-12-11. No review of
 | Contract written once, signed online; birth plan as a PDF; visits with notes; on-call view; messages thread; invoices paid by card to the practice's own Stripe account; client signs in from an emailed link; ask another doula; a link for your website to take a client | [`home-page.md`](home-page.md), "What DoulaCloud does" |
 | A client can't book a visit or fill in an intake form, and there's no app in an app store | `home-page.md`, "What DoulaCloud doesn't have" |
 | No monthly fee, same price for every practice, every feature included, three free Credits, sales tax where it applies | [`pricing-page.md`](pricing-page.md) |
-| Signs no BAA, no HIPAA claim | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
+| The Terms include a BAA for a practice that is a covered entity under HIPAA. Changed 2026-12-22: the Terms of 2027-01-01 (#3409) include the agreement. | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
 
 ---
 
@@ -75,7 +75,7 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 - You can ask another doula in your practice to take a client. That doula accepts or declines.
 - You get a link to put on your website. A family uses it to send you a name, an email address and a message.
 - A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
-- DoulaCloud doesn't sign a business associate agreement (BAA) and makes no HIPAA claim.
+- DoulaCloud's Terms include a business associate agreement (BAA) for a practice that is a covered entity under HIPAA.
 
 ## Where HoneyBook is the better pick
 

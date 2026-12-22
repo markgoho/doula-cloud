@@ -132,7 +132,7 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 - **No adjective about the product.** "Easy", "simple", "secure" and "the best" appear nowhere outside a quoted doula's words (ADR-0047).
 - **No "the only", "the first", "unlike", "all in one" or "one place"** (ADR-0048).
 - **Nothing shaped like a deadline or a limit** (ADR-0047).
-- **No HIPAA claim.** ADR-0047 lists "held under a HIPAA business associate agreement" among what the site states. The Terms of Service say DoulaCloud signs none ([`terms-of-service-page.md`](../copy/terms-of-service-page.md), "HIPAA and insurance billing"). The Terms are the fact.
+- **One HIPAA sentence, and no other claim.** "DoulaCloud's Terms include a business associate agreement for a practice that is a covered entity under HIPAA." The Terms of Service are the fact ([`terms-of-service-page.md`](../copy/terms-of-service-page.md), "HIPAA and insurance billing"). ADR-0047 lists "held under a HIPAA business associate agreement" among what the site states. Changed 2026-12-22: the Terms of 2027-01-01 (#3409) include the agreement.
 - **No testimonial, no count, no trusted-by row** (ADR-0044).
 - **No pronoun for a doula or a Client.** "You" for the reader (`brand.md`).
 
