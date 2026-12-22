@@ -360,6 +360,17 @@ func TestGrandfatheredListDoesNotGrow(t *testing.T) {
 	}
 }
 
+func TestNoTwoMigrationsShareAVersion(t *testing.T) {
+	seen := map[string]string{}
+	for _, name := range migrationFiles(t) {
+		version, _, _ := strings.Cut(name, "_")
+		if other, ok := seen[version]; ok {
+			t.Errorf("%s and %s share version %s: goose refuses to run either; rename the one that has not been applied to the next free number", other, name, version)
+		}
+		seen[version] = name
+	}
+}
+
 // migrationFiles lists the embedded migrations, newest last.
 func migrationFiles(t *testing.T) []string {
 	t.Helper()

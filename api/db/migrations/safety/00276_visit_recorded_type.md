@@ -1,4 +1,4 @@
-# 00275 — a Visit's recorded type
+# 00276 — a Visit's recorded type
 
 ## ADD CONSTRAINT ... CHECK
 
