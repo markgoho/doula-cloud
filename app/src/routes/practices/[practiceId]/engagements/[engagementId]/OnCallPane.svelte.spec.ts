@@ -1,6 +1,6 @@
 /*
  * The On call pane (ADR-0077): one birth as a bar with its due date, and
- * three quiet acts that open a drawer. The rows of Doulas, the days and the
+ * the quiet acts that open a drawer. The rows of Doulas, the days and the
  * times a Doula cannot be reached are in the drawers, not on the page.
  */
 import { createRawSnippet } from 'svelte';
@@ -94,18 +94,22 @@ describe('one birth as a bar', () => {
 		expect(testPage.getByRole('heading', { name: 'Doulas on this birth' }).query()).toBeNull();
 	});
 
-	it('names the three quiet acts for an Owner', async () => {
+	it('names the quiet acts for an Owner', async () => {
 		await render(OnCallPane, properties({ isAttachQuestion: true }));
 
+		await expect.element(testPage.getByRole('button', { name: 'Change start' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Change days' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Add a Doula' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Add time away' })).toBeVisible();
 	});
 
-	it('draws no Change days for a Doula who is not an Owner or Admin', async () => {
+	it('shows a Doula who is not an Owner or Admin the days and the rule, and no Change start or Change days', async () => {
 		const asDoula = { ...session, roles: ['doula'] } as Properties['session'];
 		await render(OnCallPane, properties({ session: asDoula }));
 
+		await expect.element(testPage.getByText('Feb 10 to Mar 10', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText("The Practice's rule")).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Change start' }).query()).toBeNull();
 		expect(testPage.getByRole('button', { name: 'Change days' }).query()).toBeNull();
 		await expect.element(testPage.getByRole('button', { name: 'Add time away' })).toBeVisible();
 	});
@@ -206,6 +210,15 @@ describe('with no due date', () => {
 
 		await expect.element(testPage.getByText('Add a due date to see on-call days.')).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Add due date' }).query()).toBeNull();
+	});
+});
+
+describe('with no on-call days to come', () => {
+	it.each(['postpartum', 'completed', 'ended_before_start'] as const)('shows no start and no Change start: %s', async (noWindowReason) => {
+		await render(OnCallPane, properties({ onCall: { ...noDueDate, noWindowReason } }));
+
+		await expect.element(testPage.getByText('Starts', { exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Change start' })).not.toBeInTheDocument();
 	});
 });
 

@@ -132,6 +132,17 @@ describe('entryValue', () => {
 		expect(value({ kind: 'change', values: { employmentType: {} } })).toBeUndefined();
 	});
 
+	it('reads one birth’s on-call start, and the Practice’s rule where it has none', () => {
+		const change = (before: unknown, after: unknown) => value({ kind: 'change', values: { before, after } }, 'on_call_rule_changed');
+		const none: unknown = JSON.parse('{"startRule":null,"startWeek":null}');
+		expect(change(none, { startRule: 'gestational_week', startWeek: 39 })).toEqual({ was: "The Practice's rule", now: 'Week 39' });
+		expect(change({ startRule: 'attachment_granted', startWeek: undefined }, none)).toEqual({
+			was: 'The day a Doula took the birth',
+			now: "The Practice's rule"
+		});
+		expect(value({ kind: 'change', values: {} }, 'on_call_rule_changed')).toEqual({ was: "The Practice's rule", now: "The Practice's rule" });
+	});
+
 	it('reads the day a pregnancy ended', () => {
 		expect(value({ kind: 'change', values: { pregnancyEndedOnAfter: '2026-12-10' } }, 'birth_outcome_recorded')).toEqual({ fact: 'Dec 10' });
 		expect(value({ kind: 'change', values: {} }, 'birth_outcome_recorded')).toBeUndefined();

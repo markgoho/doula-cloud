@@ -46,21 +46,7 @@ func PutRuleHandler() apierr.Endpoint[RuleResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		details := map[string]string{}
-		switch {
-		case req.StartRule == nil && req.StartWeek != nil:
-			details["startWeek"] = MsgWeekWithoutRule
-		case req.StartRule == nil:
-		case *req.StartRule == StartAttachmentGranted && req.StartWeek != nil:
-			details["startWeek"] = MsgWeekWithoutRule
-		case *req.StartRule == StartGestationalWeek:
-			if req.StartWeek == nil || *req.StartWeek < minStartWeek || *req.StartWeek > maxStartWeek {
-				details["startWeek"] = MsgStartWeekRange
-			}
-		case *req.StartRule != StartAttachmentGranted:
-			details["startRule"] = MsgUnknownStartRule
-		}
-		if len(details) > 0 {
+		if details := validateRule(req); len(details) > 0 {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The on-call rule could not be saved.", details)
 			return
 		}
@@ -101,6 +87,25 @@ func PutRuleHandler() apierr.Endpoint[RuleResponse] {
 		}
 		w.JSON(http.StatusOK, RuleResponse(req))
 	}, staffauth.EngagementID())
+}
+
+// validateRule is what is wrong with an Engagement's own start rule, by field.
+func validateRule(req RuleRequest) map[string]string {
+	details := map[string]string{}
+	switch {
+	case req.StartRule == nil && req.StartWeek != nil:
+		details["startWeek"] = MsgWeekWithoutRule
+	case req.StartRule == nil:
+	case *req.StartRule == StartAttachmentGranted && req.StartWeek != nil:
+		details["startWeek"] = MsgWeekWithoutRule
+	case *req.StartRule == StartGestationalWeek:
+		if req.StartWeek == nil || *req.StartWeek < minStartWeek || *req.StartWeek > maxStartWeek {
+			details["startWeek"] = MsgStartWeekRange
+		}
+	case *req.StartRule != StartAttachmentGranted:
+		details["startRule"] = MsgUnknownStartRule
+	}
+	return details
 }
 
 // NarrowingRequest is one Doula's narrowing, as calendar days in the

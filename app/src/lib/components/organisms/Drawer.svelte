@@ -92,6 +92,13 @@
 		return getComputedStyle(dialog).getPropertyValue('--drawer-full-width').trim() === '1';
 	}
 
+	// Closed before the content updates: a caller that unmounts its form on
+	// close would take focus out of the panel first, and a `show()`n dialog
+	// gives focus back to its opener only while focus is still inside it.
+	$effect.pre(() => {
+		if (!open && dialog?.open) dialog.close();
+	});
+
 	// Read once, at the moment the effect below opens the dialog -- not
 	// re-read on a later resize while it stays open. A native <dialog>
 	// cannot switch between showModal() and show() without closing and

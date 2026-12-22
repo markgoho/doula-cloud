@@ -304,7 +304,7 @@ var catalog = map[string]Kind{
 	string(ActionDoulaAttached):                doulas(TargetEngagement).naming(DiffKeyAttachedStaffID),
 	string(ActionDoulaTakenOff):                doulas(TargetEngagement).naming(DiffKeyAttachedStaffID),
 	string(ActionOnCallNarrowingChanged):       doulas(TargetEngagement),
-	string(ActionOnCallRuleChanged):            doulas(TargetEngagement),
+	string(ActionOnCallRuleChanged):            doulas(TargetEngagement).with(DetailChange, keyBefore, keyAfter),
 	string(ActionCoverageGapCreated):           doulas(TargetEngagement).with(DetailGap, keyAfter),
 	string(ActionCoverageGapUpdated):           doulas(TargetEngagement).with(DetailGap, keyBefore, keyAfter),
 	string(ActionCoverageGapCleared):           doulas(TargetEngagement).with(DetailGap, keyBefore),

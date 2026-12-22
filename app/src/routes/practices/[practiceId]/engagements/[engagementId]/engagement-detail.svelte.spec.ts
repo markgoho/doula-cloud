@@ -19,6 +19,7 @@ import {
 	detail as fixtureDetail,
 	doulaFees,
 	fixture,
+	onCallPanel,
 	session
 } from './page.fixture.js';
 import { REMIND_WITHHELD_WORDS, type Contract, type RemindWithheld } from '#lib/contract.js';
@@ -499,7 +500,7 @@ describe('a birth Engagement with no due date (#2118)', () => {
 		const respond = toApiResponder(fixture);
 		apiFetchWithSession.mockImplementation((path: string) =>
 			path.endsWith('/on-call')
-				? Promise.resolve(jsonResponse({ doulas: [], gaps: [], noWindowReason: 'no_due_date' }))
+				? Promise.resolve(jsonResponse({ ...onCallPanel, window: undefined, doulas: [], gaps: [], noWindowReason: 'no_due_date' }))
 				: respond(path)
 		);
 		await render(Page, { data: { ...noDueDateDetail, session: sessionFor(['owner']) } });

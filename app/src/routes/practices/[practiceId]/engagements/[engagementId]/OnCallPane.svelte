@@ -4,11 +4,12 @@
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { addDays } from '#lib/dayRange.js';
 	import { soleOf } from '#lib/nonEmpty.js';
-	import { formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatCalendarDayNear, formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { instantFromWall } from '#lib/zonedTime.js';
 	import { reasonHint } from '#lib/cannotBeReached.js';
 	import { hasOtherOwnerOrAdmin, hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
 	import { clearGap, describeNoWindow, saveGap, saveNarrowing, type CoverageGap } from '#lib/onCall.js';
+	import { onCallStartWords } from '#lib/onCallRule.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
 	import { shortDay, type BarSegment } from '#lib/onCallBar.js';
 	import type { FormError } from '#lib/formErrors.js';
@@ -25,10 +26,12 @@
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
+	import OnCallStartForm from './OnCallStartForm.svelte';
 	import { BAR_DAYS, barSegmentsOf } from './onCallGap.js';
 	import type { Properties } from './OnCallPane.types.js';
 
@@ -63,6 +66,8 @@
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(session));
 	const sayDay = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
 
+	const sayNear = (day: string) => formatCalendarDayNear(day, timeZone, now);
+
 	const segments = $derived(onCall ? barSegmentsOf(onCall, timeZone, todayInZone, isSolo ? clientId : undefined) : []);
 	const due = $derived(dueDate ? { day: dueDate, label: `Due ${shortDay(dueDate)}` } : undefined);
 
@@ -92,6 +97,7 @@
 
 	let isDaysOpen = $state(false);
 	let daysFor = $state<string | undefined>();
+	let isStartOpen = $state(false);
 	let isAwayOpen = $state(false);
 	let isGapFormOpen = $state(false);
 	let refocusedGapId = $state<string | undefined>();
@@ -126,6 +132,18 @@
 		resetNarrowing();
 		if ((onCall?.doulas.length ?? 0) <= 1) closeDays();
 		else daysFor = undefined;
+	}
+
+	function openStart() {
+		onCallActed.clear();
+		isStartOpen = true;
+	}
+
+	async function finishStart() {
+		isStartOpen = false;
+		void loadActivity();
+		await loadOnCall();
+		onCallActed.say('On-call start saved.');
 	}
 
 	function clearGapFields() {
@@ -311,6 +329,20 @@
 		!onCall?.window && (onCall?.noWindowReason === 'no_due_date' || onCall?.noWindowReason === 'no_due_date_no_doula')
 	);
 
+	const isStartInForce = $derived(
+		!!onCall && !['postpartum', 'completed', 'ended_before_start'].includes(onCall.noWindowReason ?? '')
+	);
+	const canChangeStart = $derived(isPracticeOwnerOrAdmin && isStartInForce);
+
+	const ruleFacts = $derived.by((): RecordFact[] => {
+		if (!onCall || !isStartInForce) return [];
+		const { window, rule } = onCall;
+		return [
+			...(window ? [{ label: 'On call', value: `${sayNear(window.start)} to ${sayNear(window.end)}` }] : []),
+			{ label: 'Starts', value: onCallStartWords(rule), more: rule.overridden ? 'This birth only' : "The Practice's rule" }
+		];
+	});
+
 	const canChangeDays = $derived(isPracticeOwnerOrAdmin && !!onCall?.window && (onCall?.doulas.length ?? 0) > 0);
 	const canRecordGap = $derived(!!onCall?.window && gapStaffOptions.length > 0);
 	const hasGaps = $derived((onCall?.gaps.length ?? 0) > 0);
@@ -440,8 +472,13 @@
 		{/if}
 	{/if}
 
-	{#if canChangeDays || isAttachQuestion || canRecordGap || hasGaps}
+	{#if ruleFacts.length > 0}<RecordFacts facts={ruleFacts} />{/if}
+
+	{#if canChangeStart || isAttachQuestion || canRecordGap || hasGaps}
 		<cluster-l class="quiet" space="var(--space-2)">
+			{#if canChangeStart}
+				<Button label="Change start" variant="text" size="sm" onClick={openStart} />
+			{/if}
 			{#if canChangeDays}
 				<Button label="Change days" variant="text" size="sm" onClick={openDays} />
 			{/if}
@@ -457,6 +494,12 @@
 	{#if onCallActed.message}
 		<Notice variant="status" message={onCallActed.message} isFocusedOnAppear />
 	{/if}
+
+	<Drawer bind:open={isStartOpen} heading="Change start" description={clientName}>
+		{#if isStartOpen}
+			<OnCallStartForm {reference} {onCall} {timeZone} {now} onSaved={finishStart} onCancel={() => (isStartOpen = false)} />
+		{/if}
+	</Drawer>
 
 	<Drawer bind:open={() => isDaysOpen, (value) => (value ? (isDaysOpen = true) : closeDays())} heading="Change days" description={clientName} initialFocus={daysFor ? 'first-field' : 'panel'}>
 		{#if isDaysOpen}

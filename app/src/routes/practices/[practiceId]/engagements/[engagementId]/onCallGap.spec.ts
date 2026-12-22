@@ -3,7 +3,8 @@ import type { EngagementOnCall } from '#lib/onCall.js';
 import { barSegmentsOf, barSourceOf, gapCover } from './onCallGap.js';
 
 const ZONE = 'America/New_York';
-const rule = { startRule: 'gestational_week' as const, startWeek: 37, graceDays: 14, overridden: false };
+const practice = { startRule: 'gestational_week' as const, startWeek: 37, graceDays: 14 };
+const rule = { ...practice, overridden: false, practice };
 
 const onCall = (overrides: Partial<EngagementOnCall> = {}): EngagementOnCall => ({
 	window: { start: '2026-12-01', end: '2027-01-30' },

@@ -193,6 +193,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active"}),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionPayerRecorded), Diff: sealed},
 		b.on(string(activity.ActionPayerRecorded), map[string]any{"after": map[string]any{"kind": "tricare", "memberId": "AB12345C"}}),
+		b.on(string(activity.ActionOnCallRuleChanged), map[string]any{"before": map[string]any{"startRule": nil, "startWeek": nil}, "after": map[string]any{"startRule": "gestational_week", "startWeek": 39}}),
 	)
 	const none = `null`
 	want := []string{
@@ -205,6 +206,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		`{"kind":"change","values":{"causedBy":"visit_logged","statusAfter":"active","statusBefore":"intake","visitScheduledAt":"2027-03-07T15:00:00Z"}}`,
 		`{"kind":"change","values":{"statusAfter":"active","statusBefore":"intake"}}`,
 		none, none,
+		`{"kind":"change","values":{"after":{"startRule":"gestational_week","startWeek":39},"before":{"startRule":null,"startWeek":null}}}`,
 	}
 	for i, s := range said {
 		got, err := json.Marshal(s.Detail, json.Deterministic(true))

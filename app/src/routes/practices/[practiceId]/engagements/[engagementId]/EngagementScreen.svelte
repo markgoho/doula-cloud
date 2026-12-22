@@ -1909,7 +1909,7 @@ if (contractBilling) {
 
 	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
 		const tonight = onCall ? onCall.tonight : detail.tonight;
-		const startsFrom = detail.onCallWindow?.from;
+		const startsFrom = onCall ? onCall.window?.start : detail.onCallWindow?.from;
 		const unansweredAt = unansweredSince(messages);
 		const openOffers = offers.filter((offer) => isOfferOpen(offer));
 		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];

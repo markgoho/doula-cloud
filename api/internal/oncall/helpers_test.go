@@ -28,6 +28,7 @@ const (
 	statusSkipped = "skipped"
 	fieldWeek     = "startWeek"
 	fieldFrom     = "from"
+	fieldRule     = "startRule"
 	adaWhitfield  = "Ada Whitfield"
 )
 

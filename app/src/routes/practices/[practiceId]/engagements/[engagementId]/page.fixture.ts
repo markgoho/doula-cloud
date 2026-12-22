@@ -146,7 +146,8 @@ export const onCallPanel: EngagementOnCall = {
 		startRule: 'gestational_week',
 		startWeek: 37,
 		graceDays: 14,
-		overridden: false
+		overridden: false,
+		practice: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 }
 	},
 	doulas: [
 		{
