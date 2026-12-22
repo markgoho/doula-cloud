@@ -63,6 +63,9 @@ func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
 			return
 		}
 		if view.FrequencyCode == FrequencyVoid {
+			if !statementHolds(ctx, w, c, view) {
+				return
+			}
 			sendWithdrawal(ctx, w, r, c, view)
 			return
 		}
@@ -98,6 +101,9 @@ func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (
 // changes nothing.
 func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, view View) {
 	if view.Submission != nil && view.Submission.CanSendAgain {
+		if !statementHolds(ctx, w, c, view) {
+			return
+		}
 		if err := queueSubmission(ctx, c, view, nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)

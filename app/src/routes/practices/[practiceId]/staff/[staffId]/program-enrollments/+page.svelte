@@ -239,10 +239,13 @@
 {#snippet certification()}
 	{#if record}
 		<Heading level={2} variant="section" text="New York Certification Statement" />
-		<Text
-			text="New York asks for a notarized Certification Statement every year. Enter the date it was signed, and the date it is due again is worked out."
-		/>
-		<LabeledField id={ids.signedOn} label="Date signed" error={certificationSubmission.errorFor(ids.signedOn)}>
+		<Text text="New York Medicaid fee-for-service asks for a new notarized statement every year." />
+		<LabeledField
+			id={ids.signedOn}
+			label="Date signed"
+			hint="If the form has an earlier “As of” date, enter that one."
+			error={certificationSubmission.errorFor(ids.signedOn)}
+		>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput {id} {describedBy} {invalid} type="date" value={signedOn} onInput={(value) => (signedOn = value)} />
 			{/snippet}

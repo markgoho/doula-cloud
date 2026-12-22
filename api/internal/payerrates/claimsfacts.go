@@ -137,6 +137,13 @@ type BillingProvider struct {
 	Source                    string `json:"source"`
 }
 
+// CertificationStatement records that a payer asks for the yearly statement a
+// provider signs before it takes that provider's transactions. A Managed Care
+// plan does not take it from its program: a plan's Claim goes to the plan.
+type CertificationStatement struct {
+	Source string `json:"source"`
+}
+
 // Unmodeled is a limit the model cannot express yet. It is recorded with its
 // source and a check that meets it warns and never refuses.
 type Unmodeled struct {
@@ -345,6 +352,9 @@ func (p Payer) validateClaimsFacts() error {
 		if (!b.GroupAffiliation && !b.IndividualOwnServicesOnly) || !listed(b.Source) {
 			return fail("billingProvider", "needs a rule and a source the payer lists")
 		}
+	}
+	if s := p.CertificationStatement; s != nil && !listed(s.Source) {
+		return fail("certificationStatement", "needs a source the payer lists")
 	}
 	for _, limit := range p.Unmodeled {
 		if limit.Text == "" || !listed(limit.Source) {

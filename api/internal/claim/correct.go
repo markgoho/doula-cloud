@@ -323,6 +323,9 @@ func VoidHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
+		if !statementHolds(ctx, w, c, view) {
+			return
+		}
 		paid, _ := lastPaid(decisions)
 		versionID, ok := insertResubmission(ctx, w, c, view, FrequencyVoid, paid.payerNumber)
 		if !ok {
@@ -347,9 +350,11 @@ func VoidHandler() apierr.Endpoint[View] {
 
 // jscpd:ignore-end
 
-// sendWithdrawal freezes a void version and queues it. A withdrawal clears
-// none of the checks a Claim does: it takes nothing from the payer, so a
-// lapsed enrollment or a changed Payer does not hold it back.
+// sendWithdrawal freezes a void version and queues it. Its callers have checked
+// the Certification Statement, without which the payer's system takes no
+// transaction at all. A withdrawal clears no other check a Claim does: it takes
+// nothing from the payer, so a lapsed enrollment or a changed Payer does not
+// hold it back.
 func sendWithdrawal(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, view View) {
 	if err := freeze(ctx, c, view); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

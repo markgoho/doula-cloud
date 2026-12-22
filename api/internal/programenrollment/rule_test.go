@@ -12,18 +12,17 @@ import (
 var ohio = payerrates.Payer{ID: "medicaid-oh", Kind: payerrates.KindMedicaid, Jurisdiction: "OH"}
 
 func TestEvaluate_AProgramWithNoNewYorkRulesNeedsOnlyTheEnrollment(t *testing.T) {
-	f := payerrates.File{Payers: []payerrates.Payer{ohio}}
 	group := Biller{BillsAs: BillsAsGroup, NPI: "1234567893"}
 	active := &Enrollment{PayerID: ohio.ID, Status: StatusActive, EffectiveFrom: "2027-01-02", RevalidationDue: "2027-12-31"}
 
-	if got := evaluate(f, ohio, facts{enrollment: active, biller: group, doulaNPI: "1245319599"}, "2027-03-10"); !got.Ready || got.Reasons == nil {
+	if got := evaluate(ohio, facts{enrollment: active, biller: group, doulaNPI: "1245319599"}, "2027-03-10", "2027-03-10"); !got.Ready || got.Reasons == nil {
 		t.Fatalf("got %+v, want ready with an empty list of reasons", got)
 	}
-	if got := evaluate(f, ohio, facts{biller: group, doulaNPI: "1245319599"}, "2027-03-10"); got.Ready || len(got.Reasons) != 1 || got.Reasons[0].Code != ReasonNotEnrolled {
+	if got := evaluate(ohio, facts{biller: group, doulaNPI: "1245319599"}, "2027-03-10", "2027-03-10"); got.Ready || len(got.Reasons) != 1 || got.Reasons[0].Code != ReasonNotEnrolled {
 		t.Fatalf("got %+v, want only not enrolled", got)
 	}
 	individual := Biller{BillsAs: BillsAsIndividual, NPI: "1234567893", Name: "Maya Chen"}
-	if got := evaluate(f, ohio, facts{enrollment: active, biller: individual, doulaNPI: "1245319599"}, "2027-03-10"); !got.Ready {
+	if got := evaluate(ohio, facts{enrollment: active, biller: individual, doulaNPI: "1245319599"}, "2027-03-10", "2027-03-10"); !got.Ready {
 		t.Fatalf("got %+v, want ready: only a payer with the rule holds an individual to that doula's own Visits", got)
 	}
 }
@@ -47,6 +46,9 @@ func TestNormalize_AcceptsADigitGroupedNPI(t *testing.T) {
 func TestDueOn_IsOneYearOnAndEmptyForNoDate(t *testing.T) {
 	if got := DueOn("2027-01-15"); got != "2028-01-15" {
 		t.Fatalf("DueOn = %q", got)
+	}
+	if got := DueOn("2028-02-29"); got != "2029-02-28" {
+		t.Fatalf("DueOn of a leap day = %q, want February 28", got)
 	}
 	if got := DueOn("nonsense"); got != "" {
 		t.Fatalf("DueOn of nonsense = %q, want empty", got)

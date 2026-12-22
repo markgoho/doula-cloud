@@ -56,7 +56,9 @@ var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", servic
 // each read and never stored: the Practice's agreement, the Payer in force on
 // each date (confirmed by an Eligibility check), a live claims enrollment on
 // the day it is sent where the Payer needs one, a live remittance enrollment,
-// each rendering Doula's Program enrollment, the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
+// each rendering Doula's Program enrollment on the date of service, that
+// Doula's Certification Statement on the day it is sent where the Payer asks
+// for one, the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
 // the pregnancy, and the birth attestation. A limit the rates file cannot
 // model is a warning, never a refusal. The send (#3474) calls it and refuses
 // while Problems is not empty.
@@ -150,7 +152,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, l.PayerID, l.ServiceDate)
+	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, l.PayerID, l.ServiceDate, today)
 	switch {
 	case errors.Is(err, programenrollment.ErrUnknownProgram):
 		res.add(CodePayerUnsupported, payer.Name+" is not a program DoulaCloud can send Claims to", l.LineID)

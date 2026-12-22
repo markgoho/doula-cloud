@@ -25,16 +25,16 @@
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 59 | 38 | 1 | 20 | 0 | 6 |
-| New York Managed Care | 12 | 5 | 0 | 7 | 0 | 1 |
+| New York fee-for-service | 59 | 39 | 1 | 19 | 0 | 5 |
+| New York Managed Care | 12 | 5 | 0 | 7 | 0 | 0 |
 | Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 14 | 11 | 0 | 3 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **213** | **141** | **1** | **60** | **11** | **22** |
+| **All** | **213** | **142** | **1** | **59** | **11** | **20** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 104 of 176.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 105 of 176.
 
 ## New York Medicaid, fee-for-service
 
@@ -95,9 +95,9 @@
 | N37 | A doula who bills as an individual needs no group, and is the billing provider on the claim | programenrollment/biller.go, claim/submission.go:285 | [PM] §13.1.1 | "The enrolled doula is the billing provider." | quoted | data | Known by the billing NPI being that doula's own. Changes [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 2. [#3869](https://github.com/markgoho/doula-cloud/issues/3869) |
 | N37a | An individual doula's NPI bills only for that doula's own Visits | rates.json:918, programenrollment/programenrollment.go:213 | [PM] §13.4, §13.3.2 | "they are required to have rendered the service, certify as such, and utilize their individual provider number"; "An individual's Medicaid provider number may not be used to bill for services performed by other group members." | quoted | data | A second doula's Visit is held back until the Practice enters a group's NPI. [#3869](https://github.com/markgoho/doula-cloud/issues/3869) |
 | N38 | Revalidation is due on a date the Practice enters | programenrollment/programenrollment.go:179-180 | [PM] §18.4 | "every five years" | quoted | generic | The code asks for the date and assumes no interval |
-| N39 | A Certification Statement lasts one year | programenrollment/programenrollment.go:143-149 | [ETIN] | "ETIN certifications need to be certified every year." | quoted | hardcoded | |
-| N40 | The statement is checked against the date of service | programenrollment/programenrollment.go:186-191 | [ETIN] | "In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active." | inferred | hardcoded | **Wrong**, and it reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1: the statement gives access to send. It must be current on the day the Claim goes, not on the day of care. [#3867](https://github.com/markgoho/doula-cloud/issues/3867) |
-| N41 | Only the doula's own statement is tracked, not the group's | programenrollment/programenrollment.go:186-191 | [ETIN] | "The billing provider's NPI, the group NPI, and the rendering provider's NPI." | inferred | hardcoded | The page lists whose NPIs are linked to an ETIN. It does not say that each signs a statement. Q-EMED-2 |
+| N39 | A Certification Statement lasts one year | programenrollment/programenrollment.go, `DueOn` | [ETIN] | "ETIN certifications need to be certified every year."; "the new certification date will be 1 year from the date on the form" | quoted | hardcoded | The year runs from the form's "As of" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. No source says whether the anniversary itself is still good: the code takes it as the last good day. Q-EMED-2 |
+| N40 | The statement must be current on the day a Claim, a correction, a withdrawal or a status check is sent, whatever the date of service | rates.json, `certificationStatement`; programenrollment/programenrollment.go, `statementReason`; claim/statement.go | [ETIN], [TPG] §3.2 | "In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active."; "NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A." | quoted | data | Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867), which reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 3. eMedNY has a second edit that this does not cover: "one edit requires the ETIN and provider combination on a claim to be valid on the date of service" ([OSC], page 11). One stored date cannot show a gap between two statements. Q-EMED-7 |
+| N41 | Only the doula's own statement is checked, not the group's | claim/statement.go, claim/check.go | [TPG] §2.2.2, [OSC] | "A notarized Certification Statement must be submitted for each enrolled Provider ID and ETIN combination."; "If the rendering provider's ETIN is present on the claim and passes the affiliation check, the billing provider's ETIN affiliation does not need to pass the check." | inferred | hardcoded | A group signs its own as well. What a lapsed group statement does while the doula's is current is not settled: the guide asks for a certified billing provider, and the audit says the edit can pass without one. For an individual the doula is the billing provider. Q-EMED-2 |
 | N42 | A contractor's work is billed through the group like an employee's | programenrollment/programenrollment.go:166-194 (no check on employment type) | [PM] §13.3.1 | "Members of the group will either be owners, members or managing employees." | inferred | hardcoded | See [A contractor in a group](#a-contractor-in-a-group). Q-DOH-1 |
 | N43 | The doula needs an NPI on file | claim/check.go:133-135 | [PM] §13.3.2 | "Where a group provider number is used on the Medicaid claim, the individual provider of care must be identified." | quoted | generic | |
 | N44 | From 2024-06-10 the standing order stands in for a recommendation; before it, a written one is needed | rates.json:915, payerrates/claimsfacts.go:152, claim/send.go:207-217 | [PM] §12.3 | "A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health." | quoted | data | |
@@ -138,7 +138,7 @@
 | M6 | A denied plan Claim is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries | claim/decision.go, `resendOf` | [ST-RE] | "Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide." | inferred | data | No plan's rule was found, and a wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-PLAN |
 | M7 | Records are kept 10 years from the service | rates.json, `retention` on each plan | [DM] | "MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service" | quoted | data | For a minor: 10 years, or 3 years after majority if later |
 | M8 | The doula needs an enrollment with the plan, with the group's NPI on it where the Practice bills as a group | rates.json:917, programenrollment/programenrollment.go:213 | [PM] §15 | the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan | inferred | data | The contract is stated. That the plan ties the doula to the group by NPI is not. Q-PLAN |
-| M9 | A plan Claim needs the New York Certification Statement | programenrollment/programenrollment.go:137, 186-191 | [ETIN] | "any electronic transaction with eMedNY" | inferred | hardcoded | **Wrong**: a plan's Claim does not go to eMedNY. [#3867](https://github.com/markgoho/doula-cloud/issues/3867) |
+| M9 | A plan Claim does not need the New York Certification Statement | rates.json, `certificationStatement` on `medicaid-ny` only | [ETIN], [PM] §15 | "any electronic transaction with eMedNY"; "The doula, doula-only group, or multi-professional group is required to begin billing the MMC member's plan" | inferred | data | Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867). No source says a plan's Claim depends on it, and a plan's Claim does not go to eMedNY. No source says in so many words that it does not |
 | M10 | A Claim to a plan needs a live claims enrollment at the clearinghouse only where the plan asks for one | rates.json, `clearinghouse.transactionSupport` on each payer | [ST-PAY] | `professionalClaimSubmission`: `SUPPORTED` for 11 of the 12, `ENROLLMENT_REQUIRED` for Independent Health; `claimPayment`: `ENROLLMENT_REQUIRED` for all 12 | quoted | data | Was wrong for 11 plans until [#3868](https://github.com/markgoho/doula-cloud/issues/3868), which also stopped asking the 12 for an eligibility enrollment and 11 for a status one. Compared with the list each week by `payer-support.yml`. A send with no live remittance enrollment needs the sender's statement; that rule is ours |
 | M11 | The clearinghouse id for Highmark is 246, for Anthem 803, for MVP 14165 | rates.json:1061-1116, 1225-1251 | [ST-PAY] | "Highmark Blue Cross Blue Shield (NY) - Medicaid and CHP"; "MVP Medicaid Managed Care"; 803 lists `MEDICAID` in its programs and New York as its state | quoted | data | Settles whether Highmark is 246 or 55204: 55204 is not the Medicaid id |
 | M12 | The id for the other 9: 141641028, 10323, 11315, 80141, 55247, 95308, 13265, 16146, 87726 | rates.json, `clearinghouse` on each plan | [ST-PAY] | "CDPHP", "Excellus BlueCross BlueShield", "Fidelis Care", "Healthfirst" and so on | inferred | data | The carrier is right. The list does not say the id takes its Medicaid members: 7 of the 9 list no program, and Excellus and UnitedHealthcare list only `COMMERCIAL`. Q-STEDI-1 |
@@ -356,14 +356,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 13 | 28 | 18 |
-| New York Managed Care | 0 | 11 | 1 |
+| New York fee-for-service | 13 | 29 | 17 |
+| New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 3 | 0 |
 | Sending, responses and money | 13 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **73** | **121** | **19** |
+| **All** | **73** | **123** | **17** |
 
 What another state's Claim needs that is Go today, and not data:
 
@@ -373,7 +373,7 @@ What another state's Claim needs that is Go today, and not data:
 4. **Diagnosis.** Z32.2 and Z32.3 only (N19, N20).
 5. **Place of service** (N23 to N26).
 6. **Limits by the year, by the day, by a pool or by dollars** (N18).
-7. **Program rules by jurisdiction:** the Certification Statement is one `if` on New York (N39 to N41). The group link is in the rates file (N36, N37a).
+7. **Program rules by jurisdiction:** which payer asks for a Certification Statement is in the rates file (N40, M9), and so is the group link (N36, N37a). That a statement lasts one year is still Go (N39).
 8. **The birth attestation** (N16).
 9. **Medicaid billed first** (N32).
 
@@ -422,11 +422,12 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 1-800-343-9000.
 
 - **Q-EMED-1** (N9): "Do T1032 and T1033 need any modifier on a fee-for-service claim?"
-- **Q-EMED-2** (N41): "A doula-only group bills through a clearinghouse. Does the group sign a Certification Statement for its own NPI, does each doula sign one, or both?"
+- **Q-EMED-2** (N39, N41): "A doula-only group bills through a clearinghouse, and the group and each doula have signed a Certification Statement. Is a claim refused when the group's has lapsed and the doula's is current? Is a statement still good on the day one year after its As of date, or does it lapse the day before?"
 - **Q-EMED-3** (N30): "Is a billing provider taxonomy code needed on an 837P for doula services, and is 374J00000X right for a doula-only group?"
 - **Q-EMED-4** (N28): "A labor starts on one day and the birth is on the next. Which date of service goes on the T1033 line?"
 - **Q-EMED-5** (N51): "Does an adjustment to a paid claim count toward the two resubmissions?"
 - **Q-EMED-6** (S5): "In an 835 with a paid amount of zero, what tells a denied claim from one that was approved and paid at zero? Does a 276/277 status answer give F2 for the first and F1 for the second, or can it give F0 or F4 for either?"
+- **Q-EMED-7** (N40): "A doula's ETIN certification lapsed for two weeks and was then renewed. Is a claim paid for a visit during those two weeks, if it is sent after the renewal?"
 
 ### Each Medicaid Managed Care plan
 
@@ -473,6 +474,8 @@ Support, from the Practice-facing Stedi account.
 - **DF**: eMedNY, [FAQs on Delayed Claim Submission](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf)
 - **FAQ**: eMedNY, [HIPAA Support FAQs](https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*), GB01 and "Retros 835", updated June 1, 2026
 - **ETIN**: eMedNY, [ETIN](https://www.emedny.org/info/etin/)
+- **TPG**: eMedNY, [Trading Partner Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf), version 3.1.2, July 7, 2026
+- **OSC**: New York State Comptroller, [audit 2024-S-34](https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf), September 25, 2026
 - **x12-CG**: eMedNY, [Transaction Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf), version 5.2.1, July 7, 2026
 - **MC**: eMedNY, [Managed Care Information](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf)
 - **DM**: New York State Department of Health, [Doula provider manual](https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm)
@@ -503,6 +506,8 @@ Support, from the Practice-facing Stedi account.
 [DF]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf
 [FAQ]: https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*
 [ETIN]: https://www.emedny.org/info/etin/
+[TPG]: https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf
+[OSC]: https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf
 [x12-CG]: https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf
 [MC]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf
 [DM]: https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm
