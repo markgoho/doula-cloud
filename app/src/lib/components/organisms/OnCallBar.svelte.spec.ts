@@ -15,6 +15,17 @@ const source: BarSource = {
 	gaps: [{ id: 'g1', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-12T05:00:00Z' }]
 };
 
+const covered = (id: string, day: string, next: string, coveringStaffId: string, coveringStaffName: string) => ({
+	id,
+	staffId: 'maya',
+	startsAt: `${day}T05:00:00Z`,
+	endsAt: `${next}T05:00:00Z`,
+	coveringStaffId,
+	coveringStaffName
+});
+
+const patternOf = (element: Element) => getComputedStyle(element).backgroundImage;
+
 interface SetupOptions {
 	source?: BarSource;
 	isSolo?: boolean;
@@ -140,6 +151,47 @@ describe('OnCallBar', () => {
 		});
 		await expect.element(page.getByText('Maya Okonkwo on call, Dec 15 to Dec 31')).toBeInTheDocument();
 		await expect.element(page.getByText('Priya Raman on call, Jan 1 to Jan 18')).toBeInTheDocument();
+	});
+
+	describe('with stretches too short for a name', () => {
+		const short: BarSource = {
+			...source,
+			gaps: [
+				covered('g1', '2026-12-20', '2026-12-21', 'ortega', 'Maya Ortega'),
+				covered('g2', '2026-12-27', '2026-12-28', 'priya', 'Priya Raman')
+			]
+		};
+
+		it('names each Doula and the days held in text under the bar, and marks each stretch as its line is marked', async () => {
+			await setup({ isSolo: false, source: short });
+
+			await expect.element(page.getByText('Maya Ortega Dec 20', { exact: true })).toBeVisible();
+			await expect.element(page.getByText('Priya Raman Dec 27', { exact: true })).toBeVisible();
+
+			const stretchOf = (words: string) => page.getByText(words, { exact: true }).element().closest('li')!;
+			const swatchOf = (words: string) => page.getByText(words, { exact: true }).element().previousElementSibling!;
+			const ortega = patternOf(stretchOf('Maya Ortega on call, covering, Dec 20'));
+			const priya = patternOf(stretchOf('Priya Raman on call, covering, Dec 27'));
+			expect(ortega).not.toBe('none');
+			expect(priya).not.toBe('none');
+			expect(ortega).not.toBe(priya);
+			expect(patternOf(swatchOf('Maya Ortega Dec 20'))).toBe(ortega);
+			expect(patternOf(swatchOf('Priya Raman Dec 27'))).toBe(priya);
+		});
+
+		it('says nothing twice to a screen reader', async () => {
+			await setup({ isSolo: false, source: short });
+
+			await expect.element(page.getByText('Priya Raman Dec 27', { exact: true })).toBeVisible();
+			expect(page.getByRole('list').elements()).toHaveLength(1);
+		});
+
+		it('writes no line where every stretch shows its name', async () => {
+			await setup({ isSolo: false, source: { ...source, gaps: [] } });
+
+			await expect.element(page.getByText('Maya Okonkwo', { exact: true })).toBeVisible();
+			expect(page.getByText('Maya Okonkwo Dec 15 to Jan 18', { exact: true }).elements()).toHaveLength(0);
+		});
 	});
 
 	it('makes room for the due pin inside the segment it falls in', async () => {
