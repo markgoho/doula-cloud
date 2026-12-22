@@ -188,29 +188,36 @@ func ready(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, payer pa
 	return who, true
 }
 
-func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
-	ctx := r.Context()
-	who, ok := ready(w, r, c, payer)
-	if !ok {
-		return
+// begin answers what the request has left to do, and who it is for with the
+// provider resolved. It has answered the caller already when ok is false,
+// and calls the clearinghouse for nothing when nothing is left.
+func begin[T any](w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, left func() ([]T, error)) (who requester, todo []T, ok bool) {
+	if who, ok = ready(w, r, c, payer); !ok {
+		return who, nil, false
 	}
-	todo, err := unopened(ctx, c, payer.ID, wanted)
+	todo, err := left()
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		fail(w)
-		return
+		return who, nil, false
 	}
 	if len(todo) == 0 {
 		answer(w, r, c)
-		return
+		return who, nil, false
 	}
-	providerID, ok := provider(ctx, w, c, client, who.provider)
+	who.providerID, ok = provider(r.Context(), w, c, client, who.provider)
+	return who, todo, ok
+}
+
+func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
+	who, todo, ok := begin(w, r, c, client, payer, func() ([]string, error) { return unopened(r.Context(), c, payer.ID, wanted) })
 	if !ok {
 		return
 	}
+	ctx := r.Context()
 	now := clock.Now(ctx)
 	for _, kind := range todo {
-		e, err := client.CreateEnrollment(ctx, who.enrollment(providerID, payer, kind))
+		e, err := client.CreateEnrollment(ctx, who.enrollment(payer, kind))
 		if err != nil {
 			callFailed(w, "drafting an enrollment with "+payer.ID, err)
 			return
@@ -230,25 +237,11 @@ func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client c
 type drafted struct{ rowID, enrollmentID, kind string }
 
 func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer) {
+	who, todo, ok := begin(w, r, c, client, payer, func() ([]drafted, error) { return drafts(r.Context(), c, payer.ID) })
+	if !ok {
+		return
+	}
 	ctx := r.Context()
-	who, ok := ready(w, r, c, payer)
-	if !ok {
-		return
-	}
-	todo, err := drafts(ctx, c, payer.ID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		fail(w)
-		return
-	}
-	if len(todo) == 0 {
-		answer(w, r, c)
-		return
-	}
-	providerID, ok := provider(ctx, w, c, client, who.provider)
-	if !ok {
-		return
-	}
 	now := clock.Now(ctx)
 	day, err := practiceToday(ctx, c.Tx, c.PracticeID)
 	if err != nil {
@@ -260,7 +253,7 @@ func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client cl
 	var callErr error
 	for _, d := range todo {
 		var e clearinghouse.Enrollment
-		if e, callErr = submit(ctx, client, d.enrollmentID, who.enrollment(providerID, payer, d.kind)); callErr != nil {
+		if e, callErr = submit(ctx, client, d.enrollmentID, who.enrollment(payer, d.kind)); callErr != nil {
 			break
 		}
 		if err := keepSent(ctx, c, d, e, now, day); err != nil {
@@ -399,13 +392,14 @@ func drafts(ctx context.Context, c staffauth.Call, payerID string) ([]drafted, e
 }
 
 type requester struct {
+	providerID     string
 	provider       clearinghouse.Provider
 	requesterEmail string
 }
 
-func (r requester) enrollment(providerID string, payer payerrates.Payer, kind string) clearinghouse.EnrollmentRequest {
+func (r requester) enrollment(payer payerrates.Payer, kind string) clearinghouse.EnrollmentRequest {
 	return clearinghouse.EnrollmentRequest{
-		ProviderID: providerID, Contact: r.provider.Contact, PayerID: clearinghousePayerID(payer, kind),
+		ProviderID: r.providerID, Contact: r.provider.Contact, PayerID: clearinghousePayerID(payer, kind),
 		Transactions: []string{kind}, UserEmail: r.requesterEmail,
 	}
 }
