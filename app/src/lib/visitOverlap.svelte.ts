@@ -1,4 +1,5 @@
 import { formatPlannedVisit } from '#lib/dates.js';
+import type { VisitOverlap } from '#lib/bff.generated.js';
 import { VisitOverlapError } from '#lib/engagementDetail.js';
 
 /**
@@ -9,7 +10,7 @@ import { VisitOverlapError } from '#lib/engagementDetail.js';
  * the Doula does, so a changed plan is asked about afresh.
  */
 export class OverlapCheck {
-	#warned = $state<{ plan: string; words: string }>();
+	#warned = $state<{ plan: string; words: string; overlaps: readonly VisitOverlap[] }>();
 	readonly #timeZone: () => string;
 
 	constructor(timeZone: () => string) {
@@ -18,6 +19,10 @@ export class OverlapCheck {
 
 	warningFor(plan: string): string | undefined {
 		return this.#warned?.plan === plan ? this.#warned.words : undefined;
+	}
+
+	overlapsFor(plan: string): readonly VisitOverlap[] {
+		return this.#warned?.plan === plan ? this.#warned.overlaps : [];
 	}
 
 	reset(): void {
@@ -34,7 +39,7 @@ export class OverlapCheck {
 		} catch (error) {
 			if (!(error instanceof VisitOverlapError)) throw error;
 			const visits = error.overlaps.map((visit) => `${visit.staffName}, ${formatPlannedVisit(visit, this.#timeZone())}`);
-			this.#warned = { plan, words: `Overlaps ${visits.length === 1 ? 'another Visit' : `${visits.length} Visits`}: ${visits.join('; ')}` };
+			this.#warned = { plan, words: `Overlaps ${visits.length === 1 ? 'another Visit' : `${visits.length} Visits`}: ${visits.join('; ')}`, overlaps: error.overlaps };
 			return false;
 		}
 	}

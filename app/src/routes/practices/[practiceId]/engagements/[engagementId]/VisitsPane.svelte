@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -670,6 +671,13 @@
 	</SwapEntry>
 {/snippet}
 
+{#snippet addSeveral()}
+	<Link
+		href={resolve('/practices/[practiceId]/engagements/[engagementId]/add-visits', { practiceId: reference.practiceId, engagementId: reference.engagementId })}
+		label="Add several Visits"
+	/>
+{/snippet}
+
 {#if rosterError}
 	<Notice variant="error" message={rosterError} />
 {/if}
@@ -694,6 +702,7 @@
 					variant="secondary"
 					onClick={addOpener.onClick}
 				/>
+				{@render addSeveral()}
 			{/if}
 			{#if lastVisit?.scheduledAt}
 				<Link
@@ -712,6 +721,9 @@
 	{/if}
 	{#if loadedVisits.length === 0}
 		<EmptyState message="No Visits yet." action={addOpener} />
+		{#if addOpener}
+			{@render addSeveral()}
+		{/if}
 	{:else}
 		{#if comingVisits.length > 0}
 			<ul class="visit-log">

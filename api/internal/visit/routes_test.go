@@ -47,6 +47,12 @@ var visitRoutes = []visitRoute{
 		name: "create", method: http.MethodPost, path: "/visits", attachedOnly: true,
 		body: func(fixture.StaffRecord) reqtest.Option { return visitBody(visit.CreateRequest{}) },
 	},
+	{
+		name: "create several", method: http.MethodPost, path: "/visits/batch", attachedOnly: true,
+		body: func(fixture.StaffRecord) reqtest.Option {
+			return visitBody(visit.BatchRequest{Visits: []visit.BatchVisit{{ScheduledAt: new(scheduledTime)}}})
+		},
+	},
 	{name: "list", method: http.MethodGet, path: "/visits", attachedOnly: true},
 	{
 		name: routeReassign, method: http.MethodPatch, path: "/visits/{visit}", staff: []fixture.StaffOption{fixture.Owner(), fixture.Doula()},

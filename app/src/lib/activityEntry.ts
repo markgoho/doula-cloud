@@ -472,9 +472,14 @@ The value an entry carries, from the facts the server gave it.
 */
 export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | undefined {
 	const value = factsValue(entry, zone);
-	if (!value || entry.facts?.values.overlapAllowed !== true) return value;
-	return 'fact' in value ? { fact: `${value.fact}, ${OVERLAPPED}` } : { was: value.was, now: `${value.now}, ${OVERLAPPED}` };
+	const values = entry.facts?.values;
+	const notes = [addedTogetherText(values?.visitsAddedTogether), values?.overlapAllowed === true && OVERLAPPED].filter(Boolean);
+	if (!value || notes.length === 0) return value;
+	const noted = (said: string) => [said, ...notes].join(', ');
+	return 'fact' in value ? { fact: noted(value.fact) } : { was: value.was, now: noted(value.now) };
 }
+
+const addedTogetherText = (count: unknown) => typeof count === 'number' && `one of ${count} added together`;
 
 const OVERLAPPED = 'overlapped another Visit';
 

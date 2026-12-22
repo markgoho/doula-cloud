@@ -13,8 +13,8 @@ import (
 // ScheduleRequest carries the Visit's new scheduled instant. ScheduledAt
 // nil (an explicit `null` or the key absent) clears it -- a sibling of
 // ReassignRequest's single-field shape, and the same tri-state
-// parseScheduledAt already gives CreateHandler. A *string, not a
-// *time.Time, for the same "keep parseScheduledAt's own 400 message"
+// readPlan already gives CreateHandler. A *string, not a
+// *time.Time, for the same "keep readPlan's own 400 message"
 // reason CreateRequest's own field is.
 //
 // The body states the whole plan: a ScheduledEndAt left out clears the end, as

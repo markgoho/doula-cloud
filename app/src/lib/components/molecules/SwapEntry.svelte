@@ -23,7 +23,10 @@
 		body holds only what the entry says.
 		*/
 		acts?: Snippet;
-		body: Snippet;
+		/**
+		Left out, a closed entry is its facts and acts alone.
+		*/
+		body?: Snippet;
 		form: Snippet;
 	}
 
@@ -35,13 +38,11 @@
 		{@render facts()}
 		{#if acts}<div class="acts">{@render acts()}</div>{/if}
 	</div>
-	<div class="body" class:open={isOpen}>
-		{#if isOpen}
-			{@render form()}
-		{:else}
-			{@render body()}
-		{/if}
-	</div>
+	{#if isOpen}
+		<div class="body open">{@render form()}</div>
+	{:else if body}
+		<div class="body">{@render body()}</div>
+	{/if}
 </li>
 
 <style>

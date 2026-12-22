@@ -759,9 +759,10 @@ func redactNoticeAddresses(ctx context.Context, tx *sql.Tx, clientID string) (in
 		`UPDATE superbill_notice_outbox SET sent_to_address = NULL
 		  WHERE sent_to_address IS NOT NULL AND superbill_id IN (
 		        SELECT s.id FROM superbills s JOIN engagements e ON e.id = s.engagement_id WHERE e.client_id = $1)`,
-		`UPDATE visit_request_notice_outbox SET sent_to_address = NULL
-		  WHERE sent_to_address IS NOT NULL AND request_id IN (
-		        SELECT v.id FROM visit_requests v JOIN engagements e ON e.id = v.engagement_id WHERE e.client_id = $1)`)
+		`UPDATE visit_request_notice_outbox o SET sent_to_address = NULL
+		   FROM engagements e
+		  WHERE o.sent_to_address IS NOT NULL AND e.client_id = $1
+		    AND e.id = COALESCE(o.engagement_id, (SELECT v.engagement_id FROM visit_requests v WHERE v.id = o.request_id))`)
 }
 
 // redactAll runs each of queries with clientID and returns how many rows

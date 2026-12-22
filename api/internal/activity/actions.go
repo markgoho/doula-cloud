@@ -522,6 +522,10 @@ const (
 	DiffKeyVisitScheduledEndAt = "visitScheduledEndAt"
 	DiffKeyOverlapAllowed      = "overlapAllowed"
 
+	// DiffKeyVisitsAddedTogether is how many Visits one act added, this one
+	// counted, on an ActionVisitLogged entry for one of several (#3936).
+	DiffKeyVisitsAddedTogether = "visitsAddedTogether"
+
 	// DiffKeyCausedBy is the action whose write made an automatic
 	// ActionCarePhaseChanged move, beside the Visit it wrote (#3756). A
 	// manual move, and a row written before #3756, carries none.

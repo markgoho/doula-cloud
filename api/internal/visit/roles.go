@@ -45,32 +45,53 @@ const doulaRole = "doula"
 // person it lands on. It is the answer of the one rule for who is
 // attached without an Offer (attachment.Membership.WhyNotAttachable),
 // asked of that person and never of the caller: for a colleague,
-// requireEligibleAssignee reads her Membership; for the caller herself,
+// decideEligible reads her Membership; for the caller herself,
 // her own Reader already carries it and no second query is needed. An
 // employee Doula is granted one, and so is a Doula who holds Owner or
 // Admin whatever her Employment type is (#1625). A contractor who holds
 // neither is not -- see grantAssignee.
 func resolveAssignee(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID string, requested *string) (staffID string, grants, ok bool) {
-	if requested == nil || *requested == c.StaffID {
-		if !c.Reader.Has(doulaRole) {
-			apierr.WriteError(w, "You do not hold the Doula role, so you cannot log a Visit for yourself. Name the colleague this Visit is for.", http.StatusForbidden)
-			return "", false, false
-		}
-		return c.StaffID, attachment.OfReader(c.Reader).WhyNotAttachable() == attachment.Attachable, true
-	}
-	if !c.Reader.IsOwnerOrAdmin() {
-		apierr.WriteError(w, "only an Owner or an Admin can assign a Visit to another Staff member", http.StatusForbidden)
+	who, refused, err := decideAssignee(r.Context(), c, engagementID, requested)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return "", false, false
 	}
-	grants, eligible := requireEligibleAssignee(w, r, c, engagementID, *requested)
-	if !eligible {
+	if refused != nil {
+		refused.write(w)
 		return "", false, false
 	}
-	return *requested, grants, true
+	return who.staffID, who.grants, true
 }
 
-// requireEligibleAssignee runs the three rules a *named* Staff member has
-// to pass before a Visit can be put on her, writing the refusal itself:
+// assignee is who a Visit is put on, and whether that grants an attachment.
+type assignee struct {
+	staffID string
+	grants  bool
+}
+
+// decideAssignee is resolveAssignee's decision, with nothing written.
+func decideAssignee(ctx context.Context, c staffauth.Call, engagementID string, requested *string) (assignee, *refusal, error) {
+	if requested == nil || *requested == c.StaffID {
+		if !c.Reader.Has(doulaRole) {
+			return assignee{}, &refusal{
+				status:  http.StatusForbidden,
+				message: "You do not hold the Doula role, so you cannot log a Visit for yourself. Name the colleague this Visit is for.",
+			}, nil
+		}
+		return assignee{staffID: c.StaffID, grants: attachment.OfReader(c.Reader).WhyNotAttachable() == attachment.Attachable}, nil, nil
+	}
+	if !c.Reader.IsOwnerOrAdmin() {
+		return assignee{}, &refusal{
+			status:  http.StatusForbidden,
+			message: "Only an Owner or an Admin can assign a Visit to another Staff member",
+		}, nil
+	}
+	return decideEligible(ctx, c, engagementID, *requested)
+}
+
+// decideEligible runs the three rules a *named* Staff member has
+// to pass before a Visit can be put on her:
 // she is a Staff member at this Practice, her Membership carries the
 // Doula role, and -- if she is a contractor who holds neither Owner nor
 // Admin -- she already holds the open granted attachment her own
@@ -94,12 +115,11 @@ func resolveAssignee(w http.ResponseWriter, r *http.Request, c staffauth.Call, e
 // gathering of the facts for one named person and the writing of the
 // refusal: which rule failed, and the sentence it has always answered
 // with, are both unchanged.
-func requireEligibleAssignee(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID, staffID string) (grants, ok bool) {
-	named, err := attachment.ReadMembership(r.Context(), c.Tx, c.PracticeID, staffID)
+func decideEligible(ctx context.Context, c staffauth.Call, engagementID, staffID string) (assignee, *refusal, error) {
+	named, err := attachment.ReadMembership(ctx, c.Tx, c.PracticeID, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return false, false
+		return assignee{}, nil, fmt.Errorf("visit: read assignee's Membership: %w", err)
 	}
 	why := named.WhyNotAttachable()
 	// A contractor who holds neither Owner nor Admin is put on a birth by
@@ -110,18 +130,16 @@ func requireEligibleAssignee(w http.ResponseWriter, r *http.Request, c staffauth
 	// Doula here still costs one query rather than two.
 	attached := false
 	if why == attachment.IsContractor {
-		attached, err = hasGrantedAttachment(r.Context(), c.Tx, engagementID, staffID)
+		attached, err = hasGrantedAttachment(ctx, c.Tx, engagementID, staffID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return false, false
+			return assignee{}, nil, err
 		}
 	}
 	if reason := decideNameable(named, attached); reason != "" {
-		apierr.WriteError(w, refusalMessage(reason), http.StatusBadRequest)
-		return false, false
+		return assignee{}, &refusal{status: http.StatusBadRequest, message: refusalMessage(reason)}, nil
 	}
-	return why == attachment.Attachable, true
+	return assignee{staffID: staffID, grants: why == attachment.Attachable}, nil, nil
 }
 
 // hasGrantedAttachment reports whether staffID holds an open, granted
