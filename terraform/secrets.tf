@@ -189,6 +189,30 @@ resource "google_secret_manager_secret_iam_member" "openrouter_api_key_deploy_ac
   secret_id = google_secret_manager_secret.openrouter_api_key.id
 }
 
+# A HUD USER API token for the USPS ZIP Code Crosswalk, the source of New
+# York's NYC ZIP list (#3709). No accessor yet: the grant lands with the job
+# that reads it. The version is added by hand (docs/environment.md).
+resource "google_secret_manager_secret" "hud_user_api_token" {
+  annotations         = {}
+  deletion_policy     = "DELETE"
+  deletion_protection = false
+  labels              = {}
+  project             = "doula-cloud"
+  secret_id           = "doula-cloud-hud-user-api-token"
+  tags                = null
+  ttl                 = null
+  version_aliases     = {}
+  version_destroy_ttl = null
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 resource "google_secret_manager_secret" "mailgun_api_key" {
   annotations         = {}
   deletion_policy     = "DELETE"
