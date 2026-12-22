@@ -45,7 +45,10 @@ describe('/pay-per-client (#3088)', () => {
 				testPage.getByText(`Each new client is ${price} whatever you charge. The price isn't a percentage of your fee.`)
 			)
 			.toBeVisible();
-		await expect.element(testPage.getByText('Card payments have a separate fee.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Card payments' })).toBeVisible();
+		await expect
+			.element(testPage.getByText('When a client pays you by card, the card processor charges you its fee.'))
+			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'its fee' }))
 			.toHaveAttribute('href', 'https://stripe.com/pricing');

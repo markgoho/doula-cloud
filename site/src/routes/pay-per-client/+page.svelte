@@ -59,9 +59,12 @@ to put a name down.
 		<p>
 			Each new client is {price} whatever you charge. The price isn't a percentage of your fee.
 		</p>
+	</PageSection>
+
+	<PageSection heading="Card payments">
 		<p>
-			Card payments have a separate fee. When a client pays you by card, the card processor charges
-			you <a href="https://stripe.com/pricing">its fee</a>.
+			When a client pays you by card, the card processor charges you
+			<a href="https://stripe.com/pricing">its fee</a>.
 		</p>
 	</PageSection>
 

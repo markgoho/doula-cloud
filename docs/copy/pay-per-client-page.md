@@ -46,7 +46,9 @@ Say you take on two clients in a month once your first three are used. That's tw
 
 Each new client is $20 whatever you charge. The price isn't a percentage of your fee.
 
-Card payments have a separate fee. When a client pays you by card, the card processor charges you [its fee](https://stripe.com/pricing).
+## Card payments
+
+When a client pays you by card, the card processor charges you [its fee](https://stripe.com/pricing).
 
 ## Adding doulas to your practice
 
@@ -98,7 +100,7 @@ The rest of the page was swept against the voice profile's list of tells, and th
 | "Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one." | No subscription: the card is charged at a purchase and never in between | The Terms; ADR-0042; `api/internal/billing/purchase.go`, a Stripe Checkout Session |
 | "Say you take on two clients in a month once your first three are used. That's two Credits, $40." | Arithmetic: two Credits. It says nothing about how many clients a doula has. The page prints $40 as twice the price | `pricing-page.md`, which carries the same arithmetic |
 | "Each new client is $20 whatever you charge. The price isn't a percentage of your fee." | The price does not move with what the doula charges ([#3945](https://github.com/markgoho/doula-cloud/issues/3945)). The denial is about the price, not about the founder | ADR-0042, "A Practice pays one flat price for each Engagement"; the Terms, "What a Credit costs" |
-| "Card payments have a separate fee. When a client pays you by card, the card processor charges you its fee." | So "flat" is not read as covering the card processor's fee. The rate is the processor's to change, so the page links to it and types none. The processor is not named in the words | The Terms, "Your practice is the merchant" and "Stripe"; `pricing-page.md`, which links the same page |
+| "When a client pays you by card, the card processor charges you its fee." | Its own section, straight after the flat price, so "flat" is not read as covering the card processor's fee. The rate is the processor's to change, so the page links to it and types none. The processor is not named in the words | The Terms, "Your practice is the merchant" and "Stripe"; `pricing-page.md`, which links the same page |
 | "The price is per client, so adding another doula to your practice doesn't change what you pay. Every feature is included." | Answers the seat question. A Credit belongs to the Practice, and the only price in the code is a Credit's: the purchase takes a count of Credits, and a count of Staff there only sets the tax share | The Terms: "That is the one price, and every feature is included in it"; ADR-0042, "One price, every feature, nothing sold beside it"; `GLOSSARY.md`, **Credit**; `purchase.go` |
 | "Every new practice starts with three Credits. You can set up your practice without a credit card, and I'll only ask for one when you buy your first Credit." | The signup bonus is three Credits granted with the Practice, and the card is taken at the first purchase, by Stripe Checkout | `api/internal/staffauth/signup.go` (the `signup_bonus` row, quantity 3); ADR-0042, "Three free Credits, and the card at the first purchase" |
 | "I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason." | The refund rule, in the founder's words | `support-page.md`; `api/internal/billing/refund.go`, `RefundWindowYears = 3` |
