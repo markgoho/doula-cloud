@@ -208,6 +208,14 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		return fmt.Errorf("practicedeletion: set current practice id: %w", err)
 	}
 
+	// Practice-wide, because the cascade skips a Client an Owner already
+	// erased, whose files a hold may still cover.
+	claimFiles, err := client.EraseClaimFilesOfPractice(ctx, tx, practiceID, now)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("practicedeletion: erase claim files: %w", err)
+	}
+
 	clientIDs, err := unerasedClientIDs(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -249,9 +257,9 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		return fmt.Errorf("practicedeletion: practice %s is no longer %s", practiceID, TransitionFinalize.Requires)
 	}
 
-	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited, ConsultationRequestsDeleted: requestsDeleted})
+	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited, ConsultationRequestsDeleted: requestsDeleted, ClaimFilesErased: claimFiles})
 	if err != nil {
-		// coverage:ignore reason: a struct of two ints always marshals cleanly, not exercised by unit tests
+		// coverage:ignore reason: a struct of ints always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("practicedeletion: marshal finalized scope: %w", err)
 	}
 	if err := recordPracticeAct(ctx, tx, practiceID, actionFinalized, diff, activity.SystemActor()); err != nil {

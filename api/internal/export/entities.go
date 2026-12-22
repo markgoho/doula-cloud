@@ -37,6 +37,13 @@ const (
 	colDecidedAt          = "decided_at"
 	colDecidedBy          = "decided_by_staff_id"
 	colState              = "state"
+	colReceivedAt         = "received_at"
+	colPaidOn             = "paid_on"
+	colClaimID            = "claim_id"
+	colVersionID          = "version_id"
+	colFileID             = "file_id"
+	colPayerClaimNumber   = "payer_claim_number"
+	colPaidCents          = "paid_cents"
 )
 
 // entity is one file in the archive: a name, a one-line description of
@@ -167,7 +174,7 @@ func entities() []entity {
 			// is not the Practice's record and is not selected.
 			file:        "consultation_request.csv",
 			description: "Every request a person sent through this Practice's request link, with what became of it. The details of a request that was added, dismissed or expired are already gone.",
-			header:      []string{"id", colState, "name", colEmail, "phone", "message", "received_at", colDecidedBy, colDecidedAt, "dismissal_reason", colClientID, "details_removed_at", "replied_by_staff_id", "replied_at"},
+			header:      []string{"id", colState, "name", colEmail, "phone", "message", colReceivedAt, colDecidedBy, colDecidedAt, "dismissal_reason", colClientID, "details_removed_at", "replied_by_staff_id", "replied_at"},
 			query: `SELECT id::text, state::text, name, email, phone, message, received_at::text,
 			               decided_by_staff_id::text, decided_at::text, dismissal_reason::text,
 			               client_id::text, details_removed_at::text, replied_by_staff_id::text, replied_at::text
@@ -215,7 +222,7 @@ func entities() []entity {
 		{
 			file:        "doula_fee_payment.csv",
 			description: "Every record that this Practice paid a contractor Doula her accepted fee, and every reversal of one.",
-			header:      []string{"id", "attachment_id", colKind, colAmountCents, "method", colNote, "paid_on", "target_id", colReason, "recorded_by_staff_id", "recorded_at"},
+			header:      []string{"id", "attachment_id", colKind, colAmountCents, "method", colNote, colPaidOn, "target_id", colReason, "recorded_by_staff_id", "recorded_at"},
 			query: `SELECT f.id::text, f.attachment_id::text, f.kind, f.amount_cents::text, f.method::text, f.note,
 			               f.paid_on::text, f.target_id::text, f.reason, f.recorded_by::text, f.recorded_at::text
 			          FROM attachment_fee_payments f
@@ -330,7 +337,7 @@ func entities() []entity {
 			file:        "superbill_line.csv",
 			description: "Every line of every Superbill, with the doula's name, NPI and certification as they were when it was issued.",
 			header: []string{
-				"id", "superbill_id", "position", "visit_id", "live", "service_date", "service_type", colProcedureCode, "modifier", "minutes", "units",
+				"id", "superbill_id", "position", colVisitID, "live", "service_date", "service_type", colProcedureCode, "modifier", "minutes", "units",
 				"place_of_service", "diagnosis_code", "charge_cents", colStaffID, "staff_name", "staff_npi", "staff_certification",
 			},
 			query: `SELECT id::text, superbill_id::text, position::text, visit_id::text, live::text, service_date::text, service_type::text,
@@ -343,7 +350,7 @@ func entities() []entity {
 			// member_id and sex read as empty cells once Erasure has emptied them.
 			file:        "payer_period.csv",
 			description: "Who pays for each piece of work over each stretch of dates, with the member ID and sex as the payer records them. An erased Client's member ID and sex are empty.",
-			header:      []string{"id", colEngagementID, "kind", "jurisdiction", "plan", "member_id", "sex", "effective_from", "effective_to", "confirmed_by_check_id", colCreatedAt, colCreatedByStaff},
+			header:      []string{"id", colEngagementID, colKind, "jurisdiction", "plan", "member_id", "sex", "effective_from", "effective_to", "confirmed_by_check_id", colCreatedAt, colCreatedByStaff},
 			query: `SELECT id::text, engagement_id::text, kind, jurisdiction, plan, member_id, sex, effective_from::text, effective_to::text,
 			               confirmed_by_check_id::text, created_at::text, created_by::text
 			          FROM payer_periods WHERE practice_id = $1
@@ -351,25 +358,82 @@ func entities() []entity {
 		},
 		{
 			file:        "claim.csv",
-			description: "Each Claim to a payer, one row per Claim, with the version each is on, its status and its patient control number.",
-			header:      []string{"id", colEngagementID, "version", "frequency_code", "status", "patient_control_number", colCreatedAt, colCreatedByStaff},
-			query: `SELECT c.id::text, c.engagement_id::text, v.version::text, v.frequency_code, v.status, v.patient_control_number,
-			               c.created_at::text, c.created_by::text
-			          FROM claims c JOIN claim_versions v ON v.claim_id = c.id
-			         WHERE c.practice_id = $1
-			         ORDER BY c.engagement_id, c.created_at, v.version`,
+			description: "Every Claim to a payer: the piece of work it bills and the day the payer paid it. Its versions are in claim_version.csv.",
+			header:      []string{"id", colEngagementID, colPaidOn, colCreatedAt, colCreatedByStaff},
+			query: `SELECT id::text, engagement_id::text, paid_on::text, created_at::text, created_by::text
+			          FROM claims WHERE practice_id = $1
+			         ORDER BY engagement_id, created_at, id`,
+		},
+		{
+			file:        "claim_version.csv",
+			description: "Every version of every Claim: the original, a correction (frequency code 7) or a withdrawal (8), its patient control number, who froze it for sending and when, and the recommendation it relied on.",
+			header:      []string{"id", colClaimID, "version", "frequency_code", colStatus, "patient_control_number", "corrects_version_id", colPayerClaimNumber, "recommendation_basis", "recommendation_source", colCreatedAt, colCreatedByStaff, "frozen_at", "frozen_by_staff_id"},
+			query: `SELECT id::text, claim_id::text, version::text, frequency_code, status, patient_control_number, corrects_version_id::text,
+			               payer_claim_number, recommendation_basis, recommendation_source, created_at::text, created_by::text, frozen_at::text,
+			               frozen_by::text
+			          FROM claim_versions WHERE practice_id = $1
+			         ORDER BY claim_id, version`,
 		},
 		{
 			file:        "claim_line.csv",
-			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula and her NPI, the rate it was priced from, the amount expected and the amount charged.",
-			header: []string{"id", "claim_id", "version", "visit_id", "service_date", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code",
-				"rendering_staff_id", "rendering_npi", colPayerID, "region", "rate_cents", "expected_cents", "charge_cents", "practitioner_attested_by", "practitioner_attested_at"},
-			query: `SELECT l.id::text, v.claim_id::text, v.version::text, l.visit_id::text, l.service_date::text, l.procedure_code, l.modifiers::text,
-			               l.units::text, l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, l.rendering_npi, l.payer_id, l.region,
-			               l.rate_cents::text, l.expected_cents::text, l.charge_cents::text, l.practitioner_attested_by::text, l.practitioner_attested_at::text
+			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula and her NPI, what it was checked against, the rate it was priced from, the amount expected and the amount charged.",
+			header:      []string{"id", colVersionID, colClaimID, "version", "position", colVisitID, "service_date", colPayerID, "program_id", "payer_period_id", "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
+			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
+			               l.payer_id, l.program_id, l.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
+			               l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, l.rendering_npi, l.minutes::text, l.region, l.region_place,
+			               l.rate_cents::text, l.rate_effective_from::text, l.expected_cents::text, l.charge_cents::text, l.limits::text,
+			               l.practitioner_attested_by::text, l.practitioner_attested_at::text
 			          FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id
 			         WHERE l.practice_id = $1
 			         ORDER BY v.claim_id, v.version, l.position`,
+		},
+		{
+			file:        "claim_visit.csv",
+			description: "Which Visits each Claim bills. live is false once the payer accepted its withdrawal, which frees the Visit for another Claim.",
+			header:      []string{"id", colClaimID, colVisitID, "live"},
+			query: `SELECT id::text, claim_id::text, visit_id::text, live::text
+			          FROM claim_visits WHERE practice_id = $1
+			         ORDER BY claim_id, id`,
+		},
+		{
+			// claim_submissions has no row-level policy, so this filter is the
+			// only thing between one Practice's sends and another's.
+			file:        "claim_submission.csv",
+			description: "Every time a Claim version was sent to the clearinghouse: who asked, when, what the clearinghouse answered, and who said coverage was confirmed another way when a check could not be made.",
+			header:      []string{"id", colClaimID, colVersionID, "requested_by_staff_id", colStatus, colCreatedAt, "sent_at", "skip_reason", "skipped_at", "dead_letter_reason", "outcome", "clearinghouse_claim_id", "clearinghouse_submission_id", "problems", "answered_at", "override_by_staff_id", "override_at", "override_dates"},
+			query: `SELECT id::text, claim_id::text, version_id::text, requested_by::text, status::text, created_at::text, sent_at::text,
+			               skip_reason::text, skipped_at::text, dead_letter_reason::text, outcome, clearinghouse_claim_id, clearinghouse_submission_id,
+			               problems::text, answered_at::text, override_by::text, override_at::text, override_dates::text
+			          FROM claim_submissions WHERE practice_id = $1
+			         ORDER BY claim_id, created_at, id`,
+		},
+		{
+			file:        "claim_acknowledgment.csv",
+			description: "Every acceptance or rejection a payer returned for a Claim version, with its own claim number and its messages.",
+			header:      []string{"id", colClaimID, colVersionID, colFileID, "accepted", colPayerClaimNumber, "messages", colReceivedAt},
+			query: `SELECT id::text, claim_id::text, version_id::text, file_id::text, accepted::text, payer_claim_number, messages::text,
+			               received_at::text
+			          FROM claim_acknowledgments WHERE practice_id = $1
+			         ORDER BY claim_id, received_at, id`,
+		},
+		{
+			file:        "claim_status_check.csv",
+			description: "Every time a Staff member asked a payer where a Claim stood, and the answer.",
+			header:      []string{"id", colClaimID, colVersionID, colFileID, "checked_by_staff_id", "checked_at", "found", "category_code", "status_code", "category", colStatus, "effective_date", colPaidCents, "check_number"},
+			query: `SELECT id::text, claim_id::text, version_id::text, file_id::text, checked_by::text, checked_at::text, found::text, category_code,
+			               status_code, category, status, effective_date::text, paid_cents::text, check_number
+			          FROM claim_status_checks WHERE practice_id = $1
+			         ORDER BY claim_id, checked_at, id`,
+		},
+		{
+			file:        "claim_file.csv",
+			description: "Every file a payer returned about a Claim (an acknowledgment, a remittance or a status answer), with what DoulaCloud read from it. raw_file names the file as received, in claim-files/. It is empty for a file that names an erased Client, that was itself erased (raw_erased_at says when), or that arrived with Claims from outside this Practice.",
+			header:      []string{"id", colKind, "transaction_id", colReceivedAt, "received_by_staff_id", "contents", "raw_file", "raw_erased_at"},
+			query: `SELECT id::text, kind, transaction_id, received_at::text, received_by::text, contents::text,
+			               CASE WHEN ` + claimFileIsExported + ` THEN '` + claimFileDirectory + `' || f.id::text || '.json' ELSE '' END,
+			               raw_erased_at::text
+			          FROM claim_files f WHERE f.practice_id = $1
+			         ORDER BY f.received_at, f.id`,
 		},
 		{
 			file:        "claim_charge.csv",
@@ -382,9 +446,9 @@ func entities() []entity {
 		{
 			file:        "claim_payment.csv",
 			description: "What a payer paid on each Claim version, one row per remittance and Claim: the trace number that groups a deposit, the payer's name, the day it paid, the amount, and the adjustment and remark codes as the payer sent them. A reversal is a negative amount.",
-			header: []string{"id", "claim_id", "version_id", "trace_number", "payer_name", "paid_on", "payer_claim_number", "status_code", "paid_cents",
-				"adjustments", "remark_codes", "received_at"},
-			query: `SELECT id::text, claim_id::text, version_id::text, trace_number, payer_name, paid_on::text, payer_claim_number, status_code,
+			header: []string{"id", colClaimID, colVersionID, colFileID, "trace_number", "payer_name", colPaidOn, colPayerClaimNumber, "status_code", colPaidCents,
+				"adjustments", "remark_codes", colReceivedAt},
+			query: `SELECT id::text, claim_id::text, version_id::text, file_id::text, trace_number, payer_name, paid_on::text, payer_claim_number, status_code,
 			               paid_cents::text, adjustments::text, remark_codes::text, received_at::text
 			          FROM claim_payments WHERE practice_id = $1
 			         ORDER BY claim_id, received_at, id`,
@@ -392,7 +456,7 @@ func entities() []entity {
 		{
 			file:        "claim_payment_line.csv",
 			description: "What a payer paid on each line of a Claim in a remittance: the Claim line it matched (empty when the payer returned a line DoulaCloud did not send), the amount, and the adjustment and remark codes as the payer sent them.",
-			header:      []string{"id", "payment_id", "claim_line_id", "control_number", "paid_cents", "adjustments", "remark_codes"},
+			header:      []string{"id", "payment_id", "claim_line_id", "control_number", colPaidCents, "adjustments", "remark_codes"},
 			query: `SELECT id::text, payment_id::text, line_id::text, control_number, paid_cents::text, adjustments::text, remark_codes::text
 			          FROM claim_payment_lines WHERE practice_id = $1
 			         ORDER BY payment_id, id`,
@@ -412,7 +476,7 @@ func entities() []entity {
 			file:        "payer_enrollment.csv",
 			description: "Every Payer enrollment this Practice asked for, one row per payer and transaction type, with where it stands, since when and the clearinghouse's note. A rejected one stays as history.",
 			header: []string{
-				"id", "payer_id", "transaction_type", "clearinghouse_enrollment_id", colStatus, "status_since", "note", "live_from", "ended_on", colRequestedByStaffID, "requested_at",
+				"id", colPayerID, "transaction_type", "clearinghouse_enrollment_id", colStatus, "status_since", "note", "live_from", "ended_on", colRequestedByStaffID, "requested_at",
 			},
 			query: `SELECT id::text, payer_id, transaction_type, enrollment_id, status, status_since::text, note, live_from::text, ended_on::text,
 			               requested_by::text, requested_at::text

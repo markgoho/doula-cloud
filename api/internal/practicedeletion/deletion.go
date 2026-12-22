@@ -83,6 +83,9 @@ type finalizedScope struct {
 	// ConsultationRequestsDeleted counts the requests that were never
 	// added as a Client, whose rows the cascade deleted (#3177).
 	ConsultationRequestsDeleted int `json:"consultationRequestsDeleted"`
+	// ClaimFilesErased counts the files payers returned that the cascade
+	// emptied (#3491).
+	ClaimFilesErased int `json:"claimFilesErased"`
 }
 
 // StatusResponse is what an Owner reads on the pending-deletion screen

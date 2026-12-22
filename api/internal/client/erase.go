@@ -110,6 +110,9 @@ type erasureScope struct {
 	// Staff one at her Practice, whose body could hold her data -- see
 	// eraseIdempotencyKeys for why it is every Staff one.
 	IdempotencyKeys int `json:"idempotencyKeys"`
+	// ClaimFiles counts the files a payer returned (#3491) that this erasure
+	// emptied, never one a hold covers.
+	ClaimFiles int `json:"claimFiles,omitzero"`
 	// Notes counts the Staff-only notes (#2754) this erasure deleted.
 	Notes int `json:"notes"`
 	// HeldUntil, HeldAwaitingPayment and HeldNotice record what the Client was
@@ -355,6 +358,11 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
+	claimFiles, err := eraseClaimFiles(ctx, tx, clientID, now, held != nil)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 
 	requestMessages, err := redactConsultationRequestMessages(ctx, tx, clientID)
 	if err != nil {
@@ -399,6 +407,7 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		Superbills:                  superbills,
 		ConsultationRequestMessages: requestMessages,
 		VisitRequests:               visitRequests,
+		ClaimFiles:                  claimFiles,
 		AbsorbedRecords:             absorbed,
 		IdempotencyKeys:             idempotencyKeys + absorbedKeys,
 	}
