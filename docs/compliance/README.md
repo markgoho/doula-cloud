@@ -9,6 +9,7 @@ These are the documents owed with claims billing since the 2026-12-06 comment on
 | [Risk analysis](risk-analysis.md) | What holds Client data, and what could go wrong with each | 45 CFR 164.308(a)(1)(ii)(A) and (B) |
 | [Security policies and procedures](security-policies.md) | What Elephantine LLC does to keep it safe, and who is responsible | 45 CFR 164.308, 164.310, 164.312, 164.316 |
 | [Breach procedure](breach-procedure.md) | What happens from the first sign of a problem to the notice a Practice receives | 45 CFR 164.308(a)(6), 164.410; Stedi BAA v2.1 |
+| [Log review](log-review.md) | What DoulaCloud writes to a log, how long it stays and who can read it | 45 CFR 164.308(a)(1)(ii)(A), 164.312(b) |
 | [Vendor check](vendor-check.md) | Every vendor that touches Client data, with its BAA status or why none is needed | 45 CFR 164.308(b), 164.502(e) |
 
 ## Decisions recorded 2026-12-17

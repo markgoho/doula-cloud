@@ -108,11 +108,16 @@ func (b refusingBackend) CallMultipart(string, string, string, string, *bytes.Bu
 	return b.err
 }
 
+func (b refusingBackend) CallRaw(string, string, string, []byte, *stripe.Params, stripe.LastResponseSetter) error {
+	return b.err
+}
+
 func TestBackend_TheCallsNothingUsesYetAreCoveredToo(t *testing.T) {
 	captureLog(t)
 	b := backend{Backend: refusingBackend{err: &stripe.Error{Msg: personal}}}
 	for name, err := range map[string]error{
 		"streaming": b.CallStreaming(http.MethodGet, "/v1/x", "", nil, nil),
+		"raw":       b.CallRaw(http.MethodPost, "/v1/x", "", nil, nil, nil),
 		"multipart": b.CallMultipart(http.MethodPost, "/v1/files", "", "", nil, nil, nil),
 	} {
 		if err == nil || strings.Contains(err.Error(), personal) {

@@ -17,9 +17,13 @@
 package pgerr
 
 import (
+	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -80,10 +84,17 @@ func Loggable(err error) error {
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && strings.HasPrefix(pgErr.Code, dataException) {
 		return fmt.Errorf("data exception in %s, value withheld (SQLSTATE %s)", pgErr.Routine, pgErr.Code)
 	}
-	for _, phrase := range quotesAValue {
-		if strings.Contains(err.Error(), phrase) {
-			return errors.New("a value could not be converted, value withheld")
-		}
+	if isConversion(err) {
+		return errors.New("a value could not be converted, value withheld")
 	}
 	return err
+}
+
+// isConversion reports whether err is a failure to read or write one value,
+// the kind whose text quotes it.
+func isConversion(err error) bool {
+	if errors.As(err, new(*json.SemanticError)) || errors.As(err, new(*strconv.NumError)) || errors.As(err, new(*time.ParseError)) {
+		return true
+	}
+	return slices.ContainsFunc(quotesAValue, func(phrase string) bool { return strings.Contains(err.Error(), phrase) })
 }
