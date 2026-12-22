@@ -79,6 +79,16 @@ describe('QuestionPage.svelte', () => {
 			.toBeInTheDocument();
 	});
 
+	it('says what led here in a focused status before the question (#3758)', async () => {
+		await setup({ outcome: 'Signed out' });
+
+		const status = page.getByRole('status');
+		await expect.element(status).toHaveTextContent('Signed out');
+		await expect.element(status).toHaveFocus();
+		const heading = page.getByRole('heading', { level: 1 }).element();
+		expect(status.element().compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
 	it('renders the step rail as a landmark named after the journey', async () => {
 		await setup();
 

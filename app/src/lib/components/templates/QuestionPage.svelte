@@ -37,6 +37,7 @@
 	 * duplication #467 exists to remove.
 	 */
 	import type { Snippet } from 'svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import StepRail, { type JourneyStep } from '#lib/components/organisms/StepRail.svelte';
@@ -59,6 +60,12 @@
 		 * empty box, not a hidden live region.
 		 */
 		errorSummary?: Snippet;
+		/**
+		 * What the act that led here did (#1710): `takeOutcome`'s message. A
+		 * status `Notice` before the <h1>, focused on arrival, the same as
+		 * `FormPage`'s own `outcome`.
+		 */
+		outcome?: string;
 		/**
 		 * GOV.UK's section caption: where in the journey this question sits.
 		 */
@@ -109,6 +116,7 @@
 		steps,
 		backHref,
 		errorSummary,
+		outcome,
 		caption,
 		question,
 		hint,
@@ -181,6 +189,10 @@
 
 					{#if errorSummary}
 						{@render errorSummary()}
+					{/if}
+
+					{#if outcome}
+						<Notice variant="status" message={outcome} isFocusedOnAppear />
 					{/if}
 
 					{#if question.as === 'legend'}

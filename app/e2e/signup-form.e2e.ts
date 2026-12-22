@@ -179,6 +179,38 @@ test('A signed-in account with no Practice sets one up without being asked for a
 	).toBeVisible();
 });
 
+// #3758: Sign out on the journey's first page navigates to the page it is
+// on, so only the real router shows that the status arrives and takes focus.
+test('Signing out on the first page says so and keeps the names typed', async ({ page, request, context }) => {
+	const { headers } = await seedAccountWithNoPractice(request);
+	await context.addCookies([
+		{
+			name: '__session',
+			value: headers.Cookie.replace('__session=', ''),
+			url: PREVIEW_SERVER_ORIGIN,
+			httpOnly: true,
+			secure: false,
+			sameSite: 'Lax'
+		}
+	]);
+
+	await page.goto('/signup');
+	await page.getByLabel('First name').fill('Tasha');
+	await page.getByLabel('Last name').fill('Bell');
+	await page.getByRole('button', { name: 'Sign out' }).click();
+
+	const signedOut = page.getByRole('status').filter({ hasText: 'Signed out' });
+	await expect(signedOut).toBeVisible();
+	await expect(signedOut).toBeFocused();
+	await expect(page.getByLabel('Email address')).toBeVisible();
+	await expect(page.getByLabel('First name')).toHaveValue('Tasha');
+	await expect(page.getByLabel('Last name')).toHaveValue('Bell');
+
+	await page.reload();
+	await expect(page.getByLabel('Email address')).toBeVisible();
+	await expect(signedOut).toHaveCount(0);
+});
+
 // #1547 (ADR-0053): pressing Create your Practice is the Practice's agreement
 // to the Terms of Service and the Privacy Policy, and the Practice's
 // activity, reached from Settings, shows it in a few words, with who and

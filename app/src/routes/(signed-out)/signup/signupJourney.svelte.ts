@@ -25,11 +25,12 @@
  * would cost more than that.
  */
 
-import { goto, refreshAll } from '$app/navigation';
+import { refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { apiFetch } from '#lib/api.js';
+import { gotoWithOutcome } from '#lib/outcome.js';
 import { unregisterPushSubscription } from '#lib/pushRegistration.js';
-import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+import { SIGNED_OUT_MESSAGE, signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
 import type { FormError } from '#lib/formSubmission.svelte.js';
 import { CHANGE_QUERY } from '#lib/intakeJourney.js';
@@ -39,8 +40,8 @@ import { TIMEZONE_NEEDED, detectTimezone } from '#lib/timezones.js';
 /**
  * Ends the session of a person who is signed in and is not who the journey
  * thinks she is, then opens the journey again as nobody (#3377). The
- * layout's read runs again (`invalidateAll`), so the first page asks for
- * the address and password it asks anyone else for.
+ * layout's read runs again first, so the first page asks for the address
+ * and password it asks anyone else for as it says she is signed out.
  */
 export async function signOutFromSignup(): Promise<SignOutOutcome> {
 	const outcome = await signOutOfSession({
@@ -50,8 +51,8 @@ export async function signOutFromSignup(): Promise<SignOutOutcome> {
 		unregisterPush: unregisterPushSubscription
 	});
 	if (outcome.ok) {
-		await goto(resolve('/(signed-out)/signup'));
 		await refreshAll();
+		await gotoWithOutcome(resolve('/(signed-out)/signup'), SIGNED_OUT_MESSAGE);
 	}
 	return outcome;
 }
