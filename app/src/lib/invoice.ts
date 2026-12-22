@@ -141,7 +141,7 @@ const INVOICE_ORDER_NAMES = Object.keys(INVOICE_ORDERS) as NamedInvoiceOrder[];
 export function invoicesSearch(
 	cursor: string | undefined,
 	view: InvoicesView | InvoiceGroup,
-	narrowing: DoulaNarrowing = EVERY_DOULA
+	narrowing: DoulaNarrowing
 ): URLSearchParams {
 	const query = new URLSearchParams();
 	if (view !== 'all') {

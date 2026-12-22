@@ -121,6 +121,15 @@ describe('loadPracticeInvoices with a search (#2746, #1829)', () => {
 		});
 	});
 
+	it('sends whose Invoices the list is narrowed to (#3763)', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
+
+		await loadPracticeInvoices(fetcher, 'practice-1', undefined, 'all', '0012', { isMine: true, doula: 'staff-2' });
+
+		const init = defined(sentRequests(fetcher)[0])[1] as RequestInit;
+		expect(JSON.parse(init.body as string)).toEqual({ view: 'all', search: '0012', cursor: '', mine: true, doula: 'staff-2' });
+	});
+
 	it('sends an empty cursor for the first page', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
 

@@ -9,7 +9,7 @@
 	import { doulaFilterOptions, isDoulaFilterOffered, isOwnerOrAdmin, type LabeledValue, type RoleSession } from '../../roles.js';
 
 	interface Properties {
-		session: RoleSession & { staffId?: string; hasOtherDoulas?: boolean; hasMultipleDoulas?: boolean };
+		session: RoleSession & { staffId: string; hasOtherDoulas?: boolean; hasMultipleDoulas?: boolean };
 		doulas: readonly LabeledValue[];
 		isRosterLanded: boolean;
 		narrowing: DoulaNarrowing;
@@ -29,7 +29,7 @@
 			? [{ value: narrowing.doula, label: '' }]
 			: doulaFilterOptions(session, doulas, isPickerOffered)
 	);
-	const value = $derived(narrowing.isMine ? (session.staffId ?? '') : narrowing.doula);
+	const value = $derived(narrowing.isMine ? session.staffId : narrowing.doula);
 </script>
 
 {#if isDrawn}
