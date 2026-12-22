@@ -5,7 +5,8 @@
 	 * what each waits on and since when. An Owner or Admin picks a payer to
 	 * start; DoulaCloud fills the request from the Practice's billing
 	 * details and the clearinghouse's webhooks keep the rows true, so there
-	 * is nothing to refresh. A rejection shows the clearinghouse's reason
+	 * is nothing to refresh. A transaction the payer needs no enrollment for
+	 * says so and is never asked for (#3868). A rejection shows the clearinghouse's reason
 	 * and "Send again", which is a new request.
 	 *
 	 * An enrollment is drafted in one request and sent in the next (#3859).
@@ -22,6 +23,7 @@
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import {
 		loadPayerEnrollments,
+		needLabel,
 		sendPayerEnrollmentAgain,
 		sendPayerEnrollments,
 		startPayerEnrollment,
@@ -104,7 +106,12 @@
 	}
 
 	const rowsOf = (payer: PayerEnrollmentPayer): SummaryListRow[] =>
-		payer.enrollments.map((row) => ({ label: transactionLabel(row.transactionType), value: describe(row) }));
+		payer.needs.map((need) => {
+			const row = payer.enrollments.find((one) => one.transactionType === need.transactionType);
+			return { label: transactionLabel(need.transactionType), value: row ? describe(row) : needLabel(need) };
+		});
+
+	const chosenPayer = $derived(overview?.payers.find((payer) => payer.id === chosen && payer.enrollments.length === 0));
 </script>
 
 <stack-l space="var(--space-related)">
@@ -146,6 +153,9 @@
 					<Select {id} {describedBy} {invalid} {options} bind:value={chosen} placeholder="Choose a payer" />
 				{/snippet}
 			</LabeledField>
+			{#if chosenPayer}
+				<SummaryList rows={rowsOf(chosenPayer)} />
+			{/if}
 			<Button label="Start enrollment" loading={isSubmitting} disabled={chosen === ''} onClick={start} />
 		{/if}
 	{:else if !error}

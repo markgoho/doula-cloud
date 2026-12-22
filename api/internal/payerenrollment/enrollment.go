@@ -7,13 +7,14 @@ import (
 )
 
 // Enrollment answers engagement.EligibilityEnrollment from the Practice's
-// Payer enrollments: it is live when the Practice has a live enrollment, for
-// the transaction type, with a payer the clearinghouse knows by the id given.
+// Payer enrollments: it is live when a payer the clearinghouse knows by the id
+// given needs no enrollment for the transaction type, or the Practice has a
+// live one.
 // The date it asks for is today.
 type Enrollment struct{}
 
-// Live reports whether the Practice has a live enrollment for transaction
-// with the payer the clearinghouse calls chID.
+// Live reports whether the Practice may do transaction with the payer the
+// clearinghouse calls chID.
 func (Enrollment) Live(ctx context.Context, tx *sql.Tx, practiceID, chID, transaction string) (bool, error) {
 	day, err := practiceToday(ctx, tx, practiceID)
 	if err != nil {
@@ -24,7 +25,7 @@ func (Enrollment) Live(ctx context.Context, tx *sql.Tx, practiceID, chID, transa
 		if chID != clearinghousePayerID(p, transaction) {
 			continue
 		}
-		live, err := LiveOn(ctx, tx, practiceID, p.ID, transaction, day)
+		live, err := ReadyOn(ctx, tx, practiceID, p, transaction, day)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return false, fmt.Errorf("payerenrollment: %w", err)

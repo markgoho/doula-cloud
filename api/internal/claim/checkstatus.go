@@ -23,6 +23,7 @@ import (
 const (
 	MsgNotWithPayer       = "Check status works on a Claim that has been sent and is with the payer"
 	MsgPayerUnreachable   = "The payer could not be reached. Try again in a few minutes"
+	msgNoStatusCheck      = " does not take claim status checks"
 	msgStatusNotEnrolled  = "Your Practice is not enrolled for claim status checks with "
 	statusWindowLimitDays = 30
 )
@@ -46,13 +47,17 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 			return
 		}
 		payer, _ := payerrates.Must().Payer(view.Lines[0].PayerID)
+		if !takesStatusCheck(payer) {
+			refuse(w, payer.Name+msgNoStatusCheck)
+			return
+		}
 		today, err := superbill.PracticeToday(ctx, c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		live, err := payerenrollment.LiveOn(ctx, c.Tx, c.PracticeID, view.Lines[0].PayerID, clearinghouse.TransactionClaimStatus, today)
+		live, err := payerenrollment.ReadyOn(ctx, c.Tx, c.PracticeID, payer, clearinghouse.TransactionClaimStatus, today)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -80,6 +85,10 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 		}
 		writeView(w, r, c)
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+}
+
+func takesStatusCheck(payer payerrates.Payer) bool {
+	return payer.Clearinghouse == nil || payer.Clearinghouse.TransactionSupport.ClaimStatus != payerrates.NotSupported
 }
 
 func buildStatusRequest(ctx context.Context, tx *sql.Tx, practiceID string, view View, payer payerrates.Payer) (clearinghouse.ClaimStatusRequest, error) {

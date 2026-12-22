@@ -1746,6 +1746,11 @@ export interface OncallWindow {
 	end: string;
 }
 
+export interface PayerenrollmentNeed {
+	transactionType: PayerenrollmentTransactionType;
+	support: PayerratesSupport;
+}
+
 export interface PayerenrollmentOverview {
 	missing: string[];
 	payers: PayerenrollmentPayerView[];
@@ -1754,6 +1759,7 @@ export interface PayerenrollmentOverview {
 export interface PayerenrollmentPayerView {
 	id: string;
 	name: string;
+	needs: PayerenrollmentNeed[];
 	enrollments: PayerenrollmentRow[];
 }
 
@@ -1818,6 +1824,8 @@ export interface PayerratesLimit {
 export type PayerratesLimitKind = 'count' | 'minimum-minutes';
 
 export type PayerratesPeriod = 'pregnancy' | 'year';
+
+export type PayerratesSupport = 'SUPPORTED' | 'ENROLLMENT_REQUIRED' | 'NOT_SUPPORTED';
 
 export type PaymentKind = 'manual' | 'reversal' | 'refund';
 

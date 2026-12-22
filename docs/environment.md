@@ -123,7 +123,7 @@ One pending change has one issue: a later month updates it rather than opening a
 
 **Why an issue and not a pull request.** This repository does not let a workflow's own token open a pull request, and GitHub holds the checks of one opened that way until a person approves them. Checks from a `workflow_dispatch` run do not count toward the trunk ruleset ([GitHub's troubleshooting page](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), read 2026-12-22). A pull request that a person's `gh` opens runs them all. A fine-grained token for this repository alone, with Contents and Pull requests write, would let the job open it.
 
-**What notices a job that stopped.** The rule has no `recheckBy`: the job cannot write to trunk, so it could not move one. Instead the `nyc-zips-alive` job in the nightly CI run fails when the workflow is disabled, or when its last successful run on trunk is more than 45 days old. A failed nightly run opens a `trunk-red` issue.
+**What notices a job that stopped.** The rule has no `recheckBy`: the job cannot write to trunk, so it could not move one. Instead the `scheduled-alive` job in the nightly CI run fails when the workflow is disabled, or when its last successful run on trunk is more than 45 days old. A failed nightly run opens a `trunk-red` issue.
 
 **To run it now:** `gh workflow run nyc-zips.yml`. **To run the script by hand**, from the repository root:
 
@@ -132,6 +132,12 @@ One pending change has one issue: a later month updates it rather than opening a
 3. Commit `rates.json` and its two copies in one PR, with the printed changes in the body.
 
 The token comes from a HUD USER account (<https://www.huduser.gov/hudapi/public/register>); if HUD answers 401, create a new one there and add it as a new version of the secret.
+
+### What each payer needs an enrollment for (#3868)
+
+Each payer with a clearinghouse id in `api/internal/payerrates/rates.json` carries four fields of [Stedi's public payer list](https://payers.us.stedi.com/2024-04-01/public/payers) under `clearinghouse.transactionSupport`: `eligibilityCheck`, `claimStatus`, `professionalClaimSubmission` and `claimPayment`. The BFF reads them to decide whether a missing enrollment holds a Claim, an eligibility check or a status check back, and what Billing setup asks for. A field that is absent counts as `ENROLLMENT_REQUIRED`.
+
+**`payer-support.yml` watches the list.** Each Monday it compares the four fields with Stedi's. A difference, or a payer that has left the list, opens or updates one assigned issue with the label `payer-support`, which names the payer, the field and both values. The run after the fix closes it. The list is public, so the job holds no secret. A failed run opens a `trunk-red` issue, and the `scheduled-alive` job in the nightly CI run fails when the last successful run is more than 15 days old. To compare by hand: `bun scripts/payer-support.ts`.
 
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 

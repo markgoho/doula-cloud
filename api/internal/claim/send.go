@@ -25,11 +25,14 @@ const (
 	diffVersionID         = "versionId"
 )
 
-// SendRequest is the send's one choice. CoverageConfirmedElsewhere is the
+// SendRequest is what the sender states. CoverageConfirmedElsewhere is the
 // Staff member saying she confirmed this Client's coverage another way; it
-// lets through only a check that did not answer.
+// lets through only a check that did not answer. PaymentTrackedElsewhere is
+// her saying the payment will be followed outside DoulaCloud; it lets through
+// only a remittance enrollment that is not live.
 type SendRequest struct {
 	CoverageConfirmedElsewhere bool `json:"coverageConfirmedElsewhere"`
+	PaymentTrackedElsewhere    bool `json:"paymentTrackedElsewhere"`
 }
 
 // SendHandler checks eligibility for each date of service, freezes the draft
@@ -110,7 +113,7 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		return
 	}
 	for _, p := range view.Problems {
-		if p.Code != CodePayerNotConfirmed {
+		if p.Code != CodePayerNotConfirmed && !letsRemittance(p, req) {
 			refuse(w, MsgCannotSend+": "+p.Text)
 			return
 		}
@@ -142,7 +145,7 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		return
 	}
 	for _, p := range view.Problems {
-		if p.Code != CodePayerNotConfirmed || !p.Overridable {
+		if (p.Code != CodePayerNotConfirmed || !p.Overridable) && !letsRemittance(p, req) {
 			// coverage:ignore reason: a check can bring up a Problem the first pass could not see (a plan the Practice has no enrollment for); the fixtures' one-payer file cannot reach it
 			refuse(w, MsgCannotSend+": "+p.Text)
 			return
@@ -158,6 +161,14 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		internalError(w)
 		return
 	}
+	if slices.ContainsFunc(view.Problems, func(p Problem) bool { return p.Code == CodeRemittanceNotLive }) {
+		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionRemittanceOverride,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "payerId": view.Lines[0].PayerID}); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+	}
 	var override *overrideRecord
 	if len(overridden) > 0 {
 		slices.Sort(overridden)
@@ -169,6 +180,10 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		return
 	}
 	writeView(w, r, c)
+}
+
+func letsRemittance(p Problem, req SendRequest) bool {
+	return p.Code == CodeRemittanceNotLive && req.PaymentTrackedElsewhere
 }
 
 type overrideRecord struct{ dates []string }

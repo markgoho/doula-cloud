@@ -93,6 +93,26 @@ func (e *env) draft() payerenrollment.Overview {
 		reqtest.JSON(payerenrollment.StartRequest{PayerID: payer}))
 }
 
+func (e *env) startWith(payerID string) payerenrollment.PayerView {
+	e.T.Helper()
+	reqtest.ExpectStatus(e.T, http.MethodPost, e.url("payer-enrollments"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(payerenrollment.StartRequest{PayerID: payerID}))
+	overview := reqtest.Expect[payerenrollment.Overview](e.T, http.MethodPost, e.url("payer-enrollments/send"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(payerenrollment.SendRequest{PayerID: payerID}))
+	return e.payerView(overview, payerID)
+}
+
+func (e *env) payerView(o payerenrollment.Overview, payerID string) payerenrollment.PayerView {
+	e.T.Helper()
+	for _, p := range o.Payers {
+		if p.ID == payerID {
+			return p
+		}
+	}
+	e.T.Fatalf("payer %s not offered", payerID)
+	return payerenrollment.PayerView{}
+}
+
 func (e *env) read() payerenrollment.Overview {
 	e.T.Helper()
 	return reqtest.Expect[payerenrollment.Overview](e.T, http.MethodGet, e.url("payer-enrollments"), http.StatusOK, e.SignedIn)

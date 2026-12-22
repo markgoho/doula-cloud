@@ -20,6 +20,7 @@ import (
 const (
 	CodeAgreementRequired      = "claims_agreement_required"
 	CodeEnrollmentNotLive      = "enrollment_not_live"
+	CodeRemittanceNotLive      = "remittance_not_live"
 	CodeNoPayer                = "no_payer"
 	CodePayerChanged           = "payer_changed"
 	CodePayerNotConfirmed      = "payer_not_confirmed"
@@ -53,9 +54,9 @@ var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", servic
 
 // Check is every refusal a Claim must clear before it is sent, derived on
 // each read and never stored: the Practice's agreement, the Payer in force on
-// each date (confirmed by an Eligibility check), a live claims enrollment with
-// the Payer on the day it is sent, each rendering Doula's Program enrollment,
-// the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
+// each date (confirmed by an Eligibility check), a live claims enrollment on
+// the day it is sent where the Payer needs one, a live remittance enrollment,
+// each rendering Doula's Program enrollment, the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
 // the pregnancy, and the birth attestation. A limit the rates file cannot
 // model is a warning, never a refusal. The send (#3474) calls it and refuses
 // while Problems is not empty.
@@ -87,7 +88,7 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 	file := payerrates.Must()
 	first := v.Lines[0]
 	payer, _ := file.Payer(first.PayerID)
-	live, err := payerenrollment.LiveOn(ctx, tx, practiceID, first.PayerID, clearinghouse.TransactionClaims, today)
+	live, err := payerenrollment.ReadyOn(ctx, tx, practiceID, payer, clearinghouse.TransactionClaims, today)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return res, wrap(err)
@@ -95,6 +96,12 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 	if !live {
 		res.EnrollmentPending = true
 		res.add(CodeEnrollmentNotLive, "Your Practice has no live claims enrollment with "+payer.Name+" yet", "")
+	}
+	if v.FrequencyCode != FrequencyVoid {
+		if err := checkRemittance(ctx, tx, practiceID, payer, today, &res); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return res, err
+		}
 	}
 	for _, u := range file.ProgramOf(payer).Unmodeled {
 		res.Warnings = append(res.Warnings, u.Text)
@@ -112,6 +119,22 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 		}
 	}
 	return res, nil
+}
+
+// checkRemittance refuses a Claim whose payment could not come back here: only
+// a live remittance enrollment brings the 835 that marks a Claim paid and shows
+// what the payer left out. The send lets it through on the sender's statement.
+func checkRemittance(ctx context.Context, tx *sql.Tx, practiceID string, payer payerrates.Payer, today string, res *Result) error {
+	ready, err := payerenrollment.ReadyOn(ctx, tx, practiceID, payer, clearinghouse.TransactionRemittance, today)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if !ready {
+		res.Problems = append(res.Problems, Problem{Code: CodeRemittanceNotLive, Overridable: true,
+			Text: "Your Practice has no live remittance enrollment with " + payer.Name + ", so payment details will not come back to DoulaCloud"})
+	}
+	return nil
 }
 
 func (r *Result) add(code, text, lineID string) {

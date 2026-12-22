@@ -60,7 +60,7 @@ const (
 	msgRefused        = "The clearinghouse did not take this request. Check your Practice's Billing details, then try again in a few minutes"
 	msgNotYours       = "DoulaCloud cannot enroll this NPI and EIN for your Practice. Check both in Billing details. If they are right, contact DoulaCloud support"
 	msgNoSuchRow      = "That enrollment was not found"
-	msgNothingToSend  = "Only a rejected or canceled enrollment can be sent again"
+	msgNothingToSend  = "Only a rejected or canceled enrollment the payer still needs can be sent again"
 	msgMissingDetails = "Add your Practice's %s in Billing details before you start an enrollment"
 )
 
@@ -86,7 +86,8 @@ func answer(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 // jscpd:ignore-end
 
 // StartHandler drafts the enrollments of one payer at the clearinghouse: one
-// for each transaction type the Practice has no open enrollment for. Nothing
+// for each transaction type the payer needs an enrollment for and the Practice
+// has no open one for. Nothing
 // goes to the payer until SendHandler, a request of its own, so that every id
 // is committed before anything is sent.
 func StartHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
@@ -96,7 +97,7 @@ func StartHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
 			return
 		}
 		if payer, ok := chosenPayer(w, req.PayerID); ok {
-			draft(w, r, c, client, payer, TransactionTypes)
+			draft(w, r, c, client, payer, neededTypes(payer))
 		}
 	})
 }
@@ -141,7 +142,7 @@ func SendAgainHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
 			return
 		}
 		payer, known := enrollablePayer(payerID)
-		if !isClosed(clearinghouse.EnrollmentStatus(status)) || !known {
+		if !isClosed(clearinghouse.EnrollmentStatus(status)) || !known || !supportOf(payer, kind).NeedsEnrollment() {
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgNothingToSend, nil)
 			return
 		}

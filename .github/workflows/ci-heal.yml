@@ -35,6 +35,7 @@ on:
       - Hosting edge check
       - Doula legislation sync
       - NYC ZIP list refresh
+      - Payer enrollment needs
       - Terraform Plan
     types: [completed]
   workflow_dispatch:

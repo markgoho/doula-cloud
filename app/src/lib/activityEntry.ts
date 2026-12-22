@@ -105,6 +105,7 @@ const TITLES: Record<string, string> = {
 	birth_attestation_recorded: 'Birth attestation recorded',
 	claim_submitted: 'Claim sent',
 	eligibility_override: 'Coverage confirmed by hand',
+	remittance_override: 'Claim sent without payment details',
 	claim_not_sent: 'Claim not sent',
 	claim_send_failed: 'Claim failed to send',
 	claim_file_received: 'Payer answered',

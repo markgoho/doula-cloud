@@ -119,6 +119,11 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
 	}
+	if a := v.ClaimStatus.Action; a != nil && a.Code == ActionCheckStatus {
+		if payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID); !takesStatusCheck(payer) {
+			v.ClaimStatus.Action = nil
+		}
+	}
 	if v.Status == StatusDraft && v.FrequencyCode == FrequencyCorrection {
 		if v.Correction, err = loadCorrection(ctx, tx, v.VersionID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

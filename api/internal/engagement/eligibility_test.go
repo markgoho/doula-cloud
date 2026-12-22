@@ -123,10 +123,10 @@ func TestRecordPayer_ANamedPlanThePracticeIsNotEnrolledWith(t *testing.T) {
 	t.Run("a plan with no live claims enrollment", func(t *testing.T) {
 		e := newPayerEnv(t)
 		e.ready()
-		e.Enrollment.refuse("11315", clearinghouse.TransactionClaims)
-		e.script(activePlan(fidelisName), nil)
+		e.Enrollment.refuse("95308", clearinghouse.TransactionClaims)
+		e.script(activePlan("Independent Health"), nil)
 		got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
-		if got.LastCheck.Outcome != engagement.EligibilityPlanNotEnrolled || got.Plan != nyPlan {
+		if got.LastCheck.Outcome != engagement.EligibilityPlanNotEnrolled || got.Plan != "mmc-ny-independent-health" {
 			t.Fatalf("period = %+v", got)
 		}
 	})

@@ -56,7 +56,7 @@ type env struct {
 }
 
 // newEnv is an Owner who is also a Doula, at a Brooklyn Practice with a Rochester Client, ready to
-// bill New York Medicaid: the agreement accepted, a live claims enrollment, her
+// bill New York Medicaid: the agreement accepted, live claims and remittance enrollments, her
 // Program enrollment and Certification Statement, and a confirmed Payer on the
 // Engagement. A test breaks one thing and reads the Problem it names.
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
@@ -85,7 +85,7 @@ func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOp
 	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)
 	e.enrollDoula(e.Staff.ID, "medicaid-ny")
 	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, live_from)
-	        VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), '2027-01-02')`, e.Practice.ID)
+	        VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), '2027-01-02'), ($1, 'medicaid-ny', 'remittance', 'live', now(), now(), '2027-01-02')`, e.Practice.ID)
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/billing-setup/agreement"), http.StatusOK, e.As(e.Colleague(fixture.Owner())),
 		reqtest.JSON(claimsagreement.AcceptRequest{BAAVersion: claimsagreement.BAAVersion, ConsentVersion: claimsagreement.ConsentVersion}))
 	e.payer("medicaid_ffs", "medicaid-ny", "2027-01-01", true)
@@ -391,7 +391,7 @@ func TestDraft_WhileEnrollmentIsPendingItStandsAndShowsDaysLeft(t *testing.T) {
 	e.Exec(`UPDATE payer_enrollments SET status = 'provisioning', live_from = NULL WHERE practice_id = $1`, e.Practice.ID)
 
 	v := e.draft(e.visit(visitDay, 45))
-	e.wantCodes(v, claim.CodeEnrollmentNotLive)
+	e.wantCodes(v, claim.CodeEnrollmentNotLive, claim.CodeRemittanceNotLive)
 	if !v.EnrollmentPending || v.Lines[0].DaysLeft == nil || *v.Lines[0].DaysLeft != 80 {
 		t.Fatalf("pending = %v, days left %v", v.EnrollmentPending, v.Lines[0].DaysLeft)
 	}
@@ -470,11 +470,7 @@ func TestDraft_ARateNotInTheFileForTheDateIsNamed(t *testing.T) {
 
 func TestDraft_AManagedCarePlanWarnsItsRateIsNotPublishedAndShowsNoDeadline(t *testing.T) {
 	e := newEnv(t)
-	e.clearPayers()
-	e.payer("medicaid_managed_care", "mmc-ny-fidelis", "2027-01-01", true)
-	e.enrollDoula(e.Staff.ID, "mmc-ny-fidelis")
-	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, live_from)
-	        VALUES ($1, 'mmc-ny-fidelis', 'claims', 'live', now(), now(), '2027-01-02')`, e.Practice.ID)
+	e.onPlan("mmc-ny-fidelis", clearinghouse.TransactionRemittance)
 
 	v := e.draft(e.visit(visitDay, 45), e.visit("2027-03-11", 45))
 	e.wantCodes(v)

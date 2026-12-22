@@ -76,12 +76,13 @@ jobs:
       - name: Test
         run: bun test scripts/
 
-  # Fails when nyc-zips.yml has stopped running (#3892). A run that fails
+  # Fails when nyc-zips.yml or payer-support.yml has stopped running (#3892,
+  # #3868). A run that fails
   # opens its own trunk-red issue; a schedule that GitHub drops, or a
   # workflow somebody disables, produces no run and so no alarm. On the
   # nightly run and not on a push or a pull request: a stopped job must not
   # block the change that fixes it.
-  nyc-zips-alive:
+  scheduled-alive:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -93,10 +94,10 @@ jobs:
 
       - uses: ./.github/actions/setup-bun
 
-      - name: Check that the NYC ZIP list was compared with HUD lately
+      - name: Check that rates.json was compared with its sources lately
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bun scripts/nyc-zips-alive.ts
+        run: bun scripts/scheduled-alive.ts
 
   # The marketing site (ADR-0051): typecheck, lint, then the unit and
   # component specs under the same 100% coverage gate app/ has, then a

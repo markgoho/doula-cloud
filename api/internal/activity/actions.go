@@ -700,8 +700,13 @@ const (
 	// refused the Claim, or the send never got through. Each diff holds ids,
 	// dates and the clearinghouse's words about the Claim, so it is sealed
 	// under the Client's key, and each is in staffingActions.
+	//
+	// ActionRemittanceOverride records her sending a Claim while the Practice
+	// has no live remittance enrollment with the Payer (#3868), so its payment
+	// is followed outside DoulaCloud.
 	ActionClaimSubmitted      EngagementAction = "claim_submitted"
 	ActionEligibilityOverride EngagementAction = "eligibility_override"
+	ActionRemittanceOverride  EngagementAction = "remittance_override"
 	ActionClaimNotSent        EngagementAction = "claim_not_sent"
 	ActionClaimSendFailed     EngagementAction = "claim_send_failed"
 	// ActionClaimFileReceived records a file the payer returned for a Claim
@@ -1025,6 +1030,7 @@ var staffingActions = map[EngagementAction]bool{
 	// #3474: sending a Claim, and what became of it, is the Practice's.
 	ActionClaimSubmitted:      true,
 	ActionEligibilityOverride: true,
+	ActionRemittanceOverride:  true,
 	ActionClaimNotSent:        true,
 	ActionClaimSendFailed:     true,
 	// #3475: what came back for a Claim, and asking for it, is the Practice's.

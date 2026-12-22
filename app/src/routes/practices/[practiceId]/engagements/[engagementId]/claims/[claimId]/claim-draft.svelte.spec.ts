@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { draft, fixture, notSent, readyDraft, sendFailed, unanswered } from './page.fixture.js';
+import { draft, fixture, notSent, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
@@ -183,7 +183,7 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByText('Sending. This can take a few minutes.')).toBeVisible();
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
 		expect(String(post?.[0])).toMatch(/\/claims\/claim-1\/send$/);
-		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: false });
+		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: false, paymentTrackedElsewhere: false });
 	});
 
 	it('offers the override only after a check did not answer, and sends it checked', async () => {
@@ -201,7 +201,21 @@ describe('The Claim draft screen (#3473)', () => {
 		await page.getByRole('button', { name: 'Send this Claim' }).click();
 
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
-		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: true });
+		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: true, paymentTrackedElsewhere: false });
+	});
+
+	it('names the missing remittance enrollment and sends with the statement checked', async () => {
+		pageState.data = { ...pageState.data, session: practiceSession(['owner']).session };
+		await setup((path, init) => jsonResponse(init?.method === 'POST' ? notSent : withoutRemittance));
+
+		await expect.element(page.getByText(/no live remittance enrollment with HIP/)).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Open payer enrollment' })).toBeVisible();
+		expect(page.getByText(/eligibility check did not answer/).elements()).toHaveLength(0);
+		await page.getByRole('checkbox', { name: 'I will track this payment outside DoulaCloud' }).click();
+		await page.getByRole('button', { name: 'Send this Claim' }).click();
+
+		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
+		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: false, paymentTrackedElsewhere: true });
 	});
 
 	it('shows the refusal and the Problems when the send is refused', async () => {

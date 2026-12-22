@@ -286,6 +286,7 @@ var catalog = map[string]Kind{
 	string(ActionBirthAttestationRecorded): money(TargetClaim),
 	string(ActionClaimSubmitted):           money(TargetClaim),
 	string(ActionEligibilityOverride):      money(TargetEngagement),
+	string(ActionRemittanceOverride):       money(TargetClaim),
 	string(ActionClaimNotSent):             money(TargetClaim),
 	string(ActionClaimSendFailed):          money(TargetClaim),
 	string(ActionClaimFileReceived):        money(TargetClaim).small(),

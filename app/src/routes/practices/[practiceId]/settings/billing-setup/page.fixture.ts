@@ -11,7 +11,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimsAgreement } from '#lib/billingSetup.js';
 import type { Grid } from '#lib/programEnrollment.js';
-import type { PayerEnrollments } from '#lib/payerEnrollments.js';
+import type { PayerEnrollmentNeed, PayerEnrollments } from '#lib/payerEnrollments.js';
 import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { done, task } from '../../enrollment-tasks/[taskId]/page.fixture.js';
@@ -94,15 +94,24 @@ export const grid: Grid = {
 
 /*
  * The Payer enrollments section (#3469): one payer in every state a row
- * renders differently, with a rejection's full reason, and a second payer
- * with nothing asked yet, so the picker has an option.
+ * renders differently, with a rejection's full reason, a plan that needs only a
+ * remittance enrollment and takes no status check, and a payer with nothing
+ * asked yet, so the picker has an option.
  */
+const planNeeds: PayerEnrollmentNeed[] = [
+	{ transactionType: 'eligibility', support: 'SUPPORTED' },
+	{ transactionType: 'claim_status', support: 'NOT_SUPPORTED' },
+	{ transactionType: 'claims', support: 'SUPPORTED' },
+	{ transactionType: 'remittance', support: 'ENROLLMENT_REQUIRED' }
+];
+
 export const payerEnrollments: PayerEnrollments = {
 	missing: [],
 	payers: [
 		{
 			id: 'medicaid-ny',
 			name: 'New York Medicaid fee-for-service (eMedNY)',
+			needs: planNeeds.map((need) => ({ ...need, support: 'ENROLLMENT_REQUIRED' })),
 			enrollments: [
 				{ id: 'enr-1', transactionType: 'eligibility', status: 'live', since: '2027-01-12T15:00:00Z', note: '', canSendAgain: false },
 				{ id: 'enr-2', transactionType: 'claim_status', status: 'provisioning', waitingOn: 'payer', since: '2027-01-05T15:00:00Z', note: '', canSendAgain: false },
@@ -117,7 +126,20 @@ export const payerEnrollments: PayerEnrollments = {
 				{ id: 'enr-4', transactionType: 'remittance', status: 'provider_action_required', waitingOn: 'you', since: '2027-01-06T15:00:00Z', note: '', canSendAgain: false }
 			]
 		},
-		{ id: 'mmc-ny-fidelis', name: 'Fidelis Care (New York Medicaid Managed Care)', enrollments: [] }
+		{
+			id: 'mmc-ny-hip',
+			name: 'HIP / EmblemHealth (New York Medicaid Managed Care)',
+			needs: planNeeds,
+			enrollments: [
+				{ id: 'enr-5', transactionType: 'remittance', status: 'provisioning', waitingOn: 'payer', since: '2027-02-02T15:00:00Z', note: '', canSendAgain: false }
+			]
+		},
+		{
+			id: 'mmc-ny-fidelis',
+			name: 'Fidelis Care (New York Medicaid Managed Care)',
+			needs: planNeeds.map((need) => (need.transactionType === 'claim_status' ? { ...need, support: 'SUPPORTED' } : need)),
+			enrollments: []
+		}
 	]
 };
 

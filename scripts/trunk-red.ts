@@ -113,6 +113,11 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       'This job compares the NYC ZIP list in `rates.json` with HUD once a month. While this issue is open, **a ZIP that HUD has moved into or out of New York City can be priced at the wrong New York Medicaid rate**. An `HTTP 401` from HUD means that its token is refused: create a new one and add it as a new version of the secret, as docs/environment.md, "The NYC ZIP list", says. Anything else is possibly HUD being down, and a rerun settles it.',
   },
+  '.github/workflows/payer-support.yml': {
+    unproven: "the comparison of rates.json with Stedi's payer list has",
+    whileOpen:
+      "This job compares what each payer needs an enrollment for, in `rates.json`, with Stedi's public payer list once a week. While this issue is open, **a payer that Stedi has changed can have its Claims held for an enrollment it does not need, or sent without one it does**. An `HTTP` error is possibly Stedi being down, and a rerun settles it. Any other error means that the list has another shape: fix `scripts/payer-support.ts`.",
+  },
   '.github/workflows/terraform-plan.yml': {
     unproven: 'the comparison of the live project with `terraform/` has',
     whileOpen:

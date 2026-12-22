@@ -78,8 +78,9 @@ const (
 
 // Problem is one thing standing between a Claim and being sent, in words a
 // person reads. LineID names the line it is about, empty for the whole Claim.
-// Overridable is true only for a Payer that could not be confirmed because
-// the check was down (the send's override, #3474).
+// Overridable is true for the two the sender can answer with a statement: a
+// Payer that could not be confirmed because the check was down (#3474), and a
+// remittance enrollment that is not live (#3868).
 type Problem struct {
 	Code        string `json:"code"`
 	Text        string `json:"text"`
@@ -140,8 +141,8 @@ type View struct {
 	Problems []Problem `json:"problems"`
 	// Warnings are limits the rates file cannot model and facts it lacks.
 	Warnings []string `json:"warnings"`
-	// EnrollmentPending is true when the Practice has no live claims
-	// enrollment with the Payer yet: the draft stands and the lines'
+	// EnrollmentPending is true when the Payer needs a claims enrollment and
+	// the Practice has no live one yet: the draft stands and the lines'
 	// DaysLeft says how long it has.
 	EnrollmentPending bool `json:"enrollmentPending"`
 	// Submission is what became of the send, absent for a draft.

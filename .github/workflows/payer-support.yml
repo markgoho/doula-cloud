@@ -1,0 +1,46 @@
+# Payer enrollment needs (#3868).
+#
+# Once a week, scripts/payer-support.ts compares what each payer in
+# api/internal/payerrates/rates.json takes, and needs an enrollment for, with
+# Stedi's public payer list. That data decides whether a Claim is held for a
+# missing enrollment and what Billing setup asks for. The same: the run closes
+# its own open issue, if there is one. A difference opens or updates one
+# assigned issue that names the payer and the field.
+#
+# The list is public, so this job holds no secret. A failure here (Stedi down,
+# a list of another shape) opens a trunk-red issue: trunk-red.yml watches this
+# workflow by its `name:`. Two weeks with no run at all fails the
+# `scheduled-alive` job in the nightly CI run.
+name: Payer enrollment needs
+
+on:
+  schedule:
+    # Mondays, off the hour (terraform-plan.yml has the reason).
+    - cron: '23 11 * * 1'
+  workflow_dispatch:
+
+# Never two at once: both would open the issue.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  compare:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      - name: Compare rates.json with Stedi's payer list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -o pipefail
+          bun scripts/payer-support.ts --issue | tee -a "${GITHUB_STEP_SUMMARY}"
