@@ -135,8 +135,10 @@ function wayBack() {
 	return testPage.getByRole('link', { name: "Wilhelmina-Alexandria's Contract" });
 }
 
-function asked(part: string) {
-	return apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes(part));
+async function expectNoWayBack({ reads }: { reads: number }) {
+	await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue(2500);
+	expect(testPage.getByRole('link').elements()).toHaveLength(0);
+	expect(apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/engagements/'))).toHaveLength(reads);
 }
 
 describe('the way back to the Contract that has no rate (#3768)', () => {
@@ -157,9 +159,7 @@ describe('the way back to the Contract that has no rate (#3768)', () => {
 	it('is not drawn when Rates was reached from Settings', async () => {
 		await setup();
 
-		await expect.element(testPage.getByLabelText('Birth rate')).toBeVisible();
-		expect(testPage.getByRole('link').elements()).toHaveLength(0);
-		expect(asked('/engagements/')).toHaveLength(0);
+		await expectNoWayBack({ reads: 0 });
 	});
 
 	it.each(['', 'engagement-1', '//evil.example', 'https://evil.example', '../../staff', `${engagementId}/../x`, `${engagementId}\n`])(
@@ -167,9 +167,7 @@ describe('the way back to the Contract that has no rate (#3768)', () => {
 		async (value) => {
 			await setup({ url: `${fixture.url}?engagement=${encodeURIComponent(value)}` });
 
-			await expect.element(testPage.getByLabelText('Birth rate')).toBeVisible();
-			expect(testPage.getByRole('link').elements()).toHaveLength(0);
-			expect(asked('/engagements/')).toHaveLength(0);
+			await expectNoWayBack({ reads: 0 });
 		}
 	);
 
@@ -179,8 +177,6 @@ describe('the way back to the Contract that has no rate (#3768)', () => {
 	])('is not drawn for $name, and the rates still are', async ({ engagement }) => {
 		await setup({ url: fromContract.url, engagement });
 
-		await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue(2500);
-		expect(asked('/engagements/')).toHaveLength(1);
-		expect(testPage.getByRole('link').elements()).toHaveLength(0);
+		await expectNoWayBack({ reads: 1 });
 	});
 });
