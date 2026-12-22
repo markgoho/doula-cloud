@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
 	import { CONTRACTS_READ, type VoidRequestsPage } from '#lib/contract.js';
-	import type { LabeledValue } from '#lib/roles.js';
+	import { LandedRoster } from '#lib/landedRoster.svelte.js';
 	import { Streamed } from '#lib/streamedRead.svelte.js';
 	import FailedRead from '../FailedRead.svelte';
 	import ContractsScreen from './ContractsScreen.svelte';
@@ -16,20 +16,7 @@
 
 	const isRetryable = $derived(contracts.failure === 'problem' || contracts.failure === 'unavailable');
 
-	let doulas = $state.raw<LabeledValue[]>([]);
-	let isRosterLanded = $state(false);
-	$effect(() => {
-		const pending = data.doulas;
-		let isCurrent = true;
-		void pending.then((options) => {
-			if (!isCurrent) return;
-			doulas = options;
-			isRosterLanded = true;
-		});
-		return () => {
-			isCurrent = false;
-		};
-	});
+	const roster = new LandedRoster(() => data.doulas);
 
 	async function retry() {
 		await invalidate(CONTRACTS_READ);
@@ -48,7 +35,7 @@
 		isQueueExpected={data.voidRequests !== undefined}
 		queue={queue.value}
 		hasQueueFailed={queue.failure !== undefined}
-		{doulas}
-		{isRosterLanded}
+		doulas={roster.doulas}
+		isRosterLanded={roster.isLanded}
 	/>
 {/if}

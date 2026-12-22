@@ -1986,6 +1986,8 @@ export interface PaymentsPracticeInvoiceView {
 	activePaymentMethod?: PaymentMethod;
 	paymentProcessing: boolean;
 	refundedCents: number;
+	doulaNames?: string[];
+	doulaIds?: string[];
 }
 
 export interface PaymentsPracticeInvoicesResponse {

@@ -102,9 +102,7 @@ const standingQuery = `
 	        FROM engagement_attachments ea
 	        JOIN staff s ON s.id = ea.staff_id
 	        WHERE ea.engagement_id = e.id
-	          AND CASE WHEN e.status = 'completed'
-	                   THEN ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed'
-	                   ELSE ea.state = 'granted' END),
+	          AND ` + CareDoulaExpr + `),
 	       ct.status::text, ct.sent_at, ct.signed_at, ct.voided_by_erasure,
 	       CASE WHEN e.status = 'completed' THEN (
 	           SELECT max(ea.ended_at) FROM engagement_attachments ea

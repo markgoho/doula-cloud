@@ -15,6 +15,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { formatMoney } from './money.js';
+import { EVERY_DOULA, setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
@@ -78,11 +79,11 @@ export type InvoiceGroupPages = Record<InvoiceGroup, PracticeInvoicePage>;
 /**
  * The first page of every group, read together.
  */
-export interface PracticeInvoiceGroupsData {
+export interface PracticeInvoiceGroupsData extends DoulaNarrowing {
 	groups: InvoiceGroupPages;
 	/**
 	 * What payers paid (#3477), read beside the groups for an Owner or an
-	 * Admin; it resolves to nothing when the read fails, so the groups never
+	 * Admin looking at the whole Practice, whose figures they are; it resolves to nothing when the read fails, so the groups never
 	 * wait on it or fail with it.
 	 */
 	payerPayments?: Promise<ClaimPaymentsPage | undefined>;
@@ -90,9 +91,15 @@ export interface PracticeInvoiceGroupsData {
 
 /**
  * The short line under a name in the list: how late, when payment is due,
- * or when it was paid. A closed Invoice says its state.
+ * or when it was paid. A closed Invoice says its state. `doulas` is who the
+ * care is with, left out where the list does not name them.
  */
-export function invoiceRowLine(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string): string {
+export function invoiceRowLine(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string, doulas?: string): string {
+	const standing = invoiceStanding(invoice, group, timeZone);
+	return doulas ? `${standing} · ${doulas}` : standing;
+}
+
+function invoiceStanding(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string): string {
 	if (invoice.paymentProcessing) return PAYMENT_ON_ITS_WAY_STATUS;
 	if (group === 'overdue') return `${invoice.daysOverdue} ${invoice.daysOverdue === 1 ? 'day' : 'days'}`;
 	if (group === 'paid' && invoice.paidOn) return `Paid ${formatCalendarDayNear(invoice.paidOn, timeZone)}`;
@@ -131,11 +138,16 @@ const INVOICE_ORDER_NAMES = Object.keys(INVOICE_ORDERS) as NamedInvoiceOrder[];
  * `load` can call `apiFetch` on it directly and handle 401/403 the way
  * SvelteKit needs (see the billing route's `+page.ts` for why a
  * role-gated read loads there rather than in `onMount`). */
-export function invoicesSearch(cursor: string | undefined, view: InvoicesView | InvoiceGroup): URLSearchParams {
+export function invoicesSearch(
+	cursor: string | undefined,
+	view: InvoicesView | InvoiceGroup,
+	narrowing: DoulaNarrowing = EVERY_DOULA
+): URLSearchParams {
 	const query = new URLSearchParams();
 	if (view !== 'all') {
 		query.set(view, 'true');
 	}
+	setDoulaNarrowing(query, narrowing);
 	if (cursor) {
 		query.set('cursor', cursor);
 	}
@@ -169,16 +181,23 @@ export async function loadPracticeInvoices(
 	practiceId: string,
 	cursor?: string,
 	view: InvoicesView | InvoiceGroup = 'all',
-	search = ''
+	search = '',
+	narrowing: DoulaNarrowing = EVERY_DOULA
 ): Promise<PracticeInvoicePage> {
 	const response = search
 		? await fetcher(
 				...routeRequest(SEARCH, { practiceId }, {
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ view, search, cursor: cursor ?? '' })
+					body: JSON.stringify({
+						view,
+						search,
+						cursor: cursor ?? '',
+						...(narrowing.isMine && { mine: true }),
+						...(narrowing.doula && { doula: narrowing.doula })
+					})
 				})
 			)
-		: await fetcher(routePath(LIST, { practiceId }, invoicesSearch(cursor, view)));
+		: await fetcher(routePath(LIST, { practiceId }, invoicesSearch(cursor, view, narrowing)));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
@@ -186,12 +205,17 @@ export async function loadPracticeInvoices(
 }
 
 /**
- * The first page of every group, under one search, read together. Each
+ * The first page of every group, under one search and Doula, read together. Each
  * group pages on its own afterward, through `loadPracticeInvoices`.
  */
-export async function loadInvoiceGroups(fetcher: Fetcher, practiceId: string, search = ''): Promise<InvoiceGroupPages> {
+export async function loadInvoiceGroups(
+	fetcher: Fetcher,
+	practiceId: string,
+	search = '',
+	narrowing: DoulaNarrowing = EVERY_DOULA
+): Promise<InvoiceGroupPages> {
 	const pages = await Promise.all(
-		INVOICE_GROUPS.map((group) => loadPracticeInvoices(fetcher, practiceId, undefined, group, search))
+		INVOICE_GROUPS.map((group) => loadPracticeInvoices(fetcher, practiceId, undefined, group, search, narrowing))
 	);
 	return Object.fromEntries(INVOICE_GROUPS.map((group, index) => [group, pages[index]])) as InvoiceGroupPages;
 }

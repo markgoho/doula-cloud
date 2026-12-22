@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -23,18 +22,19 @@
 	import { contractsDownloadedWords, requestContractsExport } from '#lib/contractExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
+	import { isDoulaNamed, isNarrowed, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
 	import { calendarDayIn, formatAmount } from '#lib/invoice.js';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
-	import { canNarrowToMine, doulaFilterOptions, hasDoulaChoice, hasOtherStaff, isAmbientContractor, isDoula, isDoulaFilterOffered, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
+	import { hasDoulaChoice, hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
@@ -78,10 +78,9 @@
 	const timeZone = $derived(session.timezone);
 	const isAdmin = $derived(isOwnerOrAdmin(session));
 	const isContractor = $derived(isAmbientContractor(session));
-	const canMine = $derived(canNarrowToMine(session));
 	const isMine = $derived(data?.isMine ?? false);
 	const doula = $derived(data?.doula ?? '');
-	const isDoulaFilterDrawn = $derived(isDoulaFilterOffered(session, isAdmin, doula !== ''));
+	const narrowing = $derived<DoulaNarrowing>({ isMine, doula });
 	const isAvatarNeutral = $derived(hasDoulaChoice(session));
 
 	// jscpd:ignore-start -- the search state and the read of one group a Contracts screen shares with the Invoices screen: two screens that group, page and search the same way over different reads, and a shared reader for both is a follow-up (ADR-0018)
@@ -108,7 +107,7 @@
 						return await loadPracticeContracts(
 							apiFetchWithSession,
 							page.params.practiceId!,
-							{ view: group, order: '', isMine, doula, search: shownSearch },
+							{ view: group, order: '', ...narrowing, search: shownSearch },
 							cursor
 						);
 					} catch {
@@ -143,7 +142,7 @@
 		const thisSearch = ++latestSearch;
 		isSearching = true;
 		try {
-			const pages = await loadContractGroups(apiFetchWithSession, page.params.practiceId!, { isMine, doula, search });
+			const pages = await loadContractGroups(apiFetchWithSession, page.params.practiceId!, { ...narrowing, search });
 			if (thisSearch !== latestSearch) return;
 			hasSearchFailed = false;
 			adopt(pages, search);
@@ -160,6 +159,8 @@
 			isSearching = false;
 			return;
 		}
+		void isMine;
+		void doula;
 		untrack(() => void readSearch(wanted));
 	});
 
@@ -205,7 +206,7 @@
 	);
 	const hasMore = $derived(CONTRACT_GROUPS.some((group) => lists[group].hasMore));
 	const isBookEmpty = $derived(
-		firstPages !== undefined && shownSearch === '' && !isMine && doula === '' && entries.length === 0
+		firstPages !== undefined && shownSearch === '' && !isNarrowed(narrowing) && entries.length === 0
 	);
 	const chosenId = $derived(page.url.searchParams.get('contract') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.contract.contractId === chosenId));
@@ -235,31 +236,10 @@
 		).finally(() => (isSeeking = false));
 	});
 
-	function addressOf(narrowing: { isMine: boolean; doula: string }, contractId?: string, requestId?: string): string {
-		const query = new SvelteURLSearchParams();
-		if (narrowing.isMine) query.set('mine', 'true');
-		if (narrowing.doula) query.set('doula', narrowing.doula);
-		if (contractId) query.set('contract', contractId);
-		if (requestId) query.set('request', requestId);
-		const text = query.toString();
-		return text ? `${basePath}?${text}` : basePath;
-	}
-	const contractHref = (contract: ContractListItem) => addressOf({ isMine, doula }, contract.contractId);
-	const requestHref = (request: AwaitingVoidRequest) => addressOf({ isMine, doula }, undefined, request.requestId);
-	const doulaChoices = $derived(
-		!isRosterLanded && doula !== '' ? [{ value: doula, label: '' }] : doulaFilterOptions(session, doulas, isAdmin)
-	);
-	const doulaValue = $derived(isMine ? (session.staffId ?? '') : doula);
-	function chooseDoula(doulaId: string) {
-		const isOwn = canMine && doulaId !== '' && doulaId === session.staffId;
-		return goto(addressOf({ isMine: isOwn, doula: isOwn ? '' : doulaId }));
-	}
-
-	const onlyDoulaId = $derived(isDoula(session) ? session.staffId : (isRosterLanded ? (doulas[0]?.value ?? '') : undefined));
+	const contractHref = (contract: ContractListItem) => narrowedAddress(basePath, narrowing, { contract: contract.contractId });
+	const requestHref = (request: AwaitingVoidRequest) => narrowedAddress(basePath, narrowing, { request: request.requestId });
 	const isDoulaShown = $derived(
-		hasDoulaChoice(session) ||
-			(onlyDoulaId !== undefined &&
-				entries.some(({ contract }) => (contract.doulaIds ?? []).some((id) => id !== onlyDoulaId)))
+		isDoulaNamed(session, isRosterLanded ? doulas : undefined, entries.map(({ contract }) => contract))
 	);
 	const isWhoShown = $derived(
 		hasOtherStaff(session) ||
@@ -292,7 +272,7 @@
 		const search = shownSearch;
 		await csv.run(
 			search,
-			() => requestContractsExport(apiFetchWithSession, page.params.practiceId!, { view: 'all', order: '', isMine, doula, search }),
+			() => requestContractsExport(apiFetchWithSession, page.params.practiceId!, { view: 'all', order: '', ...narrowing, search }),
 			contractsDownloadedWords
 		);
 	}
@@ -300,7 +280,7 @@
 	let decided = $state('');
 	async function didDecide(message: string) {
 		decided = message;
-		await goto(addressOf({ isMine, doula }), { replace: true, reset: false });
+		await goto(narrowedAddress(basePath, narrowing), { replace: true, reset: false });
 		await onRetry();
 		if (searched !== '') await readSearch(searched);
 	}
@@ -363,19 +343,14 @@
 	<stack-l space="var(--space-group)">
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={csvWords} />
 
-		{#if isDoulaFilterDrawn}
-			<div class="narrow" role="group" aria-label="Which Contracts">
-				<Select
-					pill
-					ariaLabel="Doula"
-					name="doula"
-					options={doulaChoices}
-					value={doulaValue}
-					disabled={isAdmin && !isRosterLanded}
-					onChange={(chosenDoula) => void chooseDoula(chosenDoula)}
-				/>
-			</div>
-		{/if}
+		<DoulaFilter
+			{session}
+			{doulas}
+			{isRosterLanded}
+			{narrowing}
+			label="Which Contracts"
+			onChoose={(chosenDoula) => void goto(narrowedAddress(basePath, chosenDoula))}
+		/>
 
 		<!-- jscpd:ignore-start -- the Client search the Invoices screen draws too: one field beside a list that filters as it is typed -->
 		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: shownSearch !== '' || typed !== '' })}
@@ -514,13 +489,6 @@
 		}
 
 		/* jscpd:ignore-start -- the row, group and search styles the Invoices screen draws too: the same list beside a panel in two places */
-		.narrow {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2);
-		}
-
 		.row {
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr);

@@ -3,11 +3,13 @@
  * list beside the chosen Invoice (ADR-0077), grouped Overdue, Owed, Paid and
  * Closed. The Client names are the one free-text column a Practice types
  * itself, so they carry #537's vocabulary: the hyphenated double-barreled
- * name, and the URL that has no break opportunity a browser will take.
+ * name, and the URL that has no break opportunity a browser will take. The
+ * overdue row's care has two Doulas, one with a long name (#3763).
  */
+import { EVERY_DOULA } from '#lib/doulaNarrowing.js';
 import type { InvoiceGroupPages, PracticeInvoice, PracticeInvoiceGroupsData, PracticeInvoicePage } from '#lib/invoice.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { TYPICAL_CLIENTS } from '../../../typicalAgency.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './InvoicesScreen.svelte';
 
@@ -28,7 +30,9 @@ export const late: PracticeInvoice = {
 	dueOn: '2026-08-31',
 	daysOverdue: 56,
 	paymentProcessing: false,
-	refundedCents: 0
+	refundedCents: 0,
+	doulaNames: ['Persephone Featherstonehaugh-Montgomery', 'Priya Raman'],
+	doulaIds: ['staff-2', 'staff-3']
 };
 
 export const owed: PracticeInvoice = {
@@ -48,7 +52,9 @@ export const owed: PracticeInvoice = {
 	dueOn: '2026-09-19',
 	daysOverdue: 0,
 	paymentProcessing: true,
-	refundedCents: 0
+	refundedCents: 0,
+	doulaNames: ['Priya Raman', 'Renata Alvarez'],
+	doulaIds: ['staff-3', 'staff-1']
 };
 
 export const paid: PracticeInvoice = {
@@ -70,7 +76,9 @@ export const paid: PracticeInvoice = {
 	daysOverdue: 0,
 	paymentProcessing: false,
 	activePaymentKind: 'stripe',
-	refundedCents: 125_050
+	refundedCents: 125_050,
+	doulaNames: ['Persephone Featherstonehaugh-Montgomery'],
+	doulaIds: ['staff-2']
 };
 
 export const closed: PracticeInvoice = {
@@ -118,9 +126,16 @@ export function groupsOf(by: Partial<Record<keyof InvoiceGroupPages, PracticeInv
 			owed: pageOf(by.owed ?? []),
 			paid: pageOf(by.paid ?? []),
 			closed: pageOf(by.closed ?? [])
-		}
+		},
+		...EVERY_DOULA
 	};
 }
+
+export const doulas = [
+	{ value: 'staff-1', label: 'Renata Alvarez' },
+	{ value: 'staff-2', label: 'Persephone Featherstonehaugh-Montgomery' },
+	{ value: 'staff-3', label: 'Priya Raman' }
+];
 
 export const data: PracticeInvoiceGroupsData = groupsOf({
 	overdue: [late],
@@ -153,6 +168,7 @@ export const typical: RouteVariant<RouteParameters> = {
 				const isPaid = index % 3 === 1;
 				const isOverdue = index === 2;
 				const isByHand = index % 4 === 3;
+				const doula = nth(TYPICAL_DOULAS, index);
 				return {
 					id: `inv-${index + 1}`,
 					engagementId: `eng-${index + 1}`,
@@ -171,7 +187,9 @@ export const typical: RouteVariant<RouteParameters> = {
 					dueOn: `2026-09-${String(15 + index * 2).padStart(2, '0')}`,
 					daysOverdue: isOverdue ? 36 : 0,
 					paymentProcessing: false,
-					refundedCents: 0
+					refundedCents: 0,
+					doulaNames: [doula.name],
+					doulaIds: [doula.staffId]
 				};
 			});
 			return groupsOf({
@@ -191,6 +209,7 @@ export const longBook: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, past ten Invoices',
 	props: {
 		data: {
+			...EVERY_DOULA,
 			groups: {
 				...groupsOf({}).groups,
 				overdue: pageOf([late], true),
@@ -212,6 +231,26 @@ export const clientsCannotPay: RouteVariant<RouteParameters> = {
 	pageData: { session: { ...owner, clientsCanPay: false, billingMode: 'stripe' } }
 };
 
+/*
+ * #3763: the book narrowed to one Doula, and the same screen for an employed
+ * Doula, who is offered "Any Doula" and "You" alone.
+ */
+export const narrowed: RouteVariant<RouteParameters> = {
+	name: 'The Practice-wide invoice list, narrowed to one Doula',
+	props: { data: { ...groupsOf({ overdue: [late], paid: [paid] }), doula: 'staff-2' }, doulas }
+};
+
+export const narrowedToNothing: RouteVariant<RouteParameters> = {
+	name: 'The Practice-wide invoice list, narrowed to a Doula with no Invoice',
+	props: { data: { ...groupsOf({}), doula: 'staff-2' }, doulas }
+};
+
+export const asDoula: RouteVariant<RouteParameters> = {
+	name: 'The Practice-wide invoice list, as an employed Doula on their own',
+	props: { data: { ...groupsOf({ owed: [owed] }), isMine: true } },
+	pageData: { session: { ...practiceSession(['doula']).session, clientsCanPay: true } }
+};
+
 export const loading: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, while its read runs',
 	props: {}
@@ -219,11 +258,11 @@ export const loading: RouteVariant<RouteParameters> = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-wide invoice list',
-	variants: [empty, typical, longBook, loading, clientsCannotPay],
+	variants: [empty, typical, longBook, loading, clientsCannotPay, narrowed, narrowedToNothing, asDoula],
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/invoices',
-	props: { data },
+	props: { data, doulas },
 	pageData: { session: { ...owner, clientsCanPay: true } },
 	readyText: 'Invoices'
 };

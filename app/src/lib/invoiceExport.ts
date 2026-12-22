@@ -6,15 +6,16 @@ import {
 	type CsvExportKind,
 	type CsvExportResult
 } from './csvExport.js';
+import type { DoulaNarrowing } from './doulaNarrowing.js';
 import type { Fetcher } from './fetcher.js';
 import { invoiceOrderPhrase, type InvoiceOrder, type InvoicesView } from './invoice.js';
 import { sentPeriodWords, type SentDays } from './sentPeriod.js';
 
 /**
  * What the Invoices list shows, as the export is asked for it (#2871): the
- * applied view, search, order and period, never an unapplied draft.
+ * applied view, search, order, Doula and period, never an unapplied draft.
  */
-export interface InvoicesExportScope {
+export interface InvoicesExportScope extends DoulaNarrowing {
 	view: InvoicesView;
 	search: string;
 	order: InvoiceOrder;
@@ -39,13 +40,15 @@ const VIEW_WORDS: Record<string, string> = { all: 'All', unpaid: 'Unpaid', overd
  * was applied is said, never its text.
  */
 export function invoicesExportedDetail(diff: Record<string, unknown>): string | undefined {
-	const { rows, view, sentFrom, sentTo, order, searched } = diff;
+	const { rows, view, mine, doulaId, sentFrom, sentTo, order, searched } = diff;
 	const viewWords = typeof view === 'string' ? VIEW_WORDS[view] : undefined;
 	if (typeof rows !== 'number' || !viewWords) return undefined;
 	const days = typeof sentFrom === 'string' && typeof sentTo === 'string' ? { from: sentFrom, to: sentTo } : undefined;
 	const orderWords = typeof order === 'string' ? invoiceOrderPhrase(order) : undefined;
 	const parts = [
 		viewWords,
+		mine === true && "the downloader's own",
+		typeof doulaId === 'string' && "one Doula's",
 		days && `sent ${sentPeriodWords(days)}`,
 		orderWords,
 		searched === true ? 'with a search' : undefined
@@ -77,6 +80,8 @@ export function requestInvoicesExport(fetcher: Fetcher, practiceId: string, scop
 	return requestCsvExport(fetcher, practiceId, INVOICES, {
 		view: scope.view,
 		search: scope.search,
+		...(scope.isMine && { mine: true }),
+		...(scope.doula && { doula: scope.doula }),
 		...(scope.order && { order: scope.order }),
 		...(scope.days && { sentFrom: scope.days.from, sentTo: scope.days.to })
 	});

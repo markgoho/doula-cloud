@@ -1,16 +1,21 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
+	import { isDoulaNamed, isNarrowed as isNarrowedTo, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
+	import { doulaWords } from '#lib/doulaNames.js';
+	import { showAllLabel } from '#lib/emptyFilter.js';
+	import { NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import { downloadedWords as downloadedWordsOf, requestInvoicesExport } from '#lib/invoiceExport.js';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { refreshSessionIfClientsCanPayChanged } from '#lib/clientsCanPaySession.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
-	import { hasDoulaChoice, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { hasDoulaChoice, isOwner, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
 	import {
 		cardPaymentsWait,
@@ -31,6 +36,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
@@ -45,12 +51,16 @@
 		data,
 		isReading = false,
 		hasReadFailed = false,
-		onRetry = async () => {}
+		onRetry = async () => {},
+		doulas = [],
+		isRosterLanded = true
 	}: {
 		data?: PracticeInvoiceGroupsData;
 		isReading?: boolean;
 		hasReadFailed?: boolean;
 		onRetry?: () => Promise<void>;
+		doulas?: LabeledValue[];
+		isRosterLanded?: boolean;
 	} = $props();
 
 	const LOAD_FAILED = 'Your Invoices did not load.';
@@ -71,6 +81,11 @@
 	const claimPaymentsHref = $derived(
 		resolve('/practices/[practiceId]/claim-payments', { practiceId: page.params.practiceId! })
 	);
+
+	const isMine = $derived(data?.isMine ?? false);
+	const doula = $derived(data?.doula ?? '');
+	const narrowing = $derived<DoulaNarrowing>({ isMine, doula });
+	const isNarrowed = $derived(isNarrowedTo(narrowing));
 
 	/*
 	 * The search can be a Client's name, so it is in no address (#1829): a
@@ -98,7 +113,7 @@
 				first: { items: [], hasMore: false },
 				loadPage: async (cursor) => {
 					try {
-						return await loadPracticeInvoices(apiFetchWithSession, page.params.practiceId!, cursor, group, shownSearch);
+						return await loadPracticeInvoices(apiFetchWithSession, page.params.practiceId!, cursor, group, shownSearch, narrowing);
 					} catch {
 						throw new Error(LOAD_MORE_FAILED);
 					}
@@ -132,7 +147,7 @@
 		const thisSearch = ++latestSearch;
 		isSearching = true;
 		try {
-			const pages = await loadInvoiceGroups(apiFetchWithSession, page.params.practiceId!, search);
+			const pages = await loadInvoiceGroups(apiFetchWithSession, page.params.practiceId!, search, narrowing);
 			if (thisSearch !== latestSearch) return;
 			hasSearchFailed = false;
 			adopt(pages, search);
@@ -149,6 +164,8 @@
 			isSearching = false;
 			return;
 		}
+		void isMine;
+		void doula;
 		untrack(() => void readSearch(wanted));
 	});
 
@@ -159,7 +176,7 @@
 		INVOICE_GROUPS.flatMap((group) => lists[group].items.map((invoice) => ({ invoice, group })))
 	);
 	const hasMore = $derived(INVOICE_GROUPS.some((group) => lists[group].hasMore));
-	const isBookEmpty = $derived(firstPages !== undefined && shownSearch === '' && entries.length === 0);
+	const isBookEmpty = $derived(firstPages !== undefined && shownSearch === '' && !isNarrowed && entries.length === 0);
 	const chosenId = $derived(page.url.searchParams.get('invoice') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.invoice.id === chosenId));
 	const shownEntry = $derived(chosen ?? entries[0]);
@@ -179,7 +196,13 @@
 		).finally(() => (isSeeking = false));
 	});
 
-	const invoiceHref = (invoice: PracticeInvoice) => `${invoicesHref}?invoice=${encodeURIComponent(invoice.id)}`;
+	const invoiceHref = (invoice: PracticeInvoice) => narrowedAddress(invoicesHref, narrowing, { invoice: invoice.id });
+
+	const isDoulaShown = $derived(
+		session !== undefined && isDoulaNamed(session, isRosterLanded ? doulas : undefined, entries.map(({ invoice }) => invoice))
+	);
+	const doulasOf = (invoice: PracticeInvoice) =>
+		isDoulaShown ? doulaWords(invoice.doulaNames ?? [], invoice.doulaIds, session?.staffId).full || NO_DOULA_YET_LABEL : undefined;
 
 	$effect(() => {
 		rememberRecordNames(entries.map(({ invoice }) => ({ engagementId: invoice.engagementId, name: invoice.clientName })));
@@ -193,16 +216,22 @@
 	}
 
 	const csv = new CsvDownload<string>();
-	const downloadedWords = $derived(csv.wordsWhile((key) => key === shownSearch));
+	const exportKey = $derived(narrowedAddress(shownSearch, narrowing));
+	const downloadedWords = $derived(csv.wordsWhile((key) => key === exportKey));
 	const isExportDrawn = $derived(csv.isScripted && canRecord && firstPages !== undefined && !isBookEmpty && readFailure === '' && entries.length > 0);
 	async function downloadCsv() {
-		const search = shownSearch;
+		const scope = { view: 'all', search: shownSearch, order: '', ...narrowing } as const;
 		await csv.run(
-			search,
-			() => requestInvoicesExport(apiFetchWithSession, page.params.practiceId!, { view: 'all', search, order: '' }),
+			exportKey,
+			() => requestInvoicesExport(apiFetchWithSession, page.params.practiceId!, scope),
 			downloadedWordsOf
 		);
 	}
+
+	const exportDescription = $derived.by(() => {
+		if (shownSearch !== '') return 'A spreadsheet of every Invoice this search finds.';
+		return isNarrowed ? 'A spreadsheet of every Invoice this list shows.' : 'A spreadsheet of every Invoice.';
+	});
 
 	const tryAgain = () => (searched === '' ? onRetry() : readSearch(searched));
 	const pageRead = $derived(
@@ -217,7 +246,7 @@
 	{#if isExportDrawn}
 		<DownloadCsvButton
 			isExporting={csv.isExporting}
-			description={shownSearch === '' ? 'A spreadsheet of every Invoice.' : 'A spreadsheet of every Invoice this search finds.'}
+			description={exportDescription}
 			onDownload={downloadCsv}
 		/>
 	{/if}
@@ -237,7 +266,7 @@
 			<span class="text">
 				<span class="who">
 					<span class="name">{invoice.clientName}</span>
-					<span class="line">{invoiceRowLine(invoice, group, timeZone)}</span>
+					<span class="line">{invoiceRowLine(invoice, group, timeZone, doulasOf(invoice))}</span>
 				</span>
 				<span class="amount" class:late={group === 'overdue'}>{formatAmount(invoice.amountCents)}</span>
 			</span>
@@ -257,6 +286,17 @@
 		{/if}
 
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
+
+		{#if session}
+			<DoulaFilter
+				{session}
+				{doulas}
+				{isRosterLanded}
+				{narrowing}
+				label="Which Invoices"
+				onChoose={(chosenDoula) => void goto(narrowedAddress(invoicesHref, chosenDoula))}
+			/>
+		{/if}
 
 		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: shownSearch !== '' || typed !== '' })}
 			<!-- stacked-form:ignore: a search beside a list is one field that filters as it is typed, with no submit -->
@@ -283,7 +323,10 @@
 		{:else if isBookEmpty}
 			<EmptyState message="No Invoices yet. One appears here as soon as a Contract is billed." />
 		{:else if firstPages && entries.length === 0 && !isBusy}
-			<EmptyState message="No Invoices match." action={{ label: 'Clear search', onClick: () => (typed = '') }} />
+			<EmptyState
+				message="No Invoices match."
+				action={shownSearch === '' ? { label: showAllLabel('Invoices'), href: invoicesHref } : { label: 'Clear search', onClick: () => (typed = '') }}
+			/>
 		{:else}
 			<stack-l space="var(--space-group)" aria-busy={isBusy ? 'true' : undefined}>
 				{#each INVOICE_GROUPS as group (group)}
@@ -363,8 +406,8 @@
 	{detail}
 	nothingChosen={detail}
 	hasSelection={chosen !== undefined}
-	listHref={invoicesHref}
-	listLabel="All Invoices"
+	listHref={narrowedAddress(invoicesHref, narrowing)}
+	listLabel={isNarrowed ? 'Invoices' : 'All Invoices'}
 	read={pageRead}
 />
 
@@ -437,6 +480,7 @@
 		}
 
 		.line {
+			overflow-wrap: anywhere;
 			color: var(--color-on-surface-muted);
 		}
 

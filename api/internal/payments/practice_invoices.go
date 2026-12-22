@@ -88,6 +88,11 @@ type PracticeInvoiceView struct {
 	// Invoice's standing Payment, so the rows' figures add up to the
 	// book's RefundedCents.
 	RefundedCents int64 `json:"refundedCents"`
+	// DoulaNames and DoulaIDs (#3763) are the Doulas on the care it bills
+	// for, in the same order; once that care completed, the ones who held it
+	// then. Both are absent when it has none.
+	DoulaNames []string `json:"doulaNames,omitempty"`
+	DoulaIDs   []string `json:"doulaIds,omitempty"`
 	// dueAt is the stored instant DueOn is read from, kept for the cursor
 	// of a list ordered by payment due (#2746).
 	dueAt time.Time
@@ -100,7 +105,9 @@ type PracticeInvoiceView struct {
 // The totals are of every Invoice at the Practice, never of the page --
 // an outstanding figure that shrank as the reader paged would be a lie
 // about the book. They are returned on every page so the frontend never
-// has to hold the first page's numbers while it loads later ones.
+// has to hold the first page's numbers while it loads later ones. Under
+// ?doula= or ?mine=true (#3763) they are of that Doula's part of the book,
+// so they agree with the rows; a view and a search leave them whole.
 //
 // "Outstanding" is status 'open' alone: money billed to a Client and not
 // yet collected. A 'void' Invoice was canceled and an 'uncollectible' one
@@ -180,6 +187,9 @@ type PracticeInvoicesResponse struct {
 // another: sent-newest, sent-oldest, due-earliest, due-latest,
 // amount-largest or amount-smallest, and anything else is a 400.
 //
+// ?doula= and ?mine=true (#3763) narrow the rows and the totals to the
+// care one Doula holds, or the reader does, the Contracts list's own two.
+//
 // Who may read it: Owner, Admin, and an employed Doula (ADR-0008's money
 // row as amended by #282). Aggregating the whole Practice's book cannot
 // be narrowed to "her own Engagements", so a contractor is refused
@@ -205,7 +215,11 @@ func GetPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
 		if !ok {
 			return
 		}
-		q.period = period
+		doulas, ok := newInvoiceDoulas(w, c, query.Get("doula"), isSet(query, "mine"))
+		if !ok {
+			return
+		}
+		q.period, q.doulas = period, doulas
 		servePracticeInvoices(w, r, c, q)
 	}, staffauth.NotAmbientContractor())
 }
@@ -228,6 +242,9 @@ type PracticeInvoicesListRequest struct {
 	// YYYY-MM-DD, both included, read in the Practice's zone. Both or neither.
 	SentFrom string `json:"sentFrom"`
 	SentTo   string `json:"sentTo"`
+	// Doula and Mine (#3763) are the GET's ?doula= and ?mine=true.
+	Doula string `json:"doula"`
+	Mine  bool   `json:"mine"`
 }
 
 // maxSearchRunes bounds the search: a reference or a name is short, and the
@@ -247,7 +264,7 @@ func ListPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		q, ok := newBodyInvoiceListQuery(w, req)
+		q, ok := newBodyInvoiceListQuery(w, c, req)
 		if !ok {
 			return
 		}
@@ -255,9 +272,9 @@ func ListPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
 	}, staffauth.NotAmbientContractor())
 }
 
-// newBodyInvoiceListQuery reads the request's view, search, period, order
-// and cursor, writing the 400 itself for any the list refuses.
-func newBodyInvoiceListQuery(w http.ResponseWriter, req PracticeInvoicesListRequest) (invoiceListQuery, bool) {
+// newBodyInvoiceListQuery reads the request's view, search, period, order,
+// Doula and cursor, writing the 400 itself for any the list refuses.
+func newBodyInvoiceListQuery(w http.ResponseWriter, c staffauth.Call, req PracticeInvoicesListRequest) (invoiceListQuery, bool) {
 	narrowing, ok := narrowingNamed(req.View)
 	if !ok {
 		apierr.WriteError(w, "Choose every Invoice, unpaid, overdue, owed, paid or closed.", http.StatusBadRequest)
@@ -276,8 +293,13 @@ func newBodyInvoiceListQuery(w http.ResponseWriter, req PracticeInvoicesListRequ
 	if !ok {
 		return invoiceListQuery{}, false
 	}
+	doulas, ok := newInvoiceDoulas(w, c, req.Doula, req.Mine)
+	if !ok {
+		return invoiceListQuery{}, false
+	}
 	q.search = search
 	q.period = period
+	q.doulas = doulas
 	return q, true
 }
 
@@ -292,6 +314,7 @@ type invoiceListQuery struct {
 	after      *invoiceAfter
 	search     string
 	period     sentperiod.Period
+	doulas     invoiceDoulas
 }
 
 // newInvoiceListQuery resolves the order a request named for its view and
@@ -337,7 +360,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 	}
 
 	sentFrom, sentBefore := q.period.Bounds(days.zone)
-	totals, err := practiceInvoiceTotals(r.Context(), tx, practiceID, overdue.From(days.now, days.zone), sentFrom, sentBefore)
+	totals, err := practiceInvoiceTotals(r.Context(), tx, practiceID, overdue.From(days.now, days.zone), sentFrom, sentBefore, q.doulas)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -511,6 +534,7 @@ func listPracticeInvoicesQuery(practiceID string, q invoiceListQuery, days bookD
 		query += q.narrowing.clause("")
 	}
 	query += q.period.Clause("i.created_at", days.zone, func(v any) string { return fmt.Sprintf("$%d", bind(v)) })
+	query += q.doulas.clause("i", func(id string) int { return bind(id) })
 	if q.search != "" {
 		pattern := bind(textmatch.Contains(q.search))
 		amount := 0
@@ -579,6 +603,10 @@ func listPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		return nil, nil, err
 	}
 	items, next := q.sort.cut(items, invoicePageSize, q.cursorName)
+	if err := setInvoiceDoulas(ctx, tx, practiceID, items); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, nil, err
+	}
 	return items, next, nil
 }
 
@@ -628,8 +656,8 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 	return items, nil
 }
 
-// invoiceTotals is the whole-book summary the Practice-wide list carries
-// on every page.
+// invoiceTotals is the summary the Practice-wide list carries on every
+// page: of the whole book, or of the Doula's part of it (#3763).
 type invoiceTotals struct {
 	outstandingCents int64
 	outstandingCount int
@@ -654,7 +682,16 @@ type invoiceTotals struct {
 // $2 is overdue.From's instant, the start of the Practice's today
 // (#1965): the same boundary, and the same overdue.Expr, the
 // ?overdue=true narrowing binds.
-var practiceInvoiceTotalsQuery = `SELECT
+//
+// doulas narrows every figure of Invoices and of Refunds alike, its ids
+// bound after $4 (#3763).
+func practiceInvoiceTotalsQuery(practiceID string, overdueCutoff time.Time, sentFrom, sentBefore sql.NullTime, doulas invoiceDoulas) (string, []any) {
+	args := []any{practiceID, overdueCutoff, sentFrom, sentBefore}
+	bind := func(id string) int {
+		args = append(args, id)
+		return len(args)
+	}
+	query := `SELECT
 		COALESCE(SUM(i.amount_cents) FILTER (WHERE i.status = 'open'), 0),
 		COUNT(*) FILTER (WHERE i.status = 'open'),
 		COALESCE(SUM(i.amount_cents) FILTER (WHERE i.status IN ('open', 'paid', 'uncollectible')), 0),
@@ -666,9 +703,11 @@ var practiceInvoiceTotalsQuery = `SELECT
 		(SELECT ` + paymentstanding.RefundedSumExpr + ` FROM payments pt
 		   JOIN invoices ri ON ri.id = pt.invoice_id
 		  WHERE ri.practice_id = $1 AND ` + paymentstanding.IsRefundExpr + `
-		    AND (` + sentInPeriod("ri") + `)),
+		    AND (` + sentInPeriod("ri") + `)` + doulas.clause("ri", bind) + `),
 		(SELECT ` + cardpayments.ClientsCanPayExpr + ` FROM practices WHERE id = $1)
-	FROM invoices i WHERE i.practice_id = $1 AND (` + sentInPeriod("i") + `)`
+	FROM invoices i WHERE i.practice_id = $1 AND (` + sentInPeriod("i") + `)` + doulas.clause("i", bind)
+	return query, args
+}
 
 // sentInPeriod is the period's test on the Invoice named alias, with the
 // period's half-open bounds as $3 and $4, both NULL for no period (#2871).
@@ -681,9 +720,10 @@ func sentInPeriod(alias string) string {
 // aggregate in Postgres instead of a fold over the fetched page: a
 // 14-doula agency's book is thousands of rows, and only three numbers
 // cross the wire.
-func practiceInvoiceTotals(ctx context.Context, tx *sql.Tx, practiceID string, overdueCutoff time.Time, sentFrom, sentBefore sql.NullTime) (invoiceTotals, error) {
+func practiceInvoiceTotals(ctx context.Context, tx *sql.Tx, practiceID string, overdueCutoff time.Time, sentFrom, sentBefore sql.NullTime, doulas invoiceDoulas) (invoiceTotals, error) {
+	query, args := practiceInvoiceTotalsQuery(practiceID, overdueCutoff, sentFrom, sentBefore, doulas)
 	var t invoiceTotals
-	if err := tx.QueryRowContext(ctx, practiceInvoiceTotalsQuery, practiceID, overdueCutoff, sentFrom, sentBefore).
+	if err := tx.QueryRowContext(ctx, query, args...).
 		Scan(&t.outstandingCents, &t.outstandingCount, &t.billedCents, &t.billedCount, &t.invoiceCount, &t.paidCents, &t.overdueCents, &t.overdueCount, &t.refundedCents, &t.clientsCanPay); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return invoiceTotals{}, fmt.Errorf("payments: practice invoice totals: %w", err)
