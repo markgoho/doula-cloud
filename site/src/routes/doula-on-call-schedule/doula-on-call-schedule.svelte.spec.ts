@@ -26,6 +26,7 @@ describe('/doula-on-call-schedule (#3089)', () => {
 			'Seeing who is on call',
 			'Setting a primary and a backup',
 			"When a doula can't be reached",
+			'When two doulas share clients',
 			"What's still up to you",
 			'Get an email when DoulaCloud opens'
 		]) {
@@ -42,6 +43,17 @@ describe('/doula-on-call-schedule (#3089)', () => {
 		await expect
 			.element(testPage.getByText("the stretch of hours inside the window when that doula can't be reached", { exact: false }))
 			.toBeVisible();
+	});
+
+	it('says two doulas each have one stretch of days and both see them, and says nothing of telling the family (#3944)', async () => {
+		await render(Page);
+		await expect
+			.element(testPage.getByText("you can each see who's on call tonight", { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByText("the two of you can't alternate nights or weeks", { exact: false }))
+			.toBeVisible();
+		expect(document.body.textContent).not.toMatch(/family|families|portal/i);
 	});
 
 	it('says plainly that it does not pick a backup or email a covering doula, and covers births only (R7)', async () => {

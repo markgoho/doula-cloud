@@ -11,7 +11,7 @@
 	const nothing = creditPriceForCopy(terms, 0);
 	const two = creditPriceForCopy(terms, 2);
 	const title = `What ${PRODUCT_NAME} costs`;
-	const description = `A ${PRODUCT_NAME} Credit is ${price} and covers your work with one client for one baby. There's no subscription, and a new practice starts with three free Credits.`;
+	const description = `A ${PRODUCT_NAME} Credit is ${price} and covers your work with one client for one baby. A new practice starts with three free Credits, and you only pay when you take on a client.`;
 </script>
 
 <svelte:head>
@@ -39,11 +39,8 @@
 	</section>
 
 	<EntrySection heading="When you use a Credit">
-		<p>You use a Credit when you start work with a client. Adding a client costs nothing.</p>
-		<p>
-			One Credit covers the visits before the birth, the birth, and the visits after it. So a client you support
-			through the birth and afterward is one Credit.
-		</p>
+		<p>Adding a client doesn't use a Credit. You use one when you start work with a client.</p>
+		<p>One Credit covers the visits before the birth, the birth, and the visits after it.</p>
 		<p>
 			If you sell postpartum care on its own and start it separately, that's a second Credit. A client who comes back
 			for another baby is a new Credit.
@@ -51,19 +48,16 @@
 	</EntrySection>
 
 	<EntrySection heading="A new practice gets three free Credits">
-		<p>They're there when you start your practice. I don't ask for a card until you buy more.</p>
+		<p>They're there when you set up your practice. I'll only ask for a credit card when you buy your first Credit.</p>
 	</EntrySection>
 
-	<EntrySection heading="There's no subscription">
-		<p>You buy Credits when you want them, one or more at a time, and you're charged nothing in between.</p>
-		<p>
-			Once your free Credits are used, a month when you take on two clients costs {two}. A month when you take on none
-			costs nothing.
-		</p>
+	<EntrySection heading="Buying Credits">
+		<p>Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.</p>
+		<p>Say you take on two clients in a month once your first three are used. That's two Credits, {two}.</p>
 	</EntrySection>
 
 	<EntrySection heading="Every feature is included">
-		<p>There's one price and no plans.</p>
+		<p>A Credit is the same price for every practice, and it includes every feature.</p>
 	</EntrySection>
 
 	<EntrySection heading="The price is flat">
@@ -73,7 +67,7 @@
 	<EntrySection heading="What your clients pay goes to you">
 		<p>
 			To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes
-			there, and I take no part of it. Stripe charges you <a href="https://stripe.com/pricing">its fee</a> on each payment.
+			there, and I don't take any of it. Stripe charges you <a href="https://stripe.com/pricing">its fee</a> on each payment.
 		</p>
 	</EntrySection>
 
@@ -86,8 +80,8 @@
 
 	<EntrySection heading="Refunds">
 		<p>
-			I'll refund any Credit you've bought and not used, for three years from the day you bought it. To ask, email
-			me. I don't need a reason.
+			I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email
+			me, you don't need a reason.
 		</p>
 		<p>The three years is for the refund. Credits don't expire.</p>
 		<p>

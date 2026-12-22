@@ -10,6 +10,8 @@
 
 **Corrected 2026-12-22.** The app's screen changed after the founder's read-aloud: it is titled On call, it has no Covered or Needs cover label, a coverage gap is called time away, and an owner or admin can send an Offer from it. The sentences naming those were rewritten, and have had neither pass of [copy review](../agents/copy-review.md).
 
+**Added 2026-12-22.** "When two doulas share clients" was written on [#3944](https://github.com/markgoho/doula-cloud/issues/3944). Pass one is recorded on its pull request, and the founder's read-aloud has not happened.
+
 ## What the page may say, checked against trunk on 2026-12-22
 
 | The fact | Where it was read |
@@ -20,6 +22,9 @@
 | The screen can be read for tonight, the next 7 days or chosen days (it also has this week and the next 30 days, which the page leaves out), and narrowed to births needing cover or to one doula | `OnCallScreen.svelte`, `daysOptions`, "Needing cover", "Any Doula" |
 | On each birth, an owner or admin sets the days each attached doula is on call. A doula with no days set is on call for the whole window. A primary up to a day and a backup from the next day is how the two are said | `engagements/[engagementId]/OnCallPane.svelte`, "Change days"; `api/internal/oncall/mount.go`, `PUT .../attachments/{staffId}/on-call` behind `staffauth.OwnerAndAdmin`; GLOSSARY, "Narrowing" |
 | Days that two doulas' days do not meet are days with nobody on call | `coverage.go`, `UnstaffedDays`; GLOSSARY, "Narrowing" |
+| Two doulas on one birth each hold one run of days, a first day and a last day. No repeating pattern can be set | `OnCallPane.svelte`, "First day on call" and "Last day on call"; GLOSSARY, "Narrowing". Walked on the local stack as Renata Alvarez (Owner), who set both doulas' days on Morgan Grier's birth |
+| Both doulas read who is on call tonight and each other's days, an employee and a contractor alike | `RosterHandler` in `api/internal/oncall/roster.go`, `AnyStaff`. Walked as Marisol Terrazas (employee) and Lena Vasquez (contractor), who read the same days for Morgan Grier |
+| A doula records their own time away and picks the other doula on the birth to cover it, and both then read the covering doula as on call | `OnCallPane.svelte`, "Who is covering"; `gap_handlers.go`. Walked as Marisol, with Lena covering tonight |
 | The window starts by the practice's rule, a week of pregnancy or the day a doula takes the birth, and ends on the day the pregnancy ended or the due date plus the days the practice allows | `onCallRuleSentence` in `onCall.ts`; GLOSSARY, "On-call window" |
 | Births only. Postpartum care has no on-call days | `EngagementScreen.svelte`: "Postpartum care has no on-call days."; GLOSSARY, "On-call window" |
 | Time away (the glossary's coverage gap) is a stretch of hours inside the window in which one doula on the birth cannot be reached, with an optional reason and an optional covering doula who is already on that birth | `OnCallPane.svelte`, "Add time away"; GLOSSARY, "Coverage gap"; `api/internal/oncall/gap_handlers.go` |
@@ -69,6 +74,14 @@ You can pick a covering doula who is already on that birth, or leave it open. If
 
 Owners and admins can record time away for any doula on the birth. If you're a doula, you can record your own.
 
+## When two doulas share clients
+
+Say you and another doula in your practice are both on each birth. You could be on call through March 10, and the other doula from March 11 on.
+
+On the On call screen, you can each see who's on call tonight and whose days come next.
+
+Each doula gets one stretch of days on a birth, so the two of you can't alternate nights or weeks. If one night doesn't work for you, record it with Add time away and pick the other doula to cover.
+
 ## What's still up to you
 
 Finding a backup is up to you. DoulaCloud won't pick one, and naming a covering doula sends that doula no email. To bring someone new onto a birth, an owner or an admin presses Add a Doula, which puts a doula on call or sends a contractor an offer.
@@ -95,6 +108,7 @@ Put your name down below and I'll write to you when it's open.
 | Seeing who is on call | What the screen shows | The table above |
 | Setting a primary and a backup | A primary and a backup are two doulas' days that meet, as the model holds them | GLOSSARY, "Narrowing" |
 | When a doula can't be reached | The hours-long time away, with plain words beside the term, in an example said the way the founder would say it | GLOSSARY, "Coverage gap"; R14 |
+| When two doulas share clients | A way of sharing on call that the primary and backup section does not name, with the limit beside it: one stretch of days each, and no alternating. It says nothing of what the family is told, because the portal does not say who is on call | #3944; GLOSSARY, "Narrowing"; R7 |
 | What's still up to you | R7: what is missing is said, as a limit stated flatly, and that days that don't meet send no email | `brand.md`, "Say what is not ready" |
 | Get an email when DoulaCloud opens | The home page's waitlist card, reused | `site/src/lib/components/WaitlistCard.svelte` |
 

@@ -29,8 +29,7 @@ describe('/pricing (#284)', () => {
 		await expect
 			.element(
 				testPage.getByText(
-					`a month when you take on two clients costs ${creditPriceForCopy(terms, 2)}. A month when you take on none costs nothing.`,
-					{ exact: false }
+					`Say you take on two clients in a month once your first three are used. That's two Credits, ${creditPriceForCopy(terms, 2)}.`
 				)
 			)
 			.toBeVisible();
@@ -56,7 +55,7 @@ describe('/pricing (#284)', () => {
 		expect(headings).toEqual([
 			'When you use a Credit',
 			'A new practice gets three free Credits',
-			"There's no subscription",
+			'Buying Credits',
 			'Every feature is included',
 			'The price is flat',
 			'What your clients pay goes to you',
@@ -82,7 +81,7 @@ describe('/pricing (#284)', () => {
 
 	it('is found and shared with the meta description the copy document gives', async () => {
 		await setup();
-		const description = `A DoulaCloud Credit is ${price} and covers your work with one client for one baby. There's no subscription, and a new practice starts with three free Credits.`;
+		const description = `A DoulaCloud Credit is ${price} and covers your work with one client for one baby. A new practice starts with three free Credits, and you only pay when you take on a client.`;
 		expect(document.title).toBe('What DoulaCloud costs');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(description);
 		expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
