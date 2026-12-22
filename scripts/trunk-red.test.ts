@@ -14,6 +14,7 @@ import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir 
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 
 import { run as runChild } from '../.claude/hooks/run.ts';
+import { CANCELED } from './ci-canceled.ts';
 import { BUN_504, COVCHECK_FAILED } from './ci-transient.fixtures.ts';
 
 const ROOT = path.join(import.meta.dir, '..');
@@ -31,7 +32,6 @@ const TERRAFORM = {
   path: '.github/workflows/terraform-plan.yml',
 };
 
-const CANCELED = 'cancelled'; // spelling:ignore: the value GitHub's API sends
 const SHA = '8b41853e0f6a4b0c9d2e7f1a3c5b7d9e1f2a4c6e';
 const LATER_SHA = '407184f7c2d1e0b9a8f7e6d5c4b3a2f1e0d9c8b7';
 const RUN_URL = 'https://github.com/markgoho/doula-cloud/actions/runs/7001';
@@ -68,6 +68,7 @@ afterEach(() => {
 
 type Issue = { number: number; body: string | null; pull_request?: object };
 type Job = {
+  id?: number;
   name: string;
   conclusion: string | null;
   steps?: { name: string; conclusion: string | null }[];
@@ -83,6 +84,10 @@ type Fixtures = {
   The stand-in exits 1 on the jobs read.
   */
   jobsFail?: boolean;
+  /**
+  The messages of each job's annotations, by the job's id. The stand-in exits 1 for a job that is not here.
+  */
+  annotations?: Record<number, string[]>;
   /**
   What the log of each job answers, by the job's id.
   */
@@ -138,6 +143,10 @@ function standIn(fixtures: Fixtures): string {
       String.raw`} else if (method === 'GET' && /\/actions\/runs\/\d+\/attempts\/\d+\/jobs/.test(endpoint)) {`,
       "  if (fixtures.jobsFail) { console.error('HTTP 502'); process.exit(1); }",
       '  console.log(JSON.stringify({ jobs: fixtures.jobs ?? [] }));',
+      String.raw`} else if (method === 'GET' && /\/check-runs\/\d+\/annotations$/.test(endpoint)) {`,
+      String.raw`  const messages = (fixtures.annotations ?? {})[endpoint.match(/\/check-runs\/(\d+)\//)[1]];`,
+      "  if (!messages) { console.error('HTTP 403'); process.exit(1); }",
+      '  console.log(JSON.stringify(messages.map((message) => ({ message }))));',
       String.raw`} else if (method === 'GET' && /\/commits\/[0-9a-f]+$/.test(endpoint)) {`,
       "  if (fixtures.commitFail) { console.error('HTTP 502'); process.exit(1); }",
       '  console.log(JSON.stringify({ files: (fixtures.commitFiles ?? []).map((filename) => ({ filename })) }));',
@@ -375,7 +384,7 @@ describe('a red run', () => {
       '- **migrate** - failed at step _Run migrations_'
     );
     expect(input.body).toContain(
-      'The migrate, deploy-api, deploy-app, deploy-ops and deploy-ops-site jobs run ONLY on trunk'
+      'The migrate, deploy-api and deploy-ops jobs run ONLY on trunk'
     );
     expect(input.body).toContain(marker(CI));
   });
@@ -892,7 +901,7 @@ describe('a run that ci-heal reruns (#2819)', () => {
       name: 'format',
       conclusion: 'failure',
       steps: [{ name: 'Run oven-sh/setup-bun@v2', conclusion: 'failure' }],
-    } as Job,
+    },
   ];
 
   test('a first-attempt setup-bun 504 opens no issue and comments nowhere', () => {
@@ -927,7 +936,7 @@ describe('a run that ci-heal reruns (#2819)', () => {
           steps: [
             { name: 'Enforce 100% line coverage', conclusion: 'failure' },
           ],
-        } as Job,
+        },
       ],
       logs: { 13: COVCHECK_FAILED },
     });
@@ -944,7 +953,7 @@ describe('a run that ci-heal reruns (#2819)', () => {
   });
 });
 
-describe('a canceled run', () => {
+describe('a run canceled in the queue, with no jobs', () => {
   test('of the site deploy on a push opens no alarm, and comments on the pull request in the commit subject', () => {
     const result = alarm(workflowRun(SITE, { conclusion: CANCELED }), {
       issues: [openAlarm(1700, SITE)],
@@ -972,7 +981,7 @@ describe('a canceled run', () => {
       `repos/${REPO}/issues/1660/comments`,
     ]);
     expect(firstInput<CommentInput>(result).body).toContain(
-      'migrate, deploy-api, deploy-app, deploy-ops and deploy-ops-site have no evidence for this commit'
+      'migrate, deploy-api and deploy-ops have no evidence for this commit'
     );
   });
 
@@ -985,7 +994,7 @@ describe('a canceled run', () => {
     );
 
     expect(result.status).toBe(0);
-    expect(result.calls).toEqual([]);
+    expect(result.writes).toEqual([]);
     expect(result.stdout).toContain('::notice::');
   });
 
@@ -995,9 +1004,85 @@ describe('a canceled run', () => {
     );
 
     expect(result.status).toBe(0);
-    expect(result.calls).toEqual([]);
+    expect(result.writes).toEqual([]);
     expect(result.stdout).toContain('::warning::');
   });
+});
+
+describe('a run canceled after a job started (#3900)', () => {
+  const TIMED_OUT = 'The job has exceeded the maximum execution time of 15m0s';
+  const JOBS: Job[] = [
+    {
+      id: 21,
+      name: 'api-test (2)',
+      conclusion: CANCELED,
+      steps: [
+        { name: 'Set up job', conclusion: 'success' },
+        { name: 'Test', conclusion: CANCELED },
+      ],
+    },
+    { id: 22, name: 'migrate', conclusion: 'skipped', steps: [] },
+  ];
+
+  test('by a timeout opens the alarm, with the job, the step and the reason', () => {
+    const result = alarm(workflowRun(CI, { conclusion: CANCELED }), {
+      jobs: JOBS,
+      annotations: { 21: [TIMED_OUT, 'The operation was canceled.'] },
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.writes.map((call) => call.endpoint)).toEqual([
+      `repos/${REPO}/issues`,
+    ]);
+    const input = firstInput<IssueInput>(result);
+    expect(input.title).toBe('Trunk is red: CI failed on 8b41853e');
+    expect(input.body).toContain('- **api-test (2)** - stopped at step _Test_');
+    expect(input.body).toContain(
+      `**Why it stopped:** api-test (2): ${TIMED_OUT}`
+    );
+    expect(input.body).not.toContain('**migrate**');
+    expect(input.body).toContain(shaMarker(SHA));
+  });
+
+  test('by a timeout on the nightly run opens the alarm too', () => {
+    const result = alarm(
+      workflowRun(CI, { conclusion: CANCELED, event: 'schedule' }),
+      { jobs: JOBS, annotations: { 21: [TIMED_OUT] } }
+    );
+
+    expect(firstInput<IssueInput>(result).title).toBe(
+      'Trunk is red: CI failed on a schedule run'
+    );
+  });
+
+  test('by a newer run opens no alarm', () => {
+    const result = alarm(workflowRun(CI, { conclusion: CANCELED }), {
+      jobs: JOBS,
+      annotations: {
+        21: [
+          'Canceling since a higher priority waiting request for CI-refs/heads/trunk exists',
+        ],
+      },
+    });
+
+    expect(result.writes.map((call) => call.endpoint)).toEqual([
+      `repos/${REPO}/issues/1660/comments`,
+    ]);
+    expect(result.stdout).toContain('a newer run replaced it');
+  });
+
+  test.each([{ jobsFail: true }, { jobs: JOBS }])(
+    'for a reason that cannot be read opens the alarm (%#)',
+    (fixtures) => {
+      const result = alarm(workflowRun(CI, { conclusion: CANCELED }), fixtures);
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('::warning::');
+      expect(result.writes.map((call) => call.endpoint)).toEqual([
+        `repos/${REPO}/issues`,
+      ]);
+    }
+  );
 });
 
 describe('any run', () => {
@@ -1090,6 +1175,7 @@ describe('.github/workflows/trunk-red.yml', () => {
   const source = fs.readFileSync(path.join(WORKFLOWS, 'trunk-red.yml'), 'utf8');
   const workflow = Bun.YAML.parse(source) as {
     on: { workflow_run: { workflows: string[]; branches: string[] } };
+    permissions: Record<string, string>;
   };
   const watched = workflow.on.workflow_run.workflows;
 
@@ -1128,6 +1214,10 @@ describe('.github/workflows/trunk-red.yml', () => {
     expect(watched.map((name) => names.get(name))).toContain(
       'terraform-plan.yml'
     );
+  });
+
+  test('may read the annotations that say why a job was canceled (#3900)', () => {
+    expect(workflow.permissions.checks).toBe('read');
   });
 
   test('watches trunk only', () => {

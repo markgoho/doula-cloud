@@ -2,7 +2,7 @@
 // Announce a red trunk at the top of every session (#1021).
 //
 // CI on trunk runs `migrate` against the real doula-cloud-pg and then
-// `deploy-api`/`deploy-app`. None of those runs on a pull request, so a
+// `deploy-api`/`deploy-ops`. None of those runs on a pull request, so a
 // green PR says nothing about them and a session that only ever watches
 // PR checks will never learn trunk is broken. #967 broke `migrate` and
 // trunk stayed red across seven merges for two and a half hours, because
@@ -103,7 +103,7 @@ const lines = [
     : '  This is the first failing run.',
   `  ${latest.html_url}`,
   '',
-  '  `migrate`, `deploy-api` and `deploy-app` run ONLY on trunk, so a green PR',
+  '  `migrate`, `deploy-api` and `deploy-ops` run ONLY on trunk, so a green PR',
   '  proves nothing about them. While trunk is red nothing is deploying, and a',
   '  branch cut from it inherits the breakage.',
   '',

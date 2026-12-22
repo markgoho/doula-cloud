@@ -40,8 +40,8 @@ on:
 # `scripts/ci-affected.test.ts` runs that case). A run in which a job hits
 # its `timeout-minutes` also concludes as canceled, and its changes stay in
 # the range the same way. But a newer push may not be waiting behind it, so
-# its migration and deploys can wait for the next push, whenever that is,
-# and trunk-red opens no issue for it.
+# its migration and deploys can wait for the next push, whenever that is:
+# trunk-red opens an issue for it, as for a failed run (#3900).
 #
 # The next trunk run that passes is evidence for every commit it contains,
 # canceled ones included -- a per-commit group here would only move the

@@ -6,7 +6,7 @@
 // or the fewest rows the class needs), and requires the statement to
 // succeed in the first and fail in the second. That difference is the
 // whole defect class of #1021, and the reason a green PR proves nothing
-// about migrate, deploy-api or deploy-app -- all three run only on a
+// about migrate, deploy-api or deploy-ops -- all three run only on a
 // push to trunk.
 //
 // Each case also records what the guardrail did before #1139 widened it:
