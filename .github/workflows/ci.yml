@@ -444,11 +444,16 @@ jobs:
   # tested. Instead each runs unless `changes` SUCCEEDED and left it off.
   # On a trunk push `changes` classifies the range since the last passing
   # trunk run, and on the nightly run it turns every job on.
-  api:
+  #
+  # `api` is three jobs (#3899): `api-lint`, `api-test`, which runs `go test`
+  # as a matrix of shards, and `api`, which only checks that both passed. As
+  # one job it ran up to its 15-minute limit. `api` is the name the ruleset
+  # on trunk requires and the one `migrate` and the deploys wait on.
+  api-lint:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -456,13 +461,6 @@ jobs:
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.sum
-
-      # Docker ships preinstalled and running on the ubuntu-26.04 runner, so
-      # testcontainers-go (internal/testdb) falls back to Docker's default
-      # socket when DOCKER_HOST is unset. Its only setup here is the image
-      # pull before Test. Local dev instead points DOCKER_HOST at a Podman
-      # socket (see docs/testing/api.md); internal/testdb itself is
-      # engine-agnostic.
 
       - name: Check formatting
         working-directory: api
@@ -494,6 +492,69 @@ jobs:
           version: v2.14.0
           working-directory: api
           skip-cache: true
+
+  # `testshard` deals out the packages `go list ./...` names, so a new
+  # package is always in one shard. To add a shard, add a number to the
+  # matrix. fail-fast is off so that one run shows every failing package.
+  api-test:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.api == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+
+      # Docker ships preinstalled and running on the ubuntu-26.04 runner, so
+      # testcontainers-go (internal/testdb) falls back to Docker's default
+      # socket when DOCKER_HOST is unset. Its only setup here is the image
+      # pull before Test. Local dev instead points DOCKER_HOST at a Podman
+      # socket (see docs/testing/api.md); internal/testdb itself is
+      # engine-agnostic.
+
+      - name: Choose this shard's packages
+        id: shard
+        working-directory: api
+        run: |
+          packages=$(go run ./tools/testshard -shard=${{ matrix.shard }} -of=${{ strategy.job-total }})
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+      # pdffont's reader tests copy text out of a PDF in poppler, PyMuPDF
+      # (#2549) and PDFium (#2550), and fail in CI where one is missing.
+      # --no-deps: the text extraction needs none of PyMuPDF 2.0's layout
+      # dependencies.
+      # Only the shard that holds pdffont needs them.
+      - name: Install PDF readers
+        if: contains(steps.shard.outputs.packages, 'doula-cloud/api/internal/pdffont')
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends poppler-utils python3-venv
+          python3 -m venv "$RUNNER_TEMP/pdf-readers"
+          "$RUNNER_TEMP/pdf-readers/bin/pip" install -q --no-deps pymupdf==2.0 pypdfium2==5.14.0
+          echo "$RUNNER_TEMP/pdf-readers/bin" >> "$GITHUB_PATH"
+
+      # Every test package is its own process and would otherwise pull
+      # these from Docker Hub itself, several at once, through a client
+      # that reports a failed pull as "No such image" (#3223). With the
+      # images already here, testcontainers pulls nothing. The refs are
+      # read from testdb and from the testcontainers-go in go.mod, so a
+      # bump cannot bring the Hub pull back.
+      - name: Pull the test images from the Docker Hub mirror
+        working-directory: api
+        run: |
+          postgres=$(grep -oP '"\Kdocker\.io/library/postgres:[^"]+' internal/testdb/setup.go)
+          go mod download github.com/testcontainers/testcontainers-go
+          module=$(go list -m -f '{{.Dir}}' github.com/testcontainers/testcontainers-go)
+          ryuk=$(grep -oP 'ReaperDefaultImage = "\K[^"]+' "$module/internal/config/config.go")
+          bash ../scripts/pull-hub-images.sh "$postgres" "$ryuk"
 
       # The testdb harness (internal/testdb) starts a real Postgres
       # container and applies the goose migrations against it — this is
@@ -540,44 +601,38 @@ jobs:
       # so, until go.sum next changes and forces a fresh save, every run
       # recomputes all packages here (~70s) instead of hitting the near
       # -instant cache trunk had before this change.
-      # pdffont's reader tests copy text out of a PDF in poppler, PyMuPDF
-      # (#2549) and PDFium (#2550), and fail in CI where one is missing.
-      # --no-deps: the text extraction needs none of PyMuPDF 2.0's layout
-      # dependencies.
-      - name: Install PDF readers
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends poppler-utils python3-venv
-          python3 -m venv "$RUNNER_TEMP/pdf-readers"
-          "$RUNNER_TEMP/pdf-readers/bin/pip" install -q --no-deps pymupdf==2.0 pypdfium2==5.14.0
-          echo "$RUNNER_TEMP/pdf-readers/bin" >> "$GITHUB_PATH"
-
-      # Every test package is its own process and would otherwise pull
-      # these from Docker Hub itself, several at once, through a client
-      # that reports a failed pull as "No such image" (#3223). With the
-      # images already here, testcontainers pulls nothing. The refs are
-      # read from testdb and from the testcontainers-go in go.mod, so a
-      # bump cannot bring the Hub pull back.
-      - name: Pull the test images from the Docker Hub mirror
-        working-directory: api
-        run: |
-          postgres=$(grep -oP '"\Kdocker\.io/library/postgres:[^"]+' internal/testdb/setup.go)
-          go mod download github.com/testcontainers/testcontainers-go
-          module=$(go list -m -f '{{.Dir}}' github.com/testcontainers/testcontainers-go)
-          ryuk=$(grep -oP 'ReaperDefaultImage = "\K[^"]+' "$module/internal/config/config.go")
-          bash ../scripts/pull-hub-images.sh "$postgres" "$ryuk"
-
       - name: Test
         uses: robherley/go-test-action@v1
         with:
           moduleDirectory: api
-          testArguments: '-coverprofile=coverage.out ./...'
+          testArguments: '-coverprofile=coverage.out ${{ steps.shard.outputs.packages }}'
           cover: true
           omit: 'successful pkg-output'
 
+      # Each shard judges its own profile. Without -coverpkg a package's
+      # lines are counted only by its own tests, so no other shard could
+      # cover a line this one reports, and the shards together hold every
+      # package.
       - name: Enforce 100% line coverage
         working-directory: api
         run: go run ./tools/covcheck -profile=coverage.out -module=doula-cloud/api -skip=doula-cloud/api/tools/
+
+  # always(), and a step that fails: a job skipped because a job it needs
+  # failed would pass as a required check. `scripts/ci-transient.ts` knows
+  # the step by its name.
+  api:
+    needs: [changes, api-lint, api-test]
+    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.api == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every part to have passed
+        env:
+          LINT: ${{ needs.api-lint.result }}
+          TEST: ${{ needs.api-test.result }}
+        run: |
+          echo "api-lint: $LINT, api-test: $TEST"
+          [ "$LINT" = success ] && [ "$TEST" = success ]
 
   # Skips under the same fail-closed condition as `api`, on its own output.
   app:

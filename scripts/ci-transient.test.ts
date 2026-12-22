@@ -81,6 +81,36 @@ describe('classify', () => {
     expect(verdict.transient).toBe(false);
   });
 
+  const GATE = 'Require every part to have passed';
+
+  test('a job that only reports a failed shard does not hide that it was transient', () => {
+    const shard = failedAt('api-test (2)', 'Install PDF readers', BUN_504);
+    expect(classify([shard, failedAt('api', GATE, '', 2)]).transient).toBe(
+      true
+    );
+    const test_ = failedAt('api-test (2)', 'Test', COVCHECK_FAILED);
+    expect(classify([test_, failedAt('api', GATE, '', 2)]).transient).toBe(
+      false
+    );
+  });
+
+  test('a shard that ran out of time is not transient', () => {
+    const shard = {
+      ...failedAt('api-test (2)', 'Test', ''),
+      conclusion: 'cancelled',
+    };
+    expect(classify([shard, failedAt('api', GATE, '', 2)]).transient).toBe(
+      false
+    );
+  });
+
+  test('ci.yml has the step the classifier looks through', async () => {
+    const ci = await Bun.file(
+      `${import.meta.dir}/../.github/workflows/ci.yml`
+    ).text();
+    expect(ci).toContain(`- name: ${GATE}\n`);
+  });
+
   test('a failed Set up job step is transient with no signature', () => {
     expect(
       classify([failedAt('api', 'Set up job', '##[error]The runner lost')])
