@@ -110,6 +110,9 @@ type erasureScope struct {
 	// Staff one at her Practice, whose body could hold her data -- see
 	// eraseIdempotencyKeys for why it is every Staff one.
 	IdempotencyKeys int `json:"idempotencyKeys"`
+	// NoticeAddresses counts the notices whose copy of her email address this
+	// erasure emptied.
+	NoticeAddresses int `json:"noticeAddresses,omitzero"`
 	// ClaimFiles counts the files a payer returned (#3491) that this erasure
 	// emptied, never one a hold covers.
 	ClaimFiles int `json:"claimFiles,omitzero"`
@@ -376,6 +379,12 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		return ErasureResponse{}, err
 	}
 
+	noticeAddresses, err := redactNoticeAddresses(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
+
 	idempotencyKeys, err := eraseIdempotencyKeys(ctx, tx, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -407,6 +416,7 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		Superbills:                  superbills,
 		ConsultationRequestMessages: requestMessages,
 		VisitRequests:               visitRequests,
+		NoticeAddresses:             noticeAddresses,
 		ClaimFiles:                  claimFiles,
 		AbsorbedRecords:             absorbed,
 		IdempotencyKeys:             idempotencyKeys + absorbedKeys,
@@ -733,6 +743,25 @@ func redactVisitRequests(ctx context.Context, tx *sql.Tx, clientID string, now t
 		return 0, fmt.Errorf("client: count redacted visit requests: %w", err)
 	}
 	return int(n), nil
+}
+
+// redactNoticeAddresses empties the copy of her email address each notice to
+// her wrote on its outbox row at send. The row keeps what was sent and when.
+func redactNoticeAddresses(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
+	return redactAll(ctx, tx, "notice addresses", clientID,
+		`UPDATE contract_notice_outbox SET sent_to_address = NULL
+		  WHERE sent_to_address IS NOT NULL AND contract_id IN (
+		        SELECT c.id FROM contracts c JOIN engagements e ON e.id = c.engagement_id WHERE e.client_id = $1)`,
+		`UPDATE invoice_notice_outbox SET sent_to_address = NULL
+		  WHERE sent_to_address IS NOT NULL AND invoice_id IN (
+		        SELECT i.id FROM invoices i JOIN contracts c ON c.id = i.contract_id
+		          JOIN engagements e ON e.id = c.engagement_id WHERE e.client_id = $1)`,
+		`UPDATE superbill_notice_outbox SET sent_to_address = NULL
+		  WHERE sent_to_address IS NOT NULL AND superbill_id IN (
+		        SELECT s.id FROM superbills s JOIN engagements e ON e.id = s.engagement_id WHERE e.client_id = $1)`,
+		`UPDATE visit_request_notice_outbox SET sent_to_address = NULL
+		  WHERE sent_to_address IS NOT NULL AND request_id IN (
+		        SELECT v.id FROM visit_requests v JOIN engagements e ON e.id = v.engagement_id WHERE e.client_id = $1)`)
 }
 
 // redactAll runs each of queries with clientID and returns how many rows
