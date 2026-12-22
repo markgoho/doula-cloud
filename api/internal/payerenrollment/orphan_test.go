@@ -12,155 +12,287 @@ import (
 	"doula-cloud/api/internal/reqtest"
 )
 
-// orphan files an enrollment at the clearinghouse for the Practice's own NPI
-// and EIN that no row records.
-func (e *env) orphan(chPayer, kind string) clearinghouse.Enrollment {
+const (
+	startPath = "payer-enrollments"
+	sendPath  = "payer-enrollments/send"
+)
+
+func (e *env) answers(path string, status int) string {
 	e.T.Helper()
-	filed, err := e.fake.CreateEnrollment(e.T.Context(), clearinghouse.EnrollmentRequest{
-		Provider: clearinghouse.Provider{NPI: "1234567893", TaxID: "123456789"}, ProviderID: "prv-orphan",
-		PayerID: chPayer, Transactions: []string{kind},
-	})
-	if err != nil {
-		e.T.Fatal(err)
-	}
-	return filed
+	return string(reqtest.ExpectBody(e.T, http.MethodPost, e.url(path), status, e.SignedIn,
+		reqtest.JSON(payerenrollment.StartRequest{PayerID: payer})))
 }
 
-func (e *env) created() []clearinghouse.EnrollmentRequest {
-	var out []clearinghouse.EnrollmentRequest
-	for _, c := range e.fake.Calls(clearinghouse.MethodCreateEnrollment) {
-		out = append(out, c.Arg.(clearinghouse.EnrollmentRequest))
+func (e *env) refuseWrites(on, when string) (allow func()) {
+	e.T.Helper()
+	e.Exec(`CREATE OR REPLACE FUNCTION refuse_write() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$`)
+	e.Exec(`CREATE TRIGGER refuse_write BEFORE ` + on + ` FOR EACH ROW ` + when + ` EXECUTE FUNCTION refuse_write()`)
+	return func() { e.Exec(`DROP TRIGGER refuse_write ON ` + on[strings.LastIndex(on, " ")+1:]) }
+}
+
+func (e *env) submissions() map[string]int {
+	out := map[string]int{}
+	for _, c := range e.fake.Calls(clearinghouse.MethodSubmitEnrollment) {
+		out[c.Arg.(clearinghouse.EnrollmentSubmission).Request.Transactions[0]]++
 	}
 	return out
 }
 
-func (e *env) startAnswers(status int) string {
+func (e *env) sentOnceEach() {
 	e.T.Helper()
-	return string(reqtest.ExpectBody(e.T, http.MethodPost, e.url("payer-enrollments"), status, e.SignedIn,
-		reqtest.JSON(payerenrollment.StartRequest{PayerID: payer})))
+	sent := e.submissions()
+	for _, kind := range payerenrollment.TransactionTypes {
+		if sent[kind] != 1 {
+			e.T.Errorf("%s was sent to the clearinghouse %d times, want once", kind, sent[kind])
+		}
+	}
 }
 
-func TestStart_ARetryAfterTheIdCouldNotBeWrittenFindsWhatWasFiledAndCreatesNothingTwice(t *testing.T) {
+func TestStart_ARetryAfterTheEnrollmentFailedReusesTheRegisteredProvider(t *testing.T) {
 	e := newEnv(t)
 	e.ready()
-	e.Exec(`CREATE FUNCTION refuse_id() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$`)
-	e.Exec(`CREATE TRIGGER refuse_id BEFORE UPDATE ON payer_enrollments FOR EACH ROW
-	        WHEN (NEW.transaction_type = 'claims') EXECUTE FUNCTION refuse_id()`)
+	e.fake.Fail(clearinghouse.MethodCreateEnrollment, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
+	if body := e.answers(startPath, http.StatusBadGateway); !strings.Contains(body, "could not reach the clearinghouse") {
+		t.Fatalf("body = %s", body)
+	}
 
-	e.startAnswers(http.StatusInternalServerError)
+	e.start()
 
-	if got := e.count(`SELECT count(*) FROM payer_enrollments`); got != 0 {
+	if got := len(e.fake.Calls(clearinghouse.MethodRegisterProvider)); got != 1 {
+		t.Fatalf("RegisterProvider calls = %d, want 1: the retry registers no second provider", got)
+	}
+	e.sentOnceEach()
+}
+
+func TestStart_ARetryAfterEverythingWasUndoneReusesTheProviderAndSendsEachTypeOnce(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	allow := e.refuseWrites("INSERT ON payer_enrollments", "WHEN (NEW.transaction_type = 'claims')")
+	e.answers(startPath, http.StatusInternalServerError)
+	if got := e.count(`SELECT (SELECT count(*) FROM payer_enrollments) + (SELECT count(*) FROM clearinghouse_providers)`); got != 0 {
 		t.Fatalf("rows after the failed write = %d, want none: the whole request is undone", got)
 	}
-	filed := e.created()
-	if len(filed) != 3 {
-		t.Fatalf("CreateEnrollment calls = %d, want the three filed before the failure", len(filed))
-	}
-	remote, err := e.fake.ListEnrollments(t.Context(), clearinghouse.EnrollmentQuery{
-		ProviderNPI: filed[0].Provider.NPI, ProviderTaxID: filed[0].Provider.TaxID, PayerIDs: []string{filed[0].PayerID}})
-	if err != nil || len(remote) != 3 {
-		t.Fatalf("orphans = %+v, %v, want 3", remote, err)
-	}
-	e.Exec(`DROP TRIGGER refuse_id ON payer_enrollments`)
-
-	overview := e.start()
-
-	if rows := e.payerRows(overview); len(rows) != 4 {
-		t.Fatalf("rows = %+v, want one per transaction type", rows)
-	}
-	calls := e.created()
-	if len(calls) != 4 || !slices.Equal(calls[3].Transactions, []string{clearinghouse.TransactionRemittance}) {
-		t.Fatalf("CreateEnrollment calls = %+v, want only the never-filed remittance added by the retry", calls)
-	}
-	if calls[3].ProviderID != remote[0].ProviderID {
-		t.Errorf("provider = %q, want the one already registered, %q", calls[3].ProviderID, remote[0].ProviderID)
-	}
-	for _, orphan := range remote {
-		if got := e.enrollmentOf(orphan.Transactions[0]); got != orphan.ID {
-			t.Errorf("%s holds %s, want the enrollment filed first, %s", orphan.Transactions[0], got, orphan.ID)
-		}
-	}
-	if got := e.count(`SELECT count(*) FROM activity WHERE action = 'payer_enrollment_found' AND actor_staff_id = $1 AND jsonb_array_length(diff->'transactionTypes') = 3`, e.Staff.ID); got != 1 {
-		t.Errorf("found activity rows = %d, want 1 naming the Owner and three types", got)
-	}
-	if got := e.count(`SELECT count(*) FROM activity WHERE action = 'payer_enrollment_requested' AND diff->'transactionTypes' = '["remittance"]'`); got != 1 {
-		t.Errorf("requested activity rows = %d, want 1 for remittance alone", got)
-	}
-}
-
-func TestStart_OfSeveralOrphansTheOldestOpenOneForThePayerIsKept(t *testing.T) {
-	e := newEnv(t)
-	e.ready()
-	kind := clearinghouse.TransactionRemittance
-	for _, status := range []clearinghouse.EnrollmentStatus{clearinghouse.EnrollmentRejected, clearinghouse.EnrollmentCanceled, clearinghouse.EnrollmentDraft} {
-		clearinghouse.Script(e.fake, clearinghouse.MethodCreateEnrollment, clearinghouse.Enrollment{ID: "enr-" + string(status), Status: status}, nil)
-		e.orphan("MCDNY", kind)
-	}
-	e.orphan("87726", kind)
-	oldest := e.orphan("MCDNY", kind)
-	e.orphan("MCDNY", kind)
-	before := len(e.created())
+	allow()
 
 	e.start()
 
-	if got := e.enrollmentOf(kind); got != oldest.ID {
-		t.Fatalf("remittance holds %s, want %s", got, oldest.ID)
+	if got := len(e.fake.Calls(clearinghouse.MethodRegisterProvider)); got != 1 {
+		t.Fatalf("RegisterProvider calls = %d, want 1", got)
 	}
-	calls := e.created()[before:]
-	if len(calls) != 3 {
-		t.Fatalf("CreateEnrollment calls = %d, want the other three types", len(calls))
+	if got := len(e.fake.Calls(clearinghouse.MethodCreateEnrollment)); got != 7 {
+		t.Fatalf("CreateEnrollment calls = %d, want the 3 lost drafts and 4 more", got)
 	}
-	for _, c := range calls {
-		if c.ProviderID != "prv-orphan" {
-			t.Errorf("%v was sent with provider %q, want the one the orphan names", c.Transactions, c.ProviderID)
+	e.sentOnceEach()
+	for _, c := range e.fake.Calls(clearinghouse.MethodSubmitEnrollment) {
+		id := c.Arg.(clearinghouse.EnrollmentSubmission).EnrollmentID
+		if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id = $1`, id); got != 1 {
+			t.Errorf("%s was sent and no row holds it", id)
 		}
 	}
 }
 
-func TestStart_AnOrphanThatWentLiveMeanwhileIsLiveFromToday(t *testing.T) {
+func TestStart_NoIdIsSentBeforeItIsCommitted(t *testing.T) {
 	e := newEnv(t)
 	e.ready()
-	clearinghouse.Script(e.fake, clearinghouse.MethodCreateEnrollment, clearinghouse.Enrollment{ID: "enr-live", Status: clearinghouse.EnrollmentLive}, nil)
-	e.orphan("MCDNY", clearinghouse.TransactionClaims)
 
-	e.start()
+	overview := e.draft()
+
+	if got := len(e.submissions()); got != 0 {
+		t.Fatalf("submissions = %d, want none in the request that drafts", got)
+	}
+	for _, r := range e.payerRows(overview) {
+		if r.Status != clearinghouse.EnrollmentDraft || r.WaitingOn != "" {
+			t.Errorf("row = %+v, want a draft", r)
+		}
+	}
+	if got := e.count(`SELECT count(*) FROM activity WHERE action = 'payer_enrollment_requested'`); got != 0 {
+		t.Errorf("requested activity rows = %d, want none before anything is sent", got)
+	}
+}
+
+func TestSend_ARetryAfterTheAnswerWasLostSendsNothingTwice(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	e.draft()
+	allow := e.refuseWrites("UPDATE ON payer_enrollments", "WHEN (NEW.transaction_type = 'claims')")
+	e.answers(sendPath, http.StatusInternalServerError)
+	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE status = 'draft'`); got != 4 {
+		t.Fatalf("drafts = %d, want all 4: the request is undone", got)
+	}
+	allow()
+
+	overview := e.send()
+
+	e.sentOnceEach()
+	for _, r := range e.payerRows(overview) {
+		if r.Status != clearinghouse.EnrollmentClearinghouseAction {
+			t.Errorf("row = %+v, want sent", r)
+		}
+	}
+	if got := e.count(`SELECT count(*) FROM activity WHERE action = 'payer_enrollment_requested' AND actor_staff_id = $1 AND jsonb_array_length(diff->'transactionTypes') = 4`, e.Staff.ID); got != 1 {
+		t.Errorf("requested activity rows = %d, want 1 naming the Owner and four types", got)
+	}
+}
+
+func TestSend_ATimeoutKeepsWhatWasSentAndTheRestAsDrafts(t *testing.T) {
+	fake := clearinghouse.NewFake()
+	e := newEnvWith(t, fake)
+	e.ready()
+	e.draft()
+	clearinghouse.Script(fake, clearinghouse.MethodSubmitEnrollment,
+		clearinghouse.Enrollment{ID: e.enrollmentOf(clearinghouse.TransactionClaimStatus), Status: clearinghouse.EnrollmentClearinghouseAction}, nil)
+	fake.Fail(clearinghouse.MethodSubmitEnrollment, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: "slow"})
+
+	if body := e.answers(sendPath, http.StatusBadGateway); !strings.Contains(body, "did not answer in time") {
+		t.Fatalf("body = %s", body)
+	}
+
+	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE status = 'draft'`); got != 3 {
+		t.Fatalf("drafts = %d, want 3", got)
+	}
+	if got := e.count(`SELECT count(*) FROM activity WHERE action = 'payer_enrollment_requested' AND jsonb_array_length(diff->'transactionTypes') = 1`); got != 1 {
+		t.Errorf("requested activity rows = %d, want 1 for the one sent", got)
+	}
+}
+
+func TestSend_AnUnreachableClearinghouseLeavesTheDrafts(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	e.draft()
+	e.fake.Fail(clearinghouse.MethodRetrieveEnrollment, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
+
+	e.answers(sendPath, http.StatusBadGateway)
+
+	if got := len(e.submissions()); got != 0 {
+		t.Fatalf("submissions = %d, want none: DoulaCloud could not check what was sent", got)
+	}
+}
+
+func TestSend_ADraftThatWentLiveMeanwhileIsLiveFromToday(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	e.draft()
+	for range payerenrollment.TransactionTypes {
+		clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveEnrollment, clearinghouse.Enrollment{Status: clearinghouse.EnrollmentLive}, nil)
+	}
+
+	e.send()
 
 	if !e.liveOn(clearinghouse.TransactionClaims, "2027-01-05") || e.liveOn(clearinghouse.TransactionClaims, "2027-01-04") {
 		t.Fatal("the enrollment found live does not read as live from the day it was found")
 	}
-	if e.liveOn(clearinghouse.TransactionEligibility, "2027-01-05") {
-		t.Fatal("an enrollment just filed reads as live")
+}
+
+func TestSend_NeedsAPayerFromTheListConsentAndADraft(t *testing.T) {
+	e := newEnv(t)
+	e.fillBillingDetails()
+	e.answers(sendPath, http.StatusConflict)
+	e.accept()
+
+	e.send()
+
+	if got := len(e.fake.CallLog()); got != 0 {
+		t.Fatalf("clearinghouse calls = %d, want none with nothing drafted", got)
+	}
+	reqtest.ExpectStatus(t, http.MethodPost, e.url(sendPath), http.StatusBadRequest, e.SignedIn,
+		reqtest.JSON(payerenrollment.SendRequest{PayerID: "no-such-payer"}))
+	reqtest.ExpectStatus(t, http.MethodPost, e.url(sendPath), http.StatusBadRequest, e.SignedIn, reqtest.RawJSON([]byte(`{`)))
+}
+
+func TestSend_ARegistrationLostBeforeTheSendStopsIt(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	e.draft()
+	e.fake.Fail(clearinghouse.MethodFindProvider, &clearinghouse.Error{Kind: clearinghouse.Refused, Message: "no"})
+
+	if body := e.answers(sendPath, http.StatusBadGateway); !strings.Contains(body, "did not take this request") {
+		t.Fatalf("body = %s", body)
+	}
+	if got := len(e.submissions()); got != 0 {
+		t.Fatalf("submissions = %d, want none", got)
 	}
 }
 
-func TestStart_AnotherPracticesEnrollmentIsNotAnOrphan(t *testing.T) {
+func TestStart_AProviderThatCannotBeKeptFailsTheRequest(t *testing.T) {
 	e := newEnv(t)
 	e.ready()
-	theirs := e.orphan("MCDNY", clearinghouse.TransactionClaims)
-	other := fixture.Practice(t, e.DB)
-	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, enrollment_id)
-	        VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), $2)`, other.ID, theirs.ID)
+	e.refuseWrites("INSERT ON clearinghouse_providers", "")
+
+	e.answers(startPath, http.StatusInternalServerError)
+
+	if got := len(e.fake.Calls(clearinghouse.MethodCreateEnrollment)); got != 0 {
+		t.Fatalf("CreateEnrollment calls = %d, want none", got)
+	}
+}
+
+func (e *env) secondPractice() *env {
+	e.T.Helper()
+	practice := fixture.Practice(e.T, e.DB)
+	owner := fixture.Staff(e.T, e.DB, practice, fixture.Owner())
+	other := &env{fake: e.fake, registry: e.registry, store: e.store, Scene: &fixture.Scene{
+		T: e.T, DB: e.DB, Srv: e.Srv, Practice: practice, Staff: owner, SignedIn: e.As(owner)}}
+	other.ready()
+	return other
+}
+
+func (e *env) isRefusedTheProvider(calls int) {
+	e.T.Helper()
+	body := e.answers(startPath, http.StatusConflict)
+	if !strings.Contains(body, "cannot enroll this NPI and EIN") || strings.Contains(body, "prv") {
+		e.T.Fatalf("body = %s, want a refusal that tells nothing about the record", body)
+	}
+	log := e.fake.CallLog()[calls:]
+	if !slices.EqualFunc(log, []string{clearinghouse.MethodFindProvider}, func(c clearinghouse.FakeCall, m string) bool { return c.Method == m }) {
+		e.T.Fatalf("calls = %+v, want the one lookup and nothing registered, drafted, read or sent", log)
+	}
+	if got := e.count(`SELECT (SELECT count(*) FROM payer_enrollments WHERE practice_id = $1) + (SELECT count(*) FROM clearinghouse_providers WHERE practice_id = $1)`, e.Practice.ID); got != 0 {
+		e.T.Fatalf("rows = %d, want none", got)
+	}
+}
+
+func TestStart_ASecondPracticeWithTheSameNPIAndEINCannotUseTheFirstOnesProvider(t *testing.T) {
+	first := newEnv(t)
+	first.ready()
+	first.start()
+	second := first.secondPractice()
+
+	second.isRefusedTheProvider(len(first.fake.CallLog()))
+}
+
+func TestStart_ASecondPracticeCannotTakeWhatTheFirstOneRegisteredAndLost(t *testing.T) {
+	first := newEnv(t)
+	first.ready()
+	allow := first.refuseWrites("INSERT ON payer_enrollments", "WHEN (NEW.transaction_type = 'claims')")
+	first.answers(startPath, http.StatusInternalServerError)
+	allow()
+	second := first.secondPractice()
+
+	second.isRefusedTheProvider(len(first.fake.CallLog()))
+	first.start()
+
+	first.sentOnceEach()
+}
+
+func TestStart_AProviderDoulaCloudDidNotRegisterIsRefused(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	clearinghouse.Script(e.fake, clearinghouse.MethodFindProvider, clearinghouse.RegisteredProvider{ID: "prv-by-hand"}, nil)
+
+	e.isRefusedTheProvider(0)
+}
+
+func TestStart_AChangedEINRegistersItsOwnProvider(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	e.start()
+	before := e.fake.Calls(clearinghouse.MethodCreateEnrollment)[0].Arg.(clearinghouse.EnrollmentRequest).ProviderID
+	e.Exec(`UPDATE practices SET billing_ein = '987654321' WHERE id = $1`, e.Practice.ID)
+	e.Exec(`UPDATE payer_enrollments SET status = 'rejected' WHERE practice_id = $1`, e.Practice.ID)
 
 	e.start()
 
-	if got := e.enrollmentOf(clearinghouse.TransactionClaims); got == theirs.ID {
-		t.Fatal("the Practice took an enrollment another Practice holds")
-	}
-}
-
-func TestStart_SendsNothingWhenItCannotLookForAnEarlierRequest(t *testing.T) {
-	e := newEnv(t)
-	e.ready()
-	e.fake.Fail(clearinghouse.MethodListEnrollments, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: "slow"})
-
-	if body := e.startAnswers(http.StatusBadGateway); !strings.Contains(body, "Nothing was sent") {
-		t.Fatalf("body = %s", body)
-	}
-
-	if got := len(e.created()); got != 0 {
-		t.Fatalf("CreateEnrollment calls = %d, want none", got)
-	}
-	if got := e.count(`SELECT count(*) FROM payer_enrollments`); got != 0 {
-		t.Fatalf("reservations = %d, want none left to block a retry", got)
+	calls := e.fake.Calls(clearinghouse.MethodCreateEnrollment)
+	if after := calls[len(calls)-1].Arg.(clearinghouse.EnrollmentRequest).ProviderID; after == before {
+		t.Fatalf("provider = %s, want one registered under the new EIN", after)
 	}
 }

@@ -97,14 +97,24 @@ func (Unconfigured) CheckEligibility(context.Context, EligibilityRequest) (Eligi
 	return EligibilityResult{}, errNotConfigured
 }
 
+// FindProvider fails as not configured.
+func (Unconfigured) FindProvider(context.Context, ProviderQuery) (RegisteredProvider, error) {
+	return RegisteredProvider{}, errNotConfigured
+}
+
+// RegisterProvider fails as not configured.
+func (Unconfigured) RegisterProvider(context.Context, ProviderRegistration) (RegisteredProvider, error) {
+	return RegisteredProvider{}, errNotConfigured
+}
+
 // CreateEnrollment fails as not configured.
 func (Unconfigured) CreateEnrollment(context.Context, EnrollmentRequest) (Enrollment, error) {
 	return Enrollment{}, errNotConfigured
 }
 
-// ListEnrollments fails as not configured.
-func (Unconfigured) ListEnrollments(context.Context, EnrollmentQuery) ([]Enrollment, error) {
-	return nil, errNotConfigured
+// SubmitEnrollment fails as not configured.
+func (Unconfigured) SubmitEnrollment(context.Context, EnrollmentSubmission) (Enrollment, error) {
+	return Enrollment{}, errNotConfigured
 }
 
 // RetrieveEnrollment fails as not configured.

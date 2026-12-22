@@ -77,6 +77,18 @@ func (e *env) ready() {
 
 func (e *env) start() payerenrollment.Overview {
 	e.T.Helper()
+	e.draft()
+	return e.send()
+}
+
+func (e *env) send() payerenrollment.Overview {
+	e.T.Helper()
+	return reqtest.Expect[payerenrollment.Overview](e.T, http.MethodPost, e.url("payer-enrollments/send"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(payerenrollment.SendRequest{PayerID: payer}))
+}
+
+func (e *env) draft() payerenrollment.Overview {
+	e.T.Helper()
 	return reqtest.Expect[payerenrollment.Overview](e.T, http.MethodPost, e.url("payer-enrollments"), http.StatusOK, e.SignedIn,
 		reqtest.JSON(payerenrollment.StartRequest{PayerID: payer}))
 }
@@ -173,46 +185,26 @@ func TestStart_RequestsEachTransactionTypeOnceAndRegistersTheProviderOnce(t *tes
 	if len(calls) != 4 {
 		t.Fatalf("CreateEnrollment calls = %d, want 4", len(calls))
 	}
-	first := calls[0].Arg.(clearinghouse.EnrollmentRequest)
-	if first.ProviderID != "" || first.Provider.NPI != "1234567893" || first.Provider.TaxID != "123456789" ||
-		first.Provider.Contact.FirstName != firstName || first.Provider.Contact.Address.City != "Rochester" || first.PayerID != "MCDNY" {
-		t.Errorf("first request = %+v, want the Practice's details and no provider yet", first)
+	registered := e.fake.Calls(clearinghouse.MethodRegisterProvider)
+	if len(registered) != 1 {
+		t.Fatalf("RegisterProvider calls = %d, want 1", len(registered))
 	}
-	for _, c := range calls[1:] {
-		if got := c.Arg.(clearinghouse.EnrollmentRequest).ProviderID; got == "" {
-			t.Error("a later request registered the provider again")
+	reg := registered[0].Arg.(clearinghouse.ProviderRegistration)
+	if reg.PracticeID != e.Practice.ID || reg.Provider.NPI != "1234567893" || reg.Provider.TaxID != "123456789" {
+		t.Errorf("registration = %+v, want the Practice and its details", reg)
+	}
+	for _, c := range calls {
+		got := c.Arg.(clearinghouse.EnrollmentRequest)
+		if got.ProviderID == "" || got.Contact.FirstName != firstName || got.Contact.Address.City != "Rochester" || got.PayerID != "MCDNY" {
+			t.Errorf("request = %+v, want the registered provider and the Practice's details", got)
 		}
+	}
+	if got := len(e.fake.Calls(clearinghouse.MethodSubmitEnrollment)); got != 4 {
+		t.Fatalf("SubmitEnrollment calls = %d, want 4", got)
 	}
 	if got := e.count(`SELECT count(*) FROM activity WHERE practice_id = $1 AND action = 'payer_enrollment_requested' AND actor_staff_id = $2`,
 		e.Practice.ID, e.Staff.ID); got != 1 {
 		t.Fatalf("request activity rows = %d, want 1 naming the Owner", got)
-	}
-}
-
-func TestStart_AFailureAfterTheClearinghouseTookARequestKeepsItsIdAndFailsTheRequest(t *testing.T) {
-	e := newEnv(t)
-	e.ready()
-	e.Exec(`CREATE FUNCTION refuse_provider() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$`)
-	e.Exec(`CREATE TRIGGER refuse_provider BEFORE INSERT ON clearinghouse_providers FOR EACH ROW EXECUTE FUNCTION refuse_provider()`)
-
-	reqtest.ExpectStatus(t, http.MethodPost, e.url("payer-enrollments"), http.StatusInternalServerError, e.SignedIn,
-		reqtest.JSON(payerenrollment.StartRequest{PayerID: payer}))
-
-	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NOT NULL`); got != 1 {
-		t.Fatalf("rows holding the clearinghouse's id = %d, want the one it took", got)
-	}
-	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NULL`); got != 0 {
-		t.Fatalf("unsent reservations = %d, want none left to block a retry", got)
-	}
-	e.Exec(`DROP TRIGGER refuse_provider ON clearinghouse_providers`)
-
-	e.start()
-
-	if got := len(e.fake.Calls(clearinghouse.MethodCreateEnrollment)); got != 4 {
-		t.Fatalf("CreateEnrollment calls = %d, want 4 in all: the retry asked only for the three not yet filed", got)
-	}
-	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NOT NULL`); got != 4 {
-		t.Fatalf("filed rows = %d, want 4", got)
 	}
 }
 
@@ -229,51 +221,6 @@ func TestStart_PressedAgainAsksForNothing(t *testing.T) {
 	if len(e.payerRows(overview)) != 4 {
 		t.Fatalf("rows = %+v", e.payerRows(overview))
 	}
-}
-
-func TestStart_StopsAtAFailureAndKeepsWhatWasFiled(t *testing.T) {
-	fake := clearinghouse.NewFake()
-	clearinghouse.Script(fake, clearinghouse.MethodCreateEnrollment,
-		clearinghouse.Enrollment{ID: "enr-1", ProviderID: "prv-1", Status: clearinghouse.EnrollmentClearinghouseAction}, nil)
-	clearinghouse.Script(fake, clearinghouse.MethodCreateEnrollment,
-		clearinghouse.Enrollment{ID: "enr-2", ProviderID: "prv-1", Status: clearinghouse.EnrollmentClearinghouseAction}, nil)
-	fake.Fail(clearinghouse.MethodCreateEnrollment, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
-	e := newEnvWith(t, fake)
-
-	if body := e.startRefusedAtTheClearinghouse(); !strings.Contains(body, "Nothing was sent for the rest") {
-		t.Fatalf("body = %s", body)
-	}
-
-	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NOT NULL`); got != 2 {
-		t.Fatalf("filed rows = %d, want 2", got)
-	}
-	if got := e.count(`SELECT count(*) FROM payer_enrollments WHERE enrollment_id IS NULL`); got != 0 {
-		t.Fatalf("unsent reservations = %d, want none", got)
-	}
-	e.start()
-	if got := len(fake.Calls(clearinghouse.MethodCreateEnrollment)); got != 5 {
-		t.Fatalf("CreateEnrollment calls = %d, want 3 then 2 more", got)
-	}
-	if got := e.count(`SELECT count(*) FROM payer_enrollments`); got != 4 {
-		t.Fatalf("rows = %d, want 4", got)
-	}
-}
-
-func TestStart_ATimeoutSaysTheRequestMayHaveBeenFiled(t *testing.T) {
-	fake := clearinghouse.NewFake()
-	fake.Fail(clearinghouse.MethodCreateEnrollment, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: "slow"})
-	e := newEnvWith(t, fake)
-
-	if body := e.startRefusedAtTheClearinghouse(); !strings.Contains(body, "may or may not have been filed") {
-		t.Fatalf("body = %s", body)
-	}
-}
-
-func (e *env) startRefusedAtTheClearinghouse() string {
-	e.T.Helper()
-	e.ready()
-	return string(reqtest.ExpectBody(e.T, http.MethodPost, e.url("payer-enrollments"), http.StatusBadGateway, e.SignedIn,
-		reqtest.JSON(payerenrollment.StartRequest{PayerID: payer})))
 }
 
 func newEnvWith(t *testing.T, fake *clearinghouse.Fake, opts ...fixture.SceneOption) *env {
@@ -474,12 +421,11 @@ func TestWebhook_ARejectionShowsTheReasonAndSendAgainIsANewRequest(t *testing.T)
 	}
 
 	before := len(fake.Calls(clearinghouse.MethodCreateEnrollment))
-	overview := reqtest.Expect[payerenrollment.Overview](t, http.MethodPost,
-		e.url("payer-enrollments/"+rejected.ID+"/send-again"), http.StatusOK, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodPost, e.url("payer-enrollments/"+rejected.ID+"/send-again"), http.StatusOK, e.SignedIn)
 	if got := len(fake.Calls(clearinghouse.MethodCreateEnrollment)); got != before+1 {
 		t.Fatalf("CreateEnrollment calls = %d, want one more", got)
 	}
-	for _, r := range e.payerRows(overview) {
+	for _, r := range e.payerRows(e.send()) {
 		if r.TransactionType == clearinghouse.TransactionClaims && (r.Status == "rejected" || r.CanSendAgain || r.ID == rejected.ID) {
 			t.Fatalf("claims row = %+v, want the new request, not the rejected one", r)
 		}
@@ -577,7 +523,7 @@ func TestRLS_APracticeSeesOnlyItsOwnEnrollments(t *testing.T) {
 			 VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), 'enr-' || $2::text)`, p.ID, p.ID); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := db.Admin.ExecContext(t.Context(), `INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES ($1, 'prv')`, p.ID); err != nil {
+		if _, err := db.Admin.ExecContext(t.Context(), `INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES ($1, 'prv-' || $2::text)`, p.ID, p.ID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := db.Admin.ExecContext(t.Context(),
@@ -618,7 +564,7 @@ func TestStart_ARequesterWithOneNameIsSentAsBothNames(t *testing.T) {
 	e.ready()
 	e.start()
 
-	got := fake.Calls(clearinghouse.MethodCreateEnrollment)[0].Arg.(clearinghouse.EnrollmentRequest).Provider.Contact
+	got := fake.Calls(clearinghouse.MethodCreateEnrollment)[0].Arg.(clearinghouse.EnrollmentRequest).Contact
 	if got.FirstName != firstName || got.LastName != firstName {
 		t.Fatalf("contact = %+v, want the one name as both", got)
 	}

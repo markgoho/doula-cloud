@@ -370,7 +370,6 @@ var catalog = map[string]Kind{
 	string(ActionConsentWithdrawalSent):         practice(SectionAgreement),
 	string(ActionConsentReturnSent):             practice(SectionAgreement),
 	string(ActionPayerEnrollmentRequested):      practice(SectionBillingSetup),
-	string(ActionPayerEnrollmentFound):          practice(SectionBillingSetup),
 	string(ActionPayerEnrollmentStatusChanged):  practice(SectionBillingSetup),
 	string(ActionEnrollmentTaskAssigned):        practice(SectionBillingSetup),
 	string(ActionEnrollmentTaskUploaded):        practice(SectionBillingSetup),

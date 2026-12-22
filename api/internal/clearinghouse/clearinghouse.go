@@ -29,18 +29,24 @@ type Client interface {
 	// (member not found, name mismatch) is a result with Rejections, not an
 	// error.
 	CheckEligibility(ctx context.Context, req EligibilityRequest) (EligibilityResult, error)
-	// CreateEnrollment starts a Payer enrollment. The clearinghouse has no
-	// idempotency key for it, so the caller stores the returned Enrollment.ID
-	// before acknowledging anything and never calls twice for one Practice,
-	// payer and transaction type. A request with no ProviderID registers the
-	// provider first and returns its id for the caller to keep.
+	// FindProvider answers the provider record the clearinghouse holds for an
+	// NPI and tax id, or one with no ID when it holds none. The clearinghouse
+	// keeps one record for each pair, shared by everyone who bills under it.
+	// PracticeID says which Practice registered it, and a caller must refuse a
+	// record another Practice did.
+	FindProvider(ctx context.Context, q ProviderQuery) (RegisteredProvider, error)
+	// RegisterProvider registers a provider as the Practice's own. It is
+	// Refused when the NPI and tax id are already registered.
+	RegisterProvider(ctx context.Context, req ProviderRegistration) (RegisteredProvider, error)
+	// CreateEnrollment drafts a Payer enrollment, which nobody works until
+	// SubmitEnrollment. The clearinghouse has no idempotency key for it and
+	// does not say how soon a new one can be listed, so a caller commits the
+	// returned Enrollment.ID before it submits: a draft whose id is lost is
+	// never sent to the payer.
 	CreateEnrollment(ctx context.Context, req EnrollmentRequest) (Enrollment, error)
-	// ListEnrollments reads every enrollment the clearinghouse holds for one
-	// provider with the payers named, whatever its status, oldest first. It is
-	// how an enrollment whose id was never kept is found again. Whatever it
-	// cannot read in full is an *Error, never a shorter list: a caller creates
-	// an enrollment on the strength of one not being here.
-	ListEnrollments(ctx context.Context, q EnrollmentQuery) ([]Enrollment, error)
+	// SubmitEnrollment sends a drafted enrollment to be worked. It is Refused
+	// once the enrollment is no longer a draft, so a repeat never files twice.
+	SubmitEnrollment(ctx context.Context, req EnrollmentSubmission) (Enrollment, error)
 	// RetrieveEnrollment reads an enrollment's current status, tasks and
 	// documents. Webhook events are thin, so a handler calls it to learn
 	// what changed.
@@ -230,27 +236,42 @@ type Contact struct {
 	Address   Address
 }
 
-// EnrollmentRequest starts one Payer enrollment.
+// ProviderQuery is the NPI and tax id a provider is registered under.
+type ProviderQuery struct {
+	NPI   string
+	TaxID string
+}
+
+// ProviderRegistration registers Provider for one Practice.
+type ProviderRegistration struct {
+	PracticeID string
+	Provider   Provider
+}
+
+// RegisteredProvider is a provider record at the clearinghouse. PracticeID is
+// empty when DoulaCloud did not register it.
+type RegisteredProvider struct {
+	ID         string
+	PracticeID string
+}
+
+// EnrollmentRequest is one Payer enrollment.
 type EnrollmentRequest struct {
-	Provider Provider
-	// ProviderID is the clearinghouse's id for a provider already registered;
-	// empty registers Provider first.
 	ProviderID string
-	PayerID    string
+	// Contact is who the payer writes to about the enrollment.
+	Contact Contact
+	PayerID string
 	// Transactions are the Transaction* kinds to enroll for.
 	Transactions []string
-	// RequestedEffective is the date the enrollment should start.
-	RequestedEffective Date
 	// UserEmail is the person the clearinghouse treats as the requester.
 	UserEmail string
 }
 
-// EnrollmentQuery names whose enrollments to list. PayerIDs are the ids an
-// EnrollmentRequest names a payer by.
-type EnrollmentQuery struct {
-	ProviderNPI   string
-	ProviderTaxID string
-	PayerIDs      []string
+// EnrollmentSubmission sends the drafted enrollment. Request replaces what the
+// draft held.
+type EnrollmentSubmission struct {
+	EnrollmentID string
+	Request      EnrollmentRequest
 }
 
 // TaskField is one thing a task asks the provider to give.

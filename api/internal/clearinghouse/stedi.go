@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -303,51 +302,128 @@ func stediContact(c Contact) map[string]any {
 	return map[string]any{
 		keyFirstName: c.FirstName, keyLastName: c.LastName, "email": c.Email, "phone": c.Phone,
 		"streetAddress1": c.Address.Line1, "streetAddress2": c.Address.Line2,
-		"city": c.Address.City, "state": c.Address.State, "zipCode": c.Address.PostalCode,
+		"city": c.Address.City, "state": c.Address.State, "zipCode": stediZIP(c.Address.PostalCode),
 	}
 }
 
-// CreateEnrollment registers the provider when the request names none, then
-// creates the enrollment.
-func (s *Stedi) CreateEnrollment(ctx context.Context, req EnrollmentRequest) (Enrollment, error) {
-	providerID := req.ProviderID
-	if providerID == "" {
-		var created struct {
-			ID string `json:"id"`
-		}
-		err := s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/providers", body: map[string]any{
-			keyName: req.Provider.Name, keyNPI: req.Provider.NPI, "taxId": req.Provider.TaxID, "taxIdType": "EIN",
-			"contacts": []map[string]any{stediContact(req.Provider.Contact)},
-		}}, &created)
-		if err != nil {
-			return Enrollment{}, err
-		}
-		providerID = created.ID
+func stediZIP(postalCode string) string {
+	digits := zip(postalCode)
+	if len(digits) == 9 {
+		return digits[:5] + "-" + digits[5:]
 	}
+	return digits
+}
+
+// stediPracticeMark names the Practice that registered a provider record, in a
+// contact of its own on that record. Stedi never sends a provider record's
+// contacts on to a payer.
+const stediPracticeMark = "DoulaCloud Practice "
+
+// FindProvider looks the pair up in Stedi's list and reads the record for the
+// Practice it is marked with.
+func (s *Stedi) FindProvider(ctx context.Context, q ProviderQuery) (RegisteredProvider, error) {
+	taxID := zip(q.TaxID)
+	params := url.Values{"providerNpis": {q.NPI}, "providerTaxIds": {taxID}}
+	for {
+		var page struct {
+			Items []struct {
+				ID    string `json:"id"`
+				NPI   string `json:"npi"`
+				TaxID string `json:"taxId"`
+			} `json:"items"`
+			Next string `json:"nextPageToken"`
+		}
+		if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/providers?" + params.Encode()}, &page); err != nil {
+			return RegisteredProvider{}, err
+		}
+		for _, item := range page.Items {
+			if item.NPI == q.NPI && item.TaxID == taxID {
+				return s.registeredProvider(ctx, item.ID)
+			}
+		}
+		if page.Next == "" {
+			return RegisteredProvider{}, nil
+		}
+		params.Set("pageToken", page.Next)
+	}
+}
+
+func (s *Stedi) registeredProvider(ctx context.Context, id string) (RegisteredProvider, error) {
+	var record struct {
+		Contacts []struct {
+			Organization string `json:"organizationName"`
+		} `json:"contacts"`
+	}
+	if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/providers/" + url.PathEscape(id)}, &record); err != nil {
+		return RegisteredProvider{}, err
+	}
+	p := RegisteredProvider{ID: id}
+	for _, c := range record.Contacts {
+		if practiceID, isMark := strings.CutPrefix(c.Organization, stediPracticeMark); isMark {
+			p.PracticeID = practiceID
+		}
+	}
+	return p, nil
+}
+
+// RegisterProvider creates the provider record, marked with the Practice.
+func (s *Stedi) RegisterProvider(ctx context.Context, req ProviderRegistration) (RegisteredProvider, error) {
+	mark := stediContact(req.Provider.Contact)
+	delete(mark, keyFirstName)
+	delete(mark, keyLastName)
+	mark["organizationName"] = stediPracticeMark + req.PracticeID
+	var created struct {
+		ID string `json:"id"`
+	}
+	err := s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/providers", body: map[string]any{
+		keyName: req.Provider.Name, keyNPI: req.Provider.NPI, "taxId": zip(req.Provider.TaxID), "taxIdType": "EIN",
+		"contacts": []map[string]any{stediContact(req.Provider.Contact), mark},
+	}}, &created)
+	if err != nil {
+		return RegisteredProvider{}, err
+	}
+	return RegisteredProvider{ID: created.ID, PracticeID: req.PracticeID}, nil
+}
+
+// stediEnrollmentBody is what Create Enrollment and Update Enrollment both
+// take. It names no requestedEffectiveDate: Stedi refuses the whole request
+// where the payer does not support one, as New York Medicaid does not, and
+// uses the day of submission without it.
+func stediEnrollmentBody(req EnrollmentRequest, status string) map[string]any {
 	transactions := map[string]any{}
 	for _, t := range req.Transactions {
 		transactions[stediTransactionKeys[t]] = map[string]any{"enroll": true}
 	}
-	var created struct {
-		ID string `json:"id"`
+	return map[string]any{
+		"provider": map[string]any{"id": req.ProviderID}, "payer": map[string]any{"idOrAlias": req.PayerID},
+		"transactions": transactions, "userEmail": req.UserEmail, "status": status,
+		"primaryContact": stediContact(req.Contact),
 	}
-	err := s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/enrollments", body: map[string]any{
-		"provider": map[string]any{"id": providerID}, "payer": map[string]any{"idOrAlias": req.PayerID},
-		"transactions": transactions, "userEmail": req.UserEmail,
-		"requestedEffectiveDate": compactDate(req.RequestedEffective), "status": "STEDI_ACTION_REQUIRED",
-		"primaryContact": stediContact(req.Provider.Contact),
-	}}, &created)
-	if err != nil {
-		return Enrollment{}, err
-	}
-	return Enrollment{
-		ID: created.ID, ProviderID: providerID, PayerID: req.PayerID,
-		Status: EnrollmentClearinghouseAction, Transactions: req.Transactions,
-	}, nil
 }
 
-// stediEnrollment is an enrollment as Stedi's Retrieve Enrollment and List
-// Enrollments both answer it.
+// CreateEnrollment creates the enrollment as a DRAFT, which Stedi saves and
+// does not process.
+func (s *Stedi) CreateEnrollment(ctx context.Context, req EnrollmentRequest) (Enrollment, error) {
+	return s.writeEnrollment(ctx, "/2024-09-01/enrollments", stediEnrollmentBody(req, "DRAFT"))
+}
+
+// SubmitEnrollment moves a DRAFT on with Update Enrollment, which replaces the
+// whole request and takes only a DRAFT.
+func (s *Stedi) SubmitEnrollment(ctx context.Context, req EnrollmentSubmission) (Enrollment, error) {
+	return s.writeEnrollment(ctx, "/2024-09-01/enrollments/"+url.PathEscape(req.EnrollmentID),
+		stediEnrollmentBody(req.Request, "STEDI_ACTION_REQUIRED"))
+}
+
+func (s *Stedi) writeEnrollment(ctx context.Context, path string, body map[string]any) (Enrollment, error) {
+	var resp stediEnrollment
+	if err := s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + path, body: body}, &resp); err != nil {
+		return Enrollment{}, err
+	}
+	return resp.enrollment()
+}
+
+// stediEnrollment is an enrollment as Stedi's Create, Update and Retrieve
+// Enrollment all answer it.
 type stediEnrollment struct {
 	ID       string `json:"id"`
 	Status   string `json:"status"`
@@ -421,38 +497,6 @@ func (r stediEnrollment) enrollment() (Enrollment, error) {
 		e.Tasks = append(e.Tasks, task)
 	}
 	return e, nil
-}
-
-// ListEnrollments reads every page of the provider's enrollments. The payer is
-// matched here and not by Stedi's payerIds filter, which takes only Stedi's
-// own payer ids and would find nothing for the primary payer ids DoulaCloud
-// enrolls with.
-func (s *Stedi) ListEnrollments(ctx context.Context, q EnrollmentQuery) ([]Enrollment, error) {
-	params := url.Values{"providerNpis": {q.ProviderNPI}, "providerTaxIds": {zip(q.ProviderTaxID)}, "sortBy": {"createdAt:asc"}}
-	var out []Enrollment
-	for {
-		var page struct {
-			Items []stediEnrollment `json:"items"`
-			Next  string            `json:"nextPageToken"`
-		}
-		if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/enrollments?" + params.Encode()}, &page); err != nil {
-			return nil, err
-		}
-		for _, item := range page.Items {
-			if !slices.Contains(q.PayerIDs, item.payerID()) {
-				continue
-			}
-			e, err := item.enrollment()
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, e)
-		}
-		if page.Next == "" {
-			return out, nil
-		}
-		params.Set("pageToken", page.Next)
-	}
 }
 
 // RetrieveEnrollment reads one enrollment.

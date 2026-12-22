@@ -129,18 +129,13 @@ const (
 	ActionSigningConsentWithdrawn PracticeAction = "signing_consent_withdrawn"
 	ActionConsentWithdrawalSent   PracticeAction = "signing_consent_withdrawal_sent"
 	ActionConsentReturnSent       PracticeAction = "signing_consent_return_sent"
-	// ActionPayerEnrollmentRequested is an Owner or Admin starting a Payer
+	// ActionPayerEnrollmentRequested is an Owner or Admin sending a Payer
 	// enrollment (#3469) -- diff payerId, transactionTypes. An enrollment
 	// sent again after a rejection records the same action.
-	// ActionPayerEnrollmentFound is an Owner or Admin starting a Payer
-	// enrollment the clearinghouse already held from an earlier request whose
-	// id was never kept, so nothing new was sent (#3492) -- diff payerId,
-	// transactionTypes.
 	// ActionPayerEnrollmentStatusChanged is the clearinghouse moving one,
 	// recorded with DoulaCloud as actor -- diff payerId, transactionTypes,
 	// from, to.
 	ActionPayerEnrollmentRequested     PracticeAction = "payer_enrollment_requested"
-	ActionPayerEnrollmentFound         PracticeAction = "payer_enrollment_found"
 	ActionPayerEnrollmentStatusChanged PracticeAction = "payer_enrollment_status_changed"
 	// ActionEnrollmentTaskAssigned is a clearinghouse task landing on a
 	// person (#3470), by the clearinghouse's event or an Owner or Admin

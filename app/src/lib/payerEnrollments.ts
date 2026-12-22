@@ -56,10 +56,11 @@ export function waitingLabel(row: Pick<PayerEnrollmentRow, 'waitingOn'>): string
 
 const READ = 'GET /api/practices/{practiceId}/billing-setup/payer-enrollments' as const;
 const START = 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments' as const;
+const SEND = 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/send' as const;
 const SEND_AGAIN =
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again' as const;
 
-async function readOverview(route: typeof READ | typeof START | typeof SEND_AGAIN, response: Response): Promise<PayerEnrollments> {
+async function readOverview(route: typeof READ | typeof START | typeof SEND | typeof SEND_AGAIN, response: Response): Promise<PayerEnrollments> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -74,7 +75,7 @@ export async function loadPayerEnrollments(fetcher: Fetcher, practiceId: string)
 }
 
 /**
-Asks to enroll with a payer, for every transaction type that has no open enrollment.
+Drafts an enrollment with a payer for every transaction type that has no open one. Nothing goes to the payer until sendPayerEnrollments.
 */
 export async function startPayerEnrollment(fetcher: Fetcher, practiceId: string, payerId: string): Promise<PayerEnrollments> {
 	const response = await fetcher(
@@ -87,7 +88,20 @@ export async function startPayerEnrollment(fetcher: Fetcher, practiceId: string,
 }
 
 /**
-Sends a rejected or canceled enrollment again, as a new request.
+Sends the drafted enrollments with a payer.
+*/
+export async function sendPayerEnrollments(fetcher: Fetcher, practiceId: string, payerId: string): Promise<PayerEnrollments> {
+	const response = await fetcher(
+		...routeRequest(SEND, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ payerId })
+		})
+	);
+	return readOverview(SEND, response);
+}
+
+/**
+Drafts a rejected or canceled enrollment again, as a new request for sendPayerEnrollments to send.
 */
 export async function sendPayerEnrollmentAgain(fetcher: Fetcher, practiceId: string, enrollmentId: string): Promise<PayerEnrollments> {
 	return readOverview(

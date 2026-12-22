@@ -39,7 +39,7 @@ describe('Payer enrollments', () => {
 
 	it('shows a rejection with its reason and sends it again as a new request', async () => {
 		await setup();
-		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(payerEnrollments));
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(payerEnrollments));
 
 		await expect.element(testPage.getByText(/does not match the tax ID the state has on file/)).toBeVisible();
 		await testPage.getByRole('button', { name: 'Send Claims again' }).click();
@@ -47,11 +47,12 @@ describe('Payer enrollments', () => {
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/enr-3/send-again`);
 		expect(init?.method).toBe('POST');
+		await vi.waitFor(() => expect(apiFetchWithSession.mock.calls[2]?.[0]).toBe(`${path}/send`));
 	});
 
-	it('starts the chosen payer', async () => {
+	it('drafts the chosen payer, then sends the drafts', async () => {
 		await setup();
-		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(payerEnrollments));
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(payerEnrollments));
 
 		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
@@ -59,6 +60,33 @@ describe('Payer enrollments', () => {
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(path);
 		expect(sentJson(init)).toEqual({ payerId: 'mmc-ny-fidelis' });
+		await vi.waitFor(() => expect(apiFetchWithSession.mock.calls).toHaveLength(3));
+		const [secondPath, secondInit] = defined(apiFetchWithSession.mock.calls[2]);
+		expect(secondPath).toBe(`${path}/send`);
+		expect(sentJson(secondInit)).toEqual({ payerId: 'mmc-ny-fidelis' });
+	});
+
+	it('shows drafts left unsent after a failure, and sends them on their own', async () => {
+		const payer = defined(payerEnrollments.payers.find((one) => one.enrollments.length > 0));
+		const row = { ...defined(payer.enrollments[0]), status: 'draft' as const, waitingOn: undefined, note: '' };
+		const drafted: Overview = { ...payerEnrollments, payers: [{ ...payer, enrollments: [row] }] };
+		await setup({ ...payerEnrollments, payers: payerEnrollments.payers.map((one) => ({ ...one, enrollments: [] })) });
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(drafted));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ code: 'BAD_GATEWAY', message: 'DoulaCloud could not reach the clearinghouse' }, 502));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(drafted));
+
+		await testPage.getByLabelText('Payer to enroll with').selectOptions(payer.id);
+		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
+
+		await expect.element(testPage.getByText('DoulaCloud could not reach the clearinghouse')).toBeVisible();
+		await expect.element(testPage.getByText(/Started, not sent yet/)).toBeVisible();
+
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(payerEnrollments));
+		const send = testPage.getByRole('button', { name: `Send ${payer.name} enrollment` });
+		await send.click();
+
+		await expect.element(send).not.toBeInTheDocument();
+		expect(apiFetchWithSession.mock.lastCall?.[0]).toBe(`${path}/send`);
 	});
 
 	it('names the missing billing details and offers no start until they are added', async () => {

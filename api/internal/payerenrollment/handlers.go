@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerrates"
@@ -26,12 +27,17 @@ import (
 
 const (
 	actionRequested     = string(activity.ActionPayerEnrollmentRequested)
-	actionFound         = string(activity.ActionPayerEnrollmentFound)
 	actionStatusChanged = string(activity.ActionPayerEnrollmentStatusChanged)
 )
 
 // StartRequest names the payer to enroll with.
 type StartRequest struct {
+	PayerID string `json:"payerId"`
+}
+
+// SendRequest names the payer whose drafted enrollments go to the
+// clearinghouse.
+type SendRequest struct {
 	PayerID string `json:"payerId"`
 }
 
@@ -49,8 +55,10 @@ type statusDiff struct {
 
 const (
 	msgUnknownPayer   = "Choose a payer from the list"
-	msgNotReachable   = "DoulaCloud could not reach the clearinghouse. Nothing was sent for the rest of this request. Try again in a few minutes"
-	msgMaybeCreated   = "The clearinghouse did not answer in time, so this request may or may not have been filed. Try again in a few minutes. DoulaCloud looks for it before it sends another"
+	msgNotReachable   = "DoulaCloud could not reach the clearinghouse. Try again in a few minutes"
+	msgNoAnswer       = "The clearinghouse did not answer in time. Try again in a few minutes. DoulaCloud checks what was sent before it sends anything again"
+	msgRefused        = "The clearinghouse did not take this request. Check your Practice's Billing details, then try again in a few minutes"
+	msgNotYours       = "DoulaCloud cannot enroll this NPI and EIN for your Practice. Check both in Billing details. If they are right, contact DoulaCloud support"
 	msgNoSuchRow      = "That enrollment was not found"
 	msgNothingToSend  = "Only a rejected or canceled enrollment can be sent again"
 	msgMissingDetails = "Add your Practice's %s in Billing details before you start an enrollment"
@@ -77,25 +85,45 @@ func answer(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 
 // jscpd:ignore-end
 
-// StartHandler starts the enrollments of one payer: one request to the
-// clearinghouse for each transaction type the Practice has no open enrollment
-// for. Pressing it when every type has one asks for nothing.
+// StartHandler drafts the enrollments of one payer at the clearinghouse: one
+// for each transaction type the Practice has no open enrollment for. Nothing
+// goes to the payer until SendHandler, a request of its own, so that every id
+// is committed before anything is sent.
 func StartHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 		var req StartRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		payer, ok := enrollablePayer(req.PayerID)
-		if !ok {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgUnknownPayer, map[string]string{"payerId": msgUnknownPayer})
-			return
+		if payer, ok := chosenPayer(w, req.PayerID); ok {
+			draft(w, r, c, client, payer, TransactionTypes)
 		}
-		request(w, r, c, client, payer, TransactionTypes)
 	})
 }
 
-// SendAgainHandler is a new request for the payer and transaction type of a
+// SendHandler sends the payer's drafted enrollments to the clearinghouse to be
+// worked. Pressing it with nothing drafted sends nothing.
+func SendHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
+		var req SendRequest
+		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		if payer, ok := chosenPayer(w, req.PayerID); ok {
+			send(w, r, c, client, payer)
+		}
+	})
+}
+
+func chosenPayer(w apierr.Reply[Overview], id string) (payerrates.Payer, bool) {
+	payer, ok := enrollablePayer(id)
+	if !ok {
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgUnknownPayer, map[string]string{"payerId": msgUnknownPayer})
+	}
+	return payer, ok
+}
+
+// SendAgainHandler drafts a new request for the payer and transaction type of a
 // rejected or canceled enrollment. The old row stays as history.
 func SendAgainHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
@@ -117,332 +145,269 @@ func SendAgainHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgNothingToSend, nil)
 			return
 		}
-		request(w, r, c, client, payer, []string{kind})
+		draft(w, r, c, client, payer, []string{kind})
 	}, staffauth.PathID("enrollment", "enrollmentId"))
 }
 
-func request(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
+// ready answers why nothing may be sent for the Practice, or returns who the
+// request is for, holding the lock that keeps one request at a time per
+// Practice and payer: the clearinghouse takes the same enrollment twice if
+// asked twice.
+func ready(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, payer payerrates.Payer) (requester, bool) {
 	ctx := r.Context()
 	if err := claimsagreement.RequireSigningConsent(ctx, c.Tx, c.PracticeID); err != nil {
 		if claimsagreement.WriteRefusal(w, err, c.Reader.IsOwner()) {
-			return
+			return requester{}, false
 		}
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
+		fail(w)
+		return requester{}, false
 	}
 	details, err := practicebilling.Read(ctx, c.Tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
+		fail(w)
+		return requester{}, false
 	}
 	if missing := Missing(details); len(missing) > 0 {
 		apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
 			fmt.Sprintf(msgMissingDetails, joinWords(missing)), nil)
-		return
+		return requester{}, false
 	}
-
-	// One request at a time per Practice and payer: the clearinghouse takes
-	// the same enrollment twice if asked twice.
 	if _, err := c.Tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, c.PracticeID+"|"+payer.ID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
+		fail(w)
+		return requester{}, false
 	}
-	now := clock.Now(ctx)
-	todo, err := reserve(ctx, c, payer.ID, wanted, now)
+	who, err := providerOf(ctx, c, details)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		fail(w)
+		return requester{}, false
+	}
+	return who, true
+}
+
+func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
+	ctx := r.Context()
+	who, ok := ready(w, r, c, payer)
+	if !ok {
+		return
+	}
+	todo, err := unopened(ctx, c, payer.ID, wanted)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		fail(w)
 		return
 	}
 	if len(todo) == 0 {
 		answer(w, r, c)
 		return
 	}
-
-	providerID, err := providerFor(ctx, c.Tx, c.PracticeID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+	providerID, ok := provider(ctx, w, c, client, who.provider)
+	if !ok {
 		return
 	}
-	provider, err := providerOf(ctx, c, details)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+	now := clock.Now(ctx)
+	for _, kind := range todo {
+		e, err := client.CreateEnrollment(ctx, who.enrollment(providerID, payer, kind))
+		if err != nil {
+			callFailed(w, "drafting an enrollment with "+payer.ID, err)
+			return
+		}
+		if _, err := c.Tx.ExecContext(ctx,
+			`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, enrollment_id, status, note, status_since, requested_by, requested_at)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7)`,
+			c.PracticeID, payer.ID, kind, e.ID, string(e.Status), e.Note, now, c.StaffID); err != nil {
+			log.Printf("payerenrollment: draft %s with %s could not be recorded, and stays an unsent draft at the clearinghouse: %v", e.ID, payer.ID, err)
+			fail(w)
+			return
+		}
+	}
+	answer(w, r, c)
+}
+
+type drafted struct{ rowID, enrollmentID, kind string }
+
+func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer) {
+	ctx := r.Context()
+	who, ok := ready(w, r, c, payer)
+	if !ok {
 		return
 	}
-
+	todo, err := drafts(ctx, c, payer.ID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		fail(w)
+		return
+	}
+	if len(todo) == 0 {
+		answer(w, r, c)
+		return
+	}
+	providerID, ok := provider(ctx, w, c, client, who.provider)
+	if !ok {
+		return
+	}
+	now := clock.Now(ctx)
 	day, err := practiceToday(ctx, c.Tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		fail(w)
 		return
 	}
-	orphans, err := orphaned(ctx, c.Tx, client, details, payer, todo)
-	if err != nil {
-		log.Printf("payerenrollment: looking for earlier enrollments with %s: %v", payer.ID, err)
-		if err := clearUnsent(ctx, c, payer.ID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		apierr.WriteError(w, msgNotReachable, http.StatusBadGateway)
-		return
-	}
-
-	// Orphans first: each names the provider id the clearinghouse registered,
-	// and it refuses to register the same provider twice.
-	var known, unknown []reservation
-	for _, t := range todo {
-		if _, ok := orphans[t.kind]; ok {
-			known = append(known, t)
-		} else {
-			unknown = append(unknown, t)
-		}
-	}
-	todo = slices.Concat(known, unknown)
-
-	var created, found []string
+	var sent []string
 	var callErr error
-	var keepErr error
-	for _, t := range todo {
-		e, isOrphan := orphans[t.kind]
-		if !isOrphan {
-			var err error
-			e, err = client.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{
-				Provider:           provider.provider,
-				ProviderID:         providerID,
-				PayerID:            clearinghousePayerID(payer, t.kind),
-				Transactions:       []string{t.kind},
-				RequestedEffective: clearinghouse.Date(today(ctx)),
-				UserEmail:          provider.requesterEmail,
-			})
-			if err != nil {
-				callErr = err
-				break
-			}
-		}
-		// The id is written first and on its own, so a failure in any later
-		// write does not lose it. If this write itself fails, everything this
-		// request wrote is undone and the next press finds it as an orphan.
-		if _, err := c.Tx.ExecContext(ctx,
-			`UPDATE payer_enrollments SET enrollment_id = $2, status = $3, note = $4, status_since = $5,
-			        live_from = CASE WHEN $3 = 'live' THEN $6::date END
-			  WHERE id = $1`,
-			t.id, e.ID, string(e.Status), e.Note, now, day); err != nil {
-			log.Printf("payerenrollment: the clearinghouse took enrollment %s for %s and it could not be recorded: %v", e.ID, payer.ID, err)
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if isOrphan {
-			found = append(found, t.kind)
-		} else {
-			created = append(created, t.kind)
-		}
-		if keepErr = keepRest(ctx, c, e, &providerID, now); keepErr != nil {
-			log.Printf("payerenrollment: keeping the rest of enrollment %s: %v", e.ID, keepErr)
+	for _, d := range todo {
+		var e clearinghouse.Enrollment
+		if e, callErr = submit(ctx, client, d.enrollmentID, who.enrollment(providerID, payer, d.kind)); callErr != nil {
 			break
 		}
-	}
-
-	if err := clearUnsent(ctx, c, payer.ID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
-	}
-	for _, did := range []struct {
-		action string
-		kinds  []string
-	}{{actionFound, found}, {actionRequested, created}} {
-		if len(did.kinds) == 0 {
-			continue
+		if err := keepSent(ctx, c, d, e, now, day); err != nil {
+			log.Printf("payerenrollment: enrollment %s was sent and that could not be recorded: %v", d.enrollmentID, err)
+			fail(w)
+			return
 		}
-		body, _ := json.Marshal(requestedDiff{PayerID: payer.ID, TransactionTypes: did.kinds})
+		sent = append(sent, d.kind)
+	}
+	if len(sent) > 0 {
+		body, _ := json.Marshal(requestedDiff{PayerID: payer.ID, TransactionTypes: sent})
 		if err := activity.Record(ctx, c.Tx, activity.Entry{
 			PracticeID: c.PracticeID, SubjectKind: activity.SubjectPractice, SubjectID: c.PracticeID,
-			Action: did.action, Diff: body, Actor: activity.StaffActor(c.StaffID), CreatedAt: now,
+			Action: actionRequested, Diff: body, Actor: activity.StaffActor(c.StaffID), CreatedAt: now,
 		}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			fail(w)
 			return
 		}
 	}
-	if keepErr != nil {
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return
-	}
 	if callErr != nil {
-		log.Printf("payerenrollment: creating enrollment with %s: %v", payer.ID, callErr)
-		msg := msgNotReachable
-		var chErr *clearinghouse.Error
-		if errors.As(callErr, &chErr) && chErr.Kind == clearinghouse.Timeout {
-			msg = msgMaybeCreated
-		}
-		apierr.WriteError(w, msg, http.StatusBadGateway)
+		callFailed(w, "sending enrollments with "+payer.ID, callErr)
 		return
 	}
 	answer(w, r, c)
 }
 
-// clearUnsent removes the reservations that hold no enrollment id, so the next
-// press asks again.
-func clearUnsent(ctx context.Context, c staffauth.Call, payerID string) error {
+// submit sends the draft unless the clearinghouse already has it: an earlier
+// send can have landed without its answer coming back.
+func submit(ctx context.Context, client clearinghouse.Client, enrollmentID string, req clearinghouse.EnrollmentRequest) (clearinghouse.Enrollment, error) {
+	e, err := client.RetrieveEnrollment(ctx, enrollmentID)
+	if err != nil {
+		return clearinghouse.Enrollment{}, fmt.Errorf("retrieve %s: %w", enrollmentID, err)
+	}
+	if e.Status != clearinghouse.EnrollmentDraft {
+		return e, nil
+	}
+	e, err = client.SubmitEnrollment(ctx, clearinghouse.EnrollmentSubmission{EnrollmentID: enrollmentID, Request: req})
+	if err != nil {
+		return clearinghouse.Enrollment{}, fmt.Errorf("submit %s: %w", enrollmentID, err)
+	}
+	return e, nil
+}
+
+func keepSent(ctx context.Context, c staffauth.Call, d drafted, e clearinghouse.Enrollment, now time.Time, day string) error {
 	if _, err := c.Tx.ExecContext(ctx,
-		`DELETE FROM payer_enrollments WHERE practice_id = $1 AND payer_id = $2 AND enrollment_id IS NULL`,
-		c.PracticeID, payerID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		log.Printf("payerenrollment: clearing unsent rows: %v", err)
-		return fmt.Errorf("payerenrollment: clear unsent rows: %w", err)
+		`UPDATE payer_enrollments SET status = $2, note = $3, status_since = $4,
+		        live_from = CASE WHEN $2 = 'live' THEN $5::date END
+		  WHERE id = $1`,
+		d.rowID, string(e.Status), e.Note, now, day); err != nil {
+		return fmt.Errorf("status: %w", err)
 	}
-	return nil
+	return syncTasks(ctx, c.Tx, c.PracticeID, e, now)
 }
 
-// orphaned finds, for each transaction type about to be asked for, an open
-// enrollment the clearinghouse already holds for the same NPI, EIN and payer
-// and that no Practice's row does: one an earlier request created and could not
-// record. Of several, the oldest is kept and the others are logged. A draft is
-// left alone: DoulaCloud never files one, and the clearinghouse never works it.
-func orphaned(ctx context.Context, tx *sql.Tx, client clearinghouse.Client, d practicebilling.Details, payer payerrates.Payer, todo []reservation) (map[string]clearinghouse.Enrollment, error) {
-	var payerIDs []string
-	for _, t := range todo {
-		if id := clearinghousePayerID(payer, t.kind); !slices.Contains(payerIDs, id) {
-			payerIDs = append(payerIDs, id)
+func callFailed(w http.ResponseWriter, doing string, err error) {
+	log.Printf("payerenrollment: %s: %v", doing, err)
+	msg := msgNotReachable
+	if chErr, ok := errors.AsType[*clearinghouse.Error](err); ok {
+		//nolint:exhaustive // every other kind reads as not reachable
+		switch chErr.Kind {
+		case clearinghouse.Timeout:
+			msg = msgNoAnswer
+		case clearinghouse.Refused:
+			msg = msgRefused
 		}
 	}
-	remote, err := client.ListEnrollments(ctx, clearinghouse.EnrollmentQuery{ProviderNPI: d.NPI, ProviderTaxID: d.EIN, PayerIDs: payerIDs})
-	if err != nil {
-		return nil, fmt.Errorf("list enrollments: %w", err)
-	}
-	taken, err := held(ctx, tx, remote)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, err
-	}
-	out := map[string]clearinghouse.Enrollment{}
-	for _, t := range todo {
-		for _, e := range remote {
-			if taken[e.ID] || isClosed(e.Status) || e.Status == clearinghouse.EnrollmentDraft ||
-				e.PayerID != clearinghousePayerID(payer, t.kind) || !slices.Contains(e.Transactions, t.kind) {
-				continue
-			}
-			if kept, ok := out[t.kind]; ok {
-				log.Printf("payerenrollment: the clearinghouse holds enrollment %s as well as %s for %s %s", e.ID, kept.ID, payer.ID, t.kind)
-				continue
-			}
-			out[t.kind] = e
-			taken[e.ID] = true
-		}
-	}
-	return out, nil
+	apierr.WriteError(w, msg, http.StatusBadGateway)
 }
 
-// held names the enrollments some Practice's row already holds. It looks past
-// this Practice's own rows, through the door the webhook uses, because an NPI
-// and EIN are typed in: another Practice's enrollment is not an orphan.
-func held(ctx context.Context, tx *sql.Tx, remote []clearinghouse.Enrollment) (map[string]bool, error) {
-	out := map[string]bool{}
-	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'true', true)`); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("payerenrollment: open the webhook door: %w", err)
-	}
-	for _, e := range remote {
-		var isHeld bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM payer_enrollments WHERE enrollment_id = $1)`, e.ID).Scan(&isHeld); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, fmt.Errorf("payerenrollment: who holds %s: %w", e.ID, err)
-		}
-		out[e.ID] = isHeld
-	}
-	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'false', true)`); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("payerenrollment: close the webhook door: %w", err)
-	}
-	return out, nil
-}
-
-// keepRest writes what follows the enrollment id: the provider id and the
-// tasks. They run under a savepoint, so one that fails is undone alone and the
-// id already written stays with the request, which answers 500. The tasks come
-// back by webhook, and the next press finds the enrollment open.
-func keepRest(ctx context.Context, c staffauth.Call, e clearinghouse.Enrollment, providerID *string, now time.Time) error {
-	if _, err := c.Tx.ExecContext(ctx, `SAVEPOINT keep_rest`); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("savepoint: %w", err)
-	}
-	keep := func() error {
-		if *providerID == "" && e.ProviderID != "" {
-			if _, err := c.Tx.ExecContext(ctx,
-				`INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES ($1, $2)
-				 ON CONFLICT (practice_id) DO UPDATE SET provider_id = EXCLUDED.provider_id`,
-				c.PracticeID, e.ProviderID); err != nil {
-				return fmt.Errorf("provider id: %w", err)
-			}
-			*providerID = e.ProviderID
-		}
-		return syncTasks(ctx, c.Tx, c.PracticeID, e, now)
-	}
-	if err := keep(); err != nil {
-		if _, rollbackErr := c.Tx.ExecContext(ctx, `ROLLBACK TO SAVEPOINT keep_rest`); rollbackErr != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return errors.Join(err, rollbackErr)
-		}
-		return err
-	}
-	if _, err := c.Tx.ExecContext(ctx, `RELEASE SAVEPOINT keep_rest`); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("release savepoint: %w", err)
-	}
-	return nil
-}
-
-type reservation struct{ id, kind string }
-
-// reserve writes a row for each wanted transaction type that has no open one,
-// before any call is made.
-func reserve(ctx context.Context, c staffauth.Call, payerID string, wanted []string, now time.Time) ([]reservation, error) {
-	var out []reservation
-	for _, kind := range TransactionTypes {
-		if !slices.Contains(wanted, kind) {
-			continue
-		}
-		var id string
-		err := c.Tx.QueryRowContext(ctx,
-			`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_by, requested_at)
-			 VALUES ($1, $2, $3, 'draft', $4, $5, $4)
-			 ON CONFLICT (practice_id, payer_id, transaction_type) WHERE status NOT IN ('rejected', 'canceled') DO NOTHING
-			 RETURNING id`,
-			c.PracticeID, payerID, kind, now, c.StaffID).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, fmt.Errorf("payerenrollment: reserve %s: %w", kind, err)
-		}
-		out = append(out, reservation{id: id, kind: kind})
-	}
-	return out, nil
-}
-
-func providerFor(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
-	var id string
-	err := tx.QueryRowContext(ctx, `SELECT provider_id FROM clearinghouse_providers WHERE practice_id = $1`, practiceID).Scan(&id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+// provider answers the clearinghouse's id for the Practice's NPI and EIN,
+// registering it when the clearinghouse has none. The clearinghouse holds one
+// record per NPI and EIN, both of which are typed in, so a record this
+// Practice did not register is refused and nothing about it is told.
+func provider(ctx context.Context, w http.ResponseWriter, c staffauth.Call, client clearinghouse.Client, p clearinghouse.Provider) (string, bool) {
+	found, err := client.FindProvider(ctx, clearinghouse.ProviderQuery{NPI: p.NPI, TaxID: p.TaxID})
+	if err == nil && found.ID == "" {
+		found, err = client.RegisterProvider(ctx, clearinghouse.ProviderRegistration{PracticeID: c.PracticeID, Provider: p})
 	}
 	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", fmt.Errorf("payerenrollment: read provider id: %w", err)
+		callFailed(w, "finding or registering the provider", err)
+		return "", false
 	}
-	return id, nil
+	if found.PracticeID != c.PracticeID {
+		log.Printf("payerenrollment: Practice %s asked to enroll under provider %s, which Practice %q registered", c.PracticeID, found.ID, found.PracticeID)
+		apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, msgNotYours, nil)
+		return "", false
+	}
+	if _, err := c.Tx.ExecContext(ctx,
+		`INSERT INTO clearinghouse_providers (practice_id, provider_id) VALUES ($1, $2)
+		 ON CONFLICT (practice_id) DO UPDATE SET provider_id = EXCLUDED.provider_id`,
+		c.PracticeID, found.ID); err != nil {
+		log.Printf("payerenrollment: keeping provider %s: %v", found.ID, err)
+		fail(w)
+		return "", false
+	}
+	return found.ID, true
+}
+
+// unopened lists the wanted transaction types with no open enrollment.
+func unopened(ctx context.Context, c staffauth.Call, payerID string, wanted []string) ([]string, error) {
+	open, err := dbtx.Strings(ctx, c.Tx,
+		`SELECT transaction_type FROM payer_enrollments
+		  WHERE practice_id = $1 AND payer_id = $2 AND status NOT IN ('rejected', 'canceled')`, c.PracticeID, payerID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("payerenrollment: read open enrollments: %w", err)
+	}
+	return slices.DeleteFunc(slices.Clone(wanted), func(kind string) bool { return slices.Contains(open, kind) }), nil
+}
+
+func drafts(ctx context.Context, c staffauth.Call, payerID string) ([]drafted, error) {
+	rows, err := c.Tx.QueryContext(ctx,
+		`SELECT id, enrollment_id, transaction_type FROM payer_enrollments
+		  WHERE practice_id = $1 AND payer_id = $2 AND status = 'draft' AND enrollment_id IS NOT NULL
+		  ORDER BY requested_at, transaction_type`, c.PracticeID, payerID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("payerenrollment: read drafts: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []drafted
+	for rows.Next() {
+		var d drafted
+		if err := rows.Scan(&d.rowID, &d.enrollmentID, &d.kind); err != nil {
+			// coverage:ignore reason: plain columns always scan
+			return nil, fmt.Errorf("payerenrollment: scan draft: %w", err)
+		}
+		out = append(out, d)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("payerenrollment: iterate drafts: %w", err)
+	}
+	return out, nil
 }
 
 type requester struct {
 	provider       clearinghouse.Provider
 	requesterEmail string
+}
+
+func (r requester) enrollment(providerID string, payer payerrates.Payer, kind string) clearinghouse.EnrollmentRequest {
+	return clearinghouse.EnrollmentRequest{
+		ProviderID: providerID, Contact: r.provider.Contact, PayerID: clearinghousePayerID(payer, kind),
+		Transactions: []string{kind}, UserEmail: r.requesterEmail,
+	}
 }
 
 func providerOf(ctx context.Context, c staffauth.Call, d practicebilling.Details) (requester, error) {
@@ -606,6 +571,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghous
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments",
 		"state-guarded: a transaction type with an open enrollment is skipped, so a repeat asks the clearinghouse for nothing",
 		false, staffauth.OwnerAndAdmin, StartHandler(client))
+	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/send",
+		"state-guarded: only a draft is sent, and the clearinghouse is asked first whether it still is one, so a repeat sends nothing",
+		false, staffauth.OwnerAndAdmin, SendHandler(client))
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again",
 		"state-guarded: only a rejected or canceled enrollment with no open request sends again, so a repeat asks for nothing",
 		false, staffauth.OwnerAndAdmin, SendAgainHandler(client))

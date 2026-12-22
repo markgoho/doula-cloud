@@ -2902,6 +2902,7 @@ export interface BffRoutes {
 	'POST /api/portal/sign-in-address/request': void;
 	'POST /api/practices/{practiceId}/billing-setup/agreement': ClaimsagreementStatus;
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
+	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/send': PayerenrollmentOverview;
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again': PayerenrollmentOverview;
 	'POST /api/practices/{practiceId}/billing-setup/signing-consent/withdraw': ClaimsagreementStatus;
 	'POST /api/practices/{practiceId}/billing/purchases': BillingPurchaseResponse;

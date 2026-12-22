@@ -694,14 +694,15 @@ export const CLAIMS_DOULA_NPI = '1245319599';
  * that no screen in the Owner's path writes (#3477): the Owner is also the
  * rendering Doula with an NPI, her Program enrollment and Certification
  * Statement, the Client's name, date of birth and ZIP code, and the Practice's billing
- * details. The path itself, from the agreement to the 835, goes through the
+ * details, with an EIN of its own, because the clearinghouse keeps an NPI and
+ * EIN for the one Practice that registered it. The path itself, from the agreement to the 835, goes through the
  * screens.
  */
 export function seedClaimsBillingFacts(practiceId: string, staffId: string, clientId: string): void {
 	const practice = sqlLiteral(practiceId);
 	const staff = sqlLiteral(staffId);
 	execSQL(
-		`UPDATE practices SET billing_name = 'Riverside Doulas LLC', billing_npi = '${CLAIMS_GROUP_NPI}', billing_ein = '12-3456789',
+		`UPDATE practices SET billing_name = 'Riverside Doulas LLC', billing_npi = '${CLAIMS_GROUP_NPI}', billing_ein = '12' || lpad((abs(hashtext(id::text)::bigint) % 10000000)::text, 7, '0'),
 		        billing_address_line1 = '1 Main Street', billing_address_locality = 'Rochester', billing_address_region = 'NY',
 		        billing_address_postal_code = '14604', billing_phone = '585-555-0100' WHERE id = ${practice};
 		 UPDATE staff SET npi = '${CLAIMS_DOULA_NPI}' WHERE id = ${staff};
