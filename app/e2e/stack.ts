@@ -699,7 +699,9 @@ export function seedClaimsBillingFacts(practiceId: string, staffId: string, clie
 		  WHERE practice_id = ${practice} AND staff_id = ${staff};
 		 INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status, effective_from, group_npi)
 		 SELECT ${practice}, id, 'medicaid-ny', 'active', (sim.now() AT TIME ZONE 'America/New_York')::date - 30, '${CLAIMS_GROUP_NPI}'
-		   FROM practice_memberships WHERE practice_id = ${practice} AND staff_id = ${staff};`
+		   FROM practice_memberships WHERE practice_id = ${practice} AND staff_id = ${staff};
+		 INSERT INTO practice_claim_charges (practice_id, procedure_code, unit, amount_cents)
+		 VALUES (${practice}, 'T1032', 'visit', 12000), (${practice}, 'T1033', 'birth', 90000);`
 	);
 }
 

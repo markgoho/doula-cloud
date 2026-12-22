@@ -44,6 +44,7 @@ import {
  */
 
 const PAYER = 'New York Medicaid';
+const RATE_CENTS = 8437;
 
 test('an Owner is paid by New York Medicaid, from the agreement to the 835', async ({ page, context, request }) => {
 	test.setTimeout(300_000);
@@ -133,6 +134,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	const filed = defined(calls[0]);
 	expect(filed.PayerID).toBe('MCDNY');
 	expect(filed.MemberID).toBe('AB12345C');
+	expect(filed.TotalChargeCents).toBe(12_000);
 	await page.reload();
 	await expect(page.getByText('Sent.')).toBeVisible();
 
@@ -152,8 +154,9 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 				PatientControlNumber: filed.PatientControlNumber,
 				PayerClaimNumber: 'ICN-E2E-1',
 				StatusCode: '1',
-				PaidCents: filed.TotalChargeCents,
-				Lines: [{ ControlNumber: defined(filed.Lines[0]).ControlNumber, PaidCents: filed.TotalChargeCents }]
+				PaidCents: RATE_CENTS,
+				Adjustments: [{ GroupCode: 'CO', ReasonCode: '45', AmountCents: filed.TotalChargeCents - RATE_CENTS }],
+				Lines: [{ ControlNumber: defined(filed.Lines[0]).ControlNumber, PaidCents: RATE_CENTS }]
 			}
 		]
 	});
@@ -162,7 +165,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await expect(page.getByRole('heading', { level: 2, name: 'Paid', exact: true })).toBeVisible();
 
 	// The money views.
-	const paid = `$${(filed.TotalChargeCents / 100).toFixed(2)}`;
+	const paid = `$${(RATE_CENTS / 100).toFixed(2)}`;
 	await scan(page, `/practices/${practiceId}/claim-payments`, 'Payer payments');
 	await expect(page.getByRole('heading', { name: /New York Medicaid/ })).toBeVisible();
 	await expect(page.getByText(paid).first()).toBeVisible();

@@ -191,6 +191,7 @@ const (
 	SectionTimezone       = "timezone"
 	SectionOnCall         = "on-call"
 	SectionBillingDetails = "billing-details"
+	SectionClaimCharges   = "claim-charges"
 	SectionPayments       = "payments"
 	SectionBillingSetup   = "billing-setup"
 	SectionRequestLink    = "request-link"
@@ -344,6 +345,7 @@ var catalog = map[string]Kind{
 	string(ActionPracticeTimezoneChanged):       practice(SectionTimezone).with(DetailChange, "timezoneBefore", "timezoneAfter"),
 	string(ActionPracticeOnCallChanged):         practice(SectionOnCall),
 	string(ActionPracticeBillingDetailsChanged): practice(SectionBillingDetails),
+	string(ActionPracticeClaimChargesChanged):   practice(SectionClaimCharges),
 	string(ActionPracticeDataExported):          practice(""),
 	string(ActionInvoicesExported):              practice("").with(DetailExport),
 	string(ActionClientsExported):               practice("").with(DetailExport),

@@ -184,8 +184,8 @@ func serviceDates(lines []Line) []string {
 	return dates
 }
 
-// freeze copies what a draft reads live (the Visit's minutes and the Doula's
-// NPI) onto each line, then freezes the version with who and when.
+// freeze copies what a draft reads live (the Visit's minutes, the Doula's NPI
+// and the Practice's charge) onto each line, then freezes the version with who and when.
 func freeze(ctx context.Context, c staffauth.Call, view View) error {
 	if view.FrequencyCode != FrequencyVoid {
 		if _, err := c.Tx.ExecContext(ctx,
@@ -194,6 +194,12 @@ func freeze(ctx context.Context, c staffauth.Call, view View) error {
 			  WHERE l.version_id = $1 AND vis.id = l.visit_id AND s.id = l.rendering_staff_id`, view.VersionID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
+		}
+		for _, l := range view.Lines {
+			if _, err := c.Tx.ExecContext(ctx, `UPDATE claim_lines SET charge_cents = $1 WHERE id = $2`, l.ChargeCents, l.LineID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return wrap(err)
+			}
 		}
 	}
 	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines)[0])

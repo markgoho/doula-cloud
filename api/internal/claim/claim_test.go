@@ -32,6 +32,8 @@ const (
 	doulaNPI  = "1245319599"
 	visitDay  = "2027-03-10"
 	doulaName = "Maya Chen"
+	// visitCharge is above every New York rate for a Visit.
+	visitCharge = 12000
 
 	diagnosisPrenatal = "Z32.2"
 	restOfState       = "rest-of-state"
@@ -86,7 +88,16 @@ func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOp
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/billing-setup/agreement"), http.StatusOK, e.As(e.Colleague(fixture.Owner())),
 		reqtest.JSON(claimsagreement.AcceptRequest{BAAVersion: claimsagreement.BAAVersion, ConsentVersion: claimsagreement.ConsentVersion}))
 	e.payer("medicaid_ffs", "medicaid-ny", "2027-01-01", true)
+	e.charge("T1032", "visit", visitCharge)
+	e.charge("T1033", "birth", 90000)
 	return e
+}
+
+// charge sets what the Practice asks for one unit of a service.
+func (e *env) charge(code, unit string, cents int) {
+	e.T.Helper()
+	e.Exec(`INSERT INTO practice_claim_charges (practice_id, procedure_code, unit, amount_cents) VALUES ($1, $2, $3, $4)
+	        ON CONFLICT (practice_id, procedure_code, modifiers, unit) DO UPDATE SET amount_cents = EXCLUDED.amount_cents`, e.Practice.ID, code, unit, cents)
 }
 
 func (e *env) enrollDoula(staffID, payerID string) {

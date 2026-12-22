@@ -169,6 +169,7 @@ const TITLES: Record<string, string> = {
 	practice_name_changed: 'Practice name changed',
 	practice_timezone_changed: 'Time zone changed',
 	practice_billing_details_changed: 'Billing details changed',
+	practice_claim_charges_changed: 'Claim charges changed',
 	practice_on_call_changed: 'On-call rule changed',
 	practice_data_exported: 'Practice data downloaded',
 	invoices_exported: 'Invoices downloaded',

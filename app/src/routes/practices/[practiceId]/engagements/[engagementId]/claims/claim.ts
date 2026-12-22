@@ -69,16 +69,17 @@ export interface ClaimProblemLink {
 /**
 Where a reason a Claim cannot be sent is settled, for a person who may open
 it: the server's code says which reason it is, never its words. Only an Owner
-accepts the agreement; an Owner or Admin reaches the payer enrollment; whoever
+accepts the agreement; an Owner or Admin reaches the payer enrollment and the claim charges; whoever
 may record who pays checks eligibility. Anyone else gets no link.
 */
 export function problemLink(
 	code: string,
 	session: RoleSession,
-	hrefs: { billingSetup: string; payer: string }
+	hrefs: { billingSetup: string; claimCharges: string; payer: string }
 ): ClaimProblemLink | undefined {
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
 	if (code === 'enrollment_not_live' && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
+	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
 	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
 		return { href: hrefs.payer, label: 'Check eligibility' };
 	}

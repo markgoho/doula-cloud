@@ -15,6 +15,7 @@ const actionPracticeDataExported = string(activity.ActionPracticeDataExported)
 // two entities share a meaning beyond the name.
 const (
 	colCreatedAt          = "created_at"
+	colProcedureCode      = "procedure_code"
 	colPayerID            = "payer_id"
 	colCreatedByStaff     = "created_by_staff_id"
 	colUpdatedAt          = "updated_at"
@@ -329,7 +330,7 @@ func entities() []entity {
 			file:        "superbill_line.csv",
 			description: "Every line of every Superbill, with the doula's name, NPI and certification as they were when it was issued.",
 			header: []string{
-				"id", "superbill_id", "position", "visit_id", "live", "service_date", "service_type", "procedure_code", "modifier", "minutes", "units",
+				"id", "superbill_id", "position", "visit_id", "live", "service_date", "service_type", colProcedureCode, "modifier", "minutes", "units",
 				"place_of_service", "diagnosis_code", "charge_cents", colStaffID, "staff_name", "staff_npi", "staff_certification",
 			},
 			query: `SELECT id::text, superbill_id::text, position::text, visit_id::text, live::text, service_date::text, service_type::text,
@@ -360,15 +361,23 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_line.csv",
-			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula and her NPI, the rate it was priced from and the amount expected.",
-			header: []string{"id", "claim_id", "version", "visit_id", "service_date", "procedure_code", "modifiers", "units", "place_of_service", "diagnosis_code",
-				"rendering_staff_id", "rendering_npi", colPayerID, "region", "rate_cents", "expected_cents", "practitioner_attested_by", "practitioner_attested_at"},
+			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula and her NPI, the rate it was priced from, the amount expected and the amount charged.",
+			header: []string{"id", "claim_id", "version", "visit_id", "service_date", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code",
+				"rendering_staff_id", "rendering_npi", colPayerID, "region", "rate_cents", "expected_cents", "charge_cents", "practitioner_attested_by", "practitioner_attested_at"},
 			query: `SELECT l.id::text, v.claim_id::text, v.version::text, l.visit_id::text, l.service_date::text, l.procedure_code, l.modifiers::text,
 			               l.units::text, l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, l.rendering_npi, l.payer_id, l.region,
-			               l.rate_cents::text, l.expected_cents::text, l.practitioner_attested_by::text, l.practitioner_attested_at::text
+			               l.rate_cents::text, l.expected_cents::text, l.charge_cents::text, l.practitioner_attested_by::text, l.practitioner_attested_at::text
 			          FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id
 			         WHERE l.practice_id = $1
 			         ORDER BY v.claim_id, v.version, l.position`,
+		},
+		{
+			file:        "claim_charge.csv",
+			description: "This Practice's own charge for each service it bills on a Claim, for one unit of the service, by code, modifiers and unit.",
+			header:      []string{colProcedureCode, "modifiers", "unit", "amount_cents"},
+			query: `SELECT procedure_code, modifiers, unit, amount_cents::text
+			          FROM practice_claim_charges WHERE practice_id = $1
+			         ORDER BY procedure_code, modifiers, unit`,
 		},
 		{
 			file:        "claim_payment.csv",

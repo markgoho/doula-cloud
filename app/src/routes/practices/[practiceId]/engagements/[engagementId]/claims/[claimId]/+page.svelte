@@ -33,6 +33,7 @@
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const hrefs = $derived({
 		billingSetup: resolve('/practices/[practiceId]/settings/billing-setup', { practiceId }),
+		claimCharges: resolve('/practices/[practiceId]/settings/claim-charges', { practiceId }),
 		payer: `${engagementHref}#payer`
 	});
 	const heading = $derived(`Claim for ${data.clientDisplayName}`);
@@ -72,9 +73,14 @@
 				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName
 			}),
 			{
+				label: 'Charge',
+				icon: 'receipt',
+				value: line.chargeCents === undefined ? 'No charge set' : `${formatMoney(line.chargeCents, 'usd')} charge`
+			},
+			{
 				label: 'Expected amount',
 				icon: 'coins',
-				value: line.expectedCents === undefined ? 'Amount not known' : formatMoney(line.expectedCents, 'usd')
+				value: line.expectedCents === undefined ? 'Expected amount not known' : `${formatMoney(line.expectedCents, 'usd')} expected`
 			}
 		];
 		if (line.daysLeft !== undefined) facts.push({ label: 'Deadline', icon: 'clock', value: daysLeftWords(line.daysLeft) });
@@ -116,7 +122,7 @@
 
 {#snippet reasons(list: ClaimProblem[])}
 	<ul class="reasons">
-		{#each list as problem (problem.lineId ? `${problem.lineId} ${problem.code}` : problem.code)}
+		{#each list as problem (`${problem.lineId ?? ''} ${problem.code} ${problem.text}`)}
 			{@const link = problemLink(problem.code, session, hrefs)}
 			<li>
 				<span>{problem.text}</span>

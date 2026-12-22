@@ -16,8 +16,8 @@ func TestHandler_ExportCarriesClaimPaymentsByTraceNumberAndNamesThemInTheReadme(
 	        VALUES ($1, $2, 1, '1', 'PCN1', 'frozen', now()) RETURNING id`, e.Practice.ID, claimID)
 	visit := scalar(t, e, `INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, '2027-03-10T15:00:00Z') RETURNING id`, e.Engagement.ID, e.Staff.ID)
 	lineID := scalar(t, e, `INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
-	        procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents)
-	        VALUES ($1, $2, 1, $3, '2027-03-10', 'medicaid-ny', 'medicaid-ny', $4, 'perinatal', 'T1032', 1, '12', 'Z32.2', $5, 'rest-of-state', 9375) RETURNING id`,
+	        procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents, charge_cents)
+	        VALUES ($1, $2, 1, $3, '2027-03-10', 'medicaid-ny', 'medicaid-ny', $4, 'perinatal', 'T1032', 1, '12', 'Z32.2', $5, 'rest-of-state', 9375, 12000) RETURNING id`,
 		e.Practice.ID, versionID, visit, period, e.Staff.ID)
 	fileID := scalar(t, e, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
 	        VALUES ($1, 'remittance', '835-1', now(), '{}') RETURNING id`, e.Practice.ID)
@@ -28,6 +28,9 @@ func TestHandler_ExportCarriesClaimPaymentsByTraceNumberAndNamesThemInTheReadme(
 	e.Exec(`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
 	        VALUES ($1, $2, $3, '1', 5000, '[]', '[]')`, e.Practice.ID, paymentID, lineID)
 
+	if got := onlyRow(t, "claim_line.csv", e.csvFile("claim_line.csv")).get("charge_cents"); got != "12000" {
+		t.Errorf("claim line charge_cents = %q, want 12000", got)
+	}
 	payment := onlyRow(t, "claim_payment.csv", e.csvFile("claim_payment.csv"))
 	line := onlyRow(t, "claim_payment_line.csv", e.csvFile("claim_payment_line.csv"))
 

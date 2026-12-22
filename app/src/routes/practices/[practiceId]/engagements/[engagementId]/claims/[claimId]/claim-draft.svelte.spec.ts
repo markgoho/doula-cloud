@@ -42,6 +42,14 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByText('Not known')).toBeVisible();
 	});
 
+	it('shows the charge apart from the expected amount, and says where none is set', async () => {
+		await setup();
+
+		await expect.element(page.getByRole('region', { name: 'Line 1, Mar 1, 2027' }).getByText('$120.00 charge')).toBeVisible();
+		await expect.element(page.getByRole('region', { name: 'Line 1, Mar 1, 2027' }).getByText('$84.37 expected')).toBeVisible();
+		await expect.element(page.getByRole('region', { name: 'Line 2, Mar 2, 2027' }).getByText('No charge set')).toBeVisible();
+	});
+
 	it('names every reason it cannot be sent, the line one belongs to under that line', async () => {
 		await setup();
 
@@ -57,6 +65,8 @@ describe('The Claim draft screen (#3473)', () => {
 			problems: [
 				{ code: 'claims_agreement_required', text: 'The business associate agreement has not been accepted' },
 				{ code: 'enrollment_not_live', text: 'Your Practice has no live claims enrollment with New York Medicaid yet' },
+				{ code: 'no_charge', text: 'Your Practice has no charge for T1032' },
+				{ code: 'no_charge', text: 'Your Practice has no charge for T1033' },
 				{ code: 'payer_not_confirmed', text: 'Check this Client\'s eligibility to confirm New York Medicaid covers Mar 1, 2027', lineId: 'line-1' },
 				{ code: 'rendering_npi_missing', text: 'Maya has no NPI on file', lineId: 'line-1' }
 			]
@@ -73,6 +83,7 @@ describe('The Claim draft screen (#3473)', () => {
 
 			await expect.element(page.getByRole('link', { name: 'Open Billing setup' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
 			await expect.element(page.getByRole('link', { name: 'Open payer enrollment' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
+			await expect.element(page.getByRole('link', { name: 'Open Claim charges' }).first()).toHaveAttribute('href', '/practices/practice-1/settings/claim-charges');
 			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#payer');
 			expect(page.getByRole('link', { name: /NPI/ }).elements()).toHaveLength(0);
 		});
@@ -89,7 +100,7 @@ describe('The Claim draft screen (#3473)', () => {
 			await openAs(['doula']);
 
 			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toBeVisible();
-			expect(page.getByRole('link', { name: /Billing setup|payer enrollment/ }).elements()).toHaveLength(0);
+			expect(page.getByRole('link', { name: /Billing setup|payer enrollment|Claim charges/ }).elements()).toHaveLength(0);
 		});
 
 		it('gives a contractor Doula no link at all', async () => {

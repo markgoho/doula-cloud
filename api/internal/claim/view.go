@@ -9,6 +9,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimcharge"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
@@ -21,7 +22,7 @@ SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l
        l.rendering_staff_id, s.name,
        CASE WHEN v.status = 'draft' THEN s.npi ELSE l.rendering_npi END,
        CASE WHEN v.status = 'draft' THEN vis.duration_minutes ELSE l.minutes END,
-       l.payer_id, l.program_id, l.payer_period_id, l.region, l.region_place, l.rate_cents, l.expected_cents,
+       l.payer_id, l.program_id, l.payer_period_id, l.region, l.region_place, l.rate_cents, l.expected_cents, l.charge_cents,
        l.rate_effective_from::text, l.limits, l.practitioner_attested_at, l.practitioner_attested_by, ab.name
   FROM claim_lines l
   JOIN claim_versions v ON v.id = l.version_id
@@ -46,7 +47,7 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 		var name string
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceID, &l.ProcedureCode, &modifiers, &l.Units, &l.PlaceOfService,
 			&l.DiagnosisCode, &l.RenderingStaffID, &name, &l.RenderingNPI, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &l.Region,
-			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.attestedBy, &l.AttestedByName); err != nil {
+			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.attestedBy, &l.AttestedByName); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -87,6 +88,12 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
 	}
+	if v.Status == StatusDraft && v.FrequencyCode != FrequencyVoid {
+		if err := fillCharges(ctx, tx, practiceID, v.Lines); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
+	}
 	result, err := check(ctx, tx, practiceID, v)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -119,6 +126,27 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		}
 	}
 	return v, nil
+}
+
+// fillCharges gives each line of a draft the Practice's charge as it stands
+// now, so setting one clears the Claims waiting on it.
+func fillCharges(ctx context.Context, tx *sql.Tx, practiceID string, lines []Line) error {
+	card, err := claimcharge.Read(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	for i := range lines {
+		l := &lines[i]
+		l.ChargeCents = nil
+		payer, _ := payerrates.Must().Payer(l.PayerID)
+		service, _ := payer.Service(string(l.ServiceID))
+		if unit, ok := card.For(l.ProcedureCode, service); ok {
+			charge := unit * l.Units
+			l.ChargeCents = &charge
+		}
+	}
+	return nil
 }
 
 // summaryStatus is a Claim's standing for a list row, without the Check a full

@@ -401,6 +401,9 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	case paid > 0 && paid >= st.ExpectedCents:
 		st.State, st.Label = StatePaid, "Paid"
 		st.Reason = "The payer paid " + dollars(paid) + " on " + prettyDate(got.paidOn) + "."
+		if over := paid - st.ExpectedCents; over > 0 && allExpected(in.lines) {
+			st.Reason = "The payer paid " + dollars(paid) + " on " + prettyDate(got.paidOn) + ", " + dollars(over) + " more than expected."
+		}
 		return st, nil
 	case paid > 0:
 		st.State, st.Label = StatePaidInPart, "Paid in part ("+dollars(paid)+" of "+dollars(st.ExpectedCents)+")"
@@ -437,6 +440,10 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	}
 	st.Action = &StatusAction{Code: ActionCorrect, Text: "Correct the Claim and send it again"}
 	return st, nil
+}
+
+func allExpected(lines []Line) bool {
+	return !slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents == nil })
 }
 
 func cannotSend(st Standing, why string, filing *payerrates.Filing) Standing {
