@@ -65,6 +65,22 @@ describe('MonthlyCredits', () => {
 		await expect.element(page.getByText('for testing', { exact: false })).not.toBeInTheDocument();
 	});
 
+	it('shows each Practice’s signup source, and calls a count by it a floor', async () => {
+		const tagged = {
+			...september,
+			practices: [
+				{ ...september.practices[0], utmSource: 'fb', utmMedium: 'social', utmContent: 'post-2' },
+				september.practices[1]
+			]
+		};
+
+		await render(MonthlyCredits, { month: undefined, fetcher: answering(200, tagged), onsignedout: vi.fn() });
+
+		const table = page.getByRole('table', { name: 'Credits in September 2026' });
+		await expect.element(table.getByRole('row', { name: 'Atlas Doulas 3 0 fb · social · post-2' })).toBeVisible();
+		await expect.element(page.getByText('A count by signup source is a floor, never a total.')).toBeVisible();
+	});
+
 	it('offers only the closed months, the one shown chosen', async () => {
 		await render(MonthlyCredits, { month: '2026-09', fetcher: answering(200, september), onsignedout: vi.fn() });
 

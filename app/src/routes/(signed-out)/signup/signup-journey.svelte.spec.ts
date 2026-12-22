@@ -194,6 +194,60 @@ describe('the first page: about you', () => {
 
 const field = () => testPage.getByLabelText('What is your Practice called? (optional)');
 
+async function openAt(query: string) {
+	const state = toPageState(youFixture);
+	state.url = new URL(`${state.url.href}${query}`);
+	Object.assign(pageState, state);
+	await render(YouPage);
+}
+
+/**
+The four hidden inputs' values, in the order they are asked for.
+*/
+function hiddenValues() {
+	const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="hidden"]')];
+	return ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].map(
+		(name) => inputs.find((input) => input.name === name)?.value
+	);
+}
+
+describe('the UTM tags on the address (#1393)', () => {
+	it('fills each hidden input from its parameter', async () => {
+		await openAt('?utm_source=fb&utm_medium=social&utm_campaign=january&utm_content=post-2');
+
+		await expect.poll(hiddenValues).toEqual(['fb', 'social', 'january', 'post-2']);
+		expect(new SignupDraft().source).toEqual({
+			utmSource: 'fb',
+			utmMedium: 'social',
+			utmCampaign: 'january',
+			utmContent: 'post-2'
+		});
+	});
+
+	it('leaves each empty on an address without it, and stores nothing', async () => {
+		await openAt('');
+
+		await expect.poll(hiddenValues).toEqual(['', '', '', '']);
+		expect(sessionStorage.getItem('signup-draft')).toBeNull();
+	});
+
+	it('keeps the held tags on an address with none, such as a Change link', async () => {
+		signupDraft.takeSource(new URLSearchParams('utm_source=booth'));
+
+		await openAt('?from=check');
+
+		await expect.poll(hiddenValues).toEqual(['booth', '', '', '']);
+	});
+
+	it('replaces all four together, and bounds a long one by whole characters', async () => {
+		signupDraft.takeSource(new URLSearchParams('utm_source=booth&utm_content=card'));
+
+		await openAt(`?utm_medium=${encodeURIComponent('😀'.repeat(300))}`);
+
+		await expect.poll(hiddenValues).toEqual(['', '😀'.repeat(200), '', '']);
+	});
+});
+
 describe('the second page: the Practice name (#1536)', () => {
 	it('says it is optional, and what an empty one does, before she types', async () => {
 		await setupPractice();
