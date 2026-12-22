@@ -174,6 +174,7 @@
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
 	import { loadRates, type Rate } from '#lib/rates.js';
+	import { ratesHrefFrom } from '#lib/ratesAddress.js';
 	import OfferSection from '#lib/components/organisms/OfferSection.svelte';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';
 	import { doulasWithoutFee as doulasWithoutFeeOf, loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from '#lib/doulaFee.js';
@@ -2779,7 +2780,7 @@ if (contractBilling) {
 		<Notice variant="info" message={noRateMessage} />
 		{#if isPracticeOwnerOrAdmin}
 			<Link
-				href={resolve('/practices/[practiceId]/settings/rates', { practiceId: page.params.practiceId! })}
+				href={ratesHrefFrom(page.params.practiceId!, page.params.engagementId!)}
 				label={`Set the ${displayKind} rate`}
 			/>
 		{/if}
