@@ -324,7 +324,7 @@ These are DoulaCloud's design. No payer states them and none needs to, so they a
 | One payer on a Claim | claim/draft.go:269 | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
 | At most 50 Visits on a Claim | claim/claim.go:45 | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
 | Two Engagements are one pregnancy when their end or due dates are within 300 days | claim/check.go:37, 229-244 | the code; it only decides what "the same pregnancy" means |
-| A Visit is on one Claim at a time, and a denied one is freed | claim/draft.go:239-248, claim/responses.go:180-185, 307-312 | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
+| A Visit is on one Claim at a time, and is freed when the Claim is withdrawn or reversed | claim/draft.go:239-248, claim/responses.go:180-185, 307-312 | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
 | A Visit in the future cannot be billed | claim/draft.go:235 | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
 | Enrollment with the clearinghouse is tested on the day of sending | payerenrollment/payerenrollment.go:160-168 | [#3382](https://github.com/markgoho/doula-cloud/issues/3382) |
 | An unmodeled limit warns and never refuses | claim/check.go:96-98 | [ADR-0074](../adr/0074-payer-rates-codes-and-limits-are-one-effective-dated-file-owned-by-the-api.md) |
