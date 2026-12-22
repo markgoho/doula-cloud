@@ -32,16 +32,21 @@ func TestEveryJurisdictionIsRecheckedBeforeItsDateHasPassed(t *testing.T) {
 }
 
 func TestPastRecheckListsOnlyThePayersPastTheirDate(t *testing.T) {
+	const late, onTime = "2027-01-01", "2027-12-15"
+	lateList := &payerrates.RegionRule{RecheckBy: late, Refresh: "rebuild"}
 	file := payerrates.File{Payers: []payerrates.Payer{
 		{ID: "late", RecheckBy: "2026-12-31"},
-		{ID: "on-time", RecheckBy: "2027-01-01"},
+		{ID: "on-time", RecheckBy: late},
 		{ID: "last-day", RecheckBy: "2027-01-02"},
+		{ID: "late-list", RecheckBy: onTime, RegionRule: lateList},
+		{ID: "late-list-plan", Kind: payerrates.KindManagedCare, RecheckBy: onTime, RegionRule: lateList},
+		{ID: "undated-list", RecheckBy: onTime, RegionRule: &payerrates.RegionRule{}},
 	}}
 
 	got := file.PastRecheck("2027-01-02")
 
-	if strings.Join(got, ",") != "late,on-time" {
-		t.Errorf("PastRecheck = %v, want late and on-time", got)
+	if strings.Join(got, ",") != "late,on-time,late-list regionRule (rebuild)" {
+		t.Errorf("PastRecheck = %v, want late, on-time and late-list's region rule", got)
 	}
 }
 

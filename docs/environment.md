@@ -94,11 +94,29 @@ The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and g
 | --- | --- | --- |
 | `LEGISCAN_API_KEY` | unset, unless you run the script by hand | Secret Manager `doula-cloud-legiscan-api-key`, read by `legislation.yml` through its own `*_deploy_accessor` grant |
 | `OPENROUTER_API_KEY` | unset, unless you run `scripts/legislationSummaries.ts` by hand | Secret Manager `doula-cloud-openrouter-api-key`, read the same way; a run without it skips the summaries (#3304) |
-| `HUD_USER_API_TOKEN` | unset, unless you refresh the NYC ZIP list by hand | Secret Manager `doula-cloud-hud-user-api-token`; no job reads it yet (#3709) |
+| `HUD_USER_API_TOKEN` | unset, unless you run `scripts/nyc-zips.ts` by hand (see "The NYC ZIP list" below) | Secret Manager `doula-cloud-hud-user-api-token`; no job reads it yet (#3709) |
 
 **The key** is a free LegiScan API key: sign in to a LegiScan account and fill in the API form at <https://legiscan.com/legiscan>. The free public key allows 10,000 queries a month (the API request form, read 2026-12-12). A weekly run reads only new bills, bills whose change_hash moved, and open bills the search no longer returns once every four weeks; it refuses to spend more than 1,500 bill reads, or 5,000 on the first run. LegiScan's public API data is licensed CC BY 4.0, which is why each page credits it. The secret's shell and grant are in `terraform/secrets.tf`; the version is added by hand, without the key passing through the shell's history: `gcloud secrets versions add doula-cloud-legiscan-api-key --project doula-cloud --data-file=-`, then paste the key and press Ctrl-D.
 
 **The summaries** (#3304) are written by `scripts/legislationSummaries.ts`, which reads each bill's newest text with LegiScan's `getBillText` and asks `deepseek/deepseek-v4.1-flash-1017`, through OpenRouter, for a short summary of what the bill does about doulas and an impact line on what it would mean for doulas in that place; the model won a blind test of seven, Claude's among them, on 2026-12-12, at about a quarter of a cent a bill. A bill is summarized once, and again only when LegiScan has a new text of it or `PROMPT_VERSION` is raised, so a weekly run makes a call for new bills and amended ones only. The key is an OpenRouter API key, created at <https://openrouter.ai/settings/keys>; add its version the same way as LegiScan's: `gcloud secrets versions add doula-cloud-openrouter-api-key --project doula-cloud --data-file=-`, then paste the key and press Ctrl-D.
+
+### The NYC ZIP list (#3709)
+
+New York Medicaid pays a doula more for a Client whose ZIP code is in New York City. `scripts/nyc-zips.ts` writes that ZIP list into the New York `regionRule` in `api/internal/payerrates/rates.json`, from the latest quarter of HUD's USPS ZIP Code Crosswalk. The rule:
+
+- **A ZIP in one county** is NYC when that county is the Bronx, Kings, New York, Queens or Richmond.
+- **A ZIP in several counties** belongs to the county with the most of its residential addresses (HUD's `res_ratio`).
+- **A ZIP with no residential address** belongs to the county with the most of its addresses of every kind (`tot_ratio`). The same ratio breaks a tie, and a tie on both stops the script.
+- **A ZIP HUD leaves out** is NYC when New York State's 2007 ZIP-county file (<https://data.ny.gov/d/juva-r6g2>) puts it in the five counties only. HUD says a ZIP that serves only PO boxes is not in its files, and a Client can have one as a mailing address. These ZIPs are a separate area in the `regionRule`, with that file as its `source`.
+
+**Each quarter**, or when `TestEveryJurisdictionIsRecheckedBeforeItsDateHasPassed` fails and names `medicaid-ny regionRule`:
+
+1. Run `HUD_USER_API_TOKEN="$(gcloud secrets versions access latest --secret doula-cloud-hud-user-api-token --project doula-cloud)" bun scripts/nyc-zips.ts`.
+2. Read what it prints: the quarter, the ZIPs added and removed, and each split ZIP with its shares. It writes nothing if more than a tenth of the list would go.
+3. Run `bun run --cwd app sync-payer-rates`.
+4. Commit `rates.json` and its two copies in one PR, with the printed changes in the body. If a split ZIP changed sides, update open question 11 in [`ny-medicaid-claims-route.md`](research/ny-medicaid-claims-route.md).
+
+The script moves the rule's `source` (its URL names the year and quarter), the two sources' `checked` dates, and the rule's own `recheckBy`, three months after the run. The build fails once that date passes. The rule's `refresh` holds the commands, so the source watcher of [#3703](https://github.com/markgoho/doula-cloud/issues/3703) can read both from `rates.json`. The token comes from a HUD USER account (<https://www.huduser.gov/hudapi/public/register>); if HUD answers 401, create a new one there and add it as a new version of the secret.
 
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 

@@ -332,12 +332,17 @@ func (s Service) Code() string {
 }
 
 // PastRecheck lists the payers whose recheckBy is before date, so a rate
-// nobody has reread since it expired fails the build instead of lingering.
+// nobody has reread since it expired fails the build instead of lingering. A
+// region rule past its own recheckBy is listed with its refresh command, once,
+// under the program and not under each plan that inherits it.
 func (f File) PastRecheck(date string) []string {
 	var past []string
 	for _, payer := range f.Payers {
 		if payer.RecheckBy < date {
 			past = append(past, payer.ID)
+		}
+		if r := payer.RegionRule; r != nil && payer.Kind != KindManagedCare && r.RecheckBy != "" && r.RecheckBy < date {
+			past = append(past, payer.ID+" regionRule ("+r.Refresh+")")
 		}
 	}
 	return past

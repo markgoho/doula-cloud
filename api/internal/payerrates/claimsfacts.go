@@ -21,17 +21,23 @@ type Clearinghouse struct {
 }
 
 // RegionRule decides which of a payer's regions a Client's ZIP code falls in.
-// Places are five-digit ZIP codes; a ZIP no area names is in Default.
+// Places are five-digit ZIP codes; a ZIP no area names is in Default. A list
+// that goes out of date sooner than its payer has its own RecheckBy, and
+// Refresh is the command that rebuilds it.
 type RegionRule struct {
-	Default string       `json:"default"`
-	Areas   []RegionArea `json:"areas"`
-	Source  string       `json:"source"`
+	Default   string       `json:"default"`
+	Areas     []RegionArea `json:"areas"`
+	Source    string       `json:"source"`
+	RecheckBy string       `json:"recheckBy,omitempty"`
+	Refresh   string       `json:"refresh,omitempty"`
 }
 
-// RegionArea is the places that make up one region.
+// RegionArea is places that belong to one region. Source is set when they
+// come from somewhere other than the rule's own source.
 type RegionArea struct {
 	Region string   `json:"region"`
 	Places []string `json:"places"`
+	Source string   `json:"source,omitempty"`
 }
 
 // Filing is a jurisdiction's deadlines. A window of zero is one the file does
@@ -237,7 +243,13 @@ func (p Payer) validateClaimsFacts() error {
 		if !regionKnown(r.Default) || !listed(r.Source) {
 			return fail("regionRule", "needs a default region the payer prices by and a source the payer lists")
 		}
+		if (r.RecheckBy == "") != (r.Refresh == "") || (r.RecheckBy != "" && !isoDate.MatchString(r.RecheckBy)) {
+			return fail("regionRule", "needs a recheckBy date and a refresh command together, or neither")
+		}
 		for _, area := range r.Areas {
+			if area.Source != "" && !listed(area.Source) {
+				return fail("regionRule", "cites "+area.Source+", which the payer does not list")
+			}
 			if !regionKnown(area.Region) {
 				return fail("regionRule", "names "+area.Region+", which the payer does not price by")
 			}
