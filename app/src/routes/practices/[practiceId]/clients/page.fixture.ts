@@ -213,18 +213,12 @@ export const withEveryone: RouteVariant = {
  * Both of those are this repo's own copy and neither holds a
  * Practice-typed value, so there is no hostile content to choose for this
  * branch: what it renders that the base does not is two fixed strings.
+ * Her empty Past (#3757) is the same tree with shorter strings, so it is
+ * left out on purpose.
  */
 export const asContractorWithNoClients: RouteVariant = {
 	name: 'The Clients list, as a contractor Doula with nobody attached',
 	props: { data: { isContractor: true, hasAnyClient: Promise.resolve(false) } },
-	respond: () => jsonResponse({ items: [], hasMore: false })
-};
-
-// #3757: she has Clients, and none of them is past.
-export const asContractorWithNoPastClients: RouteVariant = {
-	name: 'The Clients list, as a contractor Doula with no past Clients',
-	url: 'https://example.test/practices/practice-1/clients?care=past',
-	props: { data: { isContractor: true, hasAnyClient: Promise.resolve(true) } },
 	respond: () => jsonResponse({ items: [], hasMore: false })
 };
 
@@ -363,5 +357,5 @@ export const fixture: RouteFixture = {
 	props: { data: { isContractor: false } },
 	respond: () => jsonResponse({ items: clients, hasMore: false }),
 	readyText: 'Clients',
-	variants: [asContractorWithNoClients, asContractorWithNoPastClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula]
+	variants: [asContractorWithNoClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula]
 };

@@ -311,10 +311,16 @@ describe('the header', () => {
 	});
 
 	it('draws the link before the Practice\'s Clients have been counted', async () => {
-		await setup(undefined, { hasAnyClient: new Promise<boolean>(() => {}) });
+		await setup(jsonResponse({ items: [], hasMore: false }), { hasAnyClient: new Promise<boolean>(() => {}) });
 
 		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).toHaveAttribute('href', `${base}/new?from=clients`);
 		await expect.element(testPage.getByRole('status', { name: 'Loading Clients' })).toBeVisible();
+	});
+
+	it('draws the cards before the Clients have been counted (#3757)', async () => {
+		await setup(undefined, { isContractor: true, hasAnyClient: new Promise<boolean>(() => {}) });
+
+		await expect.element(cardLink(clientAt(1).name)).toBeVisible();
 	});
 
 	it('draws no "Add a Client" for a contractor Doula', async () => {

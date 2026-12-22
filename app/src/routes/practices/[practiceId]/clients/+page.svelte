@@ -474,7 +474,7 @@
 	let shown = $state.raw(appliedView());
 	let shownTotal = $state<number>();
 	const isShownDoulaPending = $derived(!isRosterLanded && shown.doula !== '');
-	const isReady = $derived(isLoaded && hasAnyClient !== undefined && !(isShownDoulaPending && clients.items.length === 0));
+	const isReady = $derived(isLoaded && (clients.items.length > 0 || (hasAnyClient !== undefined && !isShownDoulaPending)));
 
 	const runs = $derived(careRuns(clients.items));
 	const timeZone = $derived(practiceTimeZone());

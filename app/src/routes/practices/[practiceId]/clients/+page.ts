@@ -105,11 +105,6 @@ async function hasAnyClientRecord(practiceId: string, fetcher: typeof globalThis
 	}
 }
 
-/*
- * A contractor Doula's own Clients, whatever their care (#3757): the count
- * tells her only about the Clients she is attached to. A failed read answers
- * "yes", so the screen never says she has none without knowing it.
- */
 async function hasAttachedClient(practiceId: string, fetcher: typeof globalThis.fetch): Promise<boolean> {
 	try {
 		const { records } = await loadClientCount((path, init) => apiFetch(path, init, fetcher), practiceId);
