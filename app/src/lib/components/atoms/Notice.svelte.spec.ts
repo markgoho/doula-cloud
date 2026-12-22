@@ -35,6 +35,14 @@ describe('Notice.svelte', () => {
 		expect(container.querySelector(`[role="${CSS.escape(role)}"]`)).toBeInTheDocument();
 	});
 
+	it('keeps a long unbroken address inside itself at 320px', async () => {
+		await page.viewport(320, 800);
+		await setup({ message: `${'wolfeschlegelsteinhausen'.repeat(3)}@example.test is now Admin.`, variant: 'status' });
+
+		const notice = page.getByRole('status').element();
+		expect(notice.scrollWidth).toBeLessThanOrEqual(notice.clientWidth);
+	});
+
 	it('draws what it is given under the message, inside the same notice', async () => {
 		const children = createRawSnippet(() => ({ render: () => '<ul><li>NPI</li></ul>' }));
 		await setup({ message: 'Billing details needed', variant: 'warning', children });

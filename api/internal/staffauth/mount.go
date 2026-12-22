@@ -175,6 +175,11 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 		"delete; a retry after the first succeeds finds no membership row left and 404s instead of removing or recording removal twice",
 		false, OwnerOnly, RemoveMembershipHandler())
 	ir.ReplayableGated("POST /api/practices/{practiceId}/staff/invitations", false, OwnerOnly, InviteHandler(enq, suppressed))
+	// Owner-only for the reason the Membership PATCH above is: this decides
+	// the same two facts, for a person who has not joined yet.
+	ir.ExemptGated("PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership",
+		"PATCH replaces roles and employment type wholesale to the caller's given values, and records an activity row only for a half that actually changed -- a repeated call with the same body is a no-op on both",
+		false, OwnerOnly, UpdateInvitationHandler())
 	ir.ExemptGated("POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke",
 		"state-guarded UPDATE ... WHERE status = 'pending'; a retry after the first commit affects zero rows and 404s instead of revoking twice",
 		false, OwnerOnly, RevokeInvitationHandler())

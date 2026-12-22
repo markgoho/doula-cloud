@@ -257,6 +257,103 @@ func AddressHoldsMembership(ctx context.Context, tx *sql.Tx, practiceID, address
 	return exists, nil
 }
 
+// UpdateInvitationResponse confirms what the Invitation offers after the
+// change.
+type UpdateInvitationResponse struct {
+	InvitationID   string   `json:"invitationId"`
+	Roles          []string `json:"roles"`
+	EmploymentType string   `json:"employmentType"`
+}
+
+// UpdateInvitationHandler lets a Practice Owner change the roles and
+// employment type a pending Invitation offers (#3762), under the rules
+// UpdateMembershipHandler applies to a person who has joined: the same
+// request, the same parseMembership, the same Owner-only mount. The token
+// and the expiry stay as they are. The invitation email names neither
+// half, and the accept screen reads both off the row, so the link already
+// mailed opens the new offer. Must be mounted behind
+// staffauth.Middleware.
+func UpdateInvitationHandler() apierr.Endpoint[UpdateInvitationResponse] {
+	return apierr.Bind[UpdateInvitationResponse](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
+		var req UpdateMembershipRequest
+		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		next, ok := parseMembership(w, req.Roles, req.EmploymentType)
+		if !ok {
+			return
+		}
+
+		invitationID := c.ID("invitationId")
+		ctx := r.Context()
+		now := clock.Now(ctx)
+		previous, ok := lockInvitation(w, r, c, staffinvitation.TransitionChange, now)
+		if !ok {
+			return
+		}
+
+		if _, ok := dbtx.ExecRows(ctx, w, c.Tx,
+			`UPDATE practice_invitations
+			    SET roles = $1::practice_role[], employment_type = $2::employment_type
+			  WHERE id = $3 AND practice_id = $4 AND status = 'pending'`,
+			next.rolesLiteral, next.employmentType, invitationID, c.PracticeID,
+		); !ok {
+			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
+			return
+		}
+
+		// One row per half that moved, as a Membership edit records it.
+		var changes []staffinvitation.ChangeDiff
+		if !sameRoles(splitRoles(previous.roles), next.roles) {
+			changes = append(changes, staffinvitation.ChangeDiff{InvitationID: invitationID,
+				Roles: staffinvitation.FromTo{From: previous.roles, To: strings.Join(next.roles, ",")}})
+		}
+		if previous.employmentType != next.employmentType {
+			changes = append(changes, staffinvitation.ChangeDiff{InvitationID: invitationID,
+				EmploymentType: staffinvitation.FromTo{From: previous.employmentType, To: next.employmentType}})
+		}
+		for _, change := range changes {
+			if err := staffinvitation.RecordChange(ctx, c.Tx, c.PracticeID, c.StaffID, now, change); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
+
+		apierr.WriteJSON(w, http.StatusOK, UpdateInvitationResponse{InvitationID: invitationID, Roles: next.roles, EmploymentType: next.employmentType})
+	}, PathID("invitation", "invitationId")))
+}
+
+// lockInvitation reads the Invitation the request names, at the caller's
+// Practice, and checks that move may start from the state it is in,
+// writing the 404 or the 409 itself. The row is locked, so an acceptance
+// racing the caller's write waits for it and then judges the row as that
+// write left it, rather than overwriting it.
+func lockInvitation(w http.ResponseWriter, r *http.Request, c Call, move staffinvitation.Transition, now time.Time) (invitation, bool) {
+	var inv invitation
+	err := c.Tx.QueryRowContext(r.Context(),
+		`SELECT array_to_string(roles, ','), employment_type::text, status::text, expires_at
+		   FROM practice_invitations
+		  WHERE id = $1 AND practice_id = $2
+		  FOR UPDATE`,
+		c.ID("invitationId"), c.PracticeID,
+	).Scan(&inv.roles, &inv.employmentType, &inv.status, &inv.expiresAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		apierr.WriteError(w, "no invitation found at this practice", http.StatusNotFound)
+		return invitation{}, false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return invitation{}, false
+	}
+	if ok, refusal := move.Check(staffinvitation.StateOf(inv.status, inv.expiresAt, now)); !ok {
+		apierr.WriteError(w, refusal, http.StatusConflict)
+		return invitation{}, false
+	}
+	return inv, true
+}
+
 // RevokeInvitationHandler lets a Practice Owner withdraw a pending
 // Invitation. The row is not deleted -- who was invited and when is part
 // of the record, the same reasoning 00030 applies to the table as a whole
@@ -279,28 +376,7 @@ func RevokeInvitationHandler() apierr.Endpoint[apierr.NoBody] {
 		ctx := r.Context()
 		now := clock.Now(ctx)
 
-		// Locked, so an acceptance racing this withdrawal waits for it
-		// and then finds the row no longer pending (acceptInvite's own
-		// guarded write), rather than overwriting it.
-		var status string
-		var expiresAt time.Time
-		err := tx.QueryRowContext(ctx,
-			`SELECT status::text, expires_at FROM practice_invitations
-			  WHERE id = $1 AND practice_id = $2
-			  FOR UPDATE`,
-			invitationID, practiceID,
-		).Scan(&status, &expiresAt)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "no invitation found at this practice", http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if ok, refusal := staffinvitation.TransitionRevoke.Check(staffinvitation.StateOf(staffinvitation.Status(status), expiresAt, now)); !ok {
-			apierr.WriteError(w, refusal, http.StatusConflict)
+		if _, ok := lockInvitation(w, r, c, staffinvitation.TransitionRevoke, now); !ok {
 			return
 		}
 

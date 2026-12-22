@@ -374,6 +374,7 @@ var catalog = map[string]Kind{
 	string(ActionFoundingGrantIssued):           practice(""),
 	string(ActionStaffInvited):                  practice(""),
 	string(ActionStaffInvitationResent):         practice(""),
+	string(ActionStaffInvitationChanged):        practice("").with(DetailChange, "roles", "employmentType"),
 	string(ActionStaffInvitationRevoked):        practice(""),
 	string(ActionRequestLinkTurnedOn):           practice(SectionRequestLink),
 	string(ActionRequestLinkTurnedOff):          practice(SectionRequestLink),

@@ -254,6 +254,34 @@ describe('staff screen', () => {
 		expect(describedByText(revoke.nth(1))).toBe(lapsedInvitation.address);
 	});
 
+	// #3762
+	it('opens the change page from a live invitation, named by its address, and from no lapsed one', async () => {
+		await setup();
+
+		const change = testPage.getByRole('link', { name: 'Change' });
+		await expect
+			.element(change)
+			.toHaveAttribute('href', `/practices/practice-1/staff/invitations/${liveInvitation.invitationId}`);
+		expect(describedByText(change)).toBe(liveInvitation.address);
+	});
+
+	it('leaves Revoke pressable beside Change', async () => {
+		await setup();
+		await testPage.viewport(320, 800);
+
+		await testPage.getByRole('button', { name: 'Revoke' }).first().click();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Revoke invitation' })).toBeVisible();
+	});
+
+	it('offers an Admin no Change', async () => {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: { session: { roles: ['admin'], isContractor: false } } }));
+		await setup();
+
+		await expect.element(testPage.getByText(liveInvitation.address, { exact: true })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(0);
+	});
+
 	it('emits no duplicate id', async () => {
 		await setup();
 

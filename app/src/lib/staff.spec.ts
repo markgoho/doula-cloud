@@ -13,11 +13,13 @@ import {
 	endSessions,
 	loadDoulas,
 	loadDoulasOrNone,
+	loadInvitation,
 	loadMembershipHistory,
 	loadStaff,
 	loadWorkStateHistory,
 	removeMember,
 	revokeInvitation,
+	updateInvitation,
 	updateMembership,
 	type VisitAssignee
 } from './staff.js';
@@ -63,6 +65,51 @@ describe('loadStaff', () => {
 		await expect(loadStaff(fetcher, 'practice-1')).rejects.toThrow(
 			'Server rejected the Staff list request'
 		);
+	});
+});
+
+describe('loadInvitation', () => {
+	const later = { invitationId: 'invitation-2', address: 'dana@example.test' };
+	const pages = () =>
+		vi
+			.fn()
+			.mockResolvedValueOnce(
+				response({ members: [], invitations: { items: [{ invitationId: 'invitation-1' }], hasMore: true, nextCursor: 'cursor-1' } })
+			)
+			.mockResolvedValueOnce(response({ members: [], invitations: { items: [later], hasMore: false } }));
+
+	it('follows the cursor to the page that holds the invitation', async () => {
+		const fetcher = pages();
+
+		await expect(loadInvitation(fetcher, 'practice-1', 'invitation-2')).resolves.toEqual(later);
+		expect(fetcher).toHaveBeenLastCalledWith('/api/practices/practice-1/staff?cursor=cursor-1');
+	});
+
+	it('throws when no page holds it', async () => {
+		await expect(loadInvitation(pages(), 'practice-1', 'invitation-3')).rejects.toThrow(
+			'This invitation has been accepted or revoked, so you cannot change it.'
+		);
+	});
+});
+
+describe('updateInvitation', () => {
+	it('sends the roles and employment type to the invitation', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response({}));
+
+		await updateInvitation(fetcher, 'practice-1', 'invitation-1', ['doula'], 'contractor');
+
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/staff/invitations/invitation-1/membership', {
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ roles: ['doula'], employmentType: 'contractor' })
+		});
+	});
+
+	it('throws with the refusal', async () => {
+		const message = 'This invitation has been revoked, so you cannot change it.';
+		const fetcher = vi.fn().mockResolvedValue(response(message, 409));
+
+		await expect(updateInvitation(fetcher, 'practice-1', 'invitation-1', ['doula'], 'contractor')).rejects.toThrow(message);
 	});
 });
 

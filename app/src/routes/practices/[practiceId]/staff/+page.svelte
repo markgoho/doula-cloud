@@ -16,10 +16,13 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import { takeOutcome } from '#lib/outcome.js';
-		import { rolesLabel, employmentTypeLabel } from '#lib/roles.js';
+		import { isOwner as checkIsOwner, membershipSummary } from '#lib/roles.js';
 	import { errorKindForStatus, type ErrorKind } from '#lib/errorPage.js';
 	import FailedRead from '../FailedRead.svelte';
+	import type { PracticeSession } from '../+layout.js';
 	import { memberHref } from './[staffId]/member.js';
+
+	const isOwner = $derived(checkIsOwner((page.data as { session: PracticeSession }).session));
 
 	// What the act that led here did, if one did: a removal on a Staff
 	// member's page (#2041). Read once, while the page renders.
@@ -58,9 +61,6 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	 * under it, and one status pill where something needs her Owner.
 	 * Everything else about her is on her own page.
 	 */
-	function summaryLine(roles: string[], employmentType: 'employee' | 'contractor'): string {
-		return [rolesLabel(roles) || 'No roles yet', employmentTypeLabel(employmentType)].join(', ');
-	}
 
 	type Roster = Awaited<ReturnType<typeof loadStaff>>;
 
@@ -123,11 +123,11 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	{#if isLoaded}
 		<ul class="people">
 			{#each members as member (member.staffId)}
-				<li class="person">
+				<li class="person member">
 					<Avatar size="md" personId={member.staffId} pictureOf={member.staffId} />
 					<div class="who">
 						<Link href={memberHref(page.params.practiceId!, member.staffId)} label={member.name} />
-						<span class="line">{summaryLine(member.roles, member.employmentType)}</span>
+						<span class="line">{membershipSummary(member.roles, member.employmentType)}</span>
 					</div>
 				</li>
 			{/each}
@@ -145,8 +145,8 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 						<li class="person">
 							<Avatar size="md" />
 							<div class="who">
-								<span class="name" id="invitation-{invitation.invitationId}-name">{invitation.address}</span>
-								<span class="line">{summaryLine(invitation.roles, invitation.employmentType)}</span>
+								<span id="invitation-{invitation.invitationId}-name">{invitation.address}</span>
+								<span class="line">{membershipSummary(invitation.roles, invitation.employmentType)}</span>
 							</div>
 							{#if invitation.deliveryFailed}
 								<Badge label="Not delivered" variant="error" />
@@ -155,12 +155,24 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 							{:else}
 								<Badge label="Invited" variant="accent" />
 							{/if}
-							<Button
-								label="Revoke"
-								variant="text"
-								describedBy="invitation-{invitation.invitationId}-name"
-								onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
-							/>
+							<div class="acts">
+								{#if isOwner && !invitation.expired}
+									<Link
+										href={resolve('/practices/[practiceId]/staff/invitations/[invitationId]', {
+											practiceId: page.params.practiceId!,
+											invitationId: invitation.invitationId
+										})}
+										label="Change"
+										describedBy="invitation-{invitation.invitationId}-name"
+									/>
+								{/if}
+								<Button
+									label="Revoke"
+									variant="text"
+									describedBy="invitation-{invitation.invitationId}-name"
+									onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
+								/>
+							</div>
 							<ConfirmDialog
 								bind:open={
 									() => confirmRevokeInvitationId === invitation.invitationId,
@@ -234,17 +246,17 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 			background-color: var(--color-surface-container);
 		}
 
-		.person:has(:global(a)):hover {
+		.member:hover {
 			background-color: var(--color-surface-container-high);
 		}
 
-		.person :global(a) {
+		.member :global(a) {
 			color: var(--color-on-surface);
 			font-weight: var(--font-weight-semibold);
 			text-decoration: none;
 		}
 
-		.person :global(a)::after {
+		.member :global(a)::after {
 			content: '';
 			position: absolute;
 			inset: 0;
@@ -258,8 +270,9 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 			overflow-wrap: anywhere;
 		}
 
-		.name {
-			font-weight: var(--font-weight-semibold);
+		.acts {
+			display: flex;
+			align-items: center;
 		}
 
 		.line {

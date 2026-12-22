@@ -96,6 +96,14 @@ export function employmentTypeLabel(employmentType: string): string {
 }
 
 /**
+ * What a person is at a Practice, for the line under a name or an invited
+ * address on the Staff roster: `Doula, Employee`.
+ */
+export function membershipSummary(roles: readonly string[], employmentType: string): string {
+	return [rolesLabel(roles) || 'No roles yet', employmentTypeLabel(employmentType)].join(', ');
+}
+
+/**
  * A whole `roles` array as a phrase, `Owner, Admin and Doula`.
  */
 export function rolesInWords(roles: readonly string[]): string {
