@@ -200,6 +200,10 @@ func (s *Stedi) CheckEligibility(ctx context.Context, req EligibilityRequest) (E
 	if service == "" {
 		service = "30"
 	}
+	encounter := map[string]any{"services": []map[string]any{{"system": "STC", "value": service}}}
+	if req.DateOfService != "" {
+		encounter["dates"] = map[string]any{"service": map[string]any{"start": string(req.DateOfService)}}
+	}
 	body := map[string]any{
 		"payerId":  req.PayerID,
 		"provider": map[string]any{keyNPI: req.ProviderNPI},
@@ -207,7 +211,7 @@ func (s *Stedi) CheckEligibility(ctx context.Context, req EligibilityRequest) (E
 			keyMemberID: req.MemberID, keyDateOfBirth: string(req.DateOfBirth),
 			keyName: map[string]any{keyPerson: map[string]any{keyFirstName: req.Name.FirstName, keyLastName: req.Name.LastName}},
 		},
-		keyEncounter: map[string]any{"services": []map[string]any{{"system": "STC", "value": service}}},
+		keyEncounter: encounter,
 	}
 	var raw []byte
 	if err := s.do(ctx, request{method: http.MethodPost, url: s.Healthcare + "/2026-06-01/eligibility-check", body: body}, &raw); err != nil {

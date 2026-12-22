@@ -27,14 +27,14 @@
 |---|---|---|---|---|---|---|
 | New York fee-for-service | 58 | 32 | 1 | 25 | 0 | 11 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 2 |
-| Eligibility | 11 | 6 | 0 | 5 | 0 | 1 |
+| Eligibility | 11 | 7 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 14 | 9 | 0 | 5 | 0 | 1 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **210** | **129** | **1** | **69** | **11** | **30** |
+| **All** | **210** | **130** | **1** | **68** | **11** | **29** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 92 of 173.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 93 of 173.
 
 ## New York Medicaid, fee-for-service
 
@@ -146,8 +146,8 @@
 
 | # | Rule | Where | Source | Quote | Tag | Scope | Note |
 |---|---|---|---|---|---|---|---|
-| E1 | Coverage is asked for on the date of service | engagement/eligibility.go:256-260, clearinghouse/stedi.go:200-211 | [ST-EL] | "The payer defaults to using the current date in their timezone if you don't include one." | inferred | generic | **Wrong**: the caller passes the date, and the request to the clearinghouse leaves it out. Every answer is about today. [#3862](https://github.com/markgoho/doula-cloud/issues/3862) |
-| E2 | Coverage is checked for each date before a Claim goes | claim/send.go, claim/check.go:151-187 | [x12-CG] | "NYSDOH expects to receive Date of Service (DoS)" | quoted | generic | The rule is right. E1 stops it from working |
+| E1 | Coverage is asked for on the date of service | engagement/eligibility.go:260-270, clearinghouse/stedi.go:203-206 | [ST-EL], [x12-CG] | "NYSDOH expects to receive Date of Service (DoS)"; "When checking eligibility for today, omit the date properties to ensure consistent behavior across payers." | quoted | generic | Fixed by [#3862](https://github.com/markgoho/doula-cloud/issues/3862). The date goes in `encounter.dates.service.start`, and is left out when it is today. New York answers a request with no date "for the current DoS" |
+| E2 | Coverage is checked for each date before a Claim goes | claim/send.go, claim/check.go:151-187 | [x12-CG] | "NYSDOH expects to receive Date of Service (DoS)" | quoted | generic | |
 | E3 | The question is about service type 30, general coverage | clearinghouse/stedi.go:200-211 | [ST-STC] | "These STCs are supported by all payers and are a good fall back when a payer doesn't support a more specific STC." | quoted | generic | An answer to 30 says the person is covered. It does not say doula care is. Stedi suggests BT, BU, BV and 1 for T1032 and T1033. Q-STEDI-2 |
 | E4 | The New York eligibility id is MCDNY | rates.json:909 | [ST-PAY] | "Medicaid New York", in the MCDNY row | quoted | data | |
 | E5 | An active plan in the answer is the plan to bill | engagement/eligibility.go:304-344 | [x12-CG] | "the entity identified here is a Managed Care Plan", where EB01 is U and NM101 is Y2 | quoted | data | |

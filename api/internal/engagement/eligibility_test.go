@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -83,7 +84,7 @@ func TestRecordPayer_ACoveredCheckConfirmsAndKeepsTheRawResponse(t *testing.T) {
 		t.Fatal("want one eligibility_checked entry")
 	}
 	req := e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility)[0].Arg.(clearinghouse.EligibilityRequest)
-	if req.PayerID != nyFFSPayerID || req.ProviderNPI != "1111111112" || req.MemberID != memberID || req.DateOfService != periodStart {
+	if req.PayerID != nyFFSPayerID || req.ProviderNPI != "1111111112" || req.MemberID != memberID {
 		t.Fatalf("request = %+v", req)
 	}
 	listed := e.payers()[0]
@@ -300,14 +301,26 @@ func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
 	defer func() { _ = tx.Rollback() }()
 
 	day := time.Date(2027, 2, 3, 0, 0, 0, 0, time.UTC)
+	dayAfter := clock.Into(t.Context(), func() time.Time { return time.Date(2027, 2, 4, 17, 0, 0, 0, time.UTC) })
 	e.script(activePlan(medicaidName), nil)
-	res, err := checker.CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, day)
+	res, err := checker.CheckOnDate(dayAfter, tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, day)
 	if err != nil || res.Outcome.Outcome != engagement.EligibilityCovered || res.LastName != reportedLast || res.DateOfBirth != "1994-03-02" || res.CheckID == "" {
 		t.Fatalf("res = %+v, err = %v", res, err)
 	}
 	last := e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility)
 	if got := last[len(last)-1].Arg.(clearinghouse.EligibilityRequest).DateOfService; got != "2027-02-03" {
 		t.Fatalf("date of service = %q", got)
+	}
+
+	lateThatEvening := clock.Into(t.Context(), func() time.Time { return time.Date(2027, 2, 4, 3, 0, 0, 0, time.UTC) })
+	e.script(activePlan(medicaidName), nil)
+	res, err = checker.CheckOnDate(lateThatEvening, tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, day)
+	if err != nil || res.Outcome.DateOfService != "2027-02-03" {
+		t.Fatalf("res = %+v, err = %v, want the day kept on the check", res, err)
+	}
+	last = e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility)
+	if got := last[len(last)-1].Arg.(clearinghouse.EligibilityRequest).DateOfService; got != "" {
+		t.Fatalf("date of service = %q, want none for today in the Practice's zone", got)
 	}
 
 	var refusal *engagement.RefusedError

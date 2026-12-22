@@ -186,13 +186,7 @@ func (e *Eligibility) reload(ctx context.Context, tx *sql.Tx, periodID string, r
 // serviceDate is the date coverage is asked for: today in the Practice's
 // time zone, held inside the Payer's own dates.
 func serviceDate(ctx context.Context, tx *sql.Tx, practiceID string, period PayerPeriod) time.Time {
-	loc, err := practicetimezone.Load(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		loc = time.UTC
-	}
-	now := clock.Now(ctx).In(loc)
-	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	day := practiceToday(ctx, tx, practiceID)
 	if from, err := time.Parse(time.DateOnly, period.EffectiveFrom); err == nil && day.Before(from) {
 		day = from
 	}
@@ -200,6 +194,16 @@ func serviceDate(ctx context.Context, tx *sql.Tx, practiceID string, period Paye
 		day = to
 	}
 	return day
+}
+
+func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) time.Time {
+	loc, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		loc = time.UTC
+	}
+	now := clock.Now(ctx).In(loc)
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period PayerPeriod, date time.Time) (CheckResult, error) {
@@ -253,10 +257,16 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 		return e.finish(ctx, tx, row, clearinghouse.EligibilityResult{}, EligibilityFailed, reasonDetailsMissing, "", false)
 	}
 
+	// Stedi: "When checking eligibility for today, omit the service date to
+	// ensure consistent behavior across payers."
+	asked := clearinghouse.Date(row.date)
+	if row.date == practiceToday(ctx, tx, who.practiceID).Format(time.DateOnly) {
+		asked = ""
+	}
 	result, callErr := e.Client.CheckEligibility(ctx, clearinghouse.EligibilityRequest{
 		PayerID: payerID, ProviderNPI: npi.String, MemberID: period.MemberID,
 		Name:        clearinghouse.Person{FirstName: first, LastName: last},
-		DateOfBirth: clearinghouse.Date(dob.String), DateOfService: clearinghouse.Date(row.date),
+		DateOfBirth: clearinghouse.Date(dob.String), DateOfService: asked,
 	})
 	if callErr != nil {
 		return e.finish(ctx, tx, row, result, EligibilityFailed, failureReason(callErr), "", false)
