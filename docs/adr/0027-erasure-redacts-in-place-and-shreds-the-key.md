@@ -123,7 +123,7 @@ On 2026-12-22 the founder confirmed in words that erasure keeps deleting a Clien
 
 ## Amendment, 2026-12-22: a notice's copy of her email address goes with her row ([#4031](https://github.com/markgoho/doula-cloud/issues/4031))
 
-A notice to a Client about a Contract, an Invoice, a Superbill or a Visit Request writes the address it went to on its outbox row. Erasure empties that address, by the rule the 2026-10-31 amendment states: a copy goes the way the column it was copied from goes. The row keeps what was sent and when.
+A notice to a Client about a Contract, an Invoice, a Superbill or a Visit Request writes the address it went to on its outbox row. Erasure empties that address, by the rule the 2026-10-31 amendment states: a copy goes the way the column it was copied from goes. The row keeps what was sent and when, and the `erased` row's scope counts the addresses as `noticeAddresses`. This is the build's reading of that rule; the founder has not confirmed it.
 
 `api/internal/client/datamap.go` now says, for each table that holds a Client's data, what erasure, merge and export do with it, and a test holds each answer to the schema and to the acts.
 

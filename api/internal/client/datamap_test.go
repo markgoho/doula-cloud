@@ -36,6 +36,12 @@ func newDataEnv(t *testing.T) *env {
 	return &env{fixture.NewScene(t, mount, signedInAs(fixture.Owner()))}
 }
 
+// The two Stays answers that say a table has no Client column of its own.
+const (
+	followsEngagement = "no client_id: follows its Engagement"
+	followsRow        = "no client_id: follows the row it belongs to"
+)
+
 // schema is the public schema as the guard reads it: every column of every
 // table, which of them hold text or bytes, which foreign key columns point at
 // clients, and which tables lead there.
@@ -143,6 +149,9 @@ func schemaProblems(s schema, tables []client.DataTable) []string {
 				}
 			}
 		}
+		if (d.Stays == followsEngagement || d.Stays == followsRow) && len(s.direct[d.Name]) > 0 {
+			add("%s has a foreign key to clients, so its merge answer cannot be that it follows", d.Name)
+		}
 		if d.Deleted {
 			continue
 		}
@@ -221,6 +230,13 @@ func seeded(baseline, after snapshot) snapshot {
 
 func empty(value string) bool { return value == "" || value == "null" }
 
+// neverFilled is the kept columns a CHECK holds empty on a row that names a
+// Client, so no seed can show what Erasure does with them.
+var neverFilled = []string{
+	"consultation_requests.name", "consultation_requests.email", "consultation_requests.phone", "consultation_requests.dedupe_digest",
+	"credit_ledger.refund_request_key", "credit_ledger.stripe_payment_intent_id", "credit_ledger.stripe_refund_id",
+}
+
 // erasureProblems compares the seeded rows with what Erasure left of them.
 func erasureProblems(before, after snapshot, tables []client.DataTable) []string {
 	var problems []string
@@ -261,6 +277,9 @@ func erasureProblems(before, after snapshot, tables []client.DataTable) []string
 		}
 		for why, kept := range d.Kept {
 			for _, column := range kept {
+				if !held[column] && !slices.Contains(neverFilled, d.Name+"."+column) {
+					add("%s.%s is declared kept and the seed never fills it", d.Name, column)
+				}
 				if changed[column] {
 					add("%s.%s is declared kept (%s), and Erasure changed it", d.Name, column, why)
 				}
@@ -438,6 +457,8 @@ func TestDataTables_GuardNamesWhatIsUndeclared(t *testing.T) {
 		"probe_direct leads to clients", "probe_far leads to clients", "visits.probe_words has no", "visits.probe_list has no")
 	named(t, schemaProblems(s, altered("visits", func(d *client.DataTable) { d.ExportFile, d.Stays = "", "" })),
 		"no declared answer for export", "no declared answer for merge")
+	named(t, schemaProblems(s, altered("client_notes", func(d *client.DataTable) { d.Moves, d.Stays = false, followsEngagement })),
+		"client_notes has a foreign key to clients")
 }
 
 func TestDataTables_ErasureAndExportDoWhatTheyDeclare(t *testing.T) {
