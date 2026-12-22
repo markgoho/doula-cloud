@@ -7,8 +7,10 @@
 // There is one row per Practice, payer and transaction type, however many
 // doulas the Practice has. The clearinghouse has no idempotency key for an
 // enrollment, so a request is only ever made for a combination with no open
-// row, and the rows are reserved before the call. A rejected or canceled row
-// stays as history; Send again is a new request and a new row.
+// row, the rows are reserved before the call, and the clearinghouse is asked
+// first for an enrollment it already holds and no row here does (#3492). A
+// rejected or canceled row stays as history; Send again is a new request and a
+// new row.
 package payerenrollment
 
 import (

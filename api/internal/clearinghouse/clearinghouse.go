@@ -35,6 +35,12 @@ type Client interface {
 	// payer and transaction type. A request with no ProviderID registers the
 	// provider first and returns its id for the caller to keep.
 	CreateEnrollment(ctx context.Context, req EnrollmentRequest) (Enrollment, error)
+	// ListEnrollments reads every enrollment the clearinghouse holds for one
+	// provider with the payers named, whatever its status, oldest first. It is
+	// how an enrollment whose id was never kept is found again. Whatever it
+	// cannot read in full is an *Error, never a shorter list: a caller creates
+	// an enrollment on the strength of one not being here.
+	ListEnrollments(ctx context.Context, q EnrollmentQuery) ([]Enrollment, error)
 	// RetrieveEnrollment reads an enrollment's current status, tasks and
 	// documents. Webhook events are thin, so a handler calls it to learn
 	// what changed.
@@ -237,6 +243,14 @@ type EnrollmentRequest struct {
 	RequestedEffective Date
 	// UserEmail is the person the clearinghouse treats as the requester.
 	UserEmail string
+}
+
+// EnrollmentQuery names whose enrollments to list. PayerIDs are the ids an
+// EnrollmentRequest names a payer by.
+type EnrollmentQuery struct {
+	ProviderNPI   string
+	ProviderTaxID string
+	PayerIDs      []string
 }
 
 // TaskField is one thing a task asks the provider to give.

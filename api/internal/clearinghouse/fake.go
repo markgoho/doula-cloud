@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 )
@@ -12,6 +13,7 @@ import (
 const (
 	MethodCheckEligibility            = "CheckEligibility"
 	MethodCreateEnrollment            = "CreateEnrollment"
+	MethodListEnrollments             = "ListEnrollments"
 	MethodRetrieveEnrollment          = "RetrieveEnrollment"
 	MethodUploadEnrollmentDocument    = "UploadEnrollmentDocument"
 	MethodSubmitClaim                 = "SubmitClaim"
@@ -32,6 +34,11 @@ type scripted struct {
 	err   error
 }
 
+type filedEnrollment struct {
+	id  string
+	req EnrollmentRequest
+}
+
 // Fake is an in-memory Client. It answers each call from what a test scripted
 // for that method, in order, and from a plain default when nothing is
 // scripted, and it records every call. The local stack and every test that
@@ -42,6 +49,7 @@ type Fake struct {
 	calls       []FakeCall
 	queues      map[string][]scripted
 	enrollments map[string]Enrollment
+	filed       []filedEnrollment
 }
 
 // NewFake returns a Fake with nothing scripted and no calls recorded.
@@ -148,9 +156,27 @@ func (f *Fake) CreateEnrollment(_ context.Context, req EnrollmentRequest) (Enrol
 	if err == nil {
 		f.mu.Lock()
 		f.enrollments[e.ID] = e
+		f.filed = append(f.filed, filedEnrollment{id: e.ID, req: req})
 		f.mu.Unlock()
 	}
 	return e, err
+}
+
+// ListEnrollments answers with the enrollments CreateEnrollment recorded for
+// the provider and payers asked about, unless a test scripted otherwise.
+func (f *Fake) ListEnrollments(_ context.Context, q EnrollmentQuery) ([]Enrollment, error) {
+	return answer(f, MethodListEnrollments, q, func() []Enrollment {
+		var out []Enrollment
+		for _, filed := range f.filed {
+			if filed.req.Provider.NPI != q.ProviderNPI || filed.req.Provider.TaxID != q.ProviderTaxID || !slices.Contains(q.PayerIDs, filed.req.PayerID) {
+				continue
+			}
+			e := f.enrollments[filed.id]
+			e.PayerID, e.Transactions = filed.req.PayerID, filed.req.Transactions
+			out = append(out, e)
+		}
+		return out
+	})
 }
 
 // RetrieveEnrollment answers with the enrollment CreateEnrollment recorded,

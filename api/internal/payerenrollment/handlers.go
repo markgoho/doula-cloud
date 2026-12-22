@@ -26,6 +26,7 @@ import (
 
 const (
 	actionRequested     = string(activity.ActionPayerEnrollmentRequested)
+	actionFound         = string(activity.ActionPayerEnrollmentFound)
 	actionStatusChanged = string(activity.ActionPayerEnrollmentStatusChanged)
 )
 
@@ -49,7 +50,7 @@ type statusDiff struct {
 const (
 	msgUnknownPayer   = "Choose a payer from the list"
 	msgNotReachable   = "DoulaCloud could not reach the clearinghouse. Nothing was sent for the rest of this request. Try again in a few minutes"
-	msgMaybeCreated   = "The clearinghouse did not answer in time, so this request may or may not have been filed. Wait for Billing setup to show it before sending it again"
+	msgMaybeCreated   = "The clearinghouse did not answer in time, so this request may or may not have been filed. Try again in a few minutes. DoulaCloud looks for it before it sends another"
 	msgNoSuchRow      = "That enrollment was not found"
 	msgNothingToSend  = "Only a rejected or canceled enrollment can be sent again"
 	msgMissingDetails = "Add your Practice's %s in Billing details before you start an enrollment"
@@ -174,55 +175,95 @@ func request(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client
 		return
 	}
 
-	var created []string
+	day, err := practiceToday(ctx, c.Tx, c.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	orphans, err := orphaned(ctx, c.Tx, client, details, payer, todo)
+	if err != nil {
+		log.Printf("payerenrollment: looking for earlier enrollments with %s: %v", payer.ID, err)
+		if err := clearUnsent(ctx, c, payer.ID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		apierr.WriteError(w, msgNotReachable, http.StatusBadGateway)
+		return
+	}
+
+	// Orphans first: each names the provider id the clearinghouse registered,
+	// and it refuses to register the same provider twice.
+	var known, unknown []reservation
+	for _, t := range todo {
+		if _, ok := orphans[t.kind]; ok {
+			known = append(known, t)
+		} else {
+			unknown = append(unknown, t)
+		}
+	}
+	todo = slices.Concat(known, unknown)
+
+	var created, found []string
 	var callErr error
 	var keepErr error
 	for _, t := range todo {
-		e, err := client.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{
-			Provider:           provider.provider,
-			ProviderID:         providerID,
-			PayerID:            clearinghousePayerID(payer, t.kind),
-			Transactions:       []string{t.kind},
-			RequestedEffective: clearinghouse.Date(today(ctx)),
-			UserEmail:          provider.requesterEmail,
-		})
-		if err != nil {
-			callErr = err
-			break
+		e, isOrphan := orphans[t.kind]
+		if !isOrphan {
+			var err error
+			e, err = client.CreateEnrollment(ctx, clearinghouse.EnrollmentRequest{
+				Provider:           provider.provider,
+				ProviderID:         providerID,
+				PayerID:            clearinghousePayerID(payer, t.kind),
+				Transactions:       []string{t.kind},
+				RequestedEffective: clearinghouse.Date(today(ctx)),
+				UserEmail:          provider.requesterEmail,
+			})
+			if err != nil {
+				callErr = err
+				break
+			}
 		}
-		// The id the clearinghouse answered with is written first and on its
-		// own: it cannot be asked for again, so it is the one write that must
-		// not be lost to a failure in any later one.
+		// The id is written first and on its own, so a failure in any later
+		// write does not lose it. If this write itself fails, everything this
+		// request wrote is undone and the next press finds it as an orphan.
 		if _, err := c.Tx.ExecContext(ctx,
-			`UPDATE payer_enrollments SET enrollment_id = $2, status = $3, note = $4, status_since = $5 WHERE id = $1`,
-			t.id, e.ID, string(e.Status), e.Note, now); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			`UPDATE payer_enrollments SET enrollment_id = $2, status = $3, note = $4, status_since = $5,
+			        live_from = CASE WHEN $3 = 'live' THEN $6::date END
+			  WHERE id = $1`,
+			t.id, e.ID, string(e.Status), e.Note, now, day); err != nil {
 			log.Printf("payerenrollment: the clearinghouse took enrollment %s for %s and it could not be recorded: %v", e.ID, payer.ID, err)
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		created = append(created, t.kind)
+		if isOrphan {
+			found = append(found, t.kind)
+		} else {
+			created = append(created, t.kind)
+		}
 		if keepErr = keepRest(ctx, c, e, &providerID, now); keepErr != nil {
 			log.Printf("payerenrollment: keeping the rest of enrollment %s: %v", e.ID, keepErr)
 			break
 		}
 	}
 
-	// Rows with no enrollment id never reached the clearinghouse: clear them
-	// so the next press asks again.
-	if _, err := c.Tx.ExecContext(ctx,
-		`DELETE FROM payer_enrollments WHERE practice_id = $1 AND payer_id = $2 AND enrollment_id IS NULL`,
-		c.PracticeID, payer.ID); err != nil {
+	if err := clearUnsent(ctx, c, payer.ID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		log.Printf("payerenrollment: clearing unsent rows: %v", err)
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	if len(created) > 0 {
-		body, _ := json.Marshal(requestedDiff{PayerID: payer.ID, TransactionTypes: created})
+	for _, did := range []struct {
+		action string
+		kinds  []string
+	}{{actionFound, found}, {actionRequested, created}} {
+		if len(did.kinds) == 0 {
+			continue
+		}
+		body, _ := json.Marshal(requestedDiff{PayerID: payer.ID, TransactionTypes: did.kinds})
 		if err := activity.Record(ctx, c.Tx, activity.Entry{
 			PracticeID: c.PracticeID, SubjectKind: activity.SubjectPractice, SubjectID: c.PracticeID,
-			Action: actionRequested, Diff: body, Actor: activity.StaffActor(c.StaffID), CreatedAt: now,
+			Action: did.action, Diff: body, Actor: activity.StaffActor(c.StaffID), CreatedAt: now,
 		}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -244,6 +285,82 @@ func request(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client
 		return
 	}
 	answer(w, r, c)
+}
+
+// clearUnsent removes the reservations that hold no enrollment id, so the next
+// press asks again.
+func clearUnsent(ctx context.Context, c staffauth.Call, payerID string) error {
+	if _, err := c.Tx.ExecContext(ctx,
+		`DELETE FROM payer_enrollments WHERE practice_id = $1 AND payer_id = $2 AND enrollment_id IS NULL`,
+		c.PracticeID, payerID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		log.Printf("payerenrollment: clearing unsent rows: %v", err)
+		return fmt.Errorf("payerenrollment: clear unsent rows: %w", err)
+	}
+	return nil
+}
+
+// orphaned finds, for each transaction type about to be asked for, an open
+// enrollment the clearinghouse already holds for the same NPI, EIN and payer
+// and that no Practice's row does: one an earlier request created and could not
+// record. Of several, the oldest is kept and the others are logged. A draft is
+// left alone: DoulaCloud never files one, and the clearinghouse never works it.
+func orphaned(ctx context.Context, tx *sql.Tx, client clearinghouse.Client, d practicebilling.Details, payer payerrates.Payer, todo []reservation) (map[string]clearinghouse.Enrollment, error) {
+	var payerIDs []string
+	for _, t := range todo {
+		if id := clearinghousePayerID(payer, t.kind); !slices.Contains(payerIDs, id) {
+			payerIDs = append(payerIDs, id)
+		}
+	}
+	remote, err := client.ListEnrollments(ctx, clearinghouse.EnrollmentQuery{ProviderNPI: d.NPI, ProviderTaxID: d.EIN, PayerIDs: payerIDs})
+	if err != nil {
+		return nil, fmt.Errorf("list enrollments: %w", err)
+	}
+	taken, err := held(ctx, tx, remote)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	out := map[string]clearinghouse.Enrollment{}
+	for _, t := range todo {
+		for _, e := range remote {
+			if taken[e.ID] || isClosed(e.Status) || e.Status == clearinghouse.EnrollmentDraft ||
+				e.PayerID != clearinghousePayerID(payer, t.kind) || !slices.Contains(e.Transactions, t.kind) {
+				continue
+			}
+			if kept, ok := out[t.kind]; ok {
+				log.Printf("payerenrollment: the clearinghouse holds enrollment %s as well as %s for %s %s", e.ID, kept.ID, payer.ID, t.kind)
+				continue
+			}
+			out[t.kind] = e
+			taken[e.ID] = true
+		}
+	}
+	return out, nil
+}
+
+// held names the enrollments some Practice's row already holds. It looks past
+// this Practice's own rows, through the door the webhook uses, because an NPI
+// and EIN are typed in: another Practice's enrollment is not an orphan.
+func held(ctx context.Context, tx *sql.Tx, remote []clearinghouse.Enrollment) (map[string]bool, error) {
+	out := map[string]bool{}
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'true', true)`); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("payerenrollment: open the webhook door: %w", err)
+	}
+	for _, e := range remote {
+		var isHeld bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM payer_enrollments WHERE enrollment_id = $1)`, e.ID).Scan(&isHeld); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, fmt.Errorf("payerenrollment: who holds %s: %w", e.ID, err)
+		}
+		out[e.ID] = isHeld
+	}
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'false', true)`); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("payerenrollment: close the webhook door: %w", err)
+	}
+	return out, nil
 }
 
 // keepRest writes what follows the enrollment id: the provider id and the

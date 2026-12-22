@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -285,6 +286,7 @@ var stediTransactionKeys = map[string]string{
 
 var stediStatuses = map[string]EnrollmentStatus{
 	"DRAFT":                    EnrollmentDraft,
+	"SUBMITTED":                EnrollmentClearinghouseAction,
 	"STEDI_ACTION_REQUIRED":    EnrollmentClearinghouseAction,
 	"PROVIDER_ACTION_REQUIRED": EnrollmentProviderAction,
 	"PROVISIONING":             EnrollmentProvisioning,
@@ -293,22 +295,25 @@ var stediStatuses = map[string]EnrollmentStatus{
 	"CANCELED":                 EnrollmentCanceled,
 }
 
+func stediContact(c Contact) map[string]any {
+	return map[string]any{
+		keyFirstName: c.FirstName, keyLastName: c.LastName, "email": c.Email, "phone": c.Phone,
+		"streetAddress1": c.Address.Line1, "streetAddress2": c.Address.Line2,
+		"city": c.Address.City, "state": c.Address.State, "zipCode": c.Address.PostalCode,
+	}
+}
+
 // CreateEnrollment registers the provider when the request names none, then
 // creates the enrollment.
 func (s *Stedi) CreateEnrollment(ctx context.Context, req EnrollmentRequest) (Enrollment, error) {
 	providerID := req.ProviderID
 	if providerID == "" {
-		c := req.Provider.Contact
 		var created struct {
 			ID string `json:"id"`
 		}
 		err := s.do(ctx, request{method: http.MethodPost, url: s.Enrollments + "/2024-09-01/providers", body: map[string]any{
 			keyName: req.Provider.Name, keyNPI: req.Provider.NPI, "taxId": req.Provider.TaxID, "taxIdType": "EIN",
-			"contacts": []map[string]any{{
-				keyFirstName: c.FirstName, keyLastName: c.LastName, "email": c.Email, "phone": c.Phone,
-				"streetAddress1": c.Address.Line1, "streetAddress2": c.Address.Line2,
-				"city": c.Address.City, "state": c.Address.State, "zipCode": c.Address.PostalCode,
-			}},
+			"contacts": []map[string]any{stediContact(req.Provider.Contact)},
 		}}, &created)
 		if err != nil {
 			return Enrollment{}, err
@@ -326,10 +331,7 @@ func (s *Stedi) CreateEnrollment(ctx context.Context, req EnrollmentRequest) (En
 		"provider": map[string]any{"id": providerID}, "payer": map[string]any{"idOrAlias": req.PayerID},
 		"transactions": transactions, "userEmail": req.UserEmail,
 		"requestedEffectiveDate": compactDate(req.RequestedEffective), "status": "STEDI_ACTION_REQUIRED",
-		"primaryContact": map[string]any{
-			keyFirstName: req.Provider.Contact.FirstName, keyLastName: req.Provider.Contact.LastName,
-			"email": req.Provider.Contact.Email, "phone": req.Provider.Contact.Phone,
-		},
+		"primaryContact": stediContact(req.Provider.Contact),
 	}}, &created)
 	if err != nil {
 		return Enrollment{}, err
@@ -340,53 +342,61 @@ func (s *Stedi) CreateEnrollment(ctx context.Context, req EnrollmentRequest) (En
 	}, nil
 }
 
-// RetrieveEnrollment reads one enrollment.
-func (s *Stedi) RetrieveEnrollment(ctx context.Context, enrollmentID string) (Enrollment, error) {
-	var resp struct {
-		ID       string `json:"id"`
-		Status   string `json:"status"`
-		Note     string `json:"statusNote"`
-		Provider struct {
-			ID string `json:"id"`
-		} `json:"provider"`
-		Payer struct {
-			ID string `json:"id"`
-		} `json:"payer"`
-		Transactions map[string]struct {
-			Enroll bool `json:"enroll"`
-		} `json:"transactions"`
-		Tasks []struct {
-			ID               string `json:"id"`
-			ResponsibleParty string `json:"responsibleParty"`
-			IsComplete       bool   `json:"isComplete"`
-			Definition       struct {
-				ManualTask struct {
-					Instructions string `json:"instructions"`
-					Fields       []struct {
-						Key  string `json:"key"`
-						Type string `json:"type"`
-					} `json:"fields"`
-					Links []struct {
-						URL string `json:"url"`
-					} `json:"links"`
-				} `json:"manualTask"`
-			} `json:"definition"`
-		} `json:"tasks"`
+// stediEnrollment is an enrollment as Stedi's Retrieve Enrollment and List
+// Enrollments both answer it.
+type stediEnrollment struct {
+	ID       string `json:"id"`
+	Status   string `json:"status"`
+	Reason   string `json:"reason"`
+	Provider struct {
+		ID string `json:"id"`
+	} `json:"provider"`
+	Payer struct {
+		StediID   string `json:"stediPayerId"`
+		Submitted string `json:"submittedPayerIdOrAlias"`
+	} `json:"payer"`
+	Transactions map[string]struct {
+		Enroll bool `json:"enroll"`
+	} `json:"transactions"`
+	Tasks []struct {
+		ID               string `json:"id"`
+		ResponsibleParty string `json:"responsibleParty"`
+		IsComplete       bool   `json:"isComplete"`
+		Definition       struct {
+			ManualTask struct {
+				Instructions string `json:"instructions"`
+				Fields       []struct {
+					Key  string `json:"key"`
+					Type string `json:"fieldType"`
+				} `json:"fields"`
+				Links []struct {
+					URL string `json:"url"`
+				} `json:"links"`
+			} `json:"manualTask"`
+		} `json:"definition"`
+	} `json:"tasks"`
+}
+
+// payerID is the id the request named the payer by, when Stedi has it.
+func (r stediEnrollment) payerID() string {
+	if r.Payer.Submitted != "" {
+		return r.Payer.Submitted
 	}
-	if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/enrollments/" + url.PathEscape(enrollmentID)}, &resp); err != nil {
-		return Enrollment{}, err
-	}
-	status, known := stediStatuses[resp.Status]
+	return r.Payer.StediID
+}
+
+func (r stediEnrollment) enrollment() (Enrollment, error) {
+	status, known := stediStatuses[r.Status]
 	if !known {
 		return Enrollment{}, &Error{Kind: Unavailable, Message: "the enrollment has a status DoulaCloud does not know"}
 	}
-	e := Enrollment{ID: resp.ID, ProviderID: resp.Provider.ID, PayerID: resp.Payer.ID, Status: status, Note: resp.Note}
+	e := Enrollment{ID: r.ID, ProviderID: r.Provider.ID, PayerID: r.payerID(), Status: status, Note: r.Reason}
 	for kind, key := range stediTransactionKeys {
-		if resp.Transactions[key].Enroll {
+		if r.Transactions[key].Enroll {
 			e.Transactions = append(e.Transactions, kind)
 		}
 	}
-	for _, t := range resp.Tasks {
+	for _, t := range r.Tasks {
 		task := EnrollmentTask{
 			ID: t.ID, Complete: t.IsComplete, Instructions: t.Definition.ManualTask.Instructions,
 			ResponsibleParty: TaskForProvider,
@@ -407,6 +417,47 @@ func (s *Stedi) RetrieveEnrollment(ctx context.Context, enrollmentID string) (En
 		e.Tasks = append(e.Tasks, task)
 	}
 	return e, nil
+}
+
+// ListEnrollments reads every page of the provider's enrollments. The payer is
+// matched here and not by Stedi's payerIds filter, which takes only Stedi's
+// own payer ids and would find nothing for the primary payer ids DoulaCloud
+// enrolls with.
+func (s *Stedi) ListEnrollments(ctx context.Context, q EnrollmentQuery) ([]Enrollment, error) {
+	params := url.Values{"providerNpis": {q.ProviderNPI}, "providerTaxIds": {zip(q.ProviderTaxID)}, "sortBy": {"createdAt:asc"}}
+	var out []Enrollment
+	for {
+		var page struct {
+			Items []stediEnrollment `json:"items"`
+			Next  string            `json:"nextPageToken"`
+		}
+		if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/enrollments?" + params.Encode()}, &page); err != nil {
+			return nil, err
+		}
+		for _, item := range page.Items {
+			if !slices.Contains(q.PayerIDs, item.payerID()) {
+				continue
+			}
+			e, err := item.enrollment()
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, e)
+		}
+		if page.Next == "" {
+			return out, nil
+		}
+		params.Set("pageToken", page.Next)
+	}
+}
+
+// RetrieveEnrollment reads one enrollment.
+func (s *Stedi) RetrieveEnrollment(ctx context.Context, enrollmentID string) (Enrollment, error) {
+	var resp stediEnrollment
+	if err := s.do(ctx, request{method: http.MethodGet, url: s.Enrollments + "/2024-09-01/enrollments/" + url.PathEscape(enrollmentID)}, &resp); err != nil {
+		return Enrollment{}, err
+	}
+	return resp.enrollment()
 }
 
 // UploadEnrollmentDocument asks Stedi for an upload URL, puts the PDF there,
