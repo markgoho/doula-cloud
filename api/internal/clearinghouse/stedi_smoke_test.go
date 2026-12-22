@@ -15,7 +15,7 @@ import (
 
 // Run with a Stedi TEST key in the environment only:
 //
-//	STEDI_API_KEY="$(gcloud secrets versions access latest --secret=doula-cloud-stedi-api-key --project=doula-cloud)" \
+//	STEDI_API_KEY="$(gcloud secrets versions access 1 --secret=doula-cloud-stedi-api-key --project=doula-cloud)" \
 //	  go test -tags stedismoke -run TestStediSmoke -v ./internal/clearinghouse/
 //
 // Every value is synthetic: Stedi's documented eligibility mock requests, and
@@ -28,6 +28,14 @@ var mockMember = Person{FirstName: "Jane", LastName: "Doe"}
 type loggingTransport struct{ t *testing.T }
 
 func (l loggingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.GetBody != nil {
+		sent, err := r.GetBody()
+		if err != nil {
+			return nil, fmt.Errorf("read request: %w", err)
+		}
+		body, _ := io.ReadAll(sent)
+		l.t.Logf("SENT %s %s: %s", r.Method, r.URL.Path, body)
+	}
 	resp, err := http.DefaultTransport.RoundTrip(r)
 	if err != nil {
 		return nil, fmt.Errorf("round trip: %w", err)
@@ -51,19 +59,29 @@ func smokeClient(t *testing.T) *Stedi {
 	return NewStedi(key, &http.Client{Timeout: stediTimeout, Transport: loggingTransport{t}})
 }
 
-func TestStediSmokeEligibility(t *testing.T) {
-	s := smokeClient(t)
-	res, err := s.CheckEligibility(context.Background(), EligibilityRequest{
+func smokeEligibility(t *testing.T, day Date) EligibilityResult {
+	t.Helper()
+	res, err := smokeClient(t).CheckEligibility(context.Background(), EligibilityRequest{
 		PayerID: "60054", ProviderNPI: "1999999984", MemberID: "AETNA12345",
 		Name: mockMember, DateOfBirth: mockDOB, ServiceTypeCode: "30",
+		DateOfService: day,
 	})
 	t.Logf("err=%v plans=%+v rejections=%+v name=%+v dob=%s", err, res.Plans, res.Rejections, res.Name, res.DateOfBirth)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return res
+}
+
+func TestStediSmokeEligibility(t *testing.T) {
+	res := smokeEligibility(t, "")
 	if len(res.Plans) == 0 || !res.Plans[0].Active {
 		t.Errorf("want an active plan, got %+v", res.Plans)
 	}
+}
+
+func TestStediSmokeEligibilityForAPastDate(t *testing.T) {
+	smokeEligibility(t, Date(time.Now().UTC().AddDate(0, -1, 0).Format(time.DateOnly)))
 }
 
 func TestStediSmokeSubmitClaim(t *testing.T) {

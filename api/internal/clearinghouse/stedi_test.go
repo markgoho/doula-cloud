@@ -107,6 +107,21 @@ func TestStedi_ChecksEligibilityAndKeepsThePayersSpelling(t *testing.T) {
 	}
 }
 
+func TestStedi_AsksAboutTheDateOfServiceAndLeavesItOutWhenEmpty(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{eligibilityRoute: {200, `{}`}})
+	for _, day := range []clearinghouse.Date{"2026-11-03", ""} {
+		if _, err := s.CheckEligibility(context.Background(), clearinghouse.EligibilityRequest{DateOfService: day}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !strings.Contains((*log)[0].raw, `"dates":{"service":{"start":"2026-11-03"}}`) {
+		t.Errorf("sent %s, want the date of service", (*log)[0].raw)
+	}
+	if strings.Contains((*log)[1].raw, `"dates"`) {
+		t.Errorf("sent %s, want no date", (*log)[1].raw)
+	}
+}
+
 func TestStedi_AnswersATransportFailureAsAnErrorSaysWhetherToRetryAndNeverQuotesTheResponse(t *testing.T) {
 	for status, want := range map[int]clearinghouse.ErrorKind{
 		http.StatusConflict:            clearinghouse.InFlight,
