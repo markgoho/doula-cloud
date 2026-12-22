@@ -7,24 +7,18 @@ package staticweb
 
 import (
 	"bytes"
-	"compress/gzip"
 	"io/fs"
 	"net/http"
 	"os"
 	"path"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/andybalholm/brotli"
+	"doula-cloud/api/internal/httpcompress"
 )
 
-const (
-	hstsValue   = "max-age=31536000"
-	minCompress = 1024
-	brotliLevel = 5
-)
+const hstsValue = "max-age=31536000"
 
 var contentTypes = map[string]string{
 	".css":         "text/css; charset=utf-8",
@@ -129,9 +123,9 @@ func (s *server) serveFile(w http.ResponseWriter, r *http.Request, name string) 
 	} else {
 		w.Header().Set("Cache-Control", "no-cache")
 	}
-	if isCompressible(contentType) && len(data) >= minCompress {
+	if isCompressible(contentType) && len(data) >= httpcompress.MinBytes {
 		w.Header().Add("Vary", "Accept-Encoding")
-		if encoding := acceptedEncoding(r); encoding != "" {
+		if encoding := httpcompress.AcceptedEncoding(r); encoding != "" {
 			data = s.encode(name, encoding, data)
 			w.Header().Set("Content-Encoding", encoding)
 		}
@@ -144,17 +138,7 @@ func (s *server) encode(name, encoding string, data []byte) []byte {
 	if cached, ok := s.compressed.Load(key); ok {
 		return cached.([]byte)
 	}
-	var buf bytes.Buffer
-	if encoding == "br" {
-		bw := brotli.NewWriterLevel(&buf, brotliLevel)
-		_, _ = bw.Write(data)
-		_ = bw.Close()
-	} else {
-		gw := gzip.NewWriter(&buf)
-		_, _ = gw.Write(data)
-		_ = gw.Close()
-	}
-	cached, _ := s.compressed.LoadOrStore(key, buf.Bytes())
+	cached, _ := s.compressed.LoadOrStore(key, httpcompress.Encode(encoding, data))
 	return cached.([]byte)
 }
 
@@ -164,23 +148,4 @@ func isCompressible(contentType string) bool {
 		strings.HasPrefix(contentType, "application/manifest+json") ||
 		strings.HasPrefix(contentType, "image/svg+xml") ||
 		strings.HasPrefix(contentType, "image/x-icon")
-}
-
-func acceptedEncoding(r *http.Request) string {
-	accepted := map[string]bool{}
-	for part := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
-		token, params, _ := strings.Cut(part, ";")
-		if _, q, found := strings.Cut(strings.ReplaceAll(params, " ", ""), "q="); found {
-			if weight, err := strconv.ParseFloat(q, 64); err == nil && weight == 0 {
-				continue
-			}
-		}
-		accepted[strings.ToLower(strings.TrimSpace(token))] = true
-	}
-	for _, encoding := range []string{"br", "gzip"} {
-		if accepted[encoding] {
-			return encoding
-		}
-	}
-	return ""
 }

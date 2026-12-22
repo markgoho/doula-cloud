@@ -269,6 +269,12 @@ Every CSV the BFF writes goes through `csvsafe.NewWriter` (`api/internal/csvsafe
 
 Amount columns are not exempt as columns; a plain negative decimal (`-500`, `-5.00`) is exempt by value shape. A refund or credit in an amount column stays a number a spreadsheet can sum, and a cell like `-5+cmd` is still guarded, so no column can be forgotten and none can smuggle a formula. The archive's README says what the leading `'` means.
 
+### Compression: `httpcompress`
+
+`httpcompress.Middleware` (`api/internal/httpcompress`, #3742) is the outermost wrapper in both services' `routes()`, so a handler does nothing to be compressed. It sends brotli or gzip, by the request's `Accept-Encoding`, for a body of 1 KiB or more whose `Content-Type` is `application/json` or `application/problem+json`, and `Vary: Accept-Encoding` on every such response at any size. Everything else passes through untouched: another content type, a response with `Content-Disposition`, `Content-Encoding` or `Content-Range`, a `HEAD`, a request with `Range`, a 204 or 304, and a handler that flushes before 1 KiB. It is outside `idempotency.Wrap`, so a stored body is always plain and a replay is compressed for the request that asks.
+
+A response that returns a secret must not also repeat text from the request: compressed together, the body's length can give the secret away (the BREACH attack). Return the secret in a body of its own.
+
 ### Adding a Staff route: the files to touch
 
 1. **The handler and its `Mount`** in the feature package under `api/internal/<package>/`. Register a read with `g.Get(pattern, roles, h)`; an empty role list panics at startup, and `staffauth.AnyStaff` is the deliberate open declaration. Register a write under `/api/practices/...` with `ir.ReplayableGated` or `ir.ExemptGated` (the second takes the reason it is not replayable) and its role list; the forms without a role list need step 3. Pass `attaching=true` when the write is on an Engagement, so `staffauth.AttachingWrite` checks reach.
