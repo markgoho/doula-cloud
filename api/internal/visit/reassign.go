@@ -1,9 +1,9 @@
 package visit
 
 import (
-	"database/sql"
 	"fmt"
 	"net/http"
+	"reflect"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -15,7 +15,8 @@ import (
 
 // ReassignRequest names the Doula a Visit should be reassigned to.
 type ReassignRequest struct {
-	StaffID string `json:"staffId"`
+	StaffID      string `json:"staffId"`
+	AllowOverlap bool   `json:"allowOverlap"`
 }
 
 // ReassignResponse confirms who a Visit is now assigned to, and which of
@@ -66,11 +67,17 @@ func ReassignHandler(enq tasknudge.Enqueuer) apierr.Endpoint[ReassignResponse] {
 		// reassigned via an engagementId/visitId pair that don't actually
 		// belong together.
 		var previousStaffID string
-		var scheduledAt sql.NullTime
+		var plan Plan
 		var createdAt time.Time
-		if !lockVisit(w, r, c.Tx, `SELECT staff_id, scheduled_at, created_at FROM visits WHERE id = $1 AND engagement_id = $2 FOR UPDATE`,
-			visitID, engagementID, &previousStaffID, &scheduledAt, &createdAt) {
+		if !lockVisit(w, r, c.Tx, `SELECT staff_id, scheduled_at, scheduled_end_at, created_at FROM visits WHERE id = $1 AND engagement_id = $2 FOR UPDATE`,
+			visitID, engagementID, &previousStaffID, &plan.Start, &plan.End, &createdAt) {
 			return
+		}
+		overlaps := false
+		if staffID != previousStaffID {
+			if overlaps, ok = warnOfOverlap(w, r, c, staffID, plan, visitID, req.AllowOverlap); !ok {
+				return
+			}
 		}
 		if _, err := c.Tx.ExecContext(r.Context(),
 			`UPDATE visits SET staff_id = $1 WHERE id = $2 AND engagement_id = $3`,
@@ -87,16 +94,12 @@ func ReassignHandler(enq tasknudge.Enqueuer) apierr.Endpoint[ReassignResponse] {
 		// single-sided assignedStaffId on purpose: a creation has no
 		// "before", and writing a null one would say the Visit had
 		// previously been on nobody rather than that it did not exist.
-		var visitScheduledAt *time.Time
-		if scheduledAt.Valid {
-			visitScheduledAt = &scheduledAt.Time
-		}
-		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitReassigned, map[string]any{
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitReassigned, withOverlap(map[string]any{
 			activity.DiffKeyAssignedStaffIDBefore: previousStaffID,
 			activity.DiffKeyAssignedStaffIDAfter:  staffID,
-			activity.DiffKeyVisitScheduledAt:      visitScheduledAt,
+			activity.DiffKeyVisitScheduledAt:      plan.Start,
 			activity.DiffKeyVisitCreatedAt:        createdAt,
-		}) {
+		}, overlaps)) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return
 		}
@@ -122,7 +125,7 @@ func ReassignHandler(enq tasknudge.Enqueuer) apierr.Endpoint[ReassignResponse] {
 		}
 
 		w.JSON(http.StatusOK, ReassignResponse{VisitID: visitID, StaffID: staffID, NotifiedStaffIDs: notified})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
+	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
 }
 
 // queueReassignNotices queues the email to the Doula a Visit moved onto

@@ -88,6 +88,8 @@ type ScheduledVisit struct {
 	StaffID      string    `json:"staffId"`
 	StaffName    string    `json:"staffName"`
 	ScheduledAt  time.Time `json:"scheduledAt"`
+	// ScheduledEndAt: see Visit.ScheduledEndAt (#3935).
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
 	// IsOffEngagement: see Visit.IsOffEngagement (#2596).
 	IsOffEngagement bool `json:"isOffEngagement"`
 	// Type is DeriveType's own output (type.go), derived in the Practice's
@@ -414,7 +416,7 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 // "this parameter is NULL, or it matches". `$4` is the Doula a reader
 // picked; `$5` is the contractor rule she did not pick, and is NULL for
 // every caller ADR-0008 grants ambient reach.
-var scheduleSelect = `SELECT v.id, e.id, cl.given_name, cl.preferred_name, cl.family_name, s.id, s.name, v.scheduled_at,
+var scheduleSelect = `SELECT v.id, e.id, cl.given_name, cl.preferred_name, cl.family_name, s.id, s.name, v.scheduled_at, v.scheduled_end_at,
 	       ` + offEngagementBefore + `$7` + offEngagementAfter + `, e.pregnancy_ended_on::text, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type` + scheduleFromWhere
 
 // scheduleFromWhere is the rows the schedule holds, shared by the page and
@@ -536,7 +538,7 @@ func listScheduledVisits(
 		var endedOn *string
 		var moment Moment
 		if err := rows.Scan(&item.VisitID, &item.EngagementID, &givenName, &preferredName, &familyName,
-			&item.StaffID, &item.StaffName, &item.ScheduledAt, &item.IsOffEngagement, &endedOn,
+			&item.StaffID, &item.StaffName, &item.ScheduledAt, &item.ScheduledEndAt, &item.IsOffEngagement, &endedOn,
 			&moment.Start, &moment.Minutes, &moment.Recorded); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("visit: scan practice schedule row: %w", err)

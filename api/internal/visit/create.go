@@ -2,6 +2,7 @@ package visit
 
 import (
 	"net/http"
+	"reflect"
 	"time"
 
 	"github.com/google/uuid"
@@ -34,10 +35,14 @@ import (
 // on this Engagement with the Visit being added (#3685): the Visit and the
 // answer are one transaction, and a request someone else just answered is a
 // 409 that adds nothing.
+//
+// AllowOverlap adds a Visit the 409 OverlapResponse warned about (#3935).
 type CreateRequest struct {
 	StaffID        *string `json:"staffId"`
 	ScheduledAt    *string `json:"scheduledAt"`
+	ScheduledEndAt *string `json:"scheduledEndAt"`
 	VisitRequestID *string `json:"visitRequestId"`
+	AllowOverlap   bool    `json:"allowOverlap"`
 }
 
 // CreateResponse identifies the Visit row created. ScheduledAt is
@@ -52,6 +57,7 @@ type CreateResponse struct {
 	VisitID          string     `json:"visitId"`
 	StaffID          string     `json:"staffId"`
 	ScheduledAt      *time.Time `json:"scheduledAt,omitempty"`
+	ScheduledEndAt   *time.Time `json:"scheduledEndAt,omitempty"`
 	NotifiedStaffIDs []string   `json:"notifiedStaffIds"`
 }
 
@@ -86,7 +92,7 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		if req.StaffID != nil && !staffauth.ParseUUID(w, "staff", *req.StaffID) {
 			return
 		}
-		scheduledAt, ok := parseScheduledAt(w, req.ScheduledAt)
+		plan, ok := parsePlan(w, r, c, req.ScheduledAt, req.ScheduledEndAt)
 		if !ok {
 			return
 		}
@@ -103,11 +109,15 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 				return
 			}
 		}
+		overlaps, ok := warnOfOverlap(w, r, c, staffID, plan, "", req.AllowOverlap)
+		if !ok {
+			return
+		}
 
 		visitID := uuid.NewString()
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`INSERT INTO visits (id, engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3, $4)`,
-			visitID, engagementID, staffID, scheduledAt,
+			`INSERT INTO visits (id, engagement_id, staff_id, scheduled_at, scheduled_end_at) VALUES ($1, $2, $3, $4, $5)`,
+			visitID, engagementID, staffID, plan.Start, plan.End,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -118,7 +128,7 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		// an entry that answers it only sometimes cannot be read back as an
 		// answer at all. The actor is the Entry's own Actor, so the two
 		// together say who did it and to whom.
-		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitLogged, visitLoggedDiff(staffID, scheduledAt)) {
+		if !recordVisitActivity(w, r, c, engagementID, visitID, activity.ActionVisitLogged, visitLoggedDiff(staffID, plan, overlaps)) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return
 		}
@@ -157,7 +167,7 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		// both write paths run the one shared rule; a Visit created with
 		// no scheduledAt (the "log a past meeting" shape) leaves the
 		// Engagement where it is.
-		if !activateOnScheduled(w, r, c, engagementID, visitID, activity.ActionVisitLogged, scheduledAt) {
+		if !activateOnScheduled(w, r, c, engagementID, visitID, activity.ActionVisitLogged, plan.Start) {
 			// coverage:ignore reason: activateOnScheduled only reports false on a DB write failure, not exercised by unit tests
 			return
 		}
@@ -165,14 +175,19 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		w.JSON(http.StatusCreated, CreateResponse{
 			VisitID:          visitID,
 			StaffID:          staffID,
-			ScheduledAt:      scheduledAt,
+			ScheduledAt:      plan.Start,
+			ScheduledEndAt:   plan.End,
 			NotifiedStaffIDs: notified,
 		})
-	}, staffauth.Engagement())
+	}, staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
 }
 
 // visitLoggedDiff is who the Visit was put on and, when it has one, the
-// instant it is booked for, so Visits added in a row can be told apart (#3105).
-func visitLoggedDiff(staffID string, scheduledAt *time.Time) map[string]any {
-	return map[string]any{"assignedStaffId": staffID, activity.DiffKeyVisitScheduledAt: scheduledAt}
+// plan it is booked for, so Visits added in a row can be told apart (#3105).
+func visitLoggedDiff(staffID string, plan Plan, overlaps bool) map[string]any {
+	return withOverlap(map[string]any{
+		"assignedStaffId":                   staffID,
+		activity.DiffKeyVisitScheduledAt:    plan.Start,
+		activity.DiffKeyVisitScheduledEndAt: plan.End,
+	}, overlaps)
 }

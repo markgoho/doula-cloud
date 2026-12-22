@@ -187,6 +187,10 @@ const (
 	// it was answered and drops the card or the form in place of a generic
 	// conflict, never by reading the message.
 	CodeVisitRequestNotWaiting Code = "VISIT_REQUEST_NOT_WAITING"
+	// CodeVisitOverlap is #3935's press-through 409: the Doula already has a
+	// Visit during this one, nothing is saved, and the same request with
+	// allowOverlap goes through.
+	CodeVisitOverlap Code = "VISIT_OVERLAP"
 	// CodeAlreadyInAPractice is #3404's 409 on POST /api/staff/practice:
 	// the signed-in identity belongs to a Practice. Its own code, so the
 	// signup screen offers the way to that Practice in place of a button

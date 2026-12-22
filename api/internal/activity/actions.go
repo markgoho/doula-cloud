@@ -515,6 +515,13 @@ const (
 	DiffKeyVisitScheduledAt = "visitScheduledAt"
 	DiffKeyVisitCreatedAt   = "visitCreatedAt"
 
+	// DiffKeyVisitScheduledEndAt is the planned end beside
+	// DiffKeyVisitScheduledAt (#3935). DiffKeyOverlapAllowed is there, and
+	// true, where Staff saved the Visit over the warning that its Doula has
+	// another then.
+	DiffKeyVisitScheduledEndAt = "visitScheduledEndAt"
+	DiffKeyOverlapAllowed      = "overlapAllowed"
+
 	// DiffKeyCausedBy is the action whose write made an automatic
 	// ActionCarePhaseChanged move, beside the Visit it wrote (#3756). A
 	// manual move, and a row written before #3756, carries none.

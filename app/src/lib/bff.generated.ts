@@ -81,7 +81,7 @@ export interface ActivitypageStamp {
 	by: string;
 }
 
-export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'ALREADY_IN_A_PRACTICE';
+export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'VISIT_OVERLAP' | 'ALREADY_IN_A_PRACTICE';
 
 export interface ApihelloResponse {
 	message: string;
@@ -2065,6 +2065,7 @@ export interface PortalDetail {
 export interface PortalVisit {
 	visitId: string;
 	scheduledAt: string;
+	scheduledEndAt?: string;
 	doulaName: string;
 	doulaPicture?: string;
 	hasHappened: boolean;
@@ -2571,6 +2572,7 @@ export interface Visit {
 	staffName: string;
 	createdAt: string;
 	scheduledAt?: string;
+	scheduledEndAt?: string;
 	notes?: string;
 	startedAt?: string;
 	durationMinutes?: number;
@@ -2594,6 +2596,7 @@ export interface VisitCreateResponse {
 	visitId: string;
 	staffId: string;
 	scheduledAt?: string;
+	scheduledEndAt?: string;
 	notifiedStaffIds: string[];
 }
 
@@ -2613,6 +2616,20 @@ export interface VisitNotesResponse {
 	notes: string;
 }
 
+export interface VisitOverlap {
+	staffId: string;
+	staffName: string;
+	scheduledAt: string;
+	scheduledEndAt?: string;
+}
+
+export interface VisitOverlapResponse {
+	code: ApierrCode;
+	message: string;
+	details?: Record<string, string>;
+	overlaps?: VisitOverlap[];
+}
+
 export interface VisitPracticeScheduleResponse {
 	items: VisitScheduledVisit[];
 	nextCursor?: string;
@@ -2630,6 +2647,7 @@ export interface VisitReassignResponse {
 export interface VisitScheduleResponse {
 	visitId: string;
 	scheduledAt?: string;
+	scheduledEndAt?: string;
 }
 
 export interface VisitScheduledVisit {
@@ -2639,6 +2657,7 @@ export interface VisitScheduledVisit {
 	staffId: string;
 	staffName: string;
 	scheduledAt: string;
+	scheduledEndAt?: string;
 	isOffEngagement: boolean;
 	type: VisitType;
 }
@@ -2733,8 +2752,11 @@ The other bodies a route is declared to send, under another role or status.
 */
 export interface BffAlsoBodies {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsContractorInvoicesResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitOverlapResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitOverlapResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientEditConflictResponse;
 }
 
