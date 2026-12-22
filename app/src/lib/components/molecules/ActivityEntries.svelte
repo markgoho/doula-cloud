@@ -202,6 +202,7 @@
 			flex-wrap: wrap;
 			gap: 0 var(--space-2);
 			align-items: baseline;
+			overflow-wrap: anywhere;
 		}
 
 		.entries[data-size='moments'] > .entry:not([data-small]) .value {

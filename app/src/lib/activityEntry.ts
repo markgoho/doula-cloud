@@ -341,7 +341,8 @@ function amountValue(values: Record<string, unknown>, zone: string): string | un
 	const due = text(values.dueOn);
 	const how = PAID_BY[text(values.paymentMethodType) ?? text(values.method) ?? ''];
 	const schedule = typeof values.part === 'number' && typeof values.parts === 'number' && `payment schedule, ${values.part} of ${values.parts}`;
-	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, schedule, how].filter(Boolean);
+	const where = values.origin === 'stripe_dashboard' && "in the Practice's Stripe account";
+	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, schedule, how, where].filter(Boolean);
 	return parts.length > 0 ? parts.join(', ') : undefined;
 }
 
@@ -377,9 +378,34 @@ function birthStart(side: unknown): string {
 	return startRule ? onCallStartWords({ startRule, startWeek }) : "The Practice's rule";
 }
 
+const NOTICES: Record<string, string> = { raised: 'New Invoice', payment_received: 'Payment received' };
+
+function onCallDays(values: Record<string, unknown>, zone: string): string {
+	const { from, to } = (values.after ?? {}) as { from?: unknown; to?: unknown };
+	const day = (value: unknown) => text(value) && formatCalendarDayThisYear(value as string, zone);
+	const first = day(from);
+	const last = day(to);
+	if (first && last) return `${first} to ${last}`;
+	if (first) return `from ${first}`;
+	return last ? `last day ${last}` : 'whole window';
+}
+
+function namedFact(action: string, values: Record<string, unknown>, zone: string): string | undefined {
+	if (action === 'on_call_narrowing_changed') {
+		const doula = text(values.attachedStaffName);
+		return doula && `${doula}, ${onCallDays(values, zone)}`;
+	}
+	if (action === 'invoice_notice_sent') return NOTICES[text(values.notice) ?? ''];
+	if (action === 'invoice_medicaid_override') {
+		const service = text(values.service);
+		return service && `Not covered: ${service}`;
+	}
+	return undefined;
+}
+
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
-	const cause = careCause(action, values, zone);
-	if (cause) return { fact: cause };
+	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);
+	if (fact) return { fact };
 	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
 	if (action === 'birth_outcome_recorded') {
 		const ended = text(values.pregnancyEndedOnAfter);
@@ -509,7 +535,8 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 			return kind ? { fact: kindLabel(kind) } : undefined;
 		}
 		case 'reason': {
-			const reason = DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
+			const voided = text(values.voidReason);
+			const reason = voided ? `Reason: ${voided}` : DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
 			return reason ? { fact: reason } : undefined;
 		}
 		case 'payer': {
