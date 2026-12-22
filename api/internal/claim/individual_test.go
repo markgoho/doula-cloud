@@ -6,7 +6,6 @@ import (
 
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
-	"doula-cloud/api/internal/fixture"
 )
 
 func (e *env) asIndividual() {
