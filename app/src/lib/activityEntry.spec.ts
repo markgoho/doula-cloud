@@ -81,6 +81,7 @@ describe('titles', () => {
 });
 
 const value = (facts: ActivityEntry['facts'], action = 'x') => entryValue(entry({ action, facts }), ZONE);
+const payer = (values: Record<string, unknown>) => value({ kind: 'payer', values });
 const care = (values: Record<string, unknown>) => value({ kind: 'change', values }, 'care_phase_changed');
 
 describe('entryValue', () => {
@@ -134,6 +135,21 @@ describe('entryValue', () => {
 	it('reads the day a pregnancy ended', () => {
 		expect(value({ kind: 'change', values: { pregnancyEndedOnAfter: '2026-12-10' } }, 'birth_outcome_recorded')).toEqual({ fact: 'Dec 10' });
 		expect(value({ kind: 'change', values: {} }, 'birth_outcome_recorded')).toBeUndefined();
+	});
+
+	it('reads who pays, with its day or how the check came out', () => {
+		expect(payer({ payer: 'New York Medicaid', effectiveFrom: '2026-12-01' })).toEqual({ fact: 'New York Medicaid, from Dec 1' });
+		expect(payer({ payerBefore: 'New York Medicaid', payer: 'Fidelis Care', effectiveFrom: '2027-03-01' })).toEqual({
+			was: 'New York Medicaid',
+			now: 'Fidelis Care, from Mar 1, 2027'
+		});
+		expect(payer({ payerBefore: 'TRICARE', payer: 'TRICARE', effectiveFrom: '2026-12-01' })).toEqual({ fact: 'TRICARE, from Dec 1' });
+		expect(payer({ payer: 'Fidelis Care', effectiveTo: '2027-06-30' })).toEqual({ fact: 'Fidelis Care, last day Jun 30, 2027' });
+		expect(payer({ payer: 'Fidelis Care', outcome: 'covered' })).toEqual({ fact: 'Fidelis Care, covered' });
+		expect(payer({ payer: 'Fidelis Care', outcome: 'not_covered' })).toEqual({ fact: 'Fidelis Care, not covered' });
+		expect(payer({ payer: 'Fidelis Care', outcome: 'plan_not_enrolled' })).toEqual({ fact: 'Fidelis Care, covered, not enrolled' });
+		expect(payer({ payer: 'Fidelis Care', outcome: 'failed' })).toEqual({ fact: 'Fidelis Care, not confirmed' });
+		expect(payer({})).toBeUndefined();
 	});
 
 	it('reads a doula, a kind of care, a reason, a gap and an export', () => {

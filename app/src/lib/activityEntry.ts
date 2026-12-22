@@ -413,6 +413,31 @@ function gapValue(values: Record<string, unknown>, zone: string): string | undef
 	return `${atClock(from, zone)} to ${end}`;
 }
 
+const COVERAGE: Record<string, string> = {
+	covered: 'covered',
+	not_covered: 'not covered',
+	plan_not_enrolled: 'covered, not enrolled',
+	failed: 'not confirmed',
+	refused: 'not confirmed'
+};
+
+function payerValue(values: Record<string, unknown>, zone: string): ActivityValue | undefined {
+	const payer = text(values.payer);
+	if (!payer) return undefined;
+	const from = text(values.effectiveFrom);
+	const to = text(values.effectiveTo);
+	const fact = [
+		payer,
+		from && `from ${formatCalendarDayThisYear(from, zone)}`,
+		to && `last day ${formatCalendarDayThisYear(to, zone)}`,
+		COVERAGE[text(values.outcome) ?? '']
+	]
+		.filter(Boolean)
+		.join(', ');
+	const was = text(values.payerBefore);
+	return was && was !== payer ? { was, now: fact } : { fact };
+}
+
 const EXPORTS: Record<string, (values: Record<string, unknown>) => string | undefined> = {
 	invoices_exported: invoicesExportedDetail,
 	clients_exported: clientsExportedDetail,
@@ -450,6 +475,9 @@ export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | 
 		case 'reason': {
 			const reason = DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
 			return reason ? { fact: reason } : undefined;
+		}
+		case 'payer': {
+			return payerValue(values, zone);
 		}
 		case 'gap': {
 			const fact = gapValue(values, zone);

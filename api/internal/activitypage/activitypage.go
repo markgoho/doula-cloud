@@ -30,9 +30,7 @@
 //
 // It applies no access gate. A caller must already know its reader may
 // see this subject before calling -- activitygate.CanAccessSubject on
-// the Staff side, a Client-portal ownership check on the other -- the
-// same division of labor engagement.ListActivityHandler always drew
-// between its own 404 gate and its SQL filter. Beneath that, every read
+// the Staff side, a Client-portal ownership check on the other. Beneath that, every read
 // runs on the caller's own transaction, so activity_practice_visibility
 // (00051) is still in force; the practice_id predicate this package
 // always writes is the second, app-layer half of that pair, so a bug in
@@ -67,17 +65,11 @@ const DefaultPageSize = 30
 // Client -- or empty to exclude nothing. They are bound as parameters,
 // so this is a list of action names and never a fragment of SQL: a
 // caller has no way to put anything but a value here.
-//
-// IncludedActions is the other direction (#2755): when non-empty the read
-// returns only these actions, ANDed with ExcludedActions, so a filter a
-// reader chooses never lifts a gate the reader's role sets. Bound as
-// parameters the same way.
 type Query struct {
 	PracticeID      string
 	SubjectKind     string
 	SubjectID       string
 	ExcludedActions []string
-	IncludedActions []string
 	After           *pagecursor.Cursor
 	PageSize        int
 }
@@ -217,8 +209,7 @@ var sharedJoins = SharedActorJoin.Joins
 // It is exported for one reason, named so the next reader does not have
 // to guess: a plan-cost guard has to EXPLAIN the statement that actually
 // ships, not a hand-copied literal beside it, or the guard drifts from
-// the query the moment either changes. engagement's own JIT canary
-// (#1077) is the caller.
+// the query the moment either changes.
 func Statement[T any](q Query, p Projection[T]) (string, []any) {
 	args := []any{q.PracticeID, q.SubjectKind, q.SubjectID}
 	placeholder := func(v any) string {
@@ -243,16 +234,6 @@ func Statement[T any](q Query, p Projection[T]) (string, []any) {
 	if len(q.ExcludedActions) > 0 {
 		sb.WriteString("\n	  AND a.action NOT IN (")
 		for i, action := range q.ExcludedActions {
-			if i > 0 {
-				sb.WriteString(", ")
-			}
-			sb.WriteString(placeholder(action))
-		}
-		sb.WriteString(")")
-	}
-	if len(q.IncludedActions) > 0 {
-		sb.WriteString("\n	  AND a.action IN (")
-		for i, action := range q.IncludedActions {
 			if i > 0 {
 				sb.WriteString(", ")
 			}

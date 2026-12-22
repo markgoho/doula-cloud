@@ -72,19 +72,7 @@ func TestTakeOffDoulaHandler_EndsTheAttachmentAndRecordsIt(t *testing.T) {
 		t.Fatalf("ended rows = %d by %q, want one ended by the caller", rows, endedBy)
 	}
 	assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "doula_taken_off"), map[string]any{activity.DiffKeyAttachedStaffID: e.Doula.ID})
-	ledger := e.activityAs(e.Staff)
-	var found bool
-	for _, entry := range ledger.Items {
-		if entry.Action == "doula_taken_off" {
-			found = true
-			if entry.ActorName != attachingOwnerName || entry.Detail != "Doula removed: "+attachedDoulaName || entry.CreatedAt.IsZero() {
-				t.Fatalf("ledger entry = %+v, want who, whom and when", entry)
-			}
-		}
-	}
-	if !found {
-		t.Fatalf("ledger = %+v, want a doula_taken_off entry", ledger.Items)
-	}
+	e.assertDoulaEntry(e.Staff, activity.ActionDoulaTakenOff, attachingOwnerName, attachedDoulaName)
 	if n := e.countTakenOffNotices(e.Doula.ID); n != 1 {
 		t.Fatalf("notices = %d, want 1", n)
 	}

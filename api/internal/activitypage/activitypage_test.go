@@ -28,8 +28,8 @@ const (
 
 // probe is the row type these tests project into: the shared facts, plus
 // the one extra column a diff-aware caller asks for. It stands in for
-// engagement.ActivityEntry and staffauth.MembershipChange without
-// dragging either package's DTO into this one.
+// staffauth.MembershipChange without dragging that package's DTO into
+// this one.
 type probe struct {
 	id        string
 	action    string
@@ -299,23 +299,6 @@ func TestList_PagesNewestFirstPastAnExclusionAndAnExtraJoin(t *testing.T) {
 	if len(second.Items) != 2 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 2/false/nil -- the excluded row must not reappear",
 			len(second.Items), second.HasMore, second.NextCursor)
-	}
-
-	// #2755: an inclusion narrows to the actions named, and it is ANDed
-	// with the exclusion, so naming an excluded action cannot bring it back.
-	only, err := activitypage.List(t.Context(), tx, activitypage.Query{
-		PracticeID:      practiceID,
-		SubjectKind:     activity.SubjectEngagement,
-		SubjectID:       engagementID,
-		IncludedActions: []string{kept[1], kept[3], q.ExcludedActions[1]},
-		ExcludedActions: q.ExcludedActions,
-		PageSize:        10,
-	}, joined)
-	if err != nil {
-		t.Fatalf("List with an inclusion: %v", err)
-	}
-	if len(only.Items) != 2 || only.Items[0] != "birth_plan_started/Renata Alvarez" || only.Items[1] != "visit_scheduled/Renata Alvarez" {
-		t.Errorf("included = %v, want birth_plan_started then visit_scheduled and no excluded row", only.Items)
 	}
 }
 

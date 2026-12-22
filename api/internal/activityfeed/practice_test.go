@@ -12,8 +12,7 @@ import (
 
 // TestPracticeHandler_SpansEverySubjectKindNewestFirst proves AC1: the
 // practice-scoped feed reads across every subject kind (not just one, the
-// way engagement.ListActivityHandler and client.DetailHandler's own
-// mergedHistory each read one), newest first.
+// way client.DetailHandler's own mergedHistory reads one), newest first.
 func TestPracticeHandler_SpansEverySubjectKindNewestFirst(t *testing.T) {
 	db := testdb.New(t)
 	const identityUID = "owner-feed-spans-kinds"
@@ -131,8 +130,6 @@ func TestPracticeHandler_BatchOverflowStillPaginatesCorrectly(t *testing.T) {
 	t.Fatalf("did not reach a terminal page within 10 requests; saw %d of %d items", seen, total)
 }
 
-// TestPracticeHandler_InvalidCursorRejected mirrors
-// engagement.TestListActivityHandler_InvalidCursorRejected.
 func TestPracticeHandler_InvalidCursorRejected(t *testing.T) {
 	db := testdb.New(t)
 	const identityUID = "owner-feed-bad-cursor"
@@ -245,8 +242,7 @@ func TestPracticeHandler_PracticeScopedRowVisibleToOwnerAndAdminOnly(t *testing.
 
 // TestPracticeHandler_MoneyTierAppliedPerRow proves ADR-0008's money tier
 // (as amended by #282) is enforced row by row in the cross-subject feed
-// (via activitygate.CanSeeAction), not only by
-// engagement.ListActivityHandler's own single-subject SQL exclusion: a
+// (via activitygate.CanSeeAction): a
 // contractor Doula sees an ordinary Engagement event but never an
 // Invoice one. An employed Doula no longer excludes money rows at all
 // under #282, so the contractor -- not the employee -- is the population

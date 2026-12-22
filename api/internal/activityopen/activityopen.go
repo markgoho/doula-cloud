@@ -23,8 +23,7 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// The types Resolve speaks are activitypage's, so the Engagement ledger
-// can carry them without importing this package.
+// The types Resolve speaks are activitypage's.
 type (
 	// Opens is what an entry opens for its reader.
 	Opens = activitypage.Opens
@@ -139,7 +138,7 @@ func openPayers(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending
 			continue
 		}
 		values := map[string]activitypage.Value{}
-		for key, value := range engagement.PayerFacts(activity.EngagementAction(entries[i].Action), opened) {
+		for key, value := range engagement.PayerFacts(entries[i].Action, opened) {
 			values[key] = value
 		}
 		if len(values) > 0 {

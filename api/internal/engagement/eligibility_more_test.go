@@ -26,7 +26,7 @@ func TestCheck_ReadsPastAnInactivePlanToTheActiveOne(t *testing.T) {
 func TestCheck_AManagedCarePayerTheStateProgramCoversBecomesFeeForService(t *testing.T) {
 	e := newPayerEnv(t)
 	e.ready()
-	e.script(activePlan("New York Medicaid"), nil)
+	e.script(activePlan(nyMedicaid), nil)
 	req := medicaid(periodStart)
 	req.Kind = engagement.PayerMedicaidManaged
 	req.Plan = nyPlan
@@ -67,7 +67,7 @@ func TestConfirmedPayerName_OnlyForAConfirmedPayerInForce(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx2.Rollback() }()
-	if got, err := engagement.ConfirmedPayerName(t.Context(), tx2, e.Engagement.ID, inForce); err != nil || got != "New York Medicaid" {
+	if got, err := engagement.ConfirmedPayerName(t.Context(), tx2, e.Engagement.ID, inForce); err != nil || got != nyMedicaid {
 		t.Fatalf("with a confirmed Payer: %q, %v", got, err)
 	}
 }

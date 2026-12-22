@@ -664,7 +664,7 @@ const (
 	// pays for an Engagement's care (#3466, #3381): a Payer recorded, replaced
 	// from a date, or given its last day. The first sealed Engagement actions:
 	// the diff carries a member ID, so it is sealed under the Client's key and
-	// the Engagement ledger opens it for Staff. Each is in staffingActions: the
+	// activityopen opens it for Staff, never the member ID. Each is in staffingActions: the
 	// Client reads one line about who pays, never the record of how it came to
 	// be.
 	ActionPayerRecorded EngagementAction = "payer_recorded"
@@ -914,9 +914,8 @@ var moneyActions = map[EngagementAction]bool{
 
 // MoneyActions returns every action ADR-0008 keeps Owner/Admin-only,
 // sorted for a deterministic query string. activitygate's engagement Rule
-// (api/internal/activitygate) adapts this into its RestrictedActions,
-// which engagement.ListActivityHandler builds its SQL exclusion clause
-// from -- never a hand-copied literal list, so the write side (which
+// (api/internal/activitygate) adapts this into its RestrictedActions
+// -- never a hand-copied literal list, so the write side (which
 // names these actions) and the read side (which filters them) can never
 // drift apart.
 func MoneyActions() []EngagementAction {
@@ -1046,8 +1045,7 @@ var staffingActions = map[EngagementAction]bool{
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps
 // off a Client's own portal ledger, sorted for a deterministic query
-// string -- the same shape MoneyActions already gives
-// engagement.ListActivityHandler, so a caller building a SQL exclusion
+// string -- the same shape as MoneyActions, so a caller building a SQL exclusion
 // clause for the Client-portal reader never hand-copies the literal list.
 func StaffingActions() []EngagementAction {
 	out := make([]EngagementAction, 0, len(staffingActions))

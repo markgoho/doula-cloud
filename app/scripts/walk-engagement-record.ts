@@ -77,7 +77,7 @@ const PANE_READS: readonly { pane: string; pattern: RegExp }[] = [
 	{ pane: 'doula-fees', pattern: /\/engagements\/[^/]+\/doula-fees$/ },
 	{ pane: 'birth-plan', pattern: /\/engagements\/[^/]+\/plans\/birth_plan$/ },
 	{ pane: 'care-plan', pattern: /\/engagements\/[^/]+\/plans\/care_plan$/ },
-	{ pane: 'activity', pattern: /\/engagements\/[^/]+\/activity$/ },
+	{ pane: 'activity', pattern: /\/practices\/[^/]+\/activity$/ },
 	{ pane: 'details', pattern: /\/clients\/[^/?]+$/ }
 ];
 

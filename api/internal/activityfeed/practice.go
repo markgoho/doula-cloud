@@ -22,7 +22,7 @@ import (
 )
 
 // practicePageSize is the fixed number of rows one page of the feed
-// carries, matching engagement.activityPageSize's own reasoning.
+// carries.
 const practicePageSize = 30
 
 // practiceBatchSize is how many raw rows one query fetches before
@@ -44,8 +44,7 @@ const practiceBatchSize = practicePageSize * 4
 // refused by the gate itself (activitygate's own doc comment), and
 // ADR-0008's money tier is applied the same per-row way the gate already
 // states it for a cross-subject reader (activitygate.CanSeeAction's own
-// doc comment) rather than engagement.ListActivityHandler's single-subject
-// SQL exclusion. Must be mounted behind staffauth.Middleware.
+// doc comment). Must be mounted behind staffauth.Middleware.
 //
 // #3623: ?kind= narrows to one activity.Group and ?person= to what one
 // Staff member did; each entry says what it opens for this reader, carries
@@ -211,8 +210,7 @@ const personSubjectKind = activity.SubjectMembership
 
 // listPracticeActivityQueryTemplate and its "after" counterpart carry no
 // subject_kind clause at all -- the one thing that makes this a
-// practice-wide feed rather than engagement.listEngagementActivity's own
-// single-subject query. %[1]d is practiceBatchSize+1 (the "+1 sentinel"
+// practice-wide feed rather than a single-subject query. %[1]d is practiceBatchSize+1 (the "+1 sentinel"
 // pattern engagement.go already uses, generalized to a batch): a compile-
 // time constant this package itself wrote, never request input, so
 // gosec's G201 does not apply.
@@ -239,7 +237,7 @@ const personSubjectKind = activity.SubjectMembership
 // since no index leaves the rows already in (created_at, id) order across
 // every subject_kind. Most of that time is the actor-name JOIN to staff
 // re-evaluating its own RLS policy per row (a pre-existing cost
-// engagement.listEngagementActivity and client.detail.go's own staff
+// client.detail.go's own staff
 // joins already pay, not something new here) rather than the activity
 // scan itself, which alone runs in under a millisecond. The perf test now
 // EXPLAINs listPracticeActivityQuery itself (moved into this package,

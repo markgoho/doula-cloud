@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
@@ -165,7 +166,7 @@ func TestAttachSelfHandler_RoleTable(t *testing.T) {
 				t.Fatalf("doula_attached entries = %d, want 1", n)
 			}
 			assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "doula_attached"), map[string]any{"attachedStaffId": e.Staff.ID})
-			e.assertOneLedgerEntry(e.Staff, doulaName, "Doula added: "+doulaName)
+			e.assertDoulaEntry(e.Staff, activity.ActionDoulaAttached, doulaName, doulaName)
 
 			after := e.detail()
 			if after.CanAttachSelf {

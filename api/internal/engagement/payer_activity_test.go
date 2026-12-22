@@ -18,8 +18,8 @@ import (
 
 func (e *env) recordAndEndPayer() {
 	e.T.Helper()
-	e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
-	changed := medicaid("2027-03-01")
+	e.recordPayer(medicaid(periodStart), http.StatusCreated)
+	changed := medicaid(marchFirst)
 	changed.Kind, changed.Plan = engagement.PayerMedicaidManaged, nyPlan
 	second := e.recordPayer(changed, http.StatusCreated)
 	e.endPayer(second.ID, "2027-06-30", http.StatusOK)
@@ -81,9 +81,9 @@ func TestPayerActivity_OnlyWhoReachesTheCareReadsItsValues(t *testing.T) {
 	e.Exec(`UPDATE engagement_attachments SET ended_at = now(), ended_by = staff_id, ended_reason = 'taken_off' WHERE staff_id = $1`, ended.ID)
 
 	want := map[string]map[string]any{
-		"payer_recorded": {"payer": "New York Medicaid", "effectiveFrom": "2027-01-01"},
-		"payer_changed":  {"payerBefore": "New York Medicaid", "payer": "Fidelis Care", "effectiveFrom": "2027-03-01"},
-		"payer_ended":    {"payer": "Fidelis Care", "effectiveTo": "2027-06-30"},
+		"payer_recorded": {factPayer: nyMedicaid, fieldFrom: periodStart},
+		"payer_changed":  {"payerBefore": nyMedicaid, factPayer: "Fidelis Care", fieldFrom: marchFirst},
+		"payer_ended":    {factPayer: "Fidelis Care", "effectiveTo": "2027-06-30"},
 	}
 	for name, tc := range map[string]struct {
 		who   fixture.StaffRecord
@@ -98,11 +98,6 @@ func TestPayerActivity_OnlyWhoReachesTheCareReadsItsValues(t *testing.T) {
 		"a contractor who was never on it":   {e.Colleague(fixture.Contractor()), false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			wantLedger := http.StatusNotFound
-			if tc.reads {
-				wantLedger = http.StatusOK
-			}
-			_ = e.readBody(e.engagementURL("/activity"), wantLedger, e.As(tc.who))
 			for _, query := range []string{"?engagement=" + e.Engagement.ID, "?client=" + e.Engagement.Client.ID, ""} {
 				got := payerFacts(t, e.readBody(e.PracticeURL("/activity"+query), http.StatusOK, e.As(tc.who)))
 				if !tc.reads {
@@ -137,7 +132,7 @@ func TestPayerActivity_StaffOfAnotherPracticeReadNothing(t *testing.T) {
 
 func TestPayerActivity_AnErasedClientsEntryStaysAndSaysNothing(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()))
-	e.recordPayer(medicaid("2027-01-01"), http.StatusCreated)
+	e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	read := func() map[string]any {
 		return payerFacts(t, e.readBody(e.PracticeURL("/activity?engagement="+e.Engagement.ID), http.StatusOK, e.SignedIn))["payer_recorded"]
 	}

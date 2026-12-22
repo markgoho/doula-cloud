@@ -2,6 +2,7 @@ package activitygate_test
 
 import (
 	"database/sql"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/activity"
@@ -137,56 +138,41 @@ func requireOwnerAndContractorAccess(t *testing.T, practiceName, kind string) {
 }
 
 // TestCanAccessSubject_Engagement proves the shared gate's engagement Rule
-// reproduces the ADR-0008 read table engagement.ListActivityHandler used
-// to check inline: Owner reaches; a contractor with no granted attachment
+// reproduces the ADR-0008 read table: Owner reaches; a contractor with no granted attachment
 // does not; a contractor with one does. Mirrors
 // staffauth_test.TestReader_CanAccessEngagement's own cases, one layer up.
 func TestCanAccessSubject_Engagement(t *testing.T) {
 	requireOwnerAndContractorAccess(t, "Gate Engagement Access Practice", activity.SubjectEngagement)
 }
 
-// TestRestrictedActions_Engagement pins the exact literal action strings
-// engagement.ListActivityHandler's SQL exclusion clause is built from --
-// mirrors activity_test.TestMoneyActions_ContainsExactlyTheADR0008MoneySet
-// one layer up, against literals rather than recomputing from
-// activity.MoneyActions() (which would just restate the production code).
-func TestRestrictedActions_Engagement(t *testing.T) {
+// TestCanSeeAction_EngagementKeepsExactlyTheMoneySetFromAContractor pins
+// the action strings a contractor never reads, against literals rather
+// than recomputing from activity.MoneyActions().
+func TestCanSeeAction_EngagementKeepsExactlyTheMoneySetFromAContractor(t *testing.T) {
 	want := []string{
 		contractPricedAction, "contract_amount_overridden", "contract_amount_repriced",
 		"invoice_raised", invoicePaidAction, "invoice_payment_failed", "invoice_payment_processing", "payment_recorded", "invoice_voided", "invoice_written_off",
 		"superbill_draft_started", "superbill_draft_deleted", "superbill_issued", "superbill_downloaded", "superbill_voided", "payment_reversed", "payment_refunded", "contractor_fee_paid", "contractor_fee_payment_reversed",
 		"invoice_medicaid_override",
 	}
-	got := activitygate.RestrictedActions(activity.SubjectEngagement)
-	if len(got) != len(want) {
-		t.Fatalf("RestrictedActions(engagement) = %v, want exactly %v", got, want)
-	}
-	gotSet := map[string]bool{}
-	for _, a := range got {
-		gotSet[a] = true
-	}
-	for _, a := range want {
-		if !gotSet[a] {
-			t.Errorf("RestrictedActions(engagement) missing %q", a)
+	contractor := staffauth.NewReader("contractor-id", []string{doulaRole}, contractorType)
+	var kept []string
+	for _, action := range activity.ActionsWhere(func(k activity.Kind) bool { return k.Subject == activity.SubjectEngagement }) {
+		if !activitygate.CanSeeAction(contractor, activity.SubjectEngagement, action) {
+			kept = append(kept, action)
 		}
 	}
-}
-
-// TestRestrictedActions_UnregisteredKindIsNil proves an unregistered
-// subject kind has nothing to build a SQL exclusion clause from -- it
-// must be refused at CanAccessSubject before RestrictedActions is ever
-// consulted, never treated as unrestricted.
-func TestRestrictedActions_UnregisteredKindIsNil(t *testing.T) {
-	if got := activitygate.RestrictedActions("bogus"); got != nil {
-		t.Fatalf("RestrictedActions(bogus) = %v, want nil", got)
+	slices.Sort(want)
+	slices.Sort(kept)
+	if !slices.Equal(kept, want) {
+		t.Fatalf("kept from a contractor = %v, want exactly %v", kept, want)
 	}
 }
 
 // TestCanSeeAction_Engagement proves the row-level decision an Owner, an
 // Admin, and an employed Doula bypass ADR-0008's money tier as amended
 // by #282, and only a plain contractor does not -- matching
-// engagement_test.TestListActivityHandler_EmployeeDoulaSeesMoneyEntries
-// and its contractor counterpart one layer up.
+// engagement_test.TestEngagementActivity_WhoSeesWhichEntries one layer up.
 func TestCanSeeAction_Engagement(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Gate CanSeeAction Engagement Practice")
@@ -256,9 +242,7 @@ func TestCanAccessSubject_ClientFieldTemplateUnregistered(t *testing.T) {
 	}
 }
 
-// TestBypasses proves Bypasses (the SQL-parameter form
-// engagement.ListActivityHandler passes as its query's moneyGate
-// placeholder) agrees with CanSeeAction's own check: an Owner and an
+// TestBypasses proves Bypasses agrees with CanSeeAction's own check: an Owner and an
 // employed Doula both bypass; a contractor does not.
 func TestBypasses(t *testing.T) {
 	db := testdb.New(t)
@@ -367,17 +351,16 @@ func TestCanSeeAction_PracticeRestrictsNothing(t *testing.T) {
 	requireRestrictsNothing(t, activity.SubjectPractice, []string{"mfa_required_enabled", "mfa_required_disabled", "practice_data_exported"})
 }
 
-// requireRestrictsNothing fails if kind holds back any of actions from an
-// Owner who reaches the subject, or names a restricted set at all.
+// requireRestrictsNothing fails if kind holds back any of actions from
+// anyone, a contractor included, once the subject itself is reached.
 func requireRestrictsNothing(t *testing.T, kind string, actions []string) {
 	t.Helper()
-	if got := activitygate.RestrictedActions(kind); got != nil {
-		t.Fatalf("RestrictedActions(%s) = %v, want nil", kind, got)
-	}
-	owner := staffauth.NewReader("owner-id", []string{ownerRole}, employeeType)
-	for _, action := range actions {
-		if !activitygate.CanSeeAction(owner, kind, action) {
-			t.Errorf("CanSeeAction(owner, %s, %q) = false, want true", kind, action)
+	for _, employment := range []string{employeeType, contractorType} {
+		reader := staffauth.NewReader("staff-id", []string{doulaRole}, employment)
+		for _, action := range actions {
+			if !activitygate.CanSeeAction(reader, kind, action) {
+				t.Errorf("CanSeeAction(%s doula, %s, %q) = false, want true", employment, kind, action)
+			}
 		}
 	}
 }

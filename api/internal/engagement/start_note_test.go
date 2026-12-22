@@ -3,7 +3,9 @@ package engagement_test
 import (
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/testdb"
 )
 
 // seedStartNote writes the approved Request that started the Engagement,
@@ -48,5 +50,17 @@ func TestDetailHandler_NoStartNoteWhenNoneWasWritten(t *testing.T) {
 
 	if note := e.detail().StartNote; note != nil {
 		t.Errorf("startNote = %+v, want none", note)
+	}
+}
+
+func TestDetailHandler_StartNoteOfAWriterWhoseLoginIsGoneReadsAsAFormerColleague(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()), withEngagement(fixture.Status(fixture.StatusActive)))
+	gone := e.Colleague(fixture.Admin())
+	e.seedStartNote("Heard about us from her midwife.", gone)
+	testdb.EndMembership(t, e.DB, e.Practice.ID, gone.ID, gone.ID)
+	testdb.RedactDeletedLogin(t, e.DB, gone.ID)
+
+	if note := e.detail().StartNote; note == nil || note.WrittenBy != activity.DepartedStaffName {
+		t.Errorf("startNote = %+v, want it written by %q", note, activity.DepartedStaffName)
 	}
 }

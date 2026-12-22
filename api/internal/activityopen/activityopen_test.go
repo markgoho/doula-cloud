@@ -6,6 +6,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activityopen"
+	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -190,6 +191,8 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionVisitLogged), map[string]any{activity.DiffKeyVisitID: b.visit, "assignedStaffId": b.memberID, "visitScheduledAt": "2027-01-05T15:00:00Z"}),
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active", activity.DiffKeyCausedBy: activity.ActionVisitLogged, activity.DiffKeyVisitID: b.visit, activity.DiffKeyVisitScheduledAt: "2027-03-07T15:00:00Z"}),
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active"}),
+		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionPayerRecorded), Diff: sealed},
+		b.on(string(activity.ActionPayerRecorded), map[string]any{"after": map[string]any{"kind": "tricare", "memberId": "AB12345C"}}),
 	)
 	const none = `null`
 	want := []string{
@@ -201,6 +204,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		`{"kind":"doula","values":{"assignedStaffId":"` + b.memberID + `","assignedStaffName":"Priya Raman","visitScheduledAt":"2027-01-05T15:00:00Z"}}`,
 		`{"kind":"change","values":{"causedBy":"visit_logged","statusAfter":"active","statusBefore":"intake","visitScheduledAt":"2027-03-07T15:00:00Z"}}`,
 		`{"kind":"change","values":{"statusAfter":"active","statusBefore":"intake"}}`,
+		none, none,
 	}
 	for i, s := range said {
 		got, err := json.Marshal(s.Detail, json.Deterministic(true))
@@ -210,6 +214,39 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		if string(got) != want[i] {
 			t.Errorf("entry %d detail = %s, want %s", i, got, want[i])
 		}
+	}
+}
+
+func TestResolve_ASealedPayerEntrySaysWhoPaysAndNeverTheMemberID(t *testing.T) {
+	b := newBook(t)
+	tx := b.db.BeginAs(t, testdb.Practice(b.practiceID))
+	defer func() { _ = tx.Rollback() }()
+	if err := clientkey.Ensure(t.Context(), tx, b.practiceID, b.clientID); err != nil {
+		t.Fatal(err)
+	}
+	seal := func(plain string) activityopen.Entry {
+		sealed, err := clientkey.Seal(t.Context(), tx, b.clientID, []byte(plain))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionPayerRecorded), Diff: sealed}
+	}
+	said, err := activityopen.Resolve(t.Context(), tx, owner(b), []activityopen.Entry{
+		seal(`{"after":{"kind":"tricare","memberId":"AB12345C","sex":"F","effectiveFrom":"2027-01-01"}}`),
+		seal(`{"after":{"memberId":"AB12345C"}}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := json.Marshal(said[0].Detail, json.Deterministic(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"kind":"payer","values":{"effectiveFrom":"2027-01-01","payer":"TRICARE"}}`; string(got) != want {
+		t.Errorf("detail = %s, want %s", got, want)
+	}
+	if said[1].Detail != nil {
+		t.Errorf("an entry that names no Payer says %+v, want nothing", said[1].Detail)
 	}
 }
 

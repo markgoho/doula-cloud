@@ -115,8 +115,6 @@ func TestActivityHandler_RedactsStaffActorNames(t *testing.T) {
 	}
 }
 
-// TestActivityHandler_PaginatesNewestFirst mirrors
-// engagement.TestListActivityHandler_PaginatesNewestFirst.
 func TestActivityHandler_PaginatesNewestFirst(t *testing.T) {
 	e := newEnv(t)
 	const total = 31 // activityPageSize (30) + 1, to force a second page
@@ -130,8 +128,6 @@ func TestActivityHandler_PaginatesNewestFirst(t *testing.T) {
 	})
 }
 
-// TestActivityHandler_InvalidCursorRejected mirrors
-// engagement.TestListActivityHandler_InvalidCursorRejected.
 func TestActivityHandler_InvalidCursorRejected(t *testing.T) {
 	e := newEnv(t)
 

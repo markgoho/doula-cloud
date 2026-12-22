@@ -2,7 +2,6 @@ package main
 
 import (
 	"doula-cloud/api/internal/activityfeed"
-	"doula-cloud/api/internal/activityopen"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/billingneeds"
 	"doula-cloud/api/internal/claim"
@@ -69,7 +68,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	consultationrequest.MountStaff(g, ir)
 	client.Mount(g, ir)
 	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
-	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})), engagement.WithOpener(activityopen.Resolve))
+	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})))
 	visit.Mount(g, ir, d.NudgeEnqueuer)
 	oncall.Mount(g, ir, d.NudgeEnqueuer)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)
