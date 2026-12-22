@@ -179,6 +179,42 @@ describe('OnCallBar', () => {
 			expect(patternOf(swatchOf('Priya Raman Dec 27'))).toBe(priya);
 		});
 
+		it('leaves the Doula with the most days plain, and gives everybody else a pattern', async () => {
+			await setup({ isSolo: false, source: { ...source, gaps: [], doulas: [{ ...maya, from: '2027-01-17' }] } });
+
+			const line = page.getByText('Maya Okonkwo Jan 17 to Jan 18', { exact: true });
+			await expect.element(line).toBeVisible();
+			expect(patternOf(line.element().previousElementSibling!)).toBe('none');
+		});
+
+		it.each([320, 390, 750, 1200])('gives every stretch a name on it or a line under the bar at %ipx, beside a gap too', async (width) => {
+			const { container } = await render(OnCallBar, {
+				name: 'Quinn Estrada',
+				segments: barSegments(
+					{
+						...source,
+						doulas: [{ ...maya, name: 'Bethany Kroll-Featherstone' }],
+						gaps: [
+							{ id: 'g1', staffId: 'maya', startsAt: '2026-12-20T05:00:00Z', endsAt: '2026-12-21T05:00:00Z' },
+							{ id: 'g2', staffId: 'maya', startsAt: '2026-12-25T05:00:00Z', endsAt: '2026-12-26T05:00:00Z' }
+						]
+					},
+					{ today, to, timeZone: zone }
+				),
+				from: today,
+				to,
+				today,
+				isPinOnly: true,
+				onFill: vi.fn()
+			});
+			(container.firstElementChild as HTMLElement).style.inlineSize = `${width}px`;
+			const stretches = () => [...container.querySelectorAll<HTMLElement>(':scope .segment:not(.hole)')];
+			await expect.poll(() => stretches().every((stretch) => {
+				const label = stretch.querySelector<HTMLElement>(':scope .label');
+				return label ? label.scrollHeight <= label.clientHeight + 1 : container.querySelector(':scope .keys') !== null;
+			})).toBe(true);
+		});
+
 		it('says nothing twice to a screen reader', async () => {
 			await setup({ isSolo: false, source: short });
 

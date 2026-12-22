@@ -235,8 +235,16 @@ describe('naming a stretch', () => {
 			options
 		);
 		expect(stretchKeys(segments, (segment) => segment.start !== segment.end)).toEqual([
-			{ id: 'joss', hueId: 'joss', name: 'Joss Adeyemi', days: 'Dec 18, Dec 28 to Jan 4' },
-			{ id: 'priya', hueId: 'priya', name: 'Priya Raman', days: 'Dec 22' }
+			{ id: 'joss', hueId: 'joss', name: 'Joss Adeyemi', days: ['Dec 18', 'Dec 28 to Jan 4'], isMost: false },
+			{ id: 'priya', hueId: 'priya', name: 'Priya Raman', days: ['Dec 22'], isMost: false }
+		]);
+	});
+
+	it('marks the Doula who holds the most of the bar', () => {
+		const segments = barSegments({ ...base, gaps: [covered('g1', '2026-12-18', '2026-12-19', 'joss', 'Joss Adeyemi')] }, options);
+		expect(stretchKeys(segments, () => false).map((key) => [key.name, key.isMost])).toEqual([
+			['Maya Okonkwo', true],
+			['Joss Adeyemi', false]
 		]);
 	});
 

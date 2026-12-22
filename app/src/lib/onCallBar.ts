@@ -226,7 +226,11 @@ export interface StretchKey {
 	id: string;
 	hueId?: string;
 	name: string;
-	days: string;
+	days: string[];
+	/**
+	Whether nobody holds more of this bar.
+	*/
+	isMost: boolean;
 }
 
 export const stretchKeyId = (segment: BarSegment): string => dayKey(segment.holders.map((holder) => holder.staffId));
@@ -237,15 +241,19 @@ One line for each Doula, or Doulas sharing, with a stretch the bar has no room t
 export function stretchKeys(segments: readonly BarSegment[], isNamed: (segment: DoulaSegment) => boolean): StretchKey[] {
 	const stretches = segments.filter((each) => isStretch(each));
 	const unnamed = new Set(stretches.filter((each) => !isNamed(each)).map((each) => stretchKeyId(each)));
+	const held = Map.groupBy(stretches, (each) => stretchKeyId(each));
+	const daysIn = (each: readonly BarSegment[]) => each.reduce((sum, { start, end }) => sum + offsetOf(start, end) + 1, 0);
+	const most = held.entries().toArray().toSorted(([, a], [, b]) => daysIn(b) - daysIn(a))[0]?.[0];
 	return unnamed
 		.values()
 		.map((id) => {
-			const held = stretches.filter((each) => stretchKeyId(each) === id);
+			const own = held.get(id)!;
 			return {
 				id,
-				hueId: held[0]!.hueId,
-				name: held[0]!.holders.map((holder) => holder.name).join(' and '),
-				days: held.map((each) => spanWords(each.start, each.end)).join(', ')
+				hueId: own[0]!.hueId,
+				name: own[0]!.holders.map((holder) => holder.name).join(' and '),
+				days: own.map((each) => spanWords(each.start, each.end)),
+				isMost: id === most
 			};
 		})
 		.toArray();

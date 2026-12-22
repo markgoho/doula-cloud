@@ -54,42 +54,56 @@
 	const CHARACTER_WIDTH = 9;
 	const LABEL_ROOM = 12;
 
-	const SIDES = 28;
+	const SIDES_IN_REM = 2.25;
 	const PLUS = 24;
 	const HIT_TARGET = 44;
 	let scopeElement = $state<HTMLElement>();
-	let font = $state('');
+	let measure = $state.raw({ font: '', sides: SIDES_IN_REM * 16 });
 	$effect(() => {
 		const element = scopeElement!;
 		const read = () => {
 			forgetMeasured();
-			font = fontOf(element.querySelector('.segment') ?? element);
+			measure = {
+				font: fontOf(element.querySelector('.segment') ?? element),
+				sides: SIDES_IN_REM * Number(getComputedStyle(document.documentElement).fontSize.replace('px', ''))
+			};
 		};
 		read();
 		void document.fonts.ready.then(read);
 	});
 
-	function shownOf(segment: BarSegment, span: { width: number; pad: number | undefined }, verb: string | undefined, said: string): string {
+	const drawnWidth = (segment: BarSegment) => (segmentSpan(segment, from, to).width / 100) * laneWidth;
+	const isWidened = (segment: BarSegment | undefined) => segment !== undefined && isHole(segment) && drawnWidth(segment) < HIT_TARGET;
+
+	function shownOf(index: number, span: { pad: number | undefined }, verb: string | undefined, said: string): string {
+		const segment = segments[index]!;
 		const isOnHole = isHole(segment);
-		let room = (span.width / 100) * laneWidth;
+		let room = drawnWidth(segment);
+		for (const beside of [segments[index - 1], segments[index + 1]]) {
+			if (isWidened(beside)) room -= HIT_TARGET / 2;
+		}
 		if (isOnHole) room = Math.max(room, HIT_TARGET) - (verb ? PLUS : 0);
-		room -= SIDES;
+		room -= measure.sides;
 		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
-		return fitLabel(isSolo || isHole(segment) ? [verb ?? said] : stretchNames(segment, segments), room, font);
+		return fitLabel(isSolo || isHole(segment) ? [verb ?? said] : stretchNames(segment, segments), room, measure.font);
 	}
 	const drawn = $derived(
-		segments.map((segment) => {
+		segments.map((segment, index) => {
 			const span = spanOf(segment);
 			const said = segmentWords(segment, { isSolo, to });
 			const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined;
-			return { segment, span, said, verb, shown: shownOf(segment, span, verb, said.label) };
+			return { segment, span, said, verb, shown: shownOf(index, span, verb, said.label) };
 		})
 	);
 	const PATTERNS = ['striped', 'dotted', 'barred', 'checked'] as const;
 	const keys = $derived.by(() => {
 		if (isSolo || laneWidth === 0) return [];
 		const named = new Set(drawn.filter((each) => each.shown !== '').map((each) => each.segment.start));
-		return stretchKeys(segments, (segment) => named.has(segment.start)).map((key, index) => ({ ...key, pattern: PATTERNS[index % PATTERNS.length] }));
+		let patterned = 0;
+		return stretchKeys(segments, (segment) => named.has(segment.start)).map((key) => ({
+			...key,
+			pattern: key.isMost ? undefined : PATTERNS[patterned++ % PATTERNS.length]
+		}));
 	});
 	const patternOf = (segment: BarSegment, shown: string) => (shown === '' ? keys.find((key) => key.id === stretchKeyId(segment))?.pattern : undefined);
 	const hueOf = (hueId: string | undefined) => (hueId === undefined ? '' : hueOfPerson(hueId));
@@ -159,7 +173,7 @@
 			{#each keys as key (key.id)}
 				<li>
 					<span class={['swatch', hueOf(key.hueId), key.pattern]}></span>
-					<span class="who">{key.name} <span class="days">{key.days}</span></span>
+					<span class="who">{key.name} <span class="days">{#each key.days as span, index (span)}{index === 0 ? '' : ' '}<span class="span">{span}{index === key.days.length - 1 ? '' : ','}</span>{/each}</span></span>
 				</li>
 			{/each}
 		</ul>
@@ -324,7 +338,7 @@
 			flex: none;
 			inline-size: var(--space-4);
 			block-size: 1lh;
-			border-radius: var(--radius-field);
+			border-radius: var(--space-1);
 			background-color: var(--segment-bg);
 		}
 
@@ -335,6 +349,10 @@
 
 		.days {
 			color: var(--color-on-surface-variant);
+		}
+
+		.span {
+			white-space: nowrap;
 		}
 
 		/* A day or two of a hole is drawn at the width of a finger, centered on its days: the drawing is the target. */
