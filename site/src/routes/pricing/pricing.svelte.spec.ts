@@ -18,7 +18,7 @@ describe('/pricing (#284)', () => {
 		await setup();
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'What DoulaCloud costs' })).toBeVisible();
 		await expect
-			.element(testPage.getByText(`A Credit is ${price}. One Credit covers your work with one client for one baby.`))
+			.element(testPage.getByText(`A Credit is ${price}. One Credit covers one birth, with the visits before and after it.`))
 			.toBeVisible();
 		await expect.element(testPage.getByText('Sales tax is added where it applies.').first()).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'What it does' })).toHaveAttribute('href', '/');
@@ -29,7 +29,7 @@ describe('/pricing (#284)', () => {
 		await expect
 			.element(
 				testPage.getByText(
-					`Say you take on two clients in a month once your first three are used. That's two Credits, ${creditPriceForCopy(terms, 2)}.`
+					`Say you take on two births in a month once your first three are used. That's two Credits, ${creditPriceForCopy(terms, 2)}.`
 				)
 			)
 			.toBeVisible();
@@ -54,7 +54,7 @@ describe('/pricing (#284)', () => {
 		await expect
 			.element(
 				testPage.getByText(
-					"The price is per client, so adding another doula to your practice doesn't change what you pay."
+					"The price is for each birth, so adding another doula to your practice doesn't change what you pay."
 				)
 			)
 			.toBeVisible();
@@ -96,7 +96,7 @@ describe('/pricing (#284)', () => {
 
 	it('is found and shared with the meta description the copy document gives', async () => {
 		await setup();
-		const description = `A DoulaCloud Credit is ${price} and covers your work with one client for one baby. A new practice starts with three free Credits, and you only pay when you take on a client.`;
+		const description = `${price} for each birth you take on. Your first three are free. There's no monthly fee.`;
 		expect(document.title).toBe('What DoulaCloud costs');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(description);
 		expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(

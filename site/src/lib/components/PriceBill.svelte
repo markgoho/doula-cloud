@@ -1,7 +1,7 @@
 <!--
 @component
 The price as the bill a Practice would get, drawn as a receipt with a torn
-edge: the three free clients, the price of each one after, and a month with
+edge: the three free births, the price of each one after, and a month with
 none. Every amount is printed from the Terms in force (#1841).
 
 It is a table, so each line reads as a label and its amount. The caption is
@@ -24,15 +24,15 @@ the receipt's head, with the mark beside it.
 		<caption><span class="head"><SiteMark height={28} />What you pay</span></caption>
 		<tbody>
 			<tr>
-				<th scope="row">Your first three clients</th>
+				<th scope="row">Your first three births</th>
 				<td>{nothing}</td>
 			</tr>
 			<tr class="paid">
-				<th scope="row">Each client after that</th>
+				<th scope="row">Each birth after that</th>
 				<td>{price}</td>
 			</tr>
 			<tr>
-				<th scope="row">A month when you take on no new client</th>
+				<th scope="row">A month when you take on nothing new</th>
 				<td>{nothing}</td>
 			</tr>
 			<tr>

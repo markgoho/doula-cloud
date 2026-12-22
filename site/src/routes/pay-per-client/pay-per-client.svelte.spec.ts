@@ -24,15 +24,15 @@ describe('/pay-per-client (#3088)', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/pay-per-client'
 		);
-		expect(definition.description).toContain(`Each new client is ${price} and covers`);
+		expect(definition.description).toContain(`${price} for each birth you take on.`);
 	});
 
 	// The price is the one the Terms in force state, so a rise changes this
 	// page with no edit to it (#1841).
 	it('prints the price of a Credit from the Terms in force, and two Credits as twice it', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText(`a Credit is ${price}. One Credit covers the whole time`)).toBeVisible();
-		await expect.element(testPage.getByText(`Each new client is ${price}.`)).toBeVisible();
+		await expect.element(testPage.getByText(`a Credit is ${price}. One Credit covers that birth`)).toBeVisible();
+		await expect.element(testPage.getByText(`${price} for each birth you take on.`, { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText(`That's two Credits, ${creditPriceForCopy(version, 2)}.`)).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: `What ${price} buys` })).toBeVisible();
 	});
@@ -42,7 +42,7 @@ describe('/pay-per-client (#3088)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'The price is flat' })).toBeVisible();
 		await expect
 			.element(
-				testPage.getByText(`Each new client is ${price} whatever you charge. The price isn't a percentage of your fee.`)
+				testPage.getByText(`It's ${price} a birth whatever you charge. The price isn't a percentage of your fee.`)
 			)
 			.toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Card payments' })).toBeVisible();
@@ -57,10 +57,10 @@ describe('/pay-per-client (#3088)', () => {
 	it('says what a Credit covers', async () => {
 		await render(Page);
 		await expect.element(testPage.getByRole('heading', { level: 1, name: definition.title })).toBeVisible();
-		await expect.element(testPage.getByText('One Credit covers the whole time you work with that client', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('One Credit covers that birth, with the visits before and after it.', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('DoulaCloud opens in January 2027.', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Buying Credits' })).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Your first three clients are free' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Your first three births are free' })).toBeVisible();
 	});
 
 	it('states the refund and links the support page for the whole rule', async () => {

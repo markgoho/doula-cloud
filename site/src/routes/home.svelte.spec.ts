@@ -7,7 +7,7 @@ import Page from './+page.svelte';
 import { expectTheSiteFooter } from './siteFooter.expect.js';
 
 const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
-const headline = 'I built software for running a doula practice. You pay for each client, not each month.';
+const headline = 'I built software for running a doula practice. You pay for each birth, not each month.';
 
 async function setup() {
 	return render(Page);
@@ -19,7 +19,7 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await expect.element(testPage.getByRole('heading', { level: 1, name: headline })).toBeVisible();
 		await expect
 			.element(
-				testPage.getByText(`${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`)
+				testPage.getByText(`${price} for each birth you take on. Your first three are free. I don't ask for a card until you buy.`)
 			)
 			.toBeVisible();
 		await expect
@@ -91,7 +91,7 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 	it('draws the price as a receipt, in the bill', async () => {
 		await setup();
 		await expect.element(testPage.getByRole('table', { name: 'What you pay' })).toBeVisible();
-		await expect.element(testPage.getByRole('row', { name: `Each client after that ${price}` })).toBeVisible();
+		await expect.element(testPage.getByRole('row', { name: `Each birth after that ${price}` })).toBeVisible();
 	});
 
 	it('lists what DoulaCloud does, each as a label and one sentence', async () => {
@@ -150,11 +150,11 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		await setup();
 		expect(document.title).toBe('DoulaCloud: software for running a doula practice');
 		expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
-			`DoulaCloud is software for running a doula practice. You pay ${price} for each client you take on, and nothing in a month when you take on none.`
+			`DoulaCloud is software for running a doula practice. You pay ${price} for each birth you take on, and nothing in a month when you don't take on anyone.`
 		);
 		expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(headline);
 		expect(document.head.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(
-			`${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`
+			`${price} for each birth you take on. Your first three are free. I don't ask for a card until you buy.`
 		);
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://doula.cloud/');
 		expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(

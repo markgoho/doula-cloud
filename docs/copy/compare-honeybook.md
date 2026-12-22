@@ -64,7 +64,7 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 
 ## What DoulaCloud does
 
-- Each new client is $20. One Credit covers your work with one client for one baby, and there is no monthly fee. Sales tax is added where it applies.
+- $20 for each birth you take on. That's one Credit, and there is no monthly fee. Sales tax is added where it applies.
 - You write your contract once. Each client signs it online.
 - You write the birth plan. Your client downloads it as a PDF.
 - You schedule each visit and keep notes on it.
@@ -87,16 +87,16 @@ HoneyBook has an app for iOS and Android. DoulaCloud has no app in an app store 
 
 You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.
 
-A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
+A flat price can be cheaper than a price for each birth. Here is the arithmetic at $20 a Credit.
 
-- HoneyBook Starter at $29 a month billed yearly is $348 a year. Up to 17 clients a year cost less on DoulaCloud. From 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
-- HoneyBook Starter at $30 a month, as listed on its pricing page, is $360 a year. Up to 17 clients a year cost less on DoulaCloud. From 18 clients a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
+- HoneyBook Starter at $29 a month billed yearly is $348 a year. Up to 17 births a year cost less on DoulaCloud. From 18 births a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
+- HoneyBook Starter at $30 a month, as listed on its pricing page, is $360 a year. Up to 17 births a year cost less on DoulaCloud. From 18 births a year DoulaCloud costs the same or more. HoneyBook pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free. You get them once. In your first year, add three clients to each count above.
+These are list prices before tax. Your first three births are free. You get them once. In your first year, add three births to each count above.
 
 ## Where DoulaCloud may fit
 
-You pay $20 when you take on a client. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-client).
+$20 for each birth you take on. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-client).
 
 HoneyBook's pricing page lists team members by plan, with none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
 

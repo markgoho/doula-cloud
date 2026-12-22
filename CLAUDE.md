@@ -32,6 +32,10 @@ One family is checked the other way round. British English doubles a final `l` b
 
 `app/src/lib/spelling.usage.spec.ts` enforces this over `app/src`, `app/e2e`, `site/src`, `ops/src`, `ops/e2e`, `api/`'s Go source, and the hand-written documents — every Markdown file under `docs/`, and `GLOSSARY.md`, `README.md` and this file — with one word list for all of them, and fails the build on a new British spelling; it reads the `spelling:ignore` marker as the deliberate override. In a Markdown document the marker is an HTML comment on the same line, `<!-- spelling:ignore: the reason -->`, and the reason names whose words they are: a verbatim quotation of a book, a statute or a GOV.UK page, a third party's title, a proper noun. A blockquote is not exempt because it is a blockquote, and neither is a dated Run log entry in a test plan: an old entry keeps the words it was written with and takes the marker, and a new one is written in American English. CI's `docs` job runs the spec, so a docs-only PR is held to it too. A few things are outside the sweep because none of them can carry a marker: `bun.lock`, which is generated; everything under `docs/research/transcripts/`, which is verbatim auto-generated captions; and `api/db/migrations/`, whose already-applied files goose never re-runs once a version is recorded as applied — so an edited SQL statement would silently disagree with what already ran against the database for anyone who has already run it, while an edited comment is harmless, since goose never reads or stores one.
 
+## The price is per birth
+
+Copy says "$20 for each birth you take on", never "per client": a Credit covers one Engagement, so postpartum care sold on its own and a past Client's next baby are each another Credit (#4022).
+
 ## Agent skills
 
 ### Git flow: worktree + PR, not a direct push to trunk
