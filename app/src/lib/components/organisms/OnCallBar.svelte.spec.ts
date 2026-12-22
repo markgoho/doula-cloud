@@ -1,4 +1,5 @@
 import '#lib/styles/app.css';
+import { coveredGap } from '#testing/coveredGap.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -14,15 +15,6 @@ const source: BarSource = {
 	doulas: [maya],
 	gaps: [{ id: 'g1', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-12T05:00:00Z' }]
 };
-
-const covered = (id: string, day: string, next: string, coveringStaffId: string, coveringStaffName: string) => ({
-	id,
-	staffId: 'maya',
-	startsAt: `${day}T05:00:00Z`,
-	endsAt: `${next}T05:00:00Z`,
-	coveringStaffId,
-	coveringStaffName
-});
 
 const patternOf = (element: Element) => getComputedStyle(element).backgroundImage;
 
@@ -157,8 +149,8 @@ describe('OnCallBar', () => {
 		const short: BarSource = {
 			...source,
 			gaps: [
-				covered('g1', '2026-12-20', '2026-12-21', 'ortega', 'Maya Ortega'),
-				covered('g2', '2026-12-27', '2026-12-28', 'priya', 'Priya Raman')
+				coveredGap('g1', '2026-12-20', '2026-12-21', 'ortega', 'Maya Ortega'),
+				coveredGap('g2', '2026-12-27', '2026-12-28', 'priya', 'Priya Raman')
 			]
 		};
 

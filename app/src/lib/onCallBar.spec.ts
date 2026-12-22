@@ -1,4 +1,5 @@
 import { defined } from '#testing/defined.js';
+import { coveredGap } from '#testing/coveredGap.js';
 import { describe, expect, it } from 'vitest';
 import { axisLabels, barSegments, dayShare, isHole, segmentSpan, segmentWords, shortNameAmong, spanWords, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
 
@@ -8,15 +9,6 @@ const words = { isSolo: false, to: '2027-01-18' };
 
 const maya = { staffId: 'maya', name: 'Maya Okonkwo', from: '2026-12-15', to: '2027-02-01' };
 const base: BarSource = { window: { start: '2026-12-01', end: '2027-02-01' }, doulas: [maya], gaps: [] };
-
-const covered = (id: string, day: string, next: string, coveringStaffId: string, coveringStaffName: string) => ({
-	id,
-	staffId: 'maya',
-	startsAt: `${day}T05:00:00Z`,
-	endsAt: `${next}T05:00:00Z`,
-	coveringStaffId,
-	coveringStaffName
-});
 
 describe('barSegments', () => {
 	it('is one segment for one Doula on call the whole way', () => {
@@ -226,9 +218,9 @@ describe('naming a stretch', () => {
 			{
 				...base,
 				gaps: [
-					covered('g1', '2026-12-18', '2026-12-19', 'joss', 'Joss Adeyemi'),
-					covered('g2', '2026-12-22', '2026-12-23', 'priya', 'Priya Raman'),
-					covered('g3', '2026-12-28', '2027-01-05', 'joss', 'Joss Adeyemi'),
+					coveredGap('g1', '2026-12-18', '2026-12-19', 'joss', 'Joss Adeyemi'),
+					coveredGap('g2', '2026-12-22', '2026-12-23', 'priya', 'Priya Raman'),
+					coveredGap('g3', '2026-12-28', '2027-01-05', 'joss', 'Joss Adeyemi'),
 					{ id: 'g4', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-11T05:00:00Z' }
 				]
 			},
@@ -241,7 +233,7 @@ describe('naming a stretch', () => {
 	});
 
 	it('marks the Doula who holds the most of the bar', () => {
-		const segments = barSegments({ ...base, gaps: [covered('g1', '2026-12-18', '2026-12-19', 'joss', 'Joss Adeyemi')] }, options);
+		const segments = barSegments({ ...base, gaps: [coveredGap('g1', '2026-12-18', '2026-12-19', 'joss', 'Joss Adeyemi')] }, options);
 		expect(stretchKeys(segments, () => false).map((key) => [key.name, key.isMost])).toEqual([
 			['Maya Okonkwo', true],
 			['Joss Adeyemi', false]
