@@ -839,7 +839,7 @@ export function billingModeOptions({ clientsCanPay, isOwner }: { clientsCanPay: 
 		{
 			value: 'by_hand',
 			label: 'By hand.',
-			description: 'This Practice sends the bill and collects the payment itself. You record each payment here.'
+			description: 'DoulaCloud sends the bill and this Practice collects the payment itself. You record each payment here.'
 		}
 	];
 }

@@ -579,7 +579,7 @@ describe('InvoiceSection.svelte', () => {
 			await expect.element(page.getByText('You answer this one time. A Practice Owner can change it later in Settings.')).toBeVisible();
 			await expect.element(page.getByText('DoulaCloud sends the bill and the Client pays by card or bank account.', { exact: true })).toBeVisible();
 			await expect
-				.element(page.getByText('This Practice sends the bill and collects the payment itself. You record each payment here.'))
+				.element(page.getByText('DoulaCloud sends the bill and this Practice collects the payment itself. You record each payment here.'))
 				.toBeVisible();
 		});
 
