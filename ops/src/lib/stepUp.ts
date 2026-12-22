@@ -1,4 +1,5 @@
 import { codeFieldError, codeRefusal, credentialRefusal, type FormError } from './authRefusal.ts';
+import { routeRequest } from './bffRoute.ts';
 import { refusalMessage } from './session.ts';
 
 export const STEP_UP_PASSWORD_FIELD = 'step-up-password';
@@ -31,21 +32,18 @@ export async function stepUp(answers: StepUpAnswers, { freshIdToken, fetcher = f
 	if (codeError) empty.push(codeError);
 	if (empty.length > 0) return empty;
 
+	const [path, init] = routeRequest('POST /api/session/step-up');
 	let idToken: string;
 	try {
 		idToken = await freshIdToken(answers.email, answers.password, code);
 	} catch (error) {
 		try {
-			await fetcher('/api/session/step-up', { method: 'POST', credentials: 'include' });
+			await fetcher(path, init);
 		} catch {
 			// The refusal is still the operator's to see when its record cannot be sent.
 		}
 		return [refusalOf(error)];
 	}
-	const response = await fetcher('/api/session/step-up', {
-		method: 'POST',
-		credentials: 'include',
-		headers: { Authorization: `Bearer ${idToken}` }
-	});
+	const response = await fetcher(path, { ...init, headers: { Authorization: `Bearer ${idToken}` } });
 	return response.ok ? [] : [{ message: await refusalMessage(response) }];
 }

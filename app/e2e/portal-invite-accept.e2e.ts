@@ -1,5 +1,6 @@
 import { parseJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { seedEngagement } from './stack';
 import { signIn } from './auth';
@@ -22,7 +23,7 @@ test('Client-portal invite -> accept -> login lands on their engagement-scoped U
 
 	const staffHeaders = await signIn(request, API_URL, staffIdToken);
 
-	const createClient = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers: staffHeaders,
 		data: { givenName: 'Pat', familyName: 'Client', email: clientEmail }
 	});
@@ -34,7 +35,7 @@ test('Client-portal invite -> accept -> login lands on their engagement-scoped U
 	const engagementId = seedEngagement(clientId, practiceId);
 
 	const invite = await request.post(
-		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/portal-invite`,
+		bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite', { practiceId, engagementId }),
 		{ headers: staffHeaders }
 	);
 	const inviteBody = await invite.text();

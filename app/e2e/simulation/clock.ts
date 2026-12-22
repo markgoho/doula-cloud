@@ -5,14 +5,14 @@
 // advance is drained before the mailbox's arrival order is asked to mean
 // anything.
 import { requireClockProject } from '../clockProject';
-import { API_URL } from '../ports';
+import { bffUrl } from '../bffUrl';
 import { MAILBOX_URL, advanceOffset, readSimulatedNow } from '../stack';
 
 // api/internal/outbox/drain.go's DrainPath: the one endpoint #794 put
 // every registered outbox behind, so this file drains all of them without
 // naming or counting a single one -- the ticket's own rule ("do not write
 // the number thirteen down anywhere").
-const DRAIN_PATH = '/api/internal/outboxes/drain';
+const DRAIN_ROUTE = 'POST /api/internal/outboxes/drain';
 
 export type SimUnit = 'seconds' | 'minutes' | 'hours' | 'days';
 
@@ -69,7 +69,7 @@ export async function jump(amount: JumpAmount, options: { label: string; workerS
 	requireClockProject('A jump');
 	advanceOffset(toIntervalLiteral(amount));
 
-	const drained = await fetch(`${API_URL}${DRAIN_PATH}`, {
+	const drained = await fetch(bffUrl(DRAIN_ROUTE, {}), {
 		method: 'POST',
 		headers: { 'X-Internal-Secret': options.workerSecret }
 	});

@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { API_URL } from './ports';
+import { bffUrl } from './bffUrl';
 import { seedCashPayment, seedInvoice } from './stack';
 
 export const SUPERBILL_CHARGE_CENTS = 50_000;
@@ -30,11 +30,10 @@ export async function seedIssuedSuperbill(
 	const invoiceId = seedInvoice(practiceId, engagementId, { status: 'paid', amountCents: PAID_CENTS, reference });
 	const paymentId = seedCashPayment(invoiceId, PAID_CENTS);
 
-	const base = `${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/superbills`;
-	const started = await request.post(base, { headers: staffHeaders });
+	const started = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/superbills', { practiceId, engagementId }), { headers: staffHeaders });
 	expect(started.status(), await started.text()).toBe(201);
 	const { superbillId } = (await started.json()) as { superbillId: string };
-	const replaced = await request.put(`${base}/${superbillId}/lines`, {
+	const replaced = await request.put(bffUrl('PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines', { practiceId, engagementId, superbillId }), {
 		headers: staffHeaders,
 		data: {
 			lines: [
@@ -51,7 +50,7 @@ export async function seedIssuedSuperbill(
 		}
 	});
 	expect(replaced.status(), await replaced.text()).toBe(200);
-	const issued = await request.post(`${base}/${superbillId}/issue`, {
+	const issued = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue', { practiceId, engagementId, superbillId }), {
 		headers: { ...staffHeaders, 'Idempotency-Key': randomUUID() }
 	});
 	expect(issued.status(), await issued.text()).toBe(200);
@@ -68,7 +67,7 @@ export async function refundCashPayment(
 	{ invoiceId, paymentId }: Pick<IssuedSuperbill, 'invoiceId' | 'paymentId'>
 ): Promise<void> {
 	const refund = await request.post(
-		`${API_URL}/api/practices/${practiceId}/invoices/${invoiceId}/payments/${paymentId}/refund`,
+		bffUrl('POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund', { practiceId, invoiceId, paymentId }),
 		{
 			headers: { ...staffHeaders, 'Idempotency-Key': randomUUID() },
 			data: { amountCents: SUPERBILL_CHARGE_CENTS, method: 'cash' }

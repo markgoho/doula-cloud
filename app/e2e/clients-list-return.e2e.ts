@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import { retryPastRateLimit } from './rateLimit';
@@ -14,7 +15,7 @@ test('Back from a Client on the second page restores the rows, the scroll and fo
 	const staffHeaders = await signIn(request, API_URL, idToken);
 	for (let number = 1; number <= BOOK; number += 1) {
 		const created = await retryPastRateLimit(() =>
-			request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+			request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 				headers: staffHeaders,
 				data: { givenName: NAME, familyName: `Number${String(number).padStart(2, '0')}` }
 			})

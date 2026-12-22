@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { bffPath, bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import { seedFoundingOwner } from './staffSignup';
@@ -12,7 +13,7 @@ test('A refused Practice session read leaves the Clients list and a Client recor
 }) => {
 	const { idToken, practiceId } = await seedFoundingOwner(request);
 	const staffHeaders = await signIn(request, API_URL, idToken);
-	const created = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const created = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers: staffHeaders,
 		data: { givenName: 'Millie', familyName: 'Refused', email: `millie-${Date.now()}@example.test`, phone: '585-555-0142' }
 	});
@@ -21,7 +22,7 @@ test('A refused Practice session read leaves the Clients list and a Client recor
 	await enterPractice(context, page, staffHeaders, practiceId);
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-	const sessionPath = `**/api/practices/${practiceId}/session`;
+	const sessionPath = `**${bffPath('GET /api/practices/{practiceId}/session', { practiceId })}`;
 	await page.route(sessionPath, (route) =>
 		route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"INTERNAL","message":"boom"}' })
 	);

@@ -17,6 +17,7 @@
 import { readJson } from '#lib/readJson.js';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { signIn } from './auth';
+import { bffUrl } from './bffUrl';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT, PREVIEW_SERVER_ORIGIN } from './ports';
 import { seedClient } from './portalClient';
 import { jump } from './simulation/clock';
@@ -33,7 +34,7 @@ const CHANGE = 'Says how long a Practice has to pay for a Credit.';
 // endpoints, so her Membership is what any accepted invite produces.
 async function seedEmployedDoula(request: APIRequestContext, practiceId: string, ownerHeaders: { Cookie: string }) {
 	const email = uniqueEmail('doula');
-	const invite = await request.post(`${API_URL}/api/practices/${practiceId}/staff/invitations`, {
+	const invite = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId }), {
 		headers: ownerHeaders,
 		data: { email, roles: ['doula'], employmentType: 'employee' }
 	});

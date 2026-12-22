@@ -1,3 +1,4 @@
+import { bffPath } from './bffUrl';
 import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { seedPortalClient } from './portalClient';
@@ -63,7 +64,7 @@ test('A Message attachment uploads and downloads through the real object store',
 	// and the exact bytes both round-tripped, not just something
 	// image-shaped.
 	const dlResp = await page.request.get(
-		`/api/practices/${practiceId}/engagements/${engagementId}/messages/${messageId}/attachment`
+		bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment', { practiceId, engagementId, messageId })
 	);
 	expect(dlResp.ok(), `attachment fetch failed: ${dlResp.status()}`).toBe(true);
 	expect(dlResp.headers()['content-type']).toBe('image/png');
@@ -149,7 +150,7 @@ test('A Message whose attachment object is missing from the store 404s', async (
 	const messageId = seedMessageWithMissingAttachment(engagementId, staffId, 'ghost.png');
 
 	const resp = await page.request.get(
-		`/api/practices/${practiceId}/engagements/${engagementId}/messages/${messageId}/attachment`
+		bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment', { practiceId, engagementId, messageId })
 	);
 	expect(resp.status(), `attachment fetch: ${resp.status()} ${await resp.text()}`).toBe(404);
 });

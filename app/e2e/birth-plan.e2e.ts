@@ -1,5 +1,6 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, test, type Page } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { seedClientPortalUser, seedEngagement } from './stack';
 import { enterPractice, signIn } from './auth';
@@ -50,7 +51,7 @@ test('Staff fills a Birth Plan, and the Client portal shows the matching read-on
 
 	const staffHeaders = await signIn(request, API_URL, staffIdToken);
 
-	const createClient = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers: staffHeaders,
 		data: { givenName: 'Pat', familyName: 'Client', email: clientEmail }
 	});
@@ -61,7 +62,7 @@ test('Staff fills a Birth Plan, and the Client portal shows the matching read-on
 	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
 	const engagementId = seedEngagement(clientId, practiceId);
 	const attach = await request.put(
-		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/attachments/me`,
+		bffUrl('PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me', { practiceId, engagementId }),
 		{ headers: staffHeaders }
 	);
 	expect(attach.ok(), `attach failed: ${attach.status()} ${await attach.text()}`).toBe(true);
@@ -135,7 +136,7 @@ test('Staff fills a Birth Plan, and the Client portal shows the matching read-on
 	// nothing here evicts.
 	const freshStaffHeaders = await signIn(request, API_URL, staffIdToken);
 	const staffPlanResponse = await request.get(
-		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/plans/birth_plan`,
+		bffUrl('GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { practiceId, engagementId, planType: 'birth_plan' }),
 		{ headers: freshStaffHeaders }
 	);
 	expect(staffPlanResponse.ok(), `Staff birth plan read failed: ${staffPlanResponse.status()}`).toBe(true);

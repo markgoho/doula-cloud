@@ -1,3 +1,4 @@
+import { bffPath } from './bffUrl';
 import { expect, test } from '@playwright/test';
 import { seedPortalClient, signInPortalClient } from './portalClient';
 import { enterPractice } from './auth';
@@ -95,7 +96,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	// the BFF (vite.config.ts) -- a request straight to the BFF's host
 	// would carry no cookie at all.
 	const staffPdf = await page.request.get(
-		`/api/practices/${practiceId}/engagements/${engagementId}/contract/pdf`
+		bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf', { practiceId, engagementId })
 	);
 	expect(staffPdf.ok(), `staff pdf fetch failed: ${staffPdf.status()} ${await staffPdf.text()}`).toBe(true);
 	expect(staffPdf.headers()['content-type']).toBe('application/pdf');

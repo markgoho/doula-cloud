@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { CLEARINGHOUSE_WEBHOOK_SECRET, WORKER_SECRET, simulatedEpochSeconds } from './stack';
 
@@ -57,7 +58,7 @@ export async function deliverClearinghouseEvent(request: APIRequestContext, even
 	const body = JSON.stringify({ id, object: 'v1.event', environment: 'TEST', created: new Date().toISOString(), ...event });
 	const key = Buffer.from(CLEARINGHOUSE_WEBHOOK_SECRET.replace('whsec_', ''), 'base64');
 	const signature = createHmac('sha256', key).update(`${id}.${stamp}.${body}`).digest('base64');
-	const response = await request.post(`${API_URL}/api/clearinghouse/webhook`, {
+	const response = await request.post(bffUrl('POST /api/clearinghouse/webhook', {}), {
 		headers: {
 			'content-type': 'application/json',
 			'webhook-id': id,
@@ -87,7 +88,7 @@ export const transactionEvent = (transactionId: string, resource: 'transaction.x
 Files whatever Claims are waiting, as the outbox drain does on a schedule once deployed.
 */
 export async function fileWaitingClaims(request: APIRequestContext): Promise<void> {
-	const drained = await request.post(`${API_URL}/api/internal/claims/process-submission-outbox`, {
+	const drained = await request.post(bffUrl('POST /api/internal/claims/process-submission-outbox', {}), {
 		headers: { 'X-Internal-Secret': WORKER_SECRET }
 	});
 	expect(drained.ok(), `filing the waiting Claims failed: ${drained.status()}`).toBe(true);

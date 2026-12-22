@@ -22,7 +22,8 @@ import { defined } from '../src/testing/defined';
 // process beside the BFF and the Auth emulator, and points the BFF at it
 // with MAILGUN_API_BASE.
 import { createHmac, randomUUID } from 'node:crypto';
-import { API_URL, MAILBOX_HOST, MAILBOX_PORT } from './ports';
+import { bffUrl } from './bffUrl';
+import { MAILBOX_HOST, MAILBOX_PORT } from './ports';
 import type { Captured } from './mailboxMessage';
 
 const messages: Captured[] = [];
@@ -37,7 +38,7 @@ const messages: Captured[] = [];
 // entry is allowed to say about when.
 const runClock = { label: 'unlabeled' };
 
-const BOUNCE_TARGET = `${API_URL}/api/mailgun/webhook`;
+const BOUNCE_TARGET = bffUrl('POST /api/mailgun/webhook', {});
 
 // The signing key the BFF verifies the bounce/complaint webhook against
 // (MAILGUN_WEBHOOK_SIGNING_KEY). Locally it is any agreed string --

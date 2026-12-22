@@ -1,5 +1,6 @@
 import { parseJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { seedClientPortalUser, seedEngagement } from './stack';
 import { signIn } from './auth';
@@ -36,7 +37,7 @@ test('a synthetic push event wakes the open thread tab and it refetches', async 
 
 	const staffHeaders = await signIn(request, API_URL, staffIdToken);
 
-	const createClient = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 		headers: staffHeaders,
 		data: { givenName: 'Pat', familyName: 'Client', email: clientEmail }
 	});
@@ -71,7 +72,7 @@ test('a synthetic push event wakes the open thread tab and it refetches', async 
 	// Staff-side flow would.
 	const messageBody = `push-triggered message ${Date.now()}`;
 	const createMessage = await request.post(
-		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/messages`,
+		bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/messages', { practiceId, engagementId }),
 		{ headers: staffHeaders, data: { body: messageBody } }
 	);
 	expect(createMessage.ok()).toBe(true);

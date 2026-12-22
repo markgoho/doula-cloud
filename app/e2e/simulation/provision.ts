@@ -10,6 +10,7 @@ import { parseJson } from '#lib/readJson.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { type APIRequestContext, expect } from '@playwright/test';
+import { bffUrl } from '../bffUrl';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from '../ports';
 import { MAILBOX_URL, readStaffInviteToken } from '../stack';
 import { signIn } from '../auth';
@@ -78,7 +79,7 @@ export async function standUpRidgeline(request: APIRequestContext): Promise<Ridg
 	// domain stays because docs/simulation/environment.md makes it how a
 	// log says at a glance that an address belongs to a simulated person.
 	const lenaEmail = uniqueEmail('lena-vasquez', 'sim.doula.cloud');
-	const invited = await request.post(`${API_URL}/api/practices/${owner.practiceId}/staff/invitations`, {
+	const invited = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId: owner.practiceId }), {
 		headers: ownerHeaders,
 		data: { email: lenaEmail, roles: ['doula'], employmentType: 'contractor' }
 	});
@@ -102,7 +103,7 @@ export async function standUpRidgeline(request: APIRequestContext): Promise<Ridg
 		await readBody(signedUp, "standUpRidgeline: creating Lena's Identity Platform account")
 	);
 
-	const accepted = await request.post(`${API_URL}/api/staff/accept-invite`, {
+	const accepted = await request.post(bffUrl('POST /api/staff/accept-invite', {}), {
 		headers: { Authorization: `Bearer ${lenaIdToken}` },
 		data: { inviteToken, firstName: 'Lena', lastName: 'Vasquez', workState: 'NY' }
 	});
@@ -161,13 +162,13 @@ export async function provisionTail(
 			);
 		}
 
-		const created = await request.post(`${API_URL}/api/practices/${practiceId}/clients`, {
+		const created = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
 			headers: ownerHeaders,
 			data: { givenName: client.givenName, familyName: client.familyName, override: false }
 		});
 		const { id: clientId } = parseJson<{ id: string }>(await readBody(created, `provisionTail: creating ${client.slug}`));
 
-		const requested = await request.post(`${API_URL}/api/practices/${practiceId}/clients/${clientId}/engagement-requests`, {
+		const requested = await request.post(bffUrl('POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests', { practiceId, clientId }), {
 			headers: ownerHeaders,
 			data: client.dueDate ? { kind: client.kind, dueDate: client.dueDate } : { kind: client.kind }
 		});
@@ -179,7 +180,7 @@ export async function provisionTail(
 		}
 		const engagementId: string = requestedBody.engagementId;
 
-		const visit = await request.post(`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/visits`, {
+		const visit = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/visits', { practiceId, engagementId }), {
 			headers: doula.headers,
 			data: {}
 		});

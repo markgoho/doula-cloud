@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
 import { seedFoundingOwner } from './staffSignup';
 import { signIn } from './auth';
@@ -58,12 +59,12 @@ test('a doula deletes her own login from /account, and cannot get back in', asyn
 	// now, so the BFF refuses it rather than answering with her account.
 	await expect(page).toHaveURL(/\/login$/);
 
-	const afterwards = await request.get(`${API_URL}/api/staff/session`, { headers: doula.headers });
+	const afterwards = await request.get(bffUrl('GET /api/staff/session', {}), { headers: doula.headers });
 	expect(afterwards.status()).toBe(401);
 
 	// And she is off the roster, in the same act -- no Owner had to
 	// remove her.
-	const roster = await request.get(`${API_URL}/api/practices/${practiceId}/staff`, {
+	const roster = await request.get(bffUrl('GET /api/practices/{practiceId}/staff', { practiceId }), {
 		headers: ownerHeaders
 	});
 	expect(roster.ok()).toBe(true);
@@ -91,6 +92,6 @@ test('a sole Owner is refused, with the practice in the way named', async ({
 	await expect(dialog).toBeVisible();
 	// Still signed in, and still on the page she was on.
 	await expect(page).toHaveURL(/\/account$/);
-	const stillWorks = await request.get(`${API_URL}/api/staff/session`, { headers });
+	const stillWorks = await request.get(bffUrl('GET /api/staff/session', {}), { headers });
 	expect(stillWorks.ok()).toBe(true);
 });

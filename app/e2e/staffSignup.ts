@@ -1,5 +1,6 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { expect, type APIRequestContext } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { signIn } from './auth';
 import { retryPastRateLimit } from './rateLimit';
@@ -92,7 +93,7 @@ export async function seedFoundingOwner(
 	// retryPastRateLimit (rateLimit.ts) for why a repeated batch needs it
 	// here at all (#1138).
 	const signup = await retryPastRateLimit(() =>
-		request.post(`${API_URL}/api/staff/signup`, {
+		request.post(bffUrl('POST /api/staff/signup', {}), {
 			headers: { Authorization: `Bearer ${idToken}` },
 			data: { practiceName, ...splitName(staffName), workState, timezone }
 		})
@@ -121,7 +122,7 @@ export function acceptStaffInvite(
 ) {
 	const { inviteToken, name, workState = 'NY' } = fields;
 	return retryPastRateLimit(() =>
-		request.post(`${API_URL}/api/staff/accept-invite`, {
+		request.post(bffUrl('POST /api/staff/accept-invite', {}), {
 			headers: { Authorization: `Bearer ${idToken}` },
 			data: { inviteToken, ...splitName(name), workState }
 		})

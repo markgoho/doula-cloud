@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { signIn, sessionCookieFrom } from './auth';
+import { bffUrl } from './bffUrl';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { provisionTail, standUpRidgeline, writeWorldRecord } from './simulation/provision';
 import { describeWorld, ROOTED_TAIL_TOTAL, type SeededClient } from './simulation/world';
@@ -56,7 +57,7 @@ test.describe.serial('The World stands up: description, Ridgeline, the tail', ()
 		// PersonaLog or calls observedAct -- there is no log for any of
 		// this to land in, which is what "no entry is written for it"
 		// means here, structurally rather than by a runtime check.
-		const roster = await request.get(`${API_URL}/api/practices/${result.practiceId}/staff`, {
+		const roster = await request.get(bffUrl('GET /api/practices/{practiceId}/staff', { practiceId: result.practiceId }), {
 			headers: result.ownerHeaders
 		});
 		expect(roster.ok()).toBe(true);
@@ -74,7 +75,7 @@ test.describe.serial('The World stands up: description, Ridgeline, the tail', ()
 		// Engagement she writes on, so the tail's own doulas must be
 		// ordinary Staff, exactly as Rooted's Extras are.
 		const doulaEmail = uniqueEmail('test-doula');
-		const invited = await request.post(`${API_URL}/api/practices/${owner.practiceId}/staff/invitations`, {
+		const invited = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId: owner.practiceId }), {
 			headers: ownerHeaders,
 			data: { email: doulaEmail, roles: ['doula'], employmentType: 'employee' }
 		});

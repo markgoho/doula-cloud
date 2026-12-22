@@ -2,6 +2,7 @@ import { readJson } from '#lib/readJson.js';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type BrowserContext, type Cookie, type Page } from '@playwright/test';
+import { bffPath, bffUrl } from './bffUrl';
 import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
 import {
 	seedClient,
@@ -435,7 +436,7 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 	// `mfa/enroll` scans below. Installed after the no-practice scan
 	// above, which depends on the real 404 for its own screen.
 	await page.route(
-		(url) => url.pathname === '/api/staff/session',
+		(url) => url.pathname === bffPath('GET /api/staff/session', {}),
 		(route) => route.fulfill({ status: 200, json: { email } })
 	);
 	await stubTotpFactor(page, request);
@@ -593,13 +594,13 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 	// provisioned through the API first, same as that one, so the scan
 	// covers the document view rather than the "none yet" empty state.
 	const birthPlan = await request.post(
-		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/plans/birth_plan`,
+		bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { practiceId, engagementId, planType: 'birth_plan' }),
 		{ headers: seeded.staffHeaders }
 	);
 	expect(birthPlan.ok(), `create birth plan failed: ${birthPlan.status()} ${await birthPlan.text()}`).toBe(true);
 
 	const superbill = await request.post(
-		`${API_URL}/api/practices/${practiceId}/engagements/${engagementId}/superbills`,
+		bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/superbills', { practiceId, engagementId }),
 		{ headers: seeded.staffHeaders }
 	);
 	expect(superbill.status(), `start superbill failed: ${superbill.status()} ${await superbill.text()}`).toBe(201);
@@ -649,7 +650,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 	// journey's section page. It also puts a row in the Client Fields
 	// settings list, and the field on Jane's details, so those rows scan
 	// a Practice that has added something rather than none.
-	const fields = await request.put(`${API_URL}/api/practices/${practiceId}/client-field-template`, {
+	const fields = await request.put(bffUrl('PUT /api/practices/{practiceId}/client-field-template', { practiceId }), {
 		headers: seeded.staffHeaders,
 		data: {
 			fields: [
@@ -1295,7 +1296,7 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
  */
 async function makeAgreementDue(page: Page, practiceId: string) {
 	await page.route(
-		(url) => url.pathname === `/api/practices/${practiceId}/session`,
+		(url) => url.pathname === bffPath('GET /api/practices/{practiceId}/session', { practiceId }),
 		async (route) => {
 			const response = await route.fetch();
 			const session = await readJson<Record<string, unknown>>(response);
@@ -1605,14 +1606,12 @@ test.describe('Archetype D -- an out-of-date Superbill', () => {
  */
 async function provisionPortalDocuments(request: APIRequestContext, seeded: SeededPortalClient): Promise<string> {
 	const { practiceId, engagementId, staffHeaders } = seeded;
-	const engagementURL = `${API_URL}/api/practices/${practiceId}/engagements/${engagementId}`;
-
-	const plan = await request.post(`${engagementURL}/plans/birth_plan`, {
+	const plan = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { practiceId, engagementId, planType: 'birth_plan' }), {
 		headers: staffHeaders
 	});
 	expect(plan.ok(), `create birth plan failed: ${plan.status()} ${await plan.text()}`).toBe(true);
 
-	const contract = await request.post(`${engagementURL}/contract`, {
+	const contract = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/contract', { practiceId, engagementId }), {
 		headers: staffHeaders
 	});
 	expect(
@@ -1631,7 +1630,7 @@ async function provisionPortalDocuments(request: APIRequestContext, seeded: Seed
 	const { values } = await readJson<{ values: Record<string, unknown> }>(contract);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to exclude it from editableValues below
 	const { price: _price, ...editableValues } = values;
-	const filled = await request.put(`${engagementURL}/contract`, {
+	const filled = await request.put(bffUrl('PUT /api/practices/{practiceId}/engagements/{engagementId}/contract', { practiceId, engagementId }), {
 		headers: staffHeaders,
 		data: {
 			values: {
@@ -1643,7 +1642,7 @@ async function provisionPortalDocuments(request: APIRequestContext, seeded: Seed
 		}
 	});
 	expect(filled.ok(), `fill contract values failed: ${filled.status()} ${await filled.text()}`).toBe(true);
-	const sent = await request.post(`${engagementURL}/contract/send`, {
+	const sent = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send', { practiceId, engagementId }), {
 		headers: staffHeaders
 	});
 	expect(sent.ok(), `send contract failed: ${sent.status()} ${await sent.text()}`).toBe(true);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { bffPath } from './bffUrl';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
 import { portalEngagementSettled } from './mountSettled';
@@ -27,7 +28,7 @@ test('sends a piece of Feedback from a Staff screen', async ({ page, request, co
 	await page.getByLabel('Tell us more').fill('Add a way to export invoices as CSV.');
 
 	const sent = page.waitForResponse(
-		(response) => response.url().endsWith('/api/staff/feedback') && response.request().method() === 'POST'
+		(response) => response.url().endsWith(bffPath('POST /api/staff/feedback', {})) && response.request().method() === 'POST'
 	);
 	await page.getByRole('button', { name: 'Send feedback' }).click();
 	const response = await sent;
@@ -65,7 +66,7 @@ test('sends a piece of Feedback from a Portal screen', async ({ page, request })
 	await page.getByLabel('Tell us more').fill('The contract PDF will not download.');
 
 	const sent = page.waitForResponse(
-		(response) => response.url().endsWith('/api/portal/feedback') && response.request().method() === 'POST'
+		(response) => response.url().endsWith(bffPath('POST /api/portal/feedback', {})) && response.request().method() === 'POST'
 	);
 	await page.getByRole('button', { name: 'Send feedback' }).click();
 	const response = await sent;

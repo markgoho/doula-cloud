@@ -1,6 +1,7 @@
 import { readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { bffUrl } from './bffUrl';
 import { API_URL } from './ports';
 import { readStaffInviteToken } from './stack';
 import { drainUntilMailArrives, readMailbox } from './outboxMail';
@@ -237,7 +238,7 @@ async function readDoulaStaffId(
 	practiceId: string,
 	email: string
 ): Promise<string> {
-	const roster = await request.get(`${API_URL}/api/practices/${practiceId}/staff`, { headers });
+	const roster = await request.get(bffUrl('GET /api/practices/{practiceId}/staff', { practiceId }), { headers });
 	expect(roster.ok(), `reading the roster failed: ${roster.status()}`).toBe(true);
 	const { members } = await readJson<{ members: { email: string; staffId: string }[] }>(roster);
 	const member = members.find((entry) => entry.email === email);

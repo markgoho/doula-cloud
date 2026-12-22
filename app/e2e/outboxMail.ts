@@ -1,11 +1,19 @@
 import { expect, type APIRequestContext } from '@playwright/test';
-import { API_URL } from './ports';
+import type { BffRoutes } from '#lib/bff.generated.js';
+import { bffUrl } from './bffUrl';
 import { MAILBOX_URL, WORKER_SECRET } from './stack';
 // One message as the sandbox mailbox serves it back over
 // `/api/messages`: the catcher's own row shape, not a second copy of it
 // that nothing keeps in step. Type-only, so a spec importing this file
 // never loads mailbox.ts's `Bun.serve` half.
 import type { Captured as MailboxMessage } from './mailboxMessage';
+
+type NotificationRoute = Extract<keyof BffRoutes, `POST /api/internal/notifications/${string}`>;
+
+/**
+A `process-*` outbox endpoint the BFF mounts, by the last part of its path.
+*/
+export type NotificationOutbox = NotificationRoute extends `POST /api/internal/notifications/${infer Name}` ? Name : never;
 
 /**
  * Reads one address's sandbox mailbox (e2e/mailbox.ts) as JSON.
@@ -24,8 +32,8 @@ export async function readMailbox(
  * locally (#762): deployed these are reached by ADR-0013's nudge and by
  * `process-outbox-drain` (#481).
  */
-export async function drainOutbox(request: APIRequestContext, outbox: string): Promise<void> {
-	const drained = await request.post(`${API_URL}/api/internal/notifications/${outbox}`, {
+export async function drainOutbox(request: APIRequestContext, outbox: NotificationOutbox): Promise<void> {
+	const drained = await request.post(bffUrl(`POST /api/internal/notifications/${outbox}`, {}), {
 		headers: { 'X-Internal-Secret': WORKER_SECRET }
 	});
 	expect(drained.ok(), `draining ${outbox} failed: ${drained.status()}`).toBe(true);
@@ -91,7 +99,7 @@ const DELIVERY_POLL_MS = 250;
  */
 export async function drainUntilMailArrives(
 	request: APIRequestContext,
-	outbox: string,
+	outbox: NotificationOutbox,
 	address: string,
 	subject: string
 ): Promise<MailboxMessage> {

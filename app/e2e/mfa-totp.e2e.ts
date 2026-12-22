@@ -1,3 +1,4 @@
+import { bffPath } from './bffUrl';
 import { expect, test } from '@playwright/test';
 import { enrollSecondFactor, verifyEmail } from './mfa';
 import { seedFoundingOwner } from './staffSignup';
@@ -55,7 +56,7 @@ test('An Owner sets up an authenticator app and lands on the Practice she was se
 	const releaseSessionProbe = Promise.withResolvers<void>();
 	const sessionProbeHeld = releaseSessionProbe.promise;
 	await page.route(
-		(url) => url.pathname === '/api/staff/session',
+		(url) => url.pathname === bffPath('GET /api/staff/session', {}),
 		async (route) => {
 			await sessionProbeHeld;
 			await route.continue();
