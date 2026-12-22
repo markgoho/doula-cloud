@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/payerrates"
@@ -158,6 +159,19 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	if err != nil {
 		return w.giveUp(ctx, tx, inner, p, engagementID, err)
 	}
+	lines, err := loadLines(ctx, tx, p.versionID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	refusal, err := statementRefusal(clock.Into(ctx, func() time.Time { return now }), tx, p.practiceID, lines)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if refusal != "" {
+		return w.giveUp(ctx, tx, inner, p, engagementID, errStatementLapsed)
+	}
 	receipt, err := w.Client.SubmitClaim(ctx, req)
 	if err != nil {
 		if !clearinghouse.IsRetryable(err) {
@@ -216,6 +230,7 @@ var (
 	errNoClearinghousePayer = errors.New("claim: this Payer has no clearinghouse id for claims")
 	errNoCharge             = errors.New("claim: a line has no charge")
 	errNoRenderingNPI       = errors.New("claim: a line has no NPI for its Doula")
+	errStatementLapsed      = errors.New("claim: a Doula's Certification Statement is not current")
 )
 
 // buildSubmission is the clearinghouse request for a frozen version: the

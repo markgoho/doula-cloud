@@ -107,8 +107,13 @@ func (e *env) acts(action string) int {
 
 func (e *env) ready(payerID, on string) programenrollment.Readiness {
 	e.T.Helper()
+	return e.readySent(payerID, on, "2027-03-10")
+}
+
+func (e *env) readySent(payerID, on, sentOn string) programenrollment.Readiness {
+	e.T.Helper()
 	tx := e.DB.BeginAdmin(e.T)
-	got, err := programenrollment.Ready(e.T.Context(), tx, e.Practice.ID, e.doula.ID, payerID, on)
+	got, err := programenrollment.Ready(e.T.Context(), tx, e.Practice.ID, e.doula.ID, payerID, on, sentOn)
 	if err != nil {
 		e.T.Fatalf("Ready: %v", err)
 	}
@@ -331,11 +336,14 @@ func TestReady_NeedsAnActiveEnrollmentTheGroupAndACurrentStatement(t *testing.T)
 	if got := e.ready(program, on); !got.Ready || len(got.Reasons) != 0 {
 		t.Fatalf("everything in place = %+v, want ready", got)
 	}
-	if got := codes(e.ready(program, "2028-01-16")); len(got) != 1 || got[0] != programenrollment.ReasonCertificationExpired {
-		t.Fatalf("a year and a day on = %v, want the statement expired", got)
+	if got := codes(e.readySent(program, on, "2028-01-16")); len(got) != 1 || got[0] != programenrollment.ReasonCertificationExpired {
+		t.Fatalf("sent a year and a day after signing = %v, want the statement expired", got)
 	}
-	if got := e.ready(program, "2028-01-15"); !got.Ready {
-		t.Fatalf("on the renewal date = %+v, want ready", got)
+	if got := e.readySent(program, on, "2028-01-15"); !got.Ready {
+		t.Fatalf("sent on the renewal date = %+v, want ready", got)
+	}
+	if got := e.readySent(program, "2028-01-16", on); !got.Ready {
+		t.Fatalf("care dated after the statement lapses = %+v, want the date of service to have no part in it", got)
 	}
 	if got := codes(e.ready(program, "2027-01-01")); len(got) != 1 || got[0] != programenrollment.ReasonNotStarted {
 		t.Fatalf("before the effective date = %v", got)
@@ -432,13 +440,12 @@ func TestBeforeBothNPIsAreOnFileTheMissingOneIsNamedAndNoGroupIsAskedFor(t *test
 	}
 }
 
-func TestReady_ANewYorkPlanFollowsTheProgramsRules(t *testing.T) {
+func TestReady_ANewYorkPlanFollowsTheProgramsRulesAndAsksForNoStatement(t *testing.T) {
 	e := newEnv(t)
 	e.put(e.As(e.doula), e.doula.ID, plan, activeNY())
-	e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
 
 	if got := e.ready(plan, "2027-03-10"); !got.Ready {
-		t.Fatalf("plan = %+v, want ready", got)
+		t.Fatalf("plan = %+v, want ready with no Certification Statement", got)
 	}
 	if got := e.ready(program, "2027-03-10"); got.Ready {
 		t.Fatalf("program = %+v, want not ready: only the plan is enrolled", got)
@@ -466,7 +473,7 @@ func TestReady_RefusesAPayerThatIsNotAProgram(t *testing.T) {
 	e := newEnv(t)
 	tx := e.DB.BeginAdmin(t)
 
-	if _, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, e.doula.ID, "superbill-default", "2027-03-10"); err == nil {
+	if _, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, e.doula.ID, "superbill-default", "2027-03-10", "2027-03-10"); err == nil {
 		t.Fatal("Ready for a commercial payer = nil error, want ErrUnknownProgram")
 	}
 }
@@ -577,9 +584,40 @@ func TestReady_ForSomeoneWithNoMembershipIsNotEnrolled(t *testing.T) {
 	e := newEnv(t)
 	tx := e.DB.BeginAdmin(t)
 
-	got, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, "00000000-0000-0000-0000-000000000001", program, "2027-03-10")
+	got, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, "00000000-0000-0000-0000-000000000001", program, "2027-03-10", "2027-03-10")
 
 	if err != nil || got.Ready || got.Reasons[0].Code != programenrollment.ReasonNotEnrolled {
 		t.Fatalf("got %+v, %v, want not enrolled", got, err)
+	}
+}
+
+func TestStatementStops_AsksOnlyThePayerWithTheRuleAndJudgesTheDayOfSending(t *testing.T) {
+	e := newEnv(t)
+	stops := func(staffID, payerID, sentOn string) string {
+		t.Helper()
+		reason, stopped, err := programenrollment.StatementStops(t.Context(), e.DB.BeginAdmin(t), e.Practice.ID, staffID, payerID, sentOn)
+		if err != nil {
+			t.Fatalf("StatementStops: %v", err)
+		}
+		if stopped != (reason.Code != "") {
+			t.Fatalf("stopped = %v with reason %+v", stopped, reason)
+		}
+		return reason.Code
+	}
+
+	if got := stops(e.doula.ID, program, "2027-03-10"); got != programenrollment.ReasonNoCertification {
+		t.Fatalf("with no date = %q", got)
+	}
+	e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
+	for sentOn, want := range map[string]string{"2028-01-14": "", "2028-01-16": programenrollment.ReasonCertificationExpired} {
+		if got := stops(e.doula.ID, program, sentOn); got != want {
+			t.Fatalf("sent %s = %q, want %q", sentOn, got, want)
+		}
+	}
+	if got := stops(e.doula.ID, plan, "2028-01-16"); got != "" {
+		t.Fatalf("a plan = %q, want no question of a statement", got)
+	}
+	if got := stops("00000000-0000-0000-0000-000000000001", program, "2027-03-10"); got != "" {
+		t.Fatalf("somebody with no Membership = %q, want not judged", got)
 	}
 }

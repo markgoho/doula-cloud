@@ -90,13 +90,16 @@ type Payer struct {
 	StandingOrder *StandingOrder `json:"standingOrder,omitempty"`
 	// BillingProvider is what the payer asks of whoever bills for a doula.
 	BillingProvider *BillingProvider `json:"billingProvider,omitempty"`
-	NotCovered      []string         `json:"notCovered,omitempty"`
-	Unmodeled       []Unmodeled      `json:"unmodeled,omitempty"`
-	Notes           []string         `json:"notes,omitempty"`
-	Sources         []Source         `json:"sources"`
-	ClaimSources    []Source         `json:"claimSources,omitempty"`
-	CheckedOn       string           `json:"checkedOn"`
-	RecheckBy       string           `json:"recheckBy"`
+	// CertificationStatement is set on a payer that takes a transaction only
+	// while the provider's Certification Statement is current.
+	CertificationStatement *CertificationStatement `json:"certificationStatement,omitempty"`
+	NotCovered             []string                `json:"notCovered,omitempty"`
+	Unmodeled              []Unmodeled             `json:"unmodeled,omitempty"`
+	Notes                  []string                `json:"notes,omitempty"`
+	Sources                []Source                `json:"sources"`
+	ClaimSources           []Source                `json:"claimSources,omitempty"`
+	CheckedOn              string                  `json:"checkedOn"`
+	RecheckBy              string                  `json:"recheckBy"`
 }
 
 // Service is one billable service. Codes holds more than one when the payer

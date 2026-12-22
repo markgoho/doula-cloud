@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -70,6 +71,19 @@ func (e *env) certificationDueIn(staffID string, days int) string {
 	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = $1::date - interval '1 year'
 	         WHERE practice_id = $2 AND staff_id = $3`, e.daysOut(days), e.Practice.ID, staffID)
 	return e.membership(staffID)
+}
+
+func TestTheStatementsDueDateIsTheOneTheSendChecks(t *testing.T) {
+	e := newEnv(t)
+	for _, signedOn := range []string{"2024-02-29", "2024-03-01", "2025-12-31"} {
+		e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = $1 WHERE practice_id = $2 AND staff_id = $3`,
+			signedOn, e.Practice.ID, e.doula.ID)
+
+		got := e.block().Dates
+		if len(got) != 1 || got[0].DueOn != programenrollment.DueOn(signedOn) {
+			t.Fatalf("signed %s: dates = %+v, want due %s", signedOn, got, programenrollment.DueOn(signedOn))
+		}
+	}
 }
 
 func (e *env) enrollment(staffID, status string, revalidationDue any) string {
