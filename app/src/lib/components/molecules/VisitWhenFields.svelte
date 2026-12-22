@@ -39,6 +39,10 @@
 		What the Client asked for in the time of day, said beside Time.
 		*/
 		askedTime?: string;
+		/**
+		The day in words, said under the pair. Pass `''` before there is one: the line keeps its place, so nothing moves when it arrives.
+		*/
+		dayInWords?: string;
 	}
 
 	let {
@@ -51,7 +55,8 @@
 		zoneHint,
 		isOptional = false,
 		askedDays,
-		askedTime
+		askedTime,
+		dayInWords
 	}: Properties = $props();
 
 	const OTHER = 'other';
@@ -99,6 +104,9 @@
 				{/snippet}
 			</LabeledField>
 		</FieldRow>
+		{#if dayInWords !== undefined}
+			<p class="day-in-words" role="status">{dayInWords}</p>
+		{/if}
 	</div>
 {/if}
 
@@ -122,6 +130,12 @@
 			margin: 0;
 			color: var(--color-on-surface-muted);
 			font-size: var(--text-body-sm-size);
+		}
+
+		.day-in-words {
+			min-block-size: 1lh;
+			margin: 0;
+			color: var(--color-on-surface-variant);
 		}
 	}
 </style>

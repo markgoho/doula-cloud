@@ -121,6 +121,8 @@
 	let forbidden = $state('');
 	const submission = new FormSubmission();
 
+	const isYearWhole = $derived(chosenDay >= '1000');
+	const dayInWords = $derived(isYearWhole ? dayWords(chosenDay) : '');
 	const choices = $derived(page ? careChoices(page.items, timeZone, now) : []);
 	const isSearchDrawn = $derived(isSearchShown({ count: choices.length, hasNextPage: page?.hasMore, isSearching: needle.trim() !== '' }));
 	const assignee = $derived(newVisitAssignee(assignees, callerStaffId));
@@ -243,7 +245,7 @@
 	<Avatar size="md" personId={choice.engagementId} />
 {/snippet}
 
-<Drawer bind:open heading="Add a Visit" description={chosenDay && !request ? dayWords(chosenDay) : undefined} initialFocus="first-field">
+<Drawer bind:open heading="Add a Visit" description={care || request ? undefined : dayInWords} initialFocus="first-field">
 	{#if open}
 		{#if !care}
 			<stack-l id="add-visit-care" space="var(--space-4)">
@@ -300,6 +302,7 @@
 						isOptional={isDayOptional}
 						{askedDays}
 						{askedTime}
+						{dayInWords}
 					/>
 					{#if isAssigneesLoading}
 						<Skeleton variant="text" lines={1} label="Loading who can go" />
