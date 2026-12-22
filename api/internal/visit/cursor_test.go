@@ -42,7 +42,7 @@ func TestListHandler_ACursorHoldsAVisitsDaySoTheGETRefusesOne(t *testing.T) {
 	e := newEnv(t)
 	e.seedPastVisits(t, 31)
 
-	first := e.list()
+	first := e.list("")
 	last := first.Items[len(first.Items)-1]
 	pagecursortest.RequireTimeAndID(t, first.NextCursor, *last.ScheduledAt, last.VisitID)
 

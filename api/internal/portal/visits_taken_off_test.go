@@ -16,7 +16,7 @@ func TestVisitsHandler_LeavesTheNameOffABookedVisitWhoseDoulaWasTakenOff(t *test
 	upcoming := e.visit(time.Now().Add(7 * 24 * time.Hour))
 
 	names := map[string]string{}
-	for _, item := range e.visitsPage().Items {
+	for _, item := range e.visitsPage("").Items {
 		names[item.VisitID] = item.DoulaName
 	}
 	if names[upcoming] != "" {

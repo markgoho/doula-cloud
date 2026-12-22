@@ -86,8 +86,11 @@ func (e *env) visitsAfter(cursor string) portal.VisitsResponse {
 		reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
 }
 
-func (e *env) visitsPage() portal.VisitsResponse {
+func (e *env) visitsPage(cursor string) portal.VisitsResponse {
 	e.T.Helper()
+	if cursor != "" {
+		return e.visitsAfter(cursor)
+	}
 	return reqtest.Expect[portal.VisitsResponse](e.T, http.MethodGet, e.engagementURL("/visits"), http.StatusOK, e.AsClient)
 }
 

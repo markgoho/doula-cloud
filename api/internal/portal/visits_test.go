@@ -25,7 +25,7 @@ func TestVisitsHandler_ReturnsScheduledAndPastDistinguishably(t *testing.T) {
 	past := e.visit(time.Now().Add(-30 * 24 * time.Hour))
 	upcoming := e.visit(time.Now().Add(7 * 24 * time.Hour))
 
-	out := e.visitsPage()
+	out := e.visitsPage("")
 	if len(out.Items) != 2 {
 		t.Fatalf("items = %d, want 2", len(out.Items))
 	}
@@ -53,7 +53,7 @@ func TestVisitsHandler_OmitsUnscheduledVisit(t *testing.T) {
 	e.visit(time.Time{})
 	scheduled := e.visit(time.Now().Add(48 * time.Hour))
 
-	out := e.visitsPage()
+	out := e.visitsPage("")
 	if len(out.Items) != 1 || out.Items[0].VisitID != scheduled {
 		t.Fatalf("items = %+v, want only the scheduled Visit %q", out.Items, scheduled)
 	}
@@ -100,9 +100,14 @@ func TestVisitsHandler_RefusesAnotherEngagementsVisits(t *testing.T) {
 	someoneElse := e.AnotherEngagement()
 	otherVisit := e.visitFor(someoneElse.ID, e.Colleague().ID, time.Now().Add(24*time.Hour))
 
-	body := reqtest.ExpectBody(t, http.MethodGet, e.URL("/api/portal/engagements/"+someoneElse.ID+"/visits"), http.StatusForbidden, e.AsClient)
-	if strings.Contains(string(body), otherVisit) {
-		t.Fatalf("body = %s, want no trace of the other Engagement's Visit", body)
+	theirVisits := e.URL("/api/portal/engagements/" + someoneElse.ID + "/visits")
+	for _, body := range [][]byte{
+		reqtest.ExpectBody(t, http.MethodGet, theirVisits, http.StatusForbidden, e.AsClient),
+		reqtest.ExpectBody(t, http.MethodPost, theirVisits+"/list", http.StatusForbidden, e.AsClient, reqtest.JSON(pagecursor.ListRequest{})),
+	} {
+		if strings.Contains(string(body), otherVisit) {
+			t.Fatalf("body = %s, want no trace of the other Engagement's Visit", body)
+		}
 	}
 }
 
@@ -139,7 +144,7 @@ func TestVisitsHandler_KeepsAVisitWhoseDoulaLeft(t *testing.T) {
 					staffauth.DeletedStaffFirstName, staffauth.DeletedStaffLastName, e.Staff.ID)
 			}
 
-			out := e.visitsPage()
+			out := e.visitsPage("")
 			if len(out.Items) != 1 || out.Items[0].VisitID != visitID {
 				t.Fatalf("items = %+v, want the Visit %q she came to", out.Items, visitID)
 			}
@@ -173,7 +178,7 @@ func TestVisitsHandler_PagesFromItsOwnCursor(t *testing.T) {
 		e.visit(base.Add(time.Duration(i) * time.Hour))
 	}
 
-	page1 := e.visitsPage()
+	page1 := e.visitsPage("")
 	if len(page1.Items) != 30 || !page1.HasMore || page1.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore=%v, cursor=%v; want 30, true, a cursor", len(page1.Items), page1.HasMore, page1.NextCursor)
 	}
@@ -186,7 +191,7 @@ func TestVisitsHandler_PagesFromItsOwnCursor(t *testing.T) {
 		t.Fatalf("GET with a cursor: code = %q, want %q", refused.Code, apierr.CodeCursorInURL)
 	}
 
-	page2 := e.visitsAfter(*page1.NextCursor)
+	page2 := e.visitsPage(*page1.NextCursor)
 	if len(page2.Items) != 1 || page2.HasMore {
 		t.Fatalf("second page = %d items, hasMore=%v; want 1, false", len(page2.Items), page2.HasMore)
 	}
@@ -202,7 +207,7 @@ func TestVisitsHandler_CarriesThePlannedEndWhereThereIsOne(t *testing.T) {
 	e.visit(start.Add(-24 * time.Hour))
 	e.Exec(`UPDATE visits SET scheduled_end_at = $1 WHERE id = $2`, start.Add(8*time.Hour), withEnd)
 
-	items := e.visitsPage().Items
+	items := e.visitsPage("").Items
 	if len(items) != 2 || items[0].ScheduledEndAt == nil || !items[0].ScheduledEndAt.Equal(start.Add(8*time.Hour)) {
 		t.Fatalf("items = %+v, want an end 8 hours on", items)
 	}

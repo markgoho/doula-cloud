@@ -88,7 +88,7 @@ func TestPlannedEnd_OvernightAcrossADaylightSavingChangeHasItsRealLength(t *test
 				t.Fatal("moved scheduledEndAt = nil")
 			}
 
-			held := allVisits(e.list())
+			held := allVisits(e.list(""))
 			if len(held) != 1 || held[0].ScheduledEndAt == nil {
 				t.Fatalf("list = %+v, want one Visit with an end", held)
 			}
@@ -195,7 +195,7 @@ func TestScheduleHandler_StatesTheWholePlanAndRecordsIt(t *testing.T) {
 func TestPlannedEnd_StaysApartFromTheRecordedTiming(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Doula()))
 	made := e.create(visit.CreateRequest{ScheduledAt: rfc3339(planned(9)), ScheduledEndAt: rfc3339(planned(11))})
-	if got := allVisits(e.list())[0]; got.StartedAt != nil || got.DurationMinutes != nil {
+	if got := allVisits(e.list(""))[0]; got.StartedAt != nil || got.DurationMinutes != nil {
 		t.Fatalf("a plan recorded timing: %+v", got)
 	}
 
@@ -205,7 +205,7 @@ func TestPlannedEnd_StaysApartFromTheRecordedTiming(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPatch, e.visitsURL("/"+made.VisitID+"/schedule"), http.StatusOK, e.SignedIn,
 		reqtest.JSON(visit.ScheduleRequest{ScheduledAt: rfc3339(planned(9)), ScheduledEndAt: rfc3339(planned(12))}))
 
-	got := allVisits(e.list())[0]
+	got := allVisits(e.list(""))[0]
 	if !got.ScheduledAt.Equal(planned(9)) || !got.ScheduledEndAt.Equal(planned(12)) {
 		t.Errorf("plan = %v to %v, want 9 to 12", got.ScheduledAt, got.ScheduledEndAt)
 	}
@@ -350,7 +350,7 @@ func TestListHandler_AnOvernightVisitIsPastOnlyOnceItsPlannedEndIs(t *testing.T)
 	open := e.seedPlanned(e.Engagement.ID, e.Staff.ID, at(-1, 21), nil)
 	ended := e.seedPlanned(e.Engagement.ID, e.Staff.ID, at(-1, 18), new(at(0, 1)))
 
-	held := readVisits(t, e)
+	held := readVisits(t, e, "")
 
 	if len(held.Upcoming) != 1 || held.Upcoming[0].VisitID != overnight || held.Next == nil || held.Next.VisitID != overnight {
 		t.Errorf("upcoming = %+v, next = %+v, want the overnight Visit", held.Upcoming, held.Next)

@@ -210,9 +210,13 @@ func visitRouteNamed(name string) visitRoute {
 	panic("no visit route called " + name)
 }
 
-// list reads the Engagement's Visits as the Staff member at the screen.
-func (e *env) list() visit.ListResponse {
+// list reads the Engagement's Visits as the Staff member at the screen: the
+// first page, or the page after cursor.
+func (e *env) list(cursor string) visit.ListResponse {
 	e.T.Helper()
+	if cursor != "" {
+		return e.listAfter(cursor)
+	}
 	return reqtest.Expect[visit.ListResponse](e.T, http.MethodGet, e.visitsURL(""), http.StatusOK, e.SignedIn)
 }
 
@@ -246,13 +250,13 @@ func TestListHandler_PaginatesNewestFirst(t *testing.T) {
 		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-time.Duration(i+1)*time.Hour))
 	}
 
-	first := e.list()
+	first := e.list("")
 	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore=%v, cursor=%v; want 30/true/non-nil",
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
 
-	second := e.listAfter(*first.NextCursor)
+	second := e.list(*first.NextCursor)
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",
 			len(second.Items), second.HasMore, second.NextCursor)
@@ -283,7 +287,7 @@ func TestListHandler_ReturnsVisitsForEngagement(t *testing.T) {
 	e := newEnv(t)
 	seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
 
-	list := allVisits(e.list())
+	list := allVisits(e.list(""))
 
 	if len(list) != 1 || list[0].StaffID != e.Staff.ID {
 		t.Fatalf("list = %+v, want one Visit assigned to %q", list, e.Staff.ID)
@@ -310,7 +314,7 @@ func TestListHandler_ReadableBy(t *testing.T) {
 			}
 			seedVisit(t, e.DB, e.Engagement.ID, e.Colleague().ID)
 
-			e.list()
+			e.list("")
 		})
 	}
 }
