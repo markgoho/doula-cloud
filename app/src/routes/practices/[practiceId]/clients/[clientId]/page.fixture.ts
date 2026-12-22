@@ -14,7 +14,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
 import type { EraseEligibility } from '#lib/clientErasure.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import type { ClientNotesPage } from '#lib/clientNotes.js';
 import { activityPage, detail, momentsPage, notesPage, otherNote } from './clientRecord.fixture.js';
 import Page from './+page.svelte';
@@ -166,7 +166,7 @@ export const typicalDetail: ClientDetail = {
 };
 
 export const typical: RouteVariant = {
-	name: 'The Client record, with typical pilot data',
+	name: 'The Client record, with typical 14-doula agency data',
 	typical: true,
 	readyText: typicalClient.name,
 	respond: (path) => {

@@ -14,7 +14,7 @@ import type { CursorPage } from '#lib/paginatedList.svelte.js';
 import type { ScheduledVisit } from '#lib/visitSchedule.js';
 import type { SchedulePageData } from './+page.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './ScheduleScreen.svelte';
 
@@ -65,13 +65,13 @@ export const data: SchedulePageData = {
 };
 
 /*
- * Typical pilot data (#1981), the screen this route's floor is measured on
- * (`typicalPilot.ts` says where each value comes from): a month of a
+ * Typical 14-doula agency data (#1981), the screen this route's floor is measured on
+ * (`typicalAgency.ts` says where each value comes from): a month of a
  * 14-doula agency's Visits, each Client with her own Doula, and every Doula
  * in the filter.
  */
 export const typical: RouteVariant<RouteParameters> = {
-	name: 'The Practice-wide schedule, with typical pilot data',
+	name: 'The Practice-wide schedule, with typical 14-doula agency data',
 	typical: true,
 	props: {
 		data: {

@@ -15,7 +15,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PendingRequestItem } from '#lib/engagementRequest.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import Page from './+page.svelte';
 
 export const requests: PendingRequestItem[] = [
@@ -43,8 +43,8 @@ export const requests: PendingRequestItem[] = [
 ];
 
 /*
- * Typical pilot data (#1981), the screen this route's table floor is
- * measured on (`typicalPilot.ts` says where each value comes from): four
+ * Typical 14-doula agency data (#1981), the screen this route's table floor is
+ * measured on (`typicalAgency.ts` says where each value comes from): four
  * Requests a 14-doula agency has waiting, birth ones with a due date and a
  * postpartum one without, each asked for by one of its Doulas.
  */
@@ -63,7 +63,7 @@ const typicalRequests: PendingRequestItem[] = [4, 5, 6, 7].map((index) => {
 });
 
 export const typical: RouteVariant = {
-	name: 'The pending Engagement Requests inbox, with typical pilot data',
+	name: 'The pending Engagement Requests inbox, with typical 14-doula agency data',
 	typical: true,
 	respond: () => jsonResponse({ items: typicalRequests, hasMore: false })
 };

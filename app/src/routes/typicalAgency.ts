@@ -1,5 +1,5 @@
 /*
- * Typical pilot data (#1981): what a 14-doula agency really holds, for the
+ * Typical 14-doula agency data (#1981): what such an agency really holds, for the
  * one question a route fixture asks of typical content rather than hostile
  * content -- where a table route moves from its records to its table.
  * `routeFixture.ts` says why that question takes typical content.
@@ -7,7 +7,7 @@
  * Every value has a source, so nobody has to guess whether it is typical:
  *
  * - The Practice and its Staff are Rooted Birth Collective, the World the
- *   simulation map sized to the pilot's 14-doula agency
+ *   simulation map sized to a 14-doula agency
  *   (`docs/simulation/worlds/rooted-birth-collective.md`): fifteen Staff,
  *   fourteen of them Doulas, ten employees and four contractors, one Admin
  *   who is not a Doula, every one in New York but Yolanda Prieto (PA).

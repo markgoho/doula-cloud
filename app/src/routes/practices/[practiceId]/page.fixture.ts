@@ -368,7 +368,7 @@ function respondForPopulatedPractice(path: string): Response {
 	}
 	if (path.includes('/staff')) {
 		return jsonResponse({
-			// A 14-doula agency is the pilot's own size, and four
+			// This is the size of a 14-doula agency, and four
 			// invitations that have run out is what puts the Badge on the
 			// block at all -- its plural label is the roster block's
 			// longest line.

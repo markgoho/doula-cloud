@@ -38,7 +38,7 @@ const SEED = [
   'app/scripts/',
   'app/e2e/',
   'app/compose.e2e.yaml',
-  'app/src/routes/typicalPilot',
+  'app/src/routes/typicalAgency',
 ];
 
 // Written from api/'s Go types and checked by api's TestResponses_AreCurrent
