@@ -36,9 +36,9 @@
 	/*
 	 * #2268: `outcome` says what an answer did. The card it answered is
 	 * gone once the list reloads, so it is focused where it appears. It is
-	 * bindable so it outlives this component on a parent that draws it in
-	 * another place after the reload (the Overview, once her first
-	 * Engagement arrives).
+	 * bindable so a parent keeps it when the reload redraws this inbox. The
+	 * Overview's Needs-you panel goes with its Offer, so that page says the
+	 * outcome itself and binds nothing there (#3749).
 	 */
 	let {
 		offers,

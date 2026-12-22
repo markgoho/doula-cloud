@@ -184,6 +184,27 @@ async function choose(name: string, status: string, overrides: Record<string, Re
 	await row(name, status).click();
 }
 
+	function answerOffers(decisions: Record<string, object>, left: unknown[] = []) {
+		const reads = apiFetchWithSession.getMockImplementation()!;
+		apiFetchWithSession.mockClear();
+		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+			if (init?.method === 'POST') {
+				const offerId = path.split('/').at(-2)!;
+				return Promise.resolve(jsonResponse({ offerId, ...decisions[offerId] }));
+			}
+			return path.endsWith('/offers') ? Promise.resolve(jsonResponse({ items: left })) : reads(path, init);
+		});
+	}
+
+	async function expectOfferReread() {
+		await vi.waitFor(() => expect(apiFetchWithSession.mock.calls.some(([path]) => String(path).endsWith('/offers'))).toBe(true));
+	}
+
+	async function decline() {
+		await testPage.getByRole('button', { name: 'Decline' }).click();
+		await testPage.getByRole('button', { name: 'Decline offer' }).click();
+	}
+
 	async function chooseAndRefuseReply(refusalBody: object) {
 		await choose('Dana Lead', 'Consultation request', lead);
 		const before = apiFetchWithSession.getMockImplementation()!;
@@ -522,6 +543,73 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 			await expect.element(testPage.getByText('Down')).toBeVisible();
+			await expect.element(testPage.getByRole('status')).toHaveTextContent("Offer accepted, Priya's birth");
+			expect(testPage.getByRole('button', { name: 'Accept' }).elements()).toHaveLength(0);
+		});
+
+		describe('an answered Offer (#3749)', () => {
+			const accepted = { state: 'accepted', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Adaeze Nwosu' };
+
+			it.each([
+				[390, 844],
+				[1280, 800]
+			])('says an accept once at %ix%i, after the re-read removed the panel, with a way to the work', async (width, height) => {
+				await choose('P., Rochester, NY', 'Offer to answer');
+				await testPage.viewport(width, height);
+				answerOffers({ [defined(offers[0]).offerId]: accepted });
+
+				await testPage.getByRole('button', { name: 'Accept' }).click();
+
+				await expectOfferReread();
+				const status = testPage.getByRole('status');
+				await expect.element(status).toHaveTextContent("Offer accepted, Adaeze Nwosu's birth");
+				await expect.element(status).toBeVisible();
+				await expect.element(status).toHaveFocus();
+				await expect
+					.element(testPage.getByRole('link', { name: "Open Adaeze Nwosu's birth" }))
+					.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1`);
+				expect(testPage.getByRole('button', { name: 'Accept' }).elements()).toHaveLength(0);
+				expect(row('P., Rochester, NY', 'Offer to answer').elements()).toHaveLength(0);
+			});
+
+			it('says a decline, and clears it when another row is chosen', async () => {
+				await choose('P., Rochester, NY', 'Offer to answer');
+				answerOffers({ [defined(offers[0]).offerId]: { state: 'declined' } });
+
+				await decline();
+
+				await expectOfferReread();
+				const status = testPage.getByRole('status');
+				await expect.element(status).toHaveTextContent(`Offer declined, visible to ${practiceName}`);
+				await expect.element(status).toHaveFocus();
+
+				await needsYou().getByRole('link').first().click();
+
+				await expect.element(testPage.getByText('Offer declined', { exact: false })).not.toBeInTheDocument();
+			});
+
+			it('says it once when the next panel is another Offer', async () => {
+				const next = { ...defined(offers[0]), offerId: 'offer-9', clientFirstInitial: 'Q' };
+				await choose('P., Rochester, NY', 'Offer to answer', { ...quiet, offers: jsonResponse({ items: [...offers, next] }) }, { roles: ['doula'] });
+				answerOffers({ [defined(offers[0]).offerId]: accepted }, [next]);
+
+				await testPage.getByRole('button', { name: 'Accept' }).click();
+
+				await expectOfferReread();
+				await expect.element(testPage.getByRole('button', { name: 'Accept' })).toBeVisible();
+				await expect.element(testPage.getByRole('status')).toHaveTextContent("Offer accepted, Adaeze Nwosu's birth");
+			});
+
+			it('says it once to a contractor with no Client, whose last Offer is gone', async () => {
+				await setup({ roles: ['doula'], isContractor: true, clients: [], overrides: { ...firstRun } });
+				answerOffers({ [defined(offers[0]).offerId]: { state: 'declined' } });
+
+				await decline();
+
+				await expectOfferReread();
+				await expect.element(testPage.getByRole('status')).toHaveTextContent(`Offer declined, visible to ${practiceName}`);
+				await expect.element(testPage.getByText('You have no offers.')).toBeVisible();
+			});
 		});
 
 		it('reminds a Client who has not signed and says it was sent', async () => {
