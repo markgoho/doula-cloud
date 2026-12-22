@@ -151,7 +151,7 @@
 	function leave() {
 		isDirty = false;
 		isLeaving = true;
-		if (wanted) void goto(wanted.pathname + wanted.search);
+		if (wanted) void goto(wanted.pathname + wanted.search + wanted.hash);
 	}
 
 	const isWithoutTwoFactor = $derived(!hasSecondFactor(session));

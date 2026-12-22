@@ -2231,7 +2231,7 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Set the birth rate' }))
-			.toHaveAttribute('href', '/practices/practice-1/settings/rates');
+			.toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
 		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
 
@@ -2282,7 +2282,9 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 		await expect
 			.element(testPage.getByText('Your Practice has no postpartum rate yet, so you cannot create a Contract.'))
 			.toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Set the postpartum rate' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Set the postpartum rate' }))
+			.toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
 		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
 

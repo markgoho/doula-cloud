@@ -4,34 +4,42 @@
  * read back from the server, "no rate" included. #2080: an emptied box
  * over a stored rate removes it.
  */
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import type { Rate } from '#lib/rates.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
-import { fixture, rates } from './page.fixture.js';
+import { engagementId, fixture, fromContract, rates } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
-Object.assign(pageState, toPageState(fixture));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 interface SetupOptions {
 	isLoadRefused?: boolean;
 	isPutRefused?: boolean;
+	url?: string;
+	engagement?: () => Promise<Response>;
 }
 
 /** A rate card the PUTs and DELETEs write into, so the read after a save
  * answers with what was stored, as the BFF does. */
-async function setup({ isLoadRefused = false, isPutRefused = false }: SetupOptions = {}) {
+async function setup({
+	isLoadRefused = false,
+	isPutRefused = false,
+	url = fixture.url,
+	engagement = () => Promise.resolve(fromContract.respond!(`/engagements/${engagementId}`))
+}: SetupOptions = {}) {
+	Object.assign(pageState, toPageState({ ...fixture, url }));
 	const stored: Rate[] = rates.rates.map((rate) => ({ ...rate }));
 	const puts: { kind: string; amountCents: number }[] = [];
 	const removals: string[] = [];
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+		if (path.includes('/engagements/')) return engagement();
 		if (init?.method === 'DELETE') {
 			const kind = path.split('/').at(-1)!;
 			removals.push(kind);
@@ -120,5 +128,55 @@ describe('Rates settings screen (#2030)', () => {
 
 		await expect.element(testPage.getByText('could not load rates')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+	});
+});
+
+function wayBack() {
+	return testPage.getByRole('link', { name: "Wilhelmina-Alexandria's Contract" });
+}
+
+async function expectNoWayBack({ reads }: { reads: number }) {
+	await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue(2500);
+	expect(testPage.getByRole('link').elements()).toHaveLength(0);
+	expect(apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/engagements/'))).toHaveLength(reads);
+}
+
+describe('the way back to the Contract that has no rate (#3768)', () => {
+	it('is offered on arrival, and again after the save, for the Engagement the address names', async () => {
+		await setup({ url: fromContract.url });
+		await expect
+			.element(wayBack())
+			.toHaveAttribute('href', `/practices/practice-1/engagements/${engagementId}#contract`);
+
+		await testPage.getByLabelText('Birth rate').fill('1400');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,400.00' })).toHaveFocus();
+		await userEvent.tab();
+		await expect.element(wayBack()).toHaveFocus();
+	});
+
+	it('is not drawn when Rates was reached from Settings', async () => {
+		await setup();
+
+		await expectNoWayBack({ reads: 0 });
+	});
+
+	it.each(['', 'engagement-1', '//evil.example', 'https://evil.example', '../../staff', `${engagementId}/../x`, `${engagementId}\n`])(
+		'is not drawn, and nothing is asked, for %j',
+		async (value) => {
+			await setup({ url: `${fixture.url}?engagement=${encodeURIComponent(value)}` });
+
+			await expectNoWayBack({ reads: 0 });
+		}
+	);
+
+	it.each([
+		{ name: 'another Practice’s Engagement', engagement: () => Promise.resolve(jsonResponse({ message: 'not found' }, 404)) },
+		{ name: 'a read that never arrived', engagement: () => Promise.reject(new TypeError('Failed to fetch')) }
+	])('is not drawn for $name, and the rates still are', async ({ engagement }) => {
+		await setup({ url: fromContract.url, engagement });
+
+		await expectNoWayBack({ reads: 1 });
 	});
 });

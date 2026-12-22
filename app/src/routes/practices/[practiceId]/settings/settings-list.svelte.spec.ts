@@ -185,6 +185,16 @@ describe('leaving a setting with something typed', () => {
 		expect(navigation.goto).toHaveBeenCalledWith('/practices/practice-1/settings/rates');
 	});
 
+	it('goes to the place on the page the link named', async () => {
+		await setup({ url: 'https://example.test/practices/practice-1/settings/name' });
+		await testPage.getByLabelText('Practice name', { exact: true }).fill('Rooted Birth Circle');
+
+		leave('https://example.test/practices/practice-1/engagements/engagement-1#contract');
+		await userEvent.click(testPage.getByRole('button', { name: 'Leave without saving' }));
+
+		expect(navigation.goto).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1#contract');
+	});
+
 	it.each([
 		{
 			name: 'lets a move through once a save landed',

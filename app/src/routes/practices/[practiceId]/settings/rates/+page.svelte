@@ -28,8 +28,10 @@
 		type EngagementKind,
 		type Rate
 	} from '#lib/rates.js';
+	import { loadWayBack, type WayBack } from '#lib/ratesAddress.js';
 	import { ratesValue } from '#lib/settingsSummary.js';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
+	import BackLink from '#lib/components/molecules/BackLink.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -50,6 +52,7 @@
 	const dollars = $state<Record<EngagementKind, string>>({ birth: '', postpartum: '' });
 	// Read into the boxes, not kept: what the page holds is what is typed.
 	const rateCard = new PageRead();
+	let wayBack = $state.raw<WayBack>();
 	let savedMessage = $state('');
 	const submission = new FormSubmission();
 	// Each kind's stored rate, as last read -- so an emptied box
@@ -65,8 +68,13 @@
 
 	onMount(() =>
 		rateCard.load(async () => {
-			const { rates } = await loadRates(apiFetchWithSession, page.params.practiceId!);
+			const practiceId = page.params.practiceId!;
+			const [{ rates }, back] = await Promise.all([
+				loadRates(apiFetchWithSession, practiceId),
+				loadWayBack(apiFetchWithSession, practiceId, page.url)
+			]);
 			fill(rates);
+			wayBack = back;
 		}, 'Failed to load rates')
 	);
 
@@ -139,6 +147,9 @@
 {#snippet fields()}
 	{#if savedMessage}
 		<Notice variant="status" message={savedMessage} isFocusedOnAppear />
+	{/if}
+	{#if wayBack}
+		<BackLink href={wayBack.href} label={wayBack.label} />
 	{/if}
 	<StackedForm onSubmit={save}>
 		{@render rateField(
