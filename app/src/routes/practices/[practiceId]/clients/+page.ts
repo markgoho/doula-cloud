@@ -24,7 +24,7 @@
  * never changes under her.
  */
 import { apiFetch } from '#lib/api.js';
-import { hasAnyClient, loadDoulaCounts, type DoulaCounts } from '#lib/client.js';
+import { hasAnyClient, loadClientCount, loadDoulaCounts, type DoulaCounts } from '#lib/client.js';
 import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, opensOnMine, type LabeledValue } from '#lib/roles.js';
 import { loadDoulaRoster } from '#lib/staff.js';
 import { CLIENTS_READ } from '#lib/clientsRead.js';
@@ -41,7 +41,7 @@ export interface ClientsListGate {
 	hasDoulaChoice: boolean;
 	// Whether she is attached to at least one live Client, without which "Mine" can never match.
 	hasMine: Promise<boolean>;
-	// Whether the Practice holds any Client record at all.
+	// Whether the Practice holds any Client record at all; for a contractor Doula, any she is attached to.
 	hasAnyClient: Promise<boolean>;
 	// The Practice's Doulas, for the "Doula" filter: the roster is an Owner's
 	// and an Admin's to read (ADR-0008), so it is empty for everyone else and
@@ -105,6 +105,20 @@ async function hasAnyClientRecord(practiceId: string, fetcher: typeof globalThis
 	}
 }
 
+/*
+ * A contractor Doula's own Clients, whatever their care (#3757): the count
+ * tells her only about the Clients she is attached to. A failed read answers
+ * "yes", so the screen never says she has none without knowing it.
+ */
+async function hasAttachedClient(practiceId: string, fetcher: typeof globalThis.fetch): Promise<boolean> {
+	try {
+		const { records } = await loadClientCount((path, init) => apiFetch(path, init, fetcher), practiceId);
+		return records > 0;
+	} catch {
+		return true;
+	}
+}
+
 export const load: PageLoad = async ({ params, parent, fetch, depends }): Promise<ClientsListGate> => {
 	depends(CLIENTS_READ);
 	const { session } = await parent();
@@ -122,8 +136,7 @@ export const load: PageLoad = async ({ params, parent, fetch, depends }): Promis
 		hasOtherDoulas: session.hasOtherDoulas !== false,
 		hasDoulaChoice: hasDoulaChoice(session),
 		hasMine: wantsMine ? hasMineFrom(counts) : Promise.resolve(false),
-		// A contractor Doula has no header link, so nothing turns on it.
-		hasAnyClient: isContractor ? Promise.resolve(true) : hasAnyClientRecord(params.practiceId, fetch),
+		hasAnyClient: isContractor ? hasAttachedClient(params.practiceId, fetch) : hasAnyClientRecord(params.practiceId, fetch),
 		doulas: holdingClients(roster, counts),
 		everyDoula: roster
 	};

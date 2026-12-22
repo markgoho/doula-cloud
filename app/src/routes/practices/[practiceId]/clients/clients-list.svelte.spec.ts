@@ -845,8 +845,39 @@ describe('an empty page', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Add a Client' }).last()).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 
-	it('says work reaches a contractor Doula as an Offer', async () => {
+	it.each([
+		{ filter: 'Past', key: 'care', value: 'past', message: 'No past Clients' },
+		{ filter: 'Needs you', key: 'needs', value: 'true', message: 'Nothing needs you' },
+		{ filter: 'No work yet', key: 'care', value: 'nowork', message: 'Every Client has work' }
+	])('says what an empty $filter is empty of to a contractor Doula who has Clients (#3757)', async ({ key, value, message }) => {
+		pageState.url.searchParams.set(key, value);
 		await setup(none, { isContractor: true });
+
+		await expect.element(testPage.getByText(message)).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Show current Clients' })).toHaveAttribute('href', base);
+		await expect.element(testPage.getByText(/Work reaches you as an Offer/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).not.toBeInTheDocument();
+	});
+
+	it('sends a contractor Doula whose Clients are all past to Past (#3757)', async () => {
+		await setup(none, { isContractor: true });
+
+		await expect.element(testPage.getByText('No Client is in care')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Show past Clients' })).toHaveAttribute('href', `${base}?care=past`);
+	});
+
+	it('offers a contractor Doula no "Add a Client" when no Client holds the name (#3757)', async () => {
+		pageState.url.searchParams.set('all', 'true');
+		historyState.clientsName = 'Nobody';
+		await setup(none, { isContractor: true });
+
+		await expect.element(testPage.getByText('No Client named "Nobody"')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Show current Clients' })).toHaveAttribute('href', base);
+		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).not.toBeInTheDocument();
+	});
+
+	it('says work reaches a contractor Doula with no Clients at all as an Offer', async () => {
+		await setup(none, { isContractor: true, hasAnyClient: false });
 
 		await expect.element(testPage.getByText('Work reaches you as an Offer, so there are no Clients here yet.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).toHaveAttribute('href', `${base}/new?from=clients`);

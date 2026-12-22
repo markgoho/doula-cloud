@@ -216,7 +216,15 @@ export const withEveryone: RouteVariant = {
  */
 export const asContractorWithNoClients: RouteVariant = {
 	name: 'The Clients list, as a contractor Doula with nobody attached',
-	props: { data: { isContractor: true } },
+	props: { data: { isContractor: true, hasAnyClient: Promise.resolve(false) } },
+	respond: () => jsonResponse({ items: [], hasMore: false })
+};
+
+// #3757: she has Clients, and none of them is past.
+export const asContractorWithNoPastClients: RouteVariant = {
+	name: 'The Clients list, as a contractor Doula with no past Clients',
+	url: 'https://example.test/practices/practice-1/clients?care=past',
+	props: { data: { isContractor: true, hasAnyClient: Promise.resolve(true) } },
 	respond: () => jsonResponse({ items: [], hasMore: false })
 };
 
@@ -355,5 +363,5 @@ export const fixture: RouteFixture = {
 	props: { data: { isContractor: false } },
 	respond: () => jsonResponse({ items: clients, hasMore: false }),
 	readyText: 'Clients',
-	variants: [asContractorWithNoClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula]
+	variants: [asContractorWithNoClients, asContractorWithNoPastClients, withEveryone, typical, typicalBusiest, typicalWithEveryone, asEmployeeDoula]
 };

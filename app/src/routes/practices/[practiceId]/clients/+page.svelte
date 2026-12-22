@@ -95,7 +95,7 @@
 	});
 	const isOnMineByDefault = $derived(data?.opensOnMine ?? false);
 	const canNarrowToMine = $derived(!isContractor && (data?.isDoula ?? false) && (data?.hasOtherDoulas ?? true));
-	// Whether the Practice holds any Client record.
+	// Whether the Practice holds any Client record; for a contractor, any she is attached to.
 	let hasAnyClient = $state<boolean | undefined>(heldGates.hasAnyClient);
 	$effect(() => {
 		const gate = data?.hasAnyClient ?? Promise.resolve(true);
@@ -427,6 +427,7 @@
 	// Choosing another list drops what that list could never match.
 	const inCare = { needs: false, care: '' as const };
 	const FIRST_PILL = 'Current';
+	const PAST_PILL = 'Past';
 	const pills = $derived([
 		{ label: FIRST_PILL, isCurrent: !isShowingNeeds && isInCare, href: appliedAsPath(inCare) },
 		{ label: 'Needs you', isCurrent: isShowingNeeds, href: appliedAsPath({ ...inCare, needs: true }) },
@@ -436,7 +437,7 @@
 			href: appliedAsPath({ needs: false, care: 'nowork', owing: false, noContract: false, mine: false, doula: '', due: ANY_DUE })
 		},
 		{
-			label: 'Past',
+			label: PAST_PILL,
 			isCurrent: isShowingPast,
 			href: appliedAsPath({ needs: false, care: 'past', noContract: false, doula: '', due: ANY_DUE })
 		}
@@ -646,11 +647,14 @@
 	}
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
-		if (isContractor) return { label: 'How to add Clients of your own', href: addHref() };
 		const { name, showAll, needs, care, showMine } = shown;
 		const isNarrowed = shown.showMine || shown.showOwing || shown.showNoContract || shown.doula !== '' || shown.due !== '' || shown.dueFrom !== '';
 		if (name) {
-			if (!isNarrowed && showAll) return { label: 'Add a Client', href: addHref() };
+			if (!isNarrowed && showAll) {
+				return isContractor
+					? { label: showFilterLabel(FIRST_PILL, 'Clients'), href: clientsPath({}) }
+					: { label: 'Add a Client', href: addHref() };
+			}
 			return { label: `Search every Client for "${name}"`, onClick: () => void go(clientsPath({ all: true }), name) };
 		}
 		if (isNarrowed || needs || care) {
@@ -658,19 +662,23 @@
 				? undefined
 				: { label: showFilterLabel(FIRST_PILL, 'Clients'), href: clientsPath({}) };
 		}
+		if (isContractor) {
+			return hasAnyClient && !showAll
+				? { label: showFilterLabel(PAST_PILL, 'Clients'), href: clientsPath({ care: 'past' }) }
+				: { label: 'How to add Clients of your own', href: addHref() };
+		}
 		return hasAnyClient ? { label: 'Show Clients with no work yet', href: clientsPath({ care: 'nowork' }) } : undefined;
 	});
 
 	const emptyMessage = $derived.by(() => {
 		if (isDoulaUnknown) return UNKNOWN_DOULA;
-		if (isContractor) return 'Work reaches you as an Offer, so there are no Clients here yet.';
 		if (shown.name) return `No Client named "${shown.name}"`;
 		if (shown.needs) return 'Nothing needs you';
 		if (shown.care === 'past') return 'No past Clients';
 		if (shown.care === 'nowork') return 'Every Client has work';
 		if (shown.showMine || shown.showOwing || shown.showNoContract || shown.doula || shown.due || shown.dueFrom) return 'No Clients match';
 		if (hasAnyClient && !shown.showAll) return 'No Client is in care';
-		return 'No Clients yet';
+		return isContractor ? 'Work reaches you as an Offer, so there are no Clients here yet.' : 'No Clients yet';
 	});
 </script>
 
