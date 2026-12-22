@@ -97,7 +97,7 @@ var seedStatements = []string{
 	`INSERT INTO notification_preferences (identity_uid, engagement_id) VALUES ('zz:notification_preferences.identity_uid', {engagement})`,
 	`INSERT INTO plan_instances (engagement_id, plan_type, fields, answers, changed_at)
 	 VALUES ({engagement}, 'birth_plan', '{"m":"zz:plan_instances.fields"}', '{"m":"zz:plan_instances.answers"}', {time})`,
-	`INSERT INTO visits (id, engagement_id, staff_id, notes, recorded_type) VALUES ({id12}, {engagement}, {staff}, 'zz:visits.notes', 'birth')`,
+	`INSERT INTO visits (id, engagement_id, staff_id, notes, recorded_type, place) VALUES ({id12}, {engagement}, {staff}, 'zz:visits.notes', 'birth', 'hospital')`,
 	`INSERT INTO visit_requests (id, practice_id, engagement_id, days, times_of_day, note, requested_at)
 	 VALUES ({id13}, {practice}, {engagement}, ARRAY['2026-02-02'::date], ARRAY['morning'], 'zz:visit_requests.note', {time})`,
 	`INSERT INTO visit_request_notice_outbox (practice_id, request_id, next_attempt_at, created_at, last_error, sent_to_address)
