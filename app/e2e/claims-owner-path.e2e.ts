@@ -1,6 +1,6 @@
 import { dayParts } from '../src/lib/dayParts';
 import { defined } from '../src/testing/defined';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { enterPractice } from './auth';
 import {
 	clearinghouseCalls,
@@ -11,7 +11,7 @@ import {
 	transactionEvent,
 	type SubmittedClaim
 } from './clearinghouse';
-import { choose, pick, press, scan, typeInto } from './keyboardWalk';
+import { choose, pick, press, scan, scanHere, scanSettled, typeInto } from './keyboardWalk';
 import { signInEnrolled } from './mfa';
 import { seedPortalClient } from './portalClient';
 import { openSection } from './recordSection';
@@ -42,6 +42,41 @@ import {
  * It scripts the BFF's one clearinghouse Fake, so it runs in the clock
  * project, alone (clockProject.ts).
  */
+
+/**
+#3493: a To day before the From day, typed and sent by keyboard on Payer payments.
+*/
+async function refusePaidPeriod(page: Page) {
+	const refusal = 'Choose a To day that is the same as the From day or later.';
+	const from = page.getByLabel('From', { exact: true });
+	const to = page.getByLabel('To', { exact: true });
+	const link = page.getByRole('link', { name: refusal });
+
+	await typeInto(page, from, '03312027', 'the From day');
+	await typeInto(page, to, '03012027', 'the To day');
+	await press(page, page.getByRole('button', { name: 'Apply' }), 'Apply');
+
+	await expect(page.locator('div.summary')).toBeFocused();
+	await expect(page).toHaveTitle(/^Error: /);
+	await expect(from).toHaveValue('2027-03-31');
+	await expect(to).toHaveValue('2027-03-01');
+	await scanHere(page, 'Payer payments, with days that are not a range');
+
+	await press(page, link, 'the summary link');
+	await expect(to).toBeFocused();
+	await expect(link).toBeVisible();
+	await expect(from).toHaveValue('2027-03-31');
+	await expect(to).toHaveValue('2027-03-01');
+	await page.keyboard.type('04012027');
+	await press(page, page.getByRole('button', { name: 'Apply' }), 'Apply');
+	await expect(page).toHaveURL(/\?from=2027-03-31&to=2027-04-01$/);
+	await expect(link).toHaveCount(0);
+
+	await page.goto(page.url().replace('to=2027-04-01', 'to=2027-03-01'));
+	await expect(page.locator('div.summary')).toBeFocused();
+	await expect(to).toHaveValue('2027-03-01');
+	await scanSettled(page, 'Payer payments, at an address whose days are not a range');
+}
 
 const PAYER = 'New York Medicaid';
 const RATE_CENTS = 8437;
@@ -169,6 +204,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await scan(page, `/practices/${practiceId}/claim-payments`, 'Payer payments');
 	await expect(page.getByRole('heading', { name: /New York Medicaid/ })).toBeVisible();
 	await expect(page.getByText(paid).first()).toBeVisible();
+	await refusePaidPeriod(page);
 	await page.goto(`/practices/${practiceId}/invoices`);
 	const byPayers = page.getByRole('region', { name: 'Paid by payers' });
 	await expect(byPayers).toBeVisible();

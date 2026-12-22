@@ -3,6 +3,11 @@
 	import LabeledField from './LabeledField.svelte';
 
 	interface Properties {
+		/**
+		 * Prefixes each box's id (`{id}-from`, `{id}-to`), so an error summary
+		 * entry can link to the box that has to change.
+		 */
+		id?: string;
 		from: string;
 		to: string;
 		/**
@@ -39,11 +44,12 @@
 		latest?: string;
 	}
 
-	let { from = $bindable(), to = $bindable(), fromError, toError, hint, earliest, latest }: Properties = $props();
-
 	const generatedId = $props.id();
-	const hintId = `${generatedId}-range-hint`;
-	const errorId = `${generatedId}-range-error`;
+
+	let { id: rangeId = generatedId, from = $bindable(), to = $bindable(), fromError, toError, hint, earliest, latest }: Properties = $props();
+
+	const hintId = $derived(`${rangeId}-range-hint`);
+	const errorId = $derived(`${rangeId}-range-error`);
 	// One message when both days say the same, two when they differ.
 	const errors = $derived([...new Set([fromError, toError].filter((error): error is string => Boolean(error)))]);
 	const errorIds = $derived(errors.map((_, index) => `${errorId}-${index}`));
@@ -64,7 +70,7 @@
 		<p id={errorIds[index]} role="alert" class="error">{error}</p>
 	{/each}
 	<div class="pair">
-		<LabeledField label="From">
+		<LabeledField id="{rangeId}-from" label="From">
 			{#snippet children({ id })}
 				<TextInput
 					{id}
@@ -78,7 +84,7 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<LabeledField label="To">
+		<LabeledField id="{rangeId}-to" label="To">
 			{#snippet children({ id })}
 				<TextInput
 					{id}

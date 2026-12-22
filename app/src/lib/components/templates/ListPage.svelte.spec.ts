@@ -68,6 +68,19 @@ describe('ListPage.svelte', () => {
 		expect(outcome.element().compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
+	it('renders the error summary before the title, and says "Error" in the document title only then (#3493)', async () => {
+		await setup();
+		await expect.poll(() => document.title).not.toMatch(/^Error: /);
+
+		await setup({ errorSummary: textSnippet('There is a problem') });
+
+		const summary = page.getByText('There is a problem');
+		await expect.element(summary).toBeVisible();
+		const heading = page.getByRole('heading', { level: 1, name: 'Staff' }).last().element();
+		expect(summary.element().compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		await expect.poll(() => document.title).toMatch(/^Error: /);
+	});
+
 	it('always renders the content region', async () => {
 		await setup();
 

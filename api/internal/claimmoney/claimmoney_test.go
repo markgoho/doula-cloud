@@ -2,12 +2,14 @@ package claimmoney_test
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
@@ -252,8 +254,54 @@ func TestList_APeriodNarrowsDepositsAndTotals(t *testing.T) {
 	if len(got.Deposits) != 1 || got.Deposits[0].TraceNumber != "TRN-2" || got.TotalCents != 9375 || len(got.Payers) != 1 {
 		t.Fatalf("response = %+v", got)
 	}
-	for _, q := range []string{"?paidFrom=2027-03-10", "?paidTo=2027-03-10", "?paidFrom=x&paidTo=2027-03-10", "?paidFrom=2027-03-11&paidTo=2027-03-10", "?cursor=not-a-cursor", "?cursor=!!!", "?cursor=" + url.QueryEscape("bm9wZQ")} {
+	for _, q := range []string{"?cursor=not-a-cursor", "?cursor=!!!", "?cursor=" + url.QueryEscape("bm9wZQ")} {
 		e.list(q, http.StatusBadRequest)
+	}
+}
+
+func TestList_RefusesDaysThatAreNotARangeUnderTheDayAtFault(t *testing.T) {
+	const (
+		from, to         = "paidFrom", "paidTo"
+		enterFrom        = "Enter a From day"
+		enterTo          = "Enter a To day"
+		toBeforeFrom     = "Choose a To day that is the same as the From day or later."
+		aDay             = "2027-03-10"
+		notARealDay      = "2027-02-30"
+		theDayBeforeADay = "2027-03-09"
+		wantMessage      = "The days could not be shown."
+	)
+	e := newEnv(t)
+	for name, tc := range map[string]struct {
+		query string
+		want  map[string]string
+	}{
+		"To before From":    {"?paidFrom=" + aDay + "&paidTo=" + theDayBeforeADay, map[string]string{to: toBeforeFrom}},
+		"From alone":        {"?paidFrom=" + aDay, map[string]string{to: enterTo}},
+		"To alone":          {"?paidTo=" + aDay, map[string]string{from: enterFrom}},
+		"From is not a day": {"?paidFrom=" + notARealDay + "&paidTo=" + aDay, map[string]string{from: enterFrom}},
+		"neither is a day":  {"?paidFrom=x&paidTo=y", map[string]string{from: enterFrom, to: enterTo}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := reqtest.Expect[apierr.APIError](t, http.MethodGet, e.PracticeURL(listPath+tc.query), http.StatusBadRequest, e.SignedIn)
+
+			if got.Code != apierr.CodeInvalidArgument || got.Message != wantMessage || !maps.Equal(got.Details, tc.want) {
+				t.Fatalf("refusal = %+v, want details %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestList_TakesOneDayBlankDaysAndDaysStillToCome(t *testing.T) {
+	e := newEnv(t)
+	e.seed("TRN-1", nyMedic, "2027-03-25", 9375)
+
+	for name, query := range map[string]string{
+		"one day still to come": "?paidFrom=2027-03-25&paidTo=2027-03-25",
+		"both blank":            "?paidFrom=&paidTo=",
+	} {
+		if got := e.list(query, http.StatusOK); len(got.Deposits) != 1 {
+			t.Errorf("%s: deposits = %+v, want the one dated 2027-03-25", name, got.Deposits)
+		}
 	}
 }
 

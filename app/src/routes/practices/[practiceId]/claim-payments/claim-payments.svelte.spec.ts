@@ -1,5 +1,5 @@
 // jscpd:ignore-start -- the route spec preamble every screen spec declares for itself: imports, the $app/state mock and the fixture's page
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -7,7 +7,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './ClaimPaymentsScreen.svelte';
 import { toPageState } from '../../../routeFixture.js';
-import { data, fixture } from './page.fixture.js';
+import { data, fixture, refused } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -23,6 +23,95 @@ beforeEach(() => {
 });
 
 // jscpd:ignore-end
+
+const TO_BEFORE_FROM = 'Choose a To day that is the same as the From day or later.';
+
+const fromBox = () => testPage.getByLabelText('From', { exact: true });
+const toBox = () => testPage.getByLabelText('To', { exact: true });
+const summaryLink = (name: string) => testPage.getByRole('link', { name });
+
+async function apply(from: string, to: string) {
+	await fromBox().fill(from);
+	await toBox().fill(to);
+	await testPage.getByRole('button', { name: 'Apply' }).click();
+}
+
+async function setupPeriod() {
+	const sent: string[] = [];
+	const { container } = await render(Page, { data });
+	container.addEventListener('submit', (event) => {
+		if (event.defaultPrevented) return;
+		event.preventDefault();
+		const fields = new FormData(event.target as HTMLFormElement).entries();
+		sent.push(fields.map(([name, value]) => `${name}=${value as string}`).toArray().join('&'));
+	});
+	return { sent };
+}
+
+describe('the period filter (#3493)', () => {
+	it('refuses a To day before the From day, in a summary that takes focus and beside the box, and keeps what was typed', async () => {
+		const { sent } = await setupPeriod();
+
+		await apply('2027-03-31', '2027-03-01');
+
+		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
+		await expect.poll(() => document.activeElement?.textContent).toContain(TO_BEFORE_FROM);
+		await expect.element(toBox()).toBeInvalid();
+		await expect.element(toBox()).toHaveAccessibleDescription(
+			`Both days are included. Counted by the day a payer paid. ${TO_BEFORE_FROM}`
+		);
+		await expect.element(fromBox()).toBeValid();
+		await expect.element(fromBox()).toHaveValue('2027-03-31');
+		await expect.element(toBox()).toHaveValue('2027-03-01');
+		await expect.poll(() => document.title).toMatch(/^Error: /);
+		expect(sent).toEqual([]);
+		await summaryLink(TO_BEFORE_FROM).click();
+		await expect.element(toBox()).toHaveFocus();
+	});
+
+	it('says each missing day, and sends the range once it is right', async () => {
+		const { sent } = await setupPeriod();
+
+		await apply('2027-03-01', '');
+		await expect.element(summaryLink('Enter a To day')).toBeVisible();
+		await apply('', '2027-03-31');
+		await expect.element(summaryLink('Enter a From day')).toBeVisible();
+		await apply('2027-03-01', '2027-03-31');
+
+		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).not.toBeInTheDocument();
+		expect(sent).toEqual(['from=2027-03-01&to=2027-03-31']);
+	});
+
+	it('sends both days blank, which is no period', async () => {
+		const { sent } = await setupPeriod();
+
+		await apply('', '');
+
+		expect(sent).toEqual(['from=&to=']);
+	});
+
+	it('refuses a day half typed, which the browser reads as blank', async () => {
+		const { sent } = await setupPeriod();
+
+		await fromBox().click();
+		await userEvent.keyboard('03');
+		await testPage.getByRole('button', { name: 'Apply' }).click();
+
+		await expect.element(summaryLink('Enter a From day')).toBeVisible();
+		expect(sent).toEqual([]);
+	});
+
+	it('refuses days an address brings, with no payments under them and a way to clear them', async () => {
+		pageState.url = new URL(refused.url!);
+		await render(Page, {});
+
+		await expect.element(summaryLink(TO_BEFORE_FROM)).toBeVisible();
+		await expect.element(fromBox()).toHaveValue('2027-03-31');
+		await expect.element(toBox()).toHaveValue('2027-03-01');
+		await expect.element(testPage.getByRole('link', { name: 'Clear days' })).toHaveAttribute('href', '/practices/practice-1/claim-payments');
+		await expect.element(testPage.getByLabelText('Loading your payer payments')).not.toBeInTheDocument();
+	});
+});
 
 describe('the payer payments screen', () => {
 	it('shows each deposit under its payer, day and trace number with the Claims it paid', async () => {

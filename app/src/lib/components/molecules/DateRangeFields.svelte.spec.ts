@@ -22,6 +22,13 @@ describe('DateRangeFields', () => {
 		await expect.element(page.getByLabelText('To')).toHaveAttribute('name', 'to');
 	});
 
+	it('gives each box an id a caller can link an error summary to', async () => {
+		await render(DateRangeFields, { id: 'days', from: '', to: '' });
+
+		await expect.element(page.getByLabelText('From')).toHaveAttribute('id', 'days-from');
+		await expect.element(page.getByLabelText('To')).toHaveAttribute('id', 'days-to');
+	});
+
 	it('takes what the person types into either box', async () => {
 		await setup();
 
