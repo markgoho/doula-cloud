@@ -91,11 +91,17 @@
 
 	const connectStatus = $derived(connect && connect.status !== 'not_connected' ? CONNECT_STATUS_BADGES[connect.status] : undefined);
 
+	const BILLING_LINKS: Partial<Record<Extract<Need, { kind: 'billing' }>['source'], string>> = {
+		charge: 'Claim charges',
+		check: 'Payer'
+	};
+
 	function billingHref(current: Extract<Need, { kind: 'billing' }>): string {
 		if (current.source === 'task') {
 			return resolve('/practices/[practiceId]/enrollment-tasks/[taskId]', { ...base, taskId: current.key });
 		}
 		if (current.source === 'rejection') return resolve('/practices/[practiceId]/settings/billing-setup', base);
+		if (current.source === 'charge') return resolve('/practices/[practiceId]/settings/claim-charges', base);
 		if (current.source === 'check') return `${engagementHref(current.key)}#payer`;
 		return resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', { ...base, staffId: current.staffId! });
 	}
@@ -326,7 +332,7 @@
 		/>
 	{:else if need.kind === 'billing'}
 		<PanelHeader name={need.name} line={need.status} {lead} {isFocusedOnAppear} />
-		<div class="acts">{@render recordLink(billingHref(need), 'Open')}</div>
+		<div class="acts">{@render recordLink(billingHref(need), BILLING_LINKS[need.source] ?? 'Open')}</div>
 	{:else if need.kind === 'connect'}
 		<PanelHeader
 			name={need.name}

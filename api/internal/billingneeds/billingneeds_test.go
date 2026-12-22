@@ -11,6 +11,8 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/billingneeds"
+	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/claimcharge"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
@@ -40,7 +42,11 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	s := fixture.NewScene(t, fixture.Routes(func(g *staffauth.GatedRouter, _ *idempotency.Router) { billingneeds.Mount(g) }), fixture.At(now),
+	s := fixture.NewScene(t, fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
+		billingneeds.Mount(g)
+		claim.Mount(g, ir)
+		claimcharge.Mount(g, ir)
+	}), fixture.At(now),
 		fixture.SignedInAs(fixture.Owner(), fixture.StaffName("Maya Chen")))
 	return &env{
 		Scene: s, at: now,
@@ -101,9 +107,9 @@ func TestBlock_IsEmptyListsNotNullWhenNothingNeedsAnyone(t *testing.T) {
 
 	got := e.block()
 
-	if got.Tasks == nil || got.Rejections == nil || got.Dates == nil || got.Checks == nil ||
-		len(got.Tasks)+len(got.Rejections)+len(got.Dates)+len(got.Checks) != 0 {
-		t.Fatalf("block = %+v, want four empty lists", got)
+	if got.Tasks == nil || got.Rejections == nil || got.Dates == nil || got.Checks == nil || got.Charges == nil ||
+		len(got.Tasks)+len(got.Rejections)+len(got.Dates)+len(got.Checks)+len(got.Charges) != 0 {
+		t.Fatalf("block = %+v, want five empty lists", got)
 	}
 }
 

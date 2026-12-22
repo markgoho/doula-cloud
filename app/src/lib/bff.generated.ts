@@ -155,6 +155,7 @@ export interface BillingneedsResponse {
 	rejections: BillingneedsRejection[];
 	dates: BillingneedsDueDate[];
 	checks: BillingneedsCheck[];
+	charges: ClaimchargeMissing[];
 }
 
 export interface BillingneedsTask {
@@ -324,6 +325,13 @@ export interface ClaimchargeCharge {
 
 export interface ClaimchargeCharges {
 	charges: ClaimchargeCharge[];
+}
+
+export interface ClaimchargeMissing {
+	procedureCode: string;
+	modifiers: string[];
+	unit: string;
+	draftClaims: number;
 }
 
 export interface ClaimmoneyDeposit {

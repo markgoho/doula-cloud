@@ -12,7 +12,7 @@ import { dayIn } from './zonedTime.js';
 import type { Offer } from './offer.js';
 import type { BackupBirth } from './findBackup.js';
 import type { BillingNeeds } from './billingNeeds.js';
-import { checkLine, dateLine, rejectionLine, taskLine } from './billingNeeds.js';
+import { chargeLine, chargeName, checkLine, dateLine, rejectionLine, taskLine } from './billingNeeds.js';
 import { addDays } from './dayRange.js';
 import { loadPracticeSchedule, type ScheduledVisit } from './visitSchedule.js';
 
@@ -49,7 +49,7 @@ export type Need = NeedBase &
 		| { kind: 'request'; request: PendingRequestItem }
 		| { kind: 'consultation'; request: ConsultationRequestItem }
 		| { kind: 'contract'; contract: ContractListItem }
-		| { kind: 'billing'; source: 'task' | 'rejection' | 'date' | 'check'; key: string; staffId?: string }
+		| { kind: 'billing'; source: 'task' | 'rejection' | 'date' | 'check' | 'charge'; key: string; staffId?: string }
 		| { kind: 'connect'; isOwner: boolean }
 		| { kind: 'invitations'; expired: number }
 	);
@@ -319,6 +319,10 @@ export function needsFrom(input: NeedInputs): Need[] {
 		}
 		for (const rejection of input.billing.rejections) {
 			needs.push({ kind: 'billing', source: 'rejection', key: rejection.id, id: `billing-rejection-${rejection.id}`, name: rejection.payerName, status: rejectionLine(rejection).replace(`${rejection.payerName} `, ''), tone: 'attention', lead: { icon: 'clipboard-text' } });
+		}
+		for (const charge of input.billing.charges) {
+			const name = chargeName(charge);
+			needs.push({ kind: 'billing', source: 'charge', key: name, id: `billing-charge-${name}`, name, status: chargeLine(charge), tone: 'attention', lead: { icon: 'clipboard-text' } });
 		}
 		for (const check of input.billing.checks) {
 			needs.push({ kind: 'billing', source: 'check', key: check.engagementId, id: `billing-check-${check.id}`, name: check.clientName, status: checkLine(check), tone: 'attention', lead: { icon: 'clipboard-text' } });

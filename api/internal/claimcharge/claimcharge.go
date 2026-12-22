@@ -90,6 +90,71 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Card, error) {
 	return card, nil
 }
 
+// Missing is a service with no charge that draft Claims are waiting on.
+type Missing struct {
+	ProcedureCode string   `json:"procedureCode"`
+	Modifiers     []string `json:"modifiers"`
+	Unit          string   `json:"unit"`
+	DraftClaims   int      `json:"draftClaims"`
+}
+
+// draftServices is each draft Claim's services, once each. It enters by the
+// Practice's Engagements because no claim table is indexed by Practice. A
+// draft withdrawal is left out: it repeats the charge it was filed at.
+const draftServices = `
+SELECT DISTINCT c.id, l.payer_id, l.service_id, l.procedure_code
+  FROM engagements e
+  JOIN claims c ON c.engagement_id = e.id
+  JOIN claim_versions v ON v.claim_id = c.id AND v.status = 'draft' AND v.frequency_code <> '8'
+  JOIN claim_lines l ON l.version_id = v.id
+ WHERE e.practice_id = $1`
+
+// ReadMissing is every service with no charge that a draft Claim bills, once
+// each in Offered's order, with how many draft Claims bill it.
+func ReadMissing(ctx context.Context, tx *sql.Tx, practiceID string) ([]Missing, error) {
+	card, err := Read(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	rows, err := tx.QueryContext(ctx, draftServices, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("claimcharge: read draft services: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	file := payerrates.Must()
+	waiting := map[key]map[string]bool{}
+	for rows.Next() {
+		var claimID, payerID, serviceID, code string
+		if err := rows.Scan(&claimID, &payerID, &serviceID, &code); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("claimcharge: scan draft service: %w", err)
+		}
+		payer, _ := file.Payer(payerID)
+		service, _ := payer.Service(serviceID)
+		if _, ok := card.For(code, service); ok {
+			continue
+		}
+		k := Charge{ProcedureCode: code, Modifiers: service.Modifiers, Unit: service.Unit}.key()
+		if waiting[k] == nil {
+			waiting[k] = map[string]bool{}
+		}
+		waiting[k][claimID] = true
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("claimcharge: iterate draft services: %w", err)
+	}
+	missing := []Missing{}
+	for _, c := range Offered(file) {
+		if claims := waiting[c.key()]; len(claims) > 0 {
+			missing = append(missing, Missing{ProcedureCode: c.ProcedureCode, Modifiers: c.Modifiers, Unit: c.Unit, DraftClaims: len(claims)})
+		}
+	}
+	return missing, nil
+}
+
 type change struct {
 	ProcedureCode     string   `json:"procedureCode"`
 	Modifiers         []string `json:"modifiers"`

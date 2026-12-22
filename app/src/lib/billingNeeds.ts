@@ -1,6 +1,7 @@
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
 import { readRoute, routeRequest } from './bffRoute.js';
+import { chargeCode, chargeUnit } from './claimCharges.js';
 import type { BillingneedsDueDate, BillingneedsResponse } from './bff.generated.js';
 
 /** What claims billing asks of an Owner or Admin (#3471), derived by the BFF
@@ -24,7 +25,7 @@ export async function loadBillingNeeds(fetcher: Fetcher, practiceId: string): Pr
 export function isBillingNeedsShown(needs: BillingNeeds | 'unavailable' | undefined): needs is BillingNeeds | 'unavailable' {
 	if (needs === undefined) return false;
 	if (needs === 'unavailable') return true;
-	return needs.tasks.length + needs.rejections.length + needs.dates.length + needs.checks.length > 0;
+	return needs.tasks.length + needs.rejections.length + needs.dates.length + needs.checks.length + needs.charges.length > 0;
 }
 
 const TRANSACTIONS: Record<string, string> = {
@@ -60,4 +61,14 @@ export function dateLine(date: BillingDate): string {
 
 export function checkLine(check: BillingNeeds['checks'][number]): string {
 	return `Eligibility check, ${check.payerName}`;
+}
+
+type MissingCharge = BillingNeeds['charges'][number];
+
+export function chargeName(charge: MissingCharge): string {
+	return `${chargeCode(charge)} ${chargeUnit(charge)}`;
+}
+
+export function chargeLine(charge: MissingCharge): string {
+	return `No charge set, ${charge.draftClaims} draft ${charge.draftClaims === 1 ? 'Claim' : 'Claims'}`;
 }
