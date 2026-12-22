@@ -49,6 +49,17 @@ describe('/pricing (#284)', () => {
 			.toBeVisible();
 	});
 
+	it('says another doula in the practice does not change the price (#3766)', async () => {
+		await setup();
+		await expect
+			.element(
+				testPage.getByText(
+					"The price is per client, so adding another doula to your practice doesn't change what you pay."
+				)
+			)
+			.toBeVisible();
+	});
+
 	it('has each section the copy document names, in order', async () => {
 		await setup();
 		const headings = testPage.getByRole('heading', { level: 2 }).elements().map((heading) => heading.textContent);
@@ -56,6 +67,7 @@ describe('/pricing (#284)', () => {
 			'When you use a Credit',
 			'A new practice gets three free Credits',
 			'Buying Credits',
+			'Adding doulas to your practice',
 			'Every feature is included',
 			'The price is flat',
 			'What your clients pay goes to you',
@@ -68,7 +80,10 @@ describe('/pricing (#284)', () => {
 
 	it('links Stripe\'s fee, the support page for the refund rule, and the waitlist form', async () => {
 		await setup();
-		await expect.element(testPage.getByRole('link', { name: 'its fee' })).toHaveAttribute('href', 'https://stripe.com/pricing');
+		await expect.element(testPage.getByRole('link', { name: 'its fee' })).toHaveAttribute(
+			'href',
+			'https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral'
+		);
 		await expect.element(testPage.getByRole('link', { name: 'the support page' })).toHaveAttribute('href', '/support');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Join the waitlist', exact: true }))
