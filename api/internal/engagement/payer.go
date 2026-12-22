@@ -220,7 +220,10 @@ func listPayerPeriods(ctx context.Context, tx *sql.Tx, practiceID, engagementID 
 		return nil, fmt.Errorf("engagement: list payer periods: %w", err)
 	}
 	_ = rows.Close()
-	today := practiceToday(ctx, tx, practiceID)
+	today, err := practiceToday(ctx, tx, practiceID)
+	if err != nil {
+		return nil, err
+	}
 	for i := range items {
 		items[i].CheckOpensOn = checkOpensOn(today, items[i])
 		o, ok, err := lastCheck(ctx, tx, items[i])
@@ -265,6 +268,12 @@ func RecordPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 		clientID, ok := lockEngagementClient(w, r, c)
 		if !ok {
 			// coverage:ignore reason: lockEngagementClient has already written the 500; only a DB failure reaches it
+			return
+		}
+		// A 500 still commits, so the zone is read before anything is written.
+		today, err := practiceToday(r.Context(), c.Tx, c.PracticeID)
+		if err != nil {
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
@@ -317,7 +326,7 @@ func RecordPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		period.CheckOpensOn = checkOpensOn(practiceToday(r.Context(), c.Tx, c.PracticeID), period)
+		period.CheckOpensOn = checkOpensOn(today, period)
 		w.JSON(http.StatusCreated, period)
 	}, staffauth.Engagement())
 }
@@ -351,7 +360,12 @@ func EndPayerHandler() apierr.Endpoint[PayerPeriod] {
 			return
 		}
 		period.EffectiveTo = to.Format(time.DateOnly)
-		period.CheckOpensOn = checkOpensOn(practiceToday(r.Context(), c.Tx, c.PracticeID), period)
+		today, err := practiceToday(r.Context(), c.Tx, c.PracticeID)
+		if err != nil {
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		period.CheckOpensOn = checkOpensOn(today, period)
 		if _, err := c.Tx.ExecContext(r.Context(), `UPDATE payer_periods SET effective_to = $1::date WHERE id = $2`, period.EffectiveTo, period.ID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

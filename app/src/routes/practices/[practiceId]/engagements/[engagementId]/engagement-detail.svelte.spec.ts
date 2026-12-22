@@ -3723,6 +3723,73 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 	});
 });
 
+const outOfDate = () => testPage.getByText('The Offers may be out of date. They could not be refreshed.');
+
+// #4021: the write stands when the read behind it fails.
+describe('an Offer written before the list fails to load', () => {
+	const open = {
+		offerId: 'offer-1',
+		engagementId: 'engagement-1',
+		state: 'offered',
+		targetName: 'Bo Ng',
+		offeredAt: '2026-12-01T12:00:00Z',
+		expiresAt: '2030-01-01T12:00:00Z',
+		clientFirstInitial: 'S',
+		clientArea: 'Brighton',
+		dueDate: '2027-03-01'
+	};
+
+	async function setupOffers() {
+		await testPage.viewport(3200, 900);
+		const respond = toApiResponder(fixture);
+		const reads = { isFailing: false };
+		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+			if (init?.method === 'POST' && path.includes('/offers')) {
+				reads.isFailing = true;
+				return Promise.resolve(jsonResponse(open, 201));
+			}
+			if (path.endsWith('/offers')) {
+				return reads.isFailing
+					? Promise.resolve(jsonResponse('Offers are down', 500))
+					: Promise.resolve(jsonResponse({ items: [open] }));
+			}
+			return respond(path);
+		});
+		await render(Page, { data: { ...fixtureDetail, session: sessionFor(['owner']) } });
+		await openSection('Offers');
+		return reads;
+	}
+
+	it('says a send succeeded, says the list is out of date, and reads again on request', async () => {
+		const reads = await setupOffers();
+		await openOfferForm();
+		await testPage.getByLabelText('Someone new, by email').click();
+		await testPage.getByLabelText('Email address').fill('new@example.com');
+		await testPage.getByLabelText('Fee (USD)').fill('500');
+		await testPage.getByLabelText("Client's first initial").fill('S');
+		await testPage.getByLabelText('General area').fill('Brighton');
+		await testPage.getByLabelText('Due date', { exact: true }).fill('2027-03-01');
+		await testPage.getByRole('button', { name: 'Send Offer' }).click();
+
+		await expect.element(testPage.getByText('Offer sent to new@example.com.')).toBeVisible();
+		await expect.element(outOfDate()).toBeVisible();
+
+		reads.isFailing = false;
+		await testPage.getByRole('button', { name: 'Try again' }).click();
+		await expect.poll(() => outOfDate().elements()).toHaveLength(0);
+	});
+
+	it('says a withdrawal succeeded and says the list is out of date', async () => {
+		await setupOffers();
+		await testPage.getByRole('button', { name: 'Withdraw', exact: true }).click();
+		await testPage.getByRole('button', { name: 'Withdraw the Offer' }).click();
+
+		await expect.element(testPage.getByText('Offer to Bo Ng withdrawn.')).toBeVisible();
+		await expect.element(outOfDate()).toBeVisible();
+		expect(testPage.getByText('We could not withdraw the Offer.').elements()).toHaveLength(0);
+	});
+});
+
 // #1598: who is on the Engagement, and the one press that puts a Doula
 // on it. The BFF decides who is offered the control
 // (Detail.canAttachSelf); this page draws what it is told. An employee

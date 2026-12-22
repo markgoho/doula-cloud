@@ -2201,15 +2201,27 @@ if (contractBilling) {
 	async function handleCreateOffer(offer: NewOffer) {
 		await createOffer(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, offer);
 		void loadActivity();
-		const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-		if (offersState.value) offersState.value = updated;
+		await refreshOffers();
 	}
 
 	async function handleWithdrawOffer(offerId: string) {
 		await withdrawOffer(apiFetchWithSession, page.params.practiceId!, offerId);
 		void loadActivity();
-		const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-		if (offersState.value) offersState.value = updated;
+		await refreshOffers();
+	}
+
+	let isOffersOutOfDate = $state(false);
+
+	// A failure here must not reach OfferSection, which would report it as
+	// the send or the withdrawal failing.
+	async function refreshOffers() {
+		try {
+			const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
+			if (offersState.value) offersState.value = updated;
+			isOffersOutOfDate = false;
+		} catch {
+			isOffersOutOfDate = true;
+		}
 	}
 
 	/*
@@ -3114,6 +3126,10 @@ if (contractBilling) {
 		     a failure, said as Doula fees says one. -->
 		{@render loadFailure('the Offers', loadOffersSection)}
 	{:else}
+	{#if isOffersOutOfDate}
+		<Notice variant="error" message="The Offers may be out of date. They could not be refreshed." />
+		<div><Button label="Try again" variant="secondary" onClick={refreshOffers} /></div>
+	{/if}
 	<OfferSection
 		{timeZone}
 		{offers}

@@ -1,6 +1,7 @@
 package engagement_test
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -125,5 +126,37 @@ func TestListPayers_ARefusalReadsAsARefusalWhenItIsReadAgain(t *testing.T) {
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	if got := e.payers()[0].LastCheck; !strings.HasPrefix(got.Message, "The payer refused the check") {
 		t.Fatalf("check = %+v", got)
+	}
+}
+
+func TestPayerRoutes_RefuseAPracticeZoneThatWillNotLoad(t *testing.T) {
+	e := newPayerEnv(t)
+	e.ready()
+	e.script(activePlan(medicaidName), nil)
+	period := e.recordPayer(medicaid(periodStart), http.StatusCreated)
+	e.Exec(`UPDATE practices SET timezone = 'Not/AZone' WHERE id = $1`, e.Practice.ID)
+
+	reqtest.ExpectStatus(t, http.MethodGet, e.engagementURL("/payer-periods"), http.StatusInternalServerError, e.SignedIn)
+	e.check(period.ID, http.StatusInternalServerError)
+	e.endPayer(period.ID, "2027-06-30", http.StatusInternalServerError)
+	e.recordPayer(medicaid(marchFirst), http.StatusInternalServerError)
+	private := engagement.PayerRequest{Kind: engagement.PayerPrivatePay, EffectiveFrom: marchFirst}
+	e.recordPayer(private, http.StatusInternalServerError)
+	var rows int
+	if err := e.DB.Admin.QueryRowContext(t.Context(),
+		`SELECT count(*) FROM payer_periods WHERE engagement_id = $1 AND effective_to IS NULL`, e.Engagement.ID).Scan(&rows); err != nil || rows != 1 || e.countActivity("payer_changed") != 0 {
+		t.Fatalf("open periods = %d, %v, want the refused writes to leave the record alone", rows, err)
+	}
+
+	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	checker := engagement.NewEligibility(e.Clearinghouse, e.Enrollment)
+	_, err = checker.CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC))
+	var refusal *engagement.RefusedError
+	if err == nil || errors.As(err, &refusal) {
+		t.Fatalf("err = %v, want the zone's own error", err)
 	}
 }
