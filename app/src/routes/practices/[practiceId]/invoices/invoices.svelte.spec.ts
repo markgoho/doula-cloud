@@ -10,7 +10,8 @@ import '#lib/styles/app.css';
 import Page from './InvoicesScreen.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { practiceSession } from '../../../routeFixture.js';
-import { closed, data, fixture, groupsOf, late, owed, pageOf, paid } from './page.fixture.js';
+import { goto } from '$app/navigation';
+import { closed, data, doulas, fixture, groupsOf, late, owed, pageOf, paid } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -20,6 +21,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 Object.assign(pageState, toPageState(fixture));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn(), afterNavigate: vi.fn(), beforeNavigate: vi.fn() }));
 
 const { practiceId } = fixture.params;
 // jscpd:ignore-end
@@ -33,13 +35,14 @@ function at(search: string, roles: string[] = ['owner']) {
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
+	vi.mocked(goto).mockReset();
 	at('');
 });
 
 async function setup(shown: PracticeInvoiceGroupsData = data, width = 1440, onRetry = vi.fn(async () => {})) {
 	await testPage.viewport(width, 900);
-	await render(Page, { data: shown, onRetry });
-	return { onRetry };
+	const screen = await render(Page, { data: shown, onRetry, doulas });
+	return { onRetry, screen };
 }
 
 describe('the groups', () => {
@@ -162,6 +165,7 @@ describe('recording a payment', () => {
 });
 
 const longBook = (): PracticeInvoiceGroupsData => ({
+	...data,
 	groups: {
 		...groupsOf({}).groups,
 		owed: pageOf(Array.from({ length: 11 }, (_, index) => ({ ...owed, id: `inv-${index}`, paymentProcessing: false, clientName: `Client ${index + 1}` })))
@@ -220,7 +224,7 @@ describe('the search', () => {
 describe('more of a group', () => {
 	it('loads the next page of that group alone, under its own view', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([{ ...late, id: 'inv-9', clientName: 'Cleo' }])));
-		await setup({ groups: { ...data.groups, overdue: pageOf([late], true) } });
+		await setup({ ...data, groups: { ...data.groups, overdue: pageOf([late], true) } });
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
@@ -230,7 +234,7 @@ describe('more of a group', () => {
 
 	it('says the page did not load, with the rows still there', async () => {
 		apiFetchWithSession.mockRejectedValue(new Error('offline'));
-		await setup({ groups: { ...data.groups, closed: pageOf([closed], true) } });
+		await setup({ ...data, groups: { ...data.groups, closed: pageOf([closed], true) } });
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
@@ -285,7 +289,7 @@ describe('what is owed, and who it is for (#3556)', () => {
 
 	it('leaves Overdue out when none is late', async () => {
 		const page = pageOf([owed]);
-		await setup({ groups: { ...groupsOf({ owed: [owed] }).groups, overdue: { ...page, items: [], overdueCents: 0 } } });
+		await setup({ ...data, groups: { ...groupsOf({ owed: [owed] }).groups, overdue: { ...page, items: [], overdueCents: 0 } } });
 
 		await expect.element(testPage.getByRole('term').filter({ hasText: 'Overdue' })).not.toBeInTheDocument();
 	});
@@ -295,8 +299,109 @@ describe('what is owed, and who it is for (#3556)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([later])));
 		at('?invoice=inv-later');
 
-		await setup({ groups: { ...data.groups, closed: pageOf([closed], true) } });
+		await setup({ ...data, groups: { ...data.groups, closed: pageOf([closed], true) } });
 
 		await expect.element(testPage.getByRole('link', { name: /Later Person/ })).toHaveAttribute('aria-current', 'true');
+	});
+});
+
+const row = (name: RegExp) => testPage.getByRole('link', { name });
+const select = () => testPage.getByRole('combobox', { name: 'Doula' });
+const narrowedTo = (narrowing: { isMine?: boolean; doula?: string }, shown = data) => ({ ...shown, ...narrowing });
+function atPracticeOfOne() {
+	const { session } = practiceSession(['owner', 'doula']);
+	Object.assign(pageState, toPageState({ ...fixture, pageData: { session: { ...session, hasOtherDoulas: false, hasMultipleDoulas: false } } }));
+}
+
+describe('whose Invoices the list shows (#3763)', () => {
+	it('names every Doula on the care in the short line, the reader first, and says when there is none', async () => {
+		await setup();
+
+		await expect.element(row(/Anne-Marie/)).toHaveTextContent('56 days · Persephone Featherstonehaugh-Montgomery, Priya Raman');
+		await expect.element(row(/Imani Brooks/)).toHaveTextContent('Payment on its way · You, Priya Raman');
+		await expect.element(row(/Odalys Reyes/)).toHaveTextContent('Void · No Doula');
+	});
+
+	it('holds the names inside the row at 320px', async () => {
+		await setup(data, 320);
+
+		const line = row(/persephone/).getByText(/^Paid Jul 4 · Persephone/).element();
+		const box = row(/persephone/).element().getBoundingClientRect();
+		expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+	});
+
+	it('names nobody and offers no filter where one Doula does all the work', async () => {
+		atPracticeOfOne();
+		await setup(groupsOf({ owed: [{ ...owed, paymentProcessing: false, doulaNames: ['Renata Alvarez'], doulaIds: ['staff-1'] }] }));
+
+		await expect.element(row(/Imani Brooks/)).toBeVisible();
+		await expect.element(row(/Imani Brooks/)).not.toHaveTextContent('You');
+		await expect.element(select()).not.toBeInTheDocument();
+	});
+
+	it('goes to the Doula an Owner chooses, and back to any', async () => {
+		await setup(narrowedTo({ doula: 'staff-2' }));
+
+		await expect.element(select()).toHaveDisplayValue('Persephone Featherstonehaugh-Montgomery');
+		await select().selectOptions('Priya Raman');
+		expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/invoices?doula=staff-3`);
+		await select().selectOptions('Any Doula');
+		expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/invoices`);
+	});
+
+	it('offers an employed Doula "Any Doula" and "You"', async () => {
+		at('', ['doula']);
+		await setup();
+
+		await expect.element(select().getByRole('option')).toHaveLength(2);
+		await select().selectOptions('You');
+		expect(goto).toHaveBeenLastCalledWith(`/practices/${practiceId}/invoices?mine=true`);
+	});
+
+	it('keeps the Doula on the rows, the next page and the way back', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([{ ...late, id: 'inv-9', clientName: 'Cleo' }])));
+		at('?doula=staff-2&invoice=inv-1');
+		await setup(narrowedTo({ doula: 'staff-2' }, { ...data, groups: { ...data.groups, overdue: pageOf([late], true) } }), 320);
+
+		await expect.element(testPage.getByRole('link', { name: 'Invoices', exact: true })).toHaveAttribute('href', `/practices/${practiceId}/invoices?doula=staff-2`);
+
+		await testPage.viewport(1440, 900);
+		await expect.element(row(/persephone/)).toHaveAttribute('href', `/practices/${practiceId}/invoices?doula=staff-2&invoice=inv-2`);
+		await testPage.getByRole('button', { name: 'Load more' }).click();
+		await expect.element(row(/Cleo/)).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/practices/${practiceId}/invoices?overdue=true&doula=staff-2&cursor=cursor-1`);
+	});
+
+	it('says nothing matched, with the way to every Invoice, and keeps the filter', async () => {
+		await setup(narrowedTo({ doula: 'staff-2' }, groupsOf({})));
+
+		await expect.element(testPage.getByText('No Invoices match.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Show all Invoices' })).toHaveAttribute('href', `/practices/${practiceId}/invoices`);
+		await expect.element(select()).toBeVisible();
+	});
+
+	it('runs a typed search again when the Doula changes', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([late])));
+		const { screen } = await setup(longBook());
+		await testPage.getByRole('searchbox').fill('Anne');
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
+
+		await screen.rerender({ data: narrowedTo({ doula: 'staff-2' }, longBook()) });
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(8));
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[7])[1])).toEqual({ view: 'closed', search: 'Anne', cursor: '', doula: 'staff-2' });
+	});
+
+	it('downloads what the narrowed list shows', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse('no', 500));
+		await setup(narrowedTo({ isMine: true }));
+
+		const button = testPage.getByRole('button', { name: 'Download CSV' });
+		await expect.element(button).toHaveAccessibleDescription('A spreadsheet of every Invoice this list shows.');
+		await button.click();
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledOnce());
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({ view: 'all', search: '', mine: true });
 	});
 });

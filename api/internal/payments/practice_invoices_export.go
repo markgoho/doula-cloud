@@ -30,14 +30,19 @@ type PracticeInvoicesExportRequest struct {
 	Order    string `json:"order"`
 	SentFrom string `json:"sentFrom"`
 	SentTo   string `json:"sentTo"`
+	Doula    string `json:"doula"`
+	Mine     bool   `json:"mine"`
 }
 
 // invoicesExportScope is the diff of the one Activity row a download
 // writes: which slice of the book left the product, and how big it was.
 // Whether a search was applied is kept, never its text, which can be a
-// Client's name that an Activity row would outlive her Erasure with.
+// Client's name that an Activity row would outlive her Erasure with. The
+// Doula is an id, never a name.
 type invoicesExportScope struct {
 	View     string `json:"view"`
+	Mine     bool   `json:"mine,omitzero"`
+	DoulaID  string `json:"doulaId,omitzero"`
 	SentFrom string `json:"sentFrom,omitempty"`
 	SentTo   string `json:"sentTo,omitempty"`
 	Order    string `json:"order,omitempty"`
@@ -46,7 +51,7 @@ type invoicesExportScope struct {
 }
 
 // ExportPracticeInvoicesHandler answers a POST of the Invoices list's own
-// view, search, order and period with every Invoice they match as a CSV
+// view, search, order, period and Doula with every Invoice they match as a CSV
 // (#2871). The rows, the order and the Practice's zone are the list's own,
 // so what leaves is what the screen showed. It is a POST so a search, which
 // can be a Client's name, stays out of the URL (#1829).
@@ -61,8 +66,9 @@ func ExportPracticeInvoicesHandler() apierr.Endpoint[apierr.Blob] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return csvexport.File{}, false
 		}
-		q, ok := newBodyInvoiceListQuery(w, PracticeInvoicesListRequest{
+		q, ok := newBodyInvoiceListQuery(w, c, PracticeInvoicesListRequest{
 			View: req.View, Search: req.Search, Order: req.Order, SentFrom: req.SentFrom, SentTo: req.SentTo,
+			Doula: req.Doula, Mine: req.Mine,
 		})
 		if !ok {
 			return csvexport.File{}, false
@@ -76,7 +82,7 @@ func ExportPracticeInvoicesHandler() apierr.Endpoint[apierr.Blob] {
 		return csvexport.File{
 			Body: writeInvoicesCSV(items),
 			Diff: invoicesExportScope{
-				View: q.narrowing.name(), SentFrom: q.period.SentFrom, SentTo: q.period.SentTo,
+				View: q.narrowing.name(), Mine: req.Mine, DoulaID: strings.ToLower(req.Doula), SentFrom: q.period.SentFrom, SentTo: q.period.SentTo,
 				Order: req.Order, Rows: len(items), Searched: q.search != "",
 			},
 			Headers: map[string]string{"Invoice-Count": strconv.Itoa(len(items))},

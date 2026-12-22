@@ -11,9 +11,12 @@ afterEach(() => {
 
 const owner = { session: { roles: ['owner'], isContractor: false } };
 const doula = { session: { roles: ['doula'], isContractor: false } };
-const run = (parent = owner) =>
-	load({ depends: () => {}, parent: async () => parent, params: { practiceId: 'practice-1' } } as Parameters<typeof load>[0]) as Promise<{
+const run = (parent = owner, query = '') =>
+	load({
+		url: new URL(`https://example.test/practices/practice-1/invoices${query}`),
+		 depends: () => {}, parent: async () => parent, params: { practiceId: 'practice-1' } } as Parameters<typeof load>[0]) as Promise<{
 		read: Promise<unknown>;
+		doulas?: Promise<unknown>;
 	}>;
 
 const payments = { items: [], hasMore: false, totalCents: 100, depositCount: 1, payers: [] };
@@ -65,5 +68,41 @@ describe('invoices/+page.ts payer payments (#3477)', () => {
 		const read = (await failedRun.read) as { value: { payerPayments?: Promise<unknown> } };
 
 		await expect(read.value.payerPayments).resolves.toBeUndefined();
+	});
+});
+
+describe('invoices/+page.ts whose Invoices (#3763)', () => {
+	const roster = { members: [{ staffId: 'staff-2', name: 'Priya Raman', roles: ['doula'], employmentType: 'employee' }] };
+	function setup() {
+		const fetchMock = vi.fn(async (path: string) => (path.endsWith('/staff') ? jsonResponse(roster) : answer(path)));
+		vi.stubGlobal('fetch', fetchMock);
+		return () => fetchMock.mock.calls.map(([path]) => path);
+	}
+
+	it('carries the Doula into every group, and leaves out what payers paid the whole Practice', async () => {
+		const called = setup();
+
+		const narrowed = await run(owner, '?doula=staff-2');
+		const read = await narrowed.read;
+
+		expect(read).toMatchObject({ value: { isMine: false, doula: 'staff-2', payerPayments: undefined } });
+		expect(called().filter((path) => path.includes('/invoices'))).toEqual(
+			['overdue', 'owed', 'paid', 'closed'].map((view) => `/api/practices/practice-1/invoices?${view}=true&doula=staff-2`)
+		);
+		expect(called().some((path) => path.includes('claim-payments'))).toBe(false);
+	});
+
+	it('reads the roster for an Owner and not for a Doula, who narrows to their own', async () => {
+		const called = setup();
+
+		const asOwner = await run(owner);
+		await expect(asOwner.doulas).resolves.toEqual([{ value: 'staff-2', label: 'Priya Raman' }]);
+		const before = called().length;
+
+		const asDoula = await run(doula, '?mine=true');
+		expect(asDoula.doulas).toBeUndefined();
+		await expect(asDoula.read).resolves.toMatchObject({ value: { isMine: true } });
+		expect(called().slice(before)).toContain('/api/practices/practice-1/invoices?overdue=true&mine=true');
+		expect(called().slice(before)).toHaveLength(4);
 	});
 });

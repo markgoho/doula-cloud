@@ -40,6 +40,7 @@ describe('the line under a name', () => {
 	it('says how late, when payment is due, when it was paid, or the state', () => {
 		expect(invoiceRowLine({ ...invoice, daysOverdue: 1 }, 'overdue', 'UTC')).toBe('1 day');
 		expect(invoiceRowLine({ ...invoice, daysOverdue: 62 }, 'overdue', 'UTC')).toBe('62 days');
+		expect(invoiceRowLine({ ...invoice, daysOverdue: 62 }, 'overdue', 'UTC', 'You, Priya Raman')).toBe('62 days · You, Priya Raman');
 		expect(invoiceRowLine(invoice, 'owed', 'UTC')).toMatch(/^Due Dec 29/);
 		expect(invoiceRowLine({ ...invoice, status: 'paid', paidOn: '2026-11-20' }, 'paid', 'UTC')).toMatch(/^Paid Nov 20/);
 		expect(invoiceRowLine({ ...invoice, status: 'void' }, 'closed', 'UTC')).toBe('Void');

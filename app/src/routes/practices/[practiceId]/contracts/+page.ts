@@ -7,8 +7,9 @@ import {
 	type ContractGroupPages,
 	type VoidRequestsPage
 } from '#lib/contract.js';
+import { doulaNarrowingOf } from '#lib/doulaNarrowing.js';
 import { readGroups } from '#lib/groupedRead.js';
-import { canNarrowToMine, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
+import { isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import { loadDoulaRoster } from '#lib/staff.js';
 import type { PageLoad } from './$types';
@@ -24,18 +25,17 @@ export interface ContractsPageData {
 export const load: PageLoad = async ({ params, url, fetch, depends, parent }): Promise<ContractsPageData> => {
 	depends(CONTRACTS_READ);
 	const { session } = await parent();
-	const isMine = canNarrowToMine(session) && url.searchParams.get('mine') === 'true';
-	const doula = url.searchParams.get('doula') ?? '';
+	const narrowing = doulaNarrowingOf(url.searchParams, session);
 	const isQueueRead = isOwnerOrAdmin(session);
 	const reads = CONTRACT_GROUPS.map((view) =>
 		streamRead(
 			'GET /api/practices/{practiceId}/contracts',
 			{ practiceId: params.practiceId },
-			{ fetcher: fetch, query: contractsSearch({ view, order: '', isMine, doula }) }
+			{ fetcher: fetch, query: contractsSearch({ view, order: '', ...narrowing }) }
 		)
 	);
 	return {
-		read: readGroups(CONTRACT_GROUPS, reads, (groups: ContractGroupPages) => ({ groups, isMine, doula })),
+		read: readGroups(CONTRACT_GROUPS, reads, (groups: ContractGroupPages) => ({ groups, ...narrowing })),
 		voidRequests: isQueueRead ? streamRead('GET /api/practices/{practiceId}/contracts/void-requests', { practiceId: params.practiceId }, { fetcher: fetch }) : undefined,
 		doulas: isQueueRead ? loadDoulaRoster((path, init) => apiFetch(path, init, fetch), params.practiceId) : Promise.resolve([])
 	};

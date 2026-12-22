@@ -1,7 +1,7 @@
 import type { ContractOrder, ContractsView } from './contract.js';
-import { downloadedWordsOf, requestCsvExport, type CsvExportKind, type CsvExportResult } from './csvExport.js';
+import { downloadedWordsOf, exportedNarrowingWords, requestCsvExport, type CsvExportKind, type CsvExportResult } from './csvExport.js';
 import type { Fetcher } from './fetcher.js';
-import { sentPeriodWords, type SentDays } from './sentPeriod.js';
+import type { SentDays } from './sentPeriod.js';
 
 /**
  * What the Contracts list shows, as the export is asked for it (#2954): the
@@ -42,15 +42,12 @@ const ORDER_WORDS: Record<string, string> = { oldest: 'oldest first', newest: 'n
  * applied is said, never its text.
  */
 export function contractsExportedDetail(diff: Record<string, unknown>): string | undefined {
-	const { rows, view, mine, doulaId, sentFrom, sentTo, order, searched } = diff;
+	const { rows, view, order, searched } = diff;
 	const viewWords = typeof view === 'string' ? VIEW_WORDS[view] : undefined;
 	if (typeof rows !== 'number' || !viewWords) return undefined;
-	const days = typeof sentFrom === 'string' && typeof sentTo === 'string' ? { from: sentFrom, to: sentTo } : undefined;
 	const parts = [
 		viewWords,
-		mine === true && "the downloader's own",
-		typeof doulaId === 'string' && "one Doula's",
-		days && `sent ${sentPeriodWords(days)}`,
+		...exportedNarrowingWords(diff),
 		typeof order === 'string' && ORDER_WORDS[order],
 		searched === true && 'with a search'
 	].filter(Boolean);

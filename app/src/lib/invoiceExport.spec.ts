@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { downloadedWords, exportFilename, invoicesExportedDetail, requestInvoicesExport, EXPORT_FAILED } from './invoiceExport.js';
 
-const scope = { view: 'unpaid', search: 'Quinn', order: 'amount-largest', days: { from: '2026-10-01', to: '2026-10-31' } } as const;
+const scope = { view: 'unpaid', search: 'Quinn', order: 'amount-largest', days: { from: '2026-10-01', to: '2026-10-31' }, isMine: false, doula: '' } as const;
 
 describe('downloadedWords', () => {
 	it('names the file and counts its Invoices', () => {
@@ -32,8 +32,17 @@ describe('requestInvoicesExport', () => {
 
 	it('leaves out an order and a period the list does not have', async () => {
 		const fetcher = vi.fn(async () => new Response(''));
-		await requestInvoicesExport(fetcher, 'practice-1', { view: 'all', search: '', order: '' });
+		await requestInvoicesExport(fetcher, 'practice-1', { view: 'all', search: '', order: '', isMine: false, doula: '' });
 		expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ body: JSON.stringify({ view: 'all', search: '' }) }));
+	});
+
+	it('says whose Invoices the list shows', async () => {
+		const fetcher = vi.fn(async () => new Response(''));
+		await requestInvoicesExport(fetcher, 'practice-1', { view: 'all', search: '', order: '', isMine: true, doula: 'staff-2' });
+		expect(fetcher).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ body: JSON.stringify({ view: 'all', search: '', mine: true, doula: 'staff-2' }) })
+		);
 	});
 
 	it.each([
@@ -66,7 +75,9 @@ describe('invoicesExportedDetail', () => {
 	it.each([
 		[{ view: 'unpaid', sentFrom: '2026-10-01', sentTo: '2026-10-31', rows: 14, searched: true }, '14 Invoices: Unpaid, sent in October 2026, with a search'],
 		[{ view: 'all', rows: 1, searched: false }, '1 Invoice: All'],
-		[{ view: 'overdue', order: 'amount-largest', rows: 6, searched: false }, '6 Invoices: Overdue, largest amount first']
+		[{ view: 'overdue', order: 'amount-largest', rows: 6, searched: false }, '6 Invoices: Overdue, largest amount first'],
+		[{ view: 'all', mine: true, rows: 3, searched: false }, "3 Invoices: All, the downloader's own"],
+		[{ view: 'all', doulaId: 'staff-2', rows: 3, searched: false }, "3 Invoices: All, one Doula's"]
 	])('says %j', (diff, line) => {
 		expect(invoicesExportedDetail(diff)).toBe(line);
 	});

@@ -934,6 +934,12 @@ const doulaNameSeparator = "\x1f"
 // screen call the reader "You"; SplitDoulas reads it back.
 const DoulaAgg = `string_agg(s.id::text || E'\x1e' || s.name, E'\x1f' ORDER BY s.last_name, s.first_name)`
 
+// CareDoulaExpr is whether the attachment ea is a Doula of the Engagement e:
+// one on it now, or, once it completed, one completing it took off.
+const CareDoulaExpr = `CASE WHEN e.status = 'completed'
+	THEN ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed'
+	ELSE ea.state = 'granted' END`
+
 // SplitDoulas reads a DoulaAgg value back into names and the ids beside them.
 func SplitDoulas(joined string) (names, ids []string) {
 	for entry := range strings.SplitSeq(joined, doulaNameSeparator) {

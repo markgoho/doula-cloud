@@ -24,13 +24,15 @@ func TestPracticeInvoiceReads_PlanStaysSmall(t *testing.T) {
 	days := bookDays{zone: time.UTC, now: time.Now()}
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 
-	for _, narrowing := range []invoiceNarrowing{narrowOwed, narrowOverdue, narrowPaid, narrowClosed, narrowAll} {
-		sort, _ := resolveInvoiceOrder("", narrowing)
-		query, args := listPracticeInvoicesQuery(practiceID, invoiceListQuery{narrowing: narrowing, sort: sort}, days, invoicePageSize+1)
-		requireSmallPlan(t, tx, "the "+narrowing.name()+" list", query, args)
+	for name, doulas := range map[string]invoiceDoulas{"the whole book": nil, "one Doula": {practiceID}} {
+		for _, narrowing := range []invoiceNarrowing{narrowOwed, narrowOverdue, narrowPaid, narrowClosed, narrowAll} {
+			sort, _ := resolveInvoiceOrder("", narrowing)
+			query, args := listPracticeInvoicesQuery(practiceID, invoiceListQuery{narrowing: narrowing, sort: sort, doulas: doulas}, days, invoicePageSize+1)
+			requireSmallPlan(t, tx, "the "+narrowing.name()+" list, "+name, query, args)
+		}
+		query, args := practiceInvoiceTotalsQuery(practiceID, overdue.From(days.now, days.zone), sql.NullTime{}, sql.NullTime{}, doulas)
+		requireSmallPlan(t, tx, "the totals, "+name, query, args)
 	}
-	requireSmallPlan(t, tx, "the totals", practiceInvoiceTotalsQuery,
-		[]any{practiceID, overdue.From(days.now, days.zone), sql.NullTime{}, sql.NullTime{}})
 }
 
 func requireSmallPlan(t *testing.T, tx *sql.Tx, what, query string, args []any) {
