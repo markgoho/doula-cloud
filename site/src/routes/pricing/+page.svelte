@@ -56,6 +56,10 @@
 		<p>Say you take on two clients in a month once your first three are used. That's two Credits, {two}.</p>
 	</EntrySection>
 
+	<EntrySection heading="Adding doulas to your practice">
+		<p>The price is per client, so adding another doula to your practice doesn't change what you pay.</p>
+	</EntrySection>
+
 	<EntrySection heading="Every feature is included">
 		<p>A Credit is the same price for every practice, and it includes every feature.</p>
 	</EntrySection>
@@ -67,7 +71,8 @@
 	<EntrySection heading="What your clients pay goes to you">
 		<p>
 			To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes
-			there, and I don't take any of it. Stripe charges you <a href="https://stripe.com/pricing">its fee</a> on each payment.
+			there, and I don't take any of it. Stripe charges you
+			<a href="https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral">its fee</a> on each payment.
 		</p>
 	</EntrySection>
 

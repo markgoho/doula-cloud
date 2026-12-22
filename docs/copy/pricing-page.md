@@ -55,6 +55,10 @@ Buy Credits whenever you need them, one at a time or a few at once. I won't char
 
 Say you take on two clients in a month once your first three are used. That's two Credits, $40.
 
+## Adding doulas to your practice
+
+The price is per client, so adding another doula to your practice doesn't change what you pay.
+
 ## Every feature is included
 
 A Credit is the same price for every practice, and it includes every feature.
@@ -65,7 +69,7 @@ A Credit is $20 whatever you charge your client. The price isn't a percentage of
 
 ## What your clients pay goes to you
 
-To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I don't take any of it. Stripe charges you [its fee](https://stripe.com/pricing) on each payment.
+To take card payments, you connect your own Stripe account. When a client pays your invoice, the money goes there, and I don't take any of it. Stripe charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral) on each payment.
 
 ## If the price goes up
 
@@ -103,6 +107,7 @@ Or write to me at hello@doula.cloud.
 | A new practice gets three free Credits | Three Credits at signup, and the card at the first purchase | ADR-0042 |
 | "Say you take on two clients in a month once your first three are used. That's two Credits, $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
 | "Sales tax is added where it applies." | The Terms: "plus sales tax where it applies". A price page that left it out would show a total the checkout does not | The Terms |
+| Adding doulas to your practice | Answers whether a second doula costs extra ([#3766](https://github.com/markgoho/doula-cloud/issues/3766)). The heading and the sentence are `/pay-per-client`'s, word for word. "Seat" is our word and is not on the page | [`positioning.md`](../marketing/positioning.md), part 2, "No subscription, no seat price, no minimum"; ADR-0042, "One price, every feature, nothing sold beside it"; [`pay-per-client-page.md`](pay-per-client-page.md) |
 | Every feature is included | The Terms: "That is the one price, and every feature is included in it" | The Terms; ADR-0042 |
 | The price is flat | The price does not move with what the doula charges ([#3945](https://github.com/markgoho/doula-cloud/issues/3945)). It sits directly above the section that gives Stripe's fee, so "flat" is not read as covering it. It says what the price is today and promises nothing about later: a rise has its own section | ADR-0042, "A Practice pays one flat price for each Engagement"; the Terms, "What a Credit costs" |
 | What your clients pay goes to you | The Practice is the merchant, and DoulaCloud takes no part of a Client's payment. Stripe's fee is said because a doula who met it first on her Stripe statement would have been told half of what she pays | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |
