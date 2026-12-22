@@ -62,6 +62,7 @@
 	import type { PracticeSession } from '../+layout.js';
 	import type { SchedulePageData } from './+page.js';
 	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
+	import { isVisitOver } from '#lib/visitWhen.js';
 	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
 	import ReplyToRequestDrawer from '#lib/components/organisms/ReplyToRequestDrawer.svelte';
@@ -294,7 +295,7 @@
 	const todays = $derived(isTodayInRange ? (byDay.get(today) ?? []) : []);
 	const nextVisit = $derived(
 		isTodayInRange && todays.length === 0
-			? shownVisits.toSorted((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).find((visit) => Date.parse(visit.scheduledAt) >= now.getTime())
+			? shownVisits.toSorted((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).find((visit) => !isVisitOver(visit, now))
 			: undefined
 	);
 	const NEXT_LOOKAHEAD_DAYS = 366;
@@ -304,7 +305,7 @@
 		let found: ScheduledVisit | undefined;
 		try {
 			const read = await loadPracticeSchedule(apiFetchWithSession, practiceId, filters);
-			found = read.items.find((visit) => Date.parse(visit.scheduledAt) >= now.getTime());
+			found = read.items.find((visit) => !isVisitOver(visit, now));
 		} catch {
 			found = undefined;
 		}

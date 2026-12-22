@@ -75,7 +75,8 @@ type Visit struct {
 	// /api/portal/engagements/{engagementId}/doula-pictures/{version}, and the
 	// same id in the address is what lets a device keep it for good.
 	DoulaPicture string `json:"doulaPicture,omitempty"`
-	// HasHappened is decided in SQL against the database's own clock, so the
+	// HasHappened is true once the Visit's planned end has passed, or its
+	// start where it has none (#3935). It is decided in SQL against the database's own clock, so the
 	// browser never has to compare a parsed instant with its own -- the
 	// difference between "Thursday at 2pm" and "she came on 18 August"
 	// is a server answer, and one field carries it rather than two
@@ -135,7 +136,7 @@ func listPortalVisits(ctx context.Context, tx *sql.Tx, engagementID string, afte
 	query := `SELECT v.id, v.scheduled_at, v.scheduled_end_at,
 		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
 		             THEN '' ELSE coalesce(s.name, $2) END,
-		        v.scheduled_at <= $3,
+		        COALESCE(v.scheduled_end_at, v.scheduled_at) <= $3,
 		        CASE WHEN v.scheduled_at > $3 AND client_portal_holder_left_engagement(v.engagement_id, v.staff_id)
 		             THEN '' ELSE coalesce(s.picture_version::text, '') END
 		 FROM visits v

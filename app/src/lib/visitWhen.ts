@@ -1,3 +1,4 @@
+import type { PlannedVisit } from '#lib/dates.js';
 import { addDays } from '#lib/dayRange.js';
 import type { FormError } from '#lib/formSubmission.svelte.js';
 import { dayWords } from '#lib/scheduleMonth.js';
@@ -68,4 +69,12 @@ export function endAfterMove(from: string, to: string, endTime: string): string 
 export function whenInWords(day: string, time: string, endTime: string): string {
 	if (day < '1000') return '';
 	return isEndNextDay(time, endTime) ? `${dayWords(day)} to ${dayWords(addDays(day, 1)).split(',', 1)[0]}` : dayWords(day);
+}
+
+/**
+ * Whether a Visit is past: once its planned end is, or its start where it has
+ * none (#3935). The BFF splits an Engagement's Visits the same way.
+ */
+export function isVisitOver(visit: PlannedVisit, now: Date): boolean {
+	return Date.parse(visit.scheduledEndAt ?? visit.scheduledAt) < now.getTime();
 }

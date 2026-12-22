@@ -187,12 +187,13 @@ export function formatClockRange(start: string, end: string, timeZone: string): 
 /**
  * A Visit still to come, by its Practice day and clock: "Today, 5:30pm",
  * "Tomorrow, 9:00am", "Dec 18, 10:00am", with the year when it is not now's.
+ * One still going on from the night before reads as the day it began.
  */
 export function formatNextVisit(value: string, timeZone: string, now: Date = new Date()): string {
 	const date = new Date(value);
 	const days = Math.round((utcOfDay(dayIn(date, timeZone)) - utcOfDay(dayIn(now, timeZone))) / DAY_MS);
 	const clock = formatClock(date, timeZone);
-	if (days <= 0) return `Today, ${clock}`;
+	if (days === 0) return `Today, ${clock}`;
 	if (days === 1) return `Tomorrow, ${clock}`;
 	const at = partsIn(date, timeZone);
 	const day = at.year === partsIn(now, timeZone).year ? `${at.month} ${at.day}` : `${at.month} ${at.day}, ${at.year}`;

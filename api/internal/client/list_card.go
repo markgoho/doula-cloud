@@ -198,7 +198,7 @@ func cardFactsQuery(idCount int) string {
 	return `SELECT c.id::text, ` + strings.Join([]string{a.reply, a.gap, a.noDoula, a.overdue, a.unsigned, pendingRequestExpr}, ", ") + `,
 		       (SELECT min(v.scheduled_at) FROM visits v JOIN engagements ve ON ve.id = v.engagement_id
 		         WHERE ve.client_id = c.id AND ve.status <> 'completed'
-		           AND v.scheduled_at >= $1::timestamptz
+		           AND COALESCE(v.scheduled_end_at, v.scheduled_at) >= $1::timestamptz
 		           AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM engagement_attachments va
 		                WHERE va.engagement_id = ve.id AND va.staff_id = $3::uuid AND va.state = 'granted')))
 		FROM clients c WHERE c.id IN (` + strings.Join(placeholders, ", ") + `)`

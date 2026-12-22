@@ -124,6 +124,24 @@ func TestDetailHandler_ServesEachOpenEngagementsNextVisitAndItsNewMessages(t *te
 	}
 }
 
+// A Visit still going on (#3935) is the next one.
+func TestNextVisit_IsTheOneStillGoingOn(t *testing.T) {
+	c := newCast(t)
+	f := c.seedStanding(t)
+	began := time.Now().UTC().Add(-4 * time.Hour).Truncate(time.Second)
+	if _, err := c.DB.Admin.ExecContext(t.Context(),
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at, scheduled_end_at) VALUES ($1, $2, $3, $4), ($1, $2, $5, NULL)`,
+		f.Open, c.EmployeeID, began, began.Add(8*time.Hour), began.Add(48*time.Hour)); err != nil {
+		t.Fatalf("seed visits: %v", err)
+	}
+
+	open := c.detailOf(t, c.OwnerUID, f.ClientID).Engagements[0]
+
+	if open.NextVisitAt == nil || !open.NextVisitAt.Equal(began) {
+		t.Fatalf("nextVisitAt = %v, want %v, the one going on", open.NextVisitAt, began)
+	}
+}
+
 func TestDetailHandler_ContractorReadsOnlyAttachedEngagementsAndNoMoney(t *testing.T) {
 	c := newCast(t)
 	f := c.seedStanding(t)

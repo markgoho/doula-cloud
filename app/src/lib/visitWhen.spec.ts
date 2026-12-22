@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endAfterMove, endInstantOn, isEndNextDay, instantOn, whenInWords } from './visitWhen.js';
+import { endAfterMove, endInstantOn, isEndNextDay, isVisitOver, instantOn, whenInWords } from './visitWhen.js';
 
 const ZONE = 'America/New_York';
 
@@ -38,5 +38,18 @@ describe('a planned end (#3935)', () => {
 		expect(whenInWords('2026-12-17', '13:00', '15:00')).toBe('Thursday, December 17');
 		expect(whenInWords('0002-12-17', '13:00', '')).toBe('');
 		expect(whenInWords('', '', '')).toBe('');
+	});
+});
+
+describe('isVisitOver', () => {
+	const at2am = new Date('2026-12-19T07:00:00Z');
+
+	it.each([
+		['one that began at 10pm and is planned to end at 6am', { scheduledAt: '2026-12-19T03:00:00Z', scheduledEndAt: '2026-12-19T11:00:00Z' }, false],
+		['one planned to end at 1am', { scheduledAt: '2026-12-19T03:00:00Z', scheduledEndAt: '2026-12-19T06:00:00Z' }, true],
+		['one that began at 10pm with no planned end', { scheduledAt: '2026-12-19T03:00:00Z' }, true],
+		['one still to start', { scheduledAt: '2026-12-19T14:00:00Z' }, false]
+	])('at 2am, %s', (_name, visit, want) => {
+		expect(isVisitOver(visit, at2am)).toBe(want);
 	});
 });

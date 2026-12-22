@@ -336,3 +336,26 @@ func TestScheduleAndReassign_WarnOfAnOverlapBeforeSaving(t *testing.T) {
 	e.reassign(his, priya.ID, http.StatusOK)
 	e.reassign(undated, priya.ID, http.StatusOK)
 }
+
+// At 2am a 10pm to 6am Visit is still going on: it is the Engagement's next
+// and not its last. One with no planned end is past from its start.
+func TestListHandler_AnOvernightVisitIsPastOnlyOnceItsPlannedEndIs(t *testing.T) {
+	zone := seededPracticeZone(t)
+	tomorrow := time.Now().In(zone).AddDate(0, 0, 1)
+	at := func(day, hour int) time.Time {
+		return time.Date(tomorrow.Year(), tomorrow.Month(), tomorrow.Day()+day, hour, 0, 0, 0, zone)
+	}
+	e := newEnv(t, fixture.At(at(0, 2)))
+	overnight := e.seedPlanned(e.Engagement.ID, e.Staff.ID, at(-1, 22), new(at(0, 6)))
+	open := e.seedPlanned(e.Engagement.ID, e.Staff.ID, at(-1, 21), nil)
+	ended := e.seedPlanned(e.Engagement.ID, e.Staff.ID, at(-1, 18), new(at(0, 1)))
+
+	held := readVisits(t, e, "")
+
+	if len(held.Upcoming) != 1 || held.Upcoming[0].VisitID != overnight || held.Next == nil || held.Next.VisitID != overnight {
+		t.Errorf("upcoming = %+v, next = %+v, want the overnight Visit", held.Upcoming, held.Next)
+	}
+	if len(held.Items) != 2 || held.Items[0].VisitID != open || held.Items[1].VisitID != ended || held.Last == nil || held.Last.VisitID != open {
+		t.Errorf("earlier = %+v, last = %+v, want the open one then the ended one", held.Items, held.Last)
+	}
+}

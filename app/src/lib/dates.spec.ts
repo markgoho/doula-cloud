@@ -119,6 +119,7 @@ describe('formatNextVisit', () => {
 	it.each([
 		['later today', '2026-12-15T22:30:00Z', 'Today, 5:30pm'],
 		['tomorrow', '2026-12-16T14:00:00Z', 'Tomorrow, 9:00am'],
+		['still going on from last night', '2026-12-15T03:00:00Z', 'Dec 14, 10:00pm'],
 		['past tomorrow', '2026-12-18T15:00:00Z', 'Dec 18, 10:00am'],
 		['next year', '2027-01-04T15:00:00Z', 'Jan 4, 2027, 10:00am'],
 		['a Practice day that is not the runner day', '2026-12-16T03:30:00Z', 'Today, 10:30pm']

@@ -463,6 +463,14 @@ const EXPORTS: Record<string, (values: Record<string, unknown>) => string | unde
 The value an entry carries, from the facts the server gave it.
 */
 export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | undefined {
+	const value = factsValue(entry, zone);
+	if (!value || entry.facts?.values.overlapAllowed !== true) return value;
+	return 'fact' in value ? { fact: `${value.fact}, ${OVERLAPPED}` } : { was: value.was, now: `${value.now}, ${OVERLAPPED}` };
+}
+
+const OVERLAPPED = 'overlapped another Visit';
+
+function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefined {
 	const facts = entry.facts;
 	if (!facts) return undefined;
 	const { values } = facts;

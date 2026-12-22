@@ -111,7 +111,7 @@ const standingQuery = `
 	            WHERE ea.engagement_id = e.id AND ea.origin = 'granted' AND ea.ended_reason = 'engagement_completed')
 	       END,
 	       CASE WHEN e.status <> 'completed' THEN (
-	           SELECT min(v.scheduled_at) FROM visits v WHERE v.engagement_id = e.id AND v.scheduled_at >= $4::timestamptz)
+	           SELECT min(v.scheduled_at) FROM visits v WHERE v.engagement_id = e.id AND COALESCE(v.scheduled_end_at, v.scheduled_at) >= $4::timestamptz)
 	       END,
 	       (SELECT count(*) FROM messages nm
 	         WHERE nm.engagement_id = e.id AND nm.sender_type = 'client'

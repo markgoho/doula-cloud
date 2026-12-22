@@ -139,6 +139,19 @@ describe('entryValue', () => {
 		});
 	});
 
+	it('says a Visit was saved over another, on every entry that can be (#3935)', () => {
+		const at = '2026-12-18T18:00:00Z';
+		expect(value({ kind: 'doula', values: { visitScheduledAt: at, overlapAllowed: true } })).toEqual({ fact: 'Dec 18, 1:00pm, overlapped another Visit' });
+		expect(value({ kind: 'change', values: { scheduledAtBefore: at, scheduledAtAfter: at, overlapAllowed: true } })).toEqual({
+			was: 'Dec 18, 1:00pm',
+			now: 'Dec 18, 1:00pm, overlapped another Visit'
+		});
+		expect(value({ kind: 'doula', values: { assignedStaffNameBefore: 'Delphine Roux', assignedStaffNameAfter: 'Priya Raman', overlapAllowed: true } })).toEqual({
+			was: 'Delphine Roux',
+			now: 'Priya Raman, overlapped another Visit'
+		});
+	});
+
 	it('reads roles and employment type', () => {
 		expect(value({ kind: 'change', values: { roles: { from: 'doula', to: 'doula,admin' } } })).toEqual({ was: 'Doula', now: 'Doula, Admin' });
 		expect(value({ kind: 'change', values: { employmentType: { to: 'contractor' } } })).toEqual({ fact: 'Contractor' });
