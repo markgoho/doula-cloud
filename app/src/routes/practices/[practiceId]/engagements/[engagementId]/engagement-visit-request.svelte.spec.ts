@@ -1,5 +1,5 @@
 import { page as testPage } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -47,8 +47,14 @@ async function setup(waiting: unknown[] = [request, elsewhere], answer?: (path: 
 }
 
 beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date('2026-12-16T13:00:00Z'));
 	apiFetchWithSession.mockReset();
 	Object.assign(pageState, toPageState(fixture));
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe('a Visit request on the Client’s page (#3687)', () => {
