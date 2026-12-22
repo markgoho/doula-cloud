@@ -50,7 +50,7 @@ func (e *env) drain(worker outbox.Processor) {
 func requireContentFree(t *testing.T, msg mail.Message) {
 	t.Helper()
 	text := strings.ToLower(msg.Subject + strings.ReplaceAll(msg.Text, appBaseURL, ""))
-	for _, named := range []string{"jordan", morning, evening, "birth", "baby", "2026", "december", "mornings"} {
+	for _, named := range []string{"jordan", string(morning), string(evening), "birth", "baby", "2026", "december", "mornings"} {
 		if strings.Contains(text, named) {
 			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 		}
@@ -62,7 +62,7 @@ func requireContentFree(t *testing.T, msg mail.Message) {
 
 func TestStaffNotice_TellsTheDoulaARequestIsWaitingAndNamesNothingOfIt(t *testing.T) {
 	e := newEnv(t, fixture.Attached())
-	e.ask(visitrequest.Input{Days: []string{today}, TimesOfDay: []string{morning}, Note: "After the baby"})
+	e.ask(visitrequest.Input{Days: []string{today}, TimesOfDay: []visitrequest.TimeOfDay{morning}, Note: "After the baby"})
 	sender := &mail.FakeSender{}
 
 	e.drain(staffnotice.NewWorker(mailer(sender)))

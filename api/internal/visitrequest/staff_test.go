@@ -14,7 +14,7 @@ import (
 
 func TestList_ShowsTheWaitingRequestsOfTheClientsTheDoulaIsOn(t *testing.T) {
 	e := newEnv(t, fixture.Attached())
-	asked := e.ask(visitrequest.Input{Days: []string{today, nextWeek}, TimesOfDay: []string{morning}, Note: mornings})
+	asked := e.ask(visitrequest.Input{Days: []string{today, nextWeek}, TimesOfDay: []visitrequest.TimeOfDay{morning}, Note: mornings})
 	e.Colleague(fixture.Doula())
 
 	got := e.list()

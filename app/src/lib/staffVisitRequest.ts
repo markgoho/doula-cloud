@@ -7,22 +7,12 @@
  * kept copy would bring it back.
  */
 
+import type { VisitrequestStaffRequest } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 import { readRoute, routePath } from './bffRoute.js';
 import { refusalError, RefusalError } from './formErrors.js';
-import type { VisitRequest } from './visitRequest.js';
 
-export interface RequestDoula {
-	staffId: string;
-	name: string;
-}
-
-export interface StaffVisitRequest extends VisitRequest {
-	engagementId: string;
-	clientId: string;
-	clientName: string;
-	doulas: RequestDoula[];
-}
+export type StaffVisitRequest = VisitrequestStaffRequest;
 
 export const REQUEST_NOT_WAITING = 'VISIT_REQUEST_NOT_WAITING';
 export const ALREADY_ANSWERED = 'Someone already answered that request';
@@ -40,7 +30,7 @@ export async function loadVisitRequests(fetcher: Fetcher, practiceId: string, fi
 	const response = await fetcher(routePath(route, { practiceId }, query));
 	if (!response.ok) throw await refusalError(response);
 	const body = await readRoute(route, response);
-	return body.items as StaffVisitRequest[];
+	return body.items;
 }
 
 /**

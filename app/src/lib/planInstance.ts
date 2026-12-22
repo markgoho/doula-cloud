@@ -251,4 +251,4 @@ export function toggleMultiSelectOption(answers: Answers, fieldId: string, optio
 	return setAnswer(answers, fieldId, next);
 }
 
-export {type FieldType, isSelectType, type Field} from './planTemplate.js';
+export { type Field } from './planTemplate.js';

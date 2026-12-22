@@ -9,7 +9,8 @@
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
 import type { CursorPage } from './paginatedList.svelte.js';
-import type { ActivityEntry, ActivityGroup, ActivityOpens } from './activityLedger.js';
+import type { ActivityEntry, ActivityOpens } from './activityLedger.js';
+import type { ActivityGroup } from './bff.generated.js';
 
 import { activityIcon } from './activityLedger.js';
 import { actorWords } from './actorWords.js';
@@ -545,7 +546,7 @@ export async function loadActivityPage(
 	const route = 'GET /api/practices/{practiceId}/activity';
 	const response = await fetcher(routePath(route, { practiceId }, narrowingSearch(narrowing, cursor)));
 	if (!response.ok) throw await refusalError(response);
-	return (await readRoute(route, response)) as CursorPage<ActivityEntry>;
+	return readRoute(route, response);
 }
 
 /**
@@ -556,7 +557,7 @@ export async function loadClientMoments(fetcher: Fetcher, practiceId: string, cl
 	const response = await fetcher(routePath(route, { practiceId, clientId }));
 	if (!response.ok) throw await refusalError(response);
 	const page = await readRoute(route, response);
-	return page.items as ActivityEntry[];
+	return page.items;
 }
 
 /**

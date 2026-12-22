@@ -106,11 +106,6 @@ export function sentPeriodWords({ from, to }: SentDays): string {
 }
 
 /**
- * The longest wording a period can say, for the result line's ruler.
- */
-export const SENT_PERIOD_RULER: SentDays = { from: '2026-09-30', to: '2027-12-31' };
-
-/**
  * What the select shows for a period.
  */
 export function sentPeriodChoiceOf(period: SentPeriod | undefined): SentPeriodChoice {

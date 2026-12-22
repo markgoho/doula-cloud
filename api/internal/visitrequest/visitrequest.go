@@ -31,11 +31,14 @@ const (
 	StateCanceled = "canceled"
 )
 
+// TimeOfDay is a part of the day a Client may name.
+type TimeOfDay string
+
 // The times of day a Client may name, in the order a screen reads them.
 const (
-	TimeMorning   = "morning"
-	TimeAfternoon = "afternoon"
-	TimeEvening   = "evening"
+	TimeMorning   TimeOfDay = "morning"
+	TimeAfternoon TimeOfDay = "afternoon"
+	TimeEvening   TimeOfDay = "evening"
 )
 
 // Limits the BFF enforces; the table's CHECKs say the same.
@@ -68,30 +71,30 @@ var (
 // responses embed it. Days are calendar days in the Practice's zone
 // (ADR-0036), ascending, as YYYY-MM-DD.
 type Request struct {
-	ID          string     `json:"id"`
-	Days        []string   `json:"days"`
-	TimesOfDay  []string   `json:"timesOfDay"`
-	Note        string     `json:"note"`
-	RequestedAt time.Time  `json:"requestedAt"`
-	ChangedAt   *time.Time `json:"changedAt,omitempty"`
+	ID          string      `json:"id"`
+	Days        []string    `json:"days"`
+	TimesOfDay  []TimeOfDay `json:"timesOfDay"`
+	Note        string      `json:"note"`
+	RequestedAt time.Time   `json:"requestedAt"`
+	ChangedAt   *time.Time  `json:"changedAt,omitempty"`
 }
 
 // Input is the body of an ask or a change.
 type Input struct {
-	Days       []string `json:"days"`
-	TimesOfDay []string `json:"timesOfDay"`
-	Note       string   `json:"note"`
+	Days       []string    `json:"days"`
+	TimesOfDay []TimeOfDay `json:"timesOfDay"`
+	Note       string      `json:"note"`
 }
 
 // clean is Input after validation: days ascending and without repeats,
 // times in the screen's order, the note trimmed and nil when empty.
 type clean struct {
 	days  []string
-	times []string
+	times []TimeOfDay
 	note  *string
 }
 
-var timesInOrder = []string{TimeMorning, TimeAfternoon, TimeEvening}
+var timesInOrder = []TimeOfDay{TimeMorning, TimeAfternoon, TimeEvening}
 
 // window is the days a request may name: the Practice's today and the 13 after.
 func window(today time.Time) []string {
@@ -129,14 +132,14 @@ func validate(in Input, today time.Time) (clean, *refusal) {
 		}
 	}
 
-	pickedTimes := map[string]bool{}
+	pickedTimes := map[TimeOfDay]bool{}
 	for _, t := range in.TimesOfDay {
 		if !slices.Contains(timesInOrder, t) {
 			return clean{}, &refusal{"timesOfDay", MsgBadTime}
 		}
 		pickedTimes[t] = true
 	}
-	times := make([]string, 0, len(pickedTimes))
+	times := make([]TimeOfDay, 0, len(pickedTimes))
 	for _, t := range timesInOrder {
 		if pickedTimes[t] {
 			times = append(times, t)

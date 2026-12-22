@@ -603,7 +603,7 @@ func queryBatch(ctx context.Context, tx *sql.Tx, practiceID string, n narrowing)
 		row.ActorKind = actorKind
 		row.ActorStaffID = actorStaffID.String
 		if kind, ok := activity.KindOf(row.SubjectKind, row.Action); ok {
-			row.Group = string(kind.Group)
+			row.Group = kind.Group
 			row.Small = kind.Small
 		}
 		if visitScheduledAt.Valid {

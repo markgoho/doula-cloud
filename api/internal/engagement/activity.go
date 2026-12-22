@@ -45,7 +45,7 @@ type ActivityEntry struct {
 	// ID, Group and Opens are #3623's: the entry's own id, its kind of work,
 	// and what it opens for this reader, absent when it opens nothing.
 	ID    string              `json:"id"`
-	Group string              `json:"group"`
+	Group activity.Group      `json:"group"`
 	Opens *activitypage.Opens `json:"opens,omitempty"`
 }
 

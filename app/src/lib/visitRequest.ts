@@ -11,12 +11,13 @@
 
 import { dayParts } from './dayParts.js';
 import { nonEmptyOf, type NonEmpty } from './nonEmpty.js';
+import type { VisitrequestRequest, VisitrequestTimeOfDay } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import { CONNECTION_PROBLEM, refusalError } from './formErrors.js';
 import { IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from './idempotencyKey.js';
 
-export type TimeOfDay = 'morning' | 'afternoon' | 'evening';
+export type TimeOfDay = VisitrequestTimeOfDay;
 
 export const TIMES_OF_DAY: readonly { value: TimeOfDay; label: string }[] = [
 	{ value: 'morning', label: 'Morning' },
@@ -24,17 +25,9 @@ export const TIMES_OF_DAY: readonly { value: TimeOfDay; label: string }[] = [
 	{ value: 'evening', label: 'Evening' }
 ];
 
-export const MAX_NOTE_LENGTH = 500;
 export const PICK_A_DAY = 'Pick at least one day';
 
-export interface VisitRequest {
-	id: string;
-	days: string[];
-	timesOfDay: TimeOfDay[];
-	note: string;
-	requestedAt: string;
-	changedAt?: string;
-}
+export type VisitRequest = VisitrequestRequest;
 
 export interface VisitRequestState {
 	request?: VisitRequest;
@@ -68,10 +61,10 @@ const SEND = {
 export async function loadVisitRequest(fetcher: Fetcher, engagementId: string): Promise<VisitRequestState> {
 	const response = await fetcher(routePath(READ, { engagementId }));
 	if (!response.ok) throw await refusalError(response);
-	const state = (await readRoute(READ, response)) as Omit<VisitRequestState, 'askableDays'> & { askableDays: string[]; request?: VisitRequest | undefined };
+	const state = await readRoute(READ, response);
 	const askableDays = nonEmptyOf(state.askableDays);
 	if (askableDays === undefined) throw new Error('The Visit request listed no day to ask for');
-	return { ...state, askableDays, request: state.request ?? undefined };
+	return { ...state, askableDays };
 }
 
 /*
@@ -110,12 +103,12 @@ async function send(fetcher: Fetcher, method: 'POST' | 'PUT' | 'DELETE', engagem
 
 export async function askForVisit(fetcher: Fetcher, engagementId: string, input: VisitRequestInput): Promise<VisitRequest> {
 	const response = await send(fetcher, 'POST', engagementId, input);
-	return (await readRoute(SEND.POST, response)) as VisitRequest;
+	return readRoute(SEND.POST, response);
 }
 
 export async function changeVisitRequest(fetcher: Fetcher, engagementId: string, input: VisitRequestInput): Promise<VisitRequest> {
 	const response = await send(fetcher, 'PUT', engagementId, input);
-	return (await readRoute(SEND.PUT, response)) as VisitRequest;
+	return readRoute(SEND.PUT, response);
 }
 
 export async function cancelVisitRequest(fetcher: Fetcher, engagementId: string): Promise<void> {

@@ -19,11 +19,11 @@ func TestListActivity_EntriesCarryTheirIDGroupAndWhatTheyOpen(t *testing.T) {
 		t.Fatalf("items = %+v, want 2", items)
 	}
 	medicaid, due := items[0], items[1]
-	if due.ID == "" || due.Group != string(activity.GroupCare) || due.Opens == nil ||
+	if due.ID == "" || due.Group != activity.GroupCare || due.Opens == nil ||
 		due.Opens.Kind != activity.TargetEngagement || due.Opens.EngagementID != e.Engagement.ID {
 		t.Errorf("due date entry = %+v, opens %+v, want an id, care and the Engagement", due, due.Opens)
 	}
-	if medicaid.ID == due.ID || medicaid.Group != string(activity.GroupMoney) || medicaid.Opens != nil {
+	if medicaid.ID == due.ID || medicaid.Group != activity.GroupMoney || medicaid.Opens != nil {
 		t.Errorf("Medicaid entry = %+v, want its own id, money and nothing to open", medicaid)
 	}
 }
