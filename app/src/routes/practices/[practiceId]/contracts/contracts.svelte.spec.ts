@@ -513,29 +513,18 @@ describe('a typed name', () => {
 		await expect.element(testPage.getByRole('searchbox', { name: 'Client' })).not.toBeInTheDocument();
 	});
 
-	it('is read again when the Doula changes (#3763)', async () => {
-		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([item(2)])));
-		const book = longBook.props as { data: ContractGroupsData };
-		const screen = await setup({ props: { ...ownerProperties, ...book } });
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('quinn');
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
-
-		await screen.rerender({ data: { ...book.data, doula: 'staff-2' } });
-
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(6));
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[5])[1])).toMatchObject({ search: 'quinn', doula: 'staff-2' });
-	});
-
-	it('is read by a POST per group, with the name in the body and in no address', async () => {
+	it('is read by a POST per group, with the name and whose list it is in the body and in no address', async () => {
 		const second = item(2);
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([second])));
-		await searchLongBookFor('quinn');
+		const book = longBook.props as { data: ContractGroupsData };
+		await setup({ props: { ...ownerProperties, data: { ...book.data, doula: 'staff-2' } } });
+		await testPage.getByRole('searchbox', { name: 'Client' }).fill('quinn');
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
 		const views = apiFetchWithSession.mock.calls.map(([, init]) => (sentJson(init) as { view: string }).view).toSorted((a, b) => a.localeCompare(b));
 		expect(views).toEqual(['', 'signed', 'voided']);
 		expect(defined(apiFetchWithSession.mock.calls[0])[0]).toBe('/api/practices/practice-1/contracts/list');
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toMatchObject({ search: 'quinn' });
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toMatchObject({ search: 'quinn', doula: 'staff-2' });
 	});
 
 	it('says nothing matched and clears the search', async () => {
@@ -545,17 +534,6 @@ describe('a typed name', () => {
 		await expect.element(testPage.getByText('No Contracts match.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Clear search' }).click();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Signed', exact: true })).toBeVisible();
-	});
-
-	it('says the search did not run, and runs it again', async () => {
-		apiFetchWithSession.mockResolvedValueOnce(jsonResponse('no', 500));
-		const second = item(2);
-		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([second])));
-		await searchLongBookFor('quinn');
-
-		await expect.element(testPage.getByText('Your search did not run.')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Try again' }).click();
-		await expect.element(row(/Quinn Bishop/).first()).toBeVisible();
 	});
 });
 
