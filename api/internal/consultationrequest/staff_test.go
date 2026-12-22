@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -196,6 +197,7 @@ func TestList_PagesWhenMoreThanAPageWaits(t *testing.T) {
 	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore %v, cursor %v; want 30 and more", len(first.Items), first.HasMore, first.NextCursor)
 	}
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].ReceivedAt, first.Items[29].RequestID)
 	second := reqtest.Expect[consultationrequest.ListResponse](t, http.MethodGet, e.url("?cursor="+*first.NextCursor), http.StatusOK, e.SignedIn)
 	if len(second.Items) != 1 || second.HasMore {
 		t.Fatalf("second page = %d items, hasMore %v; want the last one", len(second.Items), second.HasMore)

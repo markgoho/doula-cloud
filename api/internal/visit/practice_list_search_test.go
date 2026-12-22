@@ -90,7 +90,7 @@ func TestScheduleList_ASearchComposesWithTheDaysTheDoulaAndTheOrder(t *testing.T
 	// A second Visit for Ada, with the other Doula, two days after the first.
 	adaWithOther := seedScheduledVisit(t, f.DB, f.engagementA, f.otherDoula.ID, f.base.Add(24*time.Hour))
 
-	both := f.searchSchedule(visit.ScheduleListRequest{Search: searchClient, Order: "latest"})
+	both := f.searchSchedule(visit.ScheduleListRequest{Search: searchClient, Order: orderLatest})
 	if got, want := visitIDs(both), []string{f.laterVisit, adaWithOther, f.soonVisit}; !slices.Equal(got, want) {
 		t.Fatalf("Client, latest first = %v, want %v", got, want)
 	}

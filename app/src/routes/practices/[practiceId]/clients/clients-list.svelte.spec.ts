@@ -8,6 +8,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { defined } from '#testing/defined.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { goto, invalidate, pageState } from '#testing/routePage.js';
 import { snapshot } from '$app/navigation';
 import type { ListReturn } from '#lib/listReturn.js';
@@ -74,6 +75,8 @@ const keptPlace = () => vi.mocked(snapshot).mock.calls.at(-1)![0] as { capture: 
 
 const textResponse = (body: string) => jsonResponse(body, 403);
 
+const cursorOf = (init?: RequestInit) => (init ? String((sentJson(init) as { cursor: string }).cursor) : '');
+
 function requestUrls(): string[] {
 	return apiFetchWithSession.mock.calls.map((call) => String(call[0]));
 }
@@ -108,7 +111,7 @@ interface Caller {
 	canChooseDoula?: boolean;
 	opensOnMine?: boolean;
 	roster?: Promise<{ value: string; label: string }[]>;
-	responder?: (path: string) => Promise<Response>;
+	responder?: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
 async function setup(
@@ -185,8 +188,8 @@ describe('the Clients page as cards', () => {
 		const first = { ...clientAt(0), careGroup: 'onCall' as const };
 		const second = { ...clientAt(1), careGroup: 'onCall' as const };
 		await setup(undefined, {
-			responder: (path) =>
-				Promise.resolve(jsonResponse(path.includes('cursor=next') ? { items: [second], hasMore: false } : { items: [first], nextCursor: 'next', hasMore: true }))
+			responder: (_path, init) =>
+				Promise.resolve(jsonResponse(cursorOf(init) === 'next' ? { items: [second], hasMore: false } : { items: [first], nextCursor: 'next', hasMore: true }))
 		});
 		await loadMore().click();
 
@@ -952,8 +955,8 @@ describe('Load more', () => {
 		{ items: [clientAt(1)], nextCursor: 'cursor-3', hasMore: true },
 		{ items: [clientAt(2)], hasMore: false }
 	];
-	const answerPages = (path: string) => {
-		const index = path.includes('cursor=cursor-3') ? 2 : (path.includes('cursor=cursor-2') ? 1 : 0);
+	const answerPages = (_path: string, init?: RequestInit) => {
+		const index = Math.max(0, ['', 'cursor-2', 'cursor-3'].indexOf(cursorOf(init)));
 		return Promise.resolve(jsonResponse(pages[index]));
 	};
 
@@ -992,7 +995,7 @@ describe('Load more', () => {
 	});
 
 	it('says a later page did not load, and leaves the cards already on screen', async () => {
-		await setup(undefined, { responder: (path) => Promise.resolve(path.includes('cursor') ? textResponse('the practice is gone') : jsonResponse(pages[0])) });
+		await setup(undefined, { responder: (_path, init) => Promise.resolve(cursorOf(init) ? textResponse('the practice is gone') : jsonResponse(pages[0])) });
 		await loadMore().click();
 
 		await expect.element(testPage.getByText('More Clients did not load. Try again.')).toBeVisible();
@@ -1070,8 +1073,8 @@ describe('Back to the list from a Client', () => {
 		{ items: [clientAt(1)], nextCursor: 'cursor-3', hasMore: true },
 		{ items: [clientAt(2)], hasMore: false }
 	];
-	const answerPages = (path: string) => {
-		const index = path.includes('cursor=cursor-3') ? 2 : (path.includes('cursor=cursor-2') ? 1 : 0);
+	const answerPages = (_path: string, init?: RequestInit) => {
+		const index = Math.max(0, ['', 'cursor-2', 'cursor-3'].indexOf(cursorOf(init)));
 		return Promise.resolve(jsonResponse(pages[index]));
 	};
 	const hubAddress = (index: number) => new URL(`https://example.test${base}/${clientAt(index).clientId}`);
@@ -1086,7 +1089,8 @@ describe('Back to the list from a Client', () => {
 		await setup(undefined, { responder: answerPages });
 
 		await expect.element(cardLink(clientAt(2).name)).toBeVisible();
-		expect(requestUrls()).toEqual([`/api${base}`, `/api${base}?cursor=cursor-2`, `/api${base}?cursor=cursor-3`]);
+		expect(requestUrls()).toEqual([`/api${base}`, `/api${base}/list`, `/api${base}/list`]);
+		expect(sentRequests(apiFetchWithSession).map(([, init]) => cursorOf(init))).toEqual(['', 'cursor-2', 'cursor-3']);
 		navigation.onMove!({ from: { route: hubRoute, params: { clientId: clientAt(2).clientId } } });
 
 		await expect.element(cardLink(clientAt(2).name)).toHaveFocus();
@@ -1116,8 +1120,8 @@ describe('Back to the list from a Client', () => {
 	it('caps the restore at five pages', async () => {
 		historyState.clientsPages = 40;
 		await setup(undefined, {
-			responder: (path) => {
-				const number = Number(/cursor=cursor-(\d+)/.exec(path)?.[1] ?? 1);
+			responder: (_path, init) => {
+				const number = Number(/cursor-(\d+)/.exec(cursorOf(init))?.[1] ?? 1);
 				return Promise.resolve(jsonResponse({ items: [{ ...clientAt(0), clientId: `c-${number}` }], nextCursor: `cursor-${number + 1}`, hasMore: true }));
 			}
 		});

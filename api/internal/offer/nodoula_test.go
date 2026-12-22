@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/offer"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -104,6 +105,7 @@ func TestNoDoulaHandler_PagesByCursor(t *testing.T) {
 	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore %v", len(first.Items), first.HasMore)
 	}
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].At, first.Items[29].ID)
 	var second offer.NoDoulaResponse
 	decode(t, do(t, http.MethodGet, f.declinedURL()+"?cursor="+*first.NextCursor, f.ownerSession, nil), http.StatusOK, &second)
 	if len(second.Items) != 1 || second.HasMore {

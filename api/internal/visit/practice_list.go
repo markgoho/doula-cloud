@@ -148,9 +148,10 @@ type scheduleFilter struct {
 }
 
 // ScheduleListRequest is the body of the Practice-wide schedule read sent
-// as a POST (#2870, #1829): the narrowing and cursor PracticeScheduleHandler
-// reads from its query string, plus the one thing it refuses there, a
-// search. From and To are RFC 3339, "" for the default window.
+// as a POST (#2870, #1829): the narrowing PracticeScheduleHandler reads from
+// its query string, plus the two things it refuses there, a search and a
+// cursor, which holds the day of a Visit (#4011). From and To are RFC 3339,
+// "" for the default window.
 type ScheduleListRequest struct {
 	From    string `json:"from"`
 	To      string `json:"to"`
@@ -222,6 +223,9 @@ func PracticeScheduleHandler() apierr.Endpoint[PracticeScheduleResponse] {
 			apierr.WriteError(w, MsgSearchInBody, http.StatusBadRequest)
 			return
 		}
+		if pagecursor.RefuseInURL(w, r, "/visits/list") {
+			return
+		}
 		if query.Has("offEngagement") && query.Get("offEngagement") != "true" {
 			apierr.WriteError(w, MsgInvalidOffEngagement, http.StatusBadRequest)
 			return
@@ -242,7 +246,7 @@ func PracticeScheduleHandler() apierr.Endpoint[PracticeScheduleResponse] {
 		if !ok {
 			return
 		}
-		serveSchedule(w, r, c, filter, query.Get("cursor"))
+		serveSchedule(w, r, c, filter, "")
 	})
 }
 

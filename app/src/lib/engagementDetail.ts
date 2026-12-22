@@ -35,7 +35,7 @@ import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
-import { readRoute, readRouteAlso, routePath, routeRequest, type RouteParameters } from './bffRoute.js';
+import { cursorBody, readRoute, readRouteAlso, routePath, routeRequest, type RouteParameters } from './bffRoute.js';
 
 const CREATE_VISIT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
 const REASSIGN_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}' as const;
@@ -44,6 +44,7 @@ const CHANGE_KIND = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/
 const CHANGE_DUE_DATE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date' as const;
 const CHANGE_STATUS = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status' as const;
 const LIST_VISITS ='GET /api/practices/{practiceId}/engagements/{engagementId}/visits' as const;
+const LIST_VISITS_AFTER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/list' as const;
 const SCHEDULE_VISIT = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule' as const;
 const SAVE_VISIT_NOTES = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes' as const;
 const SAVE_VISIT_TYPE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type' as const;
@@ -394,7 +395,9 @@ export type VisitsPage = VisitListResponse & { earlier: Visit[] };
 
 /**
  * One page of Visits from the BFF (#446, #2755): the Earlier run by the day
- * of the Visit, and on the first page the upcoming ones besides.
+ * of the Visit, and on the first page the upcoming ones besides. A cursor
+ * holds the day of a Visit, so it goes in the body of a POST and not in a
+ * URL (#4011).
  *
  * Throws on a refusal so `PaginatedList` can catch it -- the shape all six
  * paging lists use.
@@ -404,10 +407,11 @@ export async function loadVisitsPage(
 	reference: EngagementReference,
 	cursor: string
 ): Promise<VisitsPage> {
-	const query = cursor ? new URLSearchParams({ cursor }) : undefined;
-	const response = await fetcher(routePath(LIST_VISITS, reference, query));
+	const response = await fetcher(
+		...(cursor ? routeRequest(LIST_VISITS_AFTER, reference, cursorBody(cursor)) : routeRequest(LIST_VISITS, reference))
+	);
 	if (!response.ok) throw await refusalError(response);
-	const wire = await readRoute(LIST_VISITS, response);
+	const wire = await readRoute(cursor ? LIST_VISITS_AFTER : LIST_VISITS, response);
 	return { ...wire, earlier: wire.items };
 }
 

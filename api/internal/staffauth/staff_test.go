@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -206,6 +207,7 @@ func TestListStaffHandler_PaginatesInvitationsNewestFirst(t *testing.T) {
 			len(first.Invitations.Items), first.Invitations.HasMore, first.Invitations.NextCursor)
 	}
 
+	pagecursortest.RequireTimeAndID(t, first.Invitations.NextCursor, time.Time{}, first.Invitations.Items[29].InvitationID)
 	second := e.roster("?cursor=" + *first.Invitations.NextCursor)
 	if len(second.Invitations.Items) != 1 || second.Invitations.HasMore || second.Invitations.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",

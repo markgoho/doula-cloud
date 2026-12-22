@@ -6,6 +6,7 @@ import (
 
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -102,6 +103,7 @@ func TestListHandler_WalksTheCursor(t *testing.T) {
 	first := e.list("")
 	reqtest.RequirePage(t, "first", len(first.Items), first.HasMore, first.NextCursor, 30, true)
 
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].RequestedAt, first.Items[29].RequestID)
 	second := e.list("?cursor=" + *first.NextCursor)
 	reqtest.RequirePage(t, "second", len(second.Items), second.HasMore, second.NextCursor, 1, false)
 	if second.Items[0].RequestID == first.Items[29].RequestID {

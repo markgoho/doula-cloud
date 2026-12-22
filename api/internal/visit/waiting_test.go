@@ -21,9 +21,28 @@ func (e *env) waitingURL(params url.Values) string {
 	return e.PracticeURL("/visits/waiting?" + params.Encode())
 }
 
-func (e *env) readWaitingVisits(params url.Values) visit.WaitingVisitsResponse {
+func (e *env) readWaitingVisits() visit.WaitingVisitsResponse {
 	e.T.Helper()
-	return reqtest.Expect[visit.WaitingVisitsResponse](e.T, http.MethodGet, e.waitingURL(params), http.StatusOK, e.SignedIn)
+	return reqtest.Expect[visit.WaitingVisitsResponse](e.T, http.MethodGet, e.waitingURL(nil), http.StatusOK, e.SignedIn)
+}
+
+// readWaitingAfter reads the page after cursor.
+func (e *env) readWaitingAfter(cursor string) visit.WaitingVisitsResponse {
+	e.T.Helper()
+	return reqtest.Expect[visit.WaitingVisitsResponse](e.T, http.MethodPost, e.PracticeURL("/visits/waiting/list"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
+}
+
+// seedWaitingOverOnePage leaves 31 Clients' undated Visits waiting, named
+// "Client 00" on, one more than a page holds.
+func (e *env) seedWaitingOverOnePage() {
+	e.T.Helper()
+	colleague := e.Colleague()
+	for i := range 31 {
+		engagement := e.AnotherEngagement(fixture.NewClient(fixture.ClientName(fmt.Sprintf("Client %02d", i))))
+		e.takeOff(engagement.ID, colleague.ID)
+		seedVisit(e.T, e.DB, engagement.ID, colleague.ID)
+	}
 }
 
 func waitingEngagementIDs(resp visit.WaitingVisitsResponse) []string {
@@ -47,7 +66,7 @@ func TestWaitingVisits_CountsAndListsDatedAndUndatedVisits(t *testing.T) {
 			seedVisit(t, f.DB, f.engagementB, f.otherDoula.ID)
 			seedVisit(t, f.DB, f.engagementB, f.otherDoula.ID)
 
-			resp := f.readWaitingVisits(nil)
+			resp := f.readWaitingVisits()
 
 			if resp.Total != 5 || resp.DatedCount != 2 || resp.UndatedCount != 3 {
 				t.Fatalf("total, dated, undated = %d, %d, %d, want 5, 2, 3", resp.Total, resp.DatedCount, resp.UndatedCount)
@@ -75,7 +94,7 @@ func TestWaitingVisits_DatedCountIsTheSchedulesCountOverTheSameDays(t *testing.T
 	f.takeOff(f.engagementB, f.otherDoula.ID)
 	far := seedScheduledVisitAt(f, f.engagementB, f.otherDoula.ID, f.base.Add(400*24*time.Hour))
 
-	resp := f.readWaitingVisits(nil)
+	resp := f.readWaitingVisits()
 
 	days := window(f.base.Add(-time.Hour), resp.LatestScheduledAt.Add(time.Second))
 	schedule := f.readWaiting(days)
@@ -95,7 +114,7 @@ func seedScheduledVisitAt(f *scheduleEnv, engagementID, staffID string, at time.
 func TestWaitingVisits_LeavesOutWhatIsNotWaiting(t *testing.T) {
 	f := newScheduleEnv(t, fixture.Owner())
 
-	resp := f.readWaitingVisits(nil)
+	resp := f.readWaitingVisits()
 
 	if resp.Total != 0 || resp.DatedCount != 0 || resp.UndatedCount != 0 || len(resp.Items) != 0 || resp.LatestScheduledAt != nil {
 		t.Fatalf("a Practice with no one taken off = %+v, want nothing waiting", resp)
@@ -107,7 +126,7 @@ func TestWaitingVisits_AVisitBehindNowDoesNotWait(t *testing.T) {
 	f.takeOff(f.engagementA, f.employeeDoula.ID)
 	f.Exec(`UPDATE visits SET scheduled_at = now() - interval '1 hour' WHERE id = $1`, f.soonVisit)
 
-	resp := f.readWaitingVisits(nil)
+	resp := f.readWaitingVisits()
 
 	if resp.DatedCount != 0 || resp.UndatedCount != 1 {
 		t.Fatalf("dated, undated = %d, %d, want 0, 1", resp.DatedCount, resp.UndatedCount)
@@ -119,7 +138,7 @@ func TestWaitingVisits_AnUndatedVisitOnACompletedEngagementDoesNotWait(t *testin
 	f.takeOff(f.engagementA, f.employeeDoula.ID)
 	f.Exec(`UPDATE engagements SET status = 'completed', birth_outcome = 'unknown', ending_reason = 'care_complete' WHERE id = $1`, f.engagementA)
 
-	if resp := f.readWaitingVisits(nil); resp.Total != 0 {
+	if resp := f.readWaitingVisits(); resp.Total != 0 {
 		t.Fatalf("total = %d, want 0", resp.Total)
 	}
 }
@@ -132,25 +151,20 @@ func TestWaitingVisits_StaysInsideItsPractice(t *testing.T) {
 	f.takeOff(other.ID, otherDoula.ID)
 	seedVisit(f.T, f.DB, other.ID, otherDoula.ID)
 
-	if resp := f.readWaitingVisits(nil); resp.Total != 0 || len(resp.Items) != 0 {
+	if resp := f.readWaitingVisits(); resp.Total != 0 || len(resp.Items) != 0 {
 		t.Fatalf("response = %+v, want nothing from another Practice", resp)
 	}
 }
 
 func TestWaitingVisits_PagesKeepTheCountsWhole(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()))
-	colleague := e.Colleague()
-	for i := range 31 {
-		engagement := e.AnotherEngagement(fixture.NewClient(fixture.ClientName(fmt.Sprintf("Client %02d", i))))
-		e.takeOff(engagement.ID, colleague.ID)
-		seedVisit(t, e.DB, engagement.ID, colleague.ID)
-	}
+	e.seedWaitingOverOnePage()
 
-	first := e.readWaitingVisits(nil)
+	first := e.readWaitingVisits()
 	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore %v", len(first.Items), first.HasMore)
 	}
-	second := e.readWaitingVisits(url.Values{cursorParameter: {*first.NextCursor}})
+	second := e.readWaitingAfter(*first.NextCursor)
 	if len(second.Items) != 1 || second.HasMore {
 		t.Fatalf("second page = %d items, hasMore %v, want 1 and no more", len(second.Items), second.HasMore)
 	}
@@ -171,7 +185,8 @@ func TestWaitingVisits_RefusesABadCursor(t *testing.T) {
 		"another order": pagecursor.EncodeKeyed("latest", []string{"ada"}, e.Engagement.ID),
 	} {
 		t.Run(name, func(t *testing.T) {
-			reqtest.ExpectStatus(t, http.MethodGet, e.waitingURL(url.Values{cursorParameter: {cursor}}), http.StatusBadRequest, e.SignedIn)
+			reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/visits/waiting/list"), http.StatusBadRequest, e.SignedIn,
+				reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
 		})
 	}
 }
@@ -188,6 +203,8 @@ func TestWaitingVisits_RefusesAReaderWhoIsNotOwnerOrAdmin(t *testing.T) {
 			f.takeOff(f.engagementA, f.employeeDoula.ID)
 
 			reqtest.ExpectStatus(t, http.MethodGet, f.waitingURL(nil), http.StatusForbidden, f.SignedIn)
+			reqtest.ExpectStatus(t, http.MethodPost, f.PracticeURL("/visits/waiting/list"), http.StatusForbidden, f.SignedIn,
+				reqtest.JSON(pagecursor.ListRequest{}))
 		})
 	}
 }

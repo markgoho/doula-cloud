@@ -30,7 +30,7 @@ func TestDoulaPicture_AClientReadsThePictureOfADoulaHerVisitsName(t *testing.T) 
 	e.givePicture(e.Staff.ID)
 	e.visit(time.Now().Add(7 * 24 * time.Hour))
 
-	items := e.visitsPage("").Items
+	items := e.visitsPage().Items
 	if len(items) != 1 || items[0].DoulaPicture != picturedVersion {
 		t.Fatalf("visits = %+v, want the Visit to carry the picture's version", items)
 	}
@@ -62,7 +62,7 @@ func TestDoulaPicture_TheVisitNeverCarriesAStaffId(t *testing.T) {
 func TestDoulaPicture_NoPictureLeavesTheFieldOut(t *testing.T) {
 	e := newEnv(t)
 	e.visit(time.Now().Add(7 * 24 * time.Hour))
-	if got := e.visitsPage("").Items[0].DoulaPicture; got != "" {
+	if got := e.visitsPage().Items[0].DoulaPicture; got != "" {
 		t.Fatalf("doulaPicture = %q, want none", got)
 	}
 }
@@ -74,7 +74,7 @@ func TestDoulaPicture_ADoulaTakenOffABookedVisitShowsNoPicture(t *testing.T) {
 		 VALUES ($1, $2, 'granted', $2, now(), $2, 'taken_off')`, e.Engagement.ID, e.Staff.ID)
 	e.visit(time.Now().Add(7 * 24 * time.Hour))
 
-	if got := e.visitsPage("").Items[0].DoulaPicture; got != "" {
+	if got := e.visitsPage().Items[0].DoulaPicture; got != "" {
 		t.Fatalf("doulaPicture = %q, want none for a Doula taken off", got)
 	}
 	reqtest.ExpectStatus(t, http.MethodGet, e.pictureURL(picturedVersion), http.StatusNotFound, e.AsClient)

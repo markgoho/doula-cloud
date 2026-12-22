@@ -8,6 +8,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activityfeed"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -124,6 +125,9 @@ func TestActivityHandler_PaginatesNewestFirst(t *testing.T) {
 
 	requireFullPageThenLast(t, func(query string) pageInfo {
 		page := e.activityPage(query)
+		if page.NextCursor != nil {
+			pagecursortest.RequireTimeAndID(t, page.NextCursor, page.Items[len(page.Items)-1].CreatedAt, "")
+		}
 		return pageInfo{len(page.Items), page.HasMore, page.NextCursor}
 	})
 }

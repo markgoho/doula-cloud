@@ -1,4 +1,4 @@
-import { sentJson } from '#testing/sentRequests.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -134,7 +134,9 @@ describe('the groups', () => {
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/contracts?view=signed&cursor=cursor-1');
+		const [path, init] = defined(sentRequests(apiFetchWithSession)[0]);
+		expect(path).toBe('/api/practices/practice-1/contracts/list');
+		expect(sentJson(init)).toMatchObject({ view: 'signed', cursor: 'cursor-1' });
 		await expect.element(row(/Next Person/)).toBeVisible();
 	});
 

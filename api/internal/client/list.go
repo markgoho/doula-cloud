@@ -236,7 +236,8 @@ type ListResponse struct {
 // default key (list_order.go). A cursor's tuple has to be the sort key
 // (#446), so pagecursor.Keyed carries it, bound to the order it was minted
 // for. An unknown order is a 400, and so is "owed" from a contractor Doula,
-// who sees no money.
+// who sees no money. Every order's cursor holds a Client's name or due date,
+// so this GET answers the first page only and refuses a cursor (#4011).
 func ListHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
@@ -245,6 +246,9 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		// rather than ignored, which would answer with the unfiltered list.
 		if query.Has("q") {
 			apierr.WriteError(w, "Send the name in a POST to /clients/list, not in the address.", http.StatusBadRequest)
+			return
+		}
+		if pagecursor.RefuseInURL(w, r, "/clients/list") {
 			return
 		}
 		doula, ok := DoulaParam(w, query.Get("doula"))
@@ -263,14 +267,13 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			DueFrom:    query.Get("dueFrom"),
 			DueTo:      query.Get("dueTo"),
 			Order:      query.Get("order"),
-			Cursor:     query.Get("cursor"),
 		})
 	})
 }
 
 // ListRequest is the body of the Clients list read sent as a POST (#1829):
-// the same filters and cursor ListHandler reads from its query string, plus
-// the one it refuses there, a name.
+// the same filters ListHandler reads from its query string, plus the two it
+// refuses there, a name and a cursor.
 type ListRequest struct {
 	All        bool `json:"all"`
 	Mine       bool `json:"mine"`

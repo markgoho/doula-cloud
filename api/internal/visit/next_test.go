@@ -55,7 +55,7 @@ func TestListHandler_NextIsOnTheFirstPageOnly(t *testing.T) {
 	if first.Next == nil || first.NextCursor == nil {
 		t.Fatalf("first page next = %+v cursor = %v, want both", first.Next, first.NextCursor)
 	}
-	second := reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL("?cursor="+*first.NextCursor), http.StatusOK, e.SignedIn)
+	second := e.listAfter(*first.NextCursor)
 	if second.Next != nil {
 		t.Errorf("second page next = %+v, want none", second.Next)
 	}

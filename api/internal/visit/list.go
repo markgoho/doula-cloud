@@ -89,43 +89,61 @@ type ListResponse struct {
 // for next week but created early fell off the first page.
 func ListHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
-		var next, last *Visit
-		upcoming := []Visit{}
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
-			func(after *pagecursor.Cursor) ([]Visit, error) {
-				// Read once for the whole page, before the rows: every Visit on
-				// it types against the same Practice's day (#953). The zone comes
-				// from practicetimezone, which owns it for every calendar-day
-				// comparison in the BFF rather than only for this one (#1166).
-				zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
-				if err != nil {
-					return nil, err //nolint:wrapcheck // Fetch turns any error into the 500
-				}
-				if after == nil {
-					// #2755: the first page also names the Visit that is next.
-					if next, err = nextVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
-						// coverage:ignore reason: DB query failure, not exercised by unit tests
-						return nil, err
-					}
-					if last, err = lastVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
-						// coverage:ignore reason: DB query failure, not exercised by unit tests
-						return nil, err
-					}
-					if upcoming, err = upcomingVisits(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
-						// coverage:ignore reason: DB query failure, not exercised by unit tests
-						return nil, err
-					}
-				}
-				return listEarlierVisits(r.Context(), c.Tx, c.EngagementID, after, zone)
-			},
-			func(v Visit) (time.Time, string) { return *v.ScheduledAt, v.VisitID })
-		if !ok {
+		if pagecursor.RefuseInURL(w, r, "/engagements/{engagementId}/visits/list") {
 			return
 		}
-
-		resp := ListResponse{Upcoming: upcoming, Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Next: next, Last: last}
-		w.JSON(http.StatusOK, resp)
+		serveVisits(w, r, c, "")
 	}, staffauth.EngagementReach("engagement not found"))
+}
+
+// PageHandler is ListHandler with its cursor in a request body: the cursor
+// holds the day of a Visit, and a URL is logged (#4011). It writes nothing.
+// Must be mounted behind staffauth.Middleware.
+func PageHandler() apierr.Endpoint[ListResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
+		if cursor, ok := pagecursor.FromBody(w, r); ok {
+			serveVisits(w, r, c, cursor)
+		}
+	}, staffauth.EngagementReach("engagement not found"))
+}
+
+func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call, cursor string) {
+	var next, last *Visit
+	upcoming := []Visit{}
+	page, ok := pagecursor.FetchFrom(w, cursor, "invalid cursor", pageSize,
+		func(after *pagecursor.Cursor) ([]Visit, error) {
+			// Read once for the whole page, before the rows: every Visit on
+			// it types against the same Practice's day (#953). The zone comes
+			// from practicetimezone, which owns it for every calendar-day
+			// comparison in the BFF rather than only for this one (#1166).
+			zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+			if err != nil {
+				return nil, err //nolint:wrapcheck // Fetch turns any error into the 500
+			}
+			if after == nil {
+				// #2755: the first page also names the Visit that is next.
+				if next, err = nextVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return nil, err
+				}
+				if last, err = lastVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return nil, err
+				}
+				if upcoming, err = upcomingVisits(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return nil, err
+				}
+			}
+			return listEarlierVisits(r.Context(), c.Tx, c.EngagementID, after, zone)
+		},
+		func(v Visit) (time.Time, string) { return *v.ScheduledAt, v.VisitID })
+	if !ok {
+		return
+	}
+
+	resp := ListResponse{Upcoming: upcoming, Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Next: next, Last: last}
+	w.JSON(http.StatusOK, resp)
 }
 
 // listEarlierVisits is filtered by engagementID explicitly, on top of the RLS

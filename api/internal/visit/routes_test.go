@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/visit"
@@ -210,9 +211,16 @@ func visitRouteNamed(name string) visitRoute {
 }
 
 // list reads the Engagement's Visits as the Staff member at the screen.
-func (e *env) list(query string) visit.ListResponse {
+func (e *env) list() visit.ListResponse {
 	e.T.Helper()
-	return reqtest.Expect[visit.ListResponse](e.T, http.MethodGet, e.visitsURL(query), http.StatusOK, e.SignedIn)
+	return reqtest.Expect[visit.ListResponse](e.T, http.MethodGet, e.visitsURL(""), http.StatusOK, e.SignedIn)
+}
+
+// listAfter reads the page of the Engagement's Visits after cursor.
+func (e *env) listAfter(cursor string) visit.ListResponse {
+	e.T.Helper()
+	return reqtest.Expect[visit.ListResponse](e.T, http.MethodPost, e.visitsURL("/list"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
 }
 
 // TestListHandler_InvalidCursorRejected mirrors
@@ -221,7 +229,8 @@ func TestListHandler_InvalidCursorRejected(t *testing.T) {
 	e := newEnv(t)
 
 	for _, cursor := range []string{"not!valid!base64!", "YmFkdGltZXxzb21lLWlk"} {
-		reqtest.ExpectStatus(t, http.MethodGet, e.visitsURL("?cursor="+cursor), http.StatusBadRequest, e.SignedIn)
+		reqtest.ExpectStatus(t, http.MethodPost, e.visitsURL("/list"), http.StatusBadRequest, e.SignedIn,
+			reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
 	}
 }
 
@@ -237,13 +246,13 @@ func TestListHandler_PaginatesNewestFirst(t *testing.T) {
 		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-time.Duration(i+1)*time.Hour))
 	}
 
-	first := e.list("")
+	first := e.list()
 	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore=%v, cursor=%v; want 30/true/non-nil",
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
 
-	second := e.list("?cursor=" + *first.NextCursor)
+	second := e.listAfter(*first.NextCursor)
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",
 			len(second.Items), second.HasMore, second.NextCursor)
@@ -274,7 +283,7 @@ func TestListHandler_ReturnsVisitsForEngagement(t *testing.T) {
 	e := newEnv(t)
 	seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID)
 
-	list := allVisits(e.list(""))
+	list := allVisits(e.list())
 
 	if len(list) != 1 || list[0].StaffID != e.Staff.ID {
 		t.Fatalf("list = %+v, want one Visit assigned to %q", list, e.Staff.ID)
@@ -301,7 +310,7 @@ func TestListHandler_ReadableBy(t *testing.T) {
 			}
 			seedVisit(t, e.DB, e.Engagement.ID, e.Colleague().ID)
 
-			e.list("")
+			e.list()
 		})
 	}
 }

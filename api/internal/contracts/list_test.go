@@ -3,12 +3,14 @@ package contracts_test
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"sort"
 	"strings"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
@@ -37,10 +39,37 @@ func (e *env) listURL(query string) string { return e.PracticeURL("/contracts" +
 
 func (e *env) searchURL() string { return e.PracticeURL("/contracts/list") }
 
-// list reads the Contracts list as the Staff member at the screen.
+// list reads the Contracts list as the Staff member at the screen. A query
+// with a cursor goes as the POST, which is the only way the list takes one
+// (#4011).
 func (e *env) list(query string) contracts.ListResponse {
 	e.T.Helper()
+	if req := e.listRequest(query); req.Cursor != "" {
+		return e.search(req)
+	}
 	return reqtest.Expect[contracts.ListResponse](e.T, http.MethodGet, e.listURL(query), http.StatusOK, e.SignedIn)
+}
+
+// listRequest is the POST body that asks for what a query string asks for.
+func (e *env) listRequest(query string) contracts.ListRequest {
+	e.T.Helper()
+	q, err := url.ParseQuery(strings.TrimPrefix(query, "?"))
+	if err != nil {
+		e.T.Fatalf("query %q: %v", query, err)
+	}
+	return contracts.ListRequest{
+		View: q.Get("view"), Order: q.Get("order"), Doula: q.Get("doula"), Mine: q.Get("mine") == "true",
+		SentFrom: q.Get("sentFrom"), SentTo: q.Get("sentTo"), Cursor: q.Get("cursor"),
+	}
+}
+
+// refusedCursor requires the POST to refuse the cursor in query as malformed.
+func (e *env) refusedCursor(query string) {
+	e.T.Helper()
+	got := apierrtest.Expect(e.T, http.MethodPost, e.searchURL(), http.StatusBadRequest, e.SignedIn, reqtest.JSON(e.listRequest(query)))
+	if got.Message != pagecursor.MsgInvalidCursor {
+		e.T.Errorf("POST %s message = %q, want %q", query, got.Message, pagecursor.MsgInvalidCursor)
+	}
 }
 
 // search reads the Contracts list through the POST that carries a search.
@@ -322,10 +351,7 @@ func TestListContracts_ACursorBelongsToItsViewAndOrder(t *testing.T) {
 		"?view=" + statusSigned + "&order=" + orderNewest + "&cursor=" + pagecursor.EncodeKeyed("signed:newest", []string{}, "an-id"),
 		"?view=" + statusSigned + "&order=" + orderNewest + "&cursor=" + pagecursor.EncodeKeyed("signed:newest", []string{"yesterday"}, "an-id"),
 	} {
-		got := apierrtest.Expect(t, http.MethodGet, e.listURL(query), http.StatusBadRequest, e.SignedIn)
-		if got.Message != pagecursor.MsgInvalidCursor {
-			t.Errorf("GET %s message = %q, want %q", query, got.Message, pagecursor.MsgInvalidCursor)
-		}
+		e.refusedCursor(query)
 	}
 
 	if got := e.list("?view=" + statusSigned + "&order=" + orderNewest + "&cursor=" + cursor); len(got.Items) == 0 {
@@ -344,6 +370,49 @@ func TestListContracts_ACursorFromAClientOrderCarriesItsName(t *testing.T) {
 
 	if len(second.Items) != 1 {
 		t.Fatalf("second page = %d items, want the 31st", len(second.Items))
+	}
+}
+
+// TestListContracts_TheGETRefusesACursor proves no cursor of this list can be
+// in a URL (#4011): the client order's holds the Client's name, and the others
+// are refused with it so the app has one way to ask for a later page.
+func TestListContracts_TheGETRefusesACursor(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	engagements := map[string]string{}
+	for i := range listPageSize + 1 {
+		name := fmt.Sprintf("Person %02d", i)
+		_, id := e.seedListed(statusSigned, listBase, fixture.NewClient(fixture.ClientName(name)))
+		engagements[id] = strings.ToLower(name)
+	}
+
+	for order, key := range map[string]func(id string) string{
+		orderClient: func(id string) string { return engagements[id] },
+		orderOldest: func(string) string { return "" },
+		orderNewest: func(string) string { return "" },
+	} {
+		t.Run(order, func(t *testing.T) {
+			first := e.list("?view=" + statusSigned + "&order=" + order)
+			last := first.Items[len(first.Items)-1].ContractID
+			held, err := pagecursor.DecodeKeyed(*first.NextCursor, statusSigned+":"+order)
+			if err != nil || len(held.Keys) != 1 || held.ID != last {
+				t.Fatalf("the cursor holds %+v (%v), want one key and the Contract's id", held, err)
+			}
+			if name := key(last); name != "" && !strings.HasPrefix(held.Keys[0], name) {
+				t.Fatalf("the cursor's key = %q, want the Client's name %q", held.Keys[0], name)
+			} else if name == "" {
+				if at, err := pagecursor.ParseTimeKey(held.Keys[0]); err != nil || !at.Equal(listBase) {
+					t.Fatalf("the cursor's key = %q, want the day the Contract was signed", held.Keys[0])
+				}
+			}
+
+			got := apierrtest.Expect(t, http.MethodGet, e.listURL("?view="+statusSigned+"&order="+order+"&cursor="+*first.NextCursor), http.StatusBadRequest, e.SignedIn)
+			if got.Code != apierr.CodeCursorInURL {
+				t.Fatalf("code = %q, want %q", got.Code, apierr.CodeCursorInURL)
+			}
+			if second := e.search(contracts.ListRequest{View: statusSigned, Order: order, Cursor: *first.NextCursor}); len(second.Items) != 1 {
+				t.Fatalf("POST second page = %d items, want the last one", len(second.Items))
+			}
+		})
 	}
 }
 
@@ -736,15 +805,9 @@ func TestListContracts_NotSignedCursorKeepsBothKeys(t *testing.T) {
 		pagecursor.EncodeKeyed(":", []string{"true", "yesterday"}, "an-id"),
 		*first.NextCursor + "x",
 	} {
-		got := apierrtest.Expect(t, http.MethodGet, e.listURL("?cursor="+cursor), http.StatusBadRequest, e.SignedIn)
-		if got.Message != pagecursor.MsgInvalidCursor {
-			t.Errorf("cursor %q message = %q, want %q", cursor, got.Message, pagecursor.MsgInvalidCursor)
-		}
+		e.refusedCursor("?cursor=" + cursor)
 	}
-	other := apierrtest.Expect(t, http.MethodGet, e.listURL("?order=oldest&cursor="+*first.NextCursor), http.StatusBadRequest, e.SignedIn)
-	if other.Message != pagecursor.MsgInvalidCursor {
-		t.Errorf("a cursor from the view's own order under order=oldest message = %q, want %q", other.Message, pagecursor.MsgInvalidCursor)
-	}
+	e.refusedCursor("?order=oldest&cursor=" + *first.NextCursor)
 }
 
 // TestListContracts_NotSignedOrderHoldsForAContractor proves a contractor's

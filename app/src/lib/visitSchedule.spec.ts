@@ -1,3 +1,5 @@
+import { defined } from '#testing/defined.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from './testResponse.js';
 import {
@@ -150,13 +152,12 @@ describe('the BFF read', () => {
 	});
 
 	it('asks for the largest page, and names only what is narrowed', () => {
-		const parameters = scheduleSearch(read({ doula: 'd1', needsDoula: true, type: 'birth' }), 'abc');
+		const parameters = scheduleSearch(read({ doula: 'd1', needsDoula: true, type: 'birth' }));
 
 		expect(parameters.get('limit')).toBe(String(SCHEDULE_PAGE_SIZE));
 		expect(parameters.get('staffId')).toBe('d1');
 		expect(parameters.get('offEngagement')).toBe('true');
 		expect(parameters.get('type')).toBe('birth');
-		expect(parameters.get('cursor')).toBe('abc');
 
 		expect(scheduleSearch(read()).has('staffId')).toBe(false);
 	});
@@ -167,6 +168,21 @@ describe('the BFF read', () => {
 
 		expect(await loadPracticeSchedule(fetcher, 'p1', read())).toEqual(page);
 		expect(String(fetcher.mock.calls[0]?.[0]).startsWith('/api/practices/p1/visits?')).toBe(true);
+	});
+
+	it('sends a cursor in a POST body with the days and narrowings, never in the address (#4011)', async () => {
+		const page = { items: [], hasMore: false };
+		const fetcher = vi.fn().mockImplementation(async () => jsonResponse(page));
+		const days = { from: '2027-02-01T05:00:00.000Z', to: '2027-03-01T05:00:00.000Z' };
+
+		expect(await loadPracticeSchedule(fetcher, 'p1', read({ month: '2027-02', doula: 'd1', needsDoula: true, type: 'birth' }), 'abc')).toEqual(page);
+		await loadPracticeSchedule(fetcher, 'p1', read({ month: '2027-02' }), 'abc');
+
+		const [narrowed, unnarrowed] = sentRequests(fetcher);
+		expect(defined(narrowed)[0]).toBe('/api/practices/p1/visits/list');
+		expect(defined(narrowed)[1]?.method).toBe('POST');
+		expect(sentJson(defined(narrowed)[1])).toEqual({ ...days, staffId: 'd1', offEngagement: true, type: 'birth', limit: SCHEDULE_PAGE_SIZE, cursor: 'abc' });
+		expect(sentJson(defined(unnarrowed)[1])).toEqual({ ...days, staffId: '', offEngagement: false, type: '', limit: SCHEDULE_PAGE_SIZE, cursor: 'abc' });
 	});
 
 	it('throws the refusal', async () => {

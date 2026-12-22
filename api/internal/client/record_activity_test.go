@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -188,6 +189,7 @@ func TestActivityHandler_PagesThirtyNewestFirstAcrossActivityAndRequests(t *test
 	if status != http.StatusOK || len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore %v, cursor %v", len(first.Items), first.HasMore, first.NextCursor)
 	}
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].At, first.Items[29].ID)
 	_, second, _ := c.activityPage(t, c.AdminUID, id, *first.NextCursor)
 	if len(second.Items) != total-30 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore %v", len(second.Items), second.HasMore)

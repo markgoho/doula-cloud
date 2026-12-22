@@ -16,7 +16,7 @@ func TestListHandler_UpcomingHoldsAVisitCreatedLongBeforeItsDay(t *testing.T) {
 		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-time.Duration(i+1)*24*time.Hour))
 	}
 
-	first := e.list("")
+	first := e.list()
 
 	if len(first.Upcoming) != 1 || first.Upcoming[0].VisitID != comingUp {
 		t.Fatalf("upcoming = %+v, want the one Visit still to come", first.Upcoming)
@@ -43,7 +43,7 @@ func TestListHandler_UpcomingRunsSoonestFirstUnscheduledLast(t *testing.T) {
 	}
 
 	got := []string{}
-	for _, v := range e.list("").Upcoming {
+	for _, v := range e.list().Upcoming {
 		got = append(got, v.VisitID)
 	}
 
@@ -60,7 +60,7 @@ func TestListHandler_ItemsAreEarlierVisitsNewestDayFirst(t *testing.T) {
 	e := newEnv(t)
 	oldest, newest := e.seedMixedVisits(t, time.Now())
 
-	first := e.list("")
+	first := e.list()
 
 	if len(first.Items) != 2 || first.Items[0].VisitID != newest || first.Items[1].VisitID != oldest {
 		t.Fatalf("items = %+v, want the two past Visits, the one a day ago first", first.Items)
@@ -78,8 +78,8 @@ func TestListHandler_LaterPagesCarryNoUpcoming(t *testing.T) {
 		seedScheduledVisit(t, e.DB, e.Engagement.ID, e.Staff.ID, now.Add(-time.Duration(i+1)*time.Hour))
 	}
 
-	first := e.list("")
-	second := e.list("?cursor=" + *first.NextCursor)
+	first := e.list()
+	second := e.listAfter(*first.NextCursor)
 
 	if len(second.Upcoming) != 0 || len(second.Items) != 1 || second.HasMore {
 		t.Fatalf("second page = %d upcoming, %d items, hasMore=%v; want 0/1/false", len(second.Upcoming), len(second.Items), second.HasMore)

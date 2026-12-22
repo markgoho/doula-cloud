@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -94,6 +96,19 @@ func decodeList(t *testing.T, w *httptest.ResponseRecorder) listPage {
 		t.Fatalf("decode %s: %v", w.Body, err)
 	}
 	return page
+}
+
+// requireCursorHoldsLastRow requires the page's cursor, which travels in a
+// URL, to hold nothing but its last row's instant and id (#4011).
+func requireCursorHoldsLastRow(t *testing.T, page listPage, instant string) {
+	t.Helper()
+	last := page.Items[len(page.Items)-1]
+	var at time.Time
+	var id string
+	if err := errors.Join(json.Unmarshal(last[instant], &at), json.Unmarshal(last["id"], &id)); err != nil {
+		t.Fatalf("read the last row: %v", err)
+	}
+	pagecursortest.RequireTimeAndID(t, page.NextCursor, at, id)
 }
 
 func compactJSON(t *testing.T, raw string) string {
@@ -322,6 +337,7 @@ func TestPracticeList_PagesNewestFirstByCursor(t *testing.T) {
 	if len(first.Items) != practicePageSize || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page: %d items, hasMore %v, cursor %v", len(first.Items), first.HasMore, first.NextCursor)
 	}
+	requireCursorHoldsLastRow(t, first, "signedUpAt")
 	second := decodeList(t, s.list("/api/practices?cursor="+*first.NextCursor, cookie))
 	if len(second.Items) != 1 || second.HasMore {
 		t.Fatalf("second page: %d items, hasMore %v", len(second.Items), second.HasMore)

@@ -6,8 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -22,7 +25,7 @@ func TestVisitsHandler_ReturnsScheduledAndPastDistinguishably(t *testing.T) {
 	past := e.visit(time.Now().Add(-30 * 24 * time.Hour))
 	upcoming := e.visit(time.Now().Add(7 * 24 * time.Hour))
 
-	out := e.visitsPage("")
+	out := e.visitsPage()
 	if len(out.Items) != 2 {
 		t.Fatalf("items = %d, want 2", len(out.Items))
 	}
@@ -50,7 +53,7 @@ func TestVisitsHandler_OmitsUnscheduledVisit(t *testing.T) {
 	e.visit(time.Time{})
 	scheduled := e.visit(time.Now().Add(48 * time.Hour))
 
-	out := e.visitsPage("")
+	out := e.visitsPage()
 	if len(out.Items) != 1 || out.Items[0].VisitID != scheduled {
 		t.Fatalf("items = %+v, want only the scheduled Visit %q", out.Items, scheduled)
 	}
@@ -136,7 +139,7 @@ func TestVisitsHandler_KeepsAVisitWhoseDoulaLeft(t *testing.T) {
 					staffauth.DeletedStaffFirstName, staffauth.DeletedStaffLastName, e.Staff.ID)
 			}
 
-			out := e.visitsPage("")
+			out := e.visitsPage()
 			if len(out.Items) != 1 || out.Items[0].VisitID != visitID {
 				t.Fatalf("items = %+v, want the Visit %q she came to", out.Items, visitID)
 			}
@@ -153,7 +156,9 @@ func TestVisitsHandler_KeepsAVisitWhoseDoulaLeft(t *testing.T) {
 func TestVisitsHandler_RejectsAnUnreadableCursor(t *testing.T) {
 	e := newEnv(t)
 
-	reqtest.ExpectStatus(t, http.MethodGet, e.engagementURL("/visits?cursor=not-a-cursor"), http.StatusBadRequest, e.AsClient)
+	reqtest.ExpectStatus(t, http.MethodPost, e.engagementURL("/visits/list"), http.StatusBadRequest, e.AsClient,
+		reqtest.JSON(pagecursor.ListRequest{Cursor: "not-a-cursor"}))
+	reqtest.ExpectStatus(t, http.MethodPost, e.engagementURL("/visits/list"), http.StatusBadRequest, e.AsClient, reqtest.RawJSON([]byte("{")))
 }
 
 // TestVisitsHandler_PagesFromItsOwnCursor proves the envelope pages: a
@@ -168,15 +173,20 @@ func TestVisitsHandler_PagesFromItsOwnCursor(t *testing.T) {
 		e.visit(base.Add(time.Duration(i) * time.Hour))
 	}
 
-	page1 := e.visitsPage("")
+	page1 := e.visitsPage()
 	if len(page1.Items) != 30 || !page1.HasMore || page1.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore=%v, cursor=%v; want 30, true, a cursor", len(page1.Items), page1.HasMore, page1.NextCursor)
 	}
-	if _, err := pagecursor.Decode(*page1.NextCursor); err != nil {
-		t.Fatalf("next cursor is not decodable: %v", err)
+	last := page1.Items[29]
+	pagecursortest.RequireTimeAndID(t, page1.NextCursor, last.ScheduledAt, last.VisitID)
+
+	// The cursor holds the day of a Visit, so no URL may carry it (#4011).
+	refused := apierrtest.Expect(t, http.MethodGet, e.engagementURL("/visits?cursor="+*page1.NextCursor), http.StatusBadRequest, e.AsClient)
+	if refused.Code != apierr.CodeCursorInURL {
+		t.Fatalf("GET with a cursor: code = %q, want %q", refused.Code, apierr.CodeCursorInURL)
 	}
 
-	page2 := e.visitsPage("?cursor=" + *page1.NextCursor)
+	page2 := e.visitsAfter(*page1.NextCursor)
 	if len(page2.Items) != 1 || page2.HasMore {
 		t.Fatalf("second page = %d items, hasMore=%v; want 1, false", len(page2.Items), page2.HasMore)
 	}

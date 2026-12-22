@@ -19,7 +19,7 @@ func TestVisitsHandler_HasHappenedAtScheduledAtOnTheRequestClock(t *testing.T) {
 	justAfter := e.visit(now.Add(time.Microsecond))
 
 	happened := map[string]bool{}
-	for _, v := range e.visitsPage("").Items {
+	for _, v := range e.visitsPage().Items {
 		happened[v.VisitID] = v.HasHappened
 	}
 	if len(happened) != 2 || happened[justAfter] || !happened[atNow] {

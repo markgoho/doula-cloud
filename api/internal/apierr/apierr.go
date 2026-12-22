@@ -196,6 +196,10 @@ const (
 	// signup screen offers the way to that Practice in place of a button
 	// that can only be refused again.
 	CodeAlreadyInAPractice Code = "ALREADY_IN_A_PRACTICE"
+	// CodeCursorInURL is #4011's 400 on a list GET that carries a cursor
+	// which can hold a person's data. The cursor goes in the body of the
+	// list's POST, because a URL is written to the request log.
+	CodeCursorInURL Code = "CURSOR_IN_URL"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

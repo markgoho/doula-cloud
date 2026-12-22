@@ -350,6 +350,13 @@ func TestTask_BillingSetupListsTasksAPageAtATime(t *testing.T) {
 	if len(first.Items) != 50 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore %v, cursor %v", len(first.Items), first.HasMore, first.NextCursor)
 	}
+	held, err := pagecursor.DecodeKeyed(*first.NextCursor, "open-first")
+	if err != nil || len(held.Keys) != 2 || held.Keys[0] != "1" || held.ID != first.Items[49].ID {
+		t.Fatalf("the cursor holds %+v (%v), want whether the task is open, when it was first seen and its id", held, err)
+	}
+	if _, err := pagecursor.ParseTimeKey(held.Keys[1]); err != nil {
+		t.Fatalf("the cursor's second key = %q, want an instant", held.Keys[1])
+	}
 	second := reqtest.Expect[payerenrollment.TasksPage](t, http.MethodGet, e.url("enrollment-tasks")+"?cursor="+*first.NextCursor, http.StatusOK, e.SignedIn)
 	if len(second.Items) != 5 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore %v", len(second.Items), second.HasMore)

@@ -1,4 +1,4 @@
-import { sentJson } from '#testing/sentRequests.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -333,8 +333,9 @@ describe('reading the whole month', () => {
 
 		await expect.element(testPage.getByRole('link', { name: /^Later Page Client/ })).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
-		expect(apiFetchWithSession.mock.calls[0]?.[0]).toContain('cursor=c1');
-		expect(apiFetchWithSession.mock.calls[0]?.[0]).toContain('limit=100');
+		const [path, init] = defined(sentRequests(apiFetchWithSession)[0]);
+		expect(path).toMatch(/\/visits\/list$/);
+		expect(sentJson(init)).toMatchObject({ cursor: 'c1', limit: 100 });
 	});
 
 	it('says a page did not load, in its own words, and tries again', async () => {

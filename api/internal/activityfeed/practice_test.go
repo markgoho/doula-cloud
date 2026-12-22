@@ -4,9 +4,11 @@ import (
 	"encoding/json/v2"
 	"net/http"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activityfeed"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -331,6 +333,7 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
 
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, time.Time{}, "")
 	secondResp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/activity?cursor="+*first.NextCursor)
 	defer secondResp.Body.Close()
 	var second activityfeed.PracticeListResponse

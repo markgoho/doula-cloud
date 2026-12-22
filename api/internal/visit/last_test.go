@@ -65,7 +65,7 @@ func TestListHandler_LastIsOnTheFirstPageOnly(t *testing.T) {
 	if first.Last == nil || first.NextCursor == nil {
 		t.Fatalf("first page last = %+v cursor = %v, want both", first.Last, first.NextCursor)
 	}
-	if second := readVisits(t, e, "?cursor="+*first.NextCursor); second.Last != nil {
+	if second := e.listAfter(*first.NextCursor); second.Last != nil {
 		t.Errorf("second page last = %+v, want none", second.Last)
 	}
 }

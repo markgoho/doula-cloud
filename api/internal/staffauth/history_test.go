@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -17,6 +18,7 @@ type historyPage struct {
 	hasMore        bool
 	next           *string
 	newest, oldest time.Time
+	oldestID       string
 }
 
 // historyKind is one of the two Staff histories a roster hangs off the
@@ -45,7 +47,7 @@ var historyKinds = []historyKind{
 		},
 		page: func(e *env, staffID, query string) historyPage {
 			h := e.history(staffID, query)
-			return historyPage{len(h.Items), h.HasMore, h.NextCursor, h.Items[0].CreatedAt, h.Items[len(h.Items)-1].CreatedAt}
+			return historyPage{len(h.Items), h.HasMore, h.NextCursor, h.Items[0].CreatedAt, h.Items[len(h.Items)-1].CreatedAt, h.Items[len(h.Items)-1].EventID}
 		},
 	},
 	{
@@ -63,7 +65,7 @@ var historyKinds = []historyKind{
 		},
 		page: func(e *env, staffID, query string) historyPage {
 			h := reqtest.Expect[staffauth.WorkStateHistory](e.T, http.MethodGet, e.staffRoute(staffID, "work-state-history"+query), http.StatusOK, e.SignedIn)
-			return historyPage{len(h.Items), h.HasMore, h.NextCursor, h.Items[0].CreatedAt, h.Items[len(h.Items)-1].CreatedAt}
+			return historyPage{len(h.Items), h.HasMore, h.NextCursor, h.Items[0].CreatedAt, h.Items[len(h.Items)-1].CreatedAt, h.Items[len(h.Items)-1].EventID}
 		},
 	},
 }
@@ -130,6 +132,7 @@ func TestHistory_PaginatesOldestPagesLast(t *testing.T) {
 				t.Fatalf("first page hasMore = %v, nextCursor = %v, want more", page1.hasMore, page1.next)
 			}
 
+			pagecursortest.RequireTimeAndID(t, page1.next, page1.oldest, page1.oldestID)
 			page2 := kind.page(e, doula.ID, "?cursor="+*page1.next)
 			if page2.count != total-20 {
 				t.Fatalf("second page items = %d, want %d", page2.count, total-20)

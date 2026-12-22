@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/offer"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -255,6 +257,7 @@ func TestInboxHandler_PaginatesWithACursor(t *testing.T) {
 	}
 
 	var second offer.ListResponse
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, time.Time{}, first.Items[29].OfferID)
 	decode(t, do(t, http.MethodGet, inboxURL+"?cursor="+url.QueryEscape(*first.NextCursor), f.doulaSession, nil),
 		http.StatusOK, &second)
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil {

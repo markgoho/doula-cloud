@@ -6,6 +6,7 @@ import (
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/message"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -223,6 +224,7 @@ func TestAwaitingReplyHandler_PaginatesAcrossPages(t *testing.T) {
 
 			first := e.awaiting("")
 			reqtest.RequirePage(t, "first", len(first.Items), first.HasMore, first.NextCursor, 30, true)
+			pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].LastMessageAt, first.Items[29].EngagementID)
 			second := e.awaiting("?cursor=" + *first.NextCursor)
 			reqtest.RequirePage(t, "second", len(second.Items), second.HasMore, second.NextCursor, 5, false)
 

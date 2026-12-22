@@ -35,6 +35,8 @@ var exemptEngagementWriteRoutes = map[string]string{
 	"POST /api/portal/engagements/{engagementId}/contract/open":                                              reasonPortalWrite,
 	"POST /api/portal/engagements/{engagementId}/contract/sign":                                              reasonPortalWrite,
 	"POST /api/portal/engagements/{engagementId}/messages":                                                   reasonPortalWrite,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/visits/list":                                "visit.PageHandler is a read sent as a POST (#4011): it writes nothing, so it must not attach the reader; staffauth.EngagementReach gates it as it gates the GET beside it",
+	"POST /api/portal/engagements/{engagementId}/visits/list":                                                "a read sent as a POST (#4011): it writes nothing",
 	"POST /api/portal/engagements/{engagementId}/visit-request":                                              reasonPortalWrite,
 	"PUT /api/portal/engagements/{engagementId}/visit-request":                                               reasonPortalWrite,
 	"DELETE /api/portal/engagements/{engagementId}/visit-request":                                            reasonPortalWrite,

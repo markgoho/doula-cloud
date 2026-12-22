@@ -60,10 +60,7 @@ func Fetch[T any](
 	fetch func(after *Cursor) ([]T, error),
 	key func(T) (time.Time, string),
 ) (page Page[T], ok bool) {
-	return fetchPage(w, r.URL.Query().Get("cursor"), message, Decode, fetch, func(items []T) Page[T] {
-		items, next, hasMore := Cut(items, size, key)
-		return Page[T]{Items: items, Next: next, HasMore: hasMore}
-	})
+	return FetchFrom(w, r.URL.Query().Get("cursor"), message, size, fetch, key)
 }
 
 // fetchPage is the read side Fetch and FetchKeyed share: decode the
