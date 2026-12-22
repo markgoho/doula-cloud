@@ -22,19 +22,49 @@ const (
 // date comparison by accident.
 const dateLayout = "2006-01-02"
 
-// DeriveType is ADR-0015's Visit-type rule, and the one place it is
-// written: #281's Key Interfaces name a single derivation that "every
-// reader calls" rather than reimplementing, and this is it. Nobody
-// stores a Visit's type; every caller derives it fresh from the two
-// facts that decide it.
-//
-// at is the instant this Visit is best known to happen: its own
-// scheduled instant, or -- for a Visit nobody has scheduled yet -- when
-// it was logged (createdAt), the closest thing to "when" the product has
-// for it. Callers pass whichever a Visit actually carries; the coalesce
-// is the caller's job, not this function's, since the two BFF surfaces
-// that could call this already hold `scheduled_at` and `created_at`
-// as separate columns.
+// Moment is what a Visit itself says about its type.
+type Moment struct {
+	// Start is when the Visit is best known to have begun: its recorded start,
+	// else its scheduled instant, else when it was logged.
+	Start time.Time
+	// Minutes is how long it lasted, nil until recorded.
+	Minutes *int
+	// Recorded is the type a Staff member gave it, nil where nobody has.
+	Recorded *Type
+}
+
+// StartDay is the Practice's calendar day the Visit began on.
+func (m Moment) StartDay(zone *time.Location) string {
+	return m.Start.In(zone).Format(dateLayout)
+}
+
+// Reaches reports whether the Visit was still going on day or later. A Visit
+// that ended at midnight did not reach the new day.
+func (m Moment) Reaches(day string, zone *time.Location) bool {
+	if m.Minutes == nil {
+		return m.StartDay(zone) >= day
+	}
+	last := m.Start.Add(time.Duration(*m.Minutes)*time.Minute - time.Microsecond)
+	return last.In(zone).Format(dateLayout) >= day
+}
+
+// ServiceDay is the day a billing line for the Visit carries: the day the
+// pregnancy ended for a birth that ran into it from an earlier day, the day
+// the Visit began for everything else (#3870).
+func (m Moment) ServiceDay(t Type, pregnancyEndedOn *string, zone *time.Location) string {
+	start := m.StartDay(zone)
+	if t == TypeBirth && pregnancyEndedOn != nil && start < *pregnancyEndedOn && m.Reaches(*pregnancyEndedOn, zone) {
+		return *pregnancyEndedOn
+	}
+	return start
+}
+
+// DeriveType is ADR-0015's Visit-type rule, and the one place it is written in
+// Go (practice_list.go holds the same rule in SQL, to one table of cases). A
+// type a Staff member recorded wins (#3870). Otherwise a Visit that began
+// before the day the pregnancy ended is prenatal unless it was still going on
+// that day, one that began on it or ran into it is the birth, and one that
+// began after it is postpartum.
 //
 // pregnancyEndedOn is the Engagement's own recorded pregnancy-end date
 // (#293), as YYYY-MM-DD text straight off the `date` column -- nil (or
@@ -45,37 +75,24 @@ const dateLayout = "2006-01-02"
 // reason any other Visit after the pivot does, with no branch on how the
 // birth went.
 //
-// zone is the Practice's own timezone (#953, practices.timezone), and it
-// is what makes "the same day" mean anything here: pregnancyEndedOn
-// comes off a `date` column, which carries no zone at all, so the two
-// sides of the comparison are only commensurable once somebody says
-// which day the Visit's instant falls on. That somebody is the Practice.
-// This used to be UTC, on the reasoning that it was the one zone every
-// Practice agreed on implicitly -- but a zone behind UTC crosses
-// midnight in the evening, so a Visit worked the same evening as the
-// birth typed postpartum, which is not what the Doula who was there saw.
-//
-// Not the reader's own zone, and not a zone on the Visit. One function
-// computes this on every read and no two surfaces may disagree
-// (GLOSSARY.md, Visit), which a reader-local zone breaks outright: two
-// Staff in two zones would read two types for one Visit. A per-Visit
-// zone belongs to the richer time model parked on #330.
-//
-// zone is required, and a nil one panics at In rather than quietly
-// standing in UTC for it. Standing in UTC is the exact answer ADR-0036
-// forbids -- the wrong day, with nothing said about it -- so a caller
-// that has no zone is a programming error and should read as one.
-func DeriveType(at time.Time, pregnancyEndedOn *string, zone *time.Location) Type {
+// zone is the Practice's own timezone (#953, practices.timezone), never the
+// reader's and never UTC: pregnancyEndedOn carries no zone, so the Practice
+// says which day a Visit's instant falls on (ADR-0036). It is required, and a
+// nil one panics at In rather than standing in UTC and giving the wrong day
+// with nothing said about it.
+func DeriveType(m Moment, pregnancyEndedOn *string, zone *time.Location) Type {
+	if m.Recorded != nil {
+		return *m.Recorded
+	}
 	if pregnancyEndedOn == nil || *pregnancyEndedOn == "" {
 		return TypePrenatal
 	}
-	atDate := at.In(zone).Format(dateLayout)
 	switch {
-	case atDate < *pregnancyEndedOn:
-		return TypePrenatal
-	case atDate == *pregnancyEndedOn:
+	case m.StartDay(zone) > *pregnancyEndedOn:
+		return TypePostpartum
+	case m.Reaches(*pregnancyEndedOn, zone):
 		return TypeBirth
 	default:
-		return TypePostpartum
+		return TypePrenatal
 	}
 }

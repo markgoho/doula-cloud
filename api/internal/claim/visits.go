@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
-	"time"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
@@ -23,6 +22,10 @@ const (
 	ReasonOnSuperbill      ReasonCode = "on_superbill"
 	ReasonNoPayer          ReasonCode = "no_payer"
 	ReasonPayerNotBillable ReasonCode = "payer_not_billable"
+	ReasonNoStart          ReasonCode = "no_start"
+	ReasonNoLength         ReasonCode = "no_length"
+	ReasonNoBirthDay       ReasonCode = "no_birth_day"
+	ReasonNotBirthDay      ReasonCode = "not_birth_day"
 )
 
 var reasonWords = map[ReasonCode]string{
@@ -32,6 +35,10 @@ var reasonWords = map[ReasonCode]string{
 	ReasonOnSuperbill:      "Already on a Superbill",
 	ReasonNoPayer:          "No Payer covers this date",
 	ReasonPayerNotBillable: "DoulaCloud cannot send Claims to this Payer yet",
+	ReasonNoStart:          "This Visit has no start time. Add it under Visits",
+	ReasonNoLength:         "This Visit has no length, so it could be the birth. Add how long it lasted under Visits",
+	ReasonNoBirthDay:       "This Visit is the birth, and the day of the birth is not recorded. Add it under Birth outcome",
+	ReasonNotBirthDay:      "This Visit is the birth, but it was not on the day under Birth outcome. Change that day, or the Visit's type or times",
 }
 
 // VisitOption is one Visit of an Engagement and whether a Claim can be drafted
@@ -55,13 +62,13 @@ type VisitsResponse struct {
 
 type visitFound struct {
 	opt    VisitOption
-	at     time.Time
+	row    visitRow
 	billed *string
 }
 
 func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visitFound, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, v.staff_id, s.name, COALESCE(v.started_at, v.scheduled_at, v.created_at), v.duration_minutes, b.kind
+		`SELECT v.id, v.staff_id, s.name, b.kind, `+visitMoment+`
 		   FROM visits v JOIN staff s ON s.id = v.staff_id
 		   LEFT JOIN visit_billing_claims b ON b.visit_id = v.id
 		  WHERE v.engagement_id = $1
@@ -74,10 +81,12 @@ func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visi
 	var visits []visitFound
 	for rows.Next() {
 		var f visitFound
-		if err := rows.Scan(&f.opt.VisitID, &f.opt.RenderingStaffID, &f.opt.RenderingName, &f.at, &f.opt.Minutes, &f.billed); err != nil {
+		if err := rows.Scan(&f.opt.VisitID, &f.opt.RenderingStaffID, &f.opt.RenderingName, &f.billed,
+			&f.row.hasStart, &f.row.moment.Start, &f.row.moment.Minutes, &f.row.moment.Recorded); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
+		f.row.id, f.row.staffID, f.opt.Minutes = f.opt.VisitID, f.opt.RenderingStaffID, f.row.moment.Minutes
 		visits = append(visits, f)
 	}
 	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
@@ -109,10 +118,11 @@ func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 		items := make([]VisitOption, 0, len(visits))
 		for _, f := range visits {
 			opt := f.opt
-			opt.ServiceDate = f.at.In(facts.zone).Format(time.DateOnly)
+			bills, unsettled := settle(facts, f.row)
+			opt.ServiceDate = bills.date
 			var code ReasonCode
 			switch {
-			case f.at.After(now):
+			case f.row.moment.Start.After(now):
 				code = ReasonNotYet
 			case f.billed != nil && *f.billed == "claim":
 				code = ReasonOnClaim
@@ -120,6 +130,8 @@ func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 				code = ReasonOnSuperbill
 			case !c.Reader.IsOwnerOrAdmin() && opt.RenderingStaffID != c.StaffID:
 				code = ReasonNotYours
+			case unsettled != "":
+				code = unsettled
 			default:
 				period, ok, err := periodOn(ctx, tx, c.EngagementID, opt.ServiceDate)
 				if err != nil {

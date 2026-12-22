@@ -139,6 +139,41 @@ describe('The Claim draft screen (#3473)', () => {
 		);
 	});
 
+	describe('a line whose Visit changed after the draft (#3870)', () => {
+		const changed = {
+			...readyDraft,
+			problems: [
+				{ code: 'visit_changed', text: 'The Visit now bills as T1033, Z32.2, on Mar 10, 2027. Update this line from the Visit', lineId: 'line-1' },
+				{ code: 'birth_unclear', text: '2 Visits have the type Birth', lineId: 'line-1' },
+				{ code: 'no_birth_day', text: 'The day of the birth is not recorded', lineId: 'line-1' }
+			]
+		};
+
+		it('is updated from the Visit, and says so', async () => {
+			await setup((path, init) => jsonResponse(init?.method === 'PUT' ? readyDraft : changed));
+			await expect.element(page.getByRole('link', { name: 'Open Visits' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visits');
+			await expect
+				.element(page.getByRole('link', { name: 'Open Birth outcome' }))
+				.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#birth-outcome');
+
+			await page.getByRole('button', { name: 'Update line 1 from the Visit' }).click();
+
+			await expect.element(page.getByText('Line 1 updated from the Visit.')).toHaveFocus();
+			await expect.element(page.getByRole('button', { name: 'Update line 1 from the Visit' })).not.toBeInTheDocument();
+			expect(apiFetchWithSession.mock.calls.some(([path, init]) => String(path).endsWith('/lines/line-1/from-visit') && init?.method === 'PUT')).toBe(true);
+		});
+
+		it('says why it cannot be', async () => {
+			await setup((path, init) =>
+				init?.method === 'PUT' ? jsonResponse({ code: 'FAILED_PRECONDITION', message: 'Another Payer covers this Visit now' }, 409) : jsonResponse(changed)
+			);
+
+			await page.getByRole('button', { name: 'Update line 1 from the Visit' }).click();
+
+			await expect.element(page.getByText('Another Payer covers this Visit now')).toHaveFocus();
+		});
+	});
+
 	it('sends the Claim and then shows it waiting', async () => {
 		const sending = { ...readyDraft, status: 'frozen', submission: { status: 'sending', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: false } };
 		await setup((path, init) => jsonResponse(init?.method === 'POST' ? sending : readyDraft));

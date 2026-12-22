@@ -15,7 +15,7 @@
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { attestClaimLine, daysLeftWords, dropClaimCorrection, limitWords, loadClaim, namedFieldHelp, problemLink, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, dropClaimCorrection, limitWords, loadClaim, namedFieldHelp, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -24,6 +24,8 @@
 	const read = new PageRead<ClaimDraft>();
 	let draft = $state<ClaimDraft>();
 	let attestError = $state('');
+	let refillError = $state<{ lineId: string; text: string }>();
+	let refilledLineId = $state('');
 
 	const practiceId = $derived(page.params.practiceId!);
 	const engagementId = $derived(page.params.engagementId!);
@@ -34,7 +36,9 @@
 	const hrefs = $derived({
 		billingSetup: resolve('/practices/[practiceId]/settings/billing-setup', { practiceId }),
 		claimCharges: resolve('/practices/[practiceId]/settings/claim-charges', { practiceId }),
-		payer: `${engagementHref}#payer`
+		payer: `${engagementHref}#payer`,
+		visits: `${engagementHref}#visits`,
+		birthOutcome: `${engagementHref}#birth-outcome`
 	});
 	const heading = $derived(`Claim for ${data.clientDisplayName}`);
 
@@ -107,6 +111,18 @@
 
 	async function reloadClaim() {
 		draft = await loadClaim(practiceId, engagementId, claimId);
+	}
+
+	async function refill(line: ClaimLine) {
+		refillError = undefined;
+		refilledLineId = '';
+		const result = await refillClaimLine(reference, line.lineId);
+		if ('refusal' in result) {
+			refillError = { lineId: line.lineId, text: result.refusal };
+			return;
+		}
+		draft = result.claim;
+		refilledLineId = line.lineId;
 	}
 
 	async function attest(line: ClaimLine) {
@@ -194,6 +210,17 @@
 							<div aria-labelledby="stops-{line.lineId}" role="group"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 								{@render reasons(problemsOn(line))}
 							</div>
+							{#if problemsOn(line).some((problem) => problem.code === 'visit_changed')}
+								<div>
+									<Button label="Update line {index + 1} from the Visit" variant="secondary" onClick={() => refill(line)} />
+								</div>
+							{/if}
+						{/if}
+						{#if refillError?.lineId === line.lineId}
+							<Notice variant="error" message={refillError.text} isFocusedOnAppear />
+						{/if}
+						{#if refilledLineId === line.lineId}
+							<Notice variant="status" message="Line {index + 1} updated from the Visit." isFocusedOnAppear />
 						{/if}
 					</section>
 				{/each}

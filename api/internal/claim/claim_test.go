@@ -42,6 +42,7 @@ const (
 	zipProblem = "Billing provider address needs a ZIP+4"
 	msgDown    = "down"
 	msgSlow    = "slow"
+	noSuchID   = "00000000-0000-0000-0000-000000000000"
 )
 
 // today is the instant every Scene here runs at: noon Eastern on 2027-03-20.

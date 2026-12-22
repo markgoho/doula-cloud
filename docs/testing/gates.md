@@ -273,4 +273,10 @@ gh api repos/markgoho/doula-cloud/actions/jobs/<job id> --jq '.steps[] | select(
 gh api repos/markgoho/doula-cloud/actions/jobs/<job id>/logs --allow-escape-sequences
 ```
 
+A job that hits its `timeout-minutes` reads as canceled, not failed, so the first two filters find nothing. Put `"cancelled"` in place of `"failure"`, and read who stopped it: <!-- spelling:ignore: the value GitHub's API sends -->
+
+```sh
+gh api repos/markgoho/doula-cloud/check-runs/<job id>/annotations --jq '.[].message'
+```
+
 A run that is red once and green on a re-run of the same commit is a flake, and the fix is to the test or the job's resilience, not another re-run. Whether a trunk run proves a merge's `migrate` and deploys is in [`docs/agents/worktree-flow-reference.md`](../agents/worktree-flow-reference.md), "What a green PR does not prove".

@@ -108,25 +108,27 @@ async function changeAndSave(label: string, value: string) {
 	await testPage.getByRole('button', { name: 'Save changes' }).click();
 }
 
+async function fillWhen(day: string, time: string) {
+	await testPage.getByLabelText('Day', { exact: true }).fill(day);
+	await testPage.getByLabelText('Time', { exact: true }).fill(time);
+}
+
 async function addVisitAt(day: string, time: string) {
 	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-	await testPage.getByLabelText('Day (optional)').fill(day);
-	await testPage.getByLabelText('Time (optional)').fill(time);
+	await fillWhen(day, time);
 	await testPage.getByRole('button', { name: 'Add Visit' }).click();
 }
 
 async function addVisitFor(doula: string, day: string, time: string) {
 	await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 	await testPage.getByLabelText('Doula').selectOptions(doula);
-	await testPage.getByLabelText('Day (optional)').fill(day);
-	await testPage.getByLabelText('Time (optional)').fill(time);
+	await fillWhen(day, time);
 	await testPage.getByRole('button', { name: 'Add Visit' }).click();
 }
 
 async function moveTo(day: string, time: string, opener: string | RegExp) {
 	await testPage.getByRole('button', { name: opener }).click();
-	await testPage.getByLabelText('Day', { exact: true }).fill(day);
-	await testPage.getByLabelText('Time', { exact: true }).fill(time);
+	await fillWhen(day, time);
 	await testPage.getByRole('button', { name: /^(Move|Schedule) the Visit$/ }).click();
 }
 
@@ -391,12 +393,19 @@ describe('Visits: Add a Visit (#3655)', () => {
 		const { visits } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
-		await testPage.getByLabelText('Day (optional)').fill('2027-01-02');
+		await testPage.getByLabelText('Day', { exact: true }).fill('2027-01-02');
 		visits.reset({ items: [earlier], hasMore: false });
 
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 	});
 });
+
+function expectOneWrite(field: string, body: unknown) {
+	expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+	const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+	expect(url).toBe(`/api/practices/practice-1/engagements/engagement-1/visits/coming/${field}`);
+	expect(sentJson(init)).toEqual(body);
+}
 
 describe('Visits: a refused save keeps what was typed and names the field (item 18)', () => {
 	it('lists each field the BFF named in the drawer’s order, keeps the typed values, and focuses the summary', async () => {
@@ -420,7 +429,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		const lines = testPage.getByRole('link').elements().map((link) => link.textContent.trim());
 		expect(lines).toEqual(['Select who this Visit is for', 'Enter a date that is not in the past']);
 		expect(testPage.getByText('Check what you entered.').elements()).toHaveLength(0);
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2020-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2020-01-02');
 		await expect.element(testPage.getByLabelText('Doula')).toHaveValue('staff-2');
 	});
 
@@ -432,7 +441,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 		const link = testPage.getByRole('link', { name: 'That Visit cannot be added.' });
 		await expect.element(link).toHaveAttribute('href', '#add-visit-day');
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 	});
 
 	it('shows a 403 as one focused error Notice above the Buttons, with the drawer open and what was typed kept', async () => {
@@ -444,7 +453,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		const notice = testPage.getByText('Only the Owner can add a Visit for someone else.');
 		await expect.element(notice).toHaveFocus();
 		expect(testPage.getByText('There is a problem').elements()).toHaveLength(0);
-		await expect.element(testPage.getByLabelText('Day (optional)')).toHaveValue('2027-01-02');
+		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		expect(testPage.getByText('Only the Owner can add a Visit for someone else.').elements()).toHaveLength(0);
@@ -460,10 +469,28 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
-		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
-		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
-		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/timing');
-		expect(sentJson(init)).toEqual({ startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
+		expectOneWrite('timing', { startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
+	});
+
+	it('changes the type of a Visit alone, and names it when the BFF refuses it', async () => {
+		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { type: 'Choose Prenatal, Birth or Postpartum' }));
+		const { loadVisits } = await renderVisits({ upcoming: [{ ...coming, type: 'birth' }], items: [] });
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		const types = testPage.getByRole('group', { name: 'Visit type' });
+		await expect.element(types.getByRole('radio', { name: 'Birth' })).toBeChecked();
+		await types.getByRole('radio', { name: 'Prenatal' }).click();
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Choose Prenatal, Birth or Postpartum' }))
+			.toHaveAttribute('href', '#change-visit-type-coming-prenatal');
+
+		apiFetchWithSession.mockClear();
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		expectOneWrite('type', { type: 'prenatal' });
 	});
 
 	it('shows a recorded start and duration, and clears the duration when emptied', async () => {
@@ -479,7 +506,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		expect(defined(defined(apiFetchWithSession.mock.calls[0])[1]).body).toBe('{"durationMinutes":null}');
 	});
 
-	it('refuses a duration that is not whole minutes from 1 to 1440 without sending it', async () => {
+	it('refuses a duration that is not whole minutes from 1 to 4320 without sending it', async () => {
 		await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
@@ -487,7 +514,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Enter the minutes as a whole number from 1 to 1440' }))
+			.element(testPage.getByRole('link', { name: 'Enter the minutes as a whole number from 1 to 4320' }))
 			.toHaveAttribute('href', '#change-visit-duration-coming');
 		await expect.element(testPage.getByLabelText('How long it lasted')).toHaveValue('half an hour');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();

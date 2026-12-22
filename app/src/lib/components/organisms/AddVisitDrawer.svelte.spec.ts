@@ -66,7 +66,7 @@ describe('AddVisitDrawer', () => {
 	it('asks nothing about whose care when the screen already is that care', async () => {
 		await setup({ knownEngagementId: 'e1', isDayOptional: true });
 
-		await expect.element(page.getByLabelText('Day (optional)')).toBeVisible();
+		await expect.element(page.getByLabelText('Day', { exact: true })).toBeVisible();
 		expect(page.getByRole('button', { name: 'Change whose care' }).elements()).toHaveLength(0);
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
@@ -78,6 +78,21 @@ describe('AddVisitDrawer', () => {
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'] }));
 		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({});
+	});
+
+	it.each([
+		{ given: 'a day with no time', filled: 'Day', value: '2027-03-07', missing: 'Time', refusal: 'Enter the time of the Visit' },
+		{ given: 'a time with no day', filled: 'Time', value: '10:00', missing: 'Day', refusal: 'Enter the day of the Visit' }
+	])('refuses $given where both may be left empty, under a label that does not say optional', async ({ filled, value, missing, refusal }) => {
+		await setup({ knownEngagementId: 'e1', isDayOptional: true });
+
+		await page.getByLabelText(filled, { exact: true }).fill(value);
+		await page.getByRole('button', { name: 'Add Visit' }).click();
+
+		await expect.element(page.getByRole('link', { name: refusal })).toBeVisible();
+		await expect.element(page.getByLabelText(missing, { exact: true })).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(page.getByLabelText(filled, { exact: true })).toHaveValue(value);
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
 	describe('searching past ten', () => {

@@ -215,7 +215,7 @@ export interface ClaimProblem {
 	overridable: boolean;
 }
 
-export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable';
+export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day';
 
 export type ClaimServiceID = 'birth' | 'perinatal';
 
@@ -2625,6 +2625,11 @@ export interface VisitScheduledVisit {
 	type: VisitType;
 }
 
+export interface VisitSetTypeResponse {
+	visitId: string;
+	type: VisitType;
+}
+
 export interface VisitTimingResponse {
 	visitId: string;
 	startedAt?: string;
@@ -3003,6 +3008,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}/on-call': OncallNarrowingResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome': EngagementBirthOutcomeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}': ClaimView;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract/amount': ContractAmountResponse;
@@ -3013,6 +3019,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type': VisitSetTypeResponse;
 	'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee': PayerenrollmentTask;
 	'PUT /api/practices/{practiceId}/mfa-required': void;
 	'PUT /api/practices/{practiceId}/my-engagement-requests/seen': void;

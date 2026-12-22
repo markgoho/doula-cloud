@@ -178,7 +178,7 @@ func violation(name string, f Finding) string {
 
 This passes every PR (testdb builds an empty database, so no existing row
 can refuse it) and fails the first time trunk's migrate job applies it to
-doula-cloud-pg, which has rows -- taking deploy-api and deploy-app down
+doula-cloud-pg, which has rows -- taking deploy-api and deploy-ops down
 with it. What it hits there:
 
     %s
@@ -357,6 +357,17 @@ func TestGrandfatheredListDoesNotGrow(t *testing.T) {
 				t.Errorf("grandfathered %s names class %q, which it no longer raises; drop the class from its entry", name, class)
 			}
 		}
+	}
+}
+
+func TestNoTwoMigrationsShareAVersion(t *testing.T) {
+	seen := map[string]string{}
+	for _, name := range migrationFiles(t) {
+		version, _, _ := strings.Cut(name, "_")
+		if other, ok := seen[version]; ok {
+			t.Errorf("%s and %s share version %s: goose refuses to run either; rename the one that has not been applied to the next free number", other, name, version)
+		}
+		seen[version] = name
 	}
 }
 

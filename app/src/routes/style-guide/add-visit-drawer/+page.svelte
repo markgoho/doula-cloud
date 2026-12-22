@@ -23,8 +23,8 @@
 		<h2>Whose care, then when</h2>
 		<p>
 			From the Schedule it asks whose care first, one press on a row. On a piece of care the care is
-			known, so it asks only the day, the time and, where there is a choice, the Doula; the day may be
-			left empty there.
+			known, so it asks only the day, the time and, where there is a choice, the Doula; the day and
+			the time may both be left empty there.
 		</p>
 		<AddVisitDrawer
 			bind:open={isOpen}

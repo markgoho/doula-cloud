@@ -413,11 +413,7 @@ func EditLineHandler() apierr.Endpoint[View] {
 		if !validLineEdit(w, req) {
 			return
 		}
-		if !lockClaim(ctx, w, c) {
-			// coverage:ignore reason: lockClaim has written the failure; a failed lock query is not exercised by unit tests
-			return
-		}
-		view, ok := loadForSend(ctx, w, c)
+		view, line, ok := lockedLine(ctx, w, c)
 		if !ok {
 			return
 		}
@@ -425,12 +421,6 @@ func EditLineHandler() apierr.Endpoint[View] {
 			refuse(w, MsgNotACorrection)
 			return
 		}
-		at := slices.IndexFunc(view.Lines, func(l Line) bool { return l.LineID == c.ID("lineId") })
-		if at < 0 {
-			apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
-			return
-		}
-		line := view.Lines[at]
 		next, changes := applyLineEdit(line, req)
 		if len(changes) > 0 {
 			if !saveLine(ctx, w, c, view, line, next, changes) {
@@ -443,6 +433,25 @@ func EditLineHandler() apierr.Endpoint[View] {
 }
 
 // jscpd:ignore-end
+
+// lockedLine locks a Claim and finds the line the route names on its newest
+// version, writing the refusal itself.
+func lockedLine(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (View, Line, bool) {
+	if !lockClaim(ctx, w, c) {
+		// coverage:ignore reason: lockClaim has written the failure; a failed lock query is not exercised by unit tests
+		return View{}, Line{}, false
+	}
+	view, ok := loadForSend(ctx, w, c)
+	if !ok {
+		return View{}, Line{}, false
+	}
+	at := slices.IndexFunc(view.Lines, func(l Line) bool { return l.LineID == c.ID("lineId") })
+	if at < 0 {
+		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
+		return View{}, Line{}, false
+	}
+	return view, view.Lines[at], true
+}
 
 func validLineEdit(w http.ResponseWriter, req LineEdit) bool {
 	bad := func(field, message string) bool {
@@ -518,7 +527,7 @@ func saveLine(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view
 	actor := activity.StaffActor(c.StaffID)
 	for _, change := range changes {
 		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimLineChanged,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "lineId": line.LineID, "field": change.field,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: line.LineID, "field": change.field,
 				"from": change.from, "to": change.to}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)

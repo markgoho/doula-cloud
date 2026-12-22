@@ -11,6 +11,7 @@
 		parseDurationMinutes,
 		saveVisitNotes,
 		saveVisitTiming,
+		saveVisitType,
 		visitTimingText,
 		visitTypeLabel,
 		type Visit
@@ -30,6 +31,7 @@
 	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
 	import TextInput, { INPUT_WIDTHS, type InputWidth } from '#lib/components/atoms/TextInput.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
@@ -138,6 +140,7 @@
 	let changeNotes = $state('');
 	let changeStartedAt = $state('');
 	let changeDuration = $state('');
+	let changeType = $state<Visit['type']>('prenatal');
 	let reassignStaffId = $state('');
 	let hasAttemptedReassign = $state(false);
 	// #2103: which opener takes focus back after a Cancel -- the id of the Visit whose row Change opened the
@@ -159,6 +162,7 @@
 			changeNotes = change.visit.notes ?? '';
 			changeStartedAt = toDatetimeLocalValue(change.visit.startedAt, timeZone);
 			changeDuration = change.visit.durationMinutes?.toString() ?? '';
+			changeType = change.visit.type;
 		}
 	}
 
@@ -241,9 +245,12 @@
 		void tick().then(() => landOnRow([visitEntryId(visit)]));
 	});
 
+	const VISIT_TYPES = (['prenatal', 'birth', 'postpartum'] as const).map((value) => ({ value, label: visitTypeLabel(value) }));
+	const typeGroupName = (visit: Visit) => `change-visit-type-${visit.visitId}`;
 	const changeFieldIds = (visit: Visit) => ({
 		startedAt: `change-visit-started-at-${visit.visitId}`,
 		durationMinutes: `change-visit-duration-${visit.visitId}`,
+		type: radioFieldId(typeGroupName(visit), 'prenatal'),
 		notes: `change-visit-notes-${visit.visitId}`
 	});
 	const reassignFieldId = (visit: Visit) => `reassign-visit-staff-${visit.visitId}`;
@@ -278,8 +285,8 @@
 
 	/*
 	 * #1999: one Visit's change, sent as the writes its fields call for --
-	 * a field she left alone sends nothing. The two writes are separate
-	 * endpoints (timing #3472, notes #251), so they go one after the
+	 * a field she left alone sends nothing. The writes are separate
+	 * endpoints (timing #3472, type #3870, notes #251), so they go one after the
 	 * other, and a refusal stops the rest: what was already written stays
 	 * written, the rows are read again so they say so, and the form stays
 	 * open on what is left to send.
@@ -309,6 +316,10 @@
 							...(isDurationChanged && duration.minutes === undefined ? (['durationMinutes'] as const) : [])
 						]
 					});
+					hasWritten = true;
+				}
+				if (changeType !== visit.type) {
+					await saveVisitType(refusing, reference, visit.visitId, changeType);
 					hasWritten = true;
 				}
 				if (hasNewNotes) {
@@ -550,6 +561,14 @@
 				/>
 			{/snippet}
 		</LabeledField>
+		<RadioGroup
+			legend="Visit type"
+			name={typeGroupName(visit)}
+			options={VISIT_TYPES}
+			value={changeType}
+			onChange={(value) => (changeType = value)}
+			error={changeSubmission.errorFor(fieldIds.type)}
+		/>
 		<!-- #251: any Staff member who may read this Visit may also write its
 		     notes, so this question is asked of every reader. -->
 		<div {@attach focusNotesAtEnd}>

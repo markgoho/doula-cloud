@@ -42,6 +42,7 @@ const (
 
 	diffClaimID   = "claimId"
 	diffLineCount = "lineCount"
+	diffLineID    = "lineId"
 	maxVisits     = 50
 
 	// FrequencyOriginal is the first version's claim frequency code.

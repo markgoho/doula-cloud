@@ -55,9 +55,11 @@ func periodOn(ctx context.Context, tx *sql.Tx, engagementID, date string) (perio
 
 type visitRow struct {
 	id, staffID string
-	at          time.Time
 	npi         sql.NullString
-	minutes     sql.NullInt32
+	moment      visit.Moment
+	// hasStart is false where nobody recorded or scheduled when it began, so
+	// moment.Start is only when it was logged.
+	hasStart bool
 }
 
 type engagementFacts struct {
@@ -86,44 +88,29 @@ func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, engagementID string)
 	return f, nil
 }
 
-func serviceFor(f engagementFacts, at time.Time) ServiceID {
-	if f.kind != "postpartum" && visit.DeriveType(at, f.endedOn, f.zone) == visit.TypeBirth {
-		return serviceBirth
-	}
-	return serviceVisit
-}
-
-func isPostpartum(f engagementFacts, at time.Time) bool {
-	return f.kind == "postpartum" || visit.DeriveType(at, f.endedOn, f.zone) == visit.TypePostpartum
-}
-
 // newLine is a line filled from the rates file for a Visit's date of service:
 // the payer, service, code, modifiers, units, region, rate and limits in force
 // on that date, kept on the line so a later change to the file never rewrites
 // it.
-func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visitRow) (Line, bool) {
-	service, ok := payer.Service(string(serviceFor(f, v.at)))
+func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visitRow, b billed) (Line, bool) {
+	service, ok := payer.Service(string(b.service))
 	if !ok || len(service.Codes) == 0 {
 		// coverage:ignore reason: a payer with a clearinghouse id (New York) lists both services, so only a rates-file edit reaches this
 		return Line{}, false
 	}
-	date := v.at.In(f.zone).Format(time.DateOnly)
 	program := payerrates.Must().ProgramOf(payer)
 	region := ""
 	if f.zip != "" {
 		region = payer.RegionFor(f.zip)
 	}
 	l := Line{
-		VisitID: v.id, ServiceDate: date, ServiceID: ServiceID(service.ID), ProcedureCode: service.Codes[0],
+		VisitID: v.id, ServiceDate: b.date, ServiceID: ServiceID(service.ID), ProcedureCode: service.Codes[0],
 		Modifiers: append([]string{}, service.Modifiers...), Units: 1, PlaceOfService: placeHome,
-		DiagnosisCode: diagnosisPrenatal, RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
-		Region: region, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
+		DiagnosisCode: b.diagnosis, RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
+		Minutes: v.moment.Minutes, Region: region, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
 	}
 	if ServiceID(service.ID) == serviceBirth {
 		l.PlaceOfService = placeHospital
-	}
-	if isPostpartum(f, v.at) {
-		l.DiagnosisCode = diagnosisPostpartum
 	}
 	if f.zip != "" {
 		l.RegionPlace = &f.zip
@@ -131,11 +118,7 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 	if v.npi.Valid {
 		l.RenderingNPI = &v.npi.String
 	}
-	if v.minutes.Valid {
-		m := int(v.minutes.Int32)
-		l.Minutes = &m
-	}
-	if rate, ok := service.RateOn(region, date); ok {
+	if rate, ok := service.RateOn(region, b.date); ok {
 		cents, from := rate.Cents, rate.EffectiveFrom
 		l.RateCents, l.RateEffectiveFrom = &cents, &from
 		l.ExpectedCents = &cents
@@ -145,8 +128,8 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 
 // PostHandler drafts a Claim from Visits on an Engagement. Only a structural
 // fault refuses it (a Visit that is not here, is already on a Claim or a
-// Superbill that is not void, or has no Payer or a Payer DoulaCloud cannot
-// send to); everything else a Claim needs before it is sent comes back as a
+// Superbill that is not void, does not say what it bills as, or has no Payer
+// or a Payer DoulaCloud cannot send to); everything else a Claim needs before it is sent comes back as a
 // Problem, so a draft can wait for an enrollment (spec story 55).
 func PostHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
@@ -210,15 +193,10 @@ func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []
 		internalError(w)
 		return nil, false
 	}
-	file := payerrates.Must()
 	var lines []Line
 	payerID := ""
 	for _, id := range ids {
-		v := visitRow{id: id}
-		err := tx.QueryRowContext(ctx,
-			`SELECT v.staff_id, COALESCE(v.started_at, v.scheduled_at, v.created_at), s.npi, v.duration_minutes
-			   FROM visits v JOIN staff s ON s.id = v.staff_id WHERE v.id = $1 AND v.engagement_id = $2`,
-			id, c.EngagementID).Scan(&v.staffID, &v.at, &v.npi, &v.minutes)
+		v, err := loadVisit(ctx, tx, c.EngagementID, id)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "visitIds", MsgVisitNotHere)
 			return nil, false
@@ -232,7 +210,7 @@ func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []
 			apierr.WriteError(w, MsgOwnVisitsOnly, http.StatusForbidden)
 			return nil, false
 		}
-		if v.at.After(clock.Now(ctx)) {
+		if v.moment.Start.After(clock.Now(ctx)) {
 			refuse(w, MsgVisitNotYet)
 			return nil, false
 		}
@@ -246,31 +224,21 @@ func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []
 			refuse(w, MsgAlreadyBilled)
 			return nil, false
 		}
-		date := v.at.In(facts.zone).Format(time.DateOnly)
-		period, found, err := periodOn(ctx, tx, c.EngagementID, date)
+		line, refusal, err := fillLine(ctx, tx, facts, c.EngagementID, v)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return nil, false
 		}
-		if !found {
-			refuse(w, MsgNoPayer)
+		if refusal != "" {
+			refuse(w, refusal)
 			return nil, false
 		}
-		payer, ok := billablePayer(file, period.kind, period.jurisdiction, period.plan)
-		var line Line
-		if ok {
-			line, ok = newLine(facts, payer, period, v)
-		}
-		if !ok {
-			refuse(w, MsgPayerNotBillable)
-			return nil, false
-		}
-		if payerID != "" && payerID != payer.ID {
+		if payerID != "" && payerID != line.PayerID {
 			refuse(w, MsgTwoPayers)
 			return nil, false
 		}
-		payerID = payer.ID
+		payerID = line.PayerID
 		lines = append(lines, line)
 	}
 	slices.SortStableFunc(lines, func(a, b Line) int { return strings.Compare(a.ServiceDate, b.ServiceDate) })
@@ -299,8 +267,7 @@ func insertClaim(ctx context.Context, c staffauth.Call, lines []Line) (string, e
 		return "", wrap(err)
 	}
 	for i, l := range lines {
-		modifiers, _ := json.Marshal(l.Modifiers)
-		limits, _ := json.Marshal(l.Limits)
+		modifiers, limits := l.encoded()
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO claim_visits (practice_id, claim_id, visit_id) VALUES ($1, $2, $3)`, c.PracticeID, claimID, l.VisitID); err != nil {
 			// coverage:ignore reason: the Visit was checked free under the Engagement's lock, so only a DB failure reaches this
@@ -319,4 +286,10 @@ func insertClaim(ctx context.Context, c staffauth.Call, lines []Line) (string, e
 		}
 	}
 	return claimID, nil
+}
+
+func (l Line) encoded() (modifiers, limits []byte) {
+	modifiers, _ = json.Marshal(l.Modifiers)
+	limits, _ = json.Marshal(l.Limits)
+	return modifiers, limits
 }

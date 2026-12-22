@@ -12,12 +12,14 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **Completion ends reach only**: granted attachments and open Offers. Messages, Visits, the Contract, Invoices and the portal stay open.
 - **The freeze.** `client_id` is immutable except in a Client merge ([ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md)). Recording the birth outcome freezes it and its date. A different person or a different baby needs a new Engagement and a new Credit.
 - **Audit.** Each change to status, kind or birth outcome is an `activity` entry with both sides, the Staff member and the time.
+- **Visit type** is derived on every read from the day the pregnancy ended: `prenatal` before it, `birth` for a Visit that began on that day or was still going on it, `postpartum` after it. A type a Staff member records on the Visit wins.
 - **Standing rules.** A surface that presumes a living baby consults *does this Engagement have a living baby?*; an Engagement is editable in place; a status the product can infer is a candidate for automation.
 
 ## Amendments
 
 - [#819](https://github.com/markgoho/doula-cloud/issues/819): [the cardinality stands, and the schema now holds it at the pair](#amendment-2026-09-10-the-cardinality-stands-and-the-schema-now-holds-it-at-the-pair-819).
 - [#1423](https://github.com/markgoho/doula-cloud/issues/1423): [the audit record lives in `activity`](#amendment-2026-09-27-the-audit-record-lives-in-activity-1423); `engagement_events` no longer exists.
+- [#3870](https://github.com/markgoho/doula-cloud/issues/3870): [a Visit that runs into the day of the birth is the birth, and a Staff member can say what a Visit was](#amendment-2026-12-22-a-visit-that-runs-into-the-day-of-the-birth-is-the-birth-3870).
 - [#813](https://github.com/markgoho/doula-cloud/issues/813), recorded in [ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md), not here: a merge moves an Engagement to the surviving Client, and a Client may be reached by more than one Portal Account.
 - [#3169](https://github.com/markgoho/doula-cloud/issues/3169), 2026-12-11, recorded in [ADR-0070](0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md), not here: a Practice's request link holds a **Consultation Request** from a person the Practice has not taken on. Nothing here changes: a Consultation Request is not an Engagement and not a Client, it locks no Credit, and `intake` is still never a lead.
 
@@ -608,3 +610,13 @@ This document ends at a decision and a specified migration. The build is a separ
 ## Amendment, 2026-09-27: the audit record lives in `activity` ([#1423](https://github.com/markgoho/doula-cloud/issues/1423))
 
 The section "`engagement_events` — the audit record" above describes a table that no longer exists. [#1423](https://github.com/markgoho/doula-cloud/issues/1423) folded it into `activity`, the one ledger [ADR-0022](0022-one-activity-log-with-a-subject-and-three-kinds-of-actor.md) names, and dropped it in `00117`. ADR-0022's own amendment records why. What this document asks of the audit record does not change: each change to status, kind or birth outcome records both sides, the Staff member who did it, and when; a portal session never reads it. The diff of an `activity` entry holds both sides now, not the table's columns. The promise in "The six directed moves" that reopening loses no history holds: the `engagement_reopened` entry keeps the ending reason and note that the reopen clears.
+
+## Amendment, 2026-12-22: a Visit that runs into the day of the birth is the birth ([#3870](https://github.com/markgoho/doula-cloud/issues/3870))
+
+The Visit type was derived from the day the Visit began. A labor that began at 10pm with the birth at 4am read as `prenatal`, and its Claim asked New York for a visit at $84.37 and not for the birth at $675.
+
+**The rule now reads when the Visit ended too.** A Visit that began before the day the pregnancy ended and was still going on that day is `birth`. One that ended by midnight stays `prenatal`. It needs the Visit's length; without one, the day it began decides, as before. "Began" is the recorded start where there is one, then the scheduled time, then when the Visit was logged. The rule is the same on the Schedule, the Engagement record, a Superbill and a Claim.
+
+**A Staff member can record the type, and it wins.** The times cannot tell a false labor that ran past midnight from the birth, or a visit home that evening from the birth that morning. `visits.recorded_type` is null until someone who may write the Visit's notes sets it, and the change is an `activity` entry with both sides. A recorded type does not move when the day the pregnancy ended is corrected.
+
+**Two Visits can both be `birth` on one Engagement**, because two doulas can attend one birth. The limit of one paid birth in a pregnancy is the Claim's to hold, not the Visit's.

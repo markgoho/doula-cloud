@@ -165,7 +165,7 @@ func TestTimingHandler_Refusals(t *testing.T) {
 		"bad startedAt":     {`{"startedAt":"yesterday"}`, "startedAt"},
 		"numeric startedAt": {`{"startedAt":5}`, "startedAt"},
 		"zero duration":     {`{"durationMinutes":0}`, fieldDuration},
-		"over a day":        {`{"durationMinutes":1441}`, fieldDuration},
+		"over three days":   {`{"durationMinutes":4321}`, fieldDuration},
 		"fractional":        {`{"durationMinutes":30.5}`, fieldDuration},
 		"string duration":   {`{"durationMinutes":"30"}`, fieldDuration},
 	} {

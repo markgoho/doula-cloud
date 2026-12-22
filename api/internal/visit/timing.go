@@ -14,7 +14,9 @@ import (
 
 const (
 	minDurationMinutes = 1
-	maxDurationMinutes = 24 * 60
+	// MaxDays is the most days one Visit can last: a labor runs past a day.
+	MaxDays            = 3
+	maxDurationMinutes = MaxDays * 24 * 60
 )
 
 // TimingRequest carries a Visit's start time and duration. A field that is
@@ -111,7 +113,7 @@ func TimingHandler() apierr.Endpoint[TimingResponse] {
 		}
 		duration, ok := parseTimingField(req.DurationMinutes, parseDuration)
 		if !ok {
-			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "durationMinutes", "Enter how long the Visit lasted as a whole number of minutes, from 1 to 1440")
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "durationMinutes", "Enter how long the Visit lasted as a whole number of minutes, from 1 to 4320")
 			return
 		}
 		if !startedAt.present && !duration.present {

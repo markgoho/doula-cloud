@@ -1,0 +1,165 @@
+package export_test
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+
+	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/reqtest"
+)
+
+const (
+	claimIDColumn   = "claim_id"
+	versionIDColumn = "version_id"
+	yes             = "true"
+)
+
+// claimRows are the ids of one Claim with a row in every claim table.
+type claimRows struct{ claim, version, line, file, payment string }
+
+// seedClaim files a Claim of one Visit on the Engagement and answers it with an
+// acknowledgment, a status check and a remittance. pcn marks every row that
+// has a free field, so a test can look for it anywhere in an archive.
+func seedClaim(t *testing.T, e *env, engagement fixture.EngagementRecord, staffID, pcn string) claimRows {
+	t.Helper()
+	practiceID := engagement.Client.PracticeID
+	period := scalar(t, e, `INSERT INTO payer_periods (practice_id, engagement_id, kind, jurisdiction, plan, member_id, sex, effective_from)
+	        VALUES ($1, $2, 'medicaid_ffs', 'NY', 'medicaid-ny', 'AB12345C', 'F', '2027-01-01') RETURNING id`, practiceID, engagement.ID)
+	r := claimRows{claim: scalar(t, e, `INSERT INTO claims (practice_id, engagement_id, paid_on) VALUES ($1, $2, '2027-03-18') RETURNING id`, practiceID, engagement.ID)}
+	r.version = scalar(t, e, `INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, status, frozen_at, recommendation_basis, recommendation_source)
+	        VALUES ($1, $2, 1, '1', $3, 'frozen', now(), 'standing_order', 'https://example.org/order') RETURNING id`, practiceID, r.claim, pcn)
+	visit := scalar(t, e, `INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, '2027-03-10T15:00:00Z') RETURNING id`, engagement.ID, staffID)
+	e.Exec(`INSERT INTO claim_visits (practice_id, claim_id, visit_id) VALUES ($1, $2, $3)`, practiceID, r.claim, visit)
+	r.line = scalar(t, e, `INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+	        procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents, charge_cents)
+	        VALUES ($1, $2, 1, $3, '2027-03-10', 'medicaid-ny', 'medicaid-ny', $4, 'perinatal', 'T1032', 1, '12', 'Z32.2', $5, 'rest-of-state', 9375, 12000) RETURNING id`,
+		practiceID, r.version, visit, period, staffID)
+	e.Exec(`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, clearinghouse_claim_id, answered_at)
+	        VALUES ($1, $2, $3, 'sent', now(), now(), 'accepted', $4, now())`, practiceID, r.claim, r.version, "CH-"+pcn)
+	acknowledged := scalar(t, e, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents)
+	        VALUES ($1, 'acknowledgment', $2, now(), jsonb_build_object('patientControlNumber', $3::text)) RETURNING id`, practiceID, "277-"+pcn, pcn)
+	e.Exec(`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, payer_claim_number, received_at)
+	        VALUES ($1, $2, $3, $4, true, $5, now())`, practiceID, r.claim, r.version, acknowledged, "ICN-"+pcn)
+	checked := scalar(t, e, `INSERT INTO claim_files (practice_id, kind, received_at, received_by, contents)
+	        VALUES ($1, 'status', now(), $2, jsonb_build_object('PatientControlNumber', $3::text)) RETURNING id`, practiceID, staffID, pcn)
+	e.Exec(`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, status)
+	        VALUES ($1, $2, $3, $4, $5, now(), true, $6)`, practiceID, r.claim, r.version, checked, staffID, "Paid "+pcn)
+	r.file = scalar(t, e, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents, raw)
+	        VALUES ($1, 'remittance', $2, now(), jsonb_build_object('Claims', jsonb_build_array(jsonb_build_object('PatientControlNumber', $3::text))), convert_to($4, 'UTF8')) RETURNING id`,
+		practiceID, "835-"+pcn, pcn, rawRemittance(pcn))
+	r.payment = scalar(t, e, `INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, payer_name, paid_on, payer_claim_number,
+	        status_code, paid_cents, adjustments, remark_codes, received_at)
+	        VALUES ($1, $2, $3, $4, 'TRN-1', 'NEW YORK STATE MEDICAID', '2027-03-18', 'ICN-1', '1', 5000, '[{"code":"45"}]', '["N381"]', now()) RETURNING id`,
+		practiceID, r.claim, r.version, r.file)
+	e.Exec(`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
+	        VALUES ($1, $2, $3, '1', 5000, '[]', '[]')`, practiceID, r.payment, r.line)
+	return r
+}
+
+func rawRemittance(pcn string) string {
+	return `{"patientName":"Lovelace","patientControlNumber":"` + pcn + `"}`
+}
+
+func scalar(t *testing.T, e *env, query string, args ...any) string {
+	t.Helper()
+	var out string
+	if err := e.DB.Admin.QueryRowContext(t.Context(), query, args...).Scan(&out); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	return out
+}
+
+// claimFiles is every file the archive carries about Claims.
+var claimFiles = []string{
+	"claim.csv", "claim_version.csv", "claim_line.csv", "claim_visit.csv", "claim_submission.csv", "claim_acknowledgment.csv",
+	"claim_status_check.csv", "claim_file.csv", "claim_payment.csv", "claim_payment_line.csv",
+}
+
+func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	r := seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
+
+	files := e.archive()
+
+	for _, name := range append([]string{"claim-files/"}, claimFiles...) {
+		if !strings.Contains(files["README.txt"], name) {
+			t.Errorf("README does not name %s", name)
+		}
+	}
+	for name, cells := range map[string]map[string]string{
+		"claim.csv":                {"id": r.claim, "engagement_id": e.Engagement.ID, "paid_on": "2027-03-18"},
+		"claim_version.csv":        {"id": r.version, claimIDColumn: r.claim, "patient_control_number": "PCN1", statusColumn: "frozen", "recommendation_basis": "standing_order"},
+		"claim_line.csv":           {"id": r.line, versionIDColumn: r.version, claimIDColumn: r.claim, "service_id": "perinatal", "charge_cents": "12000"},
+		"claim_visit.csv":          {claimIDColumn: r.claim, "live": yes},
+		"claim_submission.csv":     {versionIDColumn: r.version, statusColumn: "sent", "outcome": "accepted", "clearinghouse_claim_id": "CH-PCN1"},
+		"claim_acknowledgment.csv": {versionIDColumn: r.version, "accepted": yes, "payer_claim_number": "ICN-PCN1"},
+		"claim_status_check.csv":   {versionIDColumn: r.version, "checked_by_staff_id": e.Staff.ID, statusColumn: "Paid PCN1"},
+		"claim_payment.csv":        {"id": r.payment, versionIDColumn: r.version, "file_id": r.file, "trace_number": "TRN-1", "paid_cents": "5000", "remark_codes": `["N381"]`},
+		"claim_payment_line.csv":   {"payment_id": r.payment, "claim_line_id": r.line, "control_number": "1", "paid_cents": "5000"},
+	} {
+		row := onlyRow(t, name, parseCSV(t, files[name]))
+		for column, want := range cells {
+			if got := row.get(column); got != want {
+				t.Errorf("%s %s = %q, want %q", name, column, got, want)
+			}
+		}
+	}
+
+	if rows := parseCSV(t, files["claim_file.csv"]); len(rows) != 4 {
+		t.Fatalf("claim_file.csv rows = %d, want a header and three files", len(rows))
+	}
+	rawFile := "claim-files/" + r.file + ".json"
+	if !strings.Contains(files["claim_file.csv"], rawFile) || files[rawFile] != rawRemittance("PCN1") {
+		t.Errorf("%s = %q, want the remittance as received, named by claim_file.csv", rawFile, files[rawFile])
+	}
+}
+
+func TestHandler_ExportNeverCarriesAnotherPracticesClaims(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	other := fixture.Practice(t, e.DB)
+	otherStaff := fixture.Staff(t, e.DB, other, fixture.Owner())
+	seedClaim(t, e, fixture.Engagement(t, e.DB, other), otherStaff.ID, "THEIRS")
+
+	files := e.archive()
+
+	for _, name := range claimFiles {
+		if rows := parseCSV(t, files[name]); len(rows) != 1 {
+			t.Errorf("%s carries %d rows of another Practice", name, len(rows)-1)
+		}
+	}
+	for name, content := range files {
+		if strings.Contains(content, "THEIRS") || strings.HasPrefix(name, "claim-files/") {
+			t.Errorf("%s carries another Practice's Claim", name)
+		}
+	}
+}
+
+func TestHandler_AnErasedClientsReturnedFileIsNotExportedWhileItIsHeld(t *testing.T) {
+	e := newEnv(t, fixture.WithClient(fixture.ClientName("Ada Lovelace")))
+	r := seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+e.Engagement.Client.ID+"/erasure"), http.StatusOK, e.SignedIn)
+	if held := scalar(t, e, `SELECT raw IS NOT NULL FROM claim_files WHERE id = $1`, r.file); held != yes {
+		t.Fatal("the Erasure emptied a file its hold covers")
+	}
+
+	files := e.archive()
+	if strings.Contains(files["claim_file.csv"], "claim-files/") {
+		t.Error("claim_file.csv names a file the archive does not carry")
+	}
+	for name, content := range files {
+		if strings.Contains(content, "Lovelace") || strings.HasPrefix(name, "claim-files/") {
+			t.Errorf("%s shows an erased Client's name", name)
+		}
+	}
+}
+
+func TestHandler_ASealedClaimEntryIsExportedSealed(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	e.Exec(`INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind)
+	        VALUES ($1, 'engagement', $2, 'claim_file_received', '{"v": 1, "enc": "c2VhbGVk"}', 'system')`, e.Practice.ID, e.Engagement.ID)
+
+	if content := e.archive()["activity.csv"]; !strings.Contains(content, `c2VhbGVk`) {
+		t.Errorf("activity.csv = %s, want the sealed envelope as stored", content)
+	}
+}

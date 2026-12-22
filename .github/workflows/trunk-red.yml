@@ -1,7 +1,7 @@
 # Trunk red alarm (#1021, #1639).
 #
 # Some work runs only on trunk, so a pull request cannot go red on it:
-# `CI`'s `migrate`, `deploy-api` and `deploy-app` jobs, and the whole of
+# `CI`'s `migrate`, `deploy-api` and `deploy-ops` jobs, and the whole of
 # the marketing site's deploy workflow, which also runs when a Practice
 # page is published (a `repository_dispatch` with no commit and no pull
 # request at all). Trunk is the only place those failures appear, and
@@ -53,6 +53,9 @@ permissions:
   contents: read
   # The jobs of the watched run, for the failed job and step.
   actions: read
+  # The annotations of a canceled job, which say whether it ran out of
+  # time or a newer run replaced it (#3900).
+  checks: read
   issues: write
   # A canceled run gets a comment on the pull request named in the commit
   # subject, and a comment on a pull request is refused without this
@@ -66,8 +69,9 @@ permissions:
 # canceled `CI` runs, and each of them fires this workflow. In one shared
 # group, the queued run that would open the alarm for a real failure
 # could be canceled by the event behind it -- a silent red trunk again.
-# So a canceled run, which never touches an alarm issue, gets a group of
-# its own (its run id). What is left in a workflow's group is its runs
+# So a canceled run gets a group of its own (its run id). Most of them
+# touch no alarm issue; one that ran out of time does (#3900), and it is
+# not lost to the burst either. What is left in a workflow's group is its runs
 # that passed or failed, in order, and those are minutes apart because
 # the watched workflow is itself serialized on trunk.
 #
