@@ -80,7 +80,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// contractor. A contractor's own-fee narrowing has nothing to narrow
 	// here -- an aggregate of the Practice's whole book is not a view of
 	// her own Engagements -- so it stays where the per-Engagement Contract
-	// read already puts it.
+	// read already puts it. ?doula= and ?mine=true (#3763) narrow the rows
+	// and the totals together, for a reader who already reads the whole.
 	g.Get("/api/practices/{practiceId}/invoices", staffauth.AnyStaff, GetPracticeInvoicesHandler())
 	// #2746, #1829: the same list read with its view, cursor and search in a
 	// body, the only way to search it -- the GET refuses ?search, since a
@@ -88,7 +89,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/list",
 		"a read sent as a POST so a Client's name stays out of the URL (#1829): it writes nothing, so a repeat has nothing to replay",
 		false, staffauth.AnyStaff, ListPracticeInvoicesHandler())
-	// #2871: every Invoice the list's view, search and period match, as a
+	// #2871: every Invoice the list's view, search, period and Doula match, as a
 	// CSV. Owner and Admin, the readers of money leaving the product, and
 	// limited as a heavy endpoint (docs/api-design.md section 6).
 	ir.ExemptGated("POST /api/practices/{practiceId}/invoices/export",
