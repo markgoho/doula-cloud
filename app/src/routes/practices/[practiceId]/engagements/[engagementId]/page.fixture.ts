@@ -42,7 +42,7 @@ import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import { detail as clientDetail } from '../../clients/[clientId]/clientRecord.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './EngagementScreen.svelte';
@@ -64,7 +64,7 @@ const clientRecord = {
 };
 
 /*
- * A roster the size of the pilot's own agency -- fourteen Doulas, plus a
+ * A 14-doula agency's roster -- fourteen Doulas, plus a
  * bookkeeper who holds no Doula role and so never belongs in a Visit
  * picker. The names are long and double-barreled on purpose: the two
  * Visit pickers (#268) are `<select>`s inside a `DataTable` row-actions
@@ -769,8 +769,8 @@ export const withAPhone: RouteVariant<RouteParameters> = {
 };
 
 /*
- * Typical pilot data (#1981), the screen this route's two table floors are
- * measured on (`typicalPilot.ts` says where each value comes from). Camille
+ * Typical 14-doula agency data (#1981), the screen this route's two table floors are
+ * measured on (`typicalAgency.ts` says where each value comes from). Camille
  * Boyd's birth Engagement at a 14-doula agency, with one Doula on it:
  * five Visits so far, each logged by that Doula with a short note or none
  * (Nadia Haddad's World Engagement has eleven by its twentieth week), the
@@ -873,7 +873,7 @@ const typicalNotes = [
 ];
 
 export const typical: RouteVariant<RouteParameters> = {
-	name: 'The Staff-side Engagement detail hub, with typical pilot data',
+	name: 'The Staff-side Engagement detail hub, with typical 14-doula agency data',
 	typical: true,
 	readyText: typicalClientName,
 	props: { data: { ...typicalDetail, session } },
@@ -1026,7 +1026,7 @@ const recordUrl = 'https://example.test/practices/practice-1/engagements/engagem
 function typicalWithOpen(section: string, label: string): RouteVariant<RouteParameters> {
 	return {
 		...typical,
-		name: `The Staff-side Engagement detail hub, with typical pilot data and the ${label} open`,
+		name: `The Staff-side Engagement detail hub, with typical 14-doula agency data and the ${label} open`,
 		url: `${recordUrl}#${section}`
 	};
 }

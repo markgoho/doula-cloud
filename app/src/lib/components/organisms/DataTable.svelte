@@ -1366,7 +1366,7 @@
 		   `route-continuum.svelte.spec.ts`.
 
 		   Since #1981 a route's floor is measured on its fixture's typical
-		   pilot screen, not its hostile one -- the founder's answer of
+		   14-doula agency screen, not its hostile one -- the founder's answer of
 		   2026-10-25: a very long name or address wraps one more line, and
 		   it does not change the layout. The 2988px above was the hostile
 		   Clients list's; each route's own comment has its typical

@@ -77,7 +77,7 @@ async function renderListScreen(width: number, respond: NonNullable<typeof typic
 
 const datasets = [
 	['the fixture’s hostile rows', () => jsonResponse({ items: clients, hasMore: false })],
-	['typical pilot data', typical.respond!],
+	['typical 14-doula agency data', typical.respond!],
 	['the demo Practice’s busiest rows', () => jsonResponse({ items: seedLikeClients, hasMore: false })]
 ] as const;
 const widths = [320, 390, 640, 1024, 1440];

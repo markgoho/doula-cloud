@@ -1,7 +1,7 @@
 import { defined } from '#testing/defined.js';
 import type { AwaitingVoidRequest, ContractGroup, ContractGroupsData, ContractListItem, ContractsPage, VoidRequestsPage } from '#lib/contract.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './ContractsScreen.svelte';
 
@@ -188,7 +188,7 @@ const owner = practiceSession(['owner']);
 const properties = { data, isQueueExpected: true, queue, doulas, isRosterLanded: true };
 
 export const typical: RouteVariant<RouteParameters> = {
-	name: 'The Practice-wide Contracts list, with typical pilot data',
+	name: 'The Practice-wide Contracts list, with typical 14-doula agency data',
 	typical: true,
 	url: 'https://example.test/practices/practice-1/contracts',
 	props: {

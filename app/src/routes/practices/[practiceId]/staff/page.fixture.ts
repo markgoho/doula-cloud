@@ -17,7 +17,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture, RouteVariant } from '../../../routeFixture.js';
-import { TYPICAL_STAFF } from '../../../typicalPilot.js';
+import { TYPICAL_STAFF } from '../../../typicalAgency.js';
 import Page from './+page.svelte';
 
 export const roster = {
@@ -75,8 +75,8 @@ export const roster = {
 };
 
 /*
- * Typical pilot data (#1981), the screen a table's floor is measured on
- * (`typicalPilot.ts` says where each value comes from): the fifteen Staff
+ * Typical 14-doula agency data (#1981), the screen a table's floor is measured on
+ * (`typicalAgency.ts` says where each value comes from): the fifteen Staff
  * of a 14-doula agency and one live invitation to the next Doula. The
  * long values stay on the hostile rows above.
  */
@@ -136,7 +136,7 @@ export const withDoulaMissingNpi: RouteVariant = {
 };
 
 export const typical: RouteVariant = {
-	name: 'The Staff roster, with typical pilot data',
+	name: 'The Staff roster, with typical 14-doula agency data',
 	typical: true,
 	respond: () => jsonResponse(typicalRoster)
 };

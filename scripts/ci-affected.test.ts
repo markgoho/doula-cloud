@@ -54,7 +54,7 @@ describe('ownJobs', () => {
     expect(ownJobs('app/bun.lock')).toEqual(['app', 'ops', 'site']);
     expect(ownJobs('app/package.json')).toEqual(['app', 'ops', 'site']);
     expect(ownJobs('app/e2e/stack.ts')).toEqual(['app', 'seed']);
-    expect(ownJobs('app/src/routes/typicalPilot.ts')).toEqual(['app', 'seed']);
+    expect(ownJobs('app/src/routes/typicalAgency.ts')).toEqual(['app', 'seed']);
   });
 
   test('ops/ runs ops alone', () => {

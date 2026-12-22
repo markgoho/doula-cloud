@@ -37,7 +37,7 @@ const DOULAS_PATH = '/engagement-request-doulas';
  * she is not the only Doula. Her name is #537's hyphenated
  * double-barreled one, the widest label a two-option question gets.
  *
- * `agencyRoster` is the pilot agency (fourteen Doulas) as its Owner reads
+ * `agencyRoster` is a 14-doula agency as its Owner reads
  * it: fifteen options in a select, nothing selected. It is the busy
  * state, and the one a 320px column has to hold. The names are a real roster's spread,
  * with the two shapes that wrap a radio label: the double-barreled

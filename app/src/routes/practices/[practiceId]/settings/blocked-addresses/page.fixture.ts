@@ -15,7 +15,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EmailSuppression } from '#lib/emailSuppression.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS } from '../../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS } from '../../../../typicalAgency.js';
 import Page from './+page.svelte';
 
 export const suppressions: EmailSuppression[] = [
@@ -36,14 +36,14 @@ export const suppressions: EmailSuppression[] = [
 ];
 
 /*
- * Typical pilot data (#1981), the screen this route's table floor is
- * measured on (`typicalPilot.ts` says where each value comes from): the
+ * Typical 14-doula agency data (#1981), the screen this route's table floor is
+ * measured on (`typicalAgency.ts` says where each value comes from): the
  * same two causes, each on an ordinary address -- a Client's mistyped
  * mailbox that bounced, and one that marked an email as spam. The long
  * plus-tagged address on a long subdomain stays on the hostile screen.
  */
 export const typical: RouteVariant = {
-	name: 'The blocked email addresses screen, with typical pilot data',
+	name: 'The blocked email addresses screen, with typical 14-doula agency data',
 	typical: true,
 	respond: () =>
 		jsonResponse({

@@ -35,7 +35,7 @@
  * measure that floor on what a 14-doula agency really holds; a very long
  * name or address wraps one more line, and it does not change the layout.
  * So a table route also declares a variant marked `typical`, with the
- * values `typicalPilot.ts` names and sources, and the floor check over
+ * values `typicalAgency.ts` names and sources, and the floor check over
  * routes reads only that. The hostile screens stay for everything else:
  * the 320px sweep, and no table crossing its frame at any width.
  */
@@ -237,7 +237,7 @@ export interface RouteFixture<RouteParameters extends Record<string, string> = R
 	*/
 	readonly beforeMount?: () => void;
 	/**
-	Whether this screen holds typical pilot data rather than hostile data
+	Whether this screen holds typical 14-doula agency data rather than hostile data
 	(#1981), which makes it a screen a table route's floor is measured on.
 	Set only by a variant; see `RouteVariant.typical`.
 	*/
@@ -314,7 +314,7 @@ export interface RouteVariant<
 	differently. */
 	readonly readyText?: string;
 	/**
-	This branch holds typical pilot data, the values `typicalPilot.ts`
+	This branch holds typical 14-doula agency data, the values `typicalAgency.ts`
 	names, not hostile data (#1981). The floor check over routes measures a
 	table route's own floor on these screens only, and every other check
 	sweeps them as it sweeps any other screen.

@@ -12,7 +12,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientListItem } from '#lib/client.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import Page from './+page.svelte';
 
 // A calendar day, `YYYY-MM-DD`, this many days before today: a live birth's postpartum words
@@ -221,8 +221,8 @@ export const asContractorWithNoClients: RouteVariant = {
 };
 
 /*
- * Typical pilot data (#1981), the screen this route's table floor is
- * measured on (`typicalPilot.ts` says where each value comes from). An
+ * Typical 14-doula agency data (#1981), the screen this route's table floor is
+ * measured on (`typicalAgency.ts` says where each value comes from). An
  * Owner's first page of a 14-doula agency's book: most Clients carry one
  * open Engagement with its Contract signed, its Doula on it and an
  * Invoice outstanding, one has just been entered and has nothing yet, one
@@ -313,7 +313,7 @@ export const seedLikeClients: ClientListItem[] = typicalClients.map((client, ind
 });
 
 export const typical: RouteVariant = {
-	name: 'The Clients list, with typical pilot data',
+	name: 'The Clients list, with typical 14-doula agency data',
 	typical: true,
 	respond: () => jsonResponse({ items: typicalClients, hasMore: false })
 };
@@ -331,7 +331,7 @@ export const typicalBusiest: RouteVariant = {
 
 export const typicalWithEveryone: RouteVariant = {
 	...typical,
-	name: 'The Clients list, with typical pilot data and Also show anyone not yet in care on',
+	name: 'The Clients list, with typical 14-doula agency data and Also show anyone not yet in care on',
 	url: withEveryone.url
 };
 

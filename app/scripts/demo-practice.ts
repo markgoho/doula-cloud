@@ -3,7 +3,7 @@
 // accounts a person can use from the real `/login` form.
 //
 // It is the simulation's own World, not a second one: the roster is
-// typicalPilot.ts's fifteen Rooted Staff (the World doc's cast), the
+// typicalAgency.ts's fifteen Rooted Staff (the World doc's cast), the
 // anonymous book is world.ts's describeWorld tail, provisioned by
 // provision.ts's provisionTail, and every Staff member joins through a real
 // Invitation and acceptance. Each write goes through the BFF and the Auth
@@ -40,7 +40,7 @@ import type { ClientDetail } from '../src/lib/clientDetail';
 import type { VoidRequestSummary } from '../src/lib/contract';
 import type { DoulaFee } from '../src/lib/doulaFee';
 import { defined } from '../src/testing/defined';
-import { nth, TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalPilot';
+import { nth, TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalAgency';
 import { seedStaffPictures } from './demoPictures';
 import {
 	addClient,

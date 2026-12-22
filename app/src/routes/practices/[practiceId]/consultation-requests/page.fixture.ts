@@ -8,7 +8,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ConsultationRequestItem } from '#lib/consultationRequest.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS } from '../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS } from '../../../typicalAgency.js';
 import Page from './+page.svelte';
 
 export const longName = 'Wolfeschlegelsteinhausenbergerdorff'.repeat(3).slice(0, 100);
@@ -43,7 +43,7 @@ const typicalRequests: ConsultationRequestItem[] = [4, 5, 6].map((index) => {
 });
 
 export const typical: RouteVariant = {
-	name: 'The Consultation Requests inbox, with typical pilot data',
+	name: 'The Consultation Requests inbox, with typical 14-doula agency data',
 	typical: true,
 	respond: () => jsonResponse({ items: typicalRequests, hasMore: false })
 };

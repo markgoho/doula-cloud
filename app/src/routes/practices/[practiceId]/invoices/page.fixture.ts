@@ -7,7 +7,7 @@
  */
 import type { InvoiceGroupPages, PracticeInvoice, PracticeInvoiceGroupsData, PracticeInvoicePage } from '#lib/invoice.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { TYPICAL_CLIENTS } from '../../../typicalPilot.js';
+import { TYPICAL_CLIENTS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './InvoicesScreen.svelte';
 
@@ -138,14 +138,14 @@ export const empty: RouteVariant<RouteParameters> = {
 };
 
 /*
- * Typical pilot data (#1981, `typicalPilot.ts`): eight Invoices from a
+ * Typical 14-doula agency data (#1981, `typicalAgency.ts`): eight Invoices from a
  * 14-doula agency's book, a birth fee of $1,500.00 and a postpartum one of
  * $900.00, most open and within their terms, some paid, one a month overdue,
  * billed through Stripe or by hand. A four-figure amount is the most a
  * single Invoice here ever says.
  */
 export const typical: RouteVariant<RouteParameters> = {
-	name: 'The Practice-wide invoice list, with typical pilot data',
+	name: 'The Practice-wide invoice list, with typical 14-doula agency data',
 	typical: true,
 	props: {
 		data: (() => {

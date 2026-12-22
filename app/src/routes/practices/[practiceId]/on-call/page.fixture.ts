@@ -14,7 +14,7 @@ import { defined } from '#testing/defined.js';
 import type { OnCallPageData } from './+page.js';
 import type { CoverageGap, Roster, RosterDoula, RosterOnCall, RosterWindow, Tonight } from '#lib/onCall.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
-import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalPilot.js';
+import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './OnCallScreen.svelte';
 
@@ -228,8 +228,8 @@ export const data: OnCallPageData = {
 };
 
 /*
- * Typical pilot data (#1981), the screen this route's table floor is
- * measured on (`typicalPilot.ts` says where each value comes from). A
+ * Typical 14-doula agency data (#1981), the screen this route's table floor is
+ * measured on (`typicalAgency.ts` says where each value comes from). A
  * 14-doula agency with 32 births spread over six months has five or six
  * due in a month: most have one Doula on call for the whole window, one is
  * covered by a backup, one has a Doula who cannot be reached tonight with
@@ -278,7 +278,7 @@ const typicalWindows: RosterWindow[] = TYPICAL_CLIENTS.slice(0, 6).map((person, 
 });
 
 export const typical: RouteVariant<RouteParameters> = {
-	name: 'The on-call roster, with typical pilot data',
+	name: 'The on-call roster, with typical 14-doula agency data',
 	typical: true,
 	props: {
 		data: {
