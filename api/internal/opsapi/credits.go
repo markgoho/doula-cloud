@@ -9,6 +9,11 @@ type PracticeMonth struct {
 	CreditsSpent  int    `json:"creditsSpent"`
 	BoughtBefore  bool   `json:"boughtBefore"`
 	ForTesting    bool   `json:"forTesting"`
+	// The signup source (#1393), null when the signup carried no tag: a count by it is a floor, never a total.
+	UTMSource   *string `json:"utmSource,omitzero"`
+	UTMMedium   *string `json:"utmMedium,omitzero"`
+	UTMCampaign *string `json:"utmCampaign,omitzero"`
+	UTMContent  *string `json:"utmContent,omitzero"`
 }
 
 type MonthTotals struct {

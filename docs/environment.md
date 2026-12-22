@@ -316,7 +316,9 @@ The page fills three of the spreadsheet's nine columns, which ADR-0046 names: pe
 
 Revenue and cost come from the bank, and the other columns from the founder's own notes. Below fifty in the denominator, write each figure as a count with its denominator beside it, never as a rate.
 
-The page names no Staff member, no Client, no login and no feature, and a spec fixes its field list. It shows nobody's contact, so opening it writes no Operator log row. The four signup-source fields join each row with [#1393](https://github.com/markgoho/doula-cloud/issues/1393); a count by source is a floor, never a total.
+Each row also carries the Practice's signup source: `utmSource`, `utmMedium`, `utmCampaign` and `utmContent`, the UTM tags on the address the signup started from, shown under Signup source ([#1393](https://github.com/markgoho/doula-cloud/issues/1393)). They are written once, when the Practice is created, and are null when that address had none. A count by source is a floor, never a total.
+
+The page names no Staff member, no Client, no login and no feature, and a spec fixes its field list. It shows nobody's contact, so opening it writes no Operator log row.
 
 ### The dormant-Practices list: the yearly escheatment pass
 

@@ -197,7 +197,8 @@ import { routeRequest } from '#lib/bffRoute.js';
 					firstName: answers.firstName,
 					lastName: answers.lastName,
 					workState: workStateCode(answers.workStateName),
-					timezone: answers.timezone
+					timezone: answers.timezone,
+					...signupDraft.source
 				})
 			}
 		);

@@ -1708,6 +1708,12 @@ function querySQLValue(sql: string): string {
 	return output.toString('utf8').trim();
 }
 
+export function practiceSignupSource(practiceId: string): string {
+	return querySQLValue(
+		`SELECT utm_source, utm_medium, utm_campaign, utm_content FROM practices WHERE id = ${sqlLiteral(practiceId)}`
+	);
+}
+
 // The accept link staffinvite's Compose writes into the invitation mail
 // (api/internal/staffinvite/outbox.go): the token is the whole query
 // string, and the body is plain text -- ADR-0030 rules out any tracking

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 	"strings"
+	"unicode"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -92,6 +93,30 @@ type SignupRequest struct {
 	// Practice outside Eastern time that was never asked would have its
 	// evening Visits typed against the wrong day from its first one.
 	Timezone string `json:"timezone"`
+	// The four UTM fields are the Practice's source: set once at creation, never
+	// joined to analytics, and a floor, since an untagged signup stores null (#1393).
+	UTMSource   string `json:"utmSource"`
+	UTMMedium   string `json:"utmMedium"`
+	UTMCampaign string `json:"utmCampaign"`
+	UTMContent  string `json:"utmContent"`
+}
+
+const maxSourceTagRunes = 200
+
+// sourceTag makes any tag storable, so that none can fail a signup: Postgres
+// text refuses NUL, and the column is bounded.
+func sourceTag(raw string) sql.NullString {
+	tag := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, raw)
+	if runes := []rune(tag); len(runes) > maxSourceTagRunes {
+		tag = string(runes[:maxSourceTagRunes])
+	}
+	tag = strings.TrimSpace(tag)
+	return sql.NullString{String: tag, Valid: tag != ""}
 }
 
 // SignupResponse identifies the Practice and Staff row signup created.
@@ -257,8 +282,10 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 
 	var practiceID string
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO practices (name, timezone, for_testing) VALUES ($1, $2, $3) RETURNING id`,
+		`INSERT INTO practices (name, timezone, for_testing, utm_source, utm_medium, utm_campaign, utm_content)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
 		req.PracticeName, req.Timezone, forTesting,
+		sourceTag(req.UTMSource), sourceTag(req.UTMMedium), sourceTag(req.UTMCampaign), sourceTag(req.UTMContent),
 	).Scan(&practiceID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}

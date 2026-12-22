@@ -18,6 +18,9 @@
  * read and write is in a try, so a browser that refuses storage gets a
  * journey that works one navigation at a time.
  *
+ * The UTM tags the first page was opened with (#1393) ride in the same
+ * mirror, so a reload keeps them, and they leave it with the draft.
+ *
  * **The password is never written to storage.** It stays in module
  * state, so it survives a move between the pages and not a reload. A
  * reload costs her one box, and the check page's button asks for it
@@ -152,10 +155,32 @@ function blankAnswers(): SignupAnswers {
 	};
 }
 
+const SOURCE_PARAMETERS = {
+	utmSource: 'utm_source',
+	utmMedium: 'utm_medium',
+	utmCampaign: 'utm_campaign',
+	utmContent: 'utm_content'
+} as const;
+
+export type SignupSource = Record<keyof typeof SOURCE_PARAMETERS, string>;
+
+// The BFF's own bound, applied here too so no tag can push the body past its size cap.
+const MAX_SOURCE_LENGTH = 200;
+
+function sourceFrom(parameters: Pick<URLSearchParams, 'get'> = new URLSearchParams()): SignupSource {
+	return Object.fromEntries(
+		Object.entries(SOURCE_PARAMETERS).map(([field, parameter]) => [
+			field,
+			[...(parameters.get(parameter) ?? '')].slice(0, MAX_SOURCE_LENGTH).join('')
+		])
+	) as SignupSource;
+}
+
 const STORAGE_KEY = 'signup-draft';
 
 interface Stored {
 	answers: SignupAnswers;
+	source: SignupSource;
 	visited: SignupStepId[];
 }
 
@@ -166,6 +191,7 @@ function readStored(): Stored | undefined {
 		const stored = JSON.parse(raw) as Partial<Stored>;
 		return {
 			answers: { ...blankAnswers(), ...stored.answers },
+			source: { ...sourceFrom(), ...stored.source },
 			visited: Array.isArray(stored.visited) ? stored.visited : []
 		};
 	} catch {
@@ -207,6 +233,7 @@ export class SignupDraft {
 	*/
 	identity = $state<SignedInIdentity | undefined>();
 	answers = $state<SignupAnswers>(blankAnswers());
+	source = $state<SignupSource>(sourceFrom());
 	/**
 	Module state only: see the module comment.
 	*/
@@ -225,12 +252,13 @@ export class SignupDraft {
 		const stored = readStored();
 		if (stored) {
 			this.answers = stored.answers;
+			this.source = stored.source;
 			this.visited = stored.visited;
 		}
 	}
 
 	#persist(): void {
-		writeStored({ answers: this.answers, visited: this.visited });
+		writeStored({ answers: this.answers, source: this.source, visited: this.visited });
 	}
 
 	/**
@@ -252,6 +280,16 @@ export class SignupDraft {
 		} else if (previous) {
 			this.update({ email: '' });
 		}
+	}
+
+	/**
+	 * Takes the tags from an address that carries any, all four together. An
+	 * address with none, such as a Change link's, keeps what is held.
+	 */
+	takeSource(parameters: Pick<URLSearchParams, 'get' | 'has'>): void {
+		if (Object.values(SOURCE_PARAMETERS).every((parameter) => !parameters.has(parameter))) return;
+		this.source = sourceFrom(parameters);
+		this.#persist();
 	}
 
 	update(partial: Partial<SignupAnswers>): void {
@@ -287,6 +325,7 @@ export class SignupDraft {
 	clear(): void {
 		this.identity = undefined;
 		this.answers = blankAnswers();
+		this.source = sourceFrom();
 		this.password = '';
 		this.visited = [];
 		this.refusals = [];

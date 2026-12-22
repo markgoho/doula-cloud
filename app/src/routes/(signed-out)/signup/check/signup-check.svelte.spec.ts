@@ -150,7 +150,11 @@ describe('creating the Practice', () => {
 			firstName: answers.firstName,
 			lastName: answers.lastName,
 			workState: 'DC',
-			timezone: 'America/Phoenix'
+			timezone: 'America/Phoenix',
+			utmSource: '',
+			utmMedium: '',
+			utmCampaign: '',
+			utmContent: ''
 		});
 		expect(init.headers.Authorization).toBe('Bearer id-token');
 		expect(JSON.stringify(init)).not.toContain(password);
@@ -163,6 +167,25 @@ describe('creating the Practice', () => {
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
 		expect(signupDraft.answers.firstName).toBe('');
+		expect(sessionStorage.getItem('signup-draft')).toBeNull();
+	});
+
+	it('sends the UTM tags the journey was opened with (#1393)', async () => {
+		signupDraft.takeSource(
+			new URLSearchParams('utm_source=fb&utm_medium=social&utm_campaign=january&utm_content=post-2&utm_term=x')
+		);
+		await setup();
+		answerCreated();
+		await create();
+
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(sentBody()).toMatchObject({
+			utmSource: 'fb',
+			utmMedium: 'social',
+			utmCampaign: 'january',
+			utmContent: 'post-2'
+		});
+		expect(sentBody()).not.toHaveProperty('utmTerm');
 		expect(sessionStorage.getItem('signup-draft')).toBeNull();
 	});
 
