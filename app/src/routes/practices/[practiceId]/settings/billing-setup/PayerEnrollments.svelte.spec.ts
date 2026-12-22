@@ -31,9 +31,11 @@ describe('Payer enrollments', () => {
 	it('shows each transaction type, what it waits on and since when', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Live. since Jan 12, 2027', { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText(/With the payer. Waiting on the payer. since Jan 5, 2027/)).toBeVisible();
-		await expect.element(testPage.getByText(/Needs something from you. Waiting on you/)).toBeVisible();
+		await expect.element(testPage.getByText('Live', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText(/^Since Jan 12, 2027/)).toBeVisible();
+		await expect.element(testPage.getByText('Waiting on the payer', { exact: true }).first()).toBeVisible();
+		await expect.element(testPage.getByText(/^Since Jan 5, 2027/)).toBeVisible();
+		await expect.element(testPage.getByText('Waiting on you', { exact: true })).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith(path);
 	});
 

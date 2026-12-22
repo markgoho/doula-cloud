@@ -9,6 +9,9 @@
 	 *
 	 * The rows are the Practice's own roster, never a long list, so the table has no cursor.
 	 *
+	 * Above it, whether the Practice bills as a group or as an individual
+	 * doula, which the server reads from the NPIs on file (#3869).
+	 *
 	 * Each row is a link to that doula's own Program enrollments, where an
 	 * Owner or Admin records them for her.
 	 */
@@ -17,17 +20,24 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
-	import { cellSummary, loadGrid, STATUS_LABELS, type Grid, type GridCell, type GridRow } from '#lib/programEnrollment.js';
+	import { billerRows, cellSummary, loadGrid, STATUS_LABELS, type Grid, type GridCell, type GridRow } from '#lib/programEnrollment.js';
 	import Details from '#lib/components/atoms/Details.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import DataTable, { type DataTableColumns } from '#lib/components/organisms/DataTable.svelte';
 
 	const section = new SectionState<Grid | undefined>(undefined);
 	const grid = $derived(section.value);
 
 	onMount(() => section.load(() => loadGrid(apiFetchWithSession, page.params.practiceId!), 'Failed to load the doulas'));
+
+	const billingDetails = $derived(resolve('/practices/[practiceId]/settings/billing-details', { practiceId: page.params.practiceId! }));
+	const biller = $derived.by((): SummaryListRow[] =>
+		grid ? billerRows(grid.biller).map((row) => (row.label === 'Billing NPI' ? { ...row, changes: 'billing NPI' } : row)) : []
+	);
 
 	const cellFor = (row: GridRow, payerId: string): GridCell | undefined =>
 		row.cells.find((cell) => cell.payerId === payerId);
@@ -52,6 +62,11 @@
 	{#if section.error}
 		<Notice variant="error" message={section.error} />
 	{:else if grid}
+		<SummaryList rows={biller}>
+			{#snippet action(_row, describedBy)}
+				<Link href={billingDetails} label="Change" {describedBy} />
+			{/snippet}
+		</SummaryList>
 		<Details summary={grid.rows.length === 1 ? '1 doula' : `${grid.rows.length} doulas`} open={grid.rows.length <= 3}>
 		<DataTable
 			caption="Each doula's standing with each program"

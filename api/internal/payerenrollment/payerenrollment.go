@@ -165,6 +165,13 @@ func supportOf(p payerrates.Payer, transactionType string) payerrates.Support {
 	}
 }
 
+// NoLongerNeeded reports whether the payer is known to need no enrollment for
+// the transaction type, so one it rejected asks for nothing.
+func NoLongerNeeded(payerID, transactionType string) bool {
+	p, ok := enrollablePayer(payerID)
+	return ok && !supportOf(p, transactionType).NeedsEnrollment()
+}
+
 func needsOf(p payerrates.Payer) []Need {
 	needs := make([]Need, 0, len(TransactionTypes))
 	for _, kind := range TransactionTypes {

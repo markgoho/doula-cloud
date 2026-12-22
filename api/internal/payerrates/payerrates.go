@@ -87,13 +87,15 @@ type Payer struct {
 	Filing        *Filing        `json:"filing,omitempty"`
 	Retention     *Retention     `json:"retention,omitempty"`
 	StandingOrder *StandingOrder `json:"standingOrder,omitempty"`
-	NotCovered    []string       `json:"notCovered,omitempty"`
-	Unmodeled     []Unmodeled    `json:"unmodeled,omitempty"`
-	Notes         []string       `json:"notes,omitempty"`
-	Sources       []Source       `json:"sources"`
-	ClaimSources  []Source       `json:"claimSources,omitempty"`
-	CheckedOn     string         `json:"checkedOn"`
-	RecheckBy     string         `json:"recheckBy"`
+	// BillingProvider is what the payer asks of whoever bills for a doula.
+	BillingProvider *BillingProvider `json:"billingProvider,omitempty"`
+	NotCovered      []string         `json:"notCovered,omitempty"`
+	Unmodeled       []Unmodeled      `json:"unmodeled,omitempty"`
+	Notes           []string         `json:"notes,omitempty"`
+	Sources         []Source         `json:"sources"`
+	ClaimSources    []Source         `json:"claimSources,omitempty"`
+	CheckedOn       string           `json:"checkedOn"`
+	RecheckBy       string           `json:"recheckBy"`
 }
 
 // Service is one billable service. Codes holds more than one when the payer

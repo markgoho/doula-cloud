@@ -46,8 +46,8 @@ type Task struct {
 	AssignedTo string `json:"assignedTo"`
 }
 
-// Rejection is a Payer enrollment the payer turned down and nobody has sent
-// again.
+// Rejection is a Payer enrollment the payer turned down, still needs, and
+// nobody has sent again.
 type Rejection struct {
 	ID              string `json:"id"`
 	PayerName       string `json:"payerName"`
@@ -238,8 +238,7 @@ func readRejections(ctx context.Context, tx *sql.Tx, practiceID string) ([]Rejec
 		                     WHERE later.practice_id = e.practice_id AND later.payer_id = e.payer_id
 		                       AND later.transaction_type = e.transaction_type
 		                       AND (later.requested_at, later.id) > (e.requested_at, e.id))
-		  ORDER BY e.status_since, e.id
-		  LIMIT $2`, practiceID, listLimit)
+		  ORDER BY e.status_since, e.id`, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("billingneeds: read rejections: %w", err)
@@ -253,6 +252,9 @@ func readRejections(ctx context.Context, tx *sql.Tx, practiceID string) ([]Rejec
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("billingneeds: scan rejection: %w", err)
 		}
+		if payerenrollment.NoLongerNeeded(payerID, r.TransactionType) {
+			continue
+		}
 		r.PayerName = payerName(payerID)
 		out = append(out, r)
 	}
@@ -260,7 +262,7 @@ func readRejections(ctx context.Context, tx *sql.Tx, practiceID string) ([]Rejec
 		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
 		return nil, fmt.Errorf("billingneeds: iterate rejections: %w", err)
 	}
-	return out, nil
+	return out[:min(len(out), listLimit)], nil
 }
 
 // readDates lists, soonest first, every date due within Window days of

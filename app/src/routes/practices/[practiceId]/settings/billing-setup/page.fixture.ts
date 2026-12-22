@@ -48,6 +48,7 @@ export const gridPath = '/api/practices/practice-1/billing-setup/program-enrollm
  */
 export const grid: Grid = {
 	today: '2027-03-10',
+	biller: { billsAs: 'group', npi: '1234567893', name: '' },
 	columns: [
 		{ payerId: 'medicaid-ny', name: 'New York Medicaid fee-for-service', plan: false, needsGroup: true },
 		{ payerId: 'mmc-ny-highmark-wny', name: 'Highmark Blue Cross Blue Shield of Western New York', plan: true, needsGroup: true }
@@ -90,6 +91,31 @@ export const grid: Grid = {
 			]
 		}
 	]
+};
+
+/*
+ * The same Practice billing under one doula's own NPI (#3869): that doula needs
+ * no group, and the other cannot be billed for.
+ */
+export const individualGrid: Grid = {
+	...grid,
+	biller: { billsAs: 'individual', npi: '1245319599', name: 'Anne-Marie Ochieng-Whitfield' },
+	rows: grid.rows.map((row, index) =>
+		index === 0
+			? row
+			: {
+					...row,
+					cells: row.cells.map((cell) => ({
+						...cell,
+						reasons: [
+							{
+								code: 'bills_as_another_doula',
+								text: "The billing NPI is Anne-Marie Ochieng-Whitfield's own. To bill for this doula, enter a group's NPI in Billing details"
+							}
+						]
+					}))
+				}
+	)
 };
 
 /*
@@ -159,8 +185,8 @@ export const enrollmentTasks: EnrollmentTask[] = [
 	}
 ];
 
-const answer = (body: ClaimsAgreement) => (path: string) => {
-	if (path === gridPath) return jsonResponse(grid);
+const answer = (body: ClaimsAgreement, doulas: Grid = grid) => (path: string) => {
+	if (path === gridPath) return jsonResponse(doulas);
 	if (path.endsWith('/enrollment-tasks')) return jsonResponse({ items: enrollmentTasks, hasMore: false });
 	return jsonResponse(path.endsWith('/payer-enrollments') ? payerEnrollments : body);
 };
@@ -173,6 +199,11 @@ export const asOwnerWithNothingAccepted: RouteVariant = {
 export const asOwnerAfterWithdrawal: RouteVariant = {
 	name: 'Claims, as an Owner after withdrawing consent',
 	respond: answer(withdrawn)
+};
+
+export const asIndividual: RouteVariant = {
+	name: 'Claims, as an Owner whose Practice bills as an individual',
+	respond: answer(agreement, individualGrid)
 };
 
 export const asAdmin: RouteVariant = {
@@ -194,5 +225,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: answer(agreement),
 	readyText: 'Claims',
-	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asAdmin, asDoula]
+	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asIndividual, asAdmin, asDoula]
 };

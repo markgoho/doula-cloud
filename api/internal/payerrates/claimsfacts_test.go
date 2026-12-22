@@ -102,6 +102,10 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	if plan.RegionFor("11201") != "nyc" || plan.RegionFor("14604") != "rest-of-state" {
 		t.Error("a plan does not follow the program's region rule")
 	}
+	if program.BillingProvider == nil || !program.BillingProvider.GroupAffiliation || !program.BillingProvider.IndividualOwnServicesOnly ||
+		plan.BillingProvider != program.BillingProvider {
+		t.Error("a plan does not follow the program's rules for who bills")
+	}
 	if len(plan.NotCovered) != len(program.NotCovered) || len(plan.Unmodeled) != len(program.Unmodeled) {
 		t.Error("a plan does not follow the program's not-covered list and unmodeled limits")
 	}
@@ -301,6 +305,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a count limit with no max":                           withLimit(`{"kind":"count","per":"year"}`),
 		"a minimum with no minutes":                           withLimit(`{"kind":"minimum-minutes"}`),
 		"a fact sourced from a page the payer does not list":  withFact(`"standingOrder":{"from":"2024-06-10","source":"https://elsewhere.example"}`),
+		"a billing provider rule with no rule":                withFact(`"billingProvider":{"source":"https://s.example"}`),
+		"a billing provider rule from an unlisted page":       withFact(`"billingProvider":{"groupAffiliation":true,"source":"https://elsewhere.example"}`),
 		"a standing order dated badly":                        withFact(`"standingOrder":{"from":"June","source":"https://s.example"}`),
 		"a retention counted from nothing":                    withFact(`"retention":{"years":6,"from":"whenever","source":"https://s.example"}`),
 		"a retention of no years":                             withFact(`"retention":{"years":0,"from":"payment","source":"https://s.example"}`),

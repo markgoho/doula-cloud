@@ -10,7 +10,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../../routeFixture.js';
-import { asOwnerWithNothingRecorded, empty, fixture, record } from './page.fixture.js';
+import { asOwnerWithNothingRecorded, empty, fixture, individual, record } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
@@ -75,6 +75,25 @@ describe('Program enrollments', () => {
 			groupNpi: '1234567893'
 		});
 		await expect.element(testPage.getByText('New York Medicaid fee-for-service saved.')).toBeVisible();
+	});
+
+	it('asks a doula who bills as an individual for no group, and keeps the one recorded', async () => {
+		await setup(individual);
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(individual));
+
+		await expect.element(testPage.getByText('Individual doula, Anne-Marie Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Group NPI')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { name: 'New York Certification Statement' })).toBeVisible();
+		await testPage.getByRole('button', { name: 'Save enrollment' }).click();
+
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[1])[1])).toMatchObject({ groupNpi: '1234567893' });
+	});
+
+	it('says the Practice bills as a group where it asks for the group', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('Group', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByLabelText('Group NPI')).toHaveValue('1234567893');
 	});
 
 	it('shows a refusal beside its field', async () => {

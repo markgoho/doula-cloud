@@ -42,7 +42,7 @@ describe('the Billing details screen', () => {
 
 		await expect.element(einField()).toHaveValue(billing.ein);
 		await expect
-			.element(testPage.getByRole('textbox', { name: 'Organization NPI' }))
+			.element(testPage.getByRole('textbox', { name: 'Billing NPI' }))
 			.toHaveValue(billing.npi);
 		expect(apiFetchWithSession).toHaveBeenCalledWith(path);
 	});

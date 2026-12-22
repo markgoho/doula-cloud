@@ -97,7 +97,7 @@ func (f Frozen) Text() []string {
 	out := []string{pdfTitle, "Reference: " + f.Reference, "Issued: " + day(f.IssuedOn), "", "Provider"}
 	out = append(out, orNotProvided(p.BillingName))
 	out = append(out, addressLines(p.AddressLine1, p.AddressLine2, p.AddressLocality, p.AddressRegion, p.AddressPostalCode)...)
-	out = append(out, "Phone: "+orNotProvided(p.Phone), "EIN: "+orNotProvided(p.EIN), "Organization NPI: "+orNotProvided(p.NPI))
+	out = append(out, "Phone: "+orNotProvided(p.Phone), "EIN: "+orNotProvided(p.EIN), "Billing NPI: "+orNotProvided(p.NPI))
 	out = append(out, "", "Patient", personname.Legal(f.Client.GivenName, derefString(f.Client.FamilyName)))
 	if f.Client.DateOfBirth != nil {
 		out = append(out, "Date of birth: "+day(*f.Client.DateOfBirth))

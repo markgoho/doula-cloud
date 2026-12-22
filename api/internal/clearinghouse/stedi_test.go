@@ -21,6 +21,8 @@ import (
 const (
 	diagnosisZ322 = "Z32.2"
 	billingName   = "Elephantine Doulas"
+	doulaLast     = "Okonkwo"
+	doulaName     = ownerFirst + " " + doulaLast
 )
 
 type seen struct {
@@ -499,7 +501,7 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 		Diagnoses: []string{diagnosisZ322, "Z39.2"}, TotalChargeCents: 12345,
 		Lines: []clearinghouse.ClaimLine{{
 			ControlNumber: "L1", ProcedureCode: "T1032", Modifiers: []string{"U1"}, Units: 1, ChargeCents: 9375, ServiceDate: "2027-02-01",
-			PlaceOfService: "12", RenderingNPI: "1234567893", RenderingName: "Maya Okonkwo", Diagnoses: []string{diagnosisZ322},
+			PlaceOfService: "12", RenderingNPI: "1234567893", RenderingName: doulaName, Diagnoses: []string{diagnosisZ322},
 		}, {
 			ControlNumber: "L2", ProcedureCode: "T1033", Units: 2, ChargeCents: 3000, ServiceDate: "2027-02-02",
 			PlaceOfService: "12", RenderingNPI: "1234567893", Diagnoses: []string{diagnosisZ322},
@@ -532,7 +534,7 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 		"submitter.contact.phoneNumber":                          "5855550123",
 		"billing.billingProvider.name.organization":              billingName,
 		"serviceLines.0.renderingProvider.name.person.firstName": ownerFirst,
-		"serviceLines.0.renderingProvider.name.person.lastName":  "Okonkwo",
+		"serviceLines.0.renderingProvider.name.person.lastName":  doulaLast,
 		"serviceLines.0.renderingProvider.identifiers.npi":       "1234567893",
 	} {
 		if got := dig(sent.body, strings.Split(path, ".")...); got != want {
@@ -561,6 +563,30 @@ func TestStedi_SubmitsAClaimWithItsIdempotencyKeyAndReportsStediEditsAsAResultNo
 	}
 }
 
+func TestStedi_AnIndividualIsTheBillingProviderByNameWithNoRenderingProvider(t *testing.T) {
+	s, log := stediServer(t, map[string]reply{claimRoute: {201, `{}`}})
+
+	if _, err := s.SubmitClaim(context.Background(), clearinghouse.ClaimSubmission{
+		BillingProvider: clearinghouse.Provider{Name: billingName, Person: doulaName, NPI: "1234567893"},
+		Lines:           []clearinghouse.ClaimLine{{ControlNumber: "L1", ProcedureCode: "T1032", Units: 1}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	sent := (*log)[0]
+	for path, want := range map[string]any{
+		"billing.billingProvider.name.person.firstName": ownerFirst,
+		"billing.billingProvider.name.person.lastName":  doulaLast,
+		"billing.billingProvider.name.organization":     nil,
+		"billing.billingProvider.identifiers.npi":       "1234567893",
+		"serviceLines.0.renderingProvider":              nil,
+	} {
+		if got := dig(sent.body, strings.Split(path, ".")...); got != want {
+			t.Errorf("%s = %v, want %v", path, got, want)
+		}
+	}
+}
+
 func TestStedi_AClaimSubmittedWhileTheSameKeyIsInFlightIsRetryableLater(t *testing.T) {
 	s, _ := stediServer(t, map[string]reply{claimRoute: {409, `{}`}})
 	_, err := s.SubmitClaim(context.Background(), clearinghouse.ClaimSubmission{})
@@ -583,6 +609,12 @@ func TestStedi_ChecksClaimStatus(t *testing.T) {
 	}
 	if !strings.Contains((*log)[0].raw, `"beginningDateOfService":"20270201"`) {
 		t.Errorf("request = %s", (*log)[0].raw)
+	}
+	if _, err := s.CheckClaimStatus(context.Background(), clearinghouse.ClaimStatusRequest{ProviderOrg: billingName, ProviderPerson: doulaName}); err != nil {
+		t.Fatal(err)
+	}
+	if body := (*log)[1].body; dig(body, "providers", "0", "lastName") != doulaLast || dig(body, "providers", "0", "organizationName") != nil {
+		t.Errorf("request = %s, want the individual by name", (*log)[1].raw)
 	}
 }
 

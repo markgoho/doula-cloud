@@ -149,8 +149,8 @@
 	</LabeledField>
 	<LabeledField
 		id={ids.npi}
-		label="Organization NPI"
-		hint="The ten-digit National Provider Identifier for your Practice."
+		label="Billing NPI"
+		hint="Your group's ten-digit NPI, or your own if you bill as an individual doula."
 		error={submission.errorFor(ids.npi)}
 	>
 		{#snippet children({ id, describedBy, invalid })}

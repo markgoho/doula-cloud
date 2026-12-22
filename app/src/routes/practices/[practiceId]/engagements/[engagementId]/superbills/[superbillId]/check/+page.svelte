@@ -71,7 +71,7 @@
 					},
 					{ label: 'Phone', value: provider.phone ? formatPhoneNumber(provider.phone) : NOT_ENTERED, changeHref: billingHref, changes: 'billing phone' },
 					{ label: 'EIN', value: provider.ein || NOT_ENTERED, changeHref: billingHref, changes: 'EIN' },
-					{ label: 'Organization NPI', value: provider.npi || NOT_ENTERED, changeHref: billingHref, changes: 'organization NPI' },
+					{ label: 'Billing NPI', value: provider.npi || NOT_ENTERED, changeHref: billingHref, changes: 'billing NPI' },
 					...doulas.map((doula) => ({
 						label: `NPI for ${doula.name}`,
 						value: doula.npi || NOT_ENTERED,

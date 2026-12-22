@@ -21,6 +21,8 @@ const (
 	statusApplied = "applied"
 	groupNPI      = "1234567893"
 	otherGroupNPI = "1245319599"
+	doulaNPI      = "1999999984"
+	doulaName     = "Priya Raman"
 	program       = "medicaid-ny"
 	plan          = "mmc-ny-fidelis"
 )
@@ -37,7 +39,34 @@ func newEnv(t *testing.T) *env {
 	s := fixture.NewScene(t, fixture.Routes(programenrollment.Mount), fixture.At(now),
 		fixture.SignedInAs(fixture.Owner(), fixture.StaffName("Maya Chen")))
 	s.Exec(`UPDATE practices SET billing_npi = $1 WHERE id = $2`, groupNPI, s.Practice.ID)
-	return &env{Scene: s, doula: s.Colleague(fixture.Doula(), fixture.StaffName("Priya Raman"))}
+	e := &env{Scene: s, doula: s.Colleague(fixture.Doula(), fixture.StaffName(doulaName))}
+	e.npi(e.doula.ID, doulaNPI)
+	return e
+}
+
+func (e *env) npi(staffID, number string) {
+	e.T.Helper()
+	e.Exec(`UPDATE staff SET npi = NULLIF($1, '') WHERE id = $2`, number, staffID)
+}
+
+func (e *env) billingNPI(number string) {
+	e.T.Helper()
+	e.Exec(`UPDATE practices SET billing_npi = NULLIF($1, '') WHERE id = $2`, number, e.Practice.ID)
+}
+
+func (e *env) reasons(payerID, on string) []string {
+	e.T.Helper()
+	out := []string{}
+	for _, reason := range e.ready(payerID, on).Reasons {
+		out = append(out, reason.Code)
+	}
+	return out
+}
+
+func activeWithNoGroup() programenrollment.PutRequest {
+	req := activeNY()
+	req.GroupNPI = ""
+	return req
 }
 
 func (e *env) enrollmentURL(staffID, payerID string) string {
@@ -241,7 +270,7 @@ func TestARecordLists_ThePrograms_TheEnrollments_AndTheCertification(t *testing.
 
 	rec := reqtest.Expect[programenrollment.Record](t, http.MethodGet, e.recordURL(e.doula.ID), http.StatusOK, e.As(e.doula))
 
-	if rec.Name != "Priya Raman" || len(rec.Enrollments) != 1 || !rec.CertificationRequired {
+	if rec.Name != doulaName || len(rec.Enrollments) != 1 || !rec.CertificationRequired {
 		t.Fatalf("record = %+v, want her name, one enrollment, the certification required", rec)
 	}
 	if rec.Certification.SignedOn != "2027-01-15" || rec.Certification.DueOn != "2028-01-15" {
@@ -317,6 +346,92 @@ func TestReady_NeedsAnActiveEnrollmentTheGroupAndACurrentStatement(t *testing.T)
 	}
 }
 
+func TestAnIndividualsOwnNPIAsTheBillingNPINeedsNoGroup(t *testing.T) {
+	for _, payerID := range []string{program, plan} {
+		t.Run(payerID, func(t *testing.T) {
+			e := newEnv(t)
+			e.billingNPI(doulaNPI)
+
+			rec := e.put(e.As(e.doula), e.doula.ID, payerID, activeWithNoGroup())
+			e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
+
+			if want := (programenrollment.Biller{BillsAs: programenrollment.BillsAsIndividual, NPI: doulaNPI, Name: doulaName}); rec.Biller != want || rec.NPI != doulaNPI {
+				t.Fatalf("biller = %+v, npi %q, want %+v", rec.Biller, rec.NPI, want)
+			}
+			if !rec.CertificationRequired {
+				t.Fatal("an individual signs the Certification Statement too")
+			}
+			if got := e.ready(payerID, "2027-03-10"); !got.Ready {
+				t.Fatalf("readiness = %+v, want ready with no group", got)
+			}
+		})
+	}
+}
+
+func TestAnIndividualsNPIDoesNotBillForAnotherDoula(t *testing.T) {
+	e := newEnv(t)
+	owner := "1234567893"
+	e.npi(e.Staff.ID, owner)
+	e.billingNPI(owner)
+	rec := e.put(e.As(e.doula), e.doula.ID, program, activeNY())
+	if want := (programenrollment.Biller{BillsAs: programenrollment.BillsAsIndividual, NPI: owner, Name: "Maya Chen"}); rec.Biller != want {
+		t.Fatalf("biller = %+v in the doula's own session, want %+v", rec.Biller, want)
+	}
+	e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
+
+	got := e.ready(program, "2027-03-10")
+
+	if len(got.Reasons) != 1 || got.Reasons[0].Code != programenrollment.ReasonBillsAsAnother {
+		t.Fatalf("readiness = %+v, want held back by the Owner's own NPI, even with a group recorded", got)
+	}
+	if want := "The billing NPI is Maya Chen's own. To bill for this doula, enter a group's NPI in Billing details"; got.Reasons[0].Text != want {
+		t.Fatalf("text = %q, want %q", got.Reasons[0].Text, want)
+	}
+}
+
+func TestADoulaAloneWithAGroupsNPIIsStillLinkedToIt(t *testing.T) {
+	s := fixture.NewScene(t, fixture.Routes(programenrollment.Mount), fixture.At(now), fixture.SignedInAs(fixture.Founder()))
+	e := &env{Scene: s, doula: s.Staff}
+	e.npi(s.Staff.ID, doulaNPI)
+	e.billingNPI(groupNPI)
+
+	expectField(t, http.MethodPut, e.enrollmentURL(s.Staff.ID, program), http.StatusBadRequest, apierr.CodeInvalidArgument, "groupNpi",
+		s.SignedIn, reqtest.JSON(activeWithNoGroup()))
+	rec := e.put(s.SignedIn, s.Staff.ID, program, activeNY())
+	e.sign(s.SignedIn, s.Staff.ID, "2027-01-15")
+
+	if rec.Biller.BillsAs != programenrollment.BillsAsGroup || rec.Biller.Name != "" {
+		t.Fatalf("biller = %+v, want a group, whatever the number of Staff", rec.Biller)
+	}
+	if got := e.ready(program, "2027-03-10"); !got.Ready {
+		t.Fatalf("readiness = %+v, want ready", got)
+	}
+}
+
+func TestBeforeBothNPIsAreOnFileTheMissingOneIsNamedAndNoGroupIsAskedFor(t *testing.T) {
+	cases := map[string]struct{ billing, doula, want string }{
+		"no NPI for the doula": {groupNPI, "", programenrollment.ReasonNoDoulaNPI},
+		"no billing NPI":       {"", doulaNPI, programenrollment.ReasonNoBillingNPI},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			e.billingNPI(tc.billing)
+			e.npi(e.doula.ID, tc.doula)
+
+			rec := e.put(e.As(e.doula), e.doula.ID, program, activeWithNoGroup())
+			e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
+
+			if rec.Biller.BillsAs != programenrollment.BillsAsUnknown {
+				t.Fatalf("biller = %+v, want unknown", rec.Biller)
+			}
+			if got := e.reasons(program, "2027-03-10"); len(got) != 1 || got[0] != tc.want {
+				t.Fatalf("reasons = %v, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestReady_ANewYorkPlanFollowsTheProgramsRules(t *testing.T) {
 	e := newEnv(t)
 	e.put(e.As(e.doula), e.doula.ID, plan, activeNY())
@@ -366,10 +481,13 @@ func TestGrid_ListsEveryDoulaAgainstEveryProgram_AndSaysWhy(t *testing.T) {
 	if grid.Today != "2027-03-10" {
 		t.Fatalf("today = %q, want the Practice's day", grid.Today)
 	}
+	if want := (programenrollment.Biller{BillsAs: programenrollment.BillsAsGroup, NPI: groupNPI}); grid.Biller != want {
+		t.Fatalf("biller = %+v, want %+v", grid.Biller, want)
+	}
 	if len(grid.Columns) != 2 || grid.Columns[0].PayerID != program || grid.Columns[1].PayerID != plan {
 		t.Fatalf("columns = %+v, want the program and the one plan somebody is enrolled with", grid.Columns)
 	}
-	if len(grid.Rows) != 1 || grid.Rows[0].Name != "Priya Raman" {
+	if len(grid.Rows) != 1 || grid.Rows[0].Name != doulaName {
 		t.Fatalf("rows = %+v, want the one doula (the Owner holds no Doula role here)", grid.Rows)
 	}
 	cells := grid.Rows[0].Cells

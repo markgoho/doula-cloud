@@ -58,6 +58,10 @@ type Record struct {
 	Programs      []Program     `json:"programs"`
 	Enrollments   []Enrollment  `json:"enrollments"`
 	Certification Certification `json:"certification"`
+	// Biller is who the Practice's Claims name as the billing provider.
+	Biller Biller `json:"biller"`
+	// NPI is the doula's own, empty before it is entered.
+	NPI string `json:"npi"`
 	// CertificationRequired is true when a program she can enroll with
 	// asks for the Certification Statement (New York's).
 	CertificationRequired bool `json:"certificationRequired"`
@@ -107,21 +111,27 @@ type member struct {
 	membershipID string
 	name         string
 	signedOn     string
+	npi          string
+	biller       Biller
 }
 
 func findMember(ctx context.Context, tx *sql.Tx, practiceID, staffID string) (member, bool, error) {
 	var m member
 	err := tx.QueryRowContext(ctx,
-		`SELECT pm.id, s.name, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), '')
+		`SELECT pm.id, s.name, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, '')
 		   FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
 		  WHERE pm.practice_id = $1 AND pm.staff_id = $2`,
-		practiceID, staffID).Scan(&m.membershipID, &m.name, &m.signedOn)
+		practiceID, staffID).Scan(&m.membershipID, &m.name, &m.signedOn, &m.npi)
 	if errors.Is(err, sql.ErrNoRows) {
 		return m, false, nil
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return m, false, fmt.Errorf("programenrollment: find member: %w", err)
+	}
+	if m.biller, err = loadBiller(ctx, tx, practiceID, m.npi != ""); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return m, false, err
 	}
 	return m, true, nil
 }
@@ -142,12 +152,17 @@ func record(ctx context.Context, tx *sql.Tx, f payerrates.File, practiceID, staf
 	}
 	programs := Programs(f)
 	return Record{
-		StaffID:               staffID,
-		Name:                  m.name,
-		Programs:              programs,
-		Enrollments:           list,
-		Certification:         Certification{SignedOn: m.signedOn, DueOn: DueOn(m.signedOn)},
-		CertificationRequired: slices.ContainsFunc(programs, func(p Program) bool { return p.NeedsGroup }),
+		StaffID:       staffID,
+		Name:          m.name,
+		Biller:        m.biller,
+		NPI:           m.npi,
+		Programs:      programs,
+		Enrollments:   list,
+		Certification: Certification{SignedOn: m.signedOn, DueOn: DueOn(m.signedOn)},
+		CertificationRequired: slices.ContainsFunc(programs, func(p Program) bool {
+			payer, _ := f.Payer(p.PayerID)
+			return needsNewYorkRules(f, payer)
+		}),
 	}, nil
 }
 
@@ -184,8 +199,10 @@ func parseDate(s string) (time.Time, bool) {
 }
 
 // normalize checks a save against the program's rules and returns the
-// refusal's per-field details, nil when it is acceptable.
-func (req *PutRequest) normalize(needsGroup bool) map[string]string {
+// refusal's per-field details, nil when it is acceptable. The group is asked for
+// only where the Practice bills as one. A group already recorded is kept when
+// the Practice bills as an individual, for the day it bills as a group again.
+func (req *PutRequest) normalize(needsGroup bool, billsAs BillsAs) map[string]string {
 	req.ProviderID = strings.TrimSpace(req.ProviderID)
 	req.GroupNPI = strings.NewReplacer(" ", "", "-", "").Replace(strings.TrimSpace(req.GroupNPI))
 	req.EffectiveFrom = strings.TrimSpace(req.EffectiveFrom)
@@ -221,7 +238,7 @@ func (req *PutRequest) normalize(needsGroup bool) map[string]string {
 	switch {
 	case !needsGroup && req.GroupNPI != "":
 		details[fieldGroupNPI] = msgGroupNotNeeded
-	case needsGroup && req.GroupNPI == "" && active:
+	case needsGroup && billsAs == BillsAsGroup && req.GroupNPI == "" && active:
 		details[fieldGroupNPI] = msgGroupRequired
 	case req.GroupNPI != "" && !npi.Valid(req.GroupNPI):
 		details[fieldGroupNPI] = msgGroupInvalid
@@ -290,12 +307,12 @@ func PutHandler() apierr.Endpoint[Record] {
 		ctx, staffID, payerID := r.Context(), c.ID("staffId"), c.ID("payerId")
 		f := payerrates.Must()
 		p, _ := program(f, payerID)
-		if details := req.normalize(needsNewYorkRules(f, p)); details != nil {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgSaveRefused, details)
-			return
-		}
 		m, ok, err := findMember(ctx, c.Tx, c.PracticeID, staffID)
 		if err == nil && ok {
+			if details := req.normalize(asksGroup(p), m.biller.BillsAs); details != nil {
+				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgSaveRefused, details)
+				return
+			}
 			err = save(ctx, c, m, payerID, req)
 		}
 		if err != nil {

@@ -108,6 +108,12 @@ func buildStatusRequest(ctx context.Context, tx *sql.Tx, practiceID string, view
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, err
 	}
+	person := ""
+	for _, l := range view.Lines {
+		if l.RenderingNPI != nil && *l.RenderingNPI == billing.NPI {
+			person = l.RenderingName
+		}
+	}
 	from := earliestService(view.Lines)
 	through := from
 	for _, l := range view.Lines {
@@ -117,7 +123,7 @@ func buildStatusRequest(ctx context.Context, tx *sql.Tx, practiceID string, view
 		through = min(through, first.AddDate(0, 0, statusWindowLimitDays).Format(time.DateOnly))
 	}
 	return clearinghouse.ClaimStatusRequest{
-		PayerID: payer.Clearinghouse.Claims, ProviderNPI: billing.NPI, ProviderOrg: billing.BillingName,
+		PayerID: payer.Clearinghouse.Claims, ProviderNPI: billing.NPI, ProviderOrg: billing.BillingName, ProviderPerson: person,
 		MemberID: sub.memberID, Name: sub.name, DateOfBirth: sub.dateOfBirth, Gender: sub.gender,
 		From: clearinghouse.Date(from), Through: clearinghouse.Date(through),
 	}, nil

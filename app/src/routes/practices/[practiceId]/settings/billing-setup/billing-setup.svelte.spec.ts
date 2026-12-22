@@ -10,7 +10,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
-import { agreement, asAdmin, asDoula, fixture, grid, gridPath, notAccepted, withdrawn } from './page.fixture.js';
+import { agreement, asAdmin, asDoula, fixture, grid, gridPath, individualGrid, notAccepted, withdrawn } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState} from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -144,6 +144,18 @@ describe('Claims', () => {
 			.element(testPage.getByText(/Not affiliated with this Practice's group\. No Certification Statement on file/).last())
 			.toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith(gridPath);
+	});
+
+	it('says whether the Practice bills as a group or as an individual, and where the billing NPI is changed', async () => {
+		answerNext('GET', gridPath, jsonResponse(individualGrid));
+		await setup();
+
+		await expect.element(testPage.getByText('Individual doula, Anne-Marie Ochieng-Whitfield')).toBeVisible();
+		await expect.element(testPage.getByText('1245319599')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Change' }))
+			.toHaveAttribute('href', '/practices/practice-1/settings/billing-details');
+		await expect.element(testPage.getByText(/To bill for this doula, enter a group's NPI/).last()).toBeVisible();
 	});
 
 	it('says a failed read of the grid, and keeps the agreement', async () => {

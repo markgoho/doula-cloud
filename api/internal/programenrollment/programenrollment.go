@@ -59,6 +59,9 @@ const (
 	ReasonNotStarted           = "not_started"
 	ReasonRevalidationOverdue  = "revalidation_overdue"
 	ReasonNoGroup              = "no_group_affiliation"
+	ReasonNoBillingNPI         = "no_billing_npi"
+	ReasonNoDoulaNPI           = "no_doula_npi"
+	ReasonBillsAsAnother       = "bills_as_another_doula"
 	ReasonNoCertification      = "no_certification_statement"
 	ReasonCertificationExpired = "certification_statement_expired"
 )
@@ -102,8 +105,8 @@ type Program struct {
 	Name    string `json:"name"`
 	// Plan is true for a Managed Care plan, which follows a program.
 	Plan bool `json:"plan"`
-	// NeedsGroup is true where the program asks for the group the doula is
-	// affiliated with, and for the Certification Statement.
+	// NeedsGroup is true where a group may bill the program only for a doula
+	// affiliated with it. A doula who bills as an individual has no group.
 	NeedsGroup bool `json:"needsGroup"`
 }
 
@@ -119,7 +122,7 @@ func Programs(f payerrates.File) []Program {
 			PayerID:    p.ID,
 			Name:       p.Name,
 			Plan:       p.Kind == payerrates.KindManagedCare,
-			NeedsGroup: needsNewYorkRules(f, p),
+			NeedsGroup: asksGroup(p),
 		})
 	}
 	return out
@@ -132,6 +135,14 @@ func program(f payerrates.File, id string) (payerrates.Payer, bool) {
 		}
 	}
 	return payerrates.Payer{}, false
+}
+
+func asksGroup(p payerrates.Payer) bool {
+	return p.BillingProvider != nil && p.BillingProvider.GroupAffiliation
+}
+
+func individualOwnServicesOnly(p payerrates.Payer) bool {
+	return p.BillingProvider != nil && p.BillingProvider.IndividualOwnServicesOnly
 }
 
 func needsNewYorkRules(f payerrates.File, p payerrates.Payer) bool {
@@ -157,9 +168,10 @@ func friendly(date string) string {
 }
 
 type facts struct {
-	enrollment  *Enrollment
-	signedOn    string
-	practiceNPI string
+	enrollment *Enrollment
+	signedOn   string
+	biller     Biller
+	doulaNPI   string
 }
 
 // evaluate is the whole rule. Dates compare as YYYY-MM-DD strings.
@@ -179,10 +191,10 @@ func evaluate(f payerrates.File, p payerrates.Payer, in facts, on string) Readin
 	case e.RevalidationDue != "" && e.RevalidationDue < on:
 		add(ReasonRevalidationOverdue, "Revalidation was due "+friendly(e.RevalidationDue))
 	}
+	if r, stops := billerReason(p, in); stops {
+		reasons = append(reasons, r)
+	}
 	if needsNewYorkRules(f, p) {
-		if e == nil || e.GroupNPI == "" || e.GroupNPI != in.practiceNPI {
-			add(ReasonNoGroup, "Not affiliated with this Practice's group")
-		}
 		switch due := DueOn(in.signedOn); {
 		case in.signedOn == "":
 			add(ReasonNoCertification, "No Certification Statement on file")
@@ -191,6 +203,22 @@ func evaluate(f payerrates.File, p payerrates.Payer, in facts, on string) Readin
 		}
 	}
 	return Readiness{Ready: len(reasons) == 0, Reasons: nonNil(reasons)}
+}
+
+func billerReason(p payerrates.Payer, in facts) (Reason, bool) {
+	b := in.biller
+	switch {
+	case b.NPI == "":
+		return Reason{Code: ReasonNoBillingNPI, Text: "No billing NPI on file for this Practice. Add it in Billing details"}, true
+	case b.BillsAs == BillsAsIndividual && in.doulaNPI != b.NPI && individualOwnServicesOnly(p):
+		return Reason{Code: ReasonBillsAsAnother, Text: "The billing NPI is " + b.Name +
+			"'s own. To bill for this doula, enter a group's NPI in Billing details"}, true
+	case in.doulaNPI == "":
+		return Reason{Code: ReasonNoDoulaNPI, Text: "No NPI on file for this doula"}, true
+	case b.BillsAs == BillsAsGroup && asksGroup(p) && (in.enrollment == nil || in.enrollment.GroupNPI != b.NPI):
+		return Reason{Code: ReasonNoGroup, Text: "Not affiliated with this Practice's group"}, true
+	}
+	return Reason{}, false
 }
 
 func nonNil(r []Reason) []Reason {
@@ -206,9 +234,10 @@ var ErrUnknownProgram = errors.New("programenrollment: not a program or plan")
 
 // Ready answers whether the doula can be billed to the program or plan on a
 // date of service (YYYY-MM-DD): an active Program enrollment that has
-// started and is not past its revalidation date, and for New York an
-// affiliation with this Practice's group (her group NPI is the Practice's
-// NPI) and a Certification Statement signed within the year before. It
+// started and is not past its revalidation date, the NPIs a Claim names, and
+// for New York a Certification Statement signed within the year before and,
+// where the Practice bills as a group, an affiliation with it (her group NPI
+// is the Practice's NPI). It
 // reads the rates file, not the Practice's Payers: #3473 adds the Practice's
 // own Payer enrollment to it.
 func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID, on string) (Readiness, error) {
@@ -232,18 +261,21 @@ func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID, on str
 func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID string) (facts, error) {
 	in := facts{}
 	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''),
-		        COALESCE(p.billing_npi, '')
+		`SELECT COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, '')
 		   FROM practice_memberships pm
-		   JOIN practices p ON p.id = pm.practice_id
+		   JOIN staff s ON s.id = pm.staff_id
 		  WHERE pm.practice_id = $1 AND pm.staff_id = $2`,
-		practiceID, staffID).Scan(&in.signedOn, &in.practiceNPI)
+		practiceID, staffID).Scan(&in.signedOn, &in.doulaNPI)
 	if errors.Is(err, sql.ErrNoRows) {
 		return in, nil
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return in, fmt.Errorf("programenrollment: read facts: %w", err)
+	}
+	if in.biller, err = loadBiller(ctx, tx, practiceID, in.doulaNPI != ""); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return in, err
 	}
 	all, err := loadEnrollments(ctx, tx, practiceID, staffID)
 	if err != nil {

@@ -8,6 +8,7 @@ import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 import type {
+	ProgramenrollmentBiller,
 	ProgramenrollmentCell,
 	ProgramenrollmentCertification,
 	ProgramenrollmentEnrollment,
@@ -44,6 +45,27 @@ export type Reason = ProgramenrollmentReason;
 export type GridCell = ProgramenrollmentCell;
 export type GridRow = ProgramenrollmentGridRow;
 export type Grid = ProgramenrollmentGrid;
+export type Biller = ProgramenrollmentBiller;
+
+const NOT_ON_FILE = 'Not on file';
+
+/**
+Who a Practice's Claims go out under, as rows: a group, or a doula by name, and the billing NPI that says so.
+*/
+export function billerRows(biller: Biller): { label: string; value: string }[] {
+	const billsAs = { individual: `Individual doula, ${biller.name}`, group: 'Group', unknown: 'Not known yet' }[biller.billsAs];
+	return [
+		{ label: 'Bills as', value: billsAs },
+		{ label: 'Billing NPI', value: biller.npi || NOT_ON_FILE }
+	];
+}
+
+/**
+billerRows for one doula, with that doula's own NPI beside the billing NPI it is compared with.
+*/
+export function billerRowsFor(record: Pick<EnrollmentRecord, 'biller' | 'name' | 'npi'>): { label: string; value: string }[] {
+	return [...billerRows(record.biller), { label: `NPI for ${record.name}`, value: record.npi || NOT_ON_FILE }];
+}
 
 const RECORD = 'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments' as const;
 const GRID = 'GET /api/practices/{practiceId}/billing-setup/program-enrollments' as const;

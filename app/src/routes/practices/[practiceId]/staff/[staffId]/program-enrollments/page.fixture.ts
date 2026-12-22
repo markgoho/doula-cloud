@@ -42,6 +42,8 @@ export const record: EnrollmentRecord = {
 		}
 	],
 	certification: { signedOn: '2027-01-15', dueOn: '2028-01-15' },
+	biller: { billsAs: 'group', npi: '1234567893', name: '' },
+	npi: '1245319599',
 	certificationRequired: true
 };
 
@@ -55,6 +57,16 @@ export const empty: EnrollmentRecord = {
 	...record,
 	enrollments: [],
 	certification: { signedOn: '', dueOn: '' }
+};
+
+export const individual: EnrollmentRecord = {
+	...record,
+	biller: { billsAs: 'individual', npi: '1245319599', name: 'Anne-Marie Ochieng-Whitfield' }
+};
+
+export const asIndividual: RouteVariant = {
+	name: 'Program enrollments, as a doula who bills as an individual',
+	respond: (path: string) => jsonResponse(path.endsWith('/enrollment-tasks') ? tasks : individual)
 };
 
 export const asOwnerWithNothingRecorded: RouteVariant = {
@@ -71,5 +83,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['doula'], { staffId: 'staff-1' }),
 	respond: (path: string) => jsonResponse(path.endsWith('/enrollment-tasks') ? tasks : record),
 	readyText: 'Program enrollments',
-	variants: [asOwnerWithNothingRecorded]
+	variants: [asIndividual, asOwnerWithNothingRecorded]
 };
