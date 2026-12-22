@@ -151,8 +151,7 @@ describe.each(WIDTHS)('the Engagement record at %ipx', (width) => {
 	});
 });
 
-// At 320px the test browser draws the placeholder one fact line taller than the stack does, so that width is read by the stack's evidence (reads.ts section 14).
-describe.each(WIDTHS.filter((width) => width > 320))('the record while it loads, at %ipx', (width) => {
+describe.each(WIDTHS)('the record while it loads, at %ipx', (width) => {
 	const header = {
 		...(typical.props!.data as Record<string, unknown>),
 		clientName: 'Millie',

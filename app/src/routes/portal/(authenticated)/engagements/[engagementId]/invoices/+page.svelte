@@ -168,8 +168,8 @@
 		return row.paymentProcessing ? 'accent' : 'warning';
 	}
 
-	function iconOf(row: ClientInvoice): 'check' | 'receipt' | 'minus-circle' {
-		if (row.status === 'paid') return 'check';
+	function iconOf(row: ClientInvoice): 'check-circle' | 'receipt' | 'minus-circle' {
+		if (row.status === 'paid') return 'check-circle';
 		return row.status === 'open' ? 'receipt' : 'minus-circle';
 	}
 

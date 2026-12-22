@@ -46,10 +46,10 @@ export function listStatus(request: Pick<ConsultationRequestItem, 'receivedAt' |
 
 export function requestBadge(
 	request: ConsultationRequestDetail
-): { label: string; variant: 'success' | 'neutral'; icon?: 'check' } | undefined {
+): { label: string; variant: 'success' | 'neutral'; icon?: 'check-circle' } | undefined {
 	switch (request.state) {
 		case 'added': {
-			return { label: 'Added as a Client', variant: 'success', icon: 'check' };
+			return { label: 'Added as a Client', variant: 'success', icon: 'check-circle' };
 		}
 		case 'dismissed': {
 			return { label: 'Dismissed', variant: 'neutral' };

@@ -87,7 +87,8 @@
 	// view, so the newest Message is scrolled to clear it (#3031).
 	function landOnNewest() {
 		clearDock();
-		list?.lastElementChild?.scrollIntoView({ block: 'end' });
+		const landing = isDocked ? list?.lastElementChild : form;
+		landing?.scrollIntoView({ block: 'end' });
 	}
 
 	// What the docked row covers, so a Message or control scrolled to is
@@ -429,6 +430,7 @@
 			padding-block-end: var(--space-3);
 			color: var(--color-on-surface-muted);
 			font-size: var(--text-body-sm-size);
+			scroll-margin-block-end: calc(var(--reply-row-block-size) + var(--dock-offset));
 		}
 
 		.run-meta.own {

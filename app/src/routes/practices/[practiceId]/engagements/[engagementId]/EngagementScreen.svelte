@@ -2971,13 +2971,12 @@ if (contractBilling) {
 							<Button
 								label={inviteToSignInLabel}
 								variant="secondary"
-								size="sm"
 								onClick={handleSendPortalInvite}
 								loading={isSendingPortalInvite}
 							/>
 						{/if}
 						{#if canCreateContract}
-							<Button label="Create a Draft Contract" variant="secondary" size="sm" onClick={handleCreateContract} />
+							<Button label="Create a Draft Contract" variant="secondary" onClick={handleCreateContract} />
 						{/if}
 					</cluster-l>
 				{/if}

@@ -11,7 +11,7 @@ describe('StatusCard', () => {
 	it('heads the record with its answer and day, then its name and figure', async () => {
 		await render(StatusCard, {
 			hue: 'success',
-			icon: 'check',
+			icon: 'check-circle',
 			status: 'Paid',
 			day: 'Nov 2',
 			title: 'Marisol Ortiz',

@@ -227,6 +227,7 @@
 		 */
 		dialog {
 			position: fixed;
+			z-index: 4;
 			inset-block: 0;
 			/* The UA stylesheet centers a <dialog> with `inset: 0` (all
 			   four sides) plus `margin: auto`; overriding `margin` alone

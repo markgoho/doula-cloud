@@ -290,7 +290,7 @@
 
 	const stateIcons: Record<OfferState, IconName> = {
 		offered: 'clock-counter-clockwise',
-		accepted: 'check',
+		accepted: 'check-circle',
 		declined: 'x',
 		withdrawn: 'x',
 		superseded: 'x',
