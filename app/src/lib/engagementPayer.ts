@@ -95,6 +95,10 @@ export function isInForce(item: { effectiveFrom: string; effectiveTo?: string },
 	return item.effectiveFrom <= today && (item.effectiveTo === undefined || item.effectiveTo >= today);
 }
 
+export function isCheckable(item: { effectiveFrom: string; effectiveTo?: string }, today: string): boolean {
+	return item.effectiveFrom.slice(0, 7) <= today.slice(0, 7) && (item.effectiveTo === undefined || item.effectiveTo >= today);
+}
+
 const LIST = 'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-periods' as const;
 const OFFER = 'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-offer' as const;
 const RECORD = 'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods' as const;

@@ -110,7 +110,8 @@ const declinedOffer = {
 const someBillingNeeds = {
 	tasks: [{ id: 't1', payerName: 'NY Medicaid', assignedTo: '' }],
 	rejections: [],
-	dates: []
+	dates: [],
+	checks: []
 };
 
 function fetcherFor(overrides: Record<string, Response> = {}) {
@@ -483,7 +484,7 @@ describe('loadPracticeLanding', () => {
 		const failed = await loadPracticeLanding(fetcherFor({ 'billing-needs-you': refusal('nope') }), 'practice-1', session);
 		expect(failed.billingNeeds).toBe('unavailable');
 		expect(isBillingNeedsShown(failed.billingNeeds)).toBe(true);
-		expect(isBillingNeedsShown({ tasks: [], rejections: [], dates: [] })).toBe(false);
+		expect(isBillingNeedsShown({ tasks: [], rejections: [], dates: [], checks: [] })).toBe(false);
 		expect(isBillingNeedsShown(undefined)).toBe(false);
 	});
 

@@ -98,6 +98,7 @@
 			return resolve('/practices/[practiceId]/enrollment-tasks/[taskId]', { ...base, taskId: current.key });
 		}
 		if (current.source === 'rejection') return resolve('/practices/[practiceId]/settings/billing-setup', base);
+		if (current.source === 'check') return `${engagementHref(current.key)}#payer`;
 		return resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', { ...base, staffId: current.staffId! });
 	}
 

@@ -12,7 +12,7 @@ import (
 )
 
 func TestCheck_ReadsPastAnInactivePlanToTheActiveOne(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	res := activePlan(medicaidName)
 	res.Plans = append([]clearinghouse.Plan{{Name: "Old plan", Active: false}}, res.Plans...)
@@ -24,7 +24,7 @@ func TestCheck_ReadsPastAnInactivePlanToTheActiveOne(t *testing.T) {
 }
 
 func TestCheck_AManagedCarePayerTheStateProgramCoversBecomesFeeForService(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan("New York Medicaid"), nil)
 	req := medicaid(periodStart)
@@ -37,7 +37,7 @@ func TestCheck_AManagedCarePayerTheStateProgramCoversBecomesFeeForService(t *tes
 }
 
 func TestCheck_ANamelessPlanOnAManagedCarePayerIsOneThePracticeIsNotEnrolledWith(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.script(activePlan(""), nil)
 	req := medicaid(periodStart)
@@ -49,7 +49,7 @@ func TestCheck_ANamelessPlanOnAManagedCarePayerIsOneThePracticeIsNotEnrolledWith
 }
 
 func TestConfirmedPayerName_OnlyForAConfirmedPayerInForce(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
 	if err != nil {
@@ -73,14 +73,14 @@ func TestConfirmedPayerName_OnlyForAConfirmedPayerInForce(t *testing.T) {
 }
 
 func TestEndPayerHandler_RefusesABodyThatIsNotJSON(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	p := e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	reqtest.ExpectStatus(t, http.MethodPost, e.engagementURL("/payer-periods/"+p.ID+"/end"), http.StatusBadRequest, e.SignedIn,
 		reqtest.RawJSON([]byte("{")), reqtest.Header("Idempotency-Key", nextPayerKey()))
 }
 
 func TestCheckPayer_AnEndedPayerIsAskedAboutItsLastDayAndAnErasedClientIsRefused(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	e.Exec(`INSERT INTO payer_periods (practice_id, engagement_id, kind, jurisdiction, plan, member_id, sex, effective_from, effective_to)
 	        VALUES ($1, $2, 'medicaid_ffs', 'NY', 'medicaid-ny', $3, 'F', '2025-01-01', '2025-02-01')`, e.Practice.ID, e.Engagement.ID, memberID)
@@ -96,7 +96,7 @@ func TestCheckPayer_AnEndedPayerIsAskedAboutItsLastDayAndAnErasedClientIsRefused
 }
 
 func TestCheck_AStateWithNoPayerIDYetRefusesAsUnsupported(t *testing.T) {
-	e := newEnv(t)
+	e := newPayerEnv(t)
 	e.ready()
 	req := medicaid(periodStart)
 	req.Jurisdiction = "CA"

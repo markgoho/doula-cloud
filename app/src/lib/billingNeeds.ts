@@ -24,7 +24,7 @@ export async function loadBillingNeeds(fetcher: Fetcher, practiceId: string): Pr
 export function isBillingNeedsShown(needs: BillingNeeds | 'unavailable' | undefined): needs is BillingNeeds | 'unavailable' {
 	if (needs === undefined) return false;
 	if (needs === 'unavailable') return true;
-	return needs.tasks.length + needs.rejections.length + needs.dates.length > 0;
+	return needs.tasks.length + needs.rejections.length + needs.dates.length + needs.checks.length > 0;
 }
 
 const TRANSACTIONS: Record<string, string> = {
@@ -56,4 +56,8 @@ export function dateLine(date: BillingDate): string {
 			? 'Certification Statement renewal'
 			: `${date.payerName} revalidation`;
 	return `${date.doulaName}: ${what} ${when(date)}`;
+}
+
+export function checkLine(check: BillingNeeds['checks'][number]): string {
+	return `Eligibility check, ${check.payerName}`;
 }

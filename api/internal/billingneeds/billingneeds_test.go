@@ -26,6 +26,8 @@ func TestMain(m *testing.M) {
 const (
 	program  = "medicaid-ny"
 	statusOn = "active"
+	ffs      = "medicaid_ffs"
+	march    = "2027-03-01"
 )
 
 var now = time.Date(2027, time.March, 10, 15, 0, 0, 0, time.UTC)
@@ -99,9 +101,9 @@ func TestBlock_IsEmptyListsNotNullWhenNothingNeedsAnyone(t *testing.T) {
 
 	got := e.block()
 
-	if got.Tasks == nil || got.Rejections == nil || got.Dates == nil ||
-		len(got.Tasks)+len(got.Rejections)+len(got.Dates) != 0 {
-		t.Fatalf("block = %+v, want three empty lists", got)
+	if got.Tasks == nil || got.Rejections == nil || got.Dates == nil || got.Checks == nil ||
+		len(got.Tasks)+len(got.Rejections)+len(got.Dates)+len(got.Checks) != 0 {
+		t.Fatalf("block = %+v, want four empty lists", got)
 	}
 }
 
@@ -166,6 +168,73 @@ func TestBlock_ListsDatesWithinSixtyDaysAndThoseAlreadyPastSoonestFirst(t *testi
 	}
 	if got[1].Kind != billingneeds.DateCertificationStatement || got[1].DaysLeft != 60 || got[1].DueOn != e.daysOut(60) || got[1].StaffID != e.doula.ID {
 		t.Errorf("second = %+v, want her Certification Statement at 60 days", got[1])
+	}
+}
+
+func (e *env) payer(engagementID, kind, jurisdiction, plan, from string, to any) string {
+	e.T.Helper()
+	return testdb.Scalar[string](e.T, e.DB.Admin,
+		`INSERT INTO payer_periods (practice_id, engagement_id, kind, jurisdiction, plan, member_id, sex, effective_from, effective_to)
+		 VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), 'AB12345C', 'F', $6, $7) RETURNING id::text`,
+		e.Practice.ID, engagementID, kind, jurisdiction, plan, from, to)
+}
+
+func (e *env) eligibilityLive() {
+	e.T.Helper()
+	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, enrollment_id, status, status_since, requested_at, live_from)
+	        VALUES ($1, $2, 'eligibility', 'enr-e', 'live', now(), now(), $3)`, e.Practice.ID, program, e.daysOut(-60))
+}
+
+func TestBlock_ListsACheckOnceItsMonthArrivesAndUntilItIsMade(t *testing.T) {
+	e := newEnv(t)
+	e.eligibilityLive()
+	work := e.AnotherEngagement()
+	e.Exec(`UPDATE clients SET given_name = 'Amara', preferred_name = NULL, family_name = 'Okafor' WHERE id = $1`, work.Client.ID)
+	id := e.payer(work.ID, ffs, "NY", program, "2027-04-15", nil)
+
+	if got := e.block().Checks; len(got) != 0 {
+		t.Fatalf("checks in March = %+v, want none for a Payer from April", got)
+	}
+
+	e.MoveClockTo(time.Date(2027, time.April, 1, 15, 0, 0, 0, time.UTC))
+	e.SignedIn = e.As(e.Staff)
+	got := e.block().Checks
+	if len(got) != 1 || got[0].ID != id || got[0].EngagementID != work.ID || got[0].ClientName != "Amara Okafor" || got[0].PayerName != "New York Medicaid" {
+		t.Fatalf("checks on April 1 = %+v, want Amara Okafor's", got)
+	}
+
+	e.Exec(`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome)
+	        VALUES ($1, $2, $3, now(), '2027-04-15', 'MCDNY', 'not_covered')`, e.Practice.ID, work.ID, id)
+	if got := e.block().Checks; len(got) != 0 {
+		t.Fatalf("checks once made = %+v, want none", got)
+	}
+}
+
+func TestBlock_ListsNoCheckThatCannotRunOrNobodyNeeds(t *testing.T) {
+	e := newEnv(t)
+	enrolled := e.AnotherEngagement()
+	e.payer(enrolled.ID, ffs, "NY", program, march, nil)
+	if got := e.block().Checks; len(got) != 0 {
+		t.Fatalf("checks with no live enrollment = %+v, want none", got)
+	}
+	e.eligibilityLive()
+	if got := e.block().Checks; len(got) != 1 {
+		t.Fatalf("checks once enrolled = %+v, want one", got)
+	}
+
+	second := e.AnotherEngagement()
+	e.payer(second.ID, "medicaid_managed_care", "NY", "", "2027-03-02", nil)
+	e.payer(e.AnotherEngagement().ID, "tricare", "", "", march, nil)
+	e.payer(e.AnotherEngagement().ID, "commercial", "", "", march, nil)
+	e.payer(e.AnotherEngagement().ID, ffs, "NY", program, "2027-02-01", "2027-03-09")
+	completed := e.AnotherEngagement(fixture.Status("completed"))
+	e.payer(completed.ID, ffs, "NY", program, march, nil)
+	erased := e.AnotherEngagement()
+	e.payer(erased.ID, ffs, "NY", program, march, nil)
+	fixture.EraseClient(t, e.DB, erased.Client.ID)
+
+	if got := e.block().Checks; len(got) != 2 || got[0].EngagementID != enrolled.ID || got[1].EngagementID != second.ID {
+		t.Fatalf("checks = %+v, want only the two open, enrolled Payers in force", got)
 	}
 }
 

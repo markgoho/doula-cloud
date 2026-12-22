@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/activityopen"
 	"doula-cloud/api/internal/clearinghouse"
@@ -66,6 +67,13 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 		engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(fake, enrollment)), engagement.WithOpener(activityopen.Resolve))
 	})
 	return &env{fixture.NewScene(t, mount, append([]fixture.SceneOption{withEngagement()}, opts...)...), fake, enrollment}
+}
+
+var midJanuary = time.Date(2027, time.January, 15, 17, 0, 0, 0, time.UTC)
+
+func newPayerEnv(t *testing.T, opts ...fixture.SceneOption) *env {
+	t.Helper()
+	return newEnv(t, append([]fixture.SceneOption{fixture.At(midJanuary)}, opts...)...)
 }
 
 // urlOf is the route of engagementID plus path.

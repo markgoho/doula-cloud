@@ -431,7 +431,8 @@ function respondForPopulatedPractice(path: string): Response {
 			rejections: [{ id: 'enrollment-1', payerName: 'New York State Medicaid fee-for-service', transactionType: 'remittance', note: '' }],
 			dates: [
 				{ kind: 'certification_statement', staffId: 'staff-2', doulaName: 'Charlene Boateng-Okonkwo', payerName: '', dueOn: '2027-02-28', daysLeft: 18 }
-			]
+			],
+			checks: [{ id: 'payer-1', engagementId: 'engagement-1', clientName: 'Maximiliana Featherstonehaugh-Okonkwo', payerName: 'New York State Medicaid fee-for-service' }]
 		});
 	}
 	if (path.includes('/payments/billing-mode')) {

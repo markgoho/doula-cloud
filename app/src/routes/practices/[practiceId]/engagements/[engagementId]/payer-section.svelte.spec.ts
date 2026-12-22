@@ -223,11 +223,19 @@ describe('The Payer section of an Engagement (#3466)', () => {
 			expect(page.getByRole('button', { name: 'Check eligibility' }).elements()).toHaveLength(0);
 		});
 
-		it('offers a check only on a checked kind in force today', async () => {
-			await setup({ items: [{ ...open, effectiveFrom: '2027-05-01' }] });
+		it('says when the check opens for a Payer that starts in a later month, and offers none (#3887)', async () => {
+			await setup({ items: [{ ...open, effectiveFrom: '2027-05-15', checkOpensOn: '2027-05-01' }] });
 
-			await expect.element(page.getByText('From May 1, 2027')).toBeVisible();
+			await expect.element(page.getByRole('status').getByText('Eligibility check opens May 1, 2027')).toBeVisible();
 			expect(page.getByRole('button', { name: 'Check eligibility' }).elements()).toHaveLength(0);
+			expect(page.getByText('Check the details', { exact: false }).elements()).toHaveLength(0);
+		});
+
+		it('offers a check on a Payer that starts later this month, and none on one that has ended', async () => {
+			await setup({ items: [{ ...open, id: 'p-1', effectiveTo: '2027-03-15' }, { ...open, effectiveFrom: '2027-04-20' }] });
+
+			await expect.element(page.getByText('From Apr 20, 2027')).toBeVisible();
+			expect(page.getByRole('button', { name: 'Check eligibility' }).elements()).toHaveLength(1);
 		});
 
 		it('shows the answer in plain words, with the plan and its dates, after a check', async () => {
