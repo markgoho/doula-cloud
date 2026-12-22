@@ -303,6 +303,19 @@ describe('creating the Practice when already signed in (#3377)', () => {
 		expect(testPage.getByRole('link', { name: 'Enter a password' }).elements()).toHaveLength(0);
 	});
 
+	it('offers the way to the Practice, and nothing to press again, when there is one already (#3404)', async () => {
+		await setup();
+		const message = 'You already belong to a Practice.';
+		globalFetch.mockResolvedValueOnce(jsonResponse({ code: 'ALREADY_IN_A_PRACTICE', message }, 409));
+		await create();
+
+		await expect.element(testPage.getByText(message)).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Go to your Practice' }))
+			.toHaveAttribute('href', '/');
+		expect(testPage.getByRole('button', { name: 'Create your Practice' }).elements()).toHaveLength(0);
+	});
+
 	it('offers sign-out, not a different address to type, when signup is not open', async () => {
 		await setup();
 		globalFetch.mockResolvedValueOnce(jsonResponse(signupNotOpen, 403));

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
@@ -177,8 +178,12 @@ func TestStartPracticeHandler_RefusesAnIdentityAlreadyInAPractice(t *testing.T) 
 	defer resp.Body.Close()
 
 	reqtest.RequireStatus(t, resp, http.StatusConflict)
-	if got := apierrtest.Decode(t, resp).Message; got != staffauth.MsgAlreadyBelongsToPractice {
-		t.Fatalf("message = %q, want %q", got, staffauth.MsgAlreadyBelongsToPractice)
+	out := apierrtest.Decode(t, resp)
+	if out.Code != apierr.CodeAlreadyInAPractice {
+		t.Fatalf("code = %q, want %q", out.Code, apierr.CodeAlreadyInAPractice)
+	}
+	if out.Message != staffauth.MsgYouBelongToAPractice {
+		t.Fatalf("message = %q, want %q", out.Message, staffauth.MsgYouBelongToAPractice)
 	}
 }
 

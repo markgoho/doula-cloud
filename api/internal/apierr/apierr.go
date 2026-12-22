@@ -187,6 +187,11 @@ const (
 	// it was answered and drops the card or the form in place of a generic
 	// conflict, never by reading the message.
 	CodeVisitRequestNotWaiting Code = "VISIT_REQUEST_NOT_WAITING"
+	// CodeAlreadyInAPractice is #3404's 409 on POST /api/staff/practice:
+	// the signed-in identity belongs to a Practice. Its own code, so the
+	// signup screen offers the way to that Practice in place of a button
+	// that can only be refused again.
+	CodeAlreadyInAPractice Code = "ALREADY_IN_A_PRACTICE"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry
