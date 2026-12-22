@@ -34,8 +34,14 @@ const (
 	// StateReversed is a payment that took money back.
 	StateReversed State = "reversed"
 
-	msgPeriod = "Send both paidFrom and paidTo as dates like 2027-03-31, with paidTo not before paidFrom, or neither."
-	msgCursor = "The cursor is not one this list gave."
+	paramPaidFrom = "paidFrom"
+	paramPaidTo   = "paidTo"
+
+	msgDaysNotShown = "The days could not be shown."
+	msgEnterFromDay = "Enter a From day"
+	msgEnterToDay   = "Enter a To day"
+	msgToBeforeFrom = "Choose a To day that is the same as the From day or later."
+	msgCursor       = "The cursor is not one this list gave."
 )
 
 // State is what a deposit's payment did to its Claim.
@@ -84,16 +90,29 @@ type period struct {
 	from, to sql.NullString
 }
 
-func parsePeriod(from, to string) (period, bool) {
+// parsePeriod reads the two days, both or neither. Days that are not a range
+// come back as details under the parameter at fault. A day still to come is
+// a day like any other: a remittance can be dated ahead of its arrival.
+func parsePeriod(from, to string) (period, map[string]string) {
 	if from == "" && to == "" {
-		return period{}, true
+		return period{}, nil
 	}
+	details := map[string]string{}
 	f, errFrom := time.Parse(dayLayout, from)
-	t, errTo := time.Parse(dayLayout, to)
-	if errFrom != nil || errTo != nil || t.Before(f) {
-		return period{}, false
+	if errFrom != nil {
+		details[paramPaidFrom] = msgEnterFromDay
 	}
-	return period{from: sql.NullString{String: from, Valid: true}, to: sql.NullString{String: to, Valid: true}}, true
+	t, errTo := time.Parse(dayLayout, to)
+	switch {
+	case errTo != nil:
+		details[paramPaidTo] = msgEnterToDay
+	case errFrom == nil && t.Before(f):
+		details[paramPaidTo] = msgToBeforeFrom
+	}
+	if len(details) > 0 {
+		return period{}, details
+	}
+	return period{from: sql.NullString{String: from, Valid: true}, to: sql.NullString{String: to, Valid: true}}, nil
 }
 
 type cursor struct{ day, trace string }
@@ -155,9 +174,9 @@ const moves = `p.practice_id = $1 AND p.paid_cents <> 0 AND ` + inPeriod
 func Handler() apierr.Endpoint[Response] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
-		per, ok := parsePeriod(query.Get("paidFrom"), query.Get("paidTo"))
-		if !ok {
-			apierr.WriteError(w, msgPeriod, http.StatusBadRequest)
+		per, details := parsePeriod(query.Get(paramPaidFrom), query.Get(paramPaidTo))
+		if details != nil {
+			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgDaysNotShown, details)
 			return
 		}
 		var after *cursor

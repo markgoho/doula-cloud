@@ -8,7 +8,7 @@ import type {
 	ClaimmoneyResponse,
 	ClaimmoneyState
 } from './bff.generated.js';
-import { isCalendarDay } from './dayRange.js';
+import { rangeErrors, type RangeErrors } from './dayRange.js';
 import type { SentDays } from './sentPeriod.js';
 import { readRoute, routePath } from './bffRoute.js';
 
@@ -29,13 +29,31 @@ export type PayerTotal = ClaimmoneyPayerTotal;
 export type ClaimPaymentsPage = ClaimmoneyResponse;
 
 /**
-The days the payer payments are narrowed to (#3477): `?from=2027-03-01&to=2027-03-31`,
-both or neither, counted by the day a payer paid. Two days that are not a range are no period.
+The days an address names for the payer payments (#3477), as they were typed:
+`?from=2027-03-01&to=2027-03-31`, counted by the day a payer paid.
 */
-export function paidPeriodOf(search: Pick<URLSearchParams, 'get'>): SentDays | undefined {
-	const from = search.get('from') ?? '';
-	const to = search.get('to') ?? '';
-	return isCalendarDay(from) && isCalendarDay(to) && from <= to ? { from, to } : undefined;
+export function typedPaidDays(search: Pick<URLSearchParams, 'get'>): SentDays {
+	return { from: search.get('from') ?? '', to: search.get('to') ?? '' };
+}
+
+/**
+Why two typed days are not a period, per field, in the words the BFF refuses
+them in (#3493). Both blank is no period, which is no error. A day half typed
+reads as blank, so the form says when it holds one.
+*/
+export function paidPeriodErrors({ from, to }: SentDays, isHalfTyped = false): RangeErrors {
+	return from === '' && to === '' && !isHalfTyped ? {} : rangeErrors(from, to);
+}
+
+export function isRefused(errors: RangeErrors): boolean {
+	return Boolean(errors.from ?? errors.to);
+}
+
+/**
+The period two typed days name: none when both are blank, and none when they are refused.
+*/
+export function paidPeriodOf(typed: SentDays): SentDays | undefined {
+	return typed.from === '' || isRefused(paidPeriodErrors(typed)) ? undefined : typed;
 }
 
 /**

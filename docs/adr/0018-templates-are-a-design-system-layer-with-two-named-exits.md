@@ -347,3 +347,10 @@ Filed as [#3670](https://github.com/markgoho/doula-cloud/issues/3670), picked by
 - **`Link` gains `part` (a joined answer, chosen by `aria-current`) and `box` (a separate boxed answer with a check square always drawn, announced as a checkbox).** `chip` stays for a link that is neither, and is no longer the filter's look. Neither is a new Template or a new tier.
 - **`CheckboxGroup` draws separate boxes and `RadioGroup` one joined box**, both on the real native input, so a caller changes nothing. `Checkbox` stays the plain checkbox for agreeing to a statement and the switch (`variant="toggle"`) for on-or-off at once.
 - **`RadioGroup` loses `size` and `trailing`**, which only the style guide used, and gains `isDisabled` per answer and `isLegendHidden`.
+
+## Amendment, 2026-12-22: `ListPage` takes an `errorSummary`
+
+Filed as [#3493](https://github.com/markgoho/doula-cloud/issues/3493), for the Payer payments period filter.
+
+- **`ListPage` gains `errorSummary?`**, drawn above the title as on `FormPage`, and "Error: " goes in the document's title while it is there. It enters on its first consumer, Payer payments, under the 2026-10-25 bar: only the Template holds the place above its title and the document's title.
+- **`DateRangeFields` gains `id?`**, which prefixes the ids of its two boxes so a summary entry can link to the one at fault. One consumer, Payer payments, for the same reason: only the molecule can name its own boxes.

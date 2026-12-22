@@ -15,14 +15,18 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import {
 		claimStateWords,
 		depositsSummary,
 		formatPayment,
+		isRefused,
 		loadClaimPayments,
+		paidPeriodErrors,
 		paidPeriodOf,
+		typedPaidDays,
 		type ClaimPaymentsPage,
 		type Deposit,
 		type DepositClaimState
@@ -50,13 +54,27 @@
 	const LOAD_MORE_FAILED = 'More deposits did not load. Try again.';
 
 	// #3477: the days the address names, counted by the day a payer paid.
-	const period = $derived(paidPeriodOf(page.url.searchParams));
-	let draftFrom = $state('');
-	let draftTo = $state('');
-	$effect(() => {
-		draftFrom = period?.from ?? '';
-		draftTo = period?.to ?? '';
-	});
+	// Read from the search as a string: a summary link changes only the address's fragment, and must not reseed what was typed.
+	const search = $derived(page.url.search);
+	const typed = $derived(typedPaidDays(new URLSearchParams(search)));
+	const period = $derived(paidPeriodOf(typed));
+	const isAddressRefused = $derived(isRefused(paidPeriodErrors(typed)));
+	let draftFrom = $derived(typed.from);
+	let draftTo = $derived(typed.to);
+
+	// #3493: days that are not a range are refused, whether Apply or the address brought them.
+	let rangeErrors = $derived(paidPeriodErrors(typed));
+	const daysId = $props.id();
+	const errors = $derived(
+		[
+			{ message: rangeErrors.from, targetId: `${daysId}-from` },
+			{ message: rangeErrors.to, targetId: `${daysId}-to` }
+		].filter((error): error is { message: string; targetId: string } => error.message !== undefined)
+	);
+	function applyDays(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+		rangeErrors = paidPeriodErrors({ from: draftFrom, to: draftTo }, !event.currentTarget.checkValidity());
+		if (isRefused(rangeErrors)) event.preventDefault();
+	}
 	const basePath = $derived(resolve('/practices/[practiceId]/claim-payments', { practiceId: page.params.practiceId! }));
 
 	const deposits = new PaginatedList<Deposit>({
@@ -95,11 +113,13 @@
 {#snippet content()}
 	{#if hasReadFailed && data === undefined}
 		<ReadFailure message={LOAD_FAILED} {onRetry} />
-	{:else if isBusy || data === undefined}
-		<Skeleton variant="row" lines={4} label="Loading your payer payments" />
 	{:else}
 		{@render periodForm()}
-		{#if isEmpty}
+		{#if isAddressRefused}
+			<!-- Nothing was read for days that are not a range. -->
+		{:else if isBusy || data === undefined}
+			<Skeleton variant="row" lines={4} label="Loading your payer payments" />
+		{:else if isEmpty}
 			<p>
 				{period
 					? `No payer paid a Claim ${sentPeriodWords(period)}.`
@@ -113,11 +133,18 @@
 
 {#snippet periodForm()}
 	<!-- stacked-form:ignore: a GET filter of two dates and Apply, which reaches the right address with no script, as FilterBar's does -->
-	<form method="get" action={basePath} aria-label="Choose which days to show" class="period">
-		<DateRangeFields bind:from={draftFrom} bind:to={draftTo} hint="Both days are included. Counted by the day a payer paid." />
+	<form method="get" action={basePath} aria-label="Choose which days to show" class="period" novalidate onsubmit={applyDays}>
+		<DateRangeFields
+			id={daysId}
+			bind:from={draftFrom}
+			bind:to={draftTo}
+			fromError={rangeErrors.from}
+			toError={rangeErrors.to}
+			hint="Both days are included. Counted by the day a payer paid."
+		/>
 		<div class="period-actions">
 			<Button label="Apply" type="submit" variant="secondary" />
-			{#if period}
+			{#if period || isAddressRefused}
 				<Link href={basePath} label="Clear days" />
 			{/if}
 		</div>
@@ -194,7 +221,11 @@
 		{/if}
 {/snippet}
 
-<ListPage title="Payer payments" {content} />
+{#snippet errorSummary()}
+	<ErrorSummary {errors} />
+{/snippet}
+
+<ListPage title="Payer payments" errorSummary={errors.length > 0 ? errorSummary : undefined} {content} />
 
 <style>
 	@layer components {

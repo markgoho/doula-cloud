@@ -4,7 +4,7 @@
  * wide for a narrow screen, a plan's long trace number, and a reversal.
  */
 import type { ClaimPaymentsPage } from '#lib/claimPayments.js';
-import type { RouteFixture } from '../../../routeFixture.js';
+import type { RouteFixture, RouteVariant } from '../../../routeFixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './ClaimPaymentsScreen.svelte';
 
@@ -40,6 +40,12 @@ export const data: ClaimPaymentsPage = {
 	]
 };
 
+export const refused: RouteVariant<RouteParameters> = {
+	name: 'The payer payments screen, with days that are not a range',
+	url: 'https://example.test/practices/practice-1/claim-payments?from=2027-03-31&to=2027-03-01',
+	props: {}
+};
+
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The payer payments screen',
 	component: Page,
@@ -54,5 +60,6 @@ export const fixture: RouteFixture<RouteParameters> = {
 			isContractor: false
 		}
 	},
-	readyText: 'Payer payments'
+	readyText: 'Payer payments',
+	variants: [refused]
 };

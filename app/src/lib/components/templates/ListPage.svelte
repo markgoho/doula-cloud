@@ -39,6 +39,12 @@
 	import { isInPanel } from '#lib/panelContext.js';
 
 	interface Properties extends PageTitling {
+		/**
+		 * The refusal of the form a list screen holds, such as its filter
+		 * (#3493), above the title as on `FormPage`. Passed only while there
+		 * is one, since it also puts "Error: " in the document's title.
+		 */
+		errorSummary?: Snippet;
 		intro?: Snippet;
 		/**
 		 * The one primary action a list screen carries -- "Invite a Staff
@@ -68,12 +74,12 @@
 		read?: PageReadState;
 	}
 
-	let { title, serviceName, intro, actions, trailing, content, outcome, read = LOADED_PAGE }: Properties = $props();
+	let { title, serviceName, errorSummary, intro, actions, trailing, content, outcome, read = LOADED_PAGE }: Properties = $props();
 
 	const isInsidePanel = isInPanel();
 </script>
 
-<PageTitle page={title} {serviceName} isPending={read.status === 'loading'} />
+<PageTitle page={title} {serviceName} isError={Boolean(errorSummary)} isPending={read.status === 'loading'} />
 
 <container-l class:in-panel={isInsidePanel}>
 	<center-l max="none" gutters={isInsidePanel ? '0' : 'var(--page-gutter)'}>
@@ -89,6 +95,7 @@
 			</stack-l>
 		{:else}
 			<stack-l space="var(--space-group)">
+				{@render errorSummary?.()}
 				{#if outcome}
 					<Notice variant="status" message={outcome} isFocusedOnAppear />
 				{/if}
