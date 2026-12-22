@@ -157,7 +157,7 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		// both write paths run the one shared rule; a Visit created with
 		// no scheduledAt (the "log a past meeting" shape) leaves the
 		// Engagement where it is.
-		if !activateOnScheduled(w, r, c, engagementID, scheduledAt) {
+		if !activateOnScheduled(w, r, c, engagementID, visitID, activity.ActionVisitLogged, scheduledAt) {
 			// coverage:ignore reason: activateOnScheduled only reports false on a DB write failure, not exercised by unit tests
 			return
 		}

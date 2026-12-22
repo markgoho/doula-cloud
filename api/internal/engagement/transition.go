@@ -283,7 +283,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 			// Engagement already holds; the completion cascade below
 			// still runs.
 		case isActivation:
-			moved, err := ActivateFromIntake(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID)
+			moved, err := ActivateFromIntake(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID, nil)
 			if err != nil || !moved {
 				// coverage:ignore reason: DB write failure or a concurrent writer already moved this Engagement, neither exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

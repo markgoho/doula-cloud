@@ -106,7 +106,7 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 		// Setting an instant is the move's trigger; clearing one is the
 		// opposite act and activates nothing. Both answers are
 		// activateOnScheduled's, shared with CreateHandler.
-		if !activateOnScheduled(w, r, c, engagementID, scheduledAt) {
+		if !activateOnScheduled(w, r, c, engagementID, visitID, activity.ActionVisitScheduled, scheduledAt) {
 			// coverage:ignore reason: activateOnScheduled only reports false on a DB write failure, not exercised by unit tests
 			return
 		}

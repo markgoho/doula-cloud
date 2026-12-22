@@ -5,9 +5,19 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"doula-cloud/api/internal/activity"
 )
+
+// ActivationCause is the Visit write that made the automatic move (#3756):
+// which act it was, on which Visit, and the instant that Visit is booked
+// for.
+type ActivationCause struct {
+	Action      activity.EngagementAction
+	VisitID     string
+	ScheduledAt time.Time
+}
 
 // ActivateFromIntake is ADR-0015's `intake -> active` move, and the only
 // place it happens. Both ways of reaching it run this function: the
@@ -15,9 +25,9 @@ import (
 // automatic one ADR-0015 rules -- "`intake` -> `active` happens by
 // itself, the first time a Visit is scheduled" (#895) -- which every
 // Visit write that leaves a scheduled_at non-null calls. One body, so the
-// audit entry the move leaves behind -- ActionCarePhaseChanged, carrying
-// both sides of the status -- can never differ depending on which door
-// the Engagement came through.
+// audit entry the move leaves behind is always ActionCarePhaseChanged with
+// both sides of the status. cause adds what made the automatic move; it is
+// nil on the manual one, where the actor's own press is the cause.
 //
 // moved reports whether this call was the one that made the move. false
 // is the ordinary answer on the automatic path -- an Engagement already
@@ -43,7 +53,7 @@ import (
 // That is the ordinary, expected answer on the automatic path -- every Visit scheduled after the first one finds the Engagement
 // already 'active' -- and it is what makes ADR-0015's "one-way, one-time"
 // rule hold without a separate read-then-check.
-func ActivateFromIntake(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaffID string) (moved bool, err error) {
+func ActivateFromIntake(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaffID string, cause *ActivationCause) (moved bool, err error) {
 	var id string
 	err = tx.QueryRowContext(ctx,
 		`UPDATE engagements SET status = $1 WHERE id = $2 AND status = $3 RETURNING id`,
@@ -57,8 +67,13 @@ func ActivateFromIntake(ctx context.Context, tx *sql.Tx, practiceID, engagementI
 		return false, fmt.Errorf("engagement: activate from intake: %w", err)
 	}
 
-	if err := recordFact(ctx, tx, practiceID, engagementID, actorStaffID, activity.ActionCarePhaseChanged,
-		map[string]any{"statusBefore": StatusIntake, "statusAfter": StatusActive}); err != nil {
+	diff := map[string]any{"statusBefore": StatusIntake, "statusAfter": StatusActive}
+	if cause != nil {
+		diff[activity.DiffKeyCausedBy] = cause.Action
+		diff[activity.DiffKeyVisitID] = cause.VisitID
+		diff[activity.DiffKeyVisitScheduledAt] = cause.ScheduledAt
+	}
+	if err := recordFact(ctx, tx, practiceID, engagementID, actorStaffID, activity.ActionCarePhaseChanged, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return false, err
 	}

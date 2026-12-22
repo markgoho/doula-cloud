@@ -90,6 +90,8 @@ func TestResolve_OpensWhatIsStillThereForTheOwner(t *testing.T) {
 		{b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: b.invoice}), &activityopen.Opens{Kind: activity.TargetInvoice, EngagementID: b.engagementID, InvoiceID: b.invoice}},
 		{b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: unknownID}), nil},
 		{b.on(string(activity.ActionVisitLogged), map[string]any{activity.DiffKeyVisitID: b.visit}), &activityopen.Opens{Kind: activity.TargetVisit, EngagementID: b.engagementID, VisitID: b.visit}},
+		{b.on(string(activity.ActionCarePhaseChanged), map[string]any{activity.DiffKeyVisitID: b.visit}), &activityopen.Opens{Kind: activity.TargetVisit, EngagementID: b.engagementID, VisitID: b.visit}},
+		{b.on(string(activity.ActionCarePhaseChanged), nil), &activityopen.Opens{Kind: activity.TargetEngagement, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionOfferSent), map[string]any{"offerId": unknownID}), &activityopen.Opens{Kind: activity.TargetOffers, EngagementID: b.engagementID, OfferID: unknownID}},
 		{b.on(string(activity.ActionContractorFeePaid), nil), &activityopen.Opens{Kind: activity.TargetDoulaFees, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionSuperbillIssued), map[string]any{"superbillId": b.superbill}), &activityopen.Opens{Kind: activity.TargetSuperbill, EngagementID: b.engagementID, SuperbillID: b.superbill}},
@@ -186,6 +188,8 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionContractSent), nil),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionInvoicePaid), Diff: []byte(`not json`)},
 		b.on(string(activity.ActionVisitLogged), map[string]any{activity.DiffKeyVisitID: b.visit, "assignedStaffId": b.memberID, "visitScheduledAt": "2027-01-05T15:00:00Z"}),
+		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active", activity.DiffKeyCausedBy: activity.ActionVisitLogged, activity.DiffKeyVisitID: b.visit, activity.DiffKeyVisitScheduledAt: "2027-03-07T15:00:00Z"}),
+		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active"}),
 	)
 	const none = `null`
 	want := []string{
@@ -195,6 +199,8 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		`{"kind":"export","values":{"needs":true,"rows":16}}`,
 		none, none, none, none,
 		`{"kind":"doula","values":{"assignedStaffId":"` + b.memberID + `","assignedStaffName":"Priya Raman","visitScheduledAt":"2027-01-05T15:00:00Z"}}`,
+		`{"kind":"change","values":{"causedBy":"visit_logged","statusAfter":"active","statusBefore":"intake","visitScheduledAt":"2027-03-07T15:00:00Z"}}`,
+		`{"kind":"change","values":{"statusAfter":"active","statusBefore":"intake"}}`,
 	}
 	for i, s := range said {
 		got, err := json.Marshal(s.Detail, json.Deterministic(true))

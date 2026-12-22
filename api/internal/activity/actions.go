@@ -515,6 +515,11 @@ const (
 	DiffKeyVisitScheduledAt = "visitScheduledAt"
 	DiffKeyVisitCreatedAt   = "visitCreatedAt"
 
+	// DiffKeyCausedBy is the action whose write made an automatic
+	// ActionCarePhaseChanged move, beside the Visit it wrote (#3756). A
+	// manual move, and a row written before #3756, carries none.
+	DiffKeyCausedBy = "causedBy"
+
 	// DiffKeyContractID, DiffKeyOfferID, DiffKeyInvoiceID, DiffKeyVisitID,
 	// DiffKeySuperbillID and DiffKeyClaimID name the record an Engagement
 	// entry is about
