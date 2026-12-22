@@ -8,11 +8,22 @@ import (
 	"net/http"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/sessionmint"
 )
+
+// alreadyInAPractice refuses an identity that holds a Membership. The
+// Bearer route tells it to sign in; the cookie route's caller is signed in
+// already, and its own code lets the screen offer the Practice (#3404).
+func alreadyInAPractice(isSignedIn bool) *sessionmint.Refusal {
+	if isSignedIn {
+		return &sessionmint.Refusal{Status: http.StatusConflict, Code: apierr.CodeAlreadyInAPractice, Message: MsgYouBelongToAPractice}
+	}
+	return &sessionmint.Refusal{Status: http.StatusConflict, Message: MsgAlreadyBelongsToPractice}
+}
 
 // existingStaff reports what the verified identity already holds, for
 // signup's three-way branch (#745). It returns ok=false when there is no
-// staff row at all, and a non-zero HTTP status when signup must stop --
+// staff row at all, and a refusal when signup must stop --
 // either because the caller already belongs to a Practice, or because
 // the lookup itself failed.
 //
@@ -21,27 +32,27 @@ import (
 // Membership is exactly the person this ticket is about -- a signup that
 // half-landed, or a Staff member whose last Membership was removed --
 // and both of them are starting a Practice, not repeating one.
-func existingStaff(ctx context.Context, tx *sql.Tx, identityUID string) (staffID, workState string, ok bool, status int, msg string) {
+func existingStaff(ctx context.Context, tx *sql.Tx, identityUID string, isSignedIn bool) (staffID, workState string, ok bool, refusal *sessionmint.Refusal) {
 	err := tx.QueryRowContext(ctx,
 		`SELECT id, work_state FROM staff WHERE identity_uid = $1`, identityUID,
 	).Scan(&staffID, &workState)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", "", false, 0, ""
+		return "", "", false, nil
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", "", false, http.StatusInternalServerError, apierr.MsgInternalError
+		return "", "", false, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
 
 	memberships, err := listMemberships(ctx, tx, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", "", false, http.StatusInternalServerError, apierr.MsgInternalError
+		return "", "", false, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
 	if len(memberships) > 0 {
-		return "", "", false, http.StatusConflict, MsgAlreadyBelongsToPractice
+		return "", "", false, alreadyInAPractice(isSignedIn)
 	}
-	return staffID, workState, true, 0, ""
+	return staffID, workState, true, nil
 }
 
 // recordSignupPerson writes what this form said about the person: a

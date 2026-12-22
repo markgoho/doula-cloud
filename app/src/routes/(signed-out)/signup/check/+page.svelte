@@ -31,6 +31,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
 	import SignOutConfirmation from '#lib/components/molecules/SignOutConfirmation.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import CheckAnswers, { type AnswerSection } from '#lib/components/templates/CheckAnswers.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 	import { authRefusal, isEmailAlreadyInUse, refusalErrors, refusalOrConfirmable } from '#lib/formErrors.js';
@@ -125,13 +126,22 @@ import { routeRequest } from '#lib/bffRoute.js';
 	// #1790's 'signup-not-open' is a screen of its own: until the founder
 	// opens the signup gate, the BFF refuses an address he has not added, and
 	// nothing she typed is wrong.
-	let step = $state<'check' | 'confirm-sign-out' | 'signup-not-open'>('check');
+	let step = $state<'check' | 'confirm-sign-out' | 'signup-not-open' | 'already-in-a-practice'>('check');
+	let alreadyInAPractice = $state('');
 
 	// The waitlist, tagged so the teaser's visit counter can tell a visit
 	// sent from this screen from every other (#368).
 	const waitlistURL =
 		'https://doula.cloud/?utm_source=app&utm_medium=signup&utm_campaign=signup-not-open';
 	let signOutWarning = $state<string | undefined>();
+	const heldTitle = $derived(
+		{
+			check: 'Check your answers',
+			'confirm-sign-out': 'Check your answers',
+			'signup-not-open': 'DoulaCloud opens in January 2027',
+			'already-in-a-practice': JOURNEY_CAPTION
+		}[step]
+	);
 	// The ID token this signup runs on, kept across the confirm press. A
 	// plain local: the markup never reads it.
 	let pendingIdToken = '';
@@ -247,6 +257,11 @@ import { routeRequest } from '#lib/bffRoute.js';
 				await signOut(getFirebaseAuth());
 				if (refusal.code === 'SIGNUP_NOT_OPEN') {
 					step = 'signup-not-open';
+					return;
+				}
+				if (refusal.code === 'ALREADY_IN_A_PRACTICE') {
+					alreadyInAPractice = refusal.errors[0].message;
+					step = 'already-in-a-practice';
 					return;
 				}
 				return refusal.errors;
@@ -372,6 +387,12 @@ import { routeRequest } from '#lib/bffRoute.js';
 			onConfirm={handleConfirmSignOut}
 			onCancel={handleCancelSignOut}
 		/>
+	{:else if step === 'already-in-a-practice'}
+		<UnusableLink
+			message={alreadyInAPractice}
+			next={{ label: 'Go to your Practice', href: resolve('/(signed-out)') }}
+			isFocusedOnAppear
+		/>
 	{:else}
 		<!--
 			#1790: in the founder's voice, the teaser's own words for the
@@ -413,7 +434,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	/>
 {:else}
 	<EntryPage
-		title={step === 'signup-not-open' ? 'DoulaCloud opens in January 2027' : 'Check your answers'}
+		title={heldTitle}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 		content={held}
 	/>

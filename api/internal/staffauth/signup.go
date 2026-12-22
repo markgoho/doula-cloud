@@ -36,6 +36,10 @@ const MsgNoMatchingStaffAccount = "no matching staff account"
 // (#745).
 const MsgAlreadyBelongsToPractice = "This account already belongs to a Practice. Sign in instead."
 
+// MsgYouBelongToAPractice is the same refusal for a caller who is already
+// signed in (#3404), so it does not say to sign in.
+const MsgYouBelongToAPractice = "You already belong to a Practice."
+
 // MsgNoAddressToCreateAPractice is what signup answers a caller whose ID
 // token carries no email claim. staff.email is the address the identity
 // authenticated with (#614), so an identity that reports no address has
@@ -163,7 +167,7 @@ func createPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, enq task
 	}
 
 	step := func(_ context.Context, tx *sql.Tx) (sessionmint.Result, error) {
-		resp, refusal := signup(r, tx, verified, req)
+		resp, refusal := signup(r, tx, verified, req, replacesSession)
 		if refusal != nil {
 			return sessionmint.Result{Refusal: refusal}, nil
 		}
@@ -176,9 +180,9 @@ func createPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, enq task
 }
 
 // signup returns the new Practice, or the refusal sessionmint writes in
-// its place -- a refusal rather than a status and a sentence, so the one
-// refusal that names its own code (#1790's) can carry it.
-func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req SignupRequest) (SignupResponse, *sessionmint.Refusal) {
+// its place -- a refusal rather than a status and a sentence, so a
+// refusal that names its own code (#1790's, #3404's) can carry it.
+func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req SignupRequest, isSignedIn bool) (SignupResponse, *sessionmint.Refusal) {
 	ctx := r.Context()
 	identityUID := verified.UID
 
@@ -221,14 +225,14 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 	// This lookup runs before app.current_practice_id is set, which is
 	// what staff_self_visibility (00002) requires to admit her own row --
 	// the same ordering the staff INSERT below depends on.
-	resumeStaffID, resumeWorkState, resuming, status, msg := existingStaff(ctx, tx, identityUID)
-	if status != 0 {
-		return SignupResponse{}, &sessionmint.Refusal{Status: status, Message: msg}
+	resumeStaffID, resumeWorkState, resuming, refusal := existingStaff(ctx, tx, identityUID, isSignedIn)
+	if refusal != nil {
+		return SignupResponse{}, refusal
 	}
 
 	// #1790: until the founder opens the signup gate, only an address on
 	// the signup allowlist creates a Practice. Asked after the 409 above, so
-	// somebody who already belongs to a Practice is still told to sign in,
+	// somebody who already belongs to a Practice is still told so,
 	// and before the first INSERT below, so a refusal leaves no Practice,
 	// no Staff row, no Membership and no Credits. A refused person keeps
 	// the Identity Platform account the screen made first; once the
@@ -280,7 +284,7 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 		// concurrency guard rather than a branch a test can drive.
 		// coverage:ignore reason: two concurrent signups for one identity, not exercised by unit tests
 		if pgerr.IsUniqueViolation(err) {
-			return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusConflict, Message: MsgAlreadyBelongsToPractice}
+			return SignupResponse{}, alreadyInAPractice(isSignedIn)
 		}
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
