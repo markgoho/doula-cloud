@@ -45,7 +45,6 @@ describe('clients/+page.ts load (#539)', () => {
 		expect(result).toMatchObject({ isContractor: true, isOwner: false });
 	});
 
-	// She has no header link, so the count would decide nothing.
 	it('registers the read "Try again" invalidates', async () => {
 		const depends = vi.fn();
 		const parent = vi.fn().mockResolvedValue(membership(['doula'], true));
@@ -54,10 +53,24 @@ describe('clients/+page.ts load (#539)', () => {
 		expect(depends).toHaveBeenCalledWith('app:clients');
 	});
 
-	it('reads no count for a contractor Doula', async () => {
-		await runLoad(['doula'], true);
+	it.each([
+		{ records: 3, isHeld: true },
+		{ records: 0, isHeld: false }
+	])('reads whether a contractor Doula has any Client from her own count of $records (#3757)', async ({ records, isHeld }) => {
+		apiFetch.mockResolvedValue(jsonResponse({ records }));
 
-		expect(apiFetch).not.toHaveBeenCalled();
+		const { result } = await runLoad(['doula'], true);
+
+		await expect(result.hasAnyClient).resolves.toBe(isHeld);
+		expect(apiFetch.mock.calls).toEqual([[`/api/practices/${practiceId}/clients/count`, undefined, loadFetch]]);
+	});
+
+	it('never says a contractor Doula has no Clients when her count cannot be read (#3757)', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ error: 'nope' }, 500));
+
+		const { result } = await runLoad(['doula'], true);
+
+		await expect(result.hasAnyClient).resolves.toBe(true);
 	});
 
 	it('clears the gate for an owner', async () => {

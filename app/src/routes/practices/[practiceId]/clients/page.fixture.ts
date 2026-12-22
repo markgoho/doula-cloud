@@ -213,10 +213,12 @@ export const withEveryone: RouteVariant = {
  * Both of those are this repo's own copy and neither holds a
  * Practice-typed value, so there is no hostile content to choose for this
  * branch: what it renders that the base does not is two fixed strings.
+ * Her empty Past (#3757) is the same tree with shorter strings, so it is
+ * left out on purpose.
  */
 export const asContractorWithNoClients: RouteVariant = {
 	name: 'The Clients list, as a contractor Doula with nobody attached',
-	props: { data: { isContractor: true } },
+	props: { data: { isContractor: true, hasAnyClient: Promise.resolve(false) } },
 	respond: () => jsonResponse({ items: [], hasMore: false })
 };
 
