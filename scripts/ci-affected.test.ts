@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync } from 'node:fs'; // node-import:ignore: mkdtempSync; Bun has no temp-dir API, and readFileSync feeds the synchronous read callback of findEdges
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'; // node-import:ignore: cpSync/mkdirSync/mkdtempSync/rmSync and writeFileSync with a mode; Bun has no copy, mkdir, temp-dir or recursive-remove API, and readFileSync feeds the synchronous read callback of findEdges
 import { tmpdir } from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join/resolve; Bun has no path API
 import {
@@ -581,6 +588,118 @@ describe('the trunk deploy gates in ci.yml', () => {
       results[job] = result(job, gate(job)(results, outputs));
     return ORDER.filter((job) => results[job] === 'success');
   };
+
+  // Runs the `changes` job's own step for a site-only push that follows a
+  // migration commit. The `gh` stand-in answers with the migration commit
+  // when the step does not ask for passing runs only.
+  const siteOnlyPushAfterMigration = (hasMigrationRunPassed: boolean) => {
+    const workflow = Bun.YAML.parse(ci) as {
+      jobs: { changes: { steps: { id?: string; run?: string }[] } };
+    };
+    const step = workflow.jobs.changes.steps.find(
+      ({ id }) => id === 'classify'
+    )?.run;
+    if (!step) throw new Error('no classify step in the changes job');
+
+    const base = mkdtempSync(path.join(tmpdir(), 'ci-range-'));
+    try {
+      const origin = path.join(base, 'origin');
+      const checkout = path.join(base, 'checkout');
+      const bin = path.join(base, 'bin');
+      const output = path.join(base, 'output');
+      const git = (...argv: string[]) =>
+        runOrThrow(['git', '-C', origin, ...argv]).trim();
+      const commit = (message: string, files: Record<string, string>) => {
+        for (const [file, text] of Object.entries(files)) {
+          const target = path.join(origin, file);
+          mkdirSync(path.dirname(target), { recursive: true });
+          writeFileSync(target, text);
+        }
+        git('add', '-A');
+        git('commit', '-q', '-m', message);
+        return git('rev-parse', 'HEAD');
+      };
+
+      runOrThrow(['git', 'init', '-q', '-b', 'trunk', origin]);
+      git('config', 'user.email', 'test@example.com');
+      git('config', 'user.name', 'Test User');
+      for (const file of [
+        '.github/workflows/ci.yml',
+        '.claude/hooks/run.ts',
+        'scripts/ci-affected.ts',
+      ]) {
+        cpSync(path.join(root, file), path.join(origin, file));
+      }
+      const passed = commit('a commit whose run passed', {
+        'api/db/migrations/00001_first.sql': 'select 1;\n',
+        'site/src/routes/+page.svelte': '<h1>Before</h1>\n',
+      });
+      const migration = commit('a migration', {
+        'api/db/migrations/00002_second.sql': 'select 2;\n',
+      });
+      const siteOnly = commit('site/ only', {
+        'site/src/routes/+page.svelte': '<h1>After</h1>\n',
+      });
+      const clone = ['git', 'clone', '-q', '--depth=1'];
+      runOrThrow([...clone, `file://${origin}`, checkout]);
+
+      mkdirSync(bin);
+      writeFileSync(
+        path.join(bin, 'gh'),
+        [
+          '#!/usr/bin/env bash',
+          'case "$2" in',
+          `  */ci.yml/runs*status=success*) echo ${hasMigrationRunPassed ? migration : passed} ;;`,
+          `  */ci.yml/runs*) echo ${migration} ;;`,
+          `  */compare/*...${siteOnly}) echo ahead ;;`,
+          '  *) echo "unexpected: $*" >&2; exit 1 ;;',
+          'esac',
+          '',
+        ].join('\n'),
+        { mode: 0o755 }
+      );
+
+      const { stdout } = runChild(['bash', '-e', '-c', step], {
+        cwd: checkout,
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH}`,
+          EVENT: 'push',
+          REPO: 'owner/repo',
+          SHA: siteOnly,
+          RUNNER_TEMP: base,
+          RUN_EVERYTHING: '',
+          GITHUB_OUTPUT: output,
+        },
+      });
+      const written = readFileSync(output, 'utf8');
+      const isOn = (job: string) => written.includes(`${job}=true\n`);
+      return {
+        stdout,
+        written,
+        ran: deployed({ api: isOn('api'), app: isOn('app'), ops: isOn('ops') }),
+      };
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  };
+
+  test('a site-only push after a migration whose run was canceled runs migrate (#3305)', () => {
+    const push = siteOnlyPushAfterMigration(false);
+    expect(push.stdout).toContain('api/db/migrations/00002_second.sql');
+    expect(push.written).toBe(
+      'api=true\napp=true\nops=true\nseed=true\nsite=true\n'
+    );
+    expect(push.ran).toContain('migrate');
+  });
+
+  test('a site-only push after a migration whose run passed runs site alone', () => {
+    const push = siteOnlyPushAfterMigration(true);
+    expect(push.written).toBe(
+      'api=false\napp=false\nops=false\nseed=false\nsite=true\n'
+    );
+    expect(push.ran).toEqual([]);
+  });
 
   test('a docs-only range deploys nothing', () => {
     expect(deployed({ api: false, app: false, ops: false })).toEqual([]);
