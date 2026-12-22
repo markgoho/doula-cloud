@@ -82,7 +82,7 @@ func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *test
 
 	files := e.archive()
 
-	for _, name := range claimFiles {
+	for _, name := range append([]string{"claim-files/"}, claimFiles...) {
 		if !strings.Contains(files["README.txt"], name) {
 			t.Errorf("README does not name %s", name)
 		}
@@ -143,7 +143,11 @@ func TestHandler_AnErasedClientsReturnedFileIsNotExportedWhileItIsHeld(t *testin
 		t.Fatal("the Erasure emptied a file its hold covers")
 	}
 
-	for name, content := range e.archive() {
+	files := e.archive()
+	if strings.Contains(files["claim_file.csv"], "claim-files/") {
+		t.Error("claim_file.csv names a file the archive does not carry")
+	}
+	for name, content := range files {
 		if strings.Contains(content, "Lovelace") || strings.HasPrefix(name, "claim-files/") {
 			t.Errorf("%s shows an erased Client's name", name)
 		}

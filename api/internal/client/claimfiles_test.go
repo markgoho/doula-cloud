@@ -1,11 +1,13 @@
 package client_test
 
 import (
+	"database/sql"
 	"encoding/json/v2"
 	"net/http"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -81,8 +83,7 @@ func TestErase_AReturnedFileIsKeptUnderTheHoldAndErasedWhenAnOwnerFinishes(t *te
 func TestErase_AReturnedFileNoHoldCoversIsErasedWithTheClient(t *testing.T) {
 	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
 	e := newEraseEnv(t, fixture.At(now))
-	e.submitClaim("", "accepted")
-	e.remitted("PCN3479", "22", "2026-12-20", 0)
+	e.submitClaimThenReverseIt()
 	reversed := e.returned("835-reversed", "PCN3479")
 
 	e.erase()
@@ -107,4 +108,67 @@ func TestErase_AnotherClaimOfTheClientsKeepsTheFileItSharesUnderItsHold(t *testi
 
 	e.requireFile(unheld, &now)
 	e.requireFile(shared, nil)
+}
+
+func (e *eraseEnv) submitClaimThenReverseIt() {
+	e.T.Helper()
+	e.submitClaim("", "accepted")
+	e.remitted("PCN3479", "22", "2026-12-20", 0)
+}
+
+func (e *eraseEnv) inTx(act func(tx *sql.Tx)) {
+	e.T.Helper()
+	tx, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
+	if err != nil {
+		e.T.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	act(tx)
+	if err := tx.Commit(); err != nil {
+		e.T.Fatal(err)
+	}
+}
+
+func TestEraseArrivedClaimFile_EmptiesOnlyAFileOfAnErasedClientWithNoOpenHold(t *testing.T) {
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	e := newEraseEnv(t, fixture.At(now))
+	e.submitClaimThenReverseIt()
+	arrive := func(fileID string) (erased bool) {
+		e.inTx(func(tx *sql.Tx) {
+			var err error
+			if erased, err = client.EraseArrivedClaimFile(t.Context(), tx, fileID, now); err != nil {
+				t.Fatal(err)
+			}
+		})
+		return erased
+	}
+
+	live := e.returned("835-live", "PCN3479")
+	if arrive(live) {
+		t.Error("a file of a Client who was not erased was emptied")
+	}
+	e.requireFile(live, nil)
+
+	e.erase()
+
+	late := e.returned("835-late", "PCN3479")
+	if !arrive(late) {
+		t.Error("a file that arrived for an erased Client is still kept as received")
+	}
+	e.requireFile(late, &now)
+}
+
+func TestEraseClaimFilesOfPractice_EmptiesEveryFileOfThatPracticeOnce(t *testing.T) {
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	e := newEraseEnv(t, fixture.At(now))
+	first, second := e.returned("835-1", "A"), e.returned("835-2", "B")
+	for _, want := range []int{2, 0} {
+		e.inTx(func(tx *sql.Tx) {
+			if n, err := client.EraseClaimFilesOfPractice(t.Context(), tx, e.Practice.ID, now); err != nil || n != want {
+				t.Errorf("emptied %d files, err %v, want %d", n, err, want)
+			}
+		})
+	}
+	e.requireFile(first, &now)
+	e.requireFile(second, &now)
 }

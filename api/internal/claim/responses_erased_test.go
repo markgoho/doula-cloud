@@ -5,8 +5,11 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -28,7 +31,10 @@ func (e *env) filesKeptAsReceived() int {
 }
 
 func TestRemittance_ForAClientErasedUnderAHoldIsAppliedAndItsFileKept(t *testing.T) {
-	e := newEnv(t, fixture.AlsoMounting(fixture.Routes(client.Mount)))
+	e := newEnv(t, fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
+		client.Mount(g, ir)
+		engagement.Mount(g, ir)
+	})))
 	v := e.sent()
 	if held := e.eraseClient().Held; held == nil || !held.AwaitingPayment {
 		t.Fatalf("held = %+v, want a hold that waits for the payment", held)
@@ -49,6 +55,7 @@ func TestRemittance_ForAClientErasedUnderAHoldIsAppliedAndItsFileKept(t *testing
 	if erased := e.lastArrival("fileErased"); erased == nil || *erased != "false" {
 		t.Errorf("fileErased = %v, want the entry in the clear saying false", erased)
 	}
+	reqtest.ExpectStatus(t, http.MethodGet, e.PracticeURL("/engagements/"+e.Engagement.ID+"/activity"), http.StatusOK, e.SignedIn)
 }
 
 func TestRemittance_ForAClientErasedWithNothingHeldIsAppliedAndItsFileErasedOnArrival(t *testing.T) {
