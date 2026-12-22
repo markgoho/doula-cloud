@@ -329,7 +329,7 @@
 				value={body}
 				onInput={(next) => {
 					body = next;
-					messageSent.clear();
+					if (messageSent.message) messageSent.clear();
 				}}
 				ariaLabel={replyLabel}
 				placeholder={replyLabel}
