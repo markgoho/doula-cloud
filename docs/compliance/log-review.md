@@ -1,6 +1,6 @@
 # Log review
 
-**Reviewed 2026-12-22** by an agent for [#3719](https://github.com/markgoho/doula-cloud/issues/3719), against trunk at `7aecbd6f5` plus that issue's own change. It is the evidence for R-9 in the [risk analysis](risk-analysis.md).
+**Reviewed 2026-12-22** by an agent for [#3719](https://github.com/markgoho/doula-cloud/issues/3719), against trunk at `cd9e19806` plus that issue's own change. It is the evidence for R-9 in the [risk analysis](risk-analysis.md).
 
 It answers three questions: what DoulaCloud's code writes to a log, what else reaches Cloud Logging, and how long it stays and who can read it.
 
@@ -96,13 +96,21 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 | `tools/covcheck/main.go`:38, 43, 49, 57, 62, 66, 68 | Coverage and test sharding output: package names, file paths, line numbers | No PHI |
 | `tools/testshard/main.go`:31, 35, 51 | Coverage and test sharding output: package names, file paths, line numbers | No PHI |
 
+### What the libraries write
+
+- **`net/http`'s server** writes to the same log: a failed connection, a header written twice, and a handler's panic with its stack and the caller's IP address. No URL, header or body.
+- **stripe-go** had its own logger, which printed the whole error. `stripeapi` turns it off.
+- **pgx** logs only through a tracer, and none is set.
+- **gRPC and Google's client libraries** (Cloud Storage, Cloud Tasks, Identity Platform): gRPC writes its own connection errors to stderr and nothing below that level. The client libraries log requests only when `GOOGLE_SDK_GO_LOGGING_LEVEL` is set, and nothing in this repository sets it.
+- **goose** prints migration file names and times, in CI.
+
 ### Repeating it
 
 ```sh
-grep -rnE '\blog\.(Print|Fatal|Panic|Output)|\bslog\.|os\.Std(err|out)|fmt\.Print|\bpanic\(|\brecover\(\)' api --include='*.go' --exclude='*_test.go'
+grep -rnE '^[^/]*\b(log\.(Print|Fatal|Panic|Output)\w*\(|slog\.\w+\(|os\.Std(err|out)|fmt\.Print|panic\(|println\(|recover\(\))' api --include='*.go' --exclude='*_test.go'
 ```
 
-Compare the result with the tables, and judge each new line by the section above. Nothing in the build finds PHI in a log line. `api/.golangci.yml` refuses two calls that would put a whole payload in one, `httputil.Dump*` and `stripe.NewClient`, and no more than that.
+It prints one line per site, 119 at this review, and leaves out comments. Compare the result with the tables, and judge each new line by the section above. Nothing in the build finds PHI in a log line. `api/.golangci.yml` refuses two calls that would put a whole payload in one, `httputil.Dump*` and `stripe.NewClient`, and no more than that.
 
 ## What else reaches Cloud Logging
 
@@ -113,7 +121,7 @@ Read from the live project on 2026-12-22, by field name and shape, over the last
 | Cloud Run request log, `doula-api` and `doula-ops` | Method, full URL with its query string, status, sizes, latency, the reader's IP address, user agent and referring page. No cookie, no other header and no body | **Yes, in three ways.** See below |
 | Load balancer request log | Nothing: no backend service turns logging on | No |
 | Cloud Run stdout and stderr | The lines in the tables above. In 7 days: startup lines and two dropped Stedi events | No |
-| Cloud SQL `postgres.log` | Checkpoints, vacuums, and for a failed statement its error, detail and text. Parameters are not logged (`log_parameter_max_length_on_error` is 0), so a statement from the API shows `$1`. A constraint violation's detail prints the row's values. No such line was there in the 30 days | **It can**, on the first violated constraint |
+| Cloud SQL `postgres.log` | Checkpoints, vacuums, and for a failed statement its error, detail and text. Parameters are not logged (`log_parameter_max_length_on_error` is 0), so a statement from the API shows `$1`. A constraint violation's detail prints the row's values, and a data exception's message quotes the value it refused. `pgerr.Loggable` keeps that message out of the API's own lines, but Postgres writes it here itself. No detail line that quotes a row was there in the 30 days | **It can**, on the first violated constraint or refused value |
 | Cloud Scheduler | Job names and the result of each run | No |
 | Audit logs | Who called which Google API | No |
 
@@ -141,7 +149,7 @@ There is no other bucket, and no sink but the two Google makes, so no log is cop
 | `markgoho@gmail.com` | `roles/owner`. The only person |
 | `terraform-plan@` | `roles/viewer`, and `roles/iam.securityReviewer`, which adds the private audit logs. The founder can act as it, and so can **any GitHub Actions workflow in this repository**, on any branch: its workload identity grant names the repository and nothing narrower. The daily hosting edge check reads the request log this way |
 | `850855848778@cloudservices` | `roles/editor`; Google's own agent |
-| Cloud Build's two service accounts | Their Google-defined roles. No Cloud Build job runs here |
+| Cloud Build's two service accounts | Their Google-defined roles. Nothing in this repository starts a Cloud Build job |
 
 `roles/firebase.managementServiceAgent`, held by two Google service agents, can change the project's IAM policy, so it could grant itself a read. No account holds a role whose purpose is logging, the `_AllLogs` view has no policy of its own, the project has no parent organization or folder, and neither `terraform-plan@` nor `firebase-adminsdk-rq3g0@` has a downloaded key.
 
