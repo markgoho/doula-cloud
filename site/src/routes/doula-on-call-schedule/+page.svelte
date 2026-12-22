@@ -26,7 +26,10 @@ January 2027, so the page asks for nothing else.
 			The On call screen shows each birth in your practice across the days, and who's on call. A
 			birth with no doula on it yet shows there too, with nobody on call.
 		</p>
-		<p>On days nobody is on call, an owner or an admin can press Add a Doula.</p>
+		<p>
+			On days nobody is on call, an owner or an admin can press Add a Doula.
+			In a solo practice, days you're away say Find a backup.
+		</p>
 		<p>
 			Look at tonight, the next 7 days, or days you pick, and filter to births that need cover or to
 			one doula.

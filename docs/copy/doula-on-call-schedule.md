@@ -49,7 +49,7 @@ DoulaCloud opens in January 2027, so you can't try this yet.
 
 The On call screen shows each birth in your practice across the days, and who's on call. A birth with no doula on it yet shows there too, with nobody on call.
 
-On days nobody is on call, an owner or an admin can press Add a Doula.
+On days nobody is on call, an owner or an admin can press Add a Doula. In a solo practice, days you're away say Find a backup.
 
 Look at tonight, the next 7 days, or days you pick, and filter to births that need cover or to one doula.
 
