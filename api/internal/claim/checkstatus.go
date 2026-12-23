@@ -115,7 +115,7 @@ func buildStatusRequest(ctx context.Context, tx *sql.Tx, practiceID string, view
 	person := ""
 	for _, l := range view.Lines {
 		if l.RenderingNPI != nil && *l.RenderingNPI == billing.NPI {
-			person = l.RenderingName
+			person = l.filingName
 		}
 	}
 	from := earliestService(view.Lines)

@@ -169,3 +169,14 @@ func TestServeStaff_SignsInAtTheRealOrFixedInstant(t *testing.T) {
 		t.Fatalf("served at %q, want %q", got, at.Format(time.RFC3339))
 	}
 }
+
+func TestScene_DeleteLoginRedactsTheirRow(t *testing.T) {
+	s := fixture.NewScene(t, whoAmI)
+	doula := s.Colleague()
+
+	s.DeleteLogin(doula)
+
+	if !testdb.Scalar[bool](t, s.DB.Admin, `SELECT deleted_at IS NOT NULL FROM staff WHERE id = $1`, doula.ID) {
+		t.Fatal("the login still stands")
+	}
+}

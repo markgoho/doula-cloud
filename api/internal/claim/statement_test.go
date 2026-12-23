@@ -183,10 +183,7 @@ func TestStatement_LapsedByTheTimeTheOutboxFilesItIsNotFiledAndCanBeSentAgain(t 
 func TestStatement_ADoulaWhoHasLeftDoesNotHoldBackAWithdrawal(t *testing.T) {
 	e := newEnv(t)
 	second := e.secondDoula()
-	v := e.draft(e.visitBy(e.Engagement.ID, second.ID, visitDay, 45))
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.drain()
-	e.remit("TRN-1", paying(v.PatientControlNumber, 8437))
+	v := e.paidFor(second)
 	testdb.EndMembership(t, e.DB, e.Practice.ID, second.ID, e.Staff.ID)
 
 	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)

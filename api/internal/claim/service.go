@@ -80,13 +80,16 @@ const visitMoment = `COALESCE(v.started_at, v.scheduled_at) IS NOT NULL, COALESC
 
 func loadVisit(ctx context.Context, tx *sql.Tx, engagementID, visitID string) (visitRow, error) {
 	v := visitRow{id: visitID}
-	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.npi, `+visitMoment+`
-		   FROM visits v JOIN staff s ON s.id = v.staff_id WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
-	).Scan(&v.staffID, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded, &v.place)
+	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.id IS NULL, s.npi, `+visitMoment+`
+		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
+	).Scan(&v.staffID, &v.loginDeleted, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded, &v.place)
 	return v, err //nolint:wrapcheck // the caller tells a missing Visit from a failure
 }
 
 func fillLine(ctx context.Context, tx *sql.Tx, f engagementFacts, engagementID string, v visitRow) (Line, string, error) {
+	if v.loginDeleted {
+		return Line{}, reasonWords[ReasonLoginDeleted], nil
+	}
 	b, reason := settle(f, v)
 	if reason != "" {
 		return Line{}, reasonWords[reason], nil
@@ -125,7 +128,7 @@ func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 	for i := range v.Lines {
 		l := &v.Lines[i]
 		at := slices.IndexFunc(all, func(o visitFound) bool { return o.opt.VisitID == l.VisitID })
-		if at >= 0 {
+		if at >= 0 && !l.loginDeleted {
 			checkVisit(res, f, all, all[at].row, l, v.isCorrection())
 		}
 	}

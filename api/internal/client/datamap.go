@@ -272,7 +272,7 @@ var dataTables = []DataTable{
 	{
 		Name: "claim_lines",
 		Kept: map[string][]string{billingRecord: {"diagnosis_code", "limits", "modifiers", "payer_id", "place_of_service", "procedure_code",
-			"program_id", "region", "region_place", "rendering_npi", "service_id"}},
+			"program_id", "region", "region_place", "rendering_npi", "service_id"}, staffOwn: {"rendering_name"}},
 		Stays:      followsRow,
 		ExportFile: "claim_line.csv",
 	},

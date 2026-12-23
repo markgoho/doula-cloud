@@ -136,11 +136,11 @@ var seedStatements = []string{
 	 VALUES ({id16}, {practice}, {id15}, 2, '7', 'frozen', {time}, {staff}, '{pcn}', 'zz:claim_versions.payer_claim_number', gen_random_uuid(),
 	     'standing_order', 'zz:claim_versions.recommendation_source', {staff})`,
 	`INSERT INTO claim_lines (id, practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
-	     procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, region, region_place, limits,
+	     procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, region, region_place, limits,
 	     rate_cents, expected_cents, charge_cents)
 	 VALUES ({id17}, {practice}, {id16}, 1, {id12}, '2026-01-02', 'zz:claim_lines.payer_id', 'zz:claim_lines.program_id', {id18},
 	     'zz:claim_lines.service_id', 'zz:claim_lines.procedure_code', '["zz:claim_lines.modifiers"]', 1, 'zz:claim_lines.place_of_service',
-	     'zz:claim_lines.diagnosis_code', {staff}, 'zz:claim_lines.rendering_npi', 'zz:claim_lines.region', 'zz:claim_lines.region_place',
+	     'zz:claim_lines.diagnosis_code', {staff}, 'zz:claim_lines.rendering_npi', 'zz:claim_lines.rendering_name', 'zz:claim_lines.region', 'zz:claim_lines.region_place',
 	     '{"m":"zz:claim_lines.limits"}', 100, 100, 100)`,
 	`INSERT INTO claim_visits (practice_id, claim_id, visit_id) VALUES ({practice}, {id15}, {id12})`,
 	`INSERT INTO claim_submissions (practice_id, claim_id, version_id, created_at, requested_by, status, dead_letter_reason, last_error,

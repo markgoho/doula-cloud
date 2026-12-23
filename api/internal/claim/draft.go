@@ -54,9 +54,10 @@ func periodOn(ctx context.Context, tx *sql.Tx, engagementID, date string) (perio
 }
 
 type visitRow struct {
-	id, staffID string
-	npi         sql.NullString
-	moment      visit.Moment
+	id, staffID  string
+	loginDeleted bool
+	npi          sql.NullString
+	moment       visit.Moment
 	// hasStart is false where nobody recorded or scheduled when it began, so
 	// moment.Start is only when it was logged.
 	hasStart bool

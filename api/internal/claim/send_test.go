@@ -36,18 +36,7 @@ func (e *env) send(claimID string, want int, body claim.SendRequest) {
 
 func (e *env) drain() {
 	e.T.Helper()
-	tx, err := e.DB.App.BeginTx(e.T.Context(), nil)
-	if err != nil {
-		e.T.Fatal(err)
-	}
-	worker := claim.Worker{Client: e.fake, Now: func() time.Time { return e.now }}
-	if err := worker.ProcessPending(e.T.Context(), tx); err != nil {
-		_ = tx.Rollback()
-		e.T.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		e.T.Fatal(err)
-	}
+	e.DB.RunAsWorker(e.T, claim.Worker{Client: e.fake, Now: func() time.Time { return e.now }}.ProcessPending)
 }
 
 func (e *env) makeDue() {

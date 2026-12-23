@@ -89,6 +89,10 @@ func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (
 		internalError(w)
 		return view, false
 	}
+	if len(view.Lines) == 0 {
+		refuse(w, MsgNoLines)
+		return view, false
+	}
 	if !c.Reader.IsOwnerOrAdmin() {
 		for _, l := range view.Lines {
 			if l.RenderingStaffID != c.StaffID {
@@ -239,12 +243,16 @@ func serviceDates(lines []Line) []string {
 	return dates
 }
 
-// freeze copies what a draft reads live (the Visit's minutes, the Doula's NPI
-// and the Practice's charge) onto each line, then freezes the version with who and when.
+// freeze copies what a draft reads live (the Visit's minutes, the Doula's name
+// and NPI, and the Practice's charge) onto each line, then freezes the version with who and when.
 func freeze(ctx context.Context, c staffauth.Call, view View) error {
+	if len(view.Lines) == 0 {
+		// coverage:ignore reason: loadForSend refused a Claim with no lines earlier in this transaction
+		return errNoLines
+	}
 	if view.FrequencyCode != FrequencyVoid {
 		if _, err := c.Tx.ExecContext(ctx,
-			`UPDATE claim_lines l SET minutes = vis.duration_minutes, rendering_npi = s.npi
+			`UPDATE claim_lines l SET minutes = vis.duration_minutes, rendering_npi = s.npi, rendering_name = s.name
 			   FROM visits vis, staff s
 			  WHERE l.version_id = $1 AND vis.id = l.visit_id AND s.id = l.rendering_staff_id`, view.VersionID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

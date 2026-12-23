@@ -15,10 +15,10 @@ const MsgCannotRefile = "Only a Claim the clearinghouse or the payer returned un
 
 const refileLines = `
 INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
-                         procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, minutes,
+                         procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, minutes,
                          region, region_place, rate_cents, expected_cents, charge_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at)
 SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
-       procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, minutes,
+       procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, minutes,
        region, region_place, rate_cents, expected_cents, charge_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at
   FROM claim_lines WHERE version_id = $1`
 
