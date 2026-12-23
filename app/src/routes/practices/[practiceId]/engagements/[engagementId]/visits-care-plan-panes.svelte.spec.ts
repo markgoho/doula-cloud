@@ -71,13 +71,8 @@ async function renderVisits(
 	});
 	const visitsLoad = new SectionState<void>(undefined);
 	await visitsLoad.load(() => Promise.resolve(), '');
-	const calls = {
-		loadVisits: vi.fn(() => Promise.resolve()),
-		loadOnCall: vi.fn(() => Promise.resolve()),
-		loadActivity: vi.fn(() => Promise.resolve()),
-		refreshWhoIsOn: vi.fn(() => Promise.resolve()),
-		refreshStatusAfterScheduling: vi.fn(() => Promise.resolve())
-	};
+	const loadVisits = vi.fn(() => Promise.resolve());
+	const changed = vi.fn<(change: string) => Promise<void>>(() => Promise.resolve());
 	await render(VisitsPane, {
 		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
@@ -91,9 +86,10 @@ async function renderVisits(
 		isClientErased: false,
 		erasedBecause: () => '',
 		loadFailure: failure,
-		...calls
+		loadVisits,
+		facts: { changed }
 	});
-	return { visits, ...calls };
+	return { visits, loadVisits, changed };
 }
 
 const twoDoulas: VisitAssignee[] = [
@@ -297,27 +293,25 @@ describe('Visits: Move and Schedule (#3655)', () => {
 
 	it('moves a Visit in the Schedule\'s drawer, reads the Visits again and returns focus to Move', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
-		const { loadVisits, refreshStatusAfterScheduling, loadActivity } = await renderVisits({ upcoming: [coming], items: [] });
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await moveTo('2026-12-29', '10:00', /^Move the Visit on/);
 
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
 		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z' });
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
-		expect(refreshStatusAfterScheduling).toHaveBeenCalledWith('2026-12-29T15:00:00.000Z');
-		await vi.waitFor(() => expect(loadActivity).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
 		await expect.element(testPage.getByText('Visit saved: Tue Dec 29, 10:00am.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: /^Move the Visit on/ })).toHaveFocus();
 	});
 
 	it('gives a Visit with no day its first one from Schedule', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
-		const { refreshStatusAfterScheduling } = await renderVisits({ upcoming: [unscheduled], items: [] });
+		const { changed } = await renderVisits({ upcoming: [unscheduled], items: [] });
 
 		await moveTo('2026-12-30', '09:30', /^Schedule the Visit/);
 
-		await vi.waitFor(() => expect(refreshStatusAfterScheduling).toHaveBeenCalledWith('2026-12-30T14:30:00.000Z'));
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
 	});
 
 	it('clears the day from the Move drawer', async () => {
@@ -364,7 +358,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 describe('Visits: Add a Visit (#3655)', () => {
 	it('adds a Visit with no day from the Schedule\'s drawer, which asks nothing about whose care', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ visitId: 'new', staffId: 'staff-1', notifiedStaffIds: [] }));
-		const { loadVisits, refreshWhoIsOn, loadOnCall } = await renderVisits({ upcoming: [], items: [] });
+		const { changed } = await renderVisits({ upcoming: [], items: [] });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await expect.element(testPage.getByRole('button', { name: 'Change whose care' })).not.toBeInTheDocument();
@@ -372,9 +366,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 
 		await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
 		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({});
-		expect(loadVisits).toHaveBeenCalled();
-		expect(refreshWhoIsOn).toHaveBeenCalled();
-		expect(loadOnCall).toHaveBeenCalled();
+		expect(changed).toHaveBeenCalledWith('visitAdded');
 		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' }).first()).toHaveFocus();
 	});
 
@@ -483,20 +475,20 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 	it('records a Visit start time and duration, sending only what changed', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
-		const { loadVisits } = await renderVisits({ upcoming: [coming], items: [] });
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		await testPage.getByLabelText('Started at').fill('2027-03-15T10:30');
 		await testPage.getByLabelText('How long it lasted').fill('45');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
 		expectOneWrite('timing', { startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
 	});
 
 	it('changes the type of a Visit alone, and names it when the BFF refuses it', async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { type: 'Choose Prenatal, Birth or Postpartum' }));
-		const { loadVisits } = await renderVisits({ upcoming: [{ ...coming, type: 'birth' }], items: [] });
+		const { changed } = await renderVisits({ upcoming: [{ ...coming, type: 'birth' }], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		const types = testPage.getByRole('group', { name: 'Visit type' });
@@ -504,13 +496,13 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await types.getByRole('radio', { name: 'Prenatal' }).click();
 		await saveRefusedThenTaken('Choose Prenatal, Birth or Postpartum', '#change-visit-type-coming-prenatal');
 
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
 		expectOneWrite('type', { type: 'prenatal' });
 	});
 
 	it('asks where it happened with nothing chosen, sends the answer, and shows the one recorded', async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { place: 'Choose where the Visit happened' }));
-		const { loadVisits } = await renderVisits({ upcoming: [coming], items: [] });
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		const places = testPage.getByRole('group', { name: 'Where it happened' });
@@ -518,7 +510,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await places.getByRole('radio', { name: 'Video, with the Client at home' }).click();
 		await saveRefusedThenTaken('Choose where the Visit happened', '#change-visit-place-coming-home');
 
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
 		expectOneWrite('place', { place: 'video_home' });
 	});
 
@@ -739,7 +731,7 @@ describe('the list for the next Visit', () => {
 
 	it('is on the Visit that takes it, where Staff add to it and mark an item done', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse(asked)));
-		const { loadVisits, loadActivity } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked] }, unscheduled] });
+		const { changed } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked] }, unscheduled] });
 		await expect.element(list().getByText(/^Added by Jordan Client, Dec 17/)).toBeVisible();
 
 		await list().getByRole('button', { name: 'Mark done: Night feeds' }).click();
@@ -753,8 +745,7 @@ describe('the list for the next Visit', () => {
 			'/api/practices/practice-1/engagements/engagement-1/visit-list/item-1/done',
 			'/api/practices/practice-1/engagements/engagement-1/visit-list'
 		]);
-		expect(loadVisits).toHaveBeenCalledTimes(2);
-		expect(loadActivity).toHaveBeenCalledTimes(2);
+		expect(changed.mock.calls).toEqual([['visitListChanged'], ['visitListChanged']]);
 	});
 
 	it('shows what is waiting while no Visit is to come, with nothing to add', async () => {

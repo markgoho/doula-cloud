@@ -20,10 +20,10 @@ interface Setup {
 	offer?: PayerOffer;
 	canWrite?: boolean;
 	respond?: (path: string, init?: RequestInit) => Response | undefined;
-	onRecorded?: () => void;
+	onChanged?: () => void;
 }
 
-async function setup({ items = [], offer: offered, canWrite = true, respond, onRecorded }: Setup = {}) {
+async function setup({ items = [], offer: offered, canWrite = true, respond, onChanged }: Setup = {}) {
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const custom = respond?.(path, init);
@@ -31,7 +31,7 @@ async function setup({ items = [], offer: offered, canWrite = true, respond, onR
 		if (path.endsWith('/payer-offer')) return jsonResponse(offered ? { offer: offered } : {});
 		return jsonResponse({ items });
 	});
-	await render(PayerSection, { practiceId: 'practice-1', engagementId: 'engagement-1', canWrite, today: '2027-04-01', timeZone: 'America/New_York', onRecorded });
+	await render(PayerSection, { practiceId: 'practice-1', engagementId: 'engagement-1', canWrite, today: '2027-04-01', timeZone: 'America/New_York', onChanged });
 }
 
 const writes = () => apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
@@ -83,13 +83,13 @@ describe('The Payer section of an Engagement (#3466)', () => {
 	});
 
 	it('records a Payer from a date, and tells the screen so what depends on it reads again (#3579)', async () => {
-		const onRecorded = vi.fn();
+		const onChanged = vi.fn();
 		await setup({
-			onRecorded,
+			onChanged,
 			respond: (path, init) => (init?.method === 'POST' ? jsonResponse({ ...open, effectiveFrom: '2027-04-23' }, 201) : undefined)
 		});
 
-		expect(onRecorded).not.toHaveBeenCalled();
+		expect(onChanged).not.toHaveBeenCalled();
 		await page.getByRole('button', { name: 'Record who pays' }).click();
 		await page.getByRole('radio', { name: 'Medicaid', exact: true }).click();
 		await page.getByLabelText('State').selectOptions('NY');
@@ -102,7 +102,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		const [path, init] = defined(writes()[0]);
 		expect(path).toBe('/api/practices/practice-1/engagements/engagement-1/payer-periods');
 		expect(sentJson(init)).toEqual({ kind: 'medicaid_ffs', jurisdiction: 'NY', plan: '', memberId: 'AB12345C', sex: 'F', effectiveFrom: '2027-04-23' });
-		expect(onRecorded).toHaveBeenCalledTimes(1);
+		expect(onChanged).toHaveBeenCalledTimes(1);
 	});
 
 	it('names a date that is not a date without asking the server', async () => {
@@ -169,8 +169,10 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		expect(writes()).toHaveLength(0);
 	});
 
-	it('ends a Payer on its last day', async () => {
+	it('ends a Payer on its last day, and tells the screen', async () => {
+		const onChanged = vi.fn();
 		await setup({
+			onChanged,
 			items: [open],
 			respond: (path, init) => (init?.method === 'POST' ? jsonResponse({ ...open, effectiveTo: '2027-06-30' }) : undefined)
 		});
@@ -183,6 +185,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		const [path, init] = defined(writes()[0]);
 		expect(path).toBe('/api/practices/practice-1/engagements/engagement-1/payer-periods/p-2/end');
 		expect(sentJson(init)).toEqual({ effectiveTo: '2027-06-30' });
+		await vi.waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
 	});
 
 	it('asks for the last day when it is left blank', async () => {
