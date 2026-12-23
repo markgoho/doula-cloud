@@ -156,7 +156,7 @@ There is no other bucket, and no sink but the two Google makes, so no log is cop
 
 `roles/firebase.managementServiceAgent`, held by two Google service agents, can change the project's IAM policy, so it could grant itself a read. No account holds a role whose purpose is logging, the `_AllLogs` view has no policy of its own, the project has no parent organization or folder, and neither `terraform-plan@` nor `firebase-adminsdk-rq3g0@` has a downloaded key.
 
-**Data Access audit logs are not configured**: the project's policy has no `auditConfigs`. Google still writes some by itself, for IAM credentials and BigQuery. Nothing records who read a log.
+**Data Access audit logs are not configured**: the project's policy has no `auditConfigs`. Google still writes some by itself, for IAM credentials and BigQuery. Nothing records who read a log. [#4013](https://github.com/markgoho/doula-cloud/issues/4013) changes this, the retention and Postgres's log detail after this review: see [Log settings](../infrastructure.md#log-settings-4013).
 
 ### What the retention should be
 

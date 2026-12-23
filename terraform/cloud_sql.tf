@@ -88,6 +88,12 @@ resource "google_sql_database_instance" "doula_cloud_pg" {
       data_cache_enabled = false
     }
 
+    # Keeps a violated constraint's row values out of the server log (#4013).
+    database_flags {
+      name  = "log_error_verbosity"
+      value = "terse"
+    }
+
     ip_configuration {
       custom_subject_alternative_names              = []
       enable_private_path_for_google_cloud_services = false

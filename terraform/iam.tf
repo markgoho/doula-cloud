@@ -427,6 +427,8 @@ resource "google_project_iam_member" "markgoho_owner" {
 # backend needs and which stays by hand because that bucket is not owned at
 # all (docs/infrastructure.md, "State").
 #
+# Its `roles/viewer` is also what `hosting-edge-check.yml` reads logs through (#4013).
+#
 # `description` is explicitly `null`, matching the three accounts above,
 # because the live account has none. ADR-0034's first mechanism is
 # import-only until the plan is empty: writing one here would be a change,
