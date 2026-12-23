@@ -93,10 +93,10 @@ func newTwoOwnersEnv(t *testing.T) (e *env, other fixture.StaffRecord) {
 	return e, other
 }
 
-func (e *env) requireOwnersLeft(want int, practiceID string) {
+func (e *env) requireOneOwnerLeft(practiceID string) {
 	e.T.Helper()
-	if n := testdb.Scalar[int](e.T, e.DB.Admin, ownersLeft, practiceID); n != want {
-		e.T.Fatalf("Owners left = %d, want %d", n, want)
+	if n := testdb.Scalar[int](e.T, e.DB.Admin, ownersLeft, practiceID); n != 1 {
+		e.T.Fatalf("Owners left = %d, want 1", n)
 	}
 }
 
@@ -119,7 +119,7 @@ func TestDeleteLoginHandler_OverlapsTheOtherOwnersLastAct(t *testing.T) {
 			act, deletion := e.overlap(holdStaff, other.ID,
 				e.acting(e.As(other), tc.act(other.ID)), e.deletingLogin(e.SignedIn))
 
-			e.requireOwnersLeft(1, e.Practice.ID)
+			e.requireOneOwnerLeft(e.Practice.ID)
 			e.requireAnswers([]int{act, deletion}, tc.done, http.StatusConflict)
 			requireNotErased(t, e)
 		})
@@ -129,7 +129,7 @@ func TestDeleteLoginHandler_OverlapsTheOtherOwnersLastAct(t *testing.T) {
 			deletion, act := e.overlap(holdSessions, e.Staff.UID,
 				e.deletingLogin(e.SignedIn), e.acting(e.As(other), tc.act(other.ID)))
 
-			e.requireOwnersLeft(1, e.Practice.ID)
+			e.requireOneOwnerLeft(e.Practice.ID)
 			e.requireAnswers([]int{deletion, act}, http.StatusNoContent, http.StatusConflict)
 		})
 		t.Run(name+" second, by the one who is leaving", func(t *testing.T) {
@@ -139,7 +139,7 @@ func TestDeleteLoginHandler_OverlapsTheOtherOwnersLastAct(t *testing.T) {
 			deletion, act := e.overlap(holdSessions, e.Staff.UID,
 				e.deletingLogin(e.SignedIn), e.acting(otherBrowser, tc.act(other.ID)))
 
-			e.requireOwnersLeft(1, e.Practice.ID)
+			e.requireOneOwnerLeft(e.Practice.ID)
 			e.requireAnswers([]int{deletion, act}, http.StatusNoContent, http.StatusForbidden)
 		})
 	}
@@ -172,8 +172,8 @@ func TestDeleteLoginHandler_TwoPeopleWhoShareTwoPractices(t *testing.T) {
 		one, two := e.overlap(holdPractice, second, e.deletingLogin(e.As(other)), e.deletingLogin(e.SignedIn))
 
 		e.requireAnswers([]int{one, two}, http.StatusNoContent, http.StatusConflict)
-		e.requireOwnersLeft(1, first)
-		e.requireOwnersLeft(1, second)
+		e.requireOneOwnerLeft(first)
+		e.requireOneOwnerLeft(second)
 		requireNotErased(t, e)
 	})
 
@@ -186,8 +186,8 @@ func TestDeleteLoginHandler_TwoPeopleWhoShareTwoPractices(t *testing.T) {
 		one, two := e.overlap(holdPractice, second, e.deletingLogin(e.As(other)), e.deletingLogin(e.SignedIn))
 
 		e.requireAnswers([]int{one, two}, http.StatusNoContent, http.StatusNoContent)
-		e.requireOwnersLeft(1, first)
-		e.requireOwnersLeft(1, second)
+		e.requireOneOwnerLeft(first)
+		e.requireOneOwnerLeft(second)
 	})
 }
 
