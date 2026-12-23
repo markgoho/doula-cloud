@@ -296,6 +296,13 @@ export interface ClaimRecurringDifference {
 	amounts: ClaimDifferenceAmount[];
 }
 
+export interface ClaimRefusedWithdrawal {
+	sentOn: string;
+	sentByName: string;
+	answeredOn: string;
+	payerSays: string;
+}
+
 export interface ClaimRemovable {
 	visits: ClaimRemovableVisit[];
 	withdrawFirst: boolean;
@@ -406,6 +413,7 @@ export interface ClaimView {
 	nextPayers?: ClaimNextPayer[];
 	rules: PayerratesShownRule[];
 	removable?: ClaimRemovable;
+	refusedWithdrawals?: ClaimRefusedWithdrawal[];
 }
 
 export interface ClaimVisitOption {

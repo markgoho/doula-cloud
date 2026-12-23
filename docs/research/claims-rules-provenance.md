@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 62 | 46 | 1 | 15 | 0 | 0 |
+| New York fee-for-service | 63 | 46 | 1 | 16 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 16 | 13 | 0 | 3 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **219** | **150** | **1** | **57** | **11** | **15** |
+| **All** | **220** | **150** | **1** | **58** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 113 of 182.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 113 of 183.
 
 <!-- end -->
 
@@ -82,6 +82,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N40b | A statement must also cover the date of service of a Claim, a correction or a Claim sent again. A withdrawal and a status check are not held to it | It is the strict reading: it holds back a Claim the edit is described as refusing, says which day is not covered, and never sends one on a guess. Asked in Q-EMED-7. | 2027-03-31 |
 | N42 | A contractor's work is billed through the group like an employee's | The manual takes a "member" with a written agreement and does not ask for employment. Whether a contractor is one is the open question in "A contractor in a group". Asked in Q-DOH-1. | 2027-03-31 |
 | N51 | What counts as one of the two | Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5. | 2027-03-31 |
+| N56a | A withdrawal the payer refused leaves the Claim as it was: it can be withdrawn again, naming the last paid version's number, or corrected | The payment still stands and no source limits the number of voids. The payer refuses a void it does not want, and that answer is shown and changes nothing. Asked in Q-EMED-14. | 2027-03-31 |
 | M3 | Each plan takes T1032 and T1033 with no modifier | The manual gives these codes for the benefit in both programs. The Practice's contract with the plan has the plan's own, and a line can be corrected. Asked in Q-PLAN. | 2027-03-31 |
 | M4 | Each plan pays for 8 visits and 1 birth, 30 minutes at least | The benefit is the same in both programs by the manual, and the limits are its limits. Asked in Q-PLAN. | 2027-03-31 |
 | M5 | A plan has no filing window on file, so no deadline is shown | Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN. | 2027-03-31 |
@@ -204,6 +205,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N54 | A Claim paid in part goes again as frequency 7 | claim/correct.go | [TG] | "Only previously paid claims can be adjusted" | quoted | hardcoded |  |
 | N55 | A correction or a withdrawal names the last paid version's number | claim/decision.go | [DF] | "Provider-initiated adjustments would use the most recent paid TCN number." | quoted | generic | After a denied adjustment too: "You would adjust the original paid claim TCN number since that is the only paid claim in eMedNY." A number from an acknowledgment is never used. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | N56 | Only a Claim with a payment standing, even one of zero, can be withdrawn with frequency 8 | claim/decision.go | [TG] | "Only previously paid claims can be voided" | quoted | generic | [DF]: "a provider can void any paid claim even if the paid amount is zero". Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). The payment still stands when a later correction came back undecided, so that Claim can be withdrawn too ([#4080](https://github.com/markgoho/doula-cloud/issues/4080)) |
+| N56a | A withdrawal the payer refused leaves the Claim as it was: it can be withdrawn again, naming the last paid version's number, or corrected | claim/withdrawal.go, claim/view.go, claim/responses.go | [DF], [ST-RE] | "eMedNY allows providers to void claims for an unlimited amount of time."; "You can review related 277CA claim acknowledgments containing the errors you need to address before resubmitting." | inferred | generic | The words are about a void and about a claim an acknowledgment rejected; neither is about a second void after a rejected one. An acknowledgment that rejects the void, or a remittance that denies it (claim status 4), is read as a refusal. Built by [#4146](https://github.com/markgoho/doula-cloud/issues/4146). Q-EMED-14 |
 | N57 | A Claim refused before the payer decided it goes again as frequency 1, with the same control number | claim/refile.go | [ST-RE] | "Same PCN as original submission", in the row for "Pre-adjudication (all payers)"; "Professional/Dental: 1 (Admit thru Discharge Claim)" for the frequency code | quoted | generic |  |
 | N58 | Records are kept 6 years from the latest of the last date of service, the last day the Claim was sent, and the date of payment | rates.json, client/erasehold.go | [517.3](b)(1); [GPOL] | "for a period of six years from the date the care, services or supplies were furnished or billed, whichever is later"; "for six years following the date of payment" | quoted | data | Read again 2026-12-22 for [#3919](https://github.com/markgoho/doula-cloud/issues/3919), which reverses part of [#3479](https://github.com/markgoho/doula-cloud/issues/3479): a Claim no payer accepted counted from the service alone. The regulation was read in Cornell's copy; the state's page refused an automated request. 517.3(c): notice of an audit "shall toll the six-year period", so no timer erases. What counts as billed is in [Our own choices](#our-own-choices) |
 | N59 | The Client is never billed the difference | payments/medicaid_block.go | [PM] §13.2.3 | "Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered." | quoted | generic | 42 CFR 447.15 says it for every state |
@@ -483,14 +485,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 14 | 36 | 12 |
+| New York fee-for-service | 15 | 36 | 12 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 15 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **76** | **131** | **12** |
+| **All** | **77** | **131** | **12** |
 
 <!-- end -->
 
@@ -566,6 +568,7 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-EMED-11** (N40a): "A doula who left our group has not renewed the ETIN certification. Does that stop the group's claim, adjustment or void for care the doula gave while a member, when the group's own certification is current?"
 - **Q-EMED-12** (N31): "A paid claim named the wrong rendering doula in the group. Is it corrected by an adjustment (frequency code 7) that names the right one, or must it be voided and billed again?"
 - **Q-EMED-13** (E14): "A group sends real-time 270 eligibility requests through a clearinghouse. Does a request stop when the group's own ETIN certification has lapsed, or only when the clearinghouse's has?"
+- **Q-EMED-14** (N56a): "A void (frequency code 8) of a paid claim was rejected. Can the void be sent again with the same TCN, and can the paid claim be adjusted instead? If the void comes back on a remittance as denied, is the claim still paid?"
 
 ### Each Medicaid Managed Care plan
 

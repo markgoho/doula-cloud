@@ -17,6 +17,7 @@ const (
 	payerNumber         = "ICN-1"
 	postpartumDiagnosis = "Z32.3"
 	reasonWithdraw      = "Filed against the wrong Client"
+	wordsNotOnFile      = "Claim not on file"
 )
 
 // partlyPaid is a sent Claim the payer paid in part, so a correction is open
@@ -417,18 +418,133 @@ func (e *env) withdrawn() (v, w claim.View) {
 	return v, e.read(v.ClaimID)
 }
 
-func TestVoid_RejectedByThePayerKeepsTheVisitsHeldAndTheClaimAsItWas(t *testing.T) {
-	e := newEnv(t)
-	v, withdrawn := e.withdrawn()
+// withdrawalRefused is a paid Claim whose withdrawal the payer did not accept.
+func (e *env) withdrawalRefused() (v, w claim.View) {
+	e.T.Helper()
+	v, w = e.withdrawn()
+	e.acknowledge(w.PatientControlNumber, rejected(wordsNotOnFile))
+	return v, w
+}
 
-	e.acknowledge(withdrawn.PatientControlNumber, rejected("Claim not on file"))
-
-	if e.heldVisits(v.Lines[0].VisitID) != 1 {
-		t.Fatal("a withdrawal the payer rejected freed the Visit")
+func (e *env) wantRefusals(v claim.View, want int) {
+	e.T.Helper()
+	got := v.RefusedWithdrawals
+	if len(got) != want || got[0] != (claim.RefusedWithdrawal{SentOn: "2027-03-20", SentByName: doulaName, AnsweredOn: "2027-03-20", PayerSays: wordsNotOnFile}) {
+		e.T.Fatalf("withdrawals not accepted = %+v, want %d", got, want)
 	}
-	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateWithPayer || !strings.Contains(st.Reason, "did not accept the withdrawal: Claim not on file") {
-		t.Fatalf("status = %+v", st)
+}
+
+func TestVoid_RejectedByThePayerLeavesTheClaimAsItWas(t *testing.T) {
+	e := newEnv(t)
+	v, _ := e.withdrawalRefused()
+
+	after := e.read(v.ClaimID)
+	if e.heldVisits(v.Lines[0].VisitID) != 1 || after.VersionID != v.VersionID || !after.ClaimStatus.CanVoid {
+		t.Fatalf("after the payer refused the withdrawal = %+v", after)
+	}
+	if after.ClaimStatus.Label != v.ClaimStatus.Label || after.ClaimStatus.Reason != v.ClaimStatus.Reason || !offers(after.ClaimStatus, claim.ActionCorrect) ||
+		*after.ClaimStatus.Deadline != *v.ClaimStatus.Deadline || *after.ClaimStatus.TriesLeft != *v.ClaimStatus.TriesLeft {
+		t.Fatalf("status = %+v, want it as before the withdrawal: %+v", after.ClaimStatus, v.ClaimStatus)
+	}
+	e.wantRefusals(after, 1)
+	list := reqtest.Expect[claim.ListResponse](t, http.MethodGet, e.base(), http.StatusOK, e.SignedIn)
+	if len(list.Items) != 1 || list.Items[0].StatusState != claim.StatePaidInPart {
+		t.Fatalf("list = %+v", list.Items)
+	}
+}
+
+func TestVoid_IsSentAgainAfterThePayerRejectedIt(t *testing.T) {
+	e := newEnv(t)
+	v, first := e.withdrawalRefused()
+	visitID := v.Lines[0].VisitID
+
+	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+	e.drain()
+
+	second := e.read(v.ClaimID)
+	if e.versions(v.ClaimID) != 3 || second.Version != 3 || second.PatientControlNumber == first.PatientControlNumber || second.ClaimStatus.Label != "Withdrawal sent" {
+		t.Fatalf("second withdrawal = %+v", second)
+	}
+	got := e.lastSubmission()
+	if got.PatientControlNumber != second.PatientControlNumber || got.Resubmission == nil || !got.Resubmission.Void || got.Resubmission.PayerClaimNumber != payerNumber {
+		t.Fatalf("submission = %+v", got)
+	}
+	e.wantRefusals(second, 1)
+
+	e.acknowledge(second.PatientControlNumber, accepted())
+
+	done := e.read(v.ClaimID)
+	if e.heldVisits(visitID) != 0 || done.ClaimStatus.State != claim.StateVoided {
+		t.Fatalf("status = %+v", done.ClaimStatus)
+	}
+	e.wantRefusals(done, 1)
+	if e.activityCount("claim_voided") != 2 {
+		t.Fatal("each withdrawal is an Activity entry")
+	}
+	e.draft(visitID)
+}
+
+func TestVoid_RejectedTwiceCanStillBeSentAgain(t *testing.T) {
+	e := newEnv(t)
+	v, _ := e.withdrawalRefused()
+	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+	e.drain()
+	e.acknowledge(e.read(v.ClaimID).PatientControlNumber, rejected(wordsNotOnFile))
+
+	after := e.read(v.ClaimID)
+	e.wantRefusals(after, 2)
+	if after.VersionID != v.VersionID || !after.ClaimStatus.CanVoid {
+		t.Fatalf("status = %+v", after.ClaimStatus)
+	}
+}
+
+func TestVoid_FiledAgainAfterTheClearinghouseAndThenRejectedLeavesTheClaimAsItWas(t *testing.T) {
+	e := newEnv(t)
+	v := e.refusedWithdrawal()
+	e.act(v.ClaimID, "refile", http.StatusOK)
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.drain()
+	e.acknowledge(e.lastSubmission().PatientControlNumber, rejected(wordsNotOnFile))
+
+	after := e.read(v.ClaimID)
+	e.wantRefusals(after, 1)
+	if after.VersionID != v.VersionID || !after.ClaimStatus.CanVoid {
+		t.Fatalf("status = %+v", after.ClaimStatus)
+	}
+}
+
+func TestVoid_DeniedByARemittanceKeepsTheVisitsHeld(t *testing.T) {
+	e := newEnv(t)
+	v, w := e.withdrawn()
+
+	e.remit("TRN-VOID-DENIED", remitted("4", w.PatientControlNumber, "TCN-VOID", 0, "16"))
+
+	after := e.read(v.ClaimID)
+	if e.heldVisits(v.Lines[0].VisitID) != 1 || after.ClaimStatus.State != claim.StatePaidInPart || !after.ClaimStatus.CanVoid ||
+		len(after.RefusedWithdrawals) != 1 || after.RefusedWithdrawals[0].PayerSays == "" {
+		t.Fatalf("after the payer denied the withdrawal = %+v", after)
+	}
+}
+
+func TestCorrect_IsOpenAgainAfterThePayerRejectedAWithdrawal(t *testing.T) {
+	e := newEnv(t)
+	v, _ := e.withdrawalRefused()
+
+	draft := e.correct(v.ClaimID)
+	if draft.Version != 3 || draft.Correction == nil || draft.Correction.OfVersion != v.Version || draft.Correction.NamedBecause == wordsNotOnFile ||
+		draft.ClaimStatus.Deadline == nil || *draft.ClaimStatus.Deadline != *v.ClaimStatus.Deadline {
+		t.Fatalf("correction = %+v, status = %+v", draft.Correction, draft.ClaimStatus)
+	}
+	reqtest.ExpectStatus(t, http.MethodDelete, e.base()+"/"+v.ClaimID, http.StatusNoContent, e.SignedIn)
+	if after := e.read(v.ClaimID); after.VersionID != v.VersionID {
+		t.Fatalf("after dropping the correction = %+v", after)
+	}
+
+	e.correctAndSend(v)
+	got := e.lastSubmission()
+	if got.Resubmission == nil || got.Resubmission.Void || got.Resubmission.PayerClaimNumber != payerNumber {
+		t.Fatalf("submission = %+v", got)
 	}
 }
 

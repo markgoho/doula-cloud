@@ -207,7 +207,7 @@ func CorrectHandler() apierr.Endpoint[View] {
 			return
 		}
 		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrected,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, diffFrequency: next.frequency}); err != nil {
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.newest + 1, diffFrom: view.VersionID, diffFrequency: next.frequency}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -232,7 +232,7 @@ func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.
 		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, created_by, created_at,
 		                             corrects_version_id, payer_claim_number)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, '')) RETURNING id`,
-		c.PracticeID, view.ClaimID, view.Version+1, frequency, pcn, c.StaffID, clock.Now(ctx), view.VersionID, payerNumber).Scan(&versionID); err != nil {
+		c.PracticeID, view.ClaimID, view.newest+1, frequency, pcn, c.StaffID, clock.Now(ctx), view.VersionID, payerNumber).Scan(&versionID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return "", false
@@ -312,7 +312,7 @@ func VoidHandler() apierr.Endpoint[View] {
 			return
 		}
 		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimVoided,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, diffReason: reason}); err != nil {
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.newest + 1, diffFrom: view.VersionID, diffReason: reason}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

@@ -57,6 +57,14 @@
 		];
 	});
 
+	const refusedWithdrawals = $derived(
+		(claim.refusedWithdrawals ?? []).map((refused) => [
+			{ label: 'Withdrawal not accepted', value: formatCalendarDay(refused.answeredOn) },
+			{ label: 'Payer says', value: refused.payerSays },
+			{ label: 'Withdrawal sent', value: `${formatCalendarDay(refused.sentOn)}, ${refused.sentByName}` }
+		])
+	);
+
 	function stepFor(code: string): ClaimStep {
 		if (code === 'refile') return 'refile';
 		return code === 'correct' ? 'correct' : 'check-status';
@@ -103,6 +111,9 @@
 	{#if standing.canVoid}
 		<VoidClaim {reference} {onChange} />
 	{/if}
+	{#each refusedWithdrawals as rows, index (index)}
+		<SummaryList {rows} />
+	{/each}
 	{#if refusal}
 		<Notice variant="error" message={refusal} />
 	{/if}

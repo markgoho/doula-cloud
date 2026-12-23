@@ -96,14 +96,15 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 	return lines, wrap(rows.Err())
 }
 
-// loadView reads a Claim's newest version, its lines and the Check of it.
+// loadView reads the version a Claim stands on, its lines and the Check of it.
 func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View, error) {
 	v := View{ClaimID: claimID}
 	err := tx.QueryRowContext(ctx,
-		`SELECT c.engagement_id, v.id, v.version, v.frequency_code, v.patient_control_number, v.status, c.created_at, v.corrects_version_id IS NOT NULL
+		`SELECT c.engagement_id, v.id, v.version, v.frequency_code, v.patient_control_number, v.status, c.created_at, v.corrects_version_id IS NOT NULL,
+		        (SELECT max(version) FROM claim_versions WHERE claim_id = c.id)
 		   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
-		  WHERE c.id = $1 AND c.practice_id = $2 ORDER BY v.version DESC LIMIT 1`, claimID, practiceID,
-	).Scan(&v.EngagementID, &v.VersionID, &v.Version, &v.FrequencyCode, &v.PatientControlNumber, &v.Status, &v.CreatedAt, &v.follows)
+		  WHERE c.id = $1 AND c.practice_id = $2 AND v.version = `+standingVersion, claimID, practiceID,
+	).Scan(&v.EngagementID, &v.VersionID, &v.Version, &v.FrequencyCode, &v.PatientControlNumber, &v.Status, &v.CreatedAt, &v.follows, &v.newest)
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, errNoClaim
 	}
@@ -140,6 +141,10 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	v.Problems, v.Warnings, v.EnrollmentPending = result.Problems, result.Warnings, result.EnrollmentPending
 	v.Lines = result.Lines
 	v.attachRules()
+	if v.RefusedWithdrawals, err = loadRefusedWithdrawals(ctx, tx, practiceID, claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
 	if v.Status == StatusFrozen {
 		v.Problems = []Problem{}
 		if err := v.attachPaid(ctx, tx); err != nil {
@@ -294,7 +299,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			        COALESCE((SELECT max(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, '')
 			   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
 			  WHERE c.engagement_id = $1 AND c.practice_id = $2
-			    AND v.version = (SELECT max(version) FROM claim_versions WHERE claim_id = c.id)
+			    AND v.version = `+standingVersion+`
 			  ORDER BY c.created_at DESC, c.id DESC`, c.EngagementID, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
