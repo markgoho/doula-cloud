@@ -29,7 +29,7 @@ runs:
         echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
     - name: Restore and save the Go caches
-      if: github.ref == 'refs/heads/trunk'
+      if: github.ref != 'refs/heads/nothing'
       uses: actions/cache@v6
       with:
         path: |
@@ -41,7 +41,7 @@ runs:
           ${{ steps.key.outputs.prefix }}
 
     - name: Restore the Go caches
-      if: github.ref != 'refs/heads/trunk'
+      if: github.ref == 'refs/heads/nothing'
       uses: actions/cache/restore@v6
       with:
         path: |

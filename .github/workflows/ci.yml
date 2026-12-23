@@ -1115,7 +1115,7 @@ jobs:
   # fails nothing: without it deploy-ops compiles for itself.
   ops-image-cache:
     needs: changes
-    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.changes.outputs.ops == 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.ops == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     continue-on-error: true
