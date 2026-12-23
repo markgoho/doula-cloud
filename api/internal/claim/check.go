@@ -221,7 +221,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		}
 	}
 	checkPrice(res, l, payer)
-	checkCharge(res, l, payer)
+	checkCharge(res, l, payer, amountsClosed(ctx))
 	if err := checkLimits(ctx, tx, practiceID, v, res, l, payer); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -318,7 +318,7 @@ func checkPrice(res *Result, l *Line, payer payerrates.Payer) {
 
 // checkCharge blocks a Claim with no customary charge for a line, once for each
 // code, and warns of a charge below the payer's rate, which caps the payment.
-func checkCharge(res *Result, l *Line, payer payerrates.Payer) {
+func checkCharge(res *Result, l *Line, payer payerrates.Payer, isAmountClosed bool) {
 	if l.ChargeCents == nil {
 		text := "Your Practice has no charge for " + l.ProcedureCode + ". An Owner or Admin sets it in Settings, Claim charges"
 		if !slices.ContainsFunc(res.Problems, func(p Problem) bool { return p.Text == text }) {
@@ -326,7 +326,7 @@ func checkCharge(res *Result, l *Line, payer payerrates.Payer) {
 		}
 		return
 	}
-	if l.ExpectedCents == nil || *l.ChargeCents >= *l.ExpectedCents {
+	if isAmountClosed || l.ExpectedCents == nil || *l.ChargeCents >= *l.ExpectedCents {
 		return
 	}
 	warning := "Your charge for " + l.ProcedureCode + " is below the " + payer.Name + " rate, so the payer may pay only your charge"

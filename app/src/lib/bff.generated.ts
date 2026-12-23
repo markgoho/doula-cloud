@@ -582,9 +582,9 @@ export interface ClaimLine {
 }
 
 export interface ClaimLinePaid {
-	paidCents: number;
+	paidCents?: number;
 	clientCents?: number;
-	compared: ClaimComparison;
+	compared?: ClaimComparison;
 	differenceCents?: number;
 	atLeast?: boolean;
 	reasons: string[];
@@ -726,6 +726,7 @@ export interface ClaimSentAnswer {
 	on: string;
 	status?: string;
 	paidCents?: number;
+	isRemittance?: boolean;
 }
 
 export type ClaimServiceID = 'birth' | 'perinatal';
@@ -753,7 +754,7 @@ export interface ClaimStanding {
 	deadline?: ClaimStatusDeadline;
 	correctionsLeft?: number;
 	paidCents?: number;
-	expectedCents: number;
+	expectedCents?: number;
 	lastCheck?: ClaimStatusCheck;
 	canVoid: boolean;
 	canRecordAnswer?: boolean;

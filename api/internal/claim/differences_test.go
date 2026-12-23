@@ -68,7 +68,7 @@ func TestLine_SaysHowWhatThePayerPaidCompares(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := newEnv(t).settledAs(c.charge, c.line)
-			if got.Compared != c.want || got.DifferenceCents != c.cents || got.AtLeast != c.floor || got.PaidCents != c.line.PaidCents {
+			if got.Compared != c.want || got.DifferenceCents != c.cents || got.AtLeast != c.floor || *got.PaidCents != c.line.PaidCents {
 				t.Errorf("paid = %+v", got)
 			}
 		})

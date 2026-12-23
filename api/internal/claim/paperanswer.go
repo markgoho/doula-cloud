@@ -108,7 +108,7 @@ func (r *returned) addPaperAnswer(ctx context.Context, tx *sql.Tx, versionID str
 func (r returned) paperReason() string {
 	switch {
 	case r.paper.answer == AnswerPaid:
-		return "The payer paid " + dollars(r.paid) + " on " + prettyDate(r.paidOn) + "."
+		return r.paidOnWords()
 	case r.paper.answer == AnswerDeniedTooLate:
 		return paperDenied + prettyDate(r.paidOn) + paperDeniedTooLateTail
 	case r.paper.reason == "":

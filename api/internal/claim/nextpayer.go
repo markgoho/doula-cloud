@@ -211,7 +211,7 @@ func NextPayerHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		w.JSON(http.StatusCreated, next)
+		w.JSON(http.StatusCreated, next.forReader(ctx))
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
 }
 

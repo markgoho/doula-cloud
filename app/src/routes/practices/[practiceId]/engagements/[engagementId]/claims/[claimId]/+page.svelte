@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { formatMoney } from '#lib/money.js';
+	import { isAmbientContractor } from '#lib/roles.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -22,7 +23,7 @@
 	import Mailings from './Mailings.svelte';
 	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { attestClaimLine, daysLeftWords, deleteClaimDraft, DOULA_ON_NEW_CLAIM, doulaChangeWords, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, recordPastMailing, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, deleteClaimDraft, DOULA_ON_NEW_CLAIM, doulaChangeWords, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, reasonWordsOf, recordPastMailing, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -50,6 +51,7 @@
 		telehealthConsent: `${clientHref}#telehealth-consent`,
 		writtenRecommendation: `${clientHref}#written-recommendation`
 	});
+	const isAmountClosed = $derived(isAmbientContractor(session));
 	const heading = $derived(`Claim for ${data.clientDisplayName}`);
 
 	onMount(() =>
@@ -94,6 +96,13 @@
 				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName,
 				more: line.doulaChange ? doulaChangeWords(line.doulaChange, draft?.status === 'draft') : line.sentUnderName && `As sent: ${line.sentUnderName}`
 			}),
+			...(isAmountClosed ? [] : amountFacts(line)),
+			...outcomeFacts(line)
+		];
+	}
+
+	function amountFacts(line: ClaimLine): RecordFact[] {
+		return [
 			{
 				label: 'Charge',
 				icon: 'receipt',
@@ -103,15 +112,24 @@
 				label: 'Expected amount',
 				icon: 'coins',
 				value: line.expectedCents === undefined ? 'Expected amount not known' : `${formatMoney(line.expectedCents, 'usd')} expected`
-			},
-			line.paid
-				? {
-						label: 'Paid by the payer',
-						icon: 'hand-coins',
-						...paidWords(line.paid, line.expectedCents !== undefined),
-						...(line.paid.compared === 'paid_less' && { tone: 'attention' as const })
-					}
-				: { label: 'Deadline', icon: 'clock', value: line.daysLeft === undefined ? 'Filing window not on record' : daysLeftWords(line.daysLeft) }
+			}
+		];
+	}
+
+	function outcomeFacts({ paid, daysLeft, expectedCents }: ClaimLine): RecordFact[] {
+		if (!paid) return [{ label: 'Deadline', icon: 'clock', value: daysLeft === undefined ? 'Filing window not on record' : daysLeftWords(daysLeft) }];
+		const { paidCents } = paid;
+		if (paidCents === undefined) {
+			const said = reasonWordsOf(paid);
+			return said ? [{ label: 'Payer said', icon: 'hand-coins', value: said }] : [];
+		}
+		return [
+			{
+				label: 'Paid by the payer',
+				icon: 'hand-coins',
+				...paidWords({ ...paid, paidCents }, expectedCents !== undefined),
+				...(paid.compared === 'paid_less' && { tone: 'attention' as const })
+			}
 		];
 	}
 

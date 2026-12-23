@@ -178,7 +178,7 @@ func PostHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		w.JSON(http.StatusCreated, view)
+		w.JSON(http.StatusCreated, view.forReader(ctx))
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
