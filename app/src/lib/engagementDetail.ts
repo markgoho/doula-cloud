@@ -193,8 +193,7 @@ export async function attachSelf(fetcher: Fetcher, reference: EngagementReferenc
  * Puts a named Doula on the Engagement (#2230): the Doula row's Change,
  * for an Owner or an Admin. `PUT` at the Doula's own path, no body and no
  * `Idempotency-Key`: a Doula already on it is a 200 that writes nothing
- * (docs/api-design.md rule 4). `isForOnCall` says the Doula is put on so as
- * to be on call, which the mail to the Doula then says (#4357).
+ * (docs/api-design.md rule 4).
  */
 export async function attachDoula(
 	fetcher: Fetcher,

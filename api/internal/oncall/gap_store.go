@@ -20,8 +20,6 @@ type gapFacts struct {
 	reason          *string
 }
 
-// sameCover reports whether g names the covering Doula other did, over the
-// same time.
 func (g gapFacts) sameCover(other gapFacts) bool {
 	return other.CoveringStaffID != nil && *g.CoveringStaffID == *other.CoveringStaffID &&
 		g.StartsAt.Equal(other.StartsAt) && g.EndsAt.Equal(other.EndsAt)

@@ -33,15 +33,15 @@ type OnCall struct {
 	DaysChange bool
 }
 
-// daysSQL is one Doula's on-call stretches on one Engagement as jsonb. The
-// queue keeps it and the send compares it, so both read it one way.
-func daysSQL(engagement, staff string) string {
-	return `(SELECT COALESCE(jsonb_agg(jsonb_build_object('from', st.first_day, 'to', st.last_day)
+const (
+	daysSelect = `(SELECT COALESCE(jsonb_agg(jsonb_build_object('from', st.first_day, 'to', st.last_day)
 	                 ORDER BY st.first_day NULLS FIRST), '[]')
 	    FROM engagement_attachments ea
 	    JOIN on_call_stretches st ON st.attachment_id = ea.id
-	   WHERE ea.engagement_id = ` + engagement + ` AND ea.staff_id = ` + staff + ` AND ea.state = 'granted')`
-}
+	   WHERE ea.state = 'granted' AND `
+	daysAtQueue = daysSelect + `ea.engagement_id = $4 AND ea.staff_id = $2)`
+	daysAtSend  = daysSelect + `ea.engagement_id = o.subject_id AND ea.staff_id = o.recipient_staff_id)`
+)
 
 // QueueOnCall writes the pending notice for c in tx, or adds c to the one
 // already pending for that Doula and Engagement. Nobody is told of their own
@@ -56,7 +56,7 @@ func QueueOnCall(ctx context.Context, tx *sql.Tx, c OnCall) error {
 		     (practice_id, recipient_staff_id, kind, subject_id, triggered_by_staff_id, next_attempt_at, created_at,
 		      on_call_added, on_call_gap_ids, on_call_days_before)
 		 VALUES ($1, $2, $3::staff_notice_kind, $4, $5, $6, $7, $8, COALESCE($9::uuid[], '{}'),
-		         CASE WHEN $10 THEN `+daysSQL("$4", "$2")+` END)
+		         CASE WHEN $10 THEN `+daysAtQueue+` END)
 		 ON CONFLICT (kind, subject_id, recipient_staff_id) WHERE status = 'pending' DO UPDATE
 		    SET on_call_added = o.on_call_added OR EXCLUDED.on_call_added,
 		        on_call_gap_ids = o.on_call_gap_ids || EXCLUDED.on_call_gap_ids,
@@ -70,12 +70,6 @@ func QueueOnCall(ctx context.Context, tx *sql.Tx, c OnCall) error {
 	return nil
 }
 
-// onCallNews is what is still true of a KindOnCall notice at now: the
-// Engagement to link to, and whether the Doula was put on call or only had
-// their days changed. No Engagement means every change was undone.
-//
-// Read through the notification-worker policies on
-// engagement_coverage_gaps, engagement_attachments and on_call_stretches.
 func onCallNews(ctx context.Context, tx *sql.Tx, noticeID string, now time.Time) (engagementID string, isPutOn bool, err error) {
 	var covering sql.NullString
 	var subject string
@@ -91,7 +85,7 @@ func onCallNews(ctx context.Context, tx *sql.Tx, noticeID string, now time.Time)
 		        o.subject_id,
 		        o.on_call_added AND held.is_on,
 		        held.is_on AND o.on_call_days_before IS NOT NULL
-		          AND o.on_call_days_before <> `+daysSQL("o.subject_id", "o.recipient_staff_id")+`
+		          AND o.on_call_days_before <> `+daysAtSend+`
 		   FROM staff_notice_outbox o
 		  CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM engagement_attachments ea
 		                       WHERE ea.engagement_id = o.subject_id AND ea.staff_id = o.recipient_staff_id

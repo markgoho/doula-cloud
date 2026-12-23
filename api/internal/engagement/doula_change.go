@@ -52,5 +52,4 @@ func beginDoulaChange(w http.ResponseWriter, r *http.Request, call staffauth.Cal
 	return c, true
 }
 
-// grantFunc is attachment.Grant or attachment.GrantOnCall.
 type grantFunc func(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaffID, attachedBy string) error

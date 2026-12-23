@@ -19,9 +19,6 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// #4357: the mail to a Doula someone else put on call, named as cover, or
-// whose on-call days they changed.
-
 const (
 	putOnCallSubject  = "You've been put on call on DoulaCloud"
 	onCallDaysSubject = "Your on-call days changed on DoulaCloud"
@@ -29,7 +26,6 @@ const (
 	noticeSecret      = "worker-secret-test"
 )
 
-// drainNotices runs the Staff-notice worker once, after any hold.
 func (e *env) drainNotices() []mail.Message {
 	e.T.Helper()
 	sender := &mail.FakeSender{}
@@ -43,8 +39,6 @@ func (e *env) drainNotices() []mail.Message {
 	return sender.Sent()
 }
 
-// requireNotice wants one mail, to who, with subject, linking to the birth,
-// and naming nobody and no day.
 func (e *env) requireNotice(sent []mail.Message, who fixture.StaffRecord, subject string) {
 	e.T.Helper()
 	if len(sent) != 1 {
@@ -183,8 +177,6 @@ func TestNotice_DaysPutBackBeforeTheSendAreNotMailed(t *testing.T) {
 	e.requireNoNotice()
 }
 
-// One press of "Add" on a gap is three writes: on the birth, the days, and the
-// cover.
 func TestNotice_TheThreeWritesOfOnePressSendOneMail(t *testing.T) {
 	e := newEnv(t)
 	added := fixture.Staff(t, e.DB, e.Practice, fixture.StaffName(backupName))
