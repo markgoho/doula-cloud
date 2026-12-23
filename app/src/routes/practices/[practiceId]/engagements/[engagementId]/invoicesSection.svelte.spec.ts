@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetchWithSession } from '#testing/apiMock.js';
-import { invoicesScreen } from '#testing/invoicesSection.js';
+import { invoicesScreen, openInvoice } from '#testing/invoicesSection.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { Invoice } from '#lib/invoice.js';
@@ -21,26 +21,9 @@ const block = `${list}/medicaid-block`;
 
 const contractor = { ...session, roles: ['doula'], isContractor: true };
 
-const open: Invoice = {
-	id: 'invoice-1',
-	contractId: 'contract-1',
-	status: 'open',
-	amountCents: 50_000,
-	currency: 'usd',
-	createdAt: '2026-11-01T15:00:00Z',
-	raisedOn: '2026-11-01',
-	dueOn: '2026-12-01',
-	reference: 'INV-0001',
-	billingMode: 'by_hand',
-	refundedCents: 0,
-	refundableCents: 0,
-	reversible: false,
-	daysOverdue: 0,
-	paymentProcessing: false
-};
 
 const moneyRead = {
-	items: [open],
+	items: [openInvoice],
 	hasMore: false,
 	contractBilling: { priceCents: 200_000, billedCents: 50_000, unbilledCents: 150_000 },
 	owed: { owedCents: 50_000, overdueCents: 0, nextDueOn: '2099-12-01' }
@@ -101,7 +84,7 @@ describe('InvoicesSection reads', () => {
 		expect(asked()).toEqual(expect.arrayContaining([list, block, mode, terms]));
 		expect(asked()).toHaveLength(4);
 		expect(section.isReady).toBe(true);
-		expect(section.invoices).toEqual([open]);
+		expect(section.invoices).toEqual([openInvoice]);
 		expect(section.contractorInvoices).toEqual([]);
 		expect(section.billing).toEqual(moneyRead.contractBilling);
 		expect(section.owed).toEqual(moneyRead.owed);
@@ -235,14 +218,14 @@ describe('InvoicesSection reads', () => {
 		const { section } = setup({ answer: (path) => (path === list ? answer.promise : undefined) });
 
 		await section.load();
-		expect(section.invoices).toEqual([open]);
+		expect(section.invoices).toEqual([openInvoice]);
 		expect(section.owed).toEqual(moneyRead.owed);
 
 		noteWrite(`${base}/invoices/invoice-1/payments`);
 		answer.resolve(jsonResponse({ ...moneyRead, items: [] }));
 		await settle();
 
-		expect(section.invoices).toEqual([open]);
+		expect(section.invoices).toEqual([openInvoice]);
 	});
 
 	it.each([
@@ -261,7 +244,7 @@ describe('InvoicesSection reads', () => {
 });
 
 describe('InvoicesSection raising an Invoice', () => {
-	const raised: Invoice = { ...open, id: 'invoice-2', amountCents: 100_000 };
+	const raised: Invoice = { ...openInvoice, id: 'invoice-2', amountCents: 100_000 };
 
 	const raising =
 		(reread: () => Response): Answer =>
@@ -285,7 +268,7 @@ describe('InvoicesSection raising an Invoice', () => {
 		await section.create('by_hand', { dueOn: '2099-12-01' }, 100_000);
 
 		expect(sent()[0]).toEqual(['POST', list, { billingMode: 'by_hand', amountCents: 100_000, dueOn: '2099-12-01' }]);
-		expect(section.invoices).toEqual([raised, open]);
+		expect(section.invoices).toEqual([raised, openInvoice]);
 		expect(section.billing).toEqual({ priceCents: 200_000, billedCents: 150_000, unbilledCents: 50_000 });
 		expect(changed).toHaveBeenCalledWith('invoiceRaised');
 		await vi.waitFor(() => expect(section.owed).toEqual({ owedCents: 150_000, overdueCents: 0 }));
@@ -304,7 +287,7 @@ describe('InvoicesSection raising an Invoice', () => {
 		await vi.waitFor(() => expect(section.isOutOfDate).toBe(true));
 		expect(section.owed).toBeUndefined();
 		expect(section.billing).toBeUndefined();
-		expect(section.invoices).toEqual([raised, open]);
+		expect(section.invoices).toEqual([raised, openInvoice]);
 		expect(section.line).toMatchObject({ words: 'Could not be read' });
 	});
 
@@ -316,7 +299,7 @@ describe('InvoicesSection raising an Invoice', () => {
 
 		await section.create();
 
-		expect(section.invoices).toEqual([raised, open]);
+		expect(section.invoices).toEqual([raised, openInvoice]);
 		expect(section.billing).toBeUndefined();
 	});
 
@@ -438,7 +421,7 @@ describe('InvoicesSection acts on an Invoice', () => {
 		expect(section.isOutOfDate).toBe(true);
 		expect(section.error).toBe('');
 		expect(section.isReady).toBe(true);
-		expect(section.invoices).toEqual([open]);
+		expect(section.invoices).toEqual([openInvoice]);
 		expect(section.owed).toBeUndefined();
 		expect(section.billing).toBeUndefined();
 		expect(section.line).toMatchObject({ words: 'Could not be read' });

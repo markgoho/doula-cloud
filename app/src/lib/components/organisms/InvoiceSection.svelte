@@ -518,12 +518,18 @@
 		// Set: the dialog draws the form only for an Invoice in the list.
 		const { amountCents, id } = actingInvoice!;
 		await onRecordPayment(id, input);
+		writtenId = id;
 		act = undefined;
 		// Once the dialog has closed and handed focus back to its opener, so
 		// the status is where focus ends.
 		await tick();
 		invoicesActed.say(paymentRecordedMessage(amountCents, input.method, input.paidOn));
 	}
+
+	// The Invoice a write went through on. Where the list could not be read
+	// again, its card still holds the standing that write changed.
+	let writtenId = $state('');
+	const isOvertaken = (invoice: Invoice) => isOutOfDate && invoice.id === writtenId;
 
 	// The row says what a reversal or a Refund did; one that could not be read again cannot.
 	async function sayUnlessDrawn(message: string) {
@@ -533,12 +539,14 @@
 
 	async function confirmReversal(reason: string) {
 		await onReversePayment(act!.invoiceId, act!.paymentId!, reason);
+		writtenId = act!.invoiceId;
 		act = undefined;
 		await sayUnlessDrawn('Payment reversed.');
 	}
 
 	async function confirmRefund(input: RefundPaymentInput) {
 		await onRefundPayment(act!.invoiceId, act!.paymentId!, input);
+		writtenId = act!.invoiceId;
 		act = undefined;
 		await sayUnlessDrawn('Payment refunded.');
 	}
@@ -701,6 +709,7 @@
 		const settled = invoices.find((invoice) => invoice.id === current.invoiceId)!;
 		try {
 			await (current.kind === 'void' ? onVoidInvoice : onWriteOffInvoice)(current.invoiceId);
+			writtenId = current.invoiceId;
 			settling = undefined;
 			const amount = formatAmount(settled.amountCents);
 			// The confirm and both openers are gone, so the status is where focus ends.
@@ -753,7 +762,9 @@
 			<span class="visually-hidden" id={nameId}>Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}</span>
 			<div class="id">
 				<span class="reference" aria-hidden="true">{invoice.reference}</span>
-				<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+				{#if !isOvertaken(invoice)}
+					<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
+				{/if}
 			</div>
 			<span class="amount" aria-hidden="true">{formatAmount(invoice.amountCents)}</span>
 			{#if hasMenu}
@@ -771,7 +782,8 @@
 				</MenuButton>
 			{/if}
 		</div>
-		<RecordFacts facts={invoiceFacts(invoice)} isPacked />
+		<!-- What was sent stays true; when it is due, paid or refunded may not. -->
+		<RecordFacts facts={isOvertaken(invoice) ? invoiceFacts(invoice).slice(0, 1) : invoiceFacts(invoice)} isPacked />
 		{#if invoice.paymentProcessing && isOpenToSettle}
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}

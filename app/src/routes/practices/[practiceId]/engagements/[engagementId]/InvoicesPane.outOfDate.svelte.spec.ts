@@ -8,7 +8,7 @@ import type { Invoice } from '#lib/invoice.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
-import { invoicesScreen } from '#testing/invoicesSection.js';
+import { invoicesScreen, openInvoice } from '#testing/invoicesSection.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import InvoicesPaneComponent from './InvoicesPane.svelte';
 import type { Properties } from './InvoicesPane.types.js';
@@ -29,26 +29,9 @@ const loadFailure = createRawSnippet((what: () => string) => ({
 const owner = { ...session, roles: ['owner'], isContractor: false };
 const contractor = { ...session, roles: ['doula'], isContractor: true };
 
-const open: Invoice = {
-	id: 'invoice-1',
-	contractId: 'contract-1',
-	status: 'open',
-	amountCents: 50_000,
-	currency: 'usd',
-	createdAt: '2026-11-01T15:00:00Z',
-	raisedOn: '2026-11-01',
-	dueOn: '2099-12-01',
-	reference: 'INV-0001',
-	billingMode: 'by_hand',
-	refundedCents: 0,
-	refundableCents: 0,
-	reversible: false,
-	daysOverdue: 0,
-	paymentProcessing: false
-};
 
 const paid: Invoice = {
-	...open,
+	...openInvoice,
 	status: 'paid',
 	paidOn: '2026-11-05',
 	activePaymentId: 'payment-1',
@@ -63,7 +46,7 @@ interface SetupOptions {
 	reader?: typeof owner;
 }
 
-async function setup({ row = open, reader = owner }: SetupOptions = {}) {
+async function setup({ row = openInvoice, reader = owner }: SetupOptions = {}) {
 	let isWritten = false;
 	let isDown = false;
 	apiFetchWithSession.mockReset();
@@ -71,7 +54,7 @@ async function setup({ row = open, reader = owner }: SetupOptions = {}) {
 		if (init?.method === 'POST') {
 			isWritten = true;
 			isDown = true;
-			return jsonResponse({ ...open, id: 'invoice-2', reference: 'INV-0002' }, 201);
+			return jsonResponse({ ...openInvoice, id: 'invoice-2', reference: 'INV-0002' }, 201);
 		}
 		if (path.endsWith('/payment-terms')) return jsonResponse({ netDays: 30 });
 		if (path.endsWith('/billing-mode')) return jsonResponse({ billingMode: 'by_hand' });
@@ -122,11 +105,12 @@ const press = (name: string | RegExp) => button(name).click();
 const notice = () => page.getByText('The Invoices may be out of date. They could not be refreshed.');
 const ACTS = [/Record payment/, /^More acts/, /^Create Invoice/, /Refund payment/, /Reverse payment/];
 
+const standing = () => page.getByRole('article', { name: /INV-0001/ }).getByText(/^(Owed|Due |Paid|Refunded)/);
+
 async function expectNoSecondAct() {
 	await expect.element(notice()).toBeVisible();
 	await expect.element(button('Try again')).toBeVisible();
 	for (const name of ACTS) expect(button(name).elements()).toHaveLength(0);
-	expect(page.getByText('Owed', { exact: true }).elements().filter((node) => node.closest('dt'))).toHaveLength(0);
 	expect(page.getByText('Left to bill', { exact: true }).elements()).toHaveLength(0);
 	expect(page.getByRole('button', { name: 'Could not load the Invoices' }).elements()).toHaveLength(0);
 }
@@ -135,7 +119,8 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 	it.each([
 		{
 			name: 'a recorded Payment',
-			row: open,
+			row: openInvoice,
+			isOvertaken: true,
 			said: /Payment of \$500\.00 recorded/,
 			act: async () => {
 				await press(/Record payment/);
@@ -147,6 +132,7 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 		{
 			name: 'a reversed Payment',
 			row: paid,
+			isOvertaken: true,
 			said: 'Payment reversed.',
 			act: async () => {
 				await press(/^More acts/);
@@ -159,6 +145,7 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 		{
 			name: 'a Refund',
 			row: paid,
+			isOvertaken: true,
 			said: 'Payment refunded.',
 			act: async () => {
 				await press(/^More acts/);
@@ -171,7 +158,8 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 		},
 		{
 			name: 'a void',
-			row: open,
+			row: openInvoice,
+			isOvertaken: true,
 			said: /INV-0001 is void/,
 			act: async () => {
 				await press(/^More acts/);
@@ -181,7 +169,8 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 		},
 		{
 			name: 'a write-off',
-			row: open,
+			row: openInvoice,
+			isOvertaken: true,
 			said: /INV-0001 is written off/,
 			act: async () => {
 				await press(/^More acts/);
@@ -191,13 +180,14 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 		},
 		{
 			name: 'a new Invoice',
-			row: open,
+			row: openInvoice,
+			isOvertaken: false,
 			said: 'Invoice created.',
 			act: async () => {
 				await press('Create Invoice');
 			}
 		}
-	])('keeps the rows, says $name went through, and offers nothing twice', async ({ row, said, act }) => {
+	])('keeps the rows, says $name went through, and offers nothing twice', async ({ row, said, act, isOvertaken }) => {
 		const { isWritten } = await setup({ row });
 
 		await act();
@@ -206,6 +196,7 @@ describe('the Invoices pane after a write whose re-read fails (#4152)', () => {
 		await expect.element(page.getByRole('status').filter({ hasText: said })).toBeVisible();
 		await expect.element(page.getByRole('article', { name: /INV-0001/ })).toBeVisible();
 		await expectNoSecondAct();
+		expect(standing().elements().length === 0).toBe(isOvertaken);
 	});
 
 	it("keeps a contractor's rows and offers no second Invoice", async () => {
