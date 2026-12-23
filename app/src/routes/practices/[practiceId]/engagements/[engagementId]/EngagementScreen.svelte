@@ -21,7 +21,6 @@
 		OUTCOME_BEFORE_COMPLETION,
 		loadEngagement,
 		loadEngagementOffersOrNone as loadOffers,
-		loadVisitsPage,
 		recordBirthOutcome,
 		sendPortalInvite,
 		engagementStatusText,
@@ -52,7 +51,7 @@
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatVisitClock } from '#lib/dates.js';
+	import { formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatInstant, formatPostpartum, weeksAlong } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -66,7 +65,6 @@
 		superbillsLine,
 		claimsLine,
 		payerLine,
-		visitsLine,
 		type LineState,
 		type ReadStatus
 	} from './sectionLines.js';
@@ -89,6 +87,8 @@
 	import { gistOf, rowWords } from './panelRows.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
+	import { VisitsSection } from './visitsSection.svelte.js';
+	import OutOfDateNotice from './OutOfDateNotice.svelte';
 	import RequestDrawers from './RequestDrawers.svelte';
 	import VisitRequestCards from '#lib/components/organisms/VisitRequestCards.svelte';
 	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
@@ -460,26 +460,6 @@
 		return displayStatus === 'completed' ? 'Reopen care' : 'Start care';
 	}
 
-	// Visits are newest-logged-first from the BFF (#446); a further page is
-	// appended to what is already loaded, and the table shows them sorted
-	// by date (`sortedVisits`, #1999). Loading the first page and adding a
-	// Visit are separate SectionState instances (#841) so neither action's
-	// busy flag lights up the other's control; a failed load says so above
-	// the table, a refused add in the add form.
-	const visits = new PaginatedList<Visit>({
-		first: { items: [], hasMore: false },
-		loadPage: (cursor) => loadVisitsPage(apiFetchWithSession, reference, cursor),
-		failureMessage: 'We could not load more Visits.'
-	});
-	const visitsLoad = new SectionState<Awaited<ReturnType<typeof loadVisitsPage>> | undefined>(undefined);
-	// The BFF's own "next" (#2755), over every Visit and not the rows loaded.
-	let nextVisit = $state<Visit | undefined>();
-	let upcomingVisits = $state<Visit[]>([]);
-	let waitingListItems = $state<Visit['listItems']>();
-	// The BFF's own "last" (#2991): the newest Visit that has happened, named
-	// in the state line so the notes a Doula wrote last time are one press away.
-	let lastVisit = $state<Visit | undefined>();
-
 	// #2755: the kind the BFF narrows the ledger to; never a filter over the
 	// rows already loaded.
 	// The kind is in the address (`?activity=`, #2755), so Back and a shared link
@@ -608,6 +588,12 @@
 		}
 	});
 	const draftInviteBlock = $derived(canClientReachPortal ? undefined : contractInviteBlock);
+
+	const visits = new VisitsSection({
+		facts,
+		session: () => data.session,
+		reference: () => reference
+	});
 
 	const messages = new MessagesSection({
 		facts,
@@ -856,22 +842,6 @@
 	 */
 	const todayInZone = $derived(dayIn(new Date(), timeZone));
 
-	async function loadVisits() {
-		let drawnVisits = 0;
-		await visitsLoad.load(() => loadVisitsPage(apiFetchWithSession, reference, ''), 'We could not load the Visits.', {
-			hold: 'visits',
-			apply: (first) => {
-				nextVisit = first.next;
-				lastVisit = first.last;
-				upcomingVisits = first.upcoming;
-				waitingListItems = first.waitingListItems;
-				visits.reset({ ...first, items: first.earlier });
-				drawnVisits = first.earlier.length;
-			},
-			canRedraw: () => !visits.isLoadingMore && visits.items.length <= drawnVisits
-		});
-	}
-
 	// A kind chosen quickly twice sends two reads; only the latest one's
 	// reply is drawn.
 	let activityRead = 0;
@@ -1036,7 +1006,6 @@
 		error ? 'failed' : (isSettled ? 'ready' : 'loading');
 	const formatDay = (day: string) => formatCalendarDayNear(day, timeZone);
 	const formatInstantDay = (instant: string) => formatDay(dayIn(new Date(instant), timeZone));
-	const formatVisitDay = (instant: string) => formatCalendarWeekdayDay(dayIn(new Date(instant), timeZone), timeZone);
 
 	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
@@ -1052,14 +1021,7 @@
 				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined
 			}),
 			'Birth Plan': birthPlan.line,
-			Visits: visitsLine({
-				read: readOf(visitsLoad.error, visitsLoad.hasSettled),
-				hasVisits: detail.hasVisits || visits.items.length + upcomingVisits.length > 0,
-				next: nextVisit?.scheduledAt
-					? { day: formatVisitDay(nextVisit.scheduledAt), clock: formatVisitClock({ scheduledAt: nextVisit.scheduledAt, scheduledEndAt: nextVisit.scheduledEndAt }, timeZone) }
-					: undefined,
-				last: lastVisit?.scheduledAt ? formatVisitDay(lastVisit.scheduledAt) : undefined
-			}),
+			Visits: visits.line,
 			Messages: messages.line,
 			'Care Plan': carePlan.line,
 			Contract: contract.line,
@@ -1282,8 +1244,7 @@
 		offers: refreshOffers,
 		roster: loadRoster,
 		superbills: refreshSuperbills,
-		visitRequests: () => visitRequests.read(),
-		visits: loadVisits
+		visitRequests: () => visitRequests.read()
 	});
 
 	async function refreshSuperbills() {
@@ -1303,7 +1264,7 @@
 		// another, a phone waited up to 0.8 s for the last. Only the Offers
 		// wait, on the roster their form offers the work to.
 		await Promise.all([
-			loadVisits(),
+			visits.load(),
 			messages.load(),
 			carePlan.load(),
 			birthPlan.load(),
@@ -1671,21 +1632,15 @@
 
 {#snippet visitsSection()}
 	<VisitsPane
+		section={visits}
 		session={data.session}
 		{reference}
-		{visits}
-		upcoming={upcomingVisits}
-		{waitingListItems}
-		{visitsLoad}
-		{lastVisit}
 		{doulas}
 		rosterError={rosterState.error}
 		{isClientErased}
 		isCareEnded={displayStatus === 'completed'}
 		{erasedBecause}
 		{loadFailure}
-		{loadVisits}
-		{facts}
 	/>
 {/snippet}
 
@@ -1829,10 +1784,7 @@
 		     a failure, said as Doula fees says one. -->
 		{@render loadFailure('the Offers', loadOffersSection)}
 	{:else}
-	{#if isOffersOutOfDate}
-		<Notice variant="error" message="The Offers may be out of date. They could not be refreshed." />
-		<div><Button label="Try again" variant="secondary" onClick={refreshOffers} /></div>
-	{/if}
+	<OutOfDateNotice what="Offers" isOutOfDate={isOffersOutOfDate} onRetry={refreshOffers} />
 	<OfferSection
 		{timeZone}
 		{offers}
