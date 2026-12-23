@@ -1,4 +1,14 @@
-import type { Comparison } from '../comparison.js';
+import { TERMS, versionInForce, type LegalVersion } from '#lib/legal.js';
+import { hasBaa, type Comparison } from '../comparison.js';
+
+export function insuranceLine(terms: LegalVersion): string {
+	const doulado =
+		'If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA.';
+	const ours = hasBaa(terms)
+		? "If HIPAA covers your practice, DoulaCloud's Terms of Service include a BAA too."
+		: "DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.";
+	return `${doulado} ${ours}`;
+}
 
 // What Doulado's own public pages say, read on 2026-12-11 (#3085). Copy
 // and where each line came from: docs/copy/compare-doulado.md.
@@ -48,7 +58,7 @@ export const comparison: Comparison = {
 		{ label: 'Doulado Premium at $29 a month, before any annual discount', yearly: 348, source: 'home' }
 	],
 	better: [
-		"If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.",
+		insuranceLine(versionInForce(TERMS, new Date())),
 		"Doulado has booking pages where a client picks a time, and lead forms. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.",
 		'Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many births a year it takes for a flat price to cost less.'
 	],

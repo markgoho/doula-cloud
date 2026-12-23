@@ -22,6 +22,7 @@ with no edit to it.
 		DOULACLOUD_FACTS,
 		FIT_LINES,
 		RECHECK_DUE,
+		baaLine,
 		cheaperClients,
 		dollars,
 		usd,
@@ -35,7 +36,8 @@ with no edit to it.
 
 	let { page, comparison }: Properties = $props();
 
-	const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
+	const terms = versionInForce(TERMS, new Date());
+	const price = creditPriceForCopy(terms);
 	const credit = dollars(price);
 	const checked = formatUpdated(CHECKED);
 	const due = formatUpdated(RECHECK_DUE);
@@ -81,7 +83,7 @@ with no edit to it.
 				{price} for each birth you take on. That's one Credit, and there is no monthly fee. Sales
 				tax is added where it applies.
 			</li>
-			{#each DOULACLOUD_FACTS as line (line)}
+			{#each [...DOULACLOUD_FACTS, baaLine(terms)] as line (line)}
 				<li>{line}</li>
 			{/each}
 		</ul>
