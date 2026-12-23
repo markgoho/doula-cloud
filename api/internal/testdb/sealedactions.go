@@ -8,4 +8,5 @@ var SealedClaimActions = []activity.EngagementAction{
 	activity.ActionClaimStatusChecked, activity.ActionClaimLineChanged, activity.ActionClaimCorrectionDiscarded,
 	activity.ActionClaimNotSent, activity.ActionClaimSendFailed, activity.ActionClaimFileReceived,
 	activity.ActionRemittanceOverride, activity.ActionDelayReasonGiven, activity.ActionClaimPayerChanged,
+	activity.ActionClaimPayerAnswerRecorded,
 }

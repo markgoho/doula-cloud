@@ -2,12 +2,15 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { formatCalendarDay } from '#lib/dates.js';
 import { formatMoney } from '#lib/money.js';
 import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
 	ClaimListResponse,
 	ClaimLinePaid,
 	ClaimNamedField,
+	ClaimPayerAnswer,
+	ClaimSpokenAnswer,
 	ClaimReasonCode,
 	ClaimState,
 	ClaimSummary,
@@ -109,6 +112,7 @@ const DRAFT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claim
 const DROP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}' as const;
 const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
+const PAYER_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/payer-answer' as const;
 const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
 const REMOVE_VISITS = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/remove-visits' as const;
 const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
@@ -198,6 +202,45 @@ export async function sendClaim(reference: ClaimReference, statements: SendState
 
 export async function withdrawClaim(reference: ClaimReference, reason: string): Promise<ClaimResult> {
 	return change(VOID, reference, asJson({ reason }));
+}
+
+export type PayerAnswer = ClaimPayerAnswer;
+
+export interface ClaimPayerAnswerRequest {
+	answer: PayerAnswer;
+	spokeTo: string;
+	answeredOn: string;
+	reference: string;
+}
+
+export const spokenAnswerWords: Record<PayerAnswer, string> = { denied: 'Denied', paid_at_zero: 'Paid at $0.00' };
+
+export async function recordPayerAnswer(reference: ClaimReference, said: ClaimPayerAnswerRequest): Promise<ClaimDraft> {
+	const response = await apiFetchWithSession(...routeRequest(PAYER_ANSWER, reference, asJson(said)));
+	if (!response.ok) throw await refusalError(response);
+	return readRoute(PAYER_ANSWER, response);
+}
+
+function replacedBy({ replaced, sentSince }: ClaimSpokenAnswer): { label: string; value: string }[] {
+	if (!replaced) return [];
+	if (!sentSince) return [{ label: 'Replaced by', value: 'A later call' }];
+	const day = formatCalendarDay(sentSince.on);
+	return sentSince.paidCents === undefined
+		? [{ label: 'Replaced by status answer', value: `${sentSince.status}, ${day}` }]
+		: [{ label: 'Replaced by payment details', value: `${formatMoney(sentSince.paidCents, 'usd')} paid, ${day}` }];
+}
+
+/**
+What a Staff member wrote down from a call, never shown as an answer the payer sent.
+*/
+export function spokenAnswerRows(said: ClaimSpokenAnswer): { label: string; value: string }[] {
+	return [
+		{ label: 'Payer said by phone', value: spokenAnswerWords[said.answer] },
+		{ label: 'Spoke to', value: `${said.spokeTo}, ${formatCalendarDay(said.answeredOn)}` },
+		...(said.reference ? [{ label: 'Call reference', value: said.reference }] : []),
+		{ label: 'Recorded by', value: `${said.recordedByName}, ${formatCalendarDay(said.recordedOn)}` },
+		...replacedBy(said)
+	];
 }
 
 /**

@@ -292,6 +292,12 @@ var dataTables = []DataTable{
 		ExportFile: "claim_line.csv",
 	},
 	{
+		Name:       "claim_payer_answers",
+		Kept:       map[string][]string{billingRecord: {"call_reference", "spoke_to"}, closedSet: {"answer"}},
+		Stays:      followsRow,
+		ExportFile: "claim_payer_answer.csv",
+	},
+	{
 		Name:       "claim_payments",
 		Kept:       map[string][]string{billingRecord: {"adjustments", "payer_claim_number", "payer_name", "remark_codes", "status_code", "trace_number"}},
 		Stays:      followsRow,

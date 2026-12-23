@@ -141,6 +141,10 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	v.Problems, v.Warnings, v.EnrollmentPending = result.Problems, result.Warnings, result.EnrollmentPending
 	v.Lines = result.Lines
 	v.attachRules()
+	if v.SpokenAnswers, err = loadSpokenAnswers(ctx, tx, practiceID, claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
 	if v.RefusedWithdrawals, err = loadRefusedWithdrawals(ctx, tx, practiceID, claimID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err

@@ -193,6 +193,8 @@ type View struct {
 	// RefusedWithdrawals are the withdrawals the payer did not accept, newest
 	// first. The Claim stands on the version before them (#4146).
 	RefusedWithdrawals []RefusedWithdrawal `json:"refusedWithdrawals,omitempty"`
+	// SpokenAnswers are what the payer said by phone, newest first (#3929).
+	SpokenAnswers []SpokenAnswer `json:"spokenAnswers,omitempty"`
 
 	follows bool
 	// newest is the Claim's highest version number, above Version once the payer

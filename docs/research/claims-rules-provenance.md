@@ -49,13 +49,13 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | New York fee-for-service | 63 | 46 | 1 | 16 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
-| Sending, responses and money | 16 | 13 | 0 | 3 | 0 | 0 |
+| Sending, responses and money | 17 | 13 | 0 | 4 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **220** | **150** | **1** | **58** | **11** | **15** |
+| **All** | **221** | **150** | **1** | **59** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 113 of 183.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 113 of 184.
 
 <!-- end -->
 
@@ -96,6 +96,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | E8 | Reject codes 42, 79 and 80 mean try again later | The check is shown as not answered and can be run again. The worst case is a Practice that tries again when Stedi has to fix it. Asked in Q-STEDI-2. | 2027-03-31 |
 | E9 | The Client's name and birth date go out as the payer last spelled them | The payer's own spelling is the one it matches on, and it came from the payer. Asked in Q-STEDI-2. | 2027-03-31 |
 | E14 | An eligibility check to New York fee-for-service needs the statement of the provider it names: the group's, or the individual doula's | The check is refused before it is asked, so it is not charged for, and the Practice needs the same statement before any Claim can go. Asked in Q-EMED-13. | 2027-03-31 |
+| S5a | Where the payer paid zero and no status answer says denied or paid, what it said by phone settles the Claim until it sends an answer. The call moves no deadline | It is asked only after a status check that did not settle it, or of a payer that takes none, and it is shown as spoken. A wrong answer is replaced by the payer's next one, and the payer refuses a send that does not fit. Asked in Q-EMED-15. | 2027-03-31 |
 | S7 | A deposit is matched to its remittance by trace number | An unmatched deposit is shown as unmatched and no money is marked paid by it. Asked in Q-STEDI-2. | 2027-03-31 |
 | S9 | A Claim to a plan is filed as Medicaid coverage | Stedi has six kinds and Medicaid is the only one that describes a Medicaid plan. Asked in Q-STEDI-2. | 2027-03-31 |
 | S11 | An acknowledgment in category A3, A4, A6, A7, A8 or E is a refusal, and anything else means the payer has the Claim | A3, A4, A6, A7 and A8 say in X12's words that the claim was not taken. The E group is about a request with no answer about a claim; reading it as refused shows the Claim for a person to look at. Asked in Q-STEDI-2. | 2027-03-31 |
@@ -269,6 +270,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | S3 | The control number is 16 characters | claim/claim.go | [ST-RE] | "Keep it 17 characters or less." | quoted | generic | New York allows 20 |
 | S4 | 835 claim status 22 is a reversal, and the payment that replaces it can be in the same remittance | claim/responses.go | [FAQ] | "The CLP segment contains 22 (Reversal) in CLP02" | quoted | generic | Both are kept. A reversal frees the Visits only of a Claim that was withdrawn |
 | S5 | A Claim paid nothing is a denial when the payer says so, by claim status 4 or a claim status answer of F2, and paid at zero on F1 | claim/decision.go | [CSC] | "Finalized/Denial-The claim/line has been denied" | quoted | generic | Not by the 835 alone: eMedNY's [sample files](https://www.emedny.org/HIPAA/5010/5010_sample_files/index.aspx) carry denials under status 1, 2 and 3. Until the payer says, the Claim is "Not paid" and offers Check status. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-EMED-6 |
+| S5a | Where the payer paid zero and no status answer says denied or paid, what it said by phone settles the Claim until it sends an answer. The call moves no deadline | claim/payeranswer.go, claim/decision.go | [TG] | "For questions related to the denial of specific claims, contact the eMedNY Call Center at 1-800-343-9000." | inferred | generic | The words send a provider to the phone about a denial. No source says a spoken answer may be relied on, or that the payer gives a call reference. The 60 days still count from the remittance (N49). Built by [#3929](https://github.com/markgoho/doula-cloud/issues/3929). Q-EMED-15 |
 | S6 | Adjustment 45 is the contract write-off, not a problem | claim/status.go | [CARC] | "Charge exceeds fee schedule/maximum allowable or contracted/legislated fee arrangement." | quoted | generic |  |
 | S7 | A deposit is matched to its remittance by trace number | claimmoney/claimmoney.go | none | none | inferred | generic | The CORE operating rules require it of a health plan. The rule text was not read. Q-STEDI-2 |
 | S8 | Claim status is asked for in a window of 30 days | claim/checkstatus.go | [ST-ST] | "Keep the date range to 30 days or less." | quoted | generic | HIP takes no status check at all, so none is offered: [#3868](https://github.com/markgoho/doula-cloud/issues/3868) |
@@ -489,11 +491,11 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 | New York fee-for-service | 15 | 36 | 12 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
-| Sending, responses and money | 15 | 1 | 0 |
+| Sending, responses and money | 16 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **77** | **131** | **12** |
+| **All** | **78** | **131** | **12** |
 
 <!-- end -->
 
@@ -570,6 +572,7 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-EMED-12** (N31): "A paid claim named the wrong rendering doula in the group. Is it corrected by an adjustment (frequency code 7) that names the right one, or must it be voided and billed again?"
 - **Q-EMED-13** (E14): "A group sends real-time 270 eligibility requests through a clearinghouse. Does a request stop when the group's own ETIN certification has lapsed, or only when the clearinghouse's has?"
 - **Q-EMED-14** (N56a): "A void (frequency code 8) of a paid claim was rejected. Can the void be sent again with the same TCN, and can the paid claim be adjusted instead? If the void comes back on a remittance as denied, is the claim still paid?"
+- **Q-EMED-15** (S5a): "A claim was paid at zero and the 276/277 answer did not say if it was denied. If the call center says by phone that it was denied, or that it was paid at zero, may the provider resubmit, adjust or void on that answer? Does the call center give a reference number for the call?"
 
 ### Each Medicaid Managed Care plan
 

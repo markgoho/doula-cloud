@@ -169,6 +169,8 @@ var seedStatements = []string{
 	`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
 	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '["zz:claim_payment_lines.adjustments"]',
 	     '["zz:claim_payment_lines.remark_codes"]')`,
+	`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
+	 VALUES ({practice}, {id15}, {id16}, 'denied', 'zz:claim_payer_answers.spoke_to', 'zz:claim_payer_answers.call_reference', '2027-01-01', {staff}, {time})`,
 	`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, category, category_code,
 	     check_number, status, status_code)
 	 VALUES ({practice}, {id15}, {id16}, {id19}, {staff}, {time}, true, 'zz:claim_status_checks.category', 'zz:claim_status_checks.category_code',

@@ -28,6 +28,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 	ir.Replayable("POST "+engagementBase+"/{claimId}/send", true, SendHandler(o.eligibility))
 	ir.Replayable("POST "+engagementBase+"/{claimId}/correct", true, CorrectHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/void", true, VoidHandler())
+	ir.Replayable("POST "+engagementBase+"/{claimId}/payer-answer", true, RecordPayerAnswerHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/next-payer", true, NextPayerHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/remove-visits", true, RemoveVisitsHandler())
 	ir.Exempt("PUT "+engagementBase+"/{claimId}/lines/{lineId}",

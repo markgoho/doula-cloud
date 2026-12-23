@@ -42,7 +42,7 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 		if !ok || !agreementHolds(ctx, w, c) {
 			return
 		}
-		if view.ClaimStatus.State != StateWithPayer && !view.ClaimStatus.offers(ActionCheckStatus) {
+		if view.ClaimStatus.State != StateWithPayer && !view.ClaimStatus.offers(ActionCheckStatus) && !view.ClaimStatus.CanCheckStatus {
 			refuse(w, MsgNotWithPayer)
 			return
 		}
