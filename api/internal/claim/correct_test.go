@@ -378,7 +378,6 @@ func (e *env) heldVisits(visitID string) int {
 	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM visit_billing_claims WHERE visit_id = $1`, visitID)
 }
 
-// refusedWithdrawal is a paid Claim whose withdrawal the clearinghouse refused.
 func (e *env) refusedWithdrawal() claim.View {
 	e.T.Helper()
 	v := e.partlyPaid()

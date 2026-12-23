@@ -41,8 +41,6 @@ func (e *env) wantPriced(l claim.Line, region, zip string, rate int) {
 	}
 }
 
-// wantStored reads the row itself, which is what a sent version is compared
-// with when the payer pays.
 func (e *env) wantStored(versionID, region, zip string, expected int) {
 	e.T.Helper()
 	got := testdb.Scalar[string](e.T, e.DB.Admin,
