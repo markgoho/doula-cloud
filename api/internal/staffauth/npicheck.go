@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
-	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/npiregistry"
 )
@@ -125,11 +124,7 @@ func refuseNPI(w http.ResponseWriter, k ownNPICheck) {
 // OwnNPICheckHandler reads the check that held the caller's last save back
 // with a way to go on.
 func OwnNPICheckHandler(db *sql.DB) apierr.Endpoint[OwnNPICheck] {
-	return apierr.Bind[OwnNPICheck](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
-		self, ok := requireSelf(w, r, tx, uid)
-		if !ok {
-			return
-		}
+	return apierr.Bind[OwnNPICheck](selfHandler(db, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, self selfStaff) {
 		k, err := latestOwnNPICheck(r.Context(), tx, self.ID, "", "")
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
