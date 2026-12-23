@@ -8,7 +8,6 @@ import {
 	loadClientBirthPlan,
 	loadInstance,
 	planProgress,
-	saveAnswer,
 	saveAnswers,
 	changedAnswers,
 	answerWords,
@@ -17,7 +16,6 @@ import {
 	type Answers
 } from './planInstance.js';
 import { jsonResponse } from './testResponse.js';
-import { sentRequests } from '#testing/sentRequests.js';
 
 describe('loadInstance', () => {
 	it('fetches the practice+engagement+planType path and returns the decoded instance', async () => {
@@ -276,30 +274,6 @@ describe('planProgress', () => {
 
 	it('says so when the Plan asks nothing at all', () => {
 		expect(planProgress([header], {})).toBe('This Plan asks no questions.');
-	});
-});
-
-describe('saveAnswer', () => {
-	it('PUTs one answer to its own path, an empty value as null', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ answers: {} }));
-
-		await saveAnswer(fetcher, 'practice-1', 'eng-1', 'care_plan', 'f 1', 'Jamie');
-		await saveAnswer(fetcher, 'practice-1', 'eng-1', 'care_plan', 'f1', []);
-
-		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/engagements/eng-1/plans/care_plan/answers/f%201', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ answer: 'Jamie' })
-		});
-		expect(sentRequests(fetcher)[1]?.[1]?.body).toBe('{"answer":null}');
-	});
-
-	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('field f1 requires a string answer', 400));
-
-		await expect(saveAnswer(fetcher, 'practice-1', 'eng-1', 'care_plan', 'f1', 5)).rejects.toThrow(
-			'field f1 requires a string answer'
-		);
 	});
 });
 

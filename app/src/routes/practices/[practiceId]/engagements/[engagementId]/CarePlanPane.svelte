@@ -34,8 +34,13 @@
 				answers={instance.answers}
 				{clientName}
 				changeLine={carePlanChangeLine(instance)}
+				draft={section.draft}
+				conflicts={section.conflicts}
+				onOpen={section.openAnswer}
+				onChange={section.changeAnswer}
+				onUseSaved={section.useSaved}
 				onSave={section.saveAnswer}
-				onDismiss={section.dismissError}
+				onDismiss={section.closeAnswer}
 				error={section.error}
 				isBusy={section.isBusy}
 			/>

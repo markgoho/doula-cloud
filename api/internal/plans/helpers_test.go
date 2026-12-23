@@ -21,6 +21,8 @@ const (
 	// read back, named once so the files that assert on it agree.
 	hospital = "Hospital"
 
+	homeLocation = "Home"
+
 	nameFieldID = "name"
 	jamieAnswer = "Jamie"
 )

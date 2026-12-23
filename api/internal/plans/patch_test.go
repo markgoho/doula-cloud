@@ -113,6 +113,22 @@ func TestPatchInstanceHandler_RecordsOnlyWhatItWrote(t *testing.T) {
 	}
 }
 
+// The ledger row names the question and keeps the answer's text out, and the
+// Care Plan's row is its own action.
+func TestPatchInstanceHandler_RecordsWhichCarePlanQuestionChanged(t *testing.T) {
+	e := newEnv(t)
+	e.seedInstance(carePlanType, wishFields, `{}`)
+
+	e.patchAnswers(carePlanType, music(nil, loud))
+
+	diffs := testdb.Column[string](t, e.DB.Admin,
+		`SELECT diff::text FROM activity WHERE subject_kind = 'engagement' AND subject_id = $1 AND action = 'care_plan_edited'`, e.Engagement.ID)
+	want := `{"answers": [{"fieldId": "music", "question": "Music"}], "planType": "care_plan"}`
+	if len(diffs) != 1 || diffs[0] != want {
+		t.Fatalf("diffs = %q, want only %q", diffs, want)
+	}
+}
+
 func TestPatchInstanceHandler_TwoSavesAtOnce(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

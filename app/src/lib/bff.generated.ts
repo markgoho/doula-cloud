@@ -3401,7 +3401,6 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date': EngagementDueDateChangeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/kind': EngagementKindChangeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule': OncallRuleResponse;
-	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': VisitlistItem;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done': VisitlistItem;

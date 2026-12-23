@@ -30,18 +30,13 @@ export interface PlanSetup {
 	onRead?: () => Response | Promise<Response> | undefined;
 	onPost?: () => Response | Promise<Response>;
 	onPatch?: (changes: AnswerChange[]) => Response | Promise<Response>;
-	onPutAnswer?: (fieldId: string, answer: Instance['answers'][string]) => Response | Promise<Response>;
 }
 
 /**
 A plan's section as the screen creates it, over a mocked BFF. The spec mocks `#lib/api.js` with apiMock.
 */
-export function planSetup(type: PlanType, { stored, engagement, onRead, onPost, onPatch, onPutAnswer }: PlanSetup = {}) {
+export function planSetup(type: PlanType, { stored, engagement, onRead, onPost, onPatch }: PlanSetup = {}) {
 	apiFetchWithSession.mockImplementation(async (path: string, init?: RequestInit) => {
-		const answerId = /\/answers\/([^/]+)$/.exec(path)?.[1];
-		if (onPutAnswer && answerId) {
-			return onPutAnswer(decodeURIComponent(answerId), (sentJson(init) as { answer: Instance['answers'][string] }).answer);
-		}
 		if (onPost && init?.method === 'POST') return onPost();
 		if (onPatch && init?.method === 'PATCH') return onPatch((sentJson(init) as { changes: AnswerChange[] }).changes);
 		const overridden = await onRead?.();

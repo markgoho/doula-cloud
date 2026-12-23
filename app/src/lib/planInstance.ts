@@ -16,7 +16,6 @@ import { readRoute, routePath, routeRequest } from './bffRoute.js';
 const INSTANCE = 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
 const SAVE_CHANGES = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
-const ANSWER = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}' as const;
 const CLIENT_BIRTH_PLAN = 'GET /api/portal/engagements/{engagementId}/birth-plan' as const;
 const CLIENT_BIRTH_PLAN_PDF = 'GET /api/portal/engagements/{engagementId}/birth-plan/pdf' as const;
 const PLAN_PDF = 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/pdf' as const;
@@ -157,34 +156,6 @@ export async function saveAnswers(
 		throw await refusalError(response);
 	}
 	return readRoute(SAVE_CHANGES, response);
-}
-
-/** Sets or clears one answer of the Plan Instance for engagementId +
- * planType (#3032): the BFF changes that question and leaves every other
- * answer as it holds it, so a colleague's save of another question made
- * since this screen read the plan is kept. An empty string or an empty
- * array clears the answer. Throws with the response body text on a
- * non-2xx response. */
-export async function saveAnswer(
-	fetcher: Fetcher,
-	practiceId: string,
-	engagementId: string,
-	planType: string,
-	fieldId: string,
-	value: unknown
-): Promise<Instance> {
-	const isEmpty = value === '' || (Array.isArray(value) && value.length === 0);
-	const response = await fetcher(
-		...routeRequest(ANSWER, { practiceId, engagementId, planType, fieldId }, {
-			headers: { 'Content-Type': 'application/json' },
-			// eslint-disable-next-line unicorn/no-null
-			body: JSON.stringify({ answer: isEmpty ? null : value })
-		})
-	);
-	if (!response.ok) {
-		throw await refusalError(response);
-	}
-	return readRoute(ANSWER, response);
 }
 
 /** The words an answer reads in, or undefined while the question has none:

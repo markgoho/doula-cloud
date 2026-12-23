@@ -2,7 +2,6 @@ import { SvelteSet } from 'svelte/reactivity';
 import type { ActStatus } from '#lib/actStatus.svelte.js';
 import { apiFetchWithSession } from '#lib/api.js';
 import { RefusalError } from '#lib/formErrors.js';
-import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 import {
 	AnswerConflictError,
 	answerWords,
@@ -10,7 +9,6 @@ import {
 	createInstance,
 	loadInstance,
 	planProgress,
-	saveAnswer,
 	saveAnswers,
 	setAnswer,
 	toggleMultiSelectOption,
@@ -18,7 +16,6 @@ import {
 	type Field,
 	type Instance
 } from '#lib/planInstance.js';
-import { refusingFetcher } from '#lib/refusalView.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
 import type { EngagementFacts } from './engagementFacts.svelte.js';
 import { planLine, type LineState, type ReadStatus } from './sectionLines.js';
@@ -79,26 +76,13 @@ export class PlanSection {
 		await this.#screen.facts.changed('planChanged');
 	};
 
-	// #3032: one answer saved on its own, so the BFF keeps every other
-	// answer as a colleague last left it.
-	saveAnswer = async (field: Field, value: FieldValue): Promise<boolean | RefusalError> => {
-		const { practiceId, engagementId } = this.#screen.reference();
+	// #3032: one answer saved on its own, as one change to what it held when
+	// it was opened (#4214). A refusal that is not a conflict is handed back.
+	saveAnswer = async (): Promise<boolean | RefusalError> => {
 		let refusal: RefusalError | undefined;
-		const isSaved = await this.#plan.mutate(async () => {
-			try {
-				return await saveAnswer(
-					refusingFetcher(apiFetchWithSession),
-					practiceId,
-					engagementId,
-					this.#type,
-					field.id,
-					value
-				);
-			} catch (error) {
-				if (error instanceof RefusalError) refusal = error;
-				throw error;
-			}
-		}, 'We could not save the answer.');
+		const isSaved = await this.#write('We could not save the answer.', (error) => {
+			refusal = error;
+		});
 		if (refusal) {
 			this.#plan.error = '';
 			return refusal;
@@ -107,25 +91,33 @@ export class PlanSection {
 		return isSaved;
 	};
 
-	dismissError = (): void => {
+	// Holds what the answers were, so a read that lands while one is being
+	// typed does not move what the save is checked against.
+	openAnswer = (): void => {
+		this.closeAnswer();
+		this.#opened = { ...this.#plan.value?.answers };
+		this.#draft = { ...this.#opened };
+	};
+
+	// A refused save left the last-change line stale, so the plan is read again.
+	closeAnswer = (): void => {
 		this.#plan.error = '';
+		if (this.#conflicts.length === 0) return;
+		this.#conflicts = [];
+		void this.load();
 	};
 
 	openForm = (): void => {
 		this.#isOpenerRefocused = false;
-		this.#opened = { ...this.#plan.value?.answers };
-		this.#draft = { ...this.#opened };
-		this.#conflicts = [];
+		this.openAnswer();
 		this.#screen.acted.clear();
-		this.#plan.error = '';
 		this.#isFormOpen = true;
 	};
 
 	cancelForm = (): void => {
-		this.#plan.error = '';
 		this.#isFormOpen = false;
 		this.#isOpenerRefocused = true;
-		if (this.#conflicts.length > 0) void this.load();
+		this.closeAnswer();
 	};
 
 	changeAnswer = (fieldId: string, value: unknown): void => {
@@ -140,28 +132,9 @@ export class PlanSection {
 		this.#draft = setAnswer(this.#draft, fieldId, this.#opened[fieldId]);
 	};
 
-	// The saved plan is the BFF's answer, so a Staff edit's cleared
-	// Birth Plan acknowledgment reads back at once.
 	save = async (event: SubmitEvent): Promise<void> => {
 		event.preventDefault();
-		const { practiceId, engagementId } = this.#screen.reference();
-		const changes = changedAnswers(this.#opened, this.#draft);
-		let conflict: AnswerConflictError | undefined;
-		const isSaved = await this.#plan.mutate(async () => {
-			try {
-				return await saveAnswers(apiFetchWithSession, practiceId, engagementId, this.#type, changes);
-			} catch (error) {
-				if (error instanceof AnswerConflictError) conflict = error;
-				throw error;
-			}
-		}, 'We could not save the plan.');
-		if (conflict) {
-			this.#plan.error = '';
-			this.#rebase(conflict);
-			return;
-		}
-		if (!isSaved) return;
-		this.#conflicts = [];
+		if (!(await this.#write('We could not save the plan.'))) return;
 		this.#isFormOpen = false;
 		this.#screen.acted.say(`${this.heading} saved.`);
 		await this.#screen.facts.changed('planChanged');
@@ -170,6 +143,29 @@ export class PlanSection {
 	constructor(type: PlanType, screen: PlanScreen) {
 		this.#type = type;
 		this.#screen = screen;
+	}
+
+	// The saved plan is the BFF's answer, so a Staff edit's cleared
+	// Birth Plan acknowledgment reads back at once.
+	async #write(failureMessage: string, onRefusal?: (refusal: RefusalError) => void): Promise<boolean> {
+		const { practiceId, engagementId } = this.#screen.reference();
+		const changes = changedAnswers(this.#opened, this.#draft);
+		let conflict: AnswerConflictError | undefined;
+		const isSaved = await this.#plan.mutate(async () => {
+			try {
+				return await saveAnswers(apiFetchWithSession, practiceId, engagementId, this.#type, changes);
+			} catch (error) {
+				if (error instanceof AnswerConflictError) conflict = error;
+				else if (error instanceof RefusalError) onRefusal?.(error);
+				throw error;
+			}
+		}, failureMessage);
+		if (conflict) {
+			this.#plan.error = '';
+			this.#rebase(conflict);
+		}
+		if (isSaved) this.#conflicts = [];
+		return isSaved;
 	}
 
 	#rebase({ conflicts, answers }: AnswerConflictError): void {
