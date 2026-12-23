@@ -78,6 +78,8 @@ describe('who is on call tonight', () => {
 	});
 });
 
+const lanesOfPriya = (of: Roster) => doulaLanes(of, EASTERN, TODAY).find((lane) => lane.staffId === 'priya')!;
+
 describe('each Doula over the days', () => {
 	it('draws a Doula’s births from the same segments as each birth’s bar, so a covering Doula holds the birth too', () => {
 		const gap = away('priya', 'Priya Raman', '2026-12-20T05:00:00Z', '2026-12-22T05:00:00Z', { id: 'bethany', name: 'Bethany Kroll' });
@@ -97,17 +99,13 @@ describe('each Doula over the days', () => {
 	});
 
 	it('puts two births held at once in two lanes, and one after the other in one', () => {
-		const lanes = doulaLanes(
+		const priya = lanesOfPriya(
 			roster([
 				windowRow(),
 				windowRow({ engagementId: 'eng-2', clientName: 'Casey Estrada', window: { start: '2026-12-01', end: '2026-12-25' }, onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-01', end: '2026-12-25' }], narrowed: false }] }),
 				windowRow({ engagementId: 'eng-3', clientName: 'Tessa Moreau', window: { start: '2026-12-26', end: '2027-01-30' }, onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-26', end: '2027-01-30' }], narrowed: false }] })
-			]),
-			EASTERN,
-			TODAY
+			])
 		);
-
-		const priya = lanes.find((lane) => lane.staffId === 'priya')!;
 		expect(priya.laneCount).toBe(2);
 		expect(priya.items.map((item) => [item.label, item.lane])).toEqual([
 			['Casey Estrada', 0],
@@ -118,16 +116,12 @@ describe('each Doula over the days', () => {
 
 	it('keeps every night of one birth in one lane beside another birth', () => {
 		const nights = ['2026-12-18', '2026-12-20', '2026-12-22'].map((day) => ({ start: day, end: day }));
-		const lanes = doulaLanes(
+		const priya = lanesOfPriya(
 			roster([
 				windowRow({ onCall: [{ staffId: 'priya', name: 'Priya Raman', days: nights, narrowed: true }] }),
 				windowRow({ engagementId: 'eng-2', clientName: 'Casey Estrada', onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-17', end: '2026-12-19' }], narrowed: true }] })
-			]),
-			EASTERN,
-			TODAY
+			])
 		);
-
-		const priya = lanes.find((lane) => lane.staffId === 'priya')!;
 		expect(priya.laneCount).toBe(2);
 		expect(priya.items.map((item) => [item.text, item.lane])).toEqual([
 			['Casey Estrada, Dec 17 to Dec 19', 0],

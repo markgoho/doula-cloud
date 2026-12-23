@@ -176,6 +176,13 @@ async function submitGap({
 	await testPage.getByRole('button', { name: 'Record this time' }).click();
 }
 
+async function expectAwayOffers(name: string) {
+	await openSection('On call');
+	await button('Add time away').first().click();
+	await recordGapOpener().click();
+	await expect.element(awayOption(name)).toBeInTheDocument();
+}
+
 describe('the on-call section after a Visit puts a Doula on the birth (#2568)', () => {
 	const onCallWithoutBo = { ...onCallPanel, doulas: [onCallPanel.doulas[0]] };
 
@@ -195,10 +202,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await visitPicker().selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
-		await openSection('On call');
-		await button('Add time away').first().click();
-		await recordGapOpener().click();
-		await expect.element(awayOption('Bo Ng')).toBeInTheDocument();
+		await expectAwayOffers('Bo Ng');
 	});
 
 	it('lists the Doula a reassigned Visit attaches, without a reload', async () => {
@@ -217,10 +221,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
-		await openSection('On call');
-		await button('Add time away').first().click();
-		await recordGapOpener().click();
-		await expect.element(awayOption('Bo Ng')).toBeInTheDocument();
+		await expectAwayOffers('Bo Ng');
 	});
 });
 
