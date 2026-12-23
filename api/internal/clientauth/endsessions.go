@@ -57,7 +57,7 @@ func EndAllSessionsHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
 		// just deleted -- it matches every row for uid, this one
 		// included -- so the browser is told to drop it too, the same
 		// clearing session.EndHandler sends on ordinary sign-out.
-		http.SetCookie(w, authn.ExpiredSessionCookie())
+		authn.ClearSessionCookies(w)
 		w.WriteHeader(http.StatusNoContent)
 	}))
 }

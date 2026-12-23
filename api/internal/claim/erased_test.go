@@ -603,3 +603,18 @@ func TestErased_WhoWasSpokenToGoesWithTheHoldAndTheAnswerStays(t *testing.T) {
 		t.Fatalf("spoken answers = %+v, want the answer and the day alone", said)
 	}
 }
+
+func TestErased_WhatIsSentToThePayerIsRecordedAsARead(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.sentAndEnrolled()
+	e.eraseHeld()
+	e.payerSays(v, "P1")
+
+	got := testdb.Column[string](t, e.DB.Admin,
+		`SELECT COALESCE(staff_id::text, 'DoulaCloud') || ' ' || claim_id || ' ' || array_to_string(fields, ',') FROM sealed_reads
+		  WHERE source = 'claim_to_payer' AND client_id = $1 ORDER BY staff_id IS NOT NULL`, e.Engagement.Client.ID)
+	const fields = "address,date_of_birth,member_id,name,sex"
+	if want := []string{"DoulaCloud " + v.ClaimID + " " + fields, e.Staff.ID + " " + v.ClaimID + " " + fields}; !slices.Equal(got, want) {
+		t.Errorf("reads = %v, want the worker's send and the status check: %v", got, want)
+	}
+}

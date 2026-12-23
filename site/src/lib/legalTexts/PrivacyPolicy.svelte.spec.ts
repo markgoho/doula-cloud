@@ -12,7 +12,9 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 		'what you have typed, never your password, and the label of the link you arrived by. Both are removed from it when the practice is created.',
 		'We do not use it to advertise to anyone',
 		'all we count is how many Credits each practice bought and spent, and where practices come from.',
-		"the practice's own name and details, with the label of the link it was started from"
+		"the practice's own name and details, with the label of the link it was started from",
+		'which opens the copy of their clients kept on their device, described below. Neither is used for anything else, and both end when you sign out or your session expires.',
+		'It holds only the clients that person is assigned to. The app cannot open the copy once they sign out or their session expires.'
 	];
 
 	it.each(sentences)('says: %s', async (sentence) => {

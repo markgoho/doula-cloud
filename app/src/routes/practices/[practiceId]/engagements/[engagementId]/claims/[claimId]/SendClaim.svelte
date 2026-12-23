@@ -36,11 +36,12 @@
 	const isWithoutRemittance = $derived(claim.problems.some((problem) => problem.code === 'remittance_not_live'));
 
 	const late = $derived(claim.late);
+	const isAnswered = $derived(claim.claimStatus.answerWaits === true && claim.claimStatus.action === undefined);
 	const isUnfit = $derived(late !== undefined && (late.reasons.length === 0 || delayReason === NONE_FITS));
 	const paperReason = $derived(late?.reasons.find((reason) => reason.code === delayReason && reason.onPaper));
 	const forReview = $derived(late?.forReview);
 	const causeDateLabel = $derived(forReview?.causes.find((cause) => cause.code === reviewCause)?.dateLabel);
-	const heading = $derived(claim.status === 'draft' ? 'Send this Claim' : 'Sent to the clearinghouse');
+	const heading = $derived(claim.status === 'draft' ? (isAnswered ? 'Record the mailing' : 'Send this Claim') : 'Sent to the clearinghouse');
 
 	function chooseReason(code: string) {
 		delayReason = code;
@@ -150,9 +151,11 @@
 <section class="send" aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 	<Heading level={2} variant="section" id="send-claim" text={heading} />
 	{#if claim.status === 'draft'}
-		<Text text="A sent Claim cannot be changed." />
+		{#if !isAnswered}
+			<Text text="A sent Claim cannot be changed." />
+		{/if}
 		{@render delayQuestion(true)}
-		{#if isUnanswered && !paperReason}
+		{#if isUnanswered && !paperReason && !isAnswered}
 			<Notice variant="error" message="The eligibility check did not answer, so coverage could not be confirmed." />
 			<LabeledField label="I confirmed this Client's coverage another way" orientation="inline">
 				{#snippet children(control)}
@@ -160,7 +163,7 @@
 				{/snippet}
 			</LabeledField>
 		{/if}
-		{#if isWithoutRemittance && !paperReason}
+		{#if isWithoutRemittance && !paperReason && !isAnswered}
 			<LabeledField label="I will track this payment outside DoulaCloud" orientation="inline">
 				{#snippet children(control)}
 					<Checkbox {...control} checked={isTrackedElsewhere} onChange={(checked) => (isTrackedElsewhere = checked)} />
@@ -172,7 +175,7 @@
 		{/if}
 		{#if paperReason}
 			{@render mailing(paperReason)}
-		{:else if !isUnfit}
+		{:else if !isUnfit && !isAnswered}
 			<div>
 				<Button label="Send this Claim" loading={isSending} onClick={send} />
 			</div>
@@ -198,7 +201,7 @@
 			{/if}
 			{#if paperReason}
 				{@render mailing(paperReason)}
-			{:else if submission.canSendAgain && !isUnfit}
+			{:else if submission.canSendAgain && !isUnfit && !isAnswered}
 				<div>
 					<Button label="Send again" loading={isSending} onClick={send} />
 				</div>

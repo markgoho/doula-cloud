@@ -72,6 +72,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
 	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
+	import OnCallDoulas from '#lib/components/molecules/OnCallDoulas.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
@@ -362,9 +363,9 @@
 	const say = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
 	const engagementHref = (row: { engagementId: string }) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: row.engagementId });
-	const handoffHref = (row: { engagementId: string }) =>
-		resolve('/practices/[practiceId]/engagements/[engagementId]/handoff', { practiceId, engagementId: row.engagementId });
 	const birthHref = (row: { engagementId: string }) => `${engagementHref(row)}#on-call`;
+	const changeDaysHref = (row: { engagementId: string }) =>
+		isOwnerView ? resolve('/practices/[practiceId]/engagements/[engagementId]/on-call-days', { practiceId, engagementId: row.engagementId }) : undefined;
 	$effect(() => {
 		rememberRecordNames((roster?.windows ?? []).map((row) => ({ engagementId: row.engagementId, name: row.clientName })));
 	});
@@ -432,7 +433,7 @@
 			.map(([id, own]) => ({ id, label: own[0]!.label, days: spanList(own) }))
 			.toArray();
 	};
-	const scale = $derived(roster && barScale(isBirthsShown ? births.flatMap((birth) => birth.segments) : [], roster.from, roster.to, trackWidth));
+	const scale = $derived(roster && barScale(isBirthsShown ? births.flatMap((birth) => birth.segments) : [], roster.from, roster.to, trackWidth, isOwnerView));
 	const axis = $derived(roster && scale ? axisLabels(roster.from, roster.to, today, scale, { lane: trackWidth, label: AXIS_LABEL_IN_REM * measure.rem }) : []);
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
@@ -448,8 +449,18 @@
 		})
 	);
 
-	const tonight = $derived(tonightOf(data?.tonight));
-	const hasTonight = $derived(tonight.holders.length > 0 || tonight.nobody.length > 0);
+	const COVERED_SHOWN = 6;
+	const tonight = $derived(tonightOf(data?.tonight, session.staffId));
+	const hasTonight = $derived(tonight.covered.length > 0 || tonight.nobody.length > 0);
+	let isShowingAllCovered = $state(false);
+	let cardsElement = $state<HTMLElement>();
+	const shownCovered = $derived(isShowingAllCovered ? tonight.covered : tonight.covered.slice(0, COVERED_SHOWN));
+	const hiddenCovered = $derived(tonight.covered.length - shownCovered.length);
+	async function showAllCovered() {
+		isShowingAllCovered = true;
+		await tick();
+		cardsElement?.querySelectorAll<HTMLElement>('li[tabindex]')[COVERED_SHOWN]?.focus();
+	}
 
 	let isHoleOpen = $state(false);
 	let hole = $state<HoleTarget>();
@@ -584,43 +595,39 @@
 {#snippet tonightSection()}
 	<section class="tonight">
 		<Heading level={2} text="Tonight" />
-		{#if tonight.nobody.length > 0}
-		<ul class="cards">
+		<ul class="cards" bind:this={cardsElement}>
 			{#each tonight.nobody as row (row.engagementId)}
-				<li class="card warning">
-					<span class="mark" aria-hidden="true"><Icon name="warning" size={24} /></span>
-					<span class="who">
-						<span class="name">{tonightGapKind(row) === 'away' ? 'Away' : 'Nobody'}</span>
-						<span class="muted">{row.clientName}</span>
-					</span>
+				{@const kind = tonightGapKind(row)}
+				<li class="card gap">
+					<span class="name">{row.clientName}</span>
+					<span class="alert"><Icon name="warning" size={20} weight="fill" />{kind === 'away' ? 'Away' : 'Nobody on call'}</span>
 					{#if isOwnerView}
 						<Button
-							label={fillLabel({ kind: tonightGapKind(row) })}
-							ariaLabel={`${fillLabel({ kind: tonightGapKind(row) })}, ${row.clientName}`}
+							label={fillLabel({ kind })}
+							ariaLabel={`${fillLabel({ kind })}, ${row.clientName}`}
 							variant="secondary"
 							onClick={() => fillTonight(row)}
 						/>
 					{/if}
 				</li>
 			{/each}
-		</ul>
-		{/if}
-		{#if tonight.holders.length > 0}
-		<ul class="covered">
-			{#each tonight.holders as holder (holder.staffId)}
-				<li>
-					<span class="mark" aria-hidden="true"><Icon name="user" size={16} /></span>
-					<span class="name">{nameOf(holder.staffId, holder.name)}</span>
-					<span class="muted">{holder.births.map((birth) => birth.clientName).join(', ')}</span>
+			{#each shownCovered as { row, holders } (row.engagementId)}
+				<li class="card" tabindex="-1">
+					<span class="name">{row.clientName}</span>
+					<span class="muted">
+						{#if isSolo}{describeBirth(row)}{:else}<OnCallDoulas doulas={holders} readerId={session.staffId} />{/if}
+					</span>
 				</li>
 			{/each}
 		</ul>
+		{#if hiddenCovered > 0}
+			<div><Button label={`Show ${hiddenCovered} more`} variant="text" onClick={showAllCovered} /></div>
 		{/if}
 	</section>
 {/snippet}
 
-{#snippet handoff(row: { engagementId: string; clientName: string })}
-	<span class="handoff"><Link href={handoffHref(row)} label="Handoff" ariaLabel={`Handoff, ${row.clientName}`} /></span>
+{#snippet caretName(clientName: string)}
+	<span>{clientName}</span><Icon name="caret-right" size={16} />
 {/snippet}
 
 {#snippet births_()}
@@ -631,14 +638,13 @@
 		<ol class="rows"aria-label={`Births on call (${births.length})`}>
 			{#each births as birth (birth.row.engagementId)}
 				<li class="row" id={rowDomId(birth.row.engagementId)}>
-					<div class="client with-handoff">
-						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight, as on the Clients page, which the Link atom's underlined variants do not draw -->
-						<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{birth.row.clientName}</a>
+					<div class="client">
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in bold with a caret, not underlined at rest, which no Link variant draws -->
+						<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{@render caretName(birth.row.clientName)}</a>
 						{#if birth.weeks || birth.row.dueDate}
 							<span class="muted">{[birth.weeks, birth.row.dueDate ? `due ${shortDay(birth.row.dueDate)}` : ''].filter(Boolean).join(', ')}</span>
 						{/if}
 						{#if birth.row.ownStart}<span class="muted">{ownStartWords(birth.row.ownStart)}</span>{/if}
-						{@render handoff(birth.row)}
 					</div>
 					<div class="track">
 						<OnCallBar
@@ -652,6 +658,7 @@
 							isPinOnly
 							{scale}
 							{fillLabel}
+							changeDaysHref={changeDaysHref(birth.row)}
 							onFill={isOwnerView ? (segment) => fill(birth.row, segment) : undefined}
 						/>
 					</div>
@@ -663,11 +670,10 @@
 		<ul class="rows"aria-label="Births with no due date">
 			{#each noDueRows as row (row.engagementId)}
 				<li class="row">
-					<div class="client with-handoff">
-						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight -->
-						<a class="name" href={engagementHref(row)}>{row.clientName}</a>
+					<div class="client">
+						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in bold with a caret, not underlined at rest, which no Link variant draws -->
+						<a class="name" href={engagementHref(row)}>{@render caretName(row.clientName)}</a>
 						<span class="muted">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
-						{@render handoff(row)}
 					</div>
 					<div class="track">
 						<Link href={engagementHref(row)} label="Add due date" ariaLabel={`Add due date, ${row.clientName}`} variant="outline" icon="plus" />
@@ -817,9 +823,11 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-related);
-			/* tokens:ignore -- the name column's width, the longest Client name that wraps in two lines with its Handoff link beside it */
+			/* tokens:ignore -- the name column's width, a long Client name wrapping in two lines */
 			--name-column: 16rem;
 			min-inline-size: 0;
+			/* The sticky date axis stacks inside the timeline, under the shell's own bar. */
+			isolation: isolate;
 		}
 
 		.tonight {
@@ -830,7 +838,7 @@
 
 		.cards {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(24 * var(--digit-width))), 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(28 * var(--digit-width))), 1fr));
 			gap: var(--space-related);
 			margin: 0;
 			padding: 0;
@@ -839,64 +847,36 @@
 
 		.card {
 			display: flex;
-			align-items: center;
-			gap: var(--space-4);
+			flex-direction: column;
+			justify-content: center;
 			min-inline-size: 0;
-			max-inline-size: 100%;
-			padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+			min-block-size: var(--hit-target-min);
+			padding: var(--space-2) var(--space-4);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
+			line-height: var(--text-label-leading);
 		}
 
-		.card.warning {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr);
-			column-gap: var(--space-4);
-			row-gap: var(--space-2);
+		.card.gap {
+			grid-column: 1 / -1;
+			flex-flow: row wrap;
+			justify-content: flex-start;
+			align-items: center;
+			gap: var(--space-1) var(--space-3);
 			background-color: var(--color-warning-container);
-			color: var(--color-warning);
 		}
 
-		.card.warning > :global(:not(.mark, .who)) {
-			grid-column: 2;
-			justify-self: start;
-		}
-
-		.covered {
-			display: flex;
-			flex-direction: column;
+		.alert {
+			display: inline-flex;
+			align-items: center;
 			gap: var(--space-2);
-			margin: 0;
-			padding: 0;
-			list-style: none;
+			color: var(--color-warning);
+			font-weight: var(--font-weight-semibold);
 		}
 
-		.covered li {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: baseline;
-			gap: 0 var(--space-3);
-			min-inline-size: 0;
-		}
-
-		.covered .mark {
-			align-self: center;
-			display: grid;
-			color: var(--color-on-surface-variant);
-		}
-
-		.card .mark {
-			display: grid;
-			place-items: center;
-			inline-size: var(--avatar-size-lg);
-		}
-
-		.who {
-			display: flex;
-			flex-direction: column;
-			flex: 1 1 auto;
-			min-inline-size: 0;
-			overflow-wrap: anywhere;
+		.card:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
 		}
 
 		.name {
@@ -908,9 +888,6 @@
 			color: var(--color-on-surface-variant);
 		}
 
-		.card.warning .muted {
-			color: inherit;
-		}
 
 		.controls {
 			display: flex;
@@ -968,23 +945,6 @@
 			min-inline-size: 0;
 		}
 
-		.with-handoff {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto;
-			column-gap: var(--space-3);
-			align-content: center;
-		}
-
-		.with-handoff > :not(.handoff) {
-			grid-column: 1;
-		}
-
-		.handoff {
-			grid-column: 2;
-			grid-row: 1 / span 3;
-			align-self: center;
-		}
-
 		.who-row {
 			flex-direction: row;
 			align-items: center;
@@ -993,7 +953,25 @@
 
 		a.name {
 			align-self: flex-start;
+			display: inline-flex;
+			align-items: center;
+			gap: var(--space-1);
+			max-inline-size: 100%;
+			min-block-size: var(--target-min-aa);
 			color: var(--color-on-surface);
+			text-decoration: none;
+		}
+
+		a.name span {
+			min-inline-size: 0;
+		}
+
+		a.name :global(svg) {
+			flex: none;
+			color: var(--color-on-surface-muted);
+		}
+
+		a.name:hover span {
 			text-decoration: underline;
 			text-decoration-thickness: var(--border-thin);
 			text-underline-offset: var(--space-1);

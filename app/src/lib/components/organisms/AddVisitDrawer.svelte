@@ -16,7 +16,7 @@
 	import { dayIn } from '#lib/zonedTime.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { heldRead, sharedRead } from '#lib/heldReads.svelte.js';
-	import { isSearchShown } from '#lib/listSearch.js';
+	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
 	import { refusedAs } from '#lib/refusalView.js';
 	import {
 		loadVisitAssigneesOrNone,
@@ -28,13 +28,14 @@
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import ChosenCare from '#lib/components/molecules/ChosenCare.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
+	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import { careChoices, type CareChoice } from '#lib/careChoice.js';
@@ -110,6 +111,7 @@
 	let care = $state<CareChoice>();
 	let needle = $state('');
 	let page = $state<ClientListPage>();
+	let pageName = $state('');
 	let isCareFailed = $state(false);
 	let chosenDay = $state('');
 	let time = $state('');
@@ -123,7 +125,10 @@
 
 	const dayInWords = $derived(whenInWords(chosenDay, time, endTime));
 	const choices = $derived(page ? careChoices(page.items, timeZone, now) : []);
-	const isSearchDrawn = $derived(isSearchShown({ count: choices.length, hasNextPage: page?.hasMore, isSearching: needle.trim() !== '' }));
+	const isSearchDrawn = $derived(isSearchShown({ count: choices.length, hasNextPage: page?.hasMore, isSearching: needle.trim() !== '' || pageName !== '' }));
+	const searchResult = $derived(
+		page && !isCareFailed ? searchResultWords({ count: choices.length, one: 'result', many: 'results', none: 'No Clients in care match', hasMore: page.hasMore }) : ''
+	);
 	const assignee = $derived(newVisitAssignee(assignees, callerStaffId));
 	const staffId = $derived(staffChoice ?? assignee.standing);
 	const overlap = new OverlapCheck(() => timeZone);
@@ -144,6 +149,7 @@
 	function reset() {
 		care = undefined;
 		needle = '';
+		pageName = '';
 		time = '';
 		endTime = '';
 		overlap.reset();
@@ -160,10 +166,16 @@
 		const mine = ++readCount;
 		isCareFailed = false;
 		const read = () => loadClients(apiFetchWithSession, practiceId, { name, live: true });
-		if (!name) page = heldRead<ClientListPage>(careKey)?.value ?? page;
+		const held = name ? undefined : heldRead<ClientListPage>(careKey)?.value;
+		if (held) {
+			page = held;
+			pageName = '';
+		}
 		try {
 			const landed = await (name ? read() : sharedRead(careKey, read));
-			if (mine === readCount) page = landed;
+			if (mine !== readCount) return;
+			page = landed;
+			pageName = name;
 		} catch {
 			if (mine === readCount) isCareFailed = true;
 		}
@@ -256,7 +268,7 @@
 		{#if !care}
 			<stack-l id="add-visit-care" space="var(--space-4)">
 				{#if isSearchDrawn}
-					<TextInput pill type="search" ariaLabel="Client" maxlength={100} autocomplete="off" value={needle} onInput={search} />
+					<SearchField label="Find a Client by name" value={needle} onInput={search} result={searchResult} />
 				{/if}
 				{#if isCareFailed}
 					<ReadFailure message={CARE_FAILED} onRetry={() => readCare(needle.trim())} />
@@ -276,6 +288,9 @@
 							</li>
 						{/each}
 					</ul>
+					{#if page.hasMore}
+						<Text text="First {choices.length} shown" tone="muted" />
+					{/if}
 				{/if}
 			</stack-l>
 		{:else}

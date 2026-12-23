@@ -47,6 +47,7 @@
 	import SecondFactorRecommendation from '#lib/components/molecules/SecondFactorRecommendation.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
+	import OnCallDoulas from '#lib/components/molecules/OnCallDoulas.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -176,6 +177,7 @@
 					landing.requests,
 					landing.consultationRequests,
 					landing.declined,
+					landing.familyPicks,
 					landing.billingNeeds
 				].includes('unavailable') || waitingOnReplyError !== ''
 			: false
@@ -198,6 +200,7 @@
 			now,
 			roster: landing.onCallRoster && landing.onCallRoster !== 'unavailable' ? landing.onCallRoster : undefined,
 			noDoula: landing.declined && landing.declined !== 'unavailable' ? landing.declined.items : undefined,
+			familyPicks: landing.familyPicks && landing.familyPicks !== 'unavailable' ? landing.familyPicks : undefined,
 			messages: waitingOnReply.items,
 			invoices: landing.overdueInvoices && landing.overdueInvoices !== 'unavailable' ? landing.overdueInvoices : undefined,
 			offers: openOffers,
@@ -270,6 +273,7 @@
 				return;
 			}
 		} else {
+			if (id.startsWith('pick-')) await refreshLanding();
 			resolvedIds = [...resolvedIds, id];
 		}
 		const next = needs.filter((need) => need.id !== id)[at];
@@ -291,6 +295,7 @@
 		return state === 'approved' ? 'Approved' : 'Refused';
 	}
 
+	const NOBODY_ON_CALL = 'Nobody on call';
 	const isEmpty = $derived(landing ? !landing.hasClients : false);
 	const isFirstRun = $derived(isEmpty && needs.every((need) => need.kind !== 'consultation'));
 
@@ -321,39 +326,24 @@
 
 	const tonight = $derived(landing?.tonight && landing.tonight !== 'unavailable' ? landing.tonight : undefined);
 	const isMe = (staffId: string) => staffId === session.staffId;
-	const doulaRows = $derived.by(() => {
-		if (!tonight || tonight.doulas < 2) return [];
-		const rows = [
-			...tonight.onCall.map((doula) => ({
-				staffId: doula.staffId,
-				name: doula.name,
-				status: `On call, ${doula.clients.join(', ')}`
-			})),
-			...tonight.away
-				.filter((away) => tonight.onCall.every((doula) => doula.staffId !== away.staffId))
-				.map((away) => ({ staffId: away.staffId, name: away.name, status: 'Away' }))
-		];
-		return rows
-			.toSorted((a, b) => Number(isMe(b.staffId)) - Number(isMe(a.staffId)))
-			.map((row) => ({ name: isMe(row.staffId) ? 'You' : row.name, status: row.status }));
-	});
-
-	const freeNames = $derived(
-		(tonight?.free ?? [])
+	const namesOf = (doulas: readonly { staffId: string; name: string }[]) =>
+		doulas
 			.toSorted((a, b) => Number(isMe(b.staffId)) - Number(isMe(a.staffId)))
 			.map((doula) => (isMe(doula.staffId) ? 'You' : doula.name))
-			.join(', ')
-	);
+			.join(', ');
+	const awayNames = $derived(namesOf(tonight?.away ?? []));
+	const freeNames = $derived(namesOf(tonight?.free ?? []));
+	const hasBirthsTonight = $derived(tonight !== undefined && tonight.covered.length + tonight.nobody.length > 0);
+	const isTonightByBirth = $derived((tonight?.doulas ?? 0) > 1 && (hasBirthsTonight || awayNames !== ''));
 
-	const coverNeeds = $derived(doulaRows.length > 0 ? needs.filter((need) => need.id.startsWith('cover-')) : []);
-	const listedNeeds = $derived(coverNeeds.length > 0 ? shownNeeds.filter((need) => !need.id.startsWith('cover-')) : shownNeeds);
-
-	const isTonightFirst = $derived(
-		isOwnerOrAdmin(session) &&
-			(onCallNow.length > 0 ||
-				(tonight?.onCall.length ?? 0) > 0 ||
-				needs.some((need) => need.id.startsWith('cover-')))
+	const coverNeedOf = (engagementId: string) =>
+		needs.find((need) => need.kind === 'cover' && need.engagementId === engagementId);
+	const tonightNeedIds = $derived(
+		new Set(isTonightByBirth ? tonight!.nobody.map((row) => coverNeedOf(row.engagementId)?.id) : [])
 	);
+	const listedNeeds = $derived(shownNeeds.filter((need) => !tonightNeedIds.has(need.id)));
+
+	const isTonightFirst = $derived(isOwnerOrAdmin(session) && (onCallNow.length > 0 || hasBirthsTonight));
 
 	const offerEngagementHref = (engagementId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId });
@@ -378,7 +368,7 @@
 	const hasSection = $derived(
 		requestsForYou.length > 0 ||
 			onCallNow.length > 0 ||
-			doulaRows.length > 0 ||
+			isTonightByBirth ||
 			hasWaiting ||
 			visits.length > 0 ||
 			myRequests.length > 0 ||
@@ -390,11 +380,12 @@
 	<Avatar size="md" personId={isOneDoula ? id : undefined} />
 {/snippet}
 
-{#snippet needRow(need: Need)}
+{#snippet needRow(need: Need, status: string = need.status, isStatusAttention: boolean = false)}
 	<ListRow
 		href={itemHref(need)}
 		name={need.name}
-		status={need.status}
+		{status}
+		{isStatusAttention}
 		amount={need.amount}
 		isAmountOverdue={need.tone === 'overdue'}
 		isCurrent={need.id === active?.id}
@@ -481,24 +472,41 @@
 {/snippet}
 
 {#snippet tonightBlock()}
-{#if doulaRows.length > 0}
+{#if isTonightByBirth}
 	<section aria-label="Tonight">
 		<stack-l space="var(--space-1)">
 			<Heading level={2} variant="card" id="tonight" text="Tonight" />
 			<ul>
-				{#each coverNeeds as need (need.id)}
-						<li>{@render needRow(need)}</li>
-					{/each}
-					{#each doulaRows as row (row.name)}
+				{#each tonight!.nobody as row (row.engagementId)}
+					{@const need = coverNeedOf(row.engagementId)}
 					<li>
-						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name={row.name} status={row.status}>
-							{#snippet lead()}{@render avatarOf()}{/snippet}
+						{#if need}
+							{@render needRow(need, NOBODY_ON_CALL, true)}
+						{:else}
+							<ListRow href={`${offerEngagementHref(row.engagementId)}#on-call`} name={row.clientName} status={NOBODY_ON_CALL} isStatusAttention>
+								{#snippet lead()}<IconCircle icon="phone-x" tone="attention" />{/snippet}
+							</ListRow>
+						{/if}
+					</li>
+				{/each}
+				{#each tonight!.covered as { row, holders } (row.engagementId)}
+					<li>
+						<ListRow href={`${offerEngagementHref(row.engagementId)}#on-call`} name={row.clientName}>
+							{#snippet lead()}<IconCircle icon="phone-call" />{/snippet}
+							{#snippet detail()}<OnCallDoulas doulas={holders} readerId={session.staffId} />{/snippet}
 						</ListRow>
 					</li>
 				{/each}
+				{#if awayNames}
+					<li>
+						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name="Doulas away" status={awayNames}>
+							{#snippet lead()}<IconCircle icon="phone" />{/snippet}
+						</ListRow>
+					</li>
+				{/if}
 				{#if freeNames}
 					<li>
-						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name="Free" status={freeNames}>
+						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name="Doulas free" status={freeNames}>
 							{#snippet lead()}<IconCircle icon="phone" />{/snippet}
 						</ListRow>
 					</li>

@@ -222,7 +222,7 @@ func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objects
 		// sending a dead credential on the next request and reading the
 		// 401 as a fault -- the same clearing session.EndHandler does on
 		// ordinary sign-out.
-		http.SetCookie(w, authn.ExpiredSessionCookie())
+		authn.ClearSessionCookies(w)
 		w.WriteHeader(http.StatusNoContent)
 	}))
 }
@@ -466,6 +466,11 @@ func redactStaffRow(ctx context.Context, tx *sql.Tx, staffID, uid string, now ti
 		return fmt.Errorf("staffauth: delete own sessions: %w", err)
 	}
 
+	if err := redactOwnNPIChecks(ctx, tx, staffID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+
 	if err := resolveQueuedMail(ctx, tx, uid, now); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -474,7 +479,7 @@ func redactStaffRow(ctx context.Context, tx *sql.Tx, staffID, uid string, now ti
 	res, err := tx.ExecContext(ctx,
 		`UPDATE staff
 		    SET first_name = $1, last_name = $2, email = $3, identity_uid = $4, deleted_at = $5,
-		        npi = NULL, certification = NULL, picture_version = NULL
+		        npi = NULL, certification = NULL, picture_version = NULL, unsent_key = DEFAULT
 		  WHERE id = $6 AND deleted_at IS NULL`,
 		DeletedStaffFirstName, DeletedStaffLastName, DeletedStaffEmail, deletedIdentityUID(staffID), now, staffID,
 	)

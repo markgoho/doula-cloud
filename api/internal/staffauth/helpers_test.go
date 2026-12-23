@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
@@ -48,6 +49,7 @@ type envSpec struct {
 	verifier authn.Verifier
 	accounts *authntest.FakeAccountManager
 	store    objectstore.ObjectStore
+	registry npiregistry.Registry
 }
 
 type envOption func(*envSpec)
@@ -71,6 +73,11 @@ func withStore(store objectstore.ObjectStore) envOption {
 	return func(s *envSpec) { s.store = store }
 }
 
+// asking gives the server an NPI registry, which it has none of otherwise.
+func asking(registry npiregistry.Registry) envOption {
+	return func(s *envSpec) { s.registry = registry }
+}
+
 // withAccounts swaps the Identity Platform account manager, for a test
 // that seeds or inspects accounts.
 func withAccounts(accounts *authntest.FakeAccountManager) envOption {
@@ -84,7 +91,7 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 		opt(&spec)
 	}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		staffauth.Mount(g, ir, app, spec.verifier, spec.accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, spec.store, offer.WithdrawForDeparture)
+		staffauth.Mount(g, ir, app, spec.verifier, spec.accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, spec.store, offer.WithdrawForDeparture, spec.registry)
 	}
 	return &env{Scene: fixture.NewScene(t, mount, spec.scene...), accounts: spec.accounts, store: spec.store}
 }
@@ -101,7 +108,7 @@ func staffauthMux(db *testdb.DB, verifier authn.Verifier, accounts authn.Account
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, verifier, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+	staffauth.Mount(g, ir, db.App, verifier, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	return mux
 }
 

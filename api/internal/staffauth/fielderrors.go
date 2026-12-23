@@ -39,6 +39,12 @@ const (
 	// MsgNPIFailsCheck is the npi field when ten digits fail the CMS
 	// check digit: a mistyped number.
 	MsgNPIFailsCheck = "Check each digit of your NPI and try again"
+	// MsgNPINotListed is the npi field when the public NPI registry has no
+	// entry for the number (#4297).
+	MsgNPINotListed = "NPI is not listed in the NPI Registry. Check each digit and try again"
+	// MsgNPIDeactivated is the npi field when the registry lists the number as
+	// out of service.
+	MsgNPIDeactivated = "NPI is deactivated in the NPI Registry. Enter an active NPI"
 	// MsgCertificationTooLong is the certification field past
 	// MaxCertificationLength.
 	MsgCertificationTooLong = "Enter a certification of 200 characters or fewer"

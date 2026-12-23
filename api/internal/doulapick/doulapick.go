@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/staffnotice"
 )
 
 // Choice is one Doula the Client can pick or has picked: a name and a
@@ -234,6 +235,10 @@ func keep(ctx context.Context, tx *sql.Tx, practiceID string, c clientauth.Call,
 		activity.About(activity.DiffKeyOfferID, d.ID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("doulapick: record pick: %w", err)
+	}
+	if err := staffnotice.QueueFamilyPick(ctx, tx, practiceID, familyPickID, ""); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("doulapick: tell the Practice: %w", err)
 	}
 	return nil
 }

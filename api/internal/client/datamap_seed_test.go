@@ -38,6 +38,8 @@ var seedStatements = []string{
 	     'zz:client_erasure_holds.client_notice', {time}, {staff})`,
 	`INSERT INTO client_notes (practice_id, client_id, sealed_under_client_id, author_staff_id, body, created_at)
 	 VALUES ({practice}, {client}, {client}, {staff}, '{"m":"zz:client_notes.body"}', {time})`,
+	`INSERT INTO sealed_reads (practice_id, client_id, staff_id, read_at, source, fields)
+	 VALUES ({practice}, {client}, {staff}, {time}, 'payer', ARRAY['member_id'])`,
 	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
 	 VALUES ({practice}, {client}, '2026-01-02', 'spoken', {staff}, {time})`,
 	`INSERT INTO written_recommendations (id, practice_id, client_id, practitioner_name, license_number, signed_on, recorded_by, recorded_at)
@@ -232,6 +234,8 @@ var practiceSeedStatements = []string{
 	 VALUES ({practice}, 'payer', 'claims', 'live', {time}, {time})`,
 	`INSERT INTO npi_registry_checks (practice_id, npi, billing_name, expected_kind, status, registry_name, registry_kind, name_differs, kind_differs, checked_by, checked_at)
 	 VALUES ({practice}, '1234567893', 'Rooted Birth', '', 'active', 'ROOTED BIRTH', 'NPI-2', false, false, {staff}, {time})`,
+	`INSERT INTO staff_npi_checks (staff_id, npi, staff_name, status, registry_name, registry_kind, name_differs, kind_differs, checked_at)
+	 VALUES ({staff}, '1234567893', 'Maya Chen', 'active', 'MAYA CHEN', 'NPI-1', false, false, {time})`,
 	`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status)
 	 SELECT {practice}, id, 'payer', 'applied' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
 	`INSERT INTO certification_statements (practice_id, membership_id, signed_on)

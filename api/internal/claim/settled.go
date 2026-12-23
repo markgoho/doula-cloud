@@ -25,10 +25,10 @@ const (
 
 // LinePaid is what the payer settled on one line of a Claim (#3703).
 type LinePaid struct {
-	PaidCents int64 `json:"paidCents"`
+	PaidCents *int64 `json:"paidCents,omitempty"`
 	// ClientCents is what the payer left to the Client.
 	ClientCents     int64      `json:"clientCents,omitzero"`
-	Compared        Comparison `json:"compared"`
+	Compared        Comparison `json:"compared,omitempty"`
 	DifferenceCents int64      `json:"differenceCents,omitzero"`
 	// AtLeast is a line paid its whole charge: the payer's rate is that much
 	// higher than expected, or more.
@@ -90,7 +90,7 @@ func (v *View) attachPaid(ctx context.Context, tx *sql.Tx) error {
 		}
 		at := slices.IndexFunc(v.Lines, func(l Line) bool { return l.LineID == lineID })
 		money.expected, money.charge = v.Lines[at].ExpectedCents, v.Lines[at].ChargeCents
-		paid := &LinePaid{PaidCents: money.paid, ClientCents: money.patient, Reasons: []string{}}
+		paid := &LinePaid{PaidCents: &money.paid, ClientCents: money.patient, Reasons: []string{}}
 		paid.Compared, paid.DifferenceCents, paid.AtLeast = money.compare()
 		if reason := reasonFor(file, said); reason != "" && len(v.Lines) > 1 && paid.Compared != AsExpected {
 			paid.Reasons = append(paid.Reasons, reason)

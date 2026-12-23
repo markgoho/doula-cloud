@@ -4,10 +4,12 @@ import (
 	"database/sql"
 	"encoding/json/jsontext"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/clientkey"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -62,7 +64,7 @@ func TestSealAndOpen_RoundTrips(t *testing.T) {
 		t.Fatalf("IsSealed(%s) = false, want true", envelope)
 	}
 
-	opened, err := clientkey.Open(t.Context(), s.tx, s.clientID, envelope)
+	opened, err := clientkey.OpenUnrecorded(t.Context(), s.tx, s.clientID, envelope)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
@@ -90,7 +92,7 @@ func TestOpen_AfterDestroy(t *testing.T) {
 		t.Fatalf("destroy: %v", err)
 	}
 
-	if _, err := clientkey.Open(t.Context(), s.tx, s.clientID, envelope); !errors.Is(err, clientkey.ErrNoKey) {
+	if _, err := clientkey.OpenUnrecorded(t.Context(), s.tx, s.clientID, envelope); !errors.Is(err, clientkey.ErrNoKey) {
 		t.Fatalf("open after destroy = %v, want ErrNoKey", err)
 	}
 	if _, err := clientkey.Seal(t.Context(), s.tx, s.clientID, []byte(aJSONBody)); !errors.Is(err, clientkey.ErrNoKey) {
@@ -119,7 +121,7 @@ func TestEnsure_IsIdempotent(t *testing.T) {
 	if err := clientkey.Ensure(t.Context(), s.tx, s.practiceID, s.clientID); err != nil {
 		t.Fatalf("second ensure: %v", err)
 	}
-	if _, err := clientkey.Open(t.Context(), s.tx, s.clientID, envelope); err != nil {
+	if _, err := clientkey.OpenUnrecorded(t.Context(), s.tx, s.clientID, envelope); err != nil {
 		t.Fatalf("open after a second ensure: %v, want the original key still in place", err)
 	}
 }
@@ -154,7 +156,7 @@ func TestOpen_RejectsATamperedEnvelope(t *testing.T) {
 		"flipped ciphertext":   `{"v":1,"enc":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := clientkey.Open(t.Context(), s.tx, s.clientID, jsontext.Value(envelope)); err == nil {
+			if _, err := clientkey.OpenUnrecorded(t.Context(), s.tx, s.clientID, jsontext.Value(envelope)); err == nil {
 				t.Fatalf("open(%s) = nil error, want a refusal", envelope)
 			}
 		})
@@ -184,5 +186,52 @@ func TestPolicy_KeyIsConfinedToItsPractice(t *testing.T) {
 	theirs := db.BeginAs(t, testdb.Practice(otherPracticeID))
 	if _, err := clientkey.Seal(t.Context(), theirs, clientID, []byte(aJSONBody)); !errors.Is(err, clientkey.ErrNoKey) {
 		t.Fatalf("seal from another practice = %v, want ErrNoKey -- the key must not be readable across a tenancy boundary", err)
+	}
+}
+
+func TestOpen_RecordsOneReadForEachClientItOpenedSomethingFor(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Reads Practice")
+	staffID := testdb.SeedStaffAtPractice(t, db, practiceID, "reads-doula", []string{"doula"}, "employee")
+	opens, shredded := testdb.SeedNamedClient(t, db, practiceID, "Opens", ""), testdb.SeedNamedClient(t, db, practiceID, "Shredded", "")
+	tx := db.BeginAs(t, testdb.Practice(practiceID), testdb.Staff(staffID))
+	defer func() { _ = tx.Rollback() }()
+	if err := clientkey.Ensure(t.Context(), tx, practiceID, opens); err != nil {
+		t.Fatal(err)
+	}
+	sealed, err := clientkey.Seal(t.Context(), tx, opens, []byte(aJSONBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	opened, err := clientkey.Open(t.Context(), tx, sealedread.Notes, []clientkey.Envelope{
+		{ClientID: opens, SealedUnder: []string{shredded, opens}, Fields: []sealedread.Field{sealedread.Note}, Stored: sealed},
+		{ClientID: shredded, SealedUnder: []string{shredded}, Fields: []sealedread.Field{sealedread.Note}, Stored: sealed},
+		{ClientID: opens, SealedUnder: []string{opens}, Fields: []sealedread.Field{sealedread.PayerName}, Stored: sealed},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(opened[0].Plaintext) != aJSONBody || !errors.Is(opened[1].Err, clientkey.ErrNoKey) || opened[2].Err != nil {
+		t.Fatalf("opened = %+v", opened)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	got := testdb.Column[string](t, db.Admin, `SELECT client_id || ' ' || staff_id || ' ' || source || ' ' || array_to_string(fields, ',') FROM sealed_reads`)
+	if want := []string{opens + " " + staffID + " notes note,payer"}; !slices.Equal(got, want) {
+		t.Errorf("reads = %v, want %v", got, want)
+	}
+}
+
+func TestOpen_AReadThatCannotBeRecordedOpensNothing(t *testing.T) {
+	s := newKeyedScene(t)
+	sealed := s.seal(aJSONBody)
+
+	opened, err := clientkey.Open(t.Context(), s.tx, sealedread.Notes, []clientkey.Envelope{
+		{ClientID: s.clientID, SealedUnder: []string{s.clientID}, Fields: []sealedread.Field{sealedread.Note}, Stored: sealed},
+	})
+	if err == nil || opened != nil {
+		t.Errorf("opened %+v, %v in a transaction scoped to no Practice, want nothing and the failure", opened, err)
 	}
 }

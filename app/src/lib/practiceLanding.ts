@@ -25,16 +25,18 @@ import { loadBillingMode, type BillingMode } from './invoice.js';
 import type { Fetcher } from './fetcher.js';
 import { hasSecondFactor, isDoula, isOwner } from './roles.js';
 import type { Roster } from './onCall.js';
+import { tonightOf, type TonightRead } from './onCallTimeline.js';
 import type { PracticeInvoice } from './invoice.js';
 import type { ContractListItem } from './contract.js';
 import type { ScheduledVisit } from './visitSchedule.js';
 import { loadNextVisits, loadOverdueInvoices, loadUnsignedContracts } from './overview.js';
 import { opensOnMine } from './roles.js';
 import type { CursorPage } from './paginatedList.svelte.js';
-import type { MessageAwaitingReplyItem, OfferNoDoula } from './bff.generated.js';
+import type { FamilypickWaiting, MessageAwaitingReplyItem, OfferNoDoula } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
+const FAMILY_PICKS = 'GET /api/practices/{practiceId}/family-picks-waiting' as const;
 const AWAITING_REPLY = 'GET /api/practices/{practiceId}/messages/awaiting-reply' as const;
 const SECOND_FACTOR = 'GET /api/practices/{practiceId}/second-factor-recommendation' as const;
 const CLOSE_SECOND_FACTOR = 'POST /api/practices/{practiceId}/second-factor-recommendation/close' as const;
@@ -147,37 +149,42 @@ async function loadNoDoula(fetcher: Fetcher, practiceId: string): Promise<NoDoul
 }
 
 /**
+ * One Client whose family picked a Doula, or was asked to, and who needs an
+ * Owner or an Admin (#4367).
+ */
+export type FamilyPickWaiting = FamilypickWaiting;
+
+async function loadFamilyPicks(fetcher: Fetcher, practiceId: string): Promise<FamilyPickWaiting[]> {
+	const response = await fetcher(...routeRequest(FAMILY_PICKS, { practiceId }));
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+	const page = await readRoute(FAMILY_PICKS, response);
+	return page.items;
+}
+
+/**
  * Who is free tonight (#2234), from the on-call roster for today in the
  * Practice's own zone. Free is on call for no birth tonight and has no gap in
  * force tonight; nothing records who is at a birth now (#428).
  */
-export interface TonightHealth {
-	onCall: { staffId: string; name: string; clients: string[] }[];
+export interface TonightHealth extends TonightRead {
 	free: { staffId: string; name: string }[];
 	away: { staffId: string; name: string }[];
-	uncovered: string[];
 	doulas: number;
 }
 
-export function tonightFrom(roster: Roster): TonightHealth {
-	const onCall = new Map<string, { staffId: string; name: string; clients: string[] }>();
-	const holders = roster.windows.flatMap((window) =>
-		(window.tonight?.holders ?? []).map((holder) => ({ holder, clientName: window.clientName }))
-	);
-	for (const { holder, clientName } of holders) {
-		const entry = onCall.get(holder.staffId) ?? { staffId: holder.staffId, name: holder.name, clients: [] };
-		entry.clients.push(clientName);
-		onCall.set(holder.staffId, entry);
-	}
+export function tonightFrom(roster: Roster, readerId = ''): TonightHealth {
+	const tonight = tonightOf(roster, readerId);
+	const onCall = new Set(tonight.covered.flatMap(({ holders }) => holders.map((holder) => holder.staffId)));
 	const isAway = (doula: Roster['doulas'][number]) => doula.unreachable.length > 0;
-	const away = roster.doulas.filter((doula) => isAway(doula));
+	const away = roster.doulas.filter((doula) => isAway(doula) && !onCall.has(doula.staffId));
 	return {
-		onCall: onCall.values().toArray(),
+		...tonight,
 		free: roster.doulas
 			.filter((doula) => !doula.isOnCallTonight && !isAway(doula) && !onCall.has(doula.staffId))
 			.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
 		away: away.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
-		uncovered: roster.windows.filter((window) => window.tonight?.isNobody).map((window) => window.clientName),
 		doulas: roster.doulas.length
 	};
 }
@@ -244,6 +251,7 @@ export interface PracticeLanding {
 	*/
 	consultationRequests: Block<ConsultationRequestsHealth>;
 	declined: Block<NoDoulaHealth>;
+	familyPicks: Block<FamilyPickWaiting[]>;
 	/*
 	 * What claims billing asks of an Owner or Admin (#3471).
 	 */
@@ -400,7 +408,7 @@ export async function loadPracticeLanding(
 	const roster = block(() => loadTonightRoster(fetcher, practiceId));
 	const now = new Date();
 
-	const [offers, clientCount, staff, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, secondFactorRecommended, onCallRoster, overdueInvoices, unsignedContracts, nextVisits] = await Promise.all([
+	const [offers, clientCount, staff, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, familyPicks, secondFactorRecommended, onCallRoster, overdueInvoices, unsignedContracts, nextVisits] = await Promise.all([
 		// An Offer goes to a Doula (#2141), so a caller without the role has
 		// none to answer and the hub draws no inbox for her: nothing to read.
 		isDoula(session) ? readOffers(fetcher, practiceId) : { open: [], any: false },
@@ -440,9 +448,10 @@ export async function loadPracticeLanding(
 			: undefined,
 		// The BFF's own Owner/Admin gate (#2508): only they put a Doula on.
 		canReadRoster(roles) ? block(() => loadNoDoula(fetcher, practiceId)) : undefined,
-		canReadRoster(roles) ? tonightOf(roster) : undefined,
+		canReadRoster(roles) ? tonightRead(roster, session.staffId) : undefined,
 		canReadRoster(roles) ? block(() => loadWaitingVisits(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
+		canReadRoster(roles) ? block(() => loadFamilyPicks(fetcher, practiceId)) : undefined,
 		canBeRecommendedASecondFactor(session)
 			? isSecondFactorRecommended(fetcher, practiceId)
 			: false,
@@ -471,6 +480,7 @@ export async function loadPracticeLanding(
 		requests,
 		consultationRequests,
 		declined,
+		familyPicks,
 		tonight,
 		onCallRoster,
 		overdueInvoices,
@@ -482,7 +492,7 @@ export async function loadPracticeLanding(
 	};
 }
 
-async function tonightOf(roster: Promise<Block<Roster>>): Promise<Block<ReturnType<typeof tonightFrom>>> {
+async function tonightRead(roster: Promise<Block<Roster>>, readerId?: string): Promise<Block<TonightHealth>> {
 	const read = await roster;
-	return read === 'unavailable' ? read : tonightFrom(read!);
+	return read === 'unavailable' ? read : tonightFrom(read!, readerId);
 }

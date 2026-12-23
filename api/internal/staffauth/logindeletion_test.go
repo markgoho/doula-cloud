@@ -94,6 +94,20 @@ func requireNotErased(t *testing.T, e *env) {
 	}
 }
 
+// What she wrote with no signal and never sent stays on her device under a
+// key only her login was given (#1930). The key goes with the login.
+func TestDeleteLoginHandler_ReplacesTheKeyOfWhatWasNeverSent(t *testing.T) {
+	e := newDeleter(t)
+	const readKey = `SELECT encode(unsent_key, 'hex') FROM staff WHERE id = $1`
+	before := testdb.Scalar[string](t, e.DB.Admin, readKey, e.Staff.ID)
+
+	e.erase()
+
+	if after := testdb.Scalar[string](t, e.DB.Admin, readKey, e.Staff.ID); after == before || len(after) != 64 {
+		t.Fatalf("unsent key after deletion = %q, want a new one", after)
+	}
+}
+
 // TestDeleteLoginHandler_RedactsRowAndDestroysAccount is the whole act on
 // the simplest shape there is: a contractor doula at one Practice she does
 // not own.

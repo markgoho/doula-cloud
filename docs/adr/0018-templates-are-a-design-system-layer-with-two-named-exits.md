@@ -366,3 +366,11 @@ Filed as [#3764](https://github.com/markgoho/doula-cloud/issues/3764), for "Add 
 Filed as [#3703](https://github.com/markgoho/doula-cloud/issues/3703), box 8: a Practice can see what stands behind an amount.
 
 - **`RuleSources` (molecule) is a closed `Details` over a `SummaryList` of rules**: what each rule decides, what it says, the page or the written answer it came from, and the day it was last checked. A rule no source states carries the badge "DoulaCloud's reading". It is closed because the amount is what the reader came for, and the source is one step away. Its consumers are a Claim's line and Claim charges, which should change together under the 2026-10-25 bar.
+
+## Amendment, 2026-12-23: `OnCallDoulas` is a molecule, and `ListRow` gains `detail` and `isStatusAttention`
+
+Filed as [#4352](https://github.com/markgoho/doula-cloud/issues/4352): Tonight lists by Client, with who is on call under the name.
+
+- **`OnCallDoulas` (molecule) is "On call" and each Doula's `Avatar` before the Doula's name.** Its consumers are Tonight on the Overview and on On call, which should change together under the 2026-10-25 bar.
+- **`ListRow` gains `detail?`**, a snippet drawn in place of `status`, and **`isStatusAttention?`**, an orange status. One consumer, the Overview's Tonight, for the reason `ErrorPage`'s words entered on one: only the row can draw inside its own status line.
+

@@ -376,3 +376,42 @@ describe('Staff opened again', () => {
 		await expect.element(testPage.getByRole('link', { name: ownerMember.name })).not.toBeInTheDocument();
 	});
 });
+
+const personBox = () => testPage.getByRole('searchbox', { name: 'Find a person by name' });
+
+describe('finding a person by name', () => {
+	const many = Array.from({ length: 11 }, (_, index) => ({
+		...ownerMember,
+		staffId: `staff-${index}`,
+		name: `Person ${String.fromCodePoint(65 + index)}`
+	}));
+
+	it('is not offered for ten or fewer', async () => {
+		await setup({ roster: { members: many.slice(0, 10), invitations: [] } });
+
+		await expect.element(testPage.getByRole('link', { name: 'Person A' })).toBeVisible();
+		await expect.element(personBox()).not.toBeInTheDocument();
+	});
+
+	it('narrows the people as a name is typed, and announces the count', async () => {
+		await setup({ roster: { members: many, invitations: [] } });
+
+		await personBox().fill('person c');
+
+		await expect.element(testPage.getByRole('link', { name: 'Person D' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Person C' })).toBeVisible();
+		await expect.element(testPage.getByRole('status').getByText('1 person')).toBeInTheDocument();
+	});
+
+	it('says no one matches, and brings everyone back from either clear control', async () => {
+		await setup({ roster: { members: many, invitations: [] } });
+
+		for (const control of ['first', 'last'] as const) {
+			await personBox().fill('zzz');
+			await expect.element(testPage.getByRole('status').getByText('No one matches')).toBeInTheDocument();
+			await testPage.getByRole('button', { name: 'Clear search' })[control]().click();
+			await expect.element(personBox()).toHaveValue('');
+			await expect.element(testPage.getByRole('status').getByText('11 people')).toBeInTheDocument();
+		}
+	});
+});

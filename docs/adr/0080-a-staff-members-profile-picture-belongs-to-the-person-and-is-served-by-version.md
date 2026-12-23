@@ -2,7 +2,7 @@
 
 Status: accepted, 2026-12-17. Built on [#3671](https://github.com/markgoho/doula-cloud/issues/3671).
 
-A Staff member can add a picture of themselves. It shows wherever the person icon (`Avatar`) stands for them: the navigation foot, the Staff list, Clients, On call, the Schedule, the Client page, and a Client's own portal, where a Client sees their Doula. A Client keeps the colored icon. No one else can set or remove a Staff member's picture.
+A Staff member can add a picture of themselves. It shows wherever the person icon (`Avatar`) stands for them: the navigation foot, the Staff list, Clients, On call, Tonight on the Overview ([#4352](https://github.com/markgoho/doula-cloud/issues/4352)), the Schedule, the Client page, and a Client's own portal, where a Client sees their Doula. A Client keeps the colored icon. No one else can set or remove a Staff member's picture.
 
 ## The decision
 

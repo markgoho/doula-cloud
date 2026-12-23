@@ -68,7 +68,7 @@ func TestLine_SaysHowWhatThePayerPaidCompares(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := newEnv(t).settledAs(c.charge, c.line)
-			if got.Compared != c.want || got.DifferenceCents != c.cents || got.AtLeast != c.floor || got.PaidCents != c.line.PaidCents {
+			if got.Compared != c.want || got.DifferenceCents != c.cents || got.AtLeast != c.floor || *got.PaidCents != c.line.PaidCents {
 				t.Errorf("paid = %+v", got)
 			}
 		})
@@ -95,10 +95,7 @@ func TestLine_GivesThePayersReasonOnlyWhereTheClaimHasMoreThanOneLine(t *testing
 	v := e.draft(first, second)
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 	e.drain()
-	e.remit("TRN-1", clearinghouse.RemittedClaim{PatientControlNumber: v.PatientControlNumber, StatusCode: "1", PaidCents: upstateRate, Lines: []clearinghouse.RemittedLine{
-		{ControlNumber: "1", PaidCents: upstateRate},
-		{ControlNumber: "2", Adjustments: []clearinghouse.Adjustment{{GroupCode: "CO", ReasonCode: limitCode, AmountCents: 12_000}}},
-	}})
+	e.remit("TRN-1", secondOverTheLimit(v.PatientControlNumber))
 
 	lines := e.read(v.ClaimID).Lines
 	if len(lines[0].Paid.Reasons) != 0 || lines[0].Paid.Compared != claim.AsExpected {

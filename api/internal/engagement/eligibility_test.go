@@ -297,10 +297,7 @@ func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
 	e.script(activePlan(medicaidName), nil)
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)
 	checker := engagement.NewEligibility(e.Clearinghouse, e.Enrollment)
-	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	tx := e.DB.BeginAs(t, testdb.Practice(e.Practice.ID), testdb.Staff(e.Staff.ID))
 	defer func() { _ = tx.Rollback() }()
 
 	day := time.Date(2027, 2, 3, 0, 0, 0, 0, time.UTC)
@@ -341,10 +338,7 @@ func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
 
 func (e *env) adminTx() *sql.Tx {
 	e.T.Helper()
-	tx, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
-	if err != nil {
-		e.T.Fatal(err)
-	}
+	tx := e.DB.BeginAs(e.T, testdb.Practice(e.Practice.ID), testdb.Staff(e.Staff.ID))
 	e.T.Cleanup(func() { _ = tx.Rollback() })
 	return tx
 }

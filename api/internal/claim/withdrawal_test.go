@@ -46,14 +46,19 @@ func (e *env) tookBack(between func(visitID string)) claim.View {
 
 func (e *env) lastFileEntry() string {
 	e.T.Helper()
+	return e.lastEntry("claim_file_received")
+}
+
+func (e *env) lastEntry(action string) string {
+	e.T.Helper()
 	tx := e.DB.BeginAdmin(e.T)
 	defer func() { _ = tx.Rollback() }()
 	var sealed []byte
 	if err := tx.QueryRowContext(e.T.Context(),
-		`SELECT diff FROM activity WHERE action = 'claim_file_received' ORDER BY created_at DESC, id DESC LIMIT 1`).Scan(&sealed); err != nil {
+		`SELECT diff FROM activity WHERE action = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, action).Scan(&sealed); err != nil {
 		e.T.Fatal(err)
 	}
-	opened, err := clientkey.Open(e.T.Context(), tx, testdb.Scalar[string](e.T, e.DB.Admin, `SELECT client_id FROM engagements WHERE id = $1`, e.Engagement.ID), sealed)
+	opened, err := clientkey.OpenUnrecorded(e.T.Context(), tx, testdb.Scalar[string](e.T, e.DB.Admin, `SELECT client_id FROM engagements WHERE id = $1`, e.Engagement.ID), sealed)
 	if err != nil {
 		e.T.Fatal(err)
 	}

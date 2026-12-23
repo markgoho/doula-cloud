@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -75,17 +76,16 @@ const billedDay = `GREATEST((SELECT max((COALESCE(s.sent_at, s.created_at) AT TI
 	  WHERE f.claim_id = c.id AND NOT EXISTS (SELECT 1 FROM claim_paper_filings n WHERE n.corrects_id = f.id)))::text`
 
 // paymentDay is the day of the Claim's last remittance, whatever it paid, one
-// on paper as a person typed it included.
+// on paper as a person typed it included while it still says what the payer did.
 const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(` + claimmoney.PaymentDay + `)
 	  FROM claim_payments p WHERE p.claim_id = c.id),
-	(SELECT max(a.answered_on) FROM claim_payer_answers a WHERE a.claim_id = c.id AND a.given_by = 'paper'
-	  AND NOT EXISTS (SELECT 1 FROM claim_payer_answers n WHERE n.version_id = a.version_id AND n.given_by = 'paper' AND (n.recorded_at, n.id) > (a.recorded_at, a.id))))::text, '')`
+	(SELECT max(a.answered_on) FROM claim_payer_answers a WHERE a.claim_id = c.id AND ` + claimmoney.PaperCounts + `))::text, '')`
 
 // decided is whether the payer has finished with the Claim: it paid, said it
 // pays nothing, reversed the Claim, took its withdrawal, or rejected the
 // newest version it was sent.
 const decided = `(c.paid_on IS NOT NULL
-	OR EXISTS (SELECT 1 FROM claim_payer_answers a WHERE a.claim_id = c.id AND a.given_by = 'paper')
+	OR EXISTS (SELECT 1 FROM claim_payer_answers a WHERE a.claim_id = c.id AND ` + claimmoney.PaperCounts + `)
 	OR EXISTS (SELECT 1 FROM claim_payments p JOIN claim_versions pv ON pv.id = p.version_id WHERE p.claim_id = c.id
 	            AND (p.status_code = '22' OR pv.frequency_code = '8' OR (p.paid_cents = 0 AND p.status_code IN ('1', '2', '3', '4'))))
 	OR EXISTS (SELECT 1 FROM claim_acknowledgments a JOIN claim_versions w ON w.id = a.version_id
@@ -237,6 +237,9 @@ type Hold struct {
 	PayerSpellings []FiledSpelling `json:"payerSpellings,omitempty"`
 }
 
+// readHold reads a hold and records the read of its values. A caller that asks
+// for the lock is about to change the hold and shows nothing it read, so that
+// one is not recorded.
 func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forUpdate bool) (Hold, error) {
 	query := `SELECT held_at, finished_at, client_notice, told_at,
 	                 CASE WHEN told_at IS NOT NULL THEN COALESCE((SELECT s.name FROM staff s WHERE s.id = told_by), $2) ELSE '' END,
@@ -288,8 +291,15 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Hold{}, err
 	}
-	out.PayerSpellings, err = heldSpellings(ctx, tx, clientID)
-	return out, err
+	if out.PayerSpellings, err = heldSpellings(ctx, tx, clientID); err != nil || forUpdate {
+		return out, err
+	}
+	if err := sealedread.Record(ctx, tx, sealedread.Read{ClientID: clientID, Source: sealedread.HeldRecords,
+		Fields: []sealedread.Field{sealedread.Name, sealedread.DateOfBirth, sealedread.Address, sealedread.MemberID, sealedread.PayerSpelling}}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Hold{}, fmt.Errorf("client: %w", err)
+	}
+	return out, nil
 }
 
 func heldSpellings(ctx context.Context, tx *sql.Tx, clientID string) ([]FiledSpelling, error) {

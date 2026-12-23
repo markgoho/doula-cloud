@@ -16,6 +16,7 @@ import type { EraseEligibility, ErasureHold } from '#lib/clientErasure.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import type { ClientNotesPage } from '#lib/clientNotes.js';
+import type { SealedReadsPage } from '#lib/sealedReads.js';
 import { activityPage, detail, momentsPage, notesPage, otherNote } from './clientRecord.fixture.js';
 import Page from './+page.svelte';
 
@@ -41,6 +42,16 @@ const eraseEligibility: EraseEligibility = {
 	holdsClaim: false
 };
 
+export const sealedReadsPage: SealedReadsPage = {
+	hasMore: false,
+	items: [
+		{ id: 'read-4', at: '2026-12-02T19:20:00Z', readerName: nth(TYPICAL_STAFF, 0).name, readerStaffId: 'staff-1', source: 'payer', fields: ['member_id', 'sex'] },
+		{ id: 'read-3', at: '2026-12-02T15:05:00Z', readerName: 'DoulaCloud', source: 'claim_to_payer', fields: ['address', 'date_of_birth', 'member_id', 'name', 'sex'] },
+		{ id: 'read-2', at: '2026-12-01T21:40:00Z', readerName: 'Persephone Ochieng-Whitfield', readerStaffId: 'staff-9', source: 'notes', fields: ['note'] },
+		{ id: 'read-1', at: '2026-12-01T14:10:00Z', readerName: 'Persephone Ochieng-Whitfield', readerStaffId: 'staff-9', source: 'activity', fields: ['payer', 'payer_dates'] }
+	]
+};
+
 const NOTHING_TO_SETTLE: EraseEligibility = { unsettledInvoices: [], holdsClaim: false };
 
 function answer(path: string, record: ClientDetail, eligibility: EraseEligibility = NOTHING_TO_SETTLE) {
@@ -49,6 +60,7 @@ function answer(path: string, record: ClientDetail, eligibility: EraseEligibilit
 	if (path.endsWith('/moments')) return jsonResponse(momentsPage);
 	if (path.includes('/activity')) return jsonResponse(activityPage);
 	if (path.includes('/notes')) return jsonResponse(notesPage);
+	if (path.includes('/sealed-reads')) return jsonResponse(sealedReadsPage);
 	return jsonResponse(record);
 }
 

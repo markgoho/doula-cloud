@@ -1,6 +1,6 @@
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 import AddVisitDrawer from './AddVisitDrawer.svelte';
@@ -46,7 +46,7 @@ async function setup(options: { knownEngagementId?: string; isDayOptional?: bool
 
 const asked = (init: RequestInit | undefined) => (typeof init?.body === 'string' ? (JSON.parse(init.body) as { name: string }).name : '');
 
-const search = (text: string) => page.getByRole('searchbox', { name: 'Client' }).fill(text);
+const search = (text: string) => page.getByRole('searchbox', { name: 'Find a Client by name' }).fill(text);
 
 async function fillNight() {
 	await page.getByLabelText('Day', { exact: true }).fill('2026-12-20');
@@ -61,6 +61,15 @@ beforeEach(() => {
 		Promise.resolve(jsonResponse(path.includes('/clients') ? clients : { visitId: 'v', notifiedStaffIds: ['staff-9'] }))
 	);
 });
+
+const many = {
+	items: Array.from({ length: 11 }, (_, index) => ({
+		clientId: `c${index}`,
+		name: `Client Number${index}`,
+		openEngagements: [{ engagementId: `e${index}`, engagementStatus: 'active', kind: 'birth' }]
+	})),
+	hasMore: false
+};
 
 describe('AddVisitDrawer', () => {
 	it('asks whose care first, then the day and time, and saves', async () => {
@@ -109,15 +118,6 @@ describe('AddVisitDrawer', () => {
 	});
 
 	describe('searching past ten', () => {
-		const many = {
-			items: Array.from({ length: 11 }, (_, index) => ({
-				clientId: `c${index}`,
-				name: `Client Number${index}`,
-				openEngagements: [{ engagementId: `e${index}`, engagementStatus: 'active', kind: 'birth' }]
-			})),
-			hasMore: false
-		};
-
 		it.each([
 			['lands', (late: PromiseWithResolvers<Response>) => late.resolve(jsonResponse(many))],
 			['fails', (late: PromiseWithResolvers<Response>) => late.reject(new TypeError('late'))]
@@ -130,15 +130,53 @@ describe('AddVisitDrawer', () => {
 			});
 			await setup();
 
-			await expect.element(page.getByRole('searchbox', { name: 'Client' })).toBeVisible();
+			await expect.element(page.getByRole('searchbox', { name: 'Find a Client by name' })).toBeVisible();
 			await search('a');
 			await vi.waitFor(() => expect(apiFetchWithSession.mock.calls.some(([, init]) => asked(init) === 'a')).toBe(true), { timeout: 3000 });
 			await search('abc');
-			await expect.element(page.getByText('No Clients in care match')).toBeVisible();
+			await expect.element(page.getByRole('paragraph').getByText('No Clients in care match')).toBeVisible();
 			settle(late);
-			await expect.element(page.getByText('No Clients in care match')).toBeVisible();
+			await expect.element(page.getByRole('paragraph').getByText('No Clients in care match')).toBeVisible();
 			expect(page.getByText('Your Clients did not load.').elements()).toHaveLength(0);
 		});
+	});
+
+	it('keeps the field while a cleared search reads the whole list again, and claims no total for a first page', async () => {
+		const full = { ...many, hasMore: true, nextCursor: 'next' };
+		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
+			Promise.resolve(jsonResponse(asked(init) ? { items: [full.items[0]], hasMore: false } : full))
+		);
+		await setup();
+		await expect.element(page.getByText('First 11 shown')).toBeVisible();
+		await search('number0');
+		await expect.element(page.getByRole('status').getByText('1 result')).toBeInTheDocument();
+
+		await page.getByRole('button', { name: 'Clear search' }).click();
+
+		await expect.element(page.getByRole('searchbox', { name: 'Find a Client by name' })).toHaveFocus();
+		await expect.element(page.getByRole('status').getByText('11 results shown')).toBeInTheDocument();
+	});
+
+	it('draws the Clients it holds at once when opened again, before the read lands', async () => {
+		await setup();
+		await expect.element(page.getByRole('button', { name: /Millie Boyd/ })).toBeVisible();
+		cleanup();
+		apiFetchWithSession.mockReturnValue(Promise.withResolvers<Response>().promise);
+
+		await setup();
+
+		await expect.element(page.getByRole('button', { name: /Millie Boyd/ })).toBeVisible();
+	});
+
+	it('says a search did not load, and announces no count for it', async () => {
+		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
+			asked(init) ? Promise.reject(new TypeError('offline')) : Promise.resolve(jsonResponse(many))
+		);
+		await setup();
+		await search('number0');
+
+		await expect.element(page.getByText('Your Clients did not load.')).toBeVisible();
+		await expect.element(page.getByRole('status').filter({ hasText: /result/ })).not.toBeInTheDocument();
 	});
 
 	it('says so when no Client has care under way', async () => {

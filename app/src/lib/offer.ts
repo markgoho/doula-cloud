@@ -284,6 +284,11 @@ export async function bookOffer(fetcher: Fetcher, practiceId: string, offerId: s
 }
 
 /**
+What a booking says once it is made.
+*/
+export const bookedMessage = (name: string): string => `${name} booked`;
+
+/**
 Chooses whether the family sees an available Doula in the portal.
 */
 export async function showOffer(fetcher: Fetcher, practiceId: string, offerId: string, isShown: boolean): Promise<void> {

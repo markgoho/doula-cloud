@@ -167,6 +167,12 @@ var dataTables = []DataTable{
 		Stays:      "append-only, and sealed under the record's own key (ADR-0040)",
 		ExportFile: "activity.csv",
 	},
+	{
+		Name:       "sealed_reads",
+		Kept:       map[string][]string{closedSet: {"source", "fields"}},
+		Stays:      "append-only, and read from the surviving record (ADR-0040)",
+		ExportFile: "sealed_read.csv",
+	},
 
 	{
 		Name: "claims", Stays: followsEngagement, ExportFile: "claim.csv",

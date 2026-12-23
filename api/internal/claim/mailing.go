@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"maps"
 	"slices"
 
 	"doula-cloud/api/internal/activity"
@@ -123,7 +124,12 @@ func RecordMailingHandler() apierr.Endpoint[View] {
 				return err
 			}
 		}
-		return keepMailing(ctx, c, view, given, req.MailedOn)
+		answered, err := applyWaiting(ctx, c.Tx, view.match(c.PracticeID), view.PatientControlNumber)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+		return keepMailing(ctx, c, view, given, req.MailedOn, answered)
 	})
 }
 
@@ -153,7 +159,9 @@ func insertMailing(ctx context.Context, c staffauth.Call, view View, given delay
 	return id, wrap(err)
 }
 
-func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, mailedOn string) error {
+// keepMailing records a mailing. answered is what applying the payer's answers
+// that waited for it says.
+func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, mailedOn string, answered map[string]any) error {
 	id, err := insertMailing(ctx, c, view, given, mailedOn, "")
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -163,7 +171,8 @@ func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimMailed,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffFrequency: view.FrequencyCode,
-			diffMailingID: id, fieldDelayReason: given.code, fieldDelayEndedOn: given.endedOn, fieldMailedOn: mailedOn})
+	diff := map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffFrequency: view.FrequencyCode,
+		diffMailingID: id, fieldDelayReason: given.code, fieldDelayEndedOn: given.endedOn, fieldMailedOn: mailedOn}
+	maps.Copy(diff, answered)
+	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimMailed, diff)
 }

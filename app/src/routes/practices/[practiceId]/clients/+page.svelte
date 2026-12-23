@@ -11,6 +11,7 @@
 		CHOOSE_DAYS,
 		clientsDueFrom,
 		dueAddressParts,
+		dueErrors,
 		dueMonthDays,
 		dueMonthName,
 		dueMonthOptions,
@@ -50,8 +51,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import ClientCard from '#lib/components/molecules/ClientCard.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
@@ -177,6 +177,8 @@
 	// A Client's name is in no address (#1829): it rides in the history entry's state.
 	let appliedName = $derived((page.state.clientsName ?? '').trim());
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
+	const refusedDays = $derived(dueErrors(appliedDue));
+	const isDueRefused = $derived(Boolean(refusedDays.from ?? refusedDays.to));
 	$effect(() => {
 		holdClientsName(appliedName);
 	});
@@ -259,7 +261,10 @@
 	afterNavigate(({ from }) => {
 		isLeaving = false;
 		seedDrafts();
-		if (from?.route.id === CLIENT_HUB_ROUTE) {
+		if (isDueRefused) {
+			pendingFocus = undefined;
+			if (changeApplies === 0) void focusDayAtFault(refusedDays);
+		} else if (from?.route.id === CLIENT_HUB_ROUTE) {
 			pendingFocus = { clientId: from.params!.clientId };
 		} else if (changeApplies === 0 && lastFilterKey !== undefined && lastFilterKey !== filterKey) {
 			pendingFocus = {};
@@ -313,10 +318,10 @@
 	function seedDrafts() {
 		if (!touched.includes('name')) draftName = appliedName;
 		if (!touched.includes('due')) {
-			draftDue = appliedDue.from ? CHOOSE_DAYS : appliedDue.month;
+			draftDue = appliedDue.from || appliedDue.to ? CHOOSE_DAYS : appliedDue.month;
 			draftFrom = appliedDue.from;
 			draftTo = appliedDue.to;
-			rangeErrors = {};
+			rangeErrors = refusedDays;
 		}
 	}
 	seedDrafts();
@@ -388,6 +393,11 @@
 		);
 	}
 
+	async function focusDayAtFault(problems: ScheduleRangeErrors) {
+		await tick();
+		document.querySelector<HTMLInputElement>(problems.from ? 'input[name="from"]' : 'input[name="to"]')?.focus();
+	}
+
 	// jscpd:ignore-start -- the range check the Schedule runs before it applies; two screens, one rule (scheduleRangeErrors)
 	async function applyFilters(event: SubmitEvent) {
 		event.preventDefault();
@@ -395,15 +405,20 @@
 			const problems = scheduleRangeErrors(draftFrom, draftTo);
 			if (problems.from || problems.to) {
 				rangeErrors = problems;
-				await tick();
-				document.querySelector<HTMLInputElement>(problems.from ? 'input[name="from"]' : 'input[name="to"]')?.focus();
-				return;
+				return focusDayAtFault(problems);
 			}
 		}
 		rangeErrors = {};
 		return applyDrawn();
 	}
 	// jscpd:ignore-end
+
+	let isClearedFromNothing = $state(false);
+	function clearName() {
+		if (appliedName === '') return;
+		isClearedFromNothing = clients.items.length === 0;
+		return go(appliedAsPath(), '', { replace: false });
+	}
 
 	const session = $derived((page.data as { session?: PracticeSession }).session);
 	const ownId = $derived(session?.staffId ?? '');
@@ -532,10 +547,20 @@
 	// start a first page that throws away the pages already loaded.
 	$effect(() => {
 		void filterKey;
-		untrack(() => void loadFirstPage(appliedView()));
+		untrack(() => {
+			if (isDueRefused) dropList();
+			else void loadFirstPage(appliedView());
+		});
 	});
 
 	let latestLoad = 0;
+	function dropList() {
+		latestLoad += 1;
+		error = '';
+		isLoaded = false;
+		isRefreshing = false;
+	}
+
 	async function retry() {
 		void invalidate(CLIENTS_READ);
 		await loadFirstPage(appliedView());
@@ -687,28 +712,22 @@
 {/snippet}
 
 {#snippet searchField()}
-	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' })}
-		<!-- stacked-form:ignore: the list's one search field, not a stack of questions -->
-		<form class="search" role="search" onsubmit={applyFilters} bind:this={nameField}>
-			<LabeledField label="Find a Client by name">
-				{#snippet children({ id })}
-					<TextInput
-						{id}
-						pill
-						type="search"
-						enterkeyhint="search"
-						maxlength={100}
-						autocomplete="off"
-						value={draftName}
-						onInput={(value) => {
-							touched.push('name');
-							draftName = value;
-						}}
-					/>
-				{/snippet}
-			</LabeledField>
-			<Button label="Search" type="submit" variant="secondary" />
-		</form>
+	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' || shown.name !== '' || draftName !== '' })}
+		<div bind:this={nameField}>
+			<SearchField
+				label="Find a Client by name"
+				size="page"
+				value={draftName}
+				onSubmit={applyFilters}
+				onInput={(value) => {
+					touched.push('name');
+					isClearedFromNothing = false;
+					draftName = value;
+				}}
+				onClear={clearName}
+				result={isClearedFromNothing && !isBusy && clients.items.length > 0 ? resultText : ''}
+			/>
+		</div>
 	{/if}
 {/snippet}
 
@@ -739,18 +758,21 @@
 {#snippet content()}
 	<stack-l space="var(--space-group)">
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
-		<FilterRow
-			action={clientsPath({})}
-			onSubmit={applyFilters}
-			label="Which Clients"
-			narrowCount={narrowApplied}
-			isBusy={isApplying}
-			clearHref={appliedName !== '' || appliedDoula !== '' || narrowApplied > 0 ? clearPath : undefined}
-			onClear={(event) => pickPill(event, clearPath)}
-			picks={scopePicks}
-			narrow={isContractor ? undefined : narrowing}
-			typed={isChoosingDays && !isContractor ? typedDays : undefined}
-		/>
+		<stack-l space="var(--space-related)">
+			{@render searchField()}
+			<FilterRow
+				action={clientsPath({})}
+				onSubmit={applyFilters}
+				label="Which Clients"
+				narrowCount={narrowApplied}
+				isBusy={isApplying}
+				clearHref={appliedName !== '' || appliedDoula !== '' || narrowApplied > 0 ? clearPath : undefined}
+				onClear={(event) => pickPill(event, clearPath)}
+				picks={scopePicks}
+				narrow={isContractor ? undefined : narrowing}
+				typed={isChoosingDays && !isContractor ? typedDays : undefined}
+			/>
+		</stack-l>
 
 		{#if error}
 			<stack-l space="var(--space-related)">
@@ -804,28 +826,16 @@
 					<div class="more"><Button label="Load more" variant="secondary" loading={clients.isLoadingMore} onClick={loadMore} /></div>
 				{/if}
 			{/if}
-		{:else}
+		{:else if !isDueRefused}
 			<Skeleton variant="row" lines={8} label="Loading Clients" />
 		{/if}
 	</stack-l>
 {/snippet}
 
-<ListPage title="Clients" actions={isContractor ? undefined : actions} trailing={searchField} {content} />
+<ListPage title="Clients" actions={isContractor ? undefined : actions} {content} />
 
 <style>
 	@layer components {
-		.search {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: end;
-			gap: var(--space-2);
-		}
-
-		.search > :global(:first-child) {
-			flex: 1 1 12rem;
-			min-inline-size: 0;
-		}
-
 		.count {
 			display: flex;
 			flex-wrap: wrap;

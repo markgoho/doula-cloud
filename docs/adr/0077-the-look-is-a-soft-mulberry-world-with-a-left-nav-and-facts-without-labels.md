@@ -43,6 +43,8 @@ A value that says what it is gets no label: "Today, 5:30pm", "Prenatal visit", "
 
 This narrows Voice rule 10's "a label and its value" to the facts that need one.
 
+**Amended 2026-12-23 ([#4352](https://github.com/markgoho/doula-cloud/issues/4352)), decided by the founder.** Two people in one row are such a case. Where a row names both a Client and a Doula, the Client comes first in bold, and the Doula goes under the Client, after a word that says why ("On call"), with the Doula's own circle directly before the Doula's name. A circle never stands beside another person's name. A Practice of one Doula names no Doula there. Tonight on the Overview and on On call is the first screen built to this, and replaces [#3681](https://github.com/markgoho/doula-cloud/issues/3681)'s line for each Doula.
+
 ## The interface answers the data
 
 A control appears when the data is large enough to need it. A list gains a search box past ten items, so a doula with three invoices never sees one, and a filter by Doula exists only in a Practice with more than one. Each threshold is a named constant beside the list that uses it.
