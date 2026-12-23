@@ -313,7 +313,9 @@
 	const onCallNow = $derived.by(() => {
 		const roster = landing?.onCallRoster;
 		if (!roster || roster === 'unavailable') return [];
-		return roster.windows.filter((window) => (window.tonight?.holders.length ?? 0) > 0);
+		return roster.windows.filter(
+			(window) => (window.tonight?.holders.length ?? 0) > 0 && !coveringNeedOf(window.engagementId)
+		);
 	});
 
 	const visits = $derived.by(() => {
@@ -338,8 +340,17 @@
 
 	const coverNeedOf = (engagementId: string) =>
 		needs.find((need) => need.kind === 'cover' && need.engagementId === engagementId);
+	const coveringNeedOf = (engagementId: string) =>
+		needs.find((need) => need.kind === 'covering' && need.engagementId === engagementId);
 	const tonightNeedIds = $derived(
-		new Set(isTonightByBirth ? tonight!.nobody.map((row) => coverNeedOf(row.engagementId)?.id) : [])
+		new Set(
+			isTonightByBirth
+				? [
+						...tonight!.nobody.map((row) => coverNeedOf(row.engagementId)?.id),
+						...tonight!.covered.map(({ row }) => coveringNeedOf(row.engagementId)?.id)
+					]
+				: []
+		)
 	);
 	const listedNeeds = $derived(shownNeeds.filter((need) => !tonightNeedIds.has(need.id)));
 
@@ -490,11 +501,16 @@
 					</li>
 				{/each}
 				{#each tonight!.covered as { row, holders } (row.engagementId)}
+					{@const need = coveringNeedOf(row.engagementId)}
 					<li>
-						<ListRow href={`${offerEngagementHref(row.engagementId)}#on-call`} name={row.clientName}>
-							{#snippet lead()}<IconCircle icon="phone-call" />{/snippet}
-							{#snippet detail()}<OnCallDoulas doulas={holders} readerId={session.staffId} />{/snippet}
-						</ListRow>
+						{#if need}
+							{@render needRow(need)}
+						{:else}
+							<ListRow href={`${offerEngagementHref(row.engagementId)}#on-call`} name={row.clientName}>
+								{#snippet lead()}<IconCircle icon="phone-call" />{/snippet}
+								{#snippet detail()}<OnCallDoulas doulas={holders} readerId={session.staffId} />{/snippet}
+							</ListRow>
+						{/if}
 					</li>
 				{/each}
 				{#if awayNames}

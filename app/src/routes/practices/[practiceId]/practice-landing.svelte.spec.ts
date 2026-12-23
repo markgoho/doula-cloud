@@ -446,6 +446,31 @@ describe('the Practice landing page', () => {
 			expect(tonight.getByText('Marisol Terrazas').elements()).toHaveLength(0);
 		});
 
+		it.each([
+			['an Owner, inside Tonight', { roles: ['owner', 'doula'] }, 'Tonight'],
+			['an employed Doula', { roles: ['doula'] }, 'Needs you'],
+			['a contractor', { roles: ['doula'], isContractor: true }, 'Needs you']
+		])('says once that the reader covers tonight, to %s (#4357)', async (_, session, region) => {
+			const [first] = tonightRoster.windows;
+			const holders = [{ staffId: 'staff-1', name: 'Rowan Petrosyan-Abernathy', coveringFor: 'Joss Adeyemi' }];
+			await setup({
+				...session,
+				overrides: {
+					'on-call': jsonResponse({ ...tonightRoster, windows: [{ ...first, tonight: { holders, isNobody: false } }] })
+				}
+			});
+
+			const link = testPage.getByRole('link', { name: /Anne-Marie.*Covering tonight, for Joss Adeyemi/ });
+			await expect.element(testPage.getByRole('region', { name: region }).getByRole('link', { name: /Covering tonight/ })).toBeVisible();
+			expect(testPage.getByRole('link', { name: /Anne-Marie.*Covering tonight/ }).elements()).toHaveLength(1);
+			expect(testPage.getByRole('link', { name: /Anne-Marie.*On call/ }).elements()).toHaveLength(0);
+			expect(testPage.getByRole('region', { name: 'On call now' }).elements()).toHaveLength(0);
+			await link.click();
+			await expect
+				.element(testPage.getByRole('link', { name: 'Open record' }))
+				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1#on-call`);
+		});
+
 		it('links a gap that has no need of its own to the birth’s record', async () => {
 			const gap = tonightRoster.windows[2]!;
 			await setup({

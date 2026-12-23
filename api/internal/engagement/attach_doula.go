@@ -33,6 +33,9 @@ const (
 // and the Doula in its diff (attachment.Grant), which is how the ledger
 // answers who put her on and when.
 //
+// onCall=true says the Doula is put on so as to be on call, which the mail
+// then says (#4357).
+//
 // A PUT keyed on the Doula, and naturally idempotent: a Doula already on
 // it gets the same 200 and nothing is written. A completed Engagement
 // refuses, as AttachSelfHandler does. It carries no
@@ -65,7 +68,11 @@ func AttachDoulaHandler() apierr.Endpoint[AttachSelfResponse] {
 		case attachment.Attachable:
 		}
 
-		doulas, ok := attachIfAbsent(w, r, c.tx, c.practiceID, c.engagementID, c.doulaID, c.callerID)
+		grant := attachment.Grant
+		if r.URL.Query().Get("onCall") == "true" {
+			grant = attachment.GrantOnCall
+		}
+		doulas, ok := attachIfAbsent(w, r, c.tx, c.practiceID, c.engagementID, c.doulaID, c.callerID, grant)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
 			return

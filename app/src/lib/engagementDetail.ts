@@ -169,9 +169,10 @@ export function attachDoulaWords(doulas: readonly AttachedDoula[]): { question: 
 async function changeWhoIsOn(
 	fetcher: Fetcher,
 	route: typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA,
-	parameters: RouteParameters<typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA>
+	parameters: RouteParameters<typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA>,
+	query?: URLSearchParams
 ): Promise<WhoIsOn> {
-	const response = await fetcher(...routeRequest(route, parameters));
+	const response = await fetcher(...routeRequest(route, parameters, undefined, query));
 	if (!response.ok) throw await refusalError(response);
 	const { doulas, canAttachSelf } = await readRoute(route, response);
 	return { doulas, canAttachSelf };
@@ -192,14 +193,17 @@ export async function attachSelf(fetcher: Fetcher, reference: EngagementReferenc
  * Puts a named Doula on the Engagement (#2230): the Doula row's Change,
  * for an Owner or an Admin. `PUT` at the Doula's own path, no body and no
  * `Idempotency-Key`: a Doula already on it is a 200 that writes nothing
- * (docs/api-design.md rule 4).
+ * (docs/api-design.md rule 4). `isForOnCall` says the Doula is put on so as
+ * to be on call, which the mail to the Doula then says (#4357).
  */
 export async function attachDoula(
 	fetcher: Fetcher,
 	reference: EngagementReference,
-	staffId: string
+	staffId: string,
+	{ isForOnCall = false } = {}
 ): Promise<WhoIsOn> {
-	return changeWhoIsOn(fetcher, ATTACH_DOULA, { ...reference, staffId });
+	const query = isForOnCall ? new URLSearchParams({ onCall: 'true' }) : undefined;
+	return changeWhoIsOn(fetcher, ATTACH_DOULA, { ...reference, staffId }, query);
 }
 
 /** Takes a Doula off an Engagement (#2596). An Owner or an Admin only; the

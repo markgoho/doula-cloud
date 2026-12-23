@@ -38,6 +38,7 @@ interface NeedBase {
 
 export type Need = NeedBase &
 	(
+		| { kind: 'covering'; engagementId: string }
 		| {
 				kind: 'cover';
 				engagementId: string;
@@ -161,7 +162,7 @@ const MESSAGE_STATUS = (count: number) => plural(count, 'new message', 'new mess
 
 /**
 Everything that needs the reader, most pressing first, each item one thing.
-A cover gap or a time away leads, since a birth may be happening; then work
+A birth the reader covers tonight leads, then a cover gap or a time away, since a birth may be happening; then work
 with no Doula, the family's pick of a Doula, the Client who wrote, overdue money, an Offer, a Request, and
 the Contract that waits to be signed.
 */
@@ -174,6 +175,22 @@ export function needsFrom(input: NeedInputs): Need[] {
 	const noDoulaEngagements = new Set(noDoulaItems.map((item) => item.engagementId));
 	const away = input.roster?.doulas.find((doula) => doula.staffId === input.staffId)?.unreachable.filter((gap) => !gap.isCovered) ?? [];
 	const awayEngagements = new Set(away.map((gap) => gap.engagementId));
+
+	const rosterWindows = input.roster?.windows ?? [];
+	for (const window of rosterWindows) {
+		const mine = window.tonight?.holders.find((holder) => holder.staffId === input.staffId);
+		if (!mine?.coveringFor) continue;
+		needs.push({
+			kind: 'covering',
+			id: `covering-${window.engagementId}`,
+			name: window.clientName,
+			status: `Covering tonight, for ${mine.coveringFor}`,
+			tone: 'neutral',
+			lead: { icon: 'phone-call' },
+			dueDate: window.dueDate,
+			engagementId: window.engagementId
+		});
+	}
 
 	const awayGroups = new Map<string, NonEmpty<UnreachableGap>>();
 	for (const gap of away) {

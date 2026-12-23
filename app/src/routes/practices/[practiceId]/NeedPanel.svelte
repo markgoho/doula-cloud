@@ -285,6 +285,9 @@
 			onDone={(message) => onResolved(need.id, message)}
 		/>
 		{/key}
+	{:else if need.kind === 'covering'}
+		<PanelHeader name={need.name} line={need.status} {lead} {isFocusedOnAppear} />
+		<div class="acts">{@render recordLink(`${engagementHref(need.engagementId)}#on-call`)}</div>
 	{:else if need.kind === 'away'}
 		<PanelHeader
 			name={need.name}

@@ -131,7 +131,7 @@ export async function loadAvailableDoulas(fetcher: Fetcher, target: HoleTarget):
  */
 export async function putOnCall(fetcher: Fetcher, target: HoleTarget, staffId: string): Promise<void> {
 	const { practiceId, engagementId } = target;
-	await attachDoula(fetcher, { practiceId, engagementId }, staffId);
+	await attachDoula(fetcher, { practiceId, engagementId }, staffId, { isForOnCall: true });
 	const panel = await loadEngagementOnCall(fetcher, practiceId, engagementId);
 	const stretches = panel.doulas.find((doula) => doula.staffId === staffId)?.stretches ?? [];
 	const isHeld = draftOf({ staffId, name: '', stretches }).stretches.some(({ from, to }) => from <= target.start && (to === '' || to >= target.end));

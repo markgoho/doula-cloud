@@ -88,6 +88,11 @@ describe('awayWords', () => {
 	});
 });
 
+const coveringTonight = (staffId: string) => ({
+	holders: [{ staffId, name: 'Priya Raman', coveringFor: 'Joss Adeyemi' }],
+	isNobody: false
+});
+
 describe('needsFrom', () => {
 	it('is empty when nothing reads', () => {
 		expect(needsFrom(inputs())).toEqual([]);
@@ -102,6 +107,22 @@ describe('needsFrom', () => {
 		expect(needs[0]).toMatchObject({ kind: 'away', name: 'January 5' });
 		expect(needs[1]).toMatchObject({ kind: 'away', name: 'January 10 and 11', status: 'Away, no backup' });
 		expect((needs[1] as { gaps: unknown[] }).gaps).toHaveLength(2);
+	});
+
+	it('leads with each birth the reader covers tonight, and no one else’s', () => {
+		const windows = [
+			window({ engagementId: 'open', clientName: 'Open' }),
+			window({ engagementId: 'mine', clientName: 'Mine', uncovered: false, tonight: coveringTonight('staff-1') }),
+			window({ engagementId: 'theirs', clientName: 'Theirs', uncovered: false, tonight: coveringTonight('staff-2') }),
+			window({ engagementId: 'own', clientName: 'Own', uncovered: false, tonight: { holders: [{ staffId: 'staff-1', name: 'Priya Raman' }], isNobody: false } })
+		];
+
+		const needs = needsFrom(inputs({ roster: roster(windows) }));
+
+		expect(needs.map((need) => [need.name, need.status])).toEqual([
+			['Mine', 'Covering tonight, for Joss Adeyemi'],
+			['Open', 'Nobody on call tonight']
+		]);
 	});
 
 	it('lists births nobody covers, tonight first, then the soonest gap', () => {

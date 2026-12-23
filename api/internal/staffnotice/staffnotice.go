@@ -241,6 +241,20 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			}
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + p.subjectID
 			subject, text = putOnEngagementSubject, putOnEngagementText(link)
+		case KindOnCall:
+			engagementID, isPutOn, err := onCallNews(ctx, tx, p.id, now)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", err
+			}
+			if engagementID == "" {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID + "#on-call"
+			subject, text = onCallDaysSubject, onCallDaysText(link)
+			if isPutOn {
+				subject, text = putOnCallSubject, putOnCallText(link)
+			}
 		case KindTakenOffEngagement:
 			on, err := stillOn(ctx, tx, p.subjectID, p.recipientID)
 			if err != nil {
