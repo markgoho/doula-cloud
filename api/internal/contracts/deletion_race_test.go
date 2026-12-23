@@ -34,11 +34,14 @@ func (e *raceEnv) asDeletionComesDue(held *sql.Tx) error {
 	return err //nolint:wrapcheck // raceBehind says what failed
 }
 
+// Erasure writes a Contract only where it holds merge field values.
+func (e *raceEnv) seedSignedWithValues() {
+	e.T.Helper()
+	seedSignedContract(e.T, e.DB, e.Engagement.ID)
+	e.Exec(`UPDATE contracts SET merge_field_values = '{"client_name":"Jamie"}' WHERE engagement_id = $1`, e.Engagement.ID)
+}
+
 func TestActs_AgainstThePracticesFinalDeletion(t *testing.T) {
-	signed := func(e *raceEnv) {
-		seedSignedContract(e.T, e.DB, e.Engagement.ID)
-		e.Exec(`UPDATE contracts SET merge_field_values = '{"client_name":"Jamie"}' WHERE engagement_id = $1`, e.Engagement.ID)
-	}
 	draft := func(e *raceEnv) { e.seedFilledDraft() }
 	for _, tc := range []struct {
 		name         string
@@ -54,9 +57,11 @@ func TestActs_AgainstThePracticesFinalDeletion(t *testing.T) {
 		{"amount", draft, func(e *raceEnv) act {
 			return e.act(http.MethodPut, e.amountURL(), e.as, amounting(changedPriceCents))
 		}, http.StatusOK, http.StatusConflict},
-		{"void", signed, func(e *raceEnv) act { return e.voids(e.as) }, http.StatusOK, http.StatusOK},
+		{"void", (*raceEnv).seedSignedWithValues, func(e *raceEnv) act { return e.voids(e.as) }, http.StatusOK, http.StatusOK},
 		{"signature", func(e *raceEnv) { e.seedContract(statusSent) }, (*raceEnv).firstSigns, http.StatusOK, http.StatusConflict},
-		{"void request", signed, (*raceEnv).asksForAVoid, http.StatusCreated, http.StatusCreated},
+		{"void request", (*raceEnv).seedSignedWithValues, (*raceEnv).asksForAVoid, http.StatusCreated, http.StatusCreated},
+		{"an Invoice", (*raceEnv).seedSignedWithValues, (*raceEnv).raisesOne, http.StatusCreated, http.StatusConflict},
+		{"a payment schedule", (*raceEnv).seedSignedWithValues, (*raceEnv).raisesASchedule, http.StatusCreated, http.StatusConflict},
 	} {
 		for _, deletedFirst := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s, deleted first %t", tc.name, deletedFirst), func(t *testing.T) {

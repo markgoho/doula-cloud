@@ -283,7 +283,7 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		statement, billing, ok := lockedBilling(w, r, c, contractID, priceCents, req)
+		statement, billing, ok := raiseBilling(w, r, c, contractID, priceCents, req)
 		if !ok {
 			return
 		}
@@ -355,8 +355,9 @@ type RaisedInvoice struct {
 }
 
 // billableContract is where every raise starts: the Engagement's current
-// Contract and its price, refused unless the Contract may be billed and the
-// Client may be sent an Invoice.
+// Contract, locked, and its price, refused unless the Contract may be billed
+// and the Client may be sent an Invoice. The lock comes before both checks,
+// so a void or an Erasure that began first is seen by them (#4248).
 func billableContract(w http.ResponseWriter, r *http.Request, c staffauth.Call) (contractID string, priceCents int64, ok bool) {
 	contractID, contractStatus, priceCents, ok := resolveInvoiceContract(w, r, c.Tx, c.EngagementID)
 	if !ok {
@@ -372,18 +373,12 @@ func billableContract(w http.ResponseWriter, r *http.Request, c staffauth.Call) 
 	return contractID, priceCents, true
 }
 
-// lockedBilling applies the Medicaid block, then takes the Contract's
-// billing lock and reads what is left to bill under it. The lock is held
-// until the transaction ends, so what the caller raises next is bounded by
-// a figure no other raise can move.
-func lockedBilling(w http.ResponseWriter, r *http.Request, c staffauth.Call, contractID string, priceCents int64, req CreateInvoiceRequest) (statement *medicaidStatement, billing ContractBilling, ok bool) {
+// raiseBilling applies the Medicaid block, then reads what is left to bill.
+// billableContract holds the Contract until the transaction ends, so what the
+// caller raises next is bounded by a figure no other raise can move.
+func raiseBilling(w http.ResponseWriter, r *http.Request, c staffauth.Call, contractID string, priceCents int64, req CreateInvoiceRequest) (statement *medicaidStatement, billing ContractBilling, ok bool) {
 	statement, ok = applyMedicaidBlock(w, r, c, req)
 	if !ok {
-		return nil, ContractBilling{}, false
-	}
-	if err := lockContractBilling(r.Context(), c.Tx, contractID); err != nil {
-		// coverage:ignore reason: DB failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return nil, ContractBilling{}, false
 	}
 	billing, err := contractBilling(r.Context(), c.Tx, contractID, priceCents)
@@ -582,7 +577,7 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 		}
 
 		var billing *ContractBilling
-		contractID, _, priceCents, err := fetchCurrentContract(r.Context(), c.Tx, c.EngagementID)
+		contractID, priceCents, err := fetchCurrentContract(r.Context(), c.Tx, c.EngagementID)
 		if err == nil {
 			read, readErr := contractBilling(r.Context(), c.Tx, contractID, priceCents)
 			err = readErr
@@ -617,15 +612,13 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 	}, staffauth.EngagementReach("Engagement not found")).Also(reflect.TypeFor[ContractorInvoicesResponse]())
 }
 
-// resolveInvoiceContract fetches engagementID's current Contract's id,
-// status and amount (the most recently created row, mirroring
-// contracts.fetchContract's "most recent wins" rule) -- the shared
-// prologue for PostInvoiceHandler. amountCents is the Contract's own
-// amount_cents (#967): its price, which the Invoices raised against it
-// may not together pass (#947, #2829). Writes the appropriate error
-// response itself and returns ok=false on any failure.
+// resolveInvoiceContract locks engagementID's current Contract and returns
+// its id, status and amount (contracts.LockCurrent). amountCents is the
+// Contract's own amount_cents (#967): its price, which the Invoices raised
+// against it may not together pass (#947, #2829). Writes the appropriate
+// error response itself and returns ok=false on any failure.
 func resolveInvoiceContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID string) (contractID string, contractStatus contracts.Status, amountCents int64, ok bool) {
-	contractID, contractStatus, amountCents, err := fetchCurrentContract(r.Context(), tx, engagementID)
+	contractID, contractStatus, amountCents, err := contracts.LockCurrent(r.Context(), tx, engagementID)
 	if errors.Is(err, sql.ErrNoRows) {
 		apierr.WriteError(w, "no contract found for this engagement", http.StatusNotFound)
 		return "", "", 0, false
@@ -639,24 +632,20 @@ func resolveInvoiceContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, 
 	return contractID, contractStatus, amountCents, true
 }
 
-// fetchCurrentContract returns the id, status and amount of
-// engagementID's most recently created Contract row, or a wrapped
-// sql.ErrNoRows if none exists yet. The status travels back with the id
-// (rather than a separate query) because resolveInvoiceEngagement's only
-// caller, PostInvoiceHandler, needs it immediately afterward to check
-// contracts.TransitionBill -- #275. amountCents (contracts.amount_cents,
-// #967) is the Contract's own real amount, the price its Invoices may
-// not together pass (#947, #2829).
-func fetchCurrentContract(ctx context.Context, tx *sql.Tx, engagementID string) (id string, status contracts.Status, amountCents int64, err error) {
-	var rawStatus string
+// fetchCurrentContract returns the id and amount of engagementID's most
+// recently created Contract row, or a wrapped sql.ErrNoRows if none exists
+// yet. amountCents (contracts.amount_cents, #967) is the price its Invoices
+// may not together pass (#947, #2829). It takes no lock, so it is for a
+// read: a raise goes through resolveInvoiceContract.
+func fetchCurrentContract(ctx context.Context, tx *sql.Tx, engagementID string) (id string, amountCents int64, err error) {
 	err = tx.QueryRowContext(ctx,
-		`SELECT id, status, amount_cents FROM contracts WHERE engagement_id = $1 ORDER BY created_at DESC LIMIT 1`, engagementID,
-	).Scan(&id, &rawStatus, &amountCents)
+		`SELECT id, amount_cents FROM contracts WHERE engagement_id = $1 ORDER BY created_at DESC LIMIT 1`, engagementID,
+	).Scan(&id, &amountCents)
 	// coverage:ignore reason: the sql.ErrNoRows branch is exercised by unit tests; a non-ErrNoRows DB failure here is not
 	if err != nil {
-		return "", "", 0, fmt.Errorf("payments: fetch current contract: %w", err)
+		return "", 0, fmt.Errorf("payments: fetch current contract: %w", err)
 	}
-	return id, contracts.Status(rawStatus), amountCents, nil
+	return id, amountCents, nil
 }
 
 // activePaymentJoin is the Payment standing on each Invoice, alias ap

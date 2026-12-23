@@ -528,20 +528,33 @@ const (
 	// Lock order: the Practice, the Client, then the Contract, as Erasure and
 	// a Practice's final deletion take them. An Activity entry share-locks the
 	// Practice, so an act that locks a Contract takes that lock first: a Staff
-	// act in lockContract, a Client's in holdOwnRecord (#4240).
+	// act in lockContract, a Client's in holdOwnRecord (#4240). The Client's
+	// lock makes an Erasure wait before it looks for unpaid Invoices (#4248).
 	// NO KEY, because an Invoice, a notice or a void request being written
 	// holds a foreign-key share lock on the Contract (#4229).
 	lockContractRow = ` FOR NO KEY UPDATE`
 )
 
 func lockContract(ctx context.Context, tx *sql.Tx, engagementID string) (contractRow, error) {
-	if _, err := tx.ExecContext(ctx,
-		`SELECT 1 FROM practices WHERE id = (SELECT practice_id FROM engagements WHERE id = $1) FOR KEY SHARE`, engagementID,
-	); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return contractRow{}, fmt.Errorf("contracts: hold practice: %w", err)
+	for _, hold := range []string{
+		`SELECT 1 FROM practices WHERE id = (SELECT practice_id FROM engagements WHERE id = $1) FOR KEY SHARE`,
+		`SELECT 1 FROM clients WHERE id = (SELECT client_id FROM engagements WHERE id = $1) FOR KEY SHARE`,
+	} {
+		if _, err := tx.ExecContext(ctx, hold, engagementID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return contractRow{}, fmt.Errorf("contracts: hold practice and client: %w", err)
+		}
 	}
 	return scanContract(tx.QueryRowContext(ctx, currentContractQuery+lockContractRow, engagementID))
+}
+
+// LockCurrent locks engagementID's current Contract for the rest of tx, in
+// lockContractRow's order, and returns its id, status and amount: what an
+// Invoice being raised relies on. It returns a wrapped sql.ErrNoRows where
+// the Engagement has no Contract.
+func LockCurrent(ctx context.Context, tx *sql.Tx, engagementID string) (id string, status Status, amountCents int64, err error) {
+	ct, err := lockContract(ctx, tx, engagementID)
+	return ct.ID, ct.Status, ct.AmountCents, err
 }
 
 func scanContract(row *sql.Row) (contractRow, error) {

@@ -43,19 +43,6 @@ func contractBilling(ctx context.Context, tx *sql.Tx, contractID string, priceCe
 	return ContractBilling{PriceCents: priceCents, BilledCents: billed, UnbilledCents: max(priceCents-billed, 0)}, nil
 }
 
-// lockContractBilling serializes the raises against one Contract for the
-// rest of tx, so the figure contractBilling reads next cannot be passed
-// by a second raise running at the same moment. An advisory lock rather
-// than a row lock: the Contract row's update rules are not every raiser's
-// to satisfy.
-func lockContractBilling(ctx context.Context, tx *sql.Tx, contractID string) error {
-	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, contractID); err != nil {
-		// coverage:ignore reason: DB failure, not exercised by unit tests
-		return fmt.Errorf("payments: lock contract billing: %w", err)
-	}
-	return nil
-}
-
 // invoiceRefusal is one refused answer about an Invoice being raised, held
 // rather than written so that a payment schedule can say which of its
 // parts it is about.

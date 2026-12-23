@@ -18,10 +18,12 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/pdftext"
 	"doula-cloud/api/internal/practicerate"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -137,21 +139,24 @@ func (s *putRecorder) Put(ctx context.Context, path, contentType string, r io.Re
 type raceEnv struct {
 	*env
 
-	docs  *putRecorder
-	admin fixture.StaffRecord
-	as    reqtest.Option
+	docs   *putRecorder
+	stripe *payments.FakeClient
+	admin  fixture.StaffRecord
+	as     reqtest.Option
 }
 
 func newRaceEnv(t *testing.T) *raceEnv {
 	t.Helper()
 	docs := &putRecorder{ObjectStore: objectstore.NewMemoryStore()}
+	stripe := payments.NewFakeClient()
 	e := newEnv(t, signedInAs(fixture.Owner()), withPortalLogin(), withStore(docs),
-		alsoMounting(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
+		viaScene(fixture.AlsoMounting(func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 			client.Mount(g, ir)
 			practicerate.Mount(g, ir)
-		}))
+			payments.Mount(g, ir, stripe, tasknudge.NoOpEnqueuer{}, app, "pk_test_race")
+		})))
 	admin := e.Colleague(fixture.Admin())
-	return &raceEnv{env: e, docs: docs, admin: admin, as: e.As(admin)}
+	return &raceEnv{env: e, docs: docs, stripe: stripe, admin: admin, as: e.As(admin)}
 }
 
 func (e *raceEnv) signs(name, ip string) act {
