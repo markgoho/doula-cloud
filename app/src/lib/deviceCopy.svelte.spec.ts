@@ -128,27 +128,50 @@ describe('syncDeviceCopy', () => {
 	});
 });
 
+/**
+Starts keeping the copy current in a tab that is seen, once it has asked.
+*/
+async function setupSeenTab() {
+	giveSecret(SECRET);
+	const asked = bff({ [PRACTICE]: names('e-1') });
+	const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+	const stop = keepDeviceCopyCurrent(PRACTICE);
+	await vi.waitFor(() => expect(asked).toHaveLength(1));
+	return { asked, visibility, stop };
+}
+
+const signalReturns = () => dispatchEvent(new Event('online'));
+const visibilityChanges = () => document.dispatchEvent(new Event('visibilitychange'));
+
 describe('keepDeviceCopyCurrent', () => {
-	it('syncs at once, when the signal returns, and when the tab is seen again, until it is stopped', async () => {
-		giveSecret(SECRET);
-		const asked = bff({ [PRACTICE]: names('e-1') });
-		const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+	it('syncs when the signal returns and when the tab is seen again, until it is stopped', async () => {
+		const { asked, stop } = await setupSeenTab();
 
-		const stop = keepDeviceCopyCurrent(PRACTICE);
-		await vi.waitFor(() => expect(asked).toHaveLength(1));
-
-		dispatchEvent(new Event('online'));
+		signalReturns();
 		await vi.waitFor(() => expect(asked).toHaveLength(2));
-
-		document.dispatchEvent(new Event('visibilitychange'));
+		visibilityChanges();
 		await vi.waitFor(() => expect(asked).toHaveLength(3));
 
-		visibility.mockReturnValue('hidden');
-		document.dispatchEvent(new Event('visibilitychange'));
 		stop();
-		dispatchEvent(new Event('online'));
+		signalReturns();
+		visibilityChanges();
 		await syncDeviceCopy(PRACTICE);
 		expect(asked).toHaveLength(4);
+	});
+
+	it('asks nothing from a hidden tab, so it renews no session, and syncs once it is seen', async () => {
+		const { asked, visibility, stop } = await setupSeenTab();
+
+		visibility.mockReturnValue('hidden');
+		visibilityChanges();
+		signalReturns();
+		await syncDeviceCopy(PRACTICE);
+		expect(asked).toHaveLength(2);
+
+		visibility.mockReturnValue('visible');
+		visibilityChanges();
+		await vi.waitFor(() => expect(asked).toHaveLength(3));
+		stop();
 	});
 });
 

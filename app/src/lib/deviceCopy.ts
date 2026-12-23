@@ -46,19 +46,19 @@ export async function syncDeviceCopy(practiceId: string): Promise<void> {
 }
 
 /**
-Syncs now, when the signal returns, and when the person comes back to the tab.
-Returns what stops it.
+Syncs now, when the signal returns to a tab that is seen, and when a tab is seen
+again. A hidden tab asks nothing: any request can renew the session, and with it
+the copy's key, with nobody there. Returns what stops it.
 */
 export function keepDeviceCopyCurrent(practiceId: string): () => void {
-	const sync = () => void syncDeviceCopy(practiceId);
 	const syncIfSeen = () => {
-		if (document.visibilityState === 'visible') sync();
+		if (document.visibilityState === 'visible') void syncDeviceCopy(practiceId);
 	};
-	sync();
-	addEventListener('online', sync);
+	void syncDeviceCopy(practiceId);
+	addEventListener('online', syncIfSeen);
 	document.addEventListener('visibilitychange', syncIfSeen);
 	return () => {
-		removeEventListener('online', sync);
+		removeEventListener('online', syncIfSeen);
 		document.removeEventListener('visibilitychange', syncIfSeen);
 	};
 }
