@@ -180,7 +180,7 @@ describe('isRosterBlockShown', () => {
 });
 
 describe('isTonightBlockShown', () => {
-	const tonight = { onCall: [], free: [{ staffId: 's1', name: 'Joss Adeyemi' }, { staffId: 's2', name: 'Rowan Petrosyan' }], away: [], uncovered: [], doulas: 2 };
+	const tonight = { covered: [], nobody: [], free: [{ staffId: 's1', name: 'Joss Adeyemi' }, { staffId: 's2', name: 'Rowan Petrosyan' }], away: [], doulas: 2 };
 
 	it('is drawn for a Practice with more than one Doula', () => {
 		expect(isTonightBlockShown(tonight)).toBe(true);
@@ -294,11 +294,11 @@ describe('loadPracticeLanding', () => {
 		const landing = await loadPracticeLanding(fetcher, 'practice-1', session);
 
 		expect(fetcher.mock.calls.map(([path]) => path)).toContain('/api/practices/practice-1/on-call');
-		expect(landing.tonight).toEqual({
-			onCall: [{ staffId: 'staff-1', name: 'Rowan Petrosyan', clients: ['Casey Estrada'] }],
+		expect(landing.tonight).toMatchObject({
+			covered: [{ row: { clientName: 'Casey Estrada' }, holders: [{ staffId: 'staff-1', name: 'Rowan Petrosyan' }] }],
+			nobody: [{ clientName: 'Quinn Estrada' }],
 			free: [{ staffId: 'staff-2', name: 'Joss Adeyemi' }],
 			away: [{ staffId: 'staff-3', name: 'Marisol Terrazas' }],
-			uncovered: ['Quinn Estrada'],
 			doulas: 3
 		});
 	});

@@ -25,6 +25,7 @@ import { loadBillingMode, type BillingMode } from './invoice.js';
 import type { Fetcher } from './fetcher.js';
 import { hasSecondFactor, isDoula, isOwner } from './roles.js';
 import type { Roster } from './onCall.js';
+import { tonightOf, type TonightRead } from './onCallTimeline.js';
 import type { PracticeInvoice } from './invoice.js';
 import type { ContractListItem } from './contract.js';
 import type { ScheduledVisit } from './visitSchedule.js';
@@ -151,33 +152,23 @@ async function loadNoDoula(fetcher: Fetcher, practiceId: string): Promise<NoDoul
  * Practice's own zone. Free is on call for no birth tonight and has no gap in
  * force tonight; nothing records who is at a birth now (#428).
  */
-export interface TonightHealth {
-	onCall: { staffId: string; name: string; clients: string[] }[];
+export interface TonightHealth extends TonightRead {
 	free: { staffId: string; name: string }[];
 	away: { staffId: string; name: string }[];
-	uncovered: string[];
 	doulas: number;
 }
 
-export function tonightFrom(roster: Roster): TonightHealth {
-	const onCall = new Map<string, { staffId: string; name: string; clients: string[] }>();
-	const holders = roster.windows.flatMap((window) =>
-		(window.tonight?.holders ?? []).map((holder) => ({ holder, clientName: window.clientName }))
-	);
-	for (const { holder, clientName } of holders) {
-		const entry = onCall.get(holder.staffId) ?? { staffId: holder.staffId, name: holder.name, clients: [] };
-		entry.clients.push(clientName);
-		onCall.set(holder.staffId, entry);
-	}
+export function tonightFrom(roster: Roster, readerId = ''): TonightHealth {
+	const tonight = tonightOf(roster, readerId);
+	const onCall = new Set(tonight.covered.flatMap(({ holders }) => holders.map((holder) => holder.staffId)));
 	const isAway = (doula: Roster['doulas'][number]) => doula.unreachable.length > 0;
-	const away = roster.doulas.filter((doula) => isAway(doula));
+	const away = roster.doulas.filter((doula) => isAway(doula) && !onCall.has(doula.staffId));
 	return {
-		onCall: onCall.values().toArray(),
+		...tonight,
 		free: roster.doulas
 			.filter((doula) => !doula.isOnCallTonight && !isAway(doula) && !onCall.has(doula.staffId))
 			.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
 		away: away.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
-		uncovered: roster.windows.filter((window) => window.tonight?.isNobody).map((window) => window.clientName),
 		doulas: roster.doulas.length
 	};
 }
@@ -440,7 +431,7 @@ export async function loadPracticeLanding(
 			: undefined,
 		// The BFF's own Owner/Admin gate (#2508): only they put a Doula on.
 		canReadRoster(roles) ? block(() => loadNoDoula(fetcher, practiceId)) : undefined,
-		canReadRoster(roles) ? tonightOf(roster) : undefined,
+		canReadRoster(roles) ? tonightRead(roster, session.staffId) : undefined,
 		canReadRoster(roles) ? block(() => loadWaitingVisits(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
 		canBeRecommendedASecondFactor(session)
@@ -482,7 +473,7 @@ export async function loadPracticeLanding(
 	};
 }
 
-async function tonightOf(roster: Promise<Block<Roster>>): Promise<Block<ReturnType<typeof tonightFrom>>> {
+async function tonightRead(roster: Promise<Block<Roster>>, readerId?: string): Promise<Block<TonightHealth>> {
 	const read = await roster;
-	return read === 'unavailable' ? read : tonightFrom(read!);
+	return read === 'unavailable' ? read : tonightFrom(read!, readerId);
 }
