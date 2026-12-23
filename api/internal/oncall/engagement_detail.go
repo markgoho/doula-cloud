@@ -23,7 +23,7 @@ type EngagementOnCall struct {
 	Rule           RuleView          `json:"rule"`
 	Doulas         []EngagementDoula `json:"doulas"`
 	Gaps           []Gap             `json:"gaps"`
-	// Tonight says who holds the birth for the rest of the Practice's today
+	// Tonight says who holds the birth for the rest of the on-call day
 	// (#2755), by the roster's own tonightOf over the same Doulas, window and
 	// gaps. Absent where today is outside the birth's days.
 	Tonight *Tonight `json:"tonight,omitempty"`
@@ -41,7 +41,7 @@ func EngagementGlance(ctx context.Context, tx *sql.Tx, practiceID, engagementID 
 		return nil, nil, err
 	}
 	now := clock.Now(ctx)
-	today := string(practicetimezone.DayOf(now, settings.zone))
+	today := string(settings.clock.DayOf(now))
 	found, err := loadEngagements(ctx, tx, practiceID, settings, oneEngagementFilter(engagementID, today))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -51,13 +51,13 @@ func EngagementGlance(ctx context.Context, tx *sql.Tx, practiceID, engagementID 
 		return nil, nil, nil
 	}
 	e := found[0]
-	from, to := e.window.Bounds(settings.zone)
+	from, to := e.window.Bounds(settings.clock)
 	gaps, err := loadLiveGaps(ctx, tx, []string{e.id}, from, to)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, nil, err
 	}
-	return e.window, tonightFor(e, settings.zone, now, gaps[e.id]), nil
+	return e.window, tonightFor(e, settings.clock, now, gaps[e.id]), nil
 }
 
 // oneEngagementFilter is the one read of a single Engagement that both the
@@ -69,9 +69,9 @@ func oneEngagementFilter(engagementID, today string) engagementsFilter {
 }
 
 // tonightFor is tonightOf for the one day the Practice is on at now.
-func tonightFor(e engagementOnCall, zone *time.Location, now time.Time, gaps []Gap) *Tonight {
-	today := string(practicetimezone.DayOf(now, zone))
-	return tonightOf(e, rosterQuery{rng: Window{Start: today, End: today}, today: today, now: now}, zone, gaps)
+func tonightFor(e engagementOnCall, clk practicetimezone.OnCallClock, now time.Time, gaps []Gap) *Tonight {
+	today := string(clk.DayOf(now))
+	return tonightOf(e, rosterQuery{rng: Window{Start: today, End: today}, today: today, now: now}, clk, gaps)
 }
 
 // otherBirthsHeldTonight counts, per Doula, the births other than
@@ -85,7 +85,7 @@ func otherBirthsHeldTonight(ctx context.Context, tx *sql.Tx, practiceID string, 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	today := string(practicetimezone.DayOf(now, settings.zone))
+	today := string(settings.clock.DayOf(now))
 	var live []engagementOnCall
 	var ids []string
 	for _, e := range engagements {
@@ -94,14 +94,14 @@ func otherBirthsHeldTonight(ctx context.Context, tx *sql.Tx, practiceID string, 
 			ids = append(ids, e.id)
 		}
 	}
-	gaps, err := loadLiveGaps(ctx, tx, ids, now, DayStart(today, settings.zone).AddDate(0, 0, 1))
+	gaps, err := loadLiveGaps(ctx, tx, ids, now, settings.clock.End(practicetimezone.Day(today)))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
 	held := map[string]int{}
 	for _, e := range live {
-		if t := tonightFor(e, settings.zone, now, gaps[e.id]); t != nil {
+		if t := tonightFor(e, settings.clock, now, gaps[e.id]); t != nil {
 			for _, h := range t.Holders {
 				held[h.StaffID]++
 			}
@@ -176,7 +176,7 @@ func readOneEngagement(w http.ResponseWriter, r *http.Request, c staffauth.Call)
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return oneEngagement{}, false
 	}
-	today := string(practicetimezone.DayOf(clock.Now(r.Context()), read.settings.zone))
+	today := string(read.settings.clock.DayOf(clock.Now(r.Context())))
 	read.live, err = loadEngagements(r.Context(), c.Tx, c.PracticeID, read.settings, oneEngagementFilter(c.EngagementID, today))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -223,7 +223,7 @@ func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 			resp.Doulas = append(resp.Doulas, row)
 		}
 		if e.window != nil {
-			from, to := e.window.Bounds(settings.zone)
+			from, to := e.window.Bounds(settings.clock)
 			gaps, err := loadLiveGaps(r.Context(), c.Tx, []string{e.id}, from, to)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -234,7 +234,7 @@ func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 				resp.Gaps = g
 			}
 			now := clock.Now(r.Context())
-			resp.Tonight = tonightFor(e, settings.zone, now, resp.Gaps)
+			resp.Tonight = tonightFor(e, settings.clock, now, resp.Gaps)
 			held, err := otherBirthsHeldTonight(r.Context(), c.Tx, c.PracticeID, settings, now, e.id)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests

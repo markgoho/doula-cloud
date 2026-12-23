@@ -165,8 +165,8 @@ func TestDays_ATimeAwayOverSeveralStretchesIsOneGapFromTheFirstToTheLast(t *test
 	e := newEnv(t)
 	backup := e.backup()
 	e.alternate(windowStart, windowEnd, e.Doula, backup)
-	from := time.Date(2026, 10, 12, 4, 0, 0, 0, time.UTC)
-	to := time.Date(2026, 10, 17, 4, 0, 0, 0, time.UTC)
+	from := time.Date(2026, 10, 12, 12, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 10, 17, 12, 0, 0, 0, time.UTC)
 
 	got := reqtest.Expect[oncall.GapPreview](t, http.MethodGet, e.previewURL(e.Doula.ID, from, to), http.StatusOK, e.SignedIn)
 

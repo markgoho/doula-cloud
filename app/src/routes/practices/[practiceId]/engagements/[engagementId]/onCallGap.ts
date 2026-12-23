@@ -7,6 +7,7 @@ import { addDays } from '#lib/dayRange.js';
 import { scheduledVisitParts } from '#lib/dates.js';
 import { barDoulas, barSegments, isHole, spanWords, type BarSegment, type BarSource } from '#lib/onCallBar.js';
 import type { CoverageGap, EngagementOnCall } from '#lib/onCall.js';
+import { gapDays, onCallDayOf, type OnCallClock } from '#lib/onCallClock.js';
 import { dayIn } from '#lib/zonedTime.js';
 
 /**
@@ -28,38 +29,40 @@ export interface GapCover {
 	gaps: CoverageGap[];
 }
 
-function clockOrDay(instant: string, timeZone: string, today: string, now: Date): string {
+function clockOrDay(instant: string, timeZone: string, now: Date): string {
 	const { day, clock } = scheduledVisitParts(instant, timeZone, now);
-	return dayIn(new Date(instant), timeZone) === today ? clock : `${day} ${clock}`;
+	return dayIn(new Date(instant), timeZone) === dayIn(now, timeZone) ? clock : `${day} ${clock}`;
 }
 
 /**
  * The first stretch from today nobody holds: the recorded times nobody
- * covers that are in force for the rest of today, or, with none, the first
+ * covers that are in force for the rest of the on-call day, or, with none, the first
  * hole in the bar.
  */
-export function gapCover(onCall: EngagementOnCall, timeZone: string, today: string, now: Date): GapCover | undefined {
+export function gapCover(onCall: EngagementOnCall, clock: OnCallClock, now: Date): GapCover | undefined {
+	const { timeZone } = clock;
+	const today = onCallDayOf(now, clock);
 	const out = onCall.gaps
-		.filter((gap) => !gap.coveringStaffName && now < new Date(gap.endsAt) && dayIn(new Date(gap.startsAt), timeZone) <= today)
+		.filter((gap) => !gap.coveringStaffName && now < new Date(gap.endsAt) && gapDays(gap, clock).start <= today)
 		.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
 	const [first] = out;
 	if (first) {
 		const [last = first] = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt));
 		const isInForce = new Date(first.startsAt) <= now;
-		const firstDay = dayIn(new Date(first.startsAt), timeZone);
-		const ends = clockOrDay(last.endsAt, timeZone, today, now);
+		const firstDay = gapDays(first, clock).start;
+		const ends = clockOrDay(last.endsAt, timeZone, now);
 		const when = isInForce
 			? `Until ${ends}`
 			: `${firstDay === today ? 'Tonight' : scheduledVisitParts(first.startsAt, timeZone, now).day.replace(/,$/, '')}, ${scheduledVisitParts(first.startsAt, timeZone, now).clock} to ${ends}`;
 		return {
 			when,
 			start: firstDay < today ? today : firstDay,
-			end: dayIn(new Date(new Date(last.endsAt).getTime() - 1), timeZone),
+			end: gapDays(last, clock).end,
 			gapIds: out.map((gap) => gap.id),
 			gaps: out
 		};
 	}
-	const hole = barSegmentsOf(onCall, timeZone, today).find((segment) => isHole(segment));
+	const hole = barSegmentsOf(onCall, clock, today).find((segment) => isHole(segment));
 	if (!hole) return undefined;
 	return { when: spanWords(hole.start, hole.end), start: hole.start, end: hole.end, gapIds: hole.gapIds, gaps: [] };
 }
@@ -76,8 +79,8 @@ export function barSourceOf(onCall: EngagementOnCall): BarSource | undefined {
 	};
 }
 
-export function barSegmentsOf(onCall: EngagementOnCall, timeZone: string, today: string, clientHueId?: string): BarSegment[] {
+export function barSegmentsOf(onCall: EngagementOnCall, clock: OnCallClock, today: string, clientHueId?: string): BarSegment[] {
 	const source = barSourceOf(onCall);
 	if (!source) return [];
-	return barSegments(source, { today, to: addDays(today, BAR_DAYS), timeZone, clientHueId });
+	return barSegments(source, { today, to: addDays(today, BAR_DAYS), clock, clientHueId });
 }

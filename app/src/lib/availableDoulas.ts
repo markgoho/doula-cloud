@@ -11,8 +11,8 @@ import {
 	type Roster
 } from '#lib/onCall.js';
 import type { BarSegment } from '#lib/onCallBar.js';
+import { gapDays, type OnCallClock } from '#lib/onCallClock.js';
 import { draftOf, saveOnCallDays } from '#lib/onCallDays.js';
-import { dayIn } from '#lib/zonedTime.js';
 import { loadStaff, type StaffSummary } from '#lib/staff.js';
 
 /**
@@ -21,7 +21,7 @@ import { loadStaff, type StaffSummary } from '#lib/staff.js';
  */
 export interface HoleTarget {
 	practiceId: string;
-	timeZone: string;
+	clock: OnCallClock;
 	engagementId: string;
 	clientName: string;
 	dueDate?: string;
@@ -33,13 +33,13 @@ export interface HoleTarget {
 
 export function holeTarget(
 	practiceId: string,
-	timeZone: string,
+	clock: OnCallClock,
 	birth: { engagementId: string; clientName: string; dueDate?: string },
 	segment: Pick<BarSegment, 'kind' | 'start' | 'end' | 'gapIds'>
 ): HoleTarget {
 	return {
 		practiceId,
-		timeZone,
+		clock,
 		engagementId: birth.engagementId,
 		clientName: birth.clientName,
 		dueDate: birth.dueDate,
@@ -78,9 +78,10 @@ export function availableDoulas(staff: readonly StaffSummary[], roster: Roster, 
 	const away = new Set(
 		roster.doulas
 			.filter((doula) =>
-				doula.unreachable.some(
-					(gap) => !gap.isCovered && isOverlapping(target.start, target.end, dayIn(new Date(gap.startsAt), target.timeZone), dayIn(new Date(gap.endsAt), target.timeZone))
-				)
+				doula.unreachable.some((gap) => {
+					const days = gapDays(gap, target.clock);
+					return !gap.isCovered && isOverlapping(target.start, target.end, days.start, days.end);
+				})
 			)
 			.map((doula) => doula.staffId)
 	);

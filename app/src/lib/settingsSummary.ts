@@ -21,7 +21,7 @@ import { loadContractTemplate } from './contractTemplate.js';
 import { loadEmailSuppressions } from './emailSuppression.js';
 import { formatAmount } from './invoice.js';
 import { loadMfaRequirementImpact } from './mfaRequirement.js';
-import { loadOnCallSettings, type OnCallSettings } from './onCallRule.js';
+import { changeoverWords, loadOnCallSettings, type OnCallSettings } from './onCallRule.js';
 import { loadRequestLink, requestLinkValue } from './requestLink.js';
 import { CONNECT_STATUS_BADGES, loadConnectStatus } from './payments.js';
 import { loadTemplate as loadPlanTemplate, type Field as PlanField } from './planTemplate.js';
@@ -174,7 +174,7 @@ export function onCallValue(settings: OnCallSettings): string {
 		settings.startRule === 'gestational_week'
 			? `From week ${settings.startWeek}`
 			: 'From the day a doula takes the birth';
-	return `${start}, until ${count(settings.graceDays, 'day')} past the due date`;
+	return `${start}, until ${count(settings.graceDays, 'day')} past the due date, changes over at ${changeoverWords(settings.changesAt)}`;
 }
 
 /**

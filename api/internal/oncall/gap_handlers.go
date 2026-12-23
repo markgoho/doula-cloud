@@ -203,7 +203,7 @@ func (c gapWrite) recordSaved(ctx context.Context, gapID string, action activity
 
 // isHersToHold reports whether the gap is on a day its Doula is on call.
 func (c gapWrite) isHersToHold(g gapFacts) bool {
-	days := daysOf(g.StartsAt, g.EndsAt, c.zone)
+	days := daysOf(g.StartsAt, g.EndsAt, c.clock)
 	return slices.ContainsFunc(c.engagement.doulas, func(d attachedDoula) bool {
 		return d.staffID == g.StaffID && holds(c.engagement.window.Held(d.stretches), days)
 	})

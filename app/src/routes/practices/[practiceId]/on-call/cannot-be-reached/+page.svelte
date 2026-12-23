@@ -20,7 +20,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import { errorsFromCause } from '#lib/formErrors.js';
-	import { dayIn } from '#lib/zonedTime.js';
+	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { JOURNEY_NAME, Journey } from './journey.svelte.js';
 
 	const SELECT_ID = 'cannot-be-reached-doula';
@@ -39,7 +39,7 @@
 		failure = '';
 		choices = undefined;
 		try {
-			choices = await loadDoulaChoices(apiFetchWithSession, journey.practiceId, dayIn(new Date(), journey.session.timezone));
+			choices = await loadDoulaChoices(apiFetchWithSession, journey.practiceId, onCallDayOf(new Date(), onCallClockOf(journey.session)));
 			const only = choices.length === 1 ? choices[0] : undefined;
 			if (only && !journey.asksWhich) {
 				draft.update({ staffId: only.staffId, staffName: only.name, cover: {} });

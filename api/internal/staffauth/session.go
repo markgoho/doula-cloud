@@ -23,6 +23,8 @@ type Membership struct {
 	// still read its days when the Practice's own session read is refused
 	// (#3226).
 	Timezone string `json:"timezone"`
+	// The time on call changes over there, HH:MM (#4294), for the same reason.
+	OnCallChangesAt string `json:"onCallChangesAt"`
 }
 
 // SessionResponse is what the frontend needs to decide where to land a
@@ -175,7 +177,7 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 
 func listMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]Membership, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT pm.practice_id, p.name, array_to_string(pm.roles, ','), pm.employment_type::text, p.timezone
+		`SELECT pm.practice_id, p.name, array_to_string(pm.roles, ','), pm.employment_type::text, p.timezone, to_char(p.on_call_changes_at, 'HH24:MI')
 		 FROM practice_memberships pm
 		 JOIN practices p ON p.id = pm.practice_id
 		 WHERE pm.staff_id = $1
@@ -192,7 +194,7 @@ func listMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]Members
 	for rows.Next() {
 		var m Membership
 		var roles string
-		if err := rows.Scan(&m.PracticeID, &m.PracticeName, &roles, &m.EmploymentType, &m.Timezone); err != nil {
+		if err := rows.Scan(&m.PracticeID, &m.PracticeName, &roles, &m.EmploymentType, &m.Timezone, &m.OnCallChangesAt); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("staffauth: scan membership row: %w", err)
 		}

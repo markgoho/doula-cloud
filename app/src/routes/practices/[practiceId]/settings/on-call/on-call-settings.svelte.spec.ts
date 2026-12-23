@@ -10,12 +10,16 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { sentJson } from '#testing/sentRequests.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture, settings } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+
+const invalidate = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', () => ({ invalidate }));
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -27,12 +31,14 @@ const settingsPath = '/api/practices/practice-1/on-call-settings';
 
 const week = () => testPage.getByLabelText('Week of pregnancy', { exact: true });
 const grace = () => testPage.getByLabelText('Days on call after the due date', { exact: true });
+const changeover = () => testPage.getByLabelText('On call changes over at', { exact: true });
 const save = () => testPage.getByRole('button', { name: 'Save' }).click();
 const savedStatus = () => testPage.getByRole('status').filter({ hasText: 'On-call rule saved.' });
 const pathsFetched = () => apiFetchWithSession.mock.calls.map((call) => String(call[0]));
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
+	invalidate.mockReset();
 	Object.assign(pageState, toPageState(fixture));
 });
 
@@ -71,23 +77,8 @@ describe('the on-call rule screen', () => {
 		await expect.element(week()).toHaveAttribute('inputmode', 'numeric');
 		await expect.element(grace()).toHaveAttribute('type', 'text');
 		await expect.element(grace()).toHaveAttribute('inputmode', 'numeric');
-		await expect
-			.element(
-				testPage.getByText(
-					'From 20 to 42. 37 is the usual answer: on call opens three weeks before the due date.'
-				)
-			)
-			.toBeVisible();
-		await expect
-			.element(testPage.getByText('From 0 to 42. 14 covers a birth that comes after the due date.'))
-			.toBeVisible();
-		await expect
-			.element(
-				testPage.getByText(
-					"One birth can start differently. Change it in the On call section of that birth's page."
-				)
-			)
-			.toBeVisible();
+		await expect.element(testPage.getByText('From 20 to 42', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('From 0 to 42', { exact: true })).toBeVisible();
 	});
 
 	it('draws a skeleton and no 37 or 14 before the read lands', async () => {
@@ -156,7 +147,7 @@ describe('the on-call rule screen', () => {
 		await testPage.viewport(1280, 480);
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ startRule: 'gestational_week', startWeek: 37, graceDays: 14 })
+			jsonResponse({ startRule: 'gestational_week', startWeek: 37, graceDays: 14, changesAt: '08:00' })
 		);
 
 		await save();
@@ -176,6 +167,7 @@ describe('the on-call rule screen', () => {
 				startRule: 'gestational_week',
 				startWeek: 39,
 				graceDays: 10,
+				changesAt: '08:00',
 				lastChanged: { staffName: 'Dee Whitlock', at: new Date().toISOString() }
 			})
 		);
@@ -187,7 +179,7 @@ describe('the on-call rule screen', () => {
 		expect(apiFetchWithSession).toHaveBeenLastCalledWith(settingsPath, {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ startRule: 'gestational_week', startWeek: 39, graceDays: 10 })
+			body: JSON.stringify({ startRule: 'gestational_week', startWeek: 39, graceDays: 10, changesAt: '08:00' })
 		});
 		await expect
 			.element(savedStatus())
@@ -196,6 +188,43 @@ describe('the on-call rule screen', () => {
 			);
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toHaveFocus();
 		await expect.element(testPage.getByText('just now')).toBeVisible();
+	});
+
+	it('saves the time on call changes over, and reads the Practice session again', async () => {
+		await setup();
+		await expect.element(changeover()).toHaveValue('08:00');
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ ...settings, changesAt: '19:30' }));
+
+		await changeover().fill('19:30');
+		await save();
+
+		await expect.element(savedStatus()).toBeVisible();
+		await expect.element(changeover()).toHaveValue('19:30');
+		expect(sentJson(apiFetchWithSession.mock.lastCall?.[1])).toMatchObject({ changesAt: '19:30' });
+		expect(invalidate).toHaveBeenCalledExactlyOnceWith('practice:session');
+	});
+
+	it('does not read the session again when the changeover did not move', async () => {
+		await setup();
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(settings));
+
+		await save();
+
+		await expect.element(savedStatus()).toBeVisible();
+		expect(invalidate).not.toHaveBeenCalled();
+	});
+
+	it('says a refused changeover on its field', async () => {
+		await setup();
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse({ code: 'INVALID_ARGUMENT', message: 'x', details: { changesAt: 'Enter a time, for example 8:00 AM.' } }, 400)
+		);
+
+		await changeover().fill('');
+		await save();
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter a time, for example 8:00 AM.' })).toHaveAttribute('href', '#on-call-changes-at');
+		await expect.element(changeover()).toHaveAttribute('aria-invalid', 'true');
 	});
 
 	it('switches to the day a Doula takes the birth, and stops sending a week for it', async () => {

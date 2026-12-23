@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import { PRACTICE_SESSION_DEPENDENCY } from '#lib/practiceSession.js';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -82,6 +84,7 @@
 			timezone = saved.timezone;
 			savedLabel = timezoneLabel;
 			onSaved();
+			if (saved.timezone !== session.timezone) await invalidate(PRACTICE_SESSION_DEPENDENCY);
 		}, mapRefusal);
 	}
 

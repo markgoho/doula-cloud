@@ -10,6 +10,7 @@ function base(overrides: Partial<SectionOrderInput>): SectionOrderInput {
 		status: 'active',
 		kind: 'birth',
 		today: dayIn(NOW, ZONE),
+		onCallToday: dayIn(NOW, ZONE),
 		hasDoula: true,
 		isDoulaWanted: false,
 		hasVisits: true,
@@ -34,6 +35,15 @@ describe('a birth with no Doula on it (#2755 closing review)', () => {
 		expect(carePhaseOf(base({ status: 'intake', hasDoula: false, onCallWindow: window }))).toBe('intake');
 		expect(carePhaseOf(base({ hasDoula: false, onCallWindow: window }))).toBe('before-on-call');
 		expect(carePhaseOf(base({ hasDoula: true, onCallWindow: window }))).toBe('on-call');
+	});
+});
+
+describe('the first on-call day', () => {
+	it('begins when on call changes over, not at midnight', () => {
+		const window = { from: '2026-11-15', to: '2026-12-19' };
+
+		expect(carePhaseOf(base({ onCallToday: '2026-11-14', onCallWindow: window }))).toBe('before-on-call');
+		expect(carePhaseOf(base({ onCallToday: '2026-11-15', onCallWindow: window }))).toBe('on-call');
 	});
 });
 
@@ -166,11 +176,11 @@ describe('sectionOrder', () => {
 		expect(sectionOrder(base({ ...tamsin, isDoulaWanted: false })).indexOf('On call')).toBeGreaterThan(5);
 	});
 
-	it('reads today in the Practice zone: the same instant is before on call in New York and on call in Tokyo', () => {
+	it('reads the on-call day in the Practice zone: the same instant is before on call in New York and on call in Tokyo', () => {
 		const instant = new Date('2026-11-16T03:00:00Z');
 		const window = { from: '2026-11-16', to: '2026-12-20' };
-		const inNewYork = base({ today: dayIn(instant, 'America/New_York'), dueDate: '2026-12-06', onCallWindow: window });
-		const inTokyo = base({ today: dayIn(instant, 'Asia/Tokyo'), dueDate: '2026-12-06', onCallWindow: window });
+		const inNewYork = base({ onCallToday: dayIn(instant, 'America/New_York'), dueDate: '2026-12-06', onCallWindow: window });
+		const inTokyo = base({ onCallToday: dayIn(instant, 'Asia/Tokyo'), dueDate: '2026-12-06', onCallWindow: window });
 		expect(carePhaseOf(inNewYork)).toBe('before-on-call');
 		expect(carePhaseOf(inTokyo)).toBe('on-call');
 	});

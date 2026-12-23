@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -30,6 +31,7 @@ const (
 	MsgUnknownStartRule = "Choose when on call starts: a week of pregnancy, or the day the doula was attached."
 	MsgStartWeekRange   = "Enter a week from 20 to 42."
 	MsgGraceDaysRange   = "Enter from 0 to 42 days."
+	MsgChangeoverTime   = "Enter a time, for example 8:00 AM."
 	MsgWeekWithoutRule  = "A week applies only when on call starts at a week of pregnancy."
 )
 
@@ -40,10 +42,18 @@ type Settings struct {
 	GraceDays int       `json:"graceDays"`
 }
 
-// SettingsResponse is the rule and who last changed it. LastChanged is
+// PracticeSettings is the rule and the time of day on call changes over,
+// HH:MM in the Practice's timezone, which the start of one birth's own rule
+// never moves.
+type PracticeSettings struct {
+	Settings
+	ChangesAt string `json:"changesAt"`
+}
+
+// SettingsResponse is the settings and who last changed them. LastChanged is
 // null while nobody has changed it since the Practice was set up.
 type SettingsResponse struct {
-	Settings
+	PracticeSettings
 	LastChanged *LastChanged `json:"lastChanged,omitzero"`
 }
 
@@ -97,18 +107,18 @@ func GetSettingsHandler() apierr.Endpoint[SettingsResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		writeSettingsResponse(w, r, c, settingsOf(s.rule))
+		writeSettingsResponse(w, r, c, practiceSettingsOf(s))
 	})
 }
 
-func writeSettingsResponse(w apierr.Reply[SettingsResponse], r *http.Request, c staffauth.Call, settings Settings) {
+func writeSettingsResponse(w apierr.Reply[SettingsResponse], r *http.Request, c staffauth.Call, settings PracticeSettings) {
 	changed, err := lastChanged(r.Context(), c.Tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	w.JSON(http.StatusOK, SettingsResponse{Settings: settings, LastChanged: changed})
+	w.JSON(http.StatusOK, SettingsResponse{PracticeSettings: settings, LastChanged: changed})
 }
 
 // PutSettingsHandler states a Practice's on-call rule. Idempotent by
@@ -119,11 +129,15 @@ func writeSettingsResponse(w apierr.Reply[SettingsResponse], r *http.Request, c 
 // Must be mounted behind staffauth.Middleware.
 func PutSettingsHandler() apierr.Endpoint[SettingsResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[SettingsResponse], r *http.Request, c staffauth.Call) {
-		var req Settings
+		var req PracticeSettings
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		if details := validateSettings(req); len(details) > 0 {
+		details := validateSettings(req.Settings)
+		if _, err := practicetimezone.NewOnCallClock(time.UTC, req.ChangesAt); err != nil {
+			details["changesAt"] = MsgChangeoverTime
+		}
+		if len(details) > 0 {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The on-call rule could not be saved.", details)
 			return
 		}
@@ -134,7 +148,7 @@ func PutSettingsHandler() apierr.Endpoint[SettingsResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if before := settingsOf(current.rule); before != req {
+		if before := practiceSettingsOf(current); before != req {
 			if err := writeSettings(r.Context(), c.Tx, c.PracticeID, c.StaffID, before, req); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -149,17 +163,21 @@ func settingsOf(r Rule) Settings {
 	return Settings{StartRule: r.Start, StartWeek: r.Week, GraceDays: r.GraceDays}
 }
 
+func practiceSettingsOf(s practiceSettings) PracticeSettings {
+	return PracticeSettings{Settings: settingsOf(s.rule), ChangesAt: s.clock.ChangesAt()}
+}
+
 // writeSettings persists the rule and records who changed it and when,
 // on one path so the row and its Activity entry cannot disagree.
-func writeSettings(ctx context.Context, tx *sql.Tx, practiceID, actor string, before, after Settings) error {
+func writeSettings(ctx context.Context, tx *sql.Tx, practiceID, actor string, before, after PracticeSettings) error {
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE practices SET on_call_start_rule = $2, on_call_start_week = $3, on_call_grace_days = $4 WHERE id = $1`,
-		practiceID, string(after.StartRule), after.StartWeek, after.GraceDays,
+		`UPDATE practices SET on_call_start_rule = $2, on_call_start_week = $3, on_call_grace_days = $4, on_call_changes_at = $5 WHERE id = $1`,
+		practiceID, string(after.StartRule), after.StartWeek, after.GraceDays, after.ChangesAt,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("oncall: write practice on-call rule: %w", err)
 	}
 	//nolint:wrapcheck // RecordPracticeChange names its own failures
 	return activity.RecordPracticeChange(ctx, tx, practiceID, actor,
-		actionPracticeOnCallChanged, map[string]Settings{diffBefore: before, diffAfter: after})
+		actionPracticeOnCallChanged, map[string]PracticeSettings{diffBefore: before, diffAfter: after})
 }

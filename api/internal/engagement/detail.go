@@ -175,7 +175,7 @@ type Detail struct {
 	HasOffers   bool `json:"hasOffers"`
 
 	// OnCallWindow (#2755) is the Engagement's on-call days, the same two
-	// calendar days oncall.DeriveWindow gives the on-call panel, so the hub
+	// on-call days oncall.DeriveWindow gives the on-call panel, so the hub
 	// can tell whether on-call has begun. Absent where the Engagement has no
 	// window (postpartum, completed, no due date).
 	OnCallWindow *OnCallWindow `json:"onCallWindow,omitempty"`
@@ -197,7 +197,7 @@ type Detail struct {
 }
 
 // OnCallWindow is an on-call window as the Engagement read carries it: two
-// calendar days in the Practice's zone, both inclusive (YYYY-MM-DD).
+// on-call days (practicetimezone.OnCallClock), both inclusive (YYYY-MM-DD).
 type OnCallWindow struct {
 	From string `json:"from"`
 	To   string `json:"to"`

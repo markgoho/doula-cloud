@@ -33,6 +33,10 @@ export interface SectionOrderInput {
 	Today in the Practice's zone, `YYYY-MM-DD`.
 	*/
 	today: string;
+	/**
+	The on-call day, which outlasts midnight until on call changes over.
+	*/
+	onCallToday: string;
 	dueDate?: string;
 	onCallWindow?: { from: string; to: string };
 	/**
@@ -77,7 +81,7 @@ export function carePhaseOf(input: SectionOrderInput): CarePhase {
 	if (input.birthOutcome === 'loss') return 'loss';
 	if (input.status === 'completed') return 'completed';
 	if (input.birthOutcome !== undefined || input.kind === 'postpartum') return 'postpartum';
-	if (input.hasDoula && input.onCallWindow && input.today >= input.onCallWindow.from) return 'on-call';
+	if (input.hasDoula && input.onCallWindow && input.onCallToday >= input.onCallWindow.from) return 'on-call';
 	if (input.status === 'intake') return 'intake';
 	return 'before-on-call';
 }

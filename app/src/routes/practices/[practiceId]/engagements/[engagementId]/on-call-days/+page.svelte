@@ -26,7 +26,7 @@
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
-	import { dayIn } from '#lib/zonedTime.js';
+	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -56,7 +56,7 @@
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const canChange = $derived(isOwnerOrAdmin(session));
 	const backHref = $derived(`${resolve('/practices/[practiceId]/engagements/[engagementId]', reference)}#on-call`);
-	const today = $derived(dayIn(new Date(), session.timezone));
+	const today = $derived(onCallDayOf(new Date(), onCallClockOf(session)));
 
 	let doulas = $state<DoulaDraft[]>([]);
 	let first = $state('');
@@ -185,7 +185,7 @@
 			legend="Take turns"
 			name={fillIds.turns}
 			options={[
-				{ value: 'days', label: 'Every other day' },
+				{ value: 'days', label: 'Every other night' },
 				{ value: 'weeks', label: 'Every other week' }
 			]}
 			value={turns}

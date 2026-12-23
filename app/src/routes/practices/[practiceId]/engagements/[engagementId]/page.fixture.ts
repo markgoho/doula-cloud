@@ -525,7 +525,8 @@ export const session = {
 	// attached without an Offer confines that same contractor and no
 	// other (#1625), so this reader may put herself on an Engagement.
 	isContractor: true,
-	timezone: 'America/New_York'
+	timezone: 'America/New_York',
+	onCallChangesAt: '08:00'
 };
 
 /*

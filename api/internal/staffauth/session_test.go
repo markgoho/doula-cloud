@@ -60,6 +60,9 @@ func TestSessionHandler_SingleMembership(t *testing.T) {
 	if len(out.Memberships[0].Roles) != 1 || out.Memberships[0].Roles[0] != doulaRole {
 		t.Fatalf("roles = %v, want [doula]", out.Memberships[0].Roles)
 	}
+	if out.Memberships[0].OnCallChangesAt != "08:00" {
+		t.Fatalf("on call changes at %q, want 08:00", out.Memberships[0].OnCallChangesAt)
+	}
 	if out.Memberships[0].Timezone != "America/New_York" {
 		t.Fatalf("timezone = %q, want America/New_York", out.Memberships[0].Timezone)
 	}

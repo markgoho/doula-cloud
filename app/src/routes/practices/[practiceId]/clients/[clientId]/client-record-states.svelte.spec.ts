@@ -24,7 +24,8 @@ const session = {
 	practiceName: 'Riverside Doula Collective',
 	roles: ['doula'],
 	isContractor: false,
-	timezone: 'America/New_York'
+	timezone: 'America/New_York',
+	onCallChangesAt: '08:00'
 };
 
 const TOP_BAR = 60;

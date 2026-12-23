@@ -12,6 +12,7 @@
 	 * today's births it would move.
 	 */
 	import { onMount, type Snippet } from 'svelte';
+	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
@@ -27,6 +28,7 @@
 		type OnCallSettings,
 		type OnCallSettingsRead
 	} from '#lib/onCallRule.js';
+	import { PRACTICE_SESSION_DEPENDENCY } from '#lib/practiceSession.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import type { PracticeSession } from '../../+layout.js';
@@ -50,6 +52,7 @@
 	const startRuleId = 'on-call-start-rule';
 	const startWeekId = 'on-call-start-week';
 	const graceDaysId = 'on-call-grace-days';
+	const changesAtId = 'on-call-changes-at';
 
 	// docs/api-design.md section 7's Details is keyed by the DTO's own
 	// JSON field name, so a refusal the BFF wrote lands on the control it
@@ -57,7 +60,8 @@
 	const fieldIds = {
 		startRule: startRuleId,
 		startWeek: startWeekId,
-		graceDays: graceDaysId
+		graceDays: graceDaysId,
+		changesAt: changesAtId
 	};
 
 	const practiceId = $derived(page.params.practiceId!);
@@ -69,6 +73,7 @@
 	let startRule = $state<OnCallSettings['startRule']>('gestational_week');
 	let startWeek = $state('37');
 	let graceDays = $state('14');
+	let changesAt = $state('');
 	// The sentence for the rule as the BFF saved it, not as the form reads
 	// now: a change typed after the save has not been saved.
 	let savedMessage = $state<string>();
@@ -94,6 +99,7 @@
 		startRule = settings.startRule;
 		startWeek = String(settings.startWeek);
 		graceDays = String(settings.graceDays);
+		changesAt = settings.changesAt;
 	}
 
 	async function load() {
@@ -113,12 +119,14 @@
 				// the screen sends what was typed rather than checking it
 				// twice and risking two different sentences for one rule.
 				startWeek: Number(startWeek),
-				graceDays: Number(graceDays)
+				graceDays: Number(graceDays),
+				changesAt
 			});
 			apply(saved);
 			ruleRead.set(saved);
 			savedMessage = describeSavedOnCall(saved);
 			onSaved();
+			if (saved.changesAt !== session.onCallChangesAt) await invalidate(PRACTICE_SESSION_DEPENDENCY);
 		}, mapRefusal);
 	}
 
@@ -174,7 +182,7 @@
 	<LabeledField
 		id={startWeekId}
 		label="Week of pregnancy"
-		hint="From 20 to 42. 37 is the usual answer: on call opens three weeks before the due date."
+		hint="From 20 to 42"
 		error={submission.errorFor(startWeekId)}
 		width={2}
 	>
@@ -204,7 +212,6 @@
 	<RadioGroup
 		name={startRuleId}
 		legend="When on call starts"
-		hint="One birth can start differently. Change it in the On call section of that birth's page."
 		options={startRuleOptions}
 		value={startRule}
 		onChange={(value) => (startRule = value)}
@@ -213,7 +220,7 @@
 	<LabeledField
 		id={graceDaysId}
 		label="Days on call after the due date"
-		hint="From 0 to 42. 14 covers a birth that comes after the due date."
+		hint="From 0 to 42"
 		error={submission.errorFor(graceDaysId)}
 		width={2}
 	>
@@ -230,6 +237,11 @@
 				value={graceDays}
 				onInput={(value) => (graceDays = value)}
 			/>
+		{/snippet}
+	</LabeledField>
+	<LabeledField id={changesAtId} label="On call changes over at" error={submission.errorFor(changesAtId)}>
+		{#snippet children({ id, describedBy, invalid })}
+			<TextInput {id} {describedBy} {invalid} type="time" value={changesAt} onInput={(value) => (changesAt = value)} />
 		{/snippet}
 	</LabeledField>
 	<div role="status" class="effect">

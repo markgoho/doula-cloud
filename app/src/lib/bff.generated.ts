@@ -2048,6 +2048,7 @@ export interface OncallSettingsResponse {
 	startRule: OncallStartRule;
 	startWeek: number;
 	graceDays: number;
+	changesAt: string;
 	lastChanged?: OncallLastChanged;
 }
 
@@ -2777,6 +2778,7 @@ export interface StaffauthMembership {
 	roles: string[];
 	employmentType: StaffauthEmploymentType;
 	timezone: string;
+	onCallChangesAt: string;
 }
 
 export interface StaffauthMembershipChange {
@@ -2845,6 +2847,7 @@ export interface StaffauthPracticeSessionResponse {
 	clientsCanPay: boolean;
 	billingMode?: BillingmodeBillingMode;
 	timezone: string;
+	onCallChangesAt: string;
 	pictures?: StaffauthPictureReference[];
 }
 

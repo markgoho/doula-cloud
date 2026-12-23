@@ -47,8 +47,8 @@ describe('the Settings index values', () => {
 	it('words the counts and rules a person reads', () => {
 		expect(questionsValue(0)).toBe('No questions yet');
 		expect(questionsValue(1)).toBe('1 question');
-		expect(onCallValue({ startRule: 'gestational_week', startWeek: 37, graceDays: 1 })).toBe(
-			'From week 37, until 1 day past the due date'
+		expect(onCallValue({ startRule: 'gestational_week', startWeek: 37, graceDays: 1, changesAt: '19:30' })).toBe(
+			'From week 37, until 1 day past the due date, changes over at 7:30pm'
 		);
 		expect(
 			ratesValue({ rates: [{ kind: 'birth', amountCents: 180_000 }, { kind: 'postpartum' }], postpartumHours: {} })

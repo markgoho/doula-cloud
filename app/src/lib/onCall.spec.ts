@@ -29,10 +29,6 @@ import { jsonResponse } from './testResponse.js';
 import { defined } from '#testing/defined.js';
 import { sentRequests } from '#testing/sentRequests.js';
 
-const EASTERN = 'America/New_York';
-const TOKYO = 'Asia/Tokyo';
-// 9:30pm Saturday the 17th in New York, already Sunday the 18th in Tokyo.
-const now = new Date('2026-10-18T01:30:00Z');
 const TODAY = '2026-10-17';
 const BASE = '/practices/practice-1/on-call';
 
@@ -151,54 +147,54 @@ describe('the address for a view', () => {
 });
 
 describe('the days a view reads', () => {
-	it('is today in the Practice’s zone, not the reader’s (ADR-0036)', () => {
-		expect(resolveOnCallRead(view(), EASTERN, undefined, now).days).toEqual({ from: TODAY, to: '2026-11-15' });
-		expect(resolveOnCallRead(view(), TOKYO, undefined, now).days).toEqual({ from: '2026-10-18', to: '2026-11-16' });
-		expect(resolveOnCallRead(view({ preset: 1 }), EASTERN, undefined, now).days).toEqual({ from: TODAY, to: TODAY });
+	it('counts from the on-call day it is given (ADR-0036)', () => {
+		expect(resolveOnCallRead(view(), TODAY, undefined).days).toEqual({ from: TODAY, to: '2026-11-15' });
+		expect(resolveOnCallRead(view(), '2026-10-18', undefined).days).toEqual({ from: '2026-10-18', to: '2026-11-16' });
+		expect(resolveOnCallRead(view({ preset: 1 }), TODAY, undefined).days).toEqual({ from: TODAY, to: TODAY });
 	});
 
 	it('refuses a From before today, and a range over 92 days, in the BFF’s words', () => {
 		const early = view({ chosen: { from: '2026-10-16', to: '2026-10-20' } });
-		expect(resolveOnCallRead(early, EASTERN, undefined, now).errors).toEqual({ from: FROM_BEFORE_TODAY });
+		expect(resolveOnCallRead(early, TODAY, undefined).errors).toEqual({ from: FROM_BEFORE_TODAY });
 		const long = view({ chosen: { from: TODAY, to: '2027-03-01' } });
-		expect(resolveOnCallRead(long, EASTERN, undefined, now)).toEqual({ errors: { to: TOO_MANY_DAYS }, isEmpty: false });
-		expect(resolveOnCallRead(view({ chosen: { from: '', to: '' } }), EASTERN, undefined, now).filters).toBeUndefined();
+		expect(resolveOnCallRead(long, TODAY, undefined)).toEqual({ errors: { to: TOO_MANY_DAYS }, isEmpty: false });
+		expect(resolveOnCallRead(view({ chosen: { from: '', to: '' } }), TODAY, undefined).filters).toBeUndefined();
 	});
 
 	it('reads Mine as her own id, a Doula as hers, and no Doula as everyone', () => {
-		expect(resolveOnCallRead(view({ isMine: true }), EASTERN, 'staff-1', now).filters?.staffId).toBe('staff-1');
-		expect(resolveOnCallRead(view({ doula: 'staff-2' }), EASTERN, 'staff-1', now).filters?.staffId).toBe('staff-2');
-		expect(resolveOnCallRead(view(), EASTERN, 'staff-1', now).filters?.staffId).toBeUndefined();
+		expect(resolveOnCallRead(view({ isMine: true }), TODAY, 'staff-1').filters?.staffId).toBe('staff-1');
+		expect(resolveOnCallRead(view({ doula: 'staff-2' }), TODAY, 'staff-1').filters?.staffId).toBe('staff-2');
+		expect(resolveOnCallRead(view(), TODAY, 'staff-1').filters?.staffId).toBeUndefined();
 	});
 
 	it('carries Needing cover to the BFF', () => {
-		const { filters } = resolveOnCallRead(view({ needsCover: true }), EASTERN, 'staff-1', now);
+		const { filters } = resolveOnCallRead(view({ needsCover: true }), TODAY, 'staff-1');
 		expect(filters).toMatchObject({ needsCover: true });
 	});
 
 	it('reads Mine beside a different Doula as nothing to show', () => {
-		expect(resolveOnCallRead(view({ isMine: true, doula: 'staff-2' }), EASTERN, 'staff-1', now).isEmpty).toBe(true);
-		expect(resolveOnCallRead(view({ isMine: true, doula: 'staff-1' }), EASTERN, 'staff-1', now).isEmpty).toBe(false);
+		expect(resolveOnCallRead(view({ isMine: true, doula: 'staff-2' }), TODAY, 'staff-1').isEmpty).toBe(true);
+		expect(resolveOnCallRead(view({ isMine: true, doula: 'staff-1' }), TODAY, 'staff-1').isEmpty).toBe(false);
 	});
 });
 
 describe('stepping the days', () => {
 	it('steps later by the days’ own length, landing on a preset when it is one', () => {
-		const later = onCallStep(view({ preset: 1 }), 1, EASTERN, now);
+		const later = onCallStep(view({ preset: 1 }), 1, TODAY);
 		expect(later?.days).toEqual({ from: '2026-10-18', to: '2026-10-18' });
 		expect(later?.view.chosen).toEqual(later?.days);
 	});
 
 	it('stops Earlier at today: from today there is none, and a step that would pass it lands on it', () => {
-		expect(onCallStep(view(), -1, EASTERN, now)).toBeUndefined();
+		expect(onCallStep(view(), -1, TODAY)).toBeUndefined();
 		const chosen = view({ chosen: { from: '2026-10-20', to: '2026-10-26' } });
-		const earlier = onCallStep(chosen, -1, EASTERN, now);
+		const earlier = onCallStep(chosen, -1, TODAY);
 		expect(earlier?.days).toEqual({ from: TODAY, to: '2026-10-23' });
 		expect(earlier?.view.chosen).toBeUndefined();
 	});
 
 	it('has no step where the days are not a range', () => {
-		expect(onCallStep(view({ chosen: { from: '', to: '' } }), 1, EASTERN, now)).toBeUndefined();
+		expect(onCallStep(view({ chosen: { from: '', to: '' } }), 1, TODAY)).toBeUndefined();
 	});
 });
 
@@ -224,15 +220,15 @@ describe('the way on from an empty result', () => {
 
 describe('the way back to today', () => {
 	it('is the same days from today, a preset when it is one', () => {
-		expect(onCallFromToday(view({ chosen: { from: '2026-10-24', to: '2026-10-30' } }), EASTERN, now)).toEqual(view({ preset: 7 }));
-		expect(onCallFromToday(view({ chosen: { from: '2026-10-24', to: '2026-10-26' } }), EASTERN, now)).toEqual(
+		expect(onCallFromToday(view({ chosen: { from: '2026-10-24', to: '2026-10-30' } }), TODAY)).toEqual(view({ preset: 7 }));
+		expect(onCallFromToday(view({ chosen: { from: '2026-10-24', to: '2026-10-26' } }), TODAY)).toEqual(
 			view({ chosen: { from: TODAY, to: '2026-10-19' } })
 		);
 	});
 
 	it('is nothing while today is the first day shown', () => {
-		expect(onCallFromToday(view(), EASTERN, now)).toBeUndefined();
-		expect(onCallFromToday(view({ chosen: { from: '', to: '' } }), EASTERN, now)).toBeUndefined();
+		expect(onCallFromToday(view(), TODAY)).toBeUndefined();
+		expect(onCallFromToday(view({ chosen: { from: '', to: '' } }), TODAY)).toBeUndefined();
 	});
 });
 
@@ -370,8 +366,8 @@ describe('this week on the roster', () => {
 	const week = view({ preset: 0 });
 
 	it('starts today, since the roster offers no past day, and ends on the Sunday', () => {
-		expect(onCallDaysOf(week, EASTERN, now)).toEqual({ days: { from: '2026-10-17', to: '2026-10-18' } });
-		expect(resolveOnCallRead(week, EASTERN, 'staff-1', now).filters).toEqual({ from: '2026-10-17', to: '2026-10-18' });
+		expect(onCallDaysOf(week, TODAY)).toEqual({ days: { from: '2026-10-17', to: '2026-10-18' } });
+		expect(resolveOnCallRead(week, TODAY, 'staff-1').filters).toEqual({ from: '2026-10-17', to: '2026-10-18' });
 	});
 
 	it('is written and read as days=week', () => {
@@ -381,13 +377,13 @@ describe('this week on the roster', () => {
 	});
 
 	it('steps later by the whole week and has no earlier step', () => {
-		expect(onCallStep(week, 1, EASTERN, now)?.days).toEqual({ from: '2026-10-19', to: '2026-10-25' });
-		expect(onCallStep(week, -1, EASTERN, now)).toBeUndefined();
+		expect(onCallStep(week, 1, TODAY)?.days).toEqual({ from: '2026-10-19', to: '2026-10-25' });
+		expect(onCallStep(week, -1, TODAY)).toBeUndefined();
 	});
 
 	it('leaves chosen days and other presets as they are', () => {
-		expect(onCallDaysOf(view({ chosen: { from: '2026-10-20', to: '2026-10-22' } }), EASTERN, now).days).toEqual({ from: '2026-10-20', to: '2026-10-22' });
-		expect(onCallDaysOf(view({ preset: 7 }), EASTERN, now).days).toEqual({ from: '2026-10-17', to: '2026-10-23' });
+		expect(onCallDaysOf(view({ chosen: { from: '2026-10-20', to: '2026-10-22' } }), TODAY).days).toEqual({ from: '2026-10-20', to: '2026-10-22' });
+		expect(onCallDaysOf(view({ preset: 7 }), TODAY).days).toEqual({ from: '2026-10-17', to: '2026-10-23' });
 	});
 });
 

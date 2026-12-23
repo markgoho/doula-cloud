@@ -447,7 +447,7 @@ func serveList(w http.ResponseWriter, r *http.Request, c staffauth.Call, req Lis
 		return
 	}
 
-	if err := attachCardFacts(r.Context(), c.Tx, c.PracticeID, list, filters, zone); err != nil {
+	if err := attachCardFacts(r.Context(), c.Tx, c.PracticeID, list, filters); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return

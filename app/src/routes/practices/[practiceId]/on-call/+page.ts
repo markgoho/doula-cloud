@@ -10,7 +10,7 @@ import {
 	type Roster
 } from '#lib/onCall.js';
 import { canNarrowToMine, isOwnerOrAdmin } from '#lib/roles.js';
-import { dayIn } from '#lib/zonedTime.js';
+import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import type { PageLoad } from './$types';
 
@@ -92,8 +92,8 @@ export const load: PageLoad = async ({
 		isOwnerOrAdmin(session) ? undefined : { staffId: session.staffId }
 	);
 	const now = new Date();
-	const today = dayIn(now, session.timezone);
-	const { filters, errors, isEmpty } = resolveOnCallRead(view, session.timezone, session.staffId, now);
+	const today = onCallDayOf(now, onCallClockOf(session));
+	const { filters, errors, isEmpty } = resolveOnCallRead(view, today, session.staffId);
 	if (!filters) return { read: Promise.resolve({ isLoaded: true, value: { view, now, rangeErrors: errors } }) };
 	const read = async (): Promise<StreamedRead<OnCallPageData>> => {
 		const isTonightShown = filters.from === today && !filters.staffId && !filters.needsCover;

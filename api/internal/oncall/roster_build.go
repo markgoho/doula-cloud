@@ -53,7 +53,7 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 		}
 	}
 
-	from, to := q.rng.Bounds(settings.zone)
+	from, to := q.rng.Bounds(settings.clock)
 	if q.now.After(from) {
 		from = q.now
 	}
@@ -65,7 +65,7 @@ func buildRoster(ctx context.Context, tx *sql.Tx, practiceID string, settings pr
 
 	built := make([]builtRow, 0, len(live))
 	for _, e := range live {
-		row, effective := rosterWindow(e, q, settings.zone, gaps[e.id])
+		row, effective := rosterWindow(e, q, settings.clock, gaps[e.id])
 		built = append(built, builtRow{row: row, effective: effective})
 	}
 	slices.SortFunc(built, func(a, b builtRow) int { return compareRows(a.row, b.row, q.byCover) })
@@ -216,7 +216,7 @@ func compareDue(a, b *string) int {
 // part of the range, its gaps, its holes, and who holds it tonight. The
 // map beside it is each attached Doula's effective days, whether or not
 // they reach the range.
-func rosterWindow(e engagementOnCall, q rosterQuery, zone *time.Location, loaded []Gap) (RosterWindow, map[string][]Window) {
+func rosterWindow(e engagementOnCall, q rosterQuery, clk practicetimezone.OnCallClock, loaded []Gap) (RosterWindow, map[string][]Window) {
 	row := RosterWindow{
 		EngagementID: e.id,
 		ClientName:   e.clientName,
@@ -225,7 +225,7 @@ func rosterWindow(e engagementOnCall, q rosterQuery, zone *time.Location, loaded
 		OwnStart:     e.ownStart,
 		NoDoula:      e.noDoula,
 		OnCall:       []RosterOnCall{},
-		Gaps:         gapsWithin(loaded, *e.window, zone),
+		Gaps:         gapsWithin(loaded, *e.window, clk),
 	}
 
 	var effectives []Window
@@ -250,27 +250,27 @@ func rosterWindow(e engagementOnCall, q rosterQuery, zone *time.Location, loaded
 	}
 	row.Uncovered = len(row.UnstaffedDays) > 0
 	for _, g := range row.Gaps {
-		if g.CoveringStaffID == nil && holds(effective[g.StaffID], daysOf(g.StartsAt, g.EndsAt, zone)) {
+		if g.CoveringStaffID == nil && holds(effective[g.StaffID], daysOf(g.StartsAt, g.EndsAt, clk)) {
 			row.Uncovered = true
 		}
 	}
-	row.Tonight = tonightOf(e, q, zone, row.Gaps)
+	row.Tonight = tonightOf(e, q, clk, row.Gaps)
 	return row, effective
 }
 
-// daysOf is the calendar days in zone a half-open instant range touches.
-func daysOf(from, to time.Time, zone *time.Location) Window {
+// daysOf is the on-call days a half-open instant range touches.
+func daysOf(from, to time.Time, clk practicetimezone.OnCallClock) Window {
 	return Window{
-		Start: string(practicetimezone.DayOf(from, zone)),
-		End:   string(practicetimezone.DayOf(to.Add(-time.Nanosecond), zone)),
+		Start: string(clk.DayOf(from)),
+		End:   string(clk.DayOf(to.Add(-time.Nanosecond))),
 	}
 }
 
 // gapsWithin keeps the gaps that overlap the birth's own days, without the
 // reason: the roster draws none, so it sends none. A gap left outside the
 // days after the rule moved is not cleared, only not shown here.
-func gapsWithin(gaps []Gap, w Window, zone *time.Location) []Gap {
-	from, to := w.Bounds(zone)
+func gapsWithin(gaps []Gap, w Window, clk practicetimezone.OnCallClock) []Gap {
+	from, to := w.Bounds(clk)
 	out := []Gap{}
 	for _, g := range gaps {
 		if g.StartsAt.Before(to) && g.EndsAt.After(from) {
@@ -281,16 +281,16 @@ func gapsWithin(gaps []Gap, w Window, zone *time.Location) []Gap {
 	return out
 }
 
-// tonightOf says who holds the birth for the rest of the Practice's today,
+// tonightOf says who holds the birth for the rest of the on-call day,
 // or nil where today is outside the range or the birth's days. A Doula
 // with a gap in force before the day ends does not hold it; the Doula
 // covering that gap does, even where her own days do not reach today.
-func tonightOf(e engagementOnCall, q rosterQuery, zone *time.Location, gaps []Gap) *Tonight {
+func tonightOf(e engagementOnCall, q rosterQuery, clk practicetimezone.OnCallClock, gaps []Gap) *Tonight {
 	if !q.includesToday() || q.today < e.window.Start || q.today > e.window.End {
 		return nil
 	}
 	t := &Tonight{Holders: []Holder{}}
-	endOfDay := DayStart(q.today, zone).AddDate(0, 0, 1)
+	endOfDay := clk.End(practicetimezone.Day(q.today))
 	index := map[string]int{}
 	add := func(id, name string, coveringFor *string) {
 		if i, ok := index[id]; ok {

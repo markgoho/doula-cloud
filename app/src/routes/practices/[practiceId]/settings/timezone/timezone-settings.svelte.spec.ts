@@ -26,6 +26,9 @@ Object.assign(pageState, toPageState(fixture));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
+const invalidate = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', () => ({ invalidate }));
+
 const timezonePath = '/api/practices/practice-1/timezone';
 
 const control = () =>
@@ -34,6 +37,7 @@ const save = () => testPage.getByRole('button', { name: 'Save' }).click();
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
+	invalidate.mockReset();
 });
 
 async function setup(loadResponse: Response) {
@@ -92,6 +96,7 @@ describe('the Timezone screen', () => {
 		expect(path).toBe(timezonePath);
 		expect(defined(init).method).toBe('PUT');
 		expect(sentJson(init)).toEqual({ timezone: 'America/Denver' });
+		expect(invalidate).toHaveBeenCalledExactlyOnceWith('practice:session');
 	});
 
 	it("shows the BFF's field-level sentence, not its caller-facing summary", async () => {

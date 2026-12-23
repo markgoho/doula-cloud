@@ -45,13 +45,16 @@ describe('/doula-on-call-schedule (#3089)', () => {
 			.toBeVisible();
 	});
 
-	it('says two doulas can alternate and both see their days, and says nothing of telling the family (#3944, #4242)', async () => {
+	it('says two doulas can alternate and both see their days, and says nothing of telling the family (#3944, #4242, #4294)', async () => {
 		await render(Page);
 		await expect
 			.element(testPage.getByText("you can each see who's on call tonight", { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText('The two of you can also alternate days or weeks.', { exact: false }))
+			.element(testPage.getByText('The two of you can also alternate nights or weeks.', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(testPage.getByText('whoever has Monday night is on call from 8am Monday to 8am Tuesday', { exact: false }))
 			.toBeVisible();
 		expect(document.body.textContent).not.toMatch(/family|families|portal/i);
 	});
