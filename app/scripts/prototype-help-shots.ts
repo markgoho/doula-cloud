@@ -133,6 +133,7 @@ async function settle(page: Page) {
 	await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => { console.log(`help-shots: the network never went idle: ${page.url()}`); });
 	await page.evaluate(() => document.fonts.ready.then(() => {}));
 	let before = '';
+	let stillFor = 0;
 	const giveUpAt = performance.now() + 10_000;
 	for (;;) {
 		await page.waitForTimeout(150);
@@ -142,7 +143,8 @@ async function settle(page: Page) {
 			const isDrawing = [...document.images].some((image) => image.checkVisibility() && !image.complete && image.loading !== 'lazy');
 			return isBusy || isDrawing || document.querySelector('nav') === null ? '' : document.body.innerHTML;
 		});
-		if (now !== '' && now === before) return;
+		stillFor = now !== '' && now === before ? stillFor + 1 : 0;
+		if (stillFor === 3) return;
 		if (performance.now() > giveUpAt) {
 			console.log(`help-shots: never still: ${page.url()}`);
 			return;
