@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -35,7 +36,7 @@ func newSignupServerAt(at time.Time, verifier authntest.Verifier, db *testdb.DB)
 	// jscpd:ignore-start -- the mount call every Staff test server in this package makes, with the picture store this change added
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, verifier, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+	staffauth.Mount(g, ir, db.App, verifier, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	// jscpd:ignore-end
 	return httptest.NewServer(clock.Middleware(func() time.Time { return at })(mux))
 }

@@ -117,7 +117,7 @@ func VouchHandler(verifier authn.Verifier, accounts authn.AccountManager, enq ta
 		}
 
 		if _, err := tx.ExecContext(r.Context(),
-			`INSERT INTO staff_mfa_recovery_vouches (token_hash, staff_id, owner_staff_id) VALUES ($1, $2, $3)`,
+			`INSERT INTO staff_mfa_recovery_vouches (token_hash, staff_id, vouched_by_staff_id) VALUES ($1, $2, $3)`,
 			authtoken.Digest(code), targetStaffID, voucherStaffID,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

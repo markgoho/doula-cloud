@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -42,7 +43,7 @@ func newStartPracticeEnv(t *testing.T) *startPracticeEnv {
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return &startPracticeEnv{DB: db, Srv: srv, Accounts: accounts}

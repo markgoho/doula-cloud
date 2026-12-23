@@ -13,7 +13,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { refusalErrors } from '#lib/formErrors.js';
-	import { OpenOffersRefusal, orOpenOffers, rolesRefusal } from '#lib/openOffers.js';
+	import { OpenOffersRefusal, orOpenOffers, membershipRefusal } from '#lib/openOffers.js';
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import type { PracticeSession } from '../+layout.js';
 	import { rosterHref } from '../staff/[staffId]/member.js';
@@ -95,7 +95,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 				)
 			);
 			if (!response.ok) {
-				const refusal = await rolesRefusal(INVITE, response.clone());
+				const refusal = await membershipRefusal(INVITE, response.clone());
 				if (refusal instanceof OpenOffersRefusal) return refusal;
 				return await refusalErrors(response, inviteFieldIds);
 			}

@@ -21,7 +21,7 @@ func newSpendServer(accounts authn.AccountManager, db *testdb.DB) *httptest.Serv
 	return serveStaffauth(db, authntest.Verifier{}, accounts)
 }
 
-// seedIssuedCode mints a live Owner-vouched issued code for targetUID and
+// seedIssuedCode mints a live vouched issued code for targetUID and
 // records ownerStaffID as its voucher, the same two writes VouchHandler
 // makes in one request -- done here directly so spend tests don't depend
 // on the vouch endpoint working.
@@ -32,7 +32,7 @@ func seedIssuedCode(t *testing.T, db *testdb.DB, targetUID, targetStaffID, owner
 		t.Fatalf("MintCode: %v", err)
 	}
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO staff_mfa_recovery_vouches (token_hash, staff_id, owner_staff_id) VALUES ($1, $2, $3)`,
+		`INSERT INTO staff_mfa_recovery_vouches (token_hash, staff_id, vouched_by_staff_id) VALUES ($1, $2, $3)`,
 		authtoken.Digest(code), targetStaffID, ownerStaffID,
 	); err != nil {
 		t.Fatalf("seed vouches row: %v", err)
@@ -157,15 +157,7 @@ func TestSpendMFARecoveryHandler_IssuedCode(t *testing.T) {
 		t.Fatalf("session rows = %d, want 0", got)
 	}
 
-	var reason, actorStaffID string
-	if err := db.Admin.QueryRowContext(t.Context(),
-		`SELECT reason::text, actor_staff_id FROM staff_auth_events WHERE staff_id = $1`, targetID,
-	).Scan(&reason, &actorStaffID); err != nil {
-		t.Fatalf("query staff_auth_events: %v", err)
-	}
-	if reason != "owner_vouched" || actorStaffID != ownerID {
-		t.Fatalf("event = (%q, %q), want (owner_vouched, %q)", reason, actorStaffID, ownerID)
-	}
+	requireAuthEvent(t, db, targetID, "vouched", ownerID)
 	if n := testdb.Scalar[int](t, db.Admin,
 		`SELECT count(*) FROM session_notice_outbox WHERE identity_uid = $1 AND kind = 'mfa_recovery_cleared'`, targetUID); n != 1 {
 		t.Fatalf("mfa_recovery_cleared notices = %d, want 1", n)
@@ -357,18 +349,19 @@ func TestSpendMFARecoveryHandler_SavedCode(t *testing.T) {
 		t.Fatal("TOTP enrollment still present, want it cleared")
 	}
 
-	var reason, actorStaffID string
-	if err := db.Admin.QueryRowContext(t.Context(),
-		`SELECT reason::text, actor_staff_id FROM staff_auth_events WHERE staff_id = $1`, targetID,
-	).Scan(&reason, &actorStaffID); err != nil {
-		t.Fatalf("query staff_auth_events: %v", err)
-	}
-	if reason != "self_service" || actorStaffID != targetID {
-		t.Fatalf("event = (%q, %q), want (self_service, %q)", reason, actorStaffID, targetID)
-	}
+	requireAuthEvent(t, db, targetID, "self_service", targetID)
 
 	if got := liveSavedCodeCount(t, db, targetID); got != 1 {
 		t.Fatalf("live saved codes = %d, want 1 (the replacement)", got)
+	}
+}
+
+func requireAuthEvent(t *testing.T, db *testdb.DB, staffID, wantReason, wantActor string) {
+	t.Helper()
+	got := testdb.Scalar[string](t, db.Admin,
+		`SELECT reason::text || ' ' || actor_staff_id FROM staff_auth_events WHERE staff_id = $1`, staffID)
+	if want := wantReason + " " + wantActor; got != want {
+		t.Fatalf("event = %q, want %q", got, want)
 	}
 }
 

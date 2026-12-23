@@ -42,6 +42,11 @@ type WriteRouter interface {
 // the same reason WriteRouter above exists.
 type SuppressionChecker func(ctx context.Context, tx *sql.Tx, address string) (bool, error)
 
+// OfferWithdrawer withdraws every open Offer to a Staff member at a Practice
+// they are leaving, on their own act -- offer.WithdrawForDeparture, handed in
+// for SuppressionChecker's reason: offer mounts on this package's router.
+type OfferWithdrawer func(ctx context.Context, tx *sql.Tx, practiceID, staffID string) error
+
 // bootstrapRules limits the once-per-person events -- signup and
 // invitation acceptance -- that read a Bearer ID token via
 // authn.BeginBootstrap before any session exists. BearerTokenRule bounds
@@ -143,9 +148,9 @@ var mfaRecoveryRotateRules = []ratelimit.Rule{
 // and the person-level facts (work state, email, MFA enrollment) that
 // #437 and #613 keep off any one Membership (mounted directly on g,
 // since there is no session yet for Middleware to establish).
-func Mount(g *GatedRouter, ir WriteRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker, store objectstore.ObjectStore) {
+func Mount(g *GatedRouter, ir WriteRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker, store objectstore.ObjectStore, withdrawOffers OfferWithdrawer) {
 	mountPracticeRoutes(g, ir, verifier, accounts, enq, suppressed, store)
-	mountSessionRoutes(g, db, verifier, accounts, enq, store)
+	mountSessionRoutes(g, db, verifier, accounts, enq, store, withdrawOffers)
 }
 
 // mountPracticeRoutes is the Practice-scoped half of Mount: Staff roster,
@@ -267,7 +272,7 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 // Portal session, and fails on a route mounted here that the table does
 // not classify, so a new one cannot quietly rejoin the group that was not
 // checking.
-func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, store objectstore.ObjectStore) {
+func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, store objectstore.ObjectStore, withdrawOffers OfferWithdrawer) {
 	// Not rate limited: gated by authn.Begin's own __session cookie check
 	// -- there is no bootstrap window here for an attacker to spend.
 	g.Write("POST /api/staff/signup",
@@ -381,7 +386,7 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// self-service act here takes: it is gated by a live session and by
 	// RequireConfirmed, and it can only ever succeed once.
 	g.Write("DELETE /api/staff/account",
-		DeleteLoginHandler(accounts, db, store).Through(ratelimit.Wrap(db, "staff_login_delete", verifyRequestRules)))
+		DeleteLoginHandler(accounts, db, store, withdrawOffers).Through(ratelimit.Wrap(db, "staff_login_delete", verifyRequestRules)))
 	// #1523: any signed-in Staff member sends a piece of Feedback from
 	// any screen. Same "no {practiceId}, no staff id" shape as
 	// PUT /api/staff/work-state above -- a practiceId, when the sending

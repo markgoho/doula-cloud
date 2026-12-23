@@ -220,7 +220,7 @@ func TestVouchHandler_Success(t *testing.T) {
 
 	var voucheeStaffID, voucherStaffID string
 	if err := e.DB.Admin.QueryRowContext(t.Context(),
-		`SELECT staff_id, owner_staff_id FROM staff_mfa_recovery_vouches WHERE token_hash = $1`, tokenHash,
+		`SELECT staff_id, vouched_by_staff_id FROM staff_mfa_recovery_vouches WHERE token_hash = $1`, tokenHash,
 	).Scan(&voucheeStaffID, &voucherStaffID); err != nil {
 		t.Fatalf("query staff_mfa_recovery_vouches: %v", err)
 	}

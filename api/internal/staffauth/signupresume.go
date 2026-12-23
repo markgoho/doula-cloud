@@ -44,6 +44,15 @@ func existingStaff(ctx context.Context, tx *sql.Tx, identityUID string, isSigned
 		return "", "", false, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
 
+	held, err := holdOwnRow(ctx, tx, staffID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", "", false, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
+	}
+	if !held {
+		return "", "", false, &sessionmint.Refusal{Status: http.StatusNotFound, Message: MsgNoMatchingStaffAccount}
+	}
+
 	memberships, err := listMemberships(ctx, tx, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

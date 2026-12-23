@@ -18,7 +18,8 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	import { takeOutcome } from '#lib/outcome.js';
 		import { canActOnRoster, isOwnerOrAdmin, membershipSummary } from '#lib/roles.js';
 	import { errorKindForStatus, type ErrorKind } from '#lib/errorPage.js';
-	import { RefusalError } from '#lib/formErrors.js';
+	import { RefusalError, type ErrorLink } from '#lib/formErrors.js';
+	import { openOfferLinks } from '#lib/openOffers.js';
 	import FailedRead from '../FailedRead.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import { memberHref } from './[staffId]/member.js';
@@ -52,6 +53,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	let isLoaded = $state(false);
 
 	const revokeError = $state<Record<string, string>>({});
+	const revokeErrorLinks = $state<Record<string, readonly ErrorLink[]>>({});
 	let confirmRevokeInvitationId = $state('');
 
 	/*
@@ -101,6 +103,11 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 
 	onMount(loadRoster);
 
+	function openRevoke(invitationId: string) {
+		revokeError[invitationId] = '';
+		confirmRevokeInvitationId = invitationId;
+	}
+
 	async function handleRevoke(invitationId: string) {
 		revokeError[invitationId] = '';
 		try {
@@ -110,6 +117,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 			// Rethrown so ConfirmDialog's own contract (left open on a
 			// rejected onConfirm) holds and the error renders inside the
 			// dialog rather than behind it (#804).
+			revokeErrorLinks[invitationId] = openOfferLinks(page.params.practiceId!, error_);
 			revokeError[invitationId] =
 				error_ instanceof Error ? error_.message : 'Failed to revoke invitation';
 			throw error_;
@@ -169,7 +177,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 										label="Revoke"
 										variant="text"
 										describedBy="invitation-{invitation.invitationId}-name"
-										onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
+										onClick={() => openRevoke(invitation.invitationId)}
 									/>
 								</div>
 								<ConfirmDialog
@@ -183,6 +191,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 									consequence={`The invitation to ${invitation.address} no longer works.`}
 									confirmLabel="Revoke invitation"
 									error={revokeError[invitation.invitationId]}
+									errorLinks={revokeErrorLinks[invitation.invitationId]}
 									onConfirm={() => handleRevoke(invitation.invitationId)}
 								/>
 							{/if}

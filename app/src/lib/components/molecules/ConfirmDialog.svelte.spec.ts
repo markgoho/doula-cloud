@@ -63,6 +63,54 @@ describe('ConfirmDialog', () => {
 		expect(frame.right).toBeLessThanOrEqual(width);
 	});
 
+	it.each([
+		{ held: 2, drawn: ['Client 1', 'Client 2'], rest: undefined },
+		{ held: 5, drawn: ['Client 1'], rest: 'And 4 more' }
+	])('draws what fits of $held links with the error, in the place of the consequence', async ({ held, drawn, rest }) => {
+		await render(ConfirmDialog, {
+			open: true,
+			title: 'Remove from Practice',
+			consequence: 'This cannot be undone.',
+			confirmLabel: 'Remove from Practice',
+			error: 'Withdraw the open Offers first.',
+			errorLinks: Array.from({ length: held }, (_, index) => ({ href: `/offer-${index + 1}`, label: `Client ${index + 1}` })),
+			onConfirm: vi.fn()
+		});
+
+		const alert = page.getByRole('alert');
+		await expect.element(alert.getByText('Withdraw the open Offers first.')).toBeVisible();
+		expect(alert.getByRole('link').elements().map((link) => link.textContent)).toEqual(drawn);
+		expect(alert.getByText(/^And /).query()?.textContent).toBe(rest);
+		await expect.element(page.getByText('This cannot be undone.')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		[320, 568],
+		[1440, 700]
+	])('never scrolls with two links and the longest names, at %ipx', async (width, height) => {
+		await page.viewport(width, height);
+		await render(ConfirmDialog, {
+			open: true,
+			title: 'Remove from this Practice',
+			consequence: 'This cannot be undone.',
+			confirmLabel: 'Remove from this Practice',
+			error: 'Withdraw the open Offers before you remove this Staff member.',
+			errorLinks: [
+				{ href: '/offer-1', label: 'Persephone Adeyemi-Wollstonecraft-Featherstonehaugh, Postpartum' },
+				{ href: '/offer-2', label: 'Wilhelmina Featherstonehaugh-Ravenscroft, Postpartum' }
+			],
+			onConfirm: vi.fn()
+		});
+		await expect.element(page.getByRole('link').last()).toBeVisible();
+
+		const dialog = page.getByRole('dialog').element();
+		const frame = dialog.getBoundingClientRect();
+
+		expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+		expect(frame.top).toBeGreaterThanOrEqual(0);
+		expect(frame.bottom).toBeLessThanOrEqual(height);
+	});
+
 	it('draws a field it is given, and still opens on the heading', async () => {
 		await render(ConfirmDialog, {
 			open: true,

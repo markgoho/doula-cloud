@@ -353,6 +353,14 @@ func resolveStaff(ctx context.Context, tx *sql.Tx, verified authn.VerifiedToken,
 	var staffID string
 	err := tx.QueryRowContext(ctx, `SELECT id FROM staff WHERE identity_uid = $1`, verified.UID).Scan(&staffID)
 	if err == nil {
+		held, err := holdOwnRow(ctx, tx, staffID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return "", "", http.StatusInternalServerError, apierr.MsgInternalError, nil
+		}
+		if !held {
+			return "", "", http.StatusNotFound, MsgNoMatchingStaffAccount, nil
+		}
 		return staffID, "", http.StatusOK, "", nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {

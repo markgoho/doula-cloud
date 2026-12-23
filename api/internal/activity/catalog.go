@@ -402,7 +402,7 @@ var catalog = map[string]Kind{
 	string(ActionOfferAccepted):                doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
 	string(ActionOfferDeclined):                doulas(staffOnly, TargetOffers).with(DetailDecline),
 	string(ActionOfferSuperseded):              doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
-	string(ActionOfferWithdrawn):               doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionOfferWithdrawn):               doulas(staffOnly, TargetOffers).with(DetailReason, "reason"),
 	string(ActionOfferAvailable):               doulas(staffOnly, TargetOffers),
 	string(ActionOfferNoLongerAvailable):       doulas(staffOnly, TargetOffers).with(DetailDecline),
 	string(ActionOfferBooked):                  doulas(staffOnly, TargetOffers).with(DetailChange, "familyPick").naming(DiffKeyAttachedStaffID),

@@ -152,7 +152,7 @@ func TestRoster_AnAdminDoesTheWork(t *testing.T) {
 			if got := strings.Join(recorded, " "); got != want {
 				t.Errorf("recorded against the Admin = %s, want %s", got, want)
 			}
-			if by := testdb.Scalar[string](t, e.DB.Admin, `SELECT owner_staff_id FROM staff_mfa_recovery_vouches WHERE staff_id = $1`, colleague.ID); by != e.Staff.ID {
+			if by := testdb.Scalar[string](t, e.DB.Admin, `SELECT vouched_by_staff_id FROM staff_mfa_recovery_vouches WHERE staff_id = $1`, colleague.ID); by != e.Staff.ID {
 				t.Errorf("vouched by %s, want the Admin %s", by, e.Staff.ID)
 			}
 		})

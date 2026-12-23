@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -90,7 +91,7 @@ func TestEveryPrePracticeRouteRefusesAStrandedSession(t *testing.T) {
 	// family read a Bearer ID token, and it has to verify to the same
 	// stranded uid the session cookie names.
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{UID: strandedUID, SecondFactor: true},
-		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 

@@ -90,7 +90,7 @@
 	<StackedForm onSubmit={handleSubmit}>
 		<EmailAddressField id={emailId} value={email} onInput={(value) => (email = value)} error={submission.errorFor(emailId)} />
 		<!--
-			GOV.UK's 30-character step (#1216): the field takes an Owner-vouched
+			GOV.UK's 30-character step (#1216): the field takes a vouched
 			code of eight digits or a saved code of 26 characters
 			(`rand.Text()`), and the longer of the two decides.
 		-->

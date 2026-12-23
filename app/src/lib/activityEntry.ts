@@ -31,6 +31,15 @@ import { changeoverWords, onCallStartWords, type OnCallStart } from './onCallRul
 import { employmentTypeLabel, roleLabel } from './roles.js';
 
 /**
+ * The reasons an entry gives that nobody picked from a list: a withdrawal by a
+ * login deletion (#4290), and a name and email that changed together.
+ */
+const OTHER_REASONS = [
+	{ value: 'login_deleted', label: 'Login deleted' },
+	{ value: 'name_and_email_changed', label: 'Name and email changed' }
+];
+
+/**
 The title of every action a write site records: what happened, in a person's words, naming nobody.
 */
 const TITLES = {
@@ -670,7 +679,7 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 		}
 		case 'reason': {
 			const voided = text(values.voidReason);
-			const known = values.reason === 'name_and_email_changed' ? 'Name and email changed' : DISMISSAL_REASONS.find((one) => one.value === values.reason)?.label;
+			const known = [...DISMISSAL_REASONS, ...OTHER_REASONS].find((one) => one.value === values.reason)?.label;
 			const reason = voided ? `Reason: ${voided}` : known;
 			return reason ? { fact: reason } : undefined;
 		}

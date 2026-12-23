@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ErrorLink } from '#lib/formErrors.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import Dialog from './Dialog.svelte';
@@ -39,6 +41,14 @@
 		confirmLabel: string;
 		cancelLabel?: string;
 		error?: string;
+		/**
+		 * Where the refusal is settled first, on other pages (#4290). Not the
+		 * field-targeted entries ruled out above: these leave the page. The
+		 * act cannot happen yet, so the refusal takes the consequence's place;
+		 * past two links it draws the first and counts the rest. Both keep the
+		 * dialog on a 568px screen without scrolling.
+		 */
+		errorLinks?: readonly ErrorLink[];
 		onConfirm: () => void | Promise<void>;
 		onCancel?: () => void;
 		/**
@@ -54,10 +64,15 @@
 		confirmLabel,
 		cancelLabel = 'Cancel',
 		error,
+		errorLinks = [],
 		onConfirm,
 		onCancel,
 		children
 	}: Properties = $props();
+
+	const LINKS_THAT_FIT = 2;
+	const shownLinks = $derived(errorLinks.length > LINKS_THAT_FIT ? errorLinks.slice(0, 1) : errorLinks);
+	const isHeld = $derived(Boolean(error) && errorLinks.length > 0);
 
 	let isConfirming = $state(false);
 
@@ -83,9 +98,22 @@
 <Dialog bind:open label={title} initialFocus="heading">
 	<div class="content">
 		<Heading level={2} text={title} />
-		<WarningText message={consequence} />
+		{#if !isHeld}
+			<WarningText message={consequence} />
+		{/if}
 		{@render children?.()}
-		{#if error}
+		{#if error && isHeld}
+			<Notice variant="error" message={error}>
+				<ul class="error-links">
+					{#each shownLinks as link (link.href)}
+						<li><Link href={link.href} label={link.label} variant="error" /></li>
+					{/each}
+					{#if errorLinks.length > shownLinks.length}
+						<li>And {errorLinks.length - shownLinks.length} more</li>
+					{/if}
+				</ul>
+			</Notice>
+		{:else if error}
 			<Notice variant="error" message={error} />
 		{/if}
 		<div class="actions">
@@ -106,6 +134,18 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-4);
+		}
+
+		.error-links {
+			display: grid;
+			gap: var(--space-2);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.error-links > li {
+			margin: 0;
 		}
 
 		.actions {
