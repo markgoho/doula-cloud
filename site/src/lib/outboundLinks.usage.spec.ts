@@ -1,7 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Component } from 'svelte';
-import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -12,6 +10,7 @@ import { describe, expect, it } from 'vitest';
  * The pages under src/routes/compare are the exception (#4247): a link out
  * of one carries no utm_* value and has rel="noreferrer", because either
  * would tell a competitor that a DoulaCloud comparison page sent the reader.
+ * compare.svelte.spec.ts holds the rendered pages to the same rule.
  */
 const COMPARE = 'compare/';
 
@@ -48,26 +47,15 @@ function isUntagged(address: string): boolean {
 	return Object.entries(TAGS).some(([name, value]) => url.searchParams.get(name) !== value);
 }
 
-// Whether a link out of a comparison page tells the other site where its
-// reader came from.
-function isAnnounced(anchor: string): boolean {
-	const [address] = addresses(anchor);
-	if (address === undefined || !isOutside(address)) return false;
-	const linkTypes = /\srel="([^"]*)"/.exec(anchor)?.[1] ?? '';
-	return hasUtm(address) || !linkTypes.split(/\s+/).includes('noreferrer');
-}
-
 function hasUtm(address: string): boolean {
 	return new URL(address).searchParams.keys().some((name) => name.startsWith('utm_'));
 }
 
-function anchors(html: string): string[] {
-	return html.match(/<a\s[^>]*>/g) ?? [];
+// Whether every link in a component with this href has this rel, and it has one.
+function hasLinkType(source: string, href: string, expected: string): boolean {
+	const links = (source.match(/<a\s[^>]*>/g) ?? []).filter((link) => link.includes(`href=${href}`));
+	return links.length > 0 && links.every((link) => link.includes(`rel=${expected}`));
 }
-
-const comparePages = Object.entries(
-	import.meta.glob<Component>('../routes/compare/**/+page.svelte', { eager: true, import: 'default' })
-).map(([file, Page]) => ({ file: file.replace('../routes/', ''), links: anchors(render(Page).body) }));
 
 const written = readdirSync(routes, { recursive: true, encoding: 'utf8' })
 	.filter((file) => /\.(?:svelte|ts)$/.test(file) && !/\.spec\.ts$|(?:^|\/)fixture\.ts$/.test(file))
@@ -106,27 +94,22 @@ describe('an address outside doula.cloud on a comparison page (#4247)', () => {
 		expect(cited.filter(({ address }) => hasUtm(address))).toEqual([]);
 	});
 
-	it('is linked with no utm_* value and with noreferrer wherever it is rendered', () => {
-		expect(comparePages.flatMap(({ file, links }) => links.filter((link) => isAnnounced(link)).map((link) => ({ file, link })))).toEqual([]);
-	});
-
-	it('is found in each comparison, and every one is seen as a link', () => {
-		const comparisons = comparePages.filter(({ file }) => file !== 'compare/+page.svelte');
-		expect(comparisons.length).toBeGreaterThan(0);
-		for (const { file, links } of comparisons) {
-			const own = cited
-				.filter((source) => source.file === file.replace('+page.svelte', 'comparison.ts'))
-				.map(({ address }) => address);
-			expect(own).not.toEqual([]);
-			expect(links.flatMap((link) => addresses(link))).toEqual(expect.arrayContaining(own));
-		}
+	it.each(['honeybook', 'dubsado', 'doulado'])('is found in %s', (tool) => {
+		expect(cited.some(({ file }) => file === `compare/${tool}/comparison.ts`)).toBe(true);
 	});
 
 	it.each([
-		['a tag', '<a href="https://example.com/pricing?utm_campaign=x" rel="noreferrer">'],
-		['no rel', '<a href="https://example.com/pricing">'],
-		['noopener alone', '<a href="https://example.com/pricing" rel="noopener">']
-	])('is refused with %s', (_, link) => {
-		expect(isAnnounced(link)).toBe(true);
+		['compare/Comparison.svelte', '{from.url}', '"noreferrer"'],
+		['../lib/components/SearchPageFrame.svelte', '{source.href}', '{sourceLinkType}']
+	])('is linked with noreferrer in %s', (file, href, linkType) => {
+		expect(hasLinkType(readFileSync(`${routes}${file}`, 'utf8'), href, linkType)).toBe(true);
+	});
+
+	it.each([
+		['no rel', '<a href={from.url}>'],
+		['noopener alone', '<a href={from.url} rel="noopener">'],
+		['noreferrer on one link of two', '<a href={from.url} rel="noreferrer">a</a> <a href={from.url}>']
+	])('is refused with %s', (_, source) => {
+		expect(hasLinkType(source, '{from.url}', '"noreferrer"')).toBe(false);
 	});
 });
