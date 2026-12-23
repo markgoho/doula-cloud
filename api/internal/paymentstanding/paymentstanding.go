@@ -119,7 +119,8 @@ const Lateral = `CROSS JOIN LATERAL (
 	) ps`
 
 // InvoicePaymentJoin finds, for an invoices row aliased i, the Payment
-// that stands on it, as alias ap: ap.id, ap.kind, ap.method, ap.note,
+// that stands on it, as alias ap: ap.id, ap.kind, ap.method,
+// ap.stripe_method, ap.note,
 // ap.reference (stripe_payment_reference), ap.amount_cents, ap.standing
 // and ap.refunded_cents, every column NULL when none stands. An Invoice
 // carries at most one standing Payment (00175's trigger); ORDER BY ...
@@ -130,7 +131,7 @@ const Lateral = `CROSS JOIN LATERAL (
 // Payment cannot be reversed -- so ap.refunded_cents is also how much of
 // the Invoice has gone back to the Client.
 const InvoicePaymentJoin = `LEFT JOIN LATERAL (
-	SELECT p.id, p.kind::text AS kind, p.method::text AS method, p.note, p.stripe_payment_reference AS reference,
+	SELECT p.id, p.kind::text AS kind, p.method::text AS method, p.stripe_method::text AS stripe_method, p.note, p.stripe_payment_reference AS reference,
 	       p.amount_cents, ps.standing, ps.refunded_cents
 	  FROM payments p ` + Lateral + `
 	 WHERE p.invoice_id = i.id AND ` + ArrivedExpr + ` AND ps.standing <> 'reversed'

@@ -65,7 +65,7 @@ export const paidReturnedInvoice: ClientInvoice = {
 	billingMode: 'by_hand',
 	dueOn: undefined,
 	paidOn: '2027-02-04',
-	paidMethod: 'bank_transfer',
+	paidMethodLabel: 'Bank transfer',
 	refundedCents: 25_000
 };
 

@@ -150,7 +150,7 @@ func TestClientReceipt_NamesTheMethodAndThePracticesDay(t *testing.T) {
 		"other":          {func(e *receiptEnv) { e.paidByHand("other", "2027-03-02") }, "Other"},
 		"card":           {func(e *receiptEnv) { e.paidOnline("card", lateEvening) }, "Card"},
 		"bank":           {func(e *receiptEnv) { e.paidOnline("us_bank_account", lateEvening) }, "Bank debit"},
-		"online unnamed": {func(e *receiptEnv) { e.paidOnline("", lateEvening) }, "Online payment"},
+		"online unnamed": {func(e *receiptEnv) { e.paidOnline("", lateEvening) }, onlinePayment},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newReceiptEnv(t)

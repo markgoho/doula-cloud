@@ -44,8 +44,8 @@ func TestClientGetInvoice_PaidByHandCarriesMethodAndRefundNeverTheNote(t *testin
 	if view.ID != invoiceID || view.Status != invoiceStatusPaid || view.AmountCents != 5000 || view.Reference != "in_cd_paid" || view.BillingMode != string(payments.BillingModeStripe) {
 		t.Fatalf("view = %+v", view)
 	}
-	if view.PaidMethod == nil || *view.PaidMethod != methodCheck {
-		t.Fatalf("paidMethod = %v, want check", view.PaidMethod)
+	if view.PaidMethodLabel == nil || *view.PaidMethodLabel != "Check" {
+		t.Fatalf("paidMethodLabel = %v, want Check", view.PaidMethodLabel)
 	}
 	if view.RefundedCents != 1200 {
 		t.Fatalf("refundedCents = %d, want 1200", view.RefundedCents)
@@ -58,7 +58,7 @@ func TestClientGetInvoice_PaidByHandCarriesMethodAndRefundNeverTheNote(t *testin
 
 	// The list carries the same row.
 	list := readClientInvoices(t, srv, session, me.engagementID, "")
-	if len(list.Items) != 1 || list.Items[0].RefundedCents != 1200 || list.Items[0].PaidMethod == nil {
+	if len(list.Items) != 1 || list.Items[0].RefundedCents != 1200 || list.Items[0].PaidMethodLabel == nil {
 		t.Fatalf("list row differs from detail: %+v", list.Items)
 	}
 }
@@ -77,8 +77,34 @@ func TestClientGetInvoice_ReversedManualPaymentShowsNoMethod(t *testing.T) {
 
 	srv := newClientMoneyServer(t, db)
 	list := readClientInvoices(t, srv, portalSession(t, db, uid), me.engagementID, "")
-	if len(list.Items) != 1 || list.Items[0].PaidMethod != nil {
-		t.Fatalf("items = %+v, want one row with no paidMethod", list.Items)
+	if len(list.Items) != 1 || list.Items[0].PaidMethodLabel != nil {
+		t.Fatalf("items = %+v, want one row with no paidMethodLabel", list.Items)
+	}
+}
+
+// #4268: the page names the method in the words the payment receipt prints.
+func TestClientGetInvoice_PaidOnlineNamesTheMethodTheReceiptPrints(t *testing.T) {
+	db := testdb.New(t)
+	const uid = "client-paid-online"
+	me := seedClientMoney(t, db, uid, "Jordan Client", "jordan@example.com")
+	srv := newClientMoneyServer(t, db)
+	session := portalSession(t, db, uid)
+	for stripeMethod, want := range map[string]string{"card": "Card", "us_bank_account": "Bank debit", "": onlinePayment} {
+		invoiceID := seedInvoice(t, db, me.practiceID, me.contractID, "in_online_"+stripeMethod, invoiceStatusPaid, 5000, time.Now())
+		seedPayment(t, db, invoiceID, "pi_online_"+stripeMethod, 5000, time.Now())
+		if _, err := db.Admin.ExecContext(t.Context(),
+			`UPDATE payments SET stripe_method = NULLIF($2, '')::stripe_payment_method WHERE invoice_id = $1`, invoiceID, stripeMethod); err != nil {
+			t.Fatalf("set stripe_method: %v", err)
+		}
+		path := clientInvoicesPath(me.engagementID, "/"+invoiceID)
+		_, body := getPortal(t, srv, session, path)
+		var view payments.ClientInvoiceView
+		if err := json.Unmarshal([]byte(body), &view); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if view.PaidMethodLabel == nil || *view.PaidMethodLabel != want {
+			t.Errorf("stripe_method %q: paidMethodLabel = %v, want %s", stripeMethod, view.PaidMethodLabel, want)
+		}
 	}
 }
 
