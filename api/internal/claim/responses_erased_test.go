@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"testing"
 
-	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
@@ -33,7 +32,6 @@ func (e *env) filesKeptAsReceived() int {
 func TestRemittance_ForAClientErasedUnderAHoldIsAppliedAndItsFileKept(t *testing.T) {
 	e := newEnv(t, fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
 		client.Mount(g, ir)
-		activityfeed.Mount(g)
 	})))
 	v := e.sent()
 	if held := e.eraseClient().Held; held == nil || !held.AwaitingPayment {

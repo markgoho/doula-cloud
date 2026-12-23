@@ -39,7 +39,6 @@ func newErasableEnv(t *testing.T) *env {
 	t.Helper()
 	return newEnv(t, fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
 		client.Mount(g, ir)
-		activityfeed.Mount(g)
 	})))
 }
 
