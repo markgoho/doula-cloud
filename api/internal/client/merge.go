@@ -11,11 +11,13 @@ import (
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/supportperson"
 )
 
 // MergeRequest is gate two's "This is her" act (ADR-0017's amendment,
@@ -105,7 +107,7 @@ func MergeHandler() apierr.Endpoint[MergeResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		moved, err := moveAttachments(r.Context(), c.Tx, absorbedID, survivorID, c.StaffID)
+		moved, err := moveAttachments(r.Context(), c.Tx, c.PracticeID, absorbedID, survivorID, c.StaffID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -401,7 +403,7 @@ type movedCounts struct {
 // are plain practice_id comparisons that this transaction already
 // satisfies. What could refuse them is the narrowed trigger, and that
 // raises rather than matching zero rows.
-func moveAttachments(ctx context.Context, tx *sql.Tx, absorbedID, survivorID, staffID string) (movedCounts, error) {
+func moveAttachments(ctx context.Context, tx *sql.Tx, practiceID, absorbedID, survivorID, staffID string) (movedCounts, error) {
 	var moved movedCounts
 
 	for _, table := range movingTables() {
@@ -455,6 +457,18 @@ func moveAttachments(ctx context.Context, tx *sql.Tx, absorbedID, survivorID, st
 		return movedCounts{}, fmt.Errorf("client: moved %d portal links, expected %d", links, expected)
 	}
 	moved.PortalAccounts = links
+
+	ended, err := supportperson.EndForMerge(ctx, tx, survivorID, clock.Now(ctx).UTC())
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return movedCounts{}, fmt.Errorf("client: end support people the merge made the same person: %w", err)
+	}
+	for _, engagementID := range ended {
+		if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionSupportPersonRemoved, nil); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return movedCounts{}, fmt.Errorf("client: record support person removed: %w", err)
+		}
+	}
 
 	return moved, nil
 }

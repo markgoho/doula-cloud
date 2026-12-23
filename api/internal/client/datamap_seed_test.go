@@ -45,6 +45,9 @@ var seedStatements = []string{
 	`INSERT INTO client_portal_users (id, client_id, state, identity_uid) VALUES ({id1}, {client}, 'accepted', '{login}')`,
 	`INSERT INTO engagements (id, client_id, practice_id, kind, status, due_date, ending_note)
 	 VALUES ({engagement}, {client}, {practice}, 'birth', 'active', '2026-09-09', 'zz:engagements.ending_note')`,
+	`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ('seed-support-login', 'support@example.com')`,
+	`INSERT INTO support_people (practice_id, engagement_id, state, name, email, sees_messages, identity_uid, invited_at, accepted_at)
+	 VALUES ({practice}, {engagement}, 'accepted', 'zz:support_people.name', 'zz:support_people.email', true, 'seed-support-login', {time}, {time})`,
 	`INSERT INTO consultation_requests (id, practice_id, state, message, decided_at, decided_by_staff_id, client_id, received_at)
 	 VALUES ({id2}, {practice}, 'added', 'zz:consultation_requests.message', {time}, {staff}, {client}, {time})`,
 	`INSERT INTO engagement_requests (id, practice_id, client_id, kind, requested_by, state, note, reason, decided_by, decided_at)

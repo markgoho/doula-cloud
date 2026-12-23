@@ -43,6 +43,10 @@ type Message struct {
 	// SenderPicture is the version of a Staff sender's picture, set only on a
 	// Client's read and only where portalpicture lets her read it (#3700).
 	SenderPicture string `json:"senderPicture,omitempty"`
+	// SupportPersonID is set when the Client's Support Person wrote it
+	// (ADR-0083). SenderName is then their name; SenderType and SenderID
+	// stay the Client's, whose side of the thread it is.
+	SupportPersonID string `json:"supportPersonId,omitempty"`
 }
 
 // ListResponse is the standard cursor-pagination envelope from
@@ -120,7 +124,7 @@ func listMessagesQuery(isAfter, forClient bool) string {
 	return fmt.Sprintf(`SELECT m.id, m.sender_type, m.sender_id,
 		s.name, c.given_name, c.preferred_name, COALESCE(m.body, ''),
 		COALESCE(m.attachment_content_type, ''), COALESCE(m.attachment_filename, ''), m.created_at,
-		%s
+		%s, m.support_person_id::text, support_person_name(m.support_person_id)
 	FROM messages m
 	LEFT JOIN staff s ON s.id = m.sender_id AND m.sender_type = $1
 	LEFT JOIN clients c ON c.id = m.sender_id AND m.sender_type = $2
@@ -204,10 +208,11 @@ func queryMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *
 	items := []Message{}
 	for rows.Next() {
 		var it Message
-		var staffName, clientGivenName, clientPreferredName sql.NullString
+		var staffName, clientGivenName, clientPreferredName, supportPersonID, supportPersonName sql.NullString
 		if err := rows.Scan(&it.MessageID, &it.SenderType, &it.SenderID,
 			&staffName, &clientGivenName, &clientPreferredName, &it.Body,
-			&it.AttachmentContentType, &it.AttachmentFilename, &it.CreatedAt, &it.SenderPicture); err != nil {
+			&it.AttachmentContentType, &it.AttachmentFilename, &it.CreatedAt, &it.SenderPicture,
+			&supportPersonID, &supportPersonName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("message: scan message row: %w", err)
 		}
@@ -216,6 +221,9 @@ func queryMessages(ctx context.Context, tx *sql.Tx, engagementID string, after *
 			it.SenderName = staffName.String
 		case it.SenderType == senderTypeStaff:
 			it.SenderName = unresolvedStaffSenderName
+		case supportPersonID.Valid:
+			it.SupportPersonID = supportPersonID.String
+			it.SenderName = supportPersonName.String
 		default:
 			it.SenderName = personname.Preferred(clientGivenName.String, clientPreferredName.String)
 		}

@@ -26,7 +26,8 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Notes', files: ['client_note.csv'] },
 			{ name: 'Telehealth consent', files: ['telehealth_consent.csv'] },
 			{ name: 'Written recommendations', files: ['written_recommendation.csv'] },
-			{ name: 'Notification settings', files: ['notification_preference.csv'] }
+			{ name: 'Notification settings', files: ['notification_preference.csv'] },
+			{ name: 'Support people', files: ['support_person.csv'] }
 		]
 	},
 	{

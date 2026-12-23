@@ -50,3 +50,25 @@ func seedClientWithEngagement(t *testing.T, db *testdb.DB, identityUID string) (
 	testdb.SeedPortalUser(t, db, identityUID, clientID)
 	return clientID, engagementID
 }
+
+// newSharedServer is one route opened to a Support Person whose handler was
+// not written for one.
+func newSharedServer(t *testing.T, db *testdb.DB) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.Handle("/portal/engagements/{engagementId}/ping", clientauth.OpenToSupportPerson(db.App, clientauth.ReachCare)(
+		clientauth.Handler(func(w http.ResponseWriter, _ *http.Request, _ clientauth.Call) { w.WriteHeader(http.StatusOK) })))
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// seedSharedCare is a Client's Engagement and the Support Person who has
+// accepted it, with the login of theirs a session is seeded for.
+func seedSharedCare(t *testing.T, db *testdb.DB, seesMessages bool) (engagementID, support, supportPersonID string) {
+	t.Helper()
+	_, engagementID = seedClientWithEngagement(t, db, testdb.PortalUID("client"))
+	support = testdb.PortalUID("support")
+	testdb.SeedPortalAccount(t, db, support, "support@example.com")
+	return engagementID, support, testdb.SeedSupportPerson(t, db, engagementID, support, "Alex", seesMessages)
+}

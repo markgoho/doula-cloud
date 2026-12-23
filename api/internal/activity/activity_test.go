@@ -187,6 +187,8 @@ func TestCatalog_AClientReadsExactlyThese(t *testing.T) {
 		"portal_account_linked", "portal_account_provisioned", "portal_invite_sent",
 		"push_notifications_disabled", "push_notifications_enabled",
 		"superbill_downloaded", "superbill_issued",
+		"support_person_invited", "support_person_joined", "support_person_messages_shared",
+		"support_person_messages_stopped", "support_person_removed",
 		"visit_list_item_added", "visit_list_item_changed", "visit_list_item_done", "visit_list_item_removed",
 		"visit_logged", "visit_notes_edited", "visit_scheduled", "visit_timing_recorded",
 		"visit_request_answered", "visit_request_canceled", "visit_request_changed", "visit_request_closed",

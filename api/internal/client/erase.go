@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/supportperson"
 )
 
 // ErasedGivenName is what a Client's given_name becomes on erasure.
@@ -101,6 +102,9 @@ type erasureScope struct {
 	// VisitListItems counts the items on the list for a Visit (#3934) this
 	// erasure deleted, whoever added them.
 	VisitListItems int `json:"visitListItems,omitzero"`
+	// SupportPeople counts the other people the Client gave access to
+	// (ADR-0083) whose access this erasure ended and whose name it replaced.
+	SupportPeople int `json:"supportPeople,omitzero"`
 	// AbsorbedRecords counts the tombstoned records this erasure reached
 	// through her merged_into chain (#813): each one redacted and its own
 	// data key shredded. It is
@@ -416,6 +420,11 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
+	supportPeople, err := supportperson.EndForErasure(ctx, tx, clientID, now)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, fmt.Errorf("client: end support people: %w", err)
+	}
 	portalQueued, err := enqueuePortalErasure(ctx, tx, clientID, actor.StaffID, now)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -434,6 +443,7 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		ConsultationRequestMessages: requestMessages,
 		VisitRequests:               visitRequests,
 		VisitListItems:              visitListItems,
+		SupportPeople:               supportPeople,
 		NoticeAddresses:             noticeAddresses,
 		ClaimFiles:                  claimFiles,
 		AbsorbedRecords:             absorbed,

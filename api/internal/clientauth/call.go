@@ -20,7 +20,10 @@ type Call struct {
 	// IdentityUID is the signed-in Portal Account, the actor a Client's
 	// write records.
 	IdentityUID string
-	ids         map[string]string
+	// Support is set when the caller is the Client's Support Person, and only
+	// on a handler built with SharedHandler or SharedHandlerOf (ADR-0083).
+	Support *SupportPerson
+	ids     map[string]string
 }
 
 // ID returns the path id PathID declared under wildcard. It panics on a
@@ -66,7 +69,13 @@ func HandlerOf[T any](fn func(w apierr.Reply[T], r *http.Request, c Call), opts 
 // Middleware. It reads what Middleware placed on context once, answering
 // 500 itself if Middleware never ran, so no handler carries that branch,
 // then applies opts and calls fn.
+//
+// It refuses a Support Person whatever door the route was mounted behind.
 func Handler(fn func(w http.ResponseWriter, r *http.Request, c Call), opts ...Option) http.Handler {
+	return handler(false, fn, opts...)
+}
+
+func handler(shared bool, fn func(w http.ResponseWriter, r *http.Request, c Call), opts ...Option) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		tx, hasTx := Tx(ctx)
@@ -77,7 +86,12 @@ func Handler(fn func(w http.ResponseWriter, r *http.Request, c Call), opts ...Op
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		c := Call{Tx: tx, ClientID: clientID, EngagementID: engagementID, IdentityUID: uid}
+		support, _ := ctx.Value(supportKey).(*SupportPerson)
+		if support != nil && !shared {
+			apierr.WriteError(w, msgNotLinked, http.StatusForbidden)
+			return
+		}
+		c := Call{Tx: tx, ClientID: clientID, EngagementID: engagementID, IdentityUID: uid, Support: support}
 		for _, opt := range opts {
 			if !opt(w, r, &c) {
 				return

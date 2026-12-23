@@ -41,13 +41,7 @@ func TestRLS_GuardrailVisitListItemsAClientWritesOnlyTheirOwnOpenOnes(t *testing
 	}
 
 	writes := func(clientID, query string, args ...any) (int64, error) {
-		tx := db.BeginAs(t, testdb.Client(clientID))
-		defer func() { _ = tx.Rollback() }()
-		res, err := tx.ExecContext(t.Context(), query, args...)
-		if err != nil {
-			return 0, err //nolint:wrapcheck // the test reads the policy's own refusal
-		}
-		return res.RowsAffected() //nolint:wrapcheck // as above
+		return rowsWrittenAs(t, db, []testdb.SessionVar{testdb.Client(clientID)}, query, args...)
 	}
 	for _, c := range []struct {
 		name, client, item string

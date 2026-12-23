@@ -20,7 +20,7 @@ import (
 // carries the picture's version, an opaque id and never a staff id. A version
 // that is neither's answers 404, the same as one that is gone. Must be mounted behind clientauth.Middleware.
 func DoulaPictureHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
-	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		version := c.ID("version")
 		staffID, err := readablePictureHolder(r.Context(), c.Tx, c.EngagementID, version)
 		if errors.Is(err, sql.ErrNoRows) {

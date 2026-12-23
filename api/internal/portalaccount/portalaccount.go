@@ -5,7 +5,15 @@
 // and client_portal_users.identity_uid both hold.
 package portalaccount
 
-import "github.com/google/uuid"
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	"github.com/google/uuid"
+
+	"doula-cloud/api/internal/pgerr"
+)
 
 // Prefix marks an identifier as one DoulaCloud minted itself, never one
 // Identity Platform issued. It is the namespace the ADR names as the
@@ -29,4 +37,34 @@ const Prefix = "portal_"
 // first magic link").
 func NewIdentifier() string {
 	return Prefix + uuid.NewString()
+}
+
+// Create makes the Portal Account identifier with address as its sign-in
+// address, and reports taken when another account already has it. It sets
+// app.current_identity_uid to identifier, which the table's INSERT policy
+// asks for. The SAVEPOINT is what lets the caller keep querying after taken:
+// Postgres aborts a whole transaction on a unique violation nobody rolls back.
+func Create(ctx context.Context, tx *sql.Tx, identifier, address string) (taken bool, err error) {
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_identity_uid', $1, true)`, identifier); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("portalaccount: set identity: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `SAVEPOINT portal_account_insert`); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("portalaccount: savepoint: %w", err)
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ($1, $2)`, identifier, address)
+	settle := `RELEASE SAVEPOINT portal_account_insert`
+	if err != nil {
+		if !pgerr.IsUniqueViolationOn(err, "portal_accounts_sign_in_address") {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return false, fmt.Errorf("portalaccount: insert: %w", err)
+		}
+		taken, settle = true, `ROLLBACK TO SAVEPOINT portal_account_insert`
+	}
+	if _, err := tx.ExecContext(ctx, settle); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("portalaccount: settle: %w", err)
+	}
+	return taken, nil
 }

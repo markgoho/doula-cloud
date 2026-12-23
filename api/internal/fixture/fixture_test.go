@@ -264,3 +264,15 @@ func TestRefusesEngagementsItCannotReach_ChecksBothRefusals(t *testing.T) {
 
 	fixture.RefusesEngagementsItCannotReach(t, db, http.MethodPut, func(id string) string { return srv.URL + "/engagements/" + id })
 }
+
+func TestSupportPerson_SignsInWithTheirOwnLogin(t *testing.T) {
+	db := testdb.New(t)
+	e := fixture.Engagement(t, db, fixture.Practice(t, db))
+
+	support := fixture.SupportPerson(t, db, e, "Alex Rivera", true)
+	fixture.Session(t, db, support)
+
+	if support.ID == "" || support.Name != "Alex Rivera" || authntest.CountFor(t, db.App, support.PortalUID) != 1 {
+		t.Fatalf("support person = %+v, want one session of their own", support)
+	}
+}

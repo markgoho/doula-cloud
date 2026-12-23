@@ -17,6 +17,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
+	"doula-cloud/api/internal/tasknudge"
 )
 
 type contextKey string
@@ -26,6 +27,7 @@ const (
 	engagementIDKey contextKey = "clientauth.engagementID"
 	identityUIDKey  contextKey = "clientauth.identityUID"
 	txKey           contextKey = "clientauth.tx"
+	supportKey      contextKey = "clientauth.supportPerson"
 )
 
 // PortalPopulation is the shared OpenGet reason for every Client-portal
@@ -74,7 +76,14 @@ func Tx(ctx context.Context) (*sql.Tx, bool) {
 // resolution and Engagement-ownership authorization. db must be a
 // connection using the low-privilege app_runtime role -- the role the RLS
 // policies in 00006_client_portal_users.sql apply to.
+//
+// It admits the Client and nobody else. A Client's Support Person reaches
+// only a route mounted behind OpenToSupportPerson (ADR-0083).
 func Middleware(db *sql.DB) func(http.Handler) http.Handler {
+	return middleware(db, reachNobodyElse)
+}
+
+func middleware(db *sql.DB, reach Reach) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			tx, uid, _, ok := authn.Begin(w, r, db, authn.TierPortal)
@@ -100,16 +109,31 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return
 			}
-			if !owns {
-				apierr.WriteError(w, "engagement not linked to this client", http.StatusForbidden)
+			var support *SupportPerson
+			if !owns && reach != reachNobodyElse {
+				clientID, support, err = resolveSupportPerson(r.Context(), tx, uid, engagementID)
+				if err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+					return
+				}
+			}
+			if !owns && support == nil {
+				apierr.WriteError(w, msgNotLinked, http.StatusForbidden)
+				return
+			}
+			if support != nil && reach == ReachMessages && !support.SeesMessages {
+				apierr.WriteError(w, MsgMessagesNotShown, http.StatusForbidden)
 				return
 			}
 
 			ctx := context.WithValue(r.Context(), clientIDKey, clientID)
+			ctx = context.WithValue(ctx, supportKey, support)
 			ctx = context.WithValue(ctx, engagementIDKey, engagementID)
 			ctx = context.WithValue(ctx, identityUIDKey, uid)
 			ctx = context.WithValue(ctx, txKey, tx)
 
+			ctx = tasknudge.Begin(ctx)
 			held := authn.Hold(w)
 			next.ServeHTTP(held, r.WithContext(ctx))
 
@@ -121,6 +145,9 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 				return
 			}
 			held.Release(w)
+			if err == nil {
+				tasknudge.Drain(ctx)
+			}
 		})
 	}
 }
@@ -190,7 +217,7 @@ func setClientAndCheckEngagement(ctx context.Context, tx *sql.Tx, clientID, enga
 	// staffauth.Middleware's own gate, there is no Owner exemption here:
 	// a Client has nothing to restore. Joined into the ownership check
 	// itself, rather than a second query, so a locked Practice reads
-	// exactly like "engagement not linked to this client" -- there is no
+	// exactly like "Engagement not linked to this client" -- there is no
 	// separate UI this population needs to route into.
 	var exists bool
 	err := tx.QueryRowContext(ctx,

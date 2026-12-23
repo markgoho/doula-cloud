@@ -367,8 +367,26 @@ func Engagement(t *testing.T, db *testdb.DB, p PracticeRecord, opts ...Engagemen
 	return EngagementRecord{ID: id, PracticeID: p.ID, Client: c, Kind: spec.kind, Status: spec.status}
 }
 
-// Signer is a record a session can be minted for: a StaffRecord, or a
-// ClientRecord seeded WithPortalLogin.
+// SupportRecord is a person a Client gave access to one Engagement
+// (ADR-0083), signed in with their own Portal Account.
+type SupportRecord struct {
+	ID        string
+	Name      string
+	PortalUID string
+}
+
+func (s SupportRecord) identity() string { return s.PortalUID }
+
+// SupportPerson seeds an accepted Support Person on e with a new login.
+func SupportPerson(t *testing.T, db *testdb.DB, e EngagementRecord, name string, seesMessages bool) SupportRecord {
+	t.Helper()
+	uid := testdb.PortalUID(fmt.Sprintf("support-%d", next()))
+	testdb.SeedPortalAccount(t, db, uid, uid+"@example.com")
+	return SupportRecord{ID: testdb.SeedSupportPerson(t, db, e.ID, uid, name, seesMessages), Name: name, PortalUID: uid}
+}
+
+// Signer is a record a session can be minted for: a StaffRecord, a
+// SupportRecord, or a ClientRecord seeded WithPortalLogin.
 type Signer interface {
 	identity() string
 }

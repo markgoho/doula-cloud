@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/idempotency"
 )
 
@@ -215,10 +216,14 @@ func TestRouter_PortalDoorsRecordTheirStance(t *testing.T) {
 	rt := idempotency.NewRouter(discardMounter{}, nil)
 	rt.PortalReplayable("POST /api/portal/engagements/{engagementId}/messages", http.NotFoundHandler())
 	rt.PortalExempt("POST /api/portal/feedback", "redundant feedback is better than none", http.NotFoundHandler())
+	rt.PortalReplayableOpenTo(clientauth.ReachCare, "POST /api/portal/engagements/{engagementId}/other", http.NotFoundHandler())
 
 	routes := rt.Routes()
-	if len(routes) != 2 {
-		t.Fatalf("Routes() = %d entries, want 2", len(routes))
+	if len(routes) != 3 {
+		t.Fatalf("Routes() = %d entries, want 3", len(routes))
+	}
+	if !routes[2].Portal || !routes[2].Replayable || routes[2].Reason != "" {
+		t.Errorf("PortalReplayableOpenTo route = %+v, want Portal, Replayable, no Reason", routes[2])
 	}
 	if !routes[0].Portal || !routes[0].Replayable || routes[0].Reason != "" {
 		t.Errorf("PortalReplayable route = %+v, want Portal, Replayable, no Reason", routes[0])

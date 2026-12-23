@@ -118,6 +118,16 @@ var dataTables = []DataTable{
 		NotExported: credential,
 	},
 	{
+		Name:       "support_people",
+		Erased:     []string{"name", factEmail, "identity_uid"},
+		Stays:      followsEngagement,
+		ExportFile: "support_person.csv",
+		Omitted: map[string][]string{
+			credential: {"identity_uid", "invite_token", "invite_token_expires_at"},
+			"given to DoulaCloud by the Client and not shown to the Practice (ADR-0083)": {factEmail},
+		},
+	},
+	{
 		Name:       "consultation_requests",
 		Erased:     []string{"message"},
 		Kept:       map[string][]string{"never held on a request that names a Client (00187)": {"name", factEmail, factPhone, "dedupe_digest"}},

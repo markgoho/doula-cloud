@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/personname"
@@ -75,14 +76,22 @@ type attachmentInfo struct {
 // responding. Must be mounted behind staffauth.Middleware.
 func CreateHandler(store objectstore.ObjectStore, pusher push.Pusher) apierr.Endpoint[Message] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Message], r *http.Request, c staffauth.Call) {
-		postMessage(w, r, c.Tx, store, pusher, c.EngagementID, senderTypeStaff, c.StaffID)
+		postMessage(w, r, c.Tx, store, pusher, c.EngagementID, sender{kind: senderTypeStaff, id: c.StaffID})
 	}, staffauth.Engagement())
 }
 
+// sender is who wrote a Message: a Staff member or a Client, and for a
+// Client's side, the Support Person who wrote it if the Client did not.
+type sender struct {
+	kind    SenderType
+	id      string
+	support *clientauth.SupportPerson
+}
+
 // postMessage decodes a create-Message request, stores the Message on
-// engagementID's thread as senderID, notifies the recipient and answers
+// engagementID's thread as from, notifies the recipient and answers
 // 201. Shared by CreateHandler and ClientCreateHandler.
-func postMessage(w apierr.Reply[Message], r *http.Request, tx *sql.Tx, store objectstore.ObjectStore, pusher push.Pusher, engagementID string, senderType SenderType, senderID string) {
+func postMessage(w apierr.Reply[Message], r *http.Request, tx *sql.Tx, store objectstore.ObjectStore, pusher push.Pusher, engagementID string, from sender) {
 	// Before the body is read, so a refused Message stores no attachment.
 	// A Client of an erased or merged record already cannot reach this
 	// thread (her portal link is removed or moved), so for her this is
@@ -95,25 +104,25 @@ func postMessage(w apierr.Reply[Message], r *http.Request, tx *sql.Tx, store obj
 	if !ok {
 		return
 	}
-	if in.closes != "" && !lockRequestToClose(w, r, tx, senderType, engagementID, in.closes) {
+	if in.closes != "" && !lockRequestToClose(w, r, tx, from.kind, engagementID, in.closes) {
 		return
 	}
 
-	item, err := insertMessage(r.Context(), tx, messageID, engagementID, senderType, senderID, in.body, in.attachment)
+	item, err := insertMessage(r.Context(), tx, messageID, engagementID, from, in.body, in.attachment)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
 	if in.closes != "" {
-		if err := closeRequest(r.Context(), tx, engagementID, in.closes, senderID, messageID); err != nil {
+		if err := closeRequest(r.Context(), tx, engagementID, in.closes, from.id, messageID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 	}
 
-	notifyRecipient(r.Context(), tx, pusher, engagementID, senderType)
+	notifyRecipient(r.Context(), tx, pusher, engagementID, from.kind)
 	writeCreated(w, item)
 }
 
@@ -284,7 +293,7 @@ func writeCreated(w apierr.Reply[Message], item Message) {
 }
 
 // insertMessage writes a Message row from the calling Staff or Client
-// identity (senderType picks which) and returns it in the same Message
+// identity (from picks which) and returns it in the same Message
 // shape ListHandler uses, so the frontend can append the response
 // directly without a refetch. Unlike listMessages' COALESCE across two
 // LEFT JOINs for a polymorphic sender, the sender here is always the
@@ -292,12 +301,17 @@ func writeCreated(w apierr.Reply[Message], item Message) {
 // attachment is nil for a text-only Message; body is stored as NULL
 // (rather than an empty string) for an attachment-only Message, matching
 // 00008_messaging.sql's "body nullable if attachment-only" intent.
-func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID string, senderType SenderType, senderID, body string, attachment *attachmentInfo) (Message, error) {
+func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID string, from sender, body string, attachment *attachmentInfo) (Message, error) {
 	msg := Message{
 		MessageID:  messageID,
-		SenderType: senderType,
-		SenderID:   senderID,
+		SenderType: from.kind,
+		SenderID:   from.id,
 		Body:       body,
+	}
+	var supportPersonID sql.NullString
+	if from.support != nil {
+		supportPersonID = sql.NullString{String: from.support.ID, Valid: true}
+		msg.SupportPersonID = from.support.ID
 	}
 
 	var bodyArg sql.NullString
@@ -318,18 +332,18 @@ func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID stri
 
 	err := tx.QueryRowContext(ctx,
 		`INSERT INTO messages (id, engagement_id, sender_type, sender_id, body,
-			attachment_object_path, attachment_content_type, attachment_byte_size, attachment_filename)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			attachment_object_path, attachment_content_type, attachment_byte_size, attachment_filename, support_person_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		 RETURNING created_at`,
-		messageID, engagementID, senderType, senderID, bodyArg,
-		objectPath, contentType, byteSize, filename,
+		messageID, engagementID, from.kind, from.id, bodyArg,
+		objectPath, contentType, byteSize, filename, supportPersonID,
 	).Scan(&msg.CreatedAt)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
 		return Message{}, fmt.Errorf("message: insert message: %w", err)
 	}
 
-	name, err := resolveSenderName(ctx, tx, senderType, senderID)
+	name, err := resolveSenderName(ctx, tx, from)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
 		return Message{}, err
@@ -343,12 +357,15 @@ func insertMessage(ctx context.Context, tx *sql.Tx, messageID, engagementID stri
 // sent a Message. A Client's is her preferred name -- the conversation
 // name every Message thread reads, per ADR-0017's read table -- computed
 // by personname.Preferred rather than a second inline COALESCE.
-func resolveSenderName(ctx context.Context, tx *sql.Tx, senderType SenderType, senderID string) (string, error) {
-	if senderType == senderTypeClient {
+func resolveSenderName(ctx context.Context, tx *sql.Tx, from sender) (string, error) {
+	if from.support != nil {
+		return from.support.Name, nil
+	}
+	if from.kind == senderTypeClient {
 		var givenName string
 		var preferredName sql.NullString
 		if err := tx.QueryRowContext(ctx,
-			`SELECT given_name, preferred_name FROM clients WHERE id = $1`, senderID,
+			`SELECT given_name, preferred_name FROM clients WHERE id = $1`, from.id,
 		).Scan(&givenName, &preferredName); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return "", fmt.Errorf("message: resolve sender name: %w", err)
@@ -358,7 +375,7 @@ func resolveSenderName(ctx context.Context, tx *sql.Tx, senderType SenderType, s
 
 	var name string
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	if err := tx.QueryRowContext(ctx, `SELECT name FROM staff WHERE id = $1`, senderID).Scan(&name); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT name FROM staff WHERE id = $1`, from.id).Scan(&name); err != nil {
 		return "", fmt.Errorf("message: resolve sender name: %w", err)
 	}
 	return name, nil

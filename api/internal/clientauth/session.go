@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
+	"doula-cloud/api/internal/personname"
 )
 
 // EngagementSummary is one Engagement a Client has, and the Practice it's
@@ -35,6 +36,10 @@ type EngagementSummary struct {
 	// carries no word of one. Kind and birth outcome stay staff-only
 	// (ADR-0015) and are read here only to decide this.
 	DueDate *string `json:"dueDate,omitempty"`
+	// CareOf is the Client's full name where the signed-in person is the
+	// Client's Support Person on this Engagement (ADR-0083), and absent on
+	// their own care.
+	CareOf string `json:"careOf,omitempty"`
 }
 
 // SessionResponse is what the frontend needs to decide where to land a
@@ -120,7 +125,9 @@ func setIdentityAndCheckClient(ctx context.Context, tx *sql.Tx, identityUID stri
 	}
 
 	var found bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM client_portal_users WHERE identity_uid = $1)`, identityUID).Scan(&found); err != nil {
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM client_portal_users WHERE identity_uid = $1)
+		     OR EXISTS(SELECT 1 FROM support_people WHERE identity_uid = $1)`, identityUID).Scan(&found); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return false, fmt.Errorf("clientauth: check client account: %w", err)
 	}
@@ -129,13 +136,17 @@ func setIdentityAndCheckClient(ctx context.Context, tx *sql.Tx, identityUID stri
 
 // listEngagementsForIdentity reads every Engagement app.current_identity_uid
 // reaches, across every Practice, relying entirely on
-// engagements_identity_visibility (00082) to scope the rows -- there is no
-// WHERE clause of its own to get wrong.
+// engagements_identity_visibility (00082), and for a Support Person
+// engagements_support_person_identity_visibility, to scope the rows -- there
+// is no WHERE clause of its own to get wrong.
 func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSummary, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT e.id, p.name, e.status, e.created_at, p.timezone, e.due_date::text, e.birth_outcome::text
+		`SELECT e.id, p.name, e.status, e.created_at, p.timezone, e.due_date::text, e.birth_outcome::text,
+		        co.given_name, co.preferred_name, co.family_name
 		 FROM engagements e
 		 JOIN practices p ON p.id = e.practice_id
+		 LEFT JOIN LATERAL support_person_care_of(e.id) co ON NOT EXISTS (
+		     SELECT 1 FROM client_portal_users pu WHERE pu.client_id = e.client_id)
 		 ORDER BY e.created_at`,
 	)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -148,7 +159,9 @@ func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSu
 	for rows.Next() {
 		var e EngagementSummary
 		var dueDate, birthOutcome *string
-		if err := rows.Scan(&e.EngagementID, &e.PracticeName, &e.Status, &e.CreatedAt, &e.PracticeTimezone, &dueDate, &birthOutcome); err != nil {
+		var givenName, preferredName, familyName sql.NullString
+		if err := rows.Scan(&e.EngagementID, &e.PracticeName, &e.Status, &e.CreatedAt, &e.PracticeTimezone, &dueDate, &birthOutcome,
+			&givenName, &preferredName, &familyName); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("clientauth: scan engagement row: %w", err)
 		}
@@ -156,6 +169,9 @@ func listEngagementsForIdentity(ctx context.Context, tx *sql.Tx) ([]EngagementSu
 		// imports this one through idempotency, so it cannot be called here.
 		if dueDate != nil && birthOutcome == nil {
 			e.DueDate = dueDate
+		}
+		if givenName.Valid {
+			e.CareOf = personname.Full(givenName.String, preferredName.String, familyName.String)
 		}
 		engagements = append(engagements, e)
 	}

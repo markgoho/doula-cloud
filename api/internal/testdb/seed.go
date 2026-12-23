@@ -797,3 +797,37 @@ func SignStatements(t *testing.T, db *DB, practiceID, staffID string, dates ...s
 		}
 	}
 }
+
+// SeedSupportPerson gives identifier, an already-seeded Portal Account, an
+// accepted access to engagementID (ADR-0083), using the superuser Admin
+// connection. Returns the support_people row's id.
+func SeedSupportPerson(t *testing.T, db *DB, engagementID, identifier, name string, seesMessages bool) (id string) {
+	t.Helper()
+	if err := db.Admin.QueryRowContext(t.Context(),
+		`INSERT INTO support_people (practice_id, engagement_id, state, name, email, sees_messages, identity_uid, invited_at, accepted_at)
+		 SELECT e.practice_id, e.id, 'accepted', $3, a.sign_in_address, $4, a.identifier, now(), now()
+		   FROM engagements e, portal_accounts a WHERE e.id = $1 AND a.identifier = $2
+		 RETURNING id`,
+		engagementID, identifier, name, seesMessages,
+	).Scan(&id); err != nil {
+		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
+		t.Fatalf("testdb: seed support person for engagement %q: %v", engagementID, err)
+	}
+	return id
+}
+
+// SeedSupportInvite leaves an invitation nobody has accepted on
+// engagementID, good for seven days, with no mail queued.
+func SeedSupportInvite(t *testing.T, db *DB, engagementID, name, email string) (id, token string) {
+	t.Helper()
+	if err := db.Admin.QueryRowContext(t.Context(),
+		`INSERT INTO support_people (practice_id, engagement_id, name, email, sees_messages, invite_token, invite_token_expires_at, invited_at)
+		 SELECT practice_id, id, $2, $3, false, gen_random_uuid(), now() + interval '7 days', now() FROM engagements WHERE id = $1
+		 RETURNING id, invite_token::text`,
+		engagementID, name, email,
+	).Scan(&id, &token); err != nil {
+		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
+		t.Fatalf("testdb: seed support person invite for engagement %q: %v", engagementID, err)
+	}
+	return id, token
+}

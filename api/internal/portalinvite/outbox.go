@@ -22,6 +22,18 @@ func inviteText(link string) string {
 		"If you weren't expecting this, you can safely ignore this email.\n"
 }
 
+// supportInviteSubject and supportInviteText are the same rule for the person
+// a Client gives access to (ADR-0083). Naming whose care it is would tell a
+// wrong address that somebody has a doula.
+const supportInviteSubject = "You've been invited to follow someone's care online"
+
+func supportInviteText(link string) string {
+	return "Hello,\n\n" +
+		"Someone has invited you to follow their care online.\n\n" +
+		link + "\n\n" +
+		"If you weren't expecting this, you can safely ignore this email.\n"
+}
+
 // Worker sends due portal_invite_outbox rows through outbox.MailWorker's
 // shared claim-scan-compose-send-mark loop -- this kind's own share is
 // only its table, claim query, row shape and Compose below.
@@ -53,17 +65,24 @@ type pendingRow struct {
 	// email is nullable since #396/ADR-0017 relaxed clients.email -- a
 	// Practice may hold a Client with no address on file yet.
 	email sql.NullString
+	// supportToken and supportEmail are set on a Support Person's row, whose
+	// invitation still waits; an ended or accepted one has no token.
+	isSupport    bool
+	supportToken sql.NullString
+	supportEmail sql.NullString
 }
 
-const claimQuery = `SELECT o.id, o.attempt_count, pu.invite_token, pu.identity_uid, c.email
+const claimQuery = `SELECT o.id, o.attempt_count, pu.invite_token, pu.identity_uid, c.email,
+	        o.support_person_id IS NOT NULL, sp.invite_token, sp.email
 	 FROM portal_invite_outbox o
-	 JOIN client_portal_users pu ON pu.id = o.client_portal_user_id
-	 JOIN clients c ON c.id = pu.client_id
+	 LEFT JOIN client_portal_users pu ON pu.id = o.client_portal_user_id
+	 LEFT JOIN clients c ON c.id = pu.client_id
+	 LEFT JOIN support_people sp ON sp.id = o.support_person_id
 	 ` + outbox.ClaimNextAliasO
 
 func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 	var r pendingRow
-	meta, err := outbox.ScanMeta(rows, &r.inviteToken, &r.identityUID, &r.email)
+	meta, err := outbox.ScanMeta(rows, &r.inviteToken, &r.identityUID, &r.email, &r.isSupport, &r.supportToken, &r.supportEmail)
 	if err != nil {
 		// coverage:ignore reason: DB scan failure, not exercised by unit tests
 		return meta, r, fmt.Errorf("portalinvite: scan outbox row: %w", err)
@@ -81,6 +100,13 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 // Staff member must add one and send a fresh invite.
 func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, time.Time) (string, string, string, error) {
 	return func(_ context.Context, _ *sql.Tx, r pendingRow, _ time.Time) (string, string, string, error) {
+		if r.isSupport {
+			if !r.supportToken.Valid {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link := mailer.AppBaseURL + "/portal/accept-support-invite#token=" + r.supportToken.String
+			return r.supportEmail.String, supportInviteSubject, supportInviteText(link), nil
+		}
 		if r.identityUID.Valid {
 			return "", "", "", outbox.ErrAlreadyDone
 		}
@@ -107,6 +133,20 @@ func queueOutboxSend(ctx context.Context, tx *sql.Tx, portalUserID string) error
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("portalinvite: queue outbox send: %w", err)
+	}
+	return nil
+}
+
+// QueueSupportInvite is queueOutboxSend for a Support Person's invitation.
+func QueueSupportInvite(ctx context.Context, tx *sql.Tx, supportPersonID string) error {
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO portal_invite_outbox (support_person_id) VALUES ($1)
+		 ON CONFLICT (support_person_id) WHERE status = 'pending' AND support_person_id IS NOT NULL
+		 DO UPDATE SET attempt_count = 0, next_attempt_at = now(), last_error = NULL`,
+		supportPersonID,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("portalinvite: queue support person invite: %w", err)
 	}
 	return nil
 }

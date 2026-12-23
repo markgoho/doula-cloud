@@ -86,24 +86,26 @@ func TestRunAsAdminWorker_CommitsThePassOutsideEveryPolicy(t *testing.T) {
 
 func TestSessionVars_NameTheirSettings(t *testing.T) {
 	cases := map[string]testdb.SessionVar{
-		"app.current_practice_id":  testdb.Practice("p"),
-		"app.current_client_id":    testdb.Client("p"),
-		"app.current_staff_id":     testdb.Staff("p"),
-		"app.current_identity_uid": testdb.Identity("p"),
-		"app.invite_token":         testdb.InviteToken("p"),
-		"app.invite_token_digest":  testdb.InviteTokenDigest("p"),
+		"app.current_practice_id":       testdb.Practice("p"),
+		"app.current_client_id":         testdb.Client("p"),
+		"app.current_support_person_id": testdb.SupportPerson("p"),
+		"app.current_staff_id":          testdb.Staff("p"),
+		"app.current_identity_uid":      testdb.Identity("p"),
+		"app.invite_token":              testdb.InviteToken("p"),
+		"app.invite_token_digest":       testdb.InviteTokenDigest("p"),
 
 		"app.notification_worker_trusted": testdb.NotificationWorker(),
 	}
 	db := testdb.New(t)
-	tx := db.BeginAs(t, testdb.Practice("p"), testdb.Client("c"), testdb.Staff("s"), testdb.Identity("u"), testdb.InviteToken("t"), testdb.InviteTokenDigest("d"), testdb.NotificationWorker())
+	tx := db.BeginAs(t, testdb.Practice("p"), testdb.Client("c"), testdb.SupportPerson("h"), testdb.Staff("s"), testdb.Identity("u"), testdb.InviteToken("t"), testdb.InviteTokenDigest("d"), testdb.NotificationWorker())
 	want := map[string]string{
-		"app.current_practice_id":  "p",
-		"app.current_client_id":    "c",
-		"app.current_staff_id":     "s",
-		"app.current_identity_uid": "u",
-		"app.invite_token":         "t",
-		"app.invite_token_digest":  "d",
+		"app.current_practice_id":       "p",
+		"app.current_client_id":         "c",
+		"app.current_support_person_id": "h",
+		"app.current_staff_id":          "s",
+		"app.current_identity_uid":      "u",
+		"app.invite_token":              "t",
+		"app.invite_token_digest":       "d",
 
 		"app.notification_worker_trusted": workerTrusted,
 	}

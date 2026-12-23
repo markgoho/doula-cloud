@@ -58,7 +58,7 @@ func TestClientCreateHandler_Success(t *testing.T) {
 	out := reqtest.Expect[message.Message](t, http.MethodPost, e.portalMessagesURL(e.Engagement.ID, ""), http.StatusCreated, e.AsClient,
 		reqtest.JSON(message.CreateRequest{Body: "Question about my next visit."}))
 
-	if out.MessageID == "" || out.SenderType != "client" || out.SenderID != e.Engagement.Client.ID ||
+	if out.MessageID == "" || out.SenderType != fromClient || out.SenderID != e.Engagement.Client.ID ||
 		out.SenderName != "Jordan Client" || out.Body != "Question about my next visit." || out.CreatedAt.IsZero() {
 		t.Fatalf("unexpected response: %+v", out)
 	}
@@ -167,7 +167,7 @@ func TestSharedThread_StaffAndClientSeeOneContinuousThread(t *testing.T) {
 			t.Fatalf("thread = %+v, want both messages visible", items)
 		}
 		// Newest first: the Client's reply was sent after the Staff message.
-		if items[0].Body != bodyFromClient || items[0].SenderType != "client" || items[0].SenderName != "Jordan Client" {
+		if items[0].Body != bodyFromClient || items[0].SenderType != fromClient || items[0].SenderName != "Jordan Client" {
 			t.Fatalf("newest item = %+v, want client's reply", items[0])
 		}
 		if items[1].Body != bodyFromStaff || items[1].SenderType != "staff" || items[1].SenderName != "Jamie Doula" {
