@@ -79,7 +79,8 @@ func runOutbox(ctx context.Context, db *sql.DB, worker Processor, door string) e
 // runTurn runs worker in one transaction. When that transaction is lost with
 // a row in hand (its connection dropped, or RowTimeout ended it) the attempt
 // is recorded in a second one, or the row would stay first in line and hold
-// up every row after it.
+// up every row after it. For the same reason a third records it without
+// OnDeadLettered when that is what fails.
 func runTurn(ctx context.Context, db *sql.DB, worker Processor, door string) (*turn, error) {
 	t := &turn{}
 	err := inTx(context.WithValue(ctx, turnKey{}, t), db, door, worker.ProcessPending)
@@ -87,10 +88,13 @@ func runTurn(ctx context.Context, db *sql.DB, worker Processor, door string) (*t
 		return t, err
 	}
 	w := t.worker
-	w.OnDeadLettered = nil
-	recordErr := inTx(ctx, db, door, func(ctx context.Context, tx *sql.Tx) error {
-		return w.recordFailure(ctx, tx, t.row, err, t.now)
-	})
+	record := func(ctx context.Context, tx *sql.Tx) error { return w.recordFailure(ctx, tx, t.row, err, t.now) }
+	recordErr := inTx(ctx, db, door, record)
+	if errors.Is(recordErr, errDeadLetterHook) {
+		log.Printf("outbox: %s row %s: given up on without its dead-letter hook: %v", w.Table, t.row.ID, pgerr.Loggable(recordErr))
+		w.OnDeadLettered = nil
+		recordErr = inTx(ctx, db, door, record)
+	}
 	if recordErr != nil && !errors.Is(recordErr, ErrNotInState) {
 		return t, errors.Join(err, recordErr)
 	}

@@ -100,8 +100,13 @@ func (w Worker) deadLetter(ctx context.Context, tx *sql.Tx, id string, set []str
 	if w.OnDeadLettered == nil {
 		return nil
 	}
-	return w.OnDeadLettered(ctx, tx, id)
+	if err := w.OnDeadLettered(ctx, tx, id); err != nil {
+		return fmt.Errorf("%w: %w", errDeadLetterHook, err)
+	}
+	return nil
 }
+
+var errDeadLetterHook = errors.New("outbox: the dead-letter hook failed")
 
 // apply runs t against id: it sets t.To (when the move changes the
 // state), the move's own columns in set (placeholders $1.. in order,

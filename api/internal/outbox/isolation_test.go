@@ -169,6 +169,28 @@ func TestDrain_AFailingDeadLetterHookStillLeavesTheRowDeadLettered(t *testing.T)
 	env.expect(rowWant{status: testStatusDead, attempts: 5, reason: outbox.RetriesExhausted, lastError: "activity write failed"})
 }
 
+func TestDrain_ALostTransactionOnTheLastAttemptStillRunsTheDeadLetterHook(t *testing.T) {
+	env := newRowEnv(t, outbox.MaxAttempts-1)
+	adminExec(t.Context(), t, env.DB, `GRANT INSERT ON outbox_test_rows TO PUBLIC`)
+	w := newTestWorker(&mail.FakeSender{})
+	w.OnDeadLettered = func(ctx context.Context, tx *sql.Tx, id string) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO outbox_test_rows (id, status, sent_at) VALUES ($1 || '-entry', 'sent', now())`, id); err != nil {
+			return fmt.Errorf("write the entry: %w", err)
+		}
+		return nil
+	}
+
+	drainRow(t, env, w, func(_ context.Context, tx *sql.Tx, _ outbox.Worker, _ testRow) error {
+		_ = tx.Rollback()
+		return errTransient
+	})
+
+	env.expect(rowWant{status: testStatusDead, attempts: 5, reason: outbox.RetriesExhausted, lastError: errTransient.Error()})
+	if n := testdb.Scalar[int](t, env.DB.Admin, `SELECT count(*) FROM outbox_test_rows WHERE id = 'row-1-entry'`); n != 1 {
+		t.Errorf("entries = %d, want the hook's one", n)
+	}
+}
+
 func TestDrain_ALostTransactionWhoseRowHasSinceMovedIsNotAFailure(t *testing.T) {
 	env := newRowEnv(t, outbox.MaxAttempts-1)
 
