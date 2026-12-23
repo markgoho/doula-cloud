@@ -126,7 +126,7 @@ describe('plan-templates settings screen: a reader who may not change them (#224
 		await setup({ subject: { ...fixture, pageData: asDoula.pageData } });
 
 		await expect.element(testPage.getByText(defined(careTemplate.fields[0]).label)).toBeVisible();
-		await expect.element(testPage.getByText('Only an Owner or Admin can change these')).toBeVisible();
+		await expect.element(testPage.getByText('Set by Riverside Doula Collective')).toBeVisible();
 		expect(changeLinks().query()).toBeNull();
 		expect(testPage.getByRole('link', { name: 'Add a question' }).query()).toBeNull();
 	});
@@ -136,13 +136,13 @@ describe('plan-templates settings screen: a reader who may not change them (#224
 
 		await expect.element(changeLinks().first()).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Add a question' })).toBeVisible();
-		expect(testPage.getByText('Only an Owner or Admin can change these').query()).toBeNull();
+		expect(testPage.getByText('Set by', { exact: false }).query()).toBeNull();
 	});
 
 	it('tells an Owner nothing about who may change them', async () => {
 		await setup();
 
 		await expect.element(changeLinks().first()).toBeVisible();
-		expect(testPage.getByText('Only an Owner or Admin can change these').query()).toBeNull();
+		expect(testPage.getByText('Set by', { exact: false }).query()).toBeNull();
 	});
 });
