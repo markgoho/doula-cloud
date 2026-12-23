@@ -25,16 +25,16 @@
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 59 | 39 | 1 | 19 | 0 | 5 |
+| New York fee-for-service | 59 | 41 | 1 | 17 | 0 | 3 |
 | New York Managed Care | 12 | 5 | 0 | 7 | 0 | 0 |
 | Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 14 | 11 | 0 | 3 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **213** | **142** | **1** | **59** | **11** | **20** |
+| **All** | **213** | **144** | **1** | **57** | **11** | **18** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 105 of 176.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 107 of 176.
 
 ## New York Medicaid, fee-for-service
 
@@ -107,13 +107,13 @@
 | # | Rule | Where | Source | Quote | Tag | Scope | Note |
 |---|---|---|---|---|---|---|---|
 | N45 | A Claim goes within 90 days of the date of service | rates.json:913, payerrates/claimsfacts.go:168 | [BG] | "claims must be submitted within 90 days of the Date of Service unless acceptable circumstances for the delay can be documented." | quoted | data | |
-| N46 | After 90 days the Claim can still go until 24 months, with nothing extra on it | claim/status.go:451-463, claim/submission.go:219-292 | [GB] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code." | inferred | hardcoded | **Wrong**: the Claim carries no delay reason code. [#3864](https://github.com/markgoho/doula-cloud/issues/3864) |
-| N47 | Nothing is payable after 24 months | rates.json:913, payerrates/claimsfacts.go:176 | [GB] | "All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished" | quoted | data | |
+| N46 | After 90 days a Claim or a correction goes only with a delay reason code the sender chose, and that reason has its own days: 30 for 1, 4 and 8, 60 for 9 | rates.json, `lateClaims`; claim/late.go | [GB], [DF], [TG] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code."; "It is the provider's responsibility to determine and report the appropriate delay reason code." | quoted | data | Was wrong until [#3864](https://github.com/markgoho/doula-cloud/issues/3864). 1 is for a first claim only, 9 is "invalid for adjustments" and not for a claim denied for lateness. 2, 3, 11 and 15 are not sent, because [DF] (2021) has them on paper; 7 may go electronically with the other payer's decision date, which a Claim here does not hold, so it is not sent either; 5, 6 and 10 do not fit a doula's electronic claim. "If none of the acceptable delay reasons apply, the claim is not payable." Q-EMED-8, Q-EMED-9 |
+| N47 | Nothing is payable after 24 months | rates.json, `filing`; claim/late.go, `windowOf` | [GB] | "All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished" | quoted | data | |
 | N48 | A returned claim is corrected within 60 days | rates.json:913, payerrates/claimsfacts.go:185 | [GB] | "it must be corrected and resubmitted within 60 days of the date of notification to the provider" | quoted | data | |
 | N49 | The 60 days run from the day of the payment decision | claim/status.go, claim/correct.go | [TG] | "(date of the remittance)" | quoted | data | The guide says it beside the 60 days. [GB] says "the date of notification". A denied Claim sent again as an original keeps the same 60 days |
 | N50 | Two corrections, then no more | rates.json:913, claim/correct.go:97-106 | [GB] | "Claims not correctly resubmitted within 60 days, or those continuing to not be payable after the second resubmission, are neither valid nor enforceable." | quoted | data | |
 | N51 | What counts as one of the two | claim/correct.go, `correctionsSpent` | [GB] | "If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days" | inferred | hardcoded | Each resend the clearinghouse accepted counts, a denied Claim sent again as an original included. The rule is written for those. Whether an adjustment to a paid claim uses one is not stated, and it is counted. Q-EMED-5 |
-| N52 | When the time or the tries run out, ask for a Two Year Claim Review | rates.json:913, claim/status.go:442-446 | [GB] | "The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department" | inferred | data | **Wrong**: that review is only for a claim over two years old. No source read gives a route for the rest. [#3866](https://github.com/markgoho/doula-cloud/issues/3866) |
+| N52 | A Claim over two years old names the Two Year Claim Review, what it is for, and its 60 days. Any other Claim that ran out of days or tries says no review is on record | rates.json, `lateReview`; claim/late.go, `reviewOf` | [GB] | "The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department"; "within 60 days of the date on the remittance advice" | quoted | data | Was wrong until [#3866](https://github.com/markgoho/doula-cloud/issues/3866), which reverses [#3383](https://github.com/markgoho/doula-cloud/issues/3383). [DF]: "There is no appeal process." The review wants the state's own denial first, and DoulaCloud does not send a Claim that old |
 | N53 | A denied Claim goes again as a new original, frequency 1, with no payer number | rates.json, `afterDenial`; claim/decision.go | [FAQ] | "Claims that were denied or rejected due to billing error should be corrected and rebilled as original claims." | quoted | data | [GP837] agrees: "Leave this field blank when submitting an original claim or resubmission of a denied claim." Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) on 2026-12-22, which reversed [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
 | N54 | A Claim paid in part goes again as frequency 7 | claim/correct.go:268 | [TG] | "Only previously paid claims can be adjusted" | quoted | hardcoded | |
 | N55 | A correction or a withdrawal names the last paid version's number | claim/decision.go, `lastPaid` | [DF] | "Provider-initiated adjustments would use the most recent paid TCN number." | quoted | generic | After a denied adjustment too: "You would adjust the original paid claim TCN number since that is the only paid claim in eMedNY." A number from an acknowledgment is never used. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
@@ -356,14 +356,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 13 | 29 | 17 |
+| New York fee-for-service | 13 | 30 | 16 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 3 | 0 |
 | Sending, responses and money | 13 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **73** | **123** | **17** |
+| **All** | **73** | **124** | **16** |
 
 What another state's Claim needs that is Go today, and not data:
 
@@ -386,9 +386,9 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [An eligibility check asks about the date of service, not today (#3862)](https://github.com/markgoho/doula-cloud/issues/3862) | E1 |
 | [An eligibility check for a Payer that starts in a later month waits for that month (#3887)](https://github.com/markgoho/doula-cloud/issues/3887) | E12, E13 |
 | [New York: a denied claim goes again as an original, and a correction or void names the last paid claim (#3863)](https://github.com/markgoho/doula-cloud/issues/3863) | N53, N55, N56, S5, C29, M6, built 2026-12-22 |
-| [New York: a claim sent after 90 days carries a delay reason code, or is not offered (#3864)](https://github.com/markgoho/doula-cloud/issues/3864) | N46 |
+| [New York: a claim sent after 90 days carries a delay reason code, or is not offered (#3864)](https://github.com/markgoho/doula-cloud/issues/3864) | N46, built 2026-12-22 |
 | [A Visit says where it happened, so a claim carries the right place of service and telehealth modifier (#3865)](https://github.com/markgoho/doula-cloud/issues/3865) | N23 to N26 |
-| [New York: the Two Year Claim Review is offered only for a claim more than two years old (#3866)](https://github.com/markgoho/doula-cloud/issues/3866) | N52 |
+| [New York: the Two Year Claim Review is offered only for a claim more than two years old (#3866)](https://github.com/markgoho/doula-cloud/issues/3866) | N52, built 2026-12-22 |
 | [The New York Certification Statement is checked on the day a claim is sent, and not for a plan's claim (#3867)](https://github.com/markgoho/doula-cloud/issues/3867) | N40, M9 |
 | [The group's own Certification Statement is recorded, and checked before a claim is sent (#3999)](https://github.com/markgoho/doula-cloud/issues/3999) | N41 |
 | [New York: care given while the Certification Statement had lapsed is named before a claim is sent (#4000)](https://github.com/markgoho/doula-cloud/issues/4000) | N40 |
@@ -431,6 +431,8 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-EMED-5** (N51): "Does an adjustment to a paid claim count toward the two resubmissions?"
 - **Q-EMED-6** (S5): "In an 835 with a paid amount of zero, what tells a denied claim from one that was approved and paid at zero? Does a 276/277 status answer give F2 for the first and F1 for the second, or can it give F0 or F4 for either?"
 - **Q-EMED-7** (N40): "A doula's ETIN certification lapsed for two weeks and was then renewed. Is a claim paid for a visit during those two weeks, if it is sent after the renewal?"
+- **Q-EMED-8** (N46): "Your 2021 FAQ says delay reason codes 2, 3, 11 and 15 must be billed on paper for professional claims. Is that still so, or can they go on an 837P now?"
+- **Q-EMED-9** (N46): "A claim was denied and more than 60 days have passed. Can it still go again with delay reason 4 or 8 if that reason's own 30 days have not ended?"
 
 ### Each Medicaid Managed Care plan
 
@@ -474,7 +476,8 @@ Support, from the Practice-facing Stedi account.
 - **GB**: eMedNY, [Information for All Providers, General Billing](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf), June 9, 2025
 - **GP837**: eMedNY, [General Professional Billing Guidelines](https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf), January 2022, the entries for CLM05-3 and REF F8
 - **TG**: eMedNY, [Guide to Timely Billing](https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf), 2018
-- **DF**: eMedNY, [FAQs on Delayed Claim Submission](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf)
+- **DF**: eMedNY, [FAQs on Delayed Claim Submission](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf), file dated January 6, 2021
+- **FOD-7001**: eMedNY, [Submitting Claims over 90 Days from Date of Service](https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf), February 19, 2026: the 90 days are calendar days, and the code goes in CLM20
 - **FAQ**: eMedNY, [HIPAA Support FAQs](https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*), GB01 and "Retros 835", updated June 1, 2026
 - **ETIN**: eMedNY, [ETIN](https://www.emedny.org/info/etin/)
 - **TPG**: eMedNY, [Trading Partner Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf), version 3.1.2, July 7, 2026

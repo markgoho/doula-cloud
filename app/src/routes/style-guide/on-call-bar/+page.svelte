@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import type { DemoVariant } from '../drag-surface/dragSurface.js';
 
-	type Shown = 'one-doula' | 'many-doulas' | 'on-the-page';
+	type Shown = 'one-doula' | 'many-doulas' | 'on-the-page' | 'short-stretches';
 
 	interface Properties {
 		shown?: Shown;
@@ -10,7 +10,8 @@
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'On call bar, one Doula', props: { shown: 'one-doula' } },
 		{ name: 'On call bar, many Doulas', props: { shown: 'many-doulas' } },
-		{ name: 'On call bar, as the On call page draws it', props: { shown: 'on-the-page' } }
+		{ name: 'On call bar, as the On call page draws it', props: { shown: 'on-the-page' } },
+		{ name: 'On call bar, stretches too short for a name', props: { shown: 'short-stretches' } }
 	];
 </script>
 
@@ -79,16 +80,49 @@
 		}
 	];
 
+	const covered = (id: string, startsAt: string, endsAt: string, coveringStaffId: string, coveringStaffName: string) => ({
+		...away(id, 'maya', `${startsAt}T05:00:00Z`, `${endsAt}T05:00:00Z`),
+		coveringStaffId,
+		coveringStaffName
+	});
+	const short: typeof many = [
+		{
+			name: 'Millie Boyd',
+			due: { day: '2027-01-04', label: 'Due Jan 4' },
+			source: {
+				window: whole,
+				doulas: [doula('maya', 'Maya Okonkwo', today, '2027-02-01')],
+				gaps: [
+					covered('c1', '2026-12-19', '2026-12-20', 'ortega', 'Maya Ortega'),
+					covered('c2', '2026-12-27', '2026-12-29', 'priya', 'Priya Vandermeulen-Achterberg, CD(DONA)'),
+					away('c3', 'maya', '2027-01-05T05:00:00Z', '2027-01-06T05:00:00Z'),
+					covered('c4', '2027-01-12', '2027-01-13', 'ortega', 'Maya Ortega')
+				]
+			}
+		},
+		{
+			name: 'Casey Estrada',
+			due: { day: '2026-12-22', label: 'Due Dec 22' },
+			source: {
+				window: whole,
+				doulas: [doula('maya', 'Maya Okonkwo', today, '2026-12-26'), doula('priya', 'Priya Raman', '2026-12-26', '2027-02-01')],
+				gaps: []
+			}
+		}
+	];
+
+	const manyShown = $derived(shown === 'short-stretches' ? short : many);
 	const rows = $derived(
 		shown === 'one-doula'
 			? solo.map((row) => ({ ...row, hue: row.clientId }))
-			: many.map((row) => ({ ...row, hue: undefined }))
+			: manyShown.map((row) => ({ ...row, hue: undefined }))
 	);
-	const isOnThePage = $derived(shown === 'on-the-page');
+	const isOnThePage = $derived(shown === 'on-the-page' || shown === 'short-stretches');
 	const headings: Record<Shown, string> = {
 		'one-doula': 'One Doula, in the Client’s hue',
 		'many-doulas': 'Many Doulas, one hue each',
-		'on-the-page': 'Gap worded as its action, due date as the pin alone'
+		'on-the-page': 'Gap worded as its action, due date as the pin alone',
+		'short-stretches': 'A line for each Doula whose stretch has no room for a name'
 	};
 	const heading = $derived(headings[shown]);
 	const segmentsOf = (row: { source: BarSource; hue?: string }): BarSegment[] =>

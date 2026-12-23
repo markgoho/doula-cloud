@@ -22,9 +22,9 @@ It says nothing about how a doula feels, what she uses today, or what she has lo
 
 ## The one sentence
 
-> DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone in a month, you won't be charged.
+> DoulaCloud is software for running a doula practice. $20 for each birth you take on. If you don't take on anyone in a month, you won't be charged.
 
-The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). ADR-0042 says "family" for what a Credit pays for. The copy says "client" (below).
+The first half is the category from `positioning.md`, part 5. The second half is the one assumption of that category the product refuses, said as a fact ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)). ADR-0042 says "family" for what a Credit pays for. The copy says "birth" (below).
 
 **The idea every surface repeats:** DoulaCloud is paid when the doula is. The words are [ADR-0048](../adr/0048-nothing-holds-a-practice-here-but-the-next-family.md)'s. They are the idea, and a surface need not print them.
 
@@ -38,7 +38,7 @@ The first half is the category from `positioning.md`, part 5. The second half is
 | 4. The plan | Three acts: start a practice, add a client, start work with that family. The agreement beside it: the price is published, an unspent Credit is refunded, and an Owner leaves with everything | Fact: ADR-0048 (three acts), ADR-0042, [ADR-0031](../adr/0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md) |
 | 5. The call to action | "Start": a Practice with three free Credits and no card. The smaller step is `hello@doula.cloud`, which reaches the founder | Fact: [ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md) |
 | 6. What failure looks like | **Not written.** No doula has named a loss, so there are no stakes here and no stakes section on the site | ADR-0047, ADR-0066 |
-| 7. What success looks like | Product facts in verbs: one family's contract, plans, visits, messages and invoice are on one record. In a month with no new client, you aren't charged | Fact. No picture of how a doula's life is changed is written |
+| 7. What success looks like | Product facts in verbs: one family's contract, plans, visits, messages and invoice are on one record. In a month when you don't take on anyone, you aren't charged | Fact. No picture of how a doula's life is changed is written |
 
 The book's 2.0 edition adds an identity line ("from X to Y"). It is **not written**: it would be a claim about who a doula is.
 
@@ -58,17 +58,19 @@ The founding facts, and nothing beside them (ADR-0044, ADR-0047):
 
 > 1. Set up your practice. You can do it without a credit card.
 > 2. Add a client.
-> 3. Start work with that client. Your first three are free.
+> 3. Start work with that client. Your first three births are free.
 
 The agreement, as three sentences a surface may use together or apart:
 
-> A Credit is $20. One Credit covers your work with one client for one baby.
+> A Credit is $20. One Credit covers one birth, with the visits before and after it.
 >
 > I'll refund any Credit you've bought and haven't used, up to three years after the day you bought it. Just email me, you don't need a reason.
 >
 > You can download everything and delete your practice yourself, without a call.
 
 The founder reworded the first two on 2026-12-07 (pass two). They state the same rule as the support page ([`support-page.md`](../copy/support-page.md), "Refunds and cancellation"), which ADR-0042 names as the guarantee. That page's refund section does legal work, and the page stays the authority: a surface that needs the whole rule links to it.
+
+**The price is said per birth (2026-12-22, [#4022](https://github.com/markgoho/doula-cloud/issues/4022)).** The founder chose "$20 for each birth you take on. Your first three are free." A price "per client" promised something DoulaCloud does not do: a past Client's next baby is another $20, and so is postpartum care sold and started on its own. Headlines, leads and meta descriptions say birth only, because most birth packages include postpartum visits, and `/pricing` gives the rest. The agreement's sentence is now "One Credit covers one birth, with the visits before and after it." The paragraph below is the 2026-12-07 record: its refusal of "family" stands, and its "client" no longer names what is paid for.
 
 **The copy says client.** ADR-0042 says "family", and the first draft of these sentences did too. The founder changed it to "client" on 2026-12-07, in pass two of the copy review: one family can use two Credits, so "family" misled. The unit is an Engagement: one Client and one baby (`GLOSSARY.md`). A Client who comes back for another baby starts a new Engagement and a new Credit ([ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md)). So no surface says "family" for what is paid for, and wherever a surface states what a Credit covers, it uses the agreement's sentence.
 
@@ -78,11 +80,11 @@ The site prints the price from `creditPrice` in `site/src/lib/legal.ts` and neve
 
 ### The January site's headline
 
-> I built software for running a doula practice. You pay when you take on a client.
+> I built software for running a doula practice. You pay for each birth, not each month.
 
 **The price is above the fold.** ADR-0042 decided it: $20 is in the home page's first screen after this headline, because one number with no tiers is the simplest pricing story and hiding it would read as custom pricing that does not exist. The line under the headline:
 
-> Each new client is $20. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
+> $20 for each birth you take on. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
 
 ### The waitlist broadcast's opening
 
@@ -92,7 +94,7 @@ The teaser promised "I'll write to you when it opens", and this is that email. T
 
 ### A post's intro
 
-> I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged.
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
 
 The founder names himself as the builder on the first mention, on every channel (ADR-0047).
 

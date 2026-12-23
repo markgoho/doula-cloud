@@ -854,6 +854,27 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		}
 	},
 	{
+		key: 'practices/[practiceId]/engagements/[engagementId]/add-visits',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/add-visits`,
+		h1: 'Add several Visits',
+		reach: (page) => expect(page.getByRole('button', { name: 'Check the Visits' })).toBeVisible()
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId]/add-visits/check',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/add-visits`,
+		h1: 'Check the Visits',
+		reach: async (page) => {
+			await page.getByRole('checkbox', { name: 'Monday' }).check();
+			await page.getByLabel('Start time').fill('21:00');
+			await page.getByLabel('First day').fill('2099-01-05');
+			await page.getByLabel('Last day').fill('2099-01-26');
+			await page.getByRole('button', { name: 'Check the Visits' }).click();
+			await expect(page).toHaveURL(/\/add-visits\/check$/);
+		}
+	},
+	{
 		// #3394: the draft Superbill seedStaffSide starts, on its prepare page.
 		key: 'practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]',
 		archetype: 'G',

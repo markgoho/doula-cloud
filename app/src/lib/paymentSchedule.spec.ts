@@ -81,8 +81,8 @@ describe('whatTheClientGets', () => {
 	const client = { clientHasEmail: true, clientEmailSuppressed: false, clientPortalInviteStatus: 'accepted' } as EngagementSummary;
 	const email = (changes: Partial<EngagementSummary>) => whatTheClientGets({ ...client, ...changes }, 3)[0]?.value;
 
-	it('counts an email for each Invoice only where one is sent', () => {
-		expect(email({})).toBe('3 emails now, one for each Invoice');
+	it('says one email for the whole schedule, only where one is sent', () => {
+		expect(email({})).toBe('1 email now, for all 3 Invoices');
 		expect(email({ clientHasEmail: false })).toBe('None. No email address on file');
 		expect(email({ clientEmailSuppressed: true })).toBe('None. The email address is blocked');
 		expect(email({ clientPortalInviteStatus: undefined })).toBe('None. Client sign-in: not invited');

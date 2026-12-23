@@ -404,6 +404,9 @@ type ClaimSubmission struct {
 	Lines                []ClaimLine
 	TotalChargeCents     int64
 	Resubmission         *Resubmission
+	// DelayReasonCode is the HIPAA code for why a claim is past the payer's
+	// filing limit, as the Practice stated it, empty on a claim sent in time.
+	DelayReasonCode string
 }
 
 // SubmissionReceipt is what the clearinghouse said to a submitted claim.

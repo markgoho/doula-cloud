@@ -281,7 +281,7 @@ export interface Doula {
  *
  * The filter is the roster's, not the caller's -- a Staff member without
  * the Doula role can never be named on a Visit (api/internal/visit's
- * `requireEligibleAssignee` refuses her), so offering her in a picker
+ * `decideEligible` refuses her), so offering her in a picker
  * would be offering a choice the BFF will reject.
  *
  * Throws with the response body text on a non-2xx response, the same as
@@ -534,7 +534,7 @@ export function unnameableHint(
  * empty string when the choice is fine.
  *
  * A hard block with the route out, prevented here and still enforced at
- * the BFF (`requireEligibleAssignee`) -- never a dismissible warning, and
+ * the BFF (`decideEligible`) -- never a dismissible warning, and
  * never letting the BFF's own `400` be the first a person hears of it.
  * An id that is not on the list at all is not this function's refusal to
  * make: an empty picker is its caller's own `required`-shaped check

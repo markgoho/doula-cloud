@@ -43,7 +43,7 @@ describe('The payment schedule check screen (#3939)', () => {
 		await expect.element(page.getByText('$41,666.67, due Sep 30, 2099')).toBeVisible();
 		await expect.element(page.getByText('$41,666.67, due Nov 29, 2099, week 37')).toBeVisible();
 		await expect.element(page.getByText('$125,000.01, $0.00 left to bill')).toBeVisible();
-		await expect.element(page.getByText('3 emails now, one for each Invoice')).toBeVisible();
+		await expect.element(page.getByText('1 email now, for all 3 Invoices')).toBeVisible();
 		await expect.element(page.getByText('All 3 Invoices from now, each with its due day')).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Change' }).nth(1)).toHaveAttribute('href', `${PARTS}#invoice-2-amount`);
 		expect(apiFetchWithSession).not.toHaveBeenCalled();

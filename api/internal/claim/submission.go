@@ -62,6 +62,8 @@ type Submission struct {
 	CanSendAgain   bool             `json:"canSendAgain"`
 	OverriddenBy   string           `json:"eligibilityOverriddenByName,omitempty"`
 	OverriddenAt   *time.Time       `json:"eligibilityOverriddenAt,omitempty"`
+	// DelayReason is the reason a late Claim went with, in plain words.
+	DelayReason string `json:"delayReason,omitempty"`
 }
 
 func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []Line) (Submission, bool, error) {
@@ -69,14 +71,14 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 	var status string
 	var outcome sql.NullString
 	var problems []byte
-	var by, overrideBy sql.NullString
+	var by, overrideBy, late sql.NullString
 	err := tx.QueryRowContext(ctx,
-		`SELECT o.status::text, o.outcome, o.created_at, o.answered_at, o.problems, rs.name, os.name, o.override_at
+		`SELECT o.status::text, o.outcome, o.created_at, o.answered_at, o.problems, rs.name, os.name, o.override_at, o.delay_reason
 		   FROM claim_submissions o
 		   LEFT JOIN staff rs ON rs.id = o.requested_by
 		   LEFT JOIN staff os ON os.id = o.override_by
 		  WHERE o.version_id = $1 ORDER BY o.created_at DESC, (o.status::text = 'dead_lettered'), o.id DESC LIMIT 1`, versionID,
-	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt)
+	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt, &late)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, false, nil
 	}
@@ -85,6 +87,11 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 		return s, false, wrap(err)
 	}
 	s.RequestedBy, s.OverriddenBy = by.String, overrideBy.String
+	if late.Valid && len(lines) > 0 {
+		payer, _ := payerrates.Must().Payer(lines[0].PayerID)
+		reason, _ := payer.LateClaims.Electronic(late.String)
+		s.DelayReason = reason.Label
+	}
 	switch {
 	case status == "dead_lettered":
 		s.Status, s.CanSendAgain = SubmissionFailed, true
@@ -123,9 +130,11 @@ func (w Worker) inner() outbox.Worker {
 type pendingSubmission struct {
 	id, practiceID, claimID, versionID string
 	attemptCount                       int
+	delay                              delay
 }
 
-const submissionClaimQuery = `SELECT o.id, o.practice_id, o.claim_id, o.version_id, o.attempt_count
+const submissionClaimQuery = `SELECT o.id, o.practice_id, o.claim_id, o.version_id, o.attempt_count,
+	          COALESCE(o.delay_reason, ''), COALESCE(o.delay_ended_on::text, '')
 	   FROM claim_submissions o
 	  WHERE ` + outbox.ClaimDueAliasO + `
 	  ORDER BY o.next_attempt_at
@@ -134,7 +143,7 @@ const submissionClaimQuery = `SELECT o.id, o.practice_id, o.claim_id, o.version_
 
 func scanSubmission(rows *sql.Rows) (pendingSubmission, error) {
 	var p pendingSubmission
-	err := rows.Scan(&p.id, &p.practiceID, &p.claimID, &p.versionID, &p.attemptCount)
+	err := rows.Scan(&p.id, &p.practiceID, &p.claimID, &p.versionID, &p.attemptCount, &p.delay.code, &p.delay.endedOn)
 	// coverage:ignore reason: DB scan failure, not exercised by unit tests
 	return p, wrap(err)
 }
@@ -164,7 +173,12 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	refusal, err := statementRefusal(clock.Into(ctx, func() time.Time { return now }), tx, p.practiceID, lines)
+	at := clock.Into(ctx, func() time.Time { return now })
+	if err := filingHold(at, tx, statusInput{practiceID: p.practiceID, claimID: p.claimID, versionID: p.versionID, lines: lines}, p.delay); err != nil {
+		return w.giveUp(ctx, tx, inner, p, engagementID, err)
+	}
+	req.DelayReasonCode = p.delay.code
+	refusal, err := statementRefusal(at, tx, p.practiceID, lines)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err

@@ -99,7 +99,7 @@ Subject: **DoulaCloud is open**
 
 > You put your name down so I'd write when DoulaCloud opened. DoulaCloud is open now.
 >
-> Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged. You can set up your practice without a credit card.
+> $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged. You can set up your practice without a credit card.
 >
 > DoulaCloud is a beta. Things will change as I hear from doulas, so if something doesn't work the way you'd expect, email me.
 >
@@ -111,13 +111,13 @@ Nobody gets an invitation by name. The founding grant it carried is withdrawn ([
 
 ### A group post, and the ad
 
-> I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged.
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
 
 The ad adds: "Adding another doula doesn't change what you pay."
 
 ### To a state association
 
-> I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged.
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
 >
 > Would you tell your members about it? I'm happy to show it to them on a call and answer questions.
 >

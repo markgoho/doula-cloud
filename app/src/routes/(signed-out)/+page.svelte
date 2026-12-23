@@ -164,7 +164,7 @@
 		<!-- ADR-0042: signup grants three Credits with no card, one per Engagement. -->
 		<p class="new-here">
 			New here? <Link href={resolve('/(signed-out)/signup')} label="Set up a Practice" />. Your
-			first three clients are free.
+			first three births are free.
 		</p>
 	</stack-l>
 {/snippet}

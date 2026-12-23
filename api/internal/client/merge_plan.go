@@ -214,16 +214,17 @@ func originOf(merged, joined, kept string) MergeOrigin {
 
 func movesOf(ctx context.Context, tx *sql.Tx, absorbedID string) (movedCounts, error) {
 	var moves movedCounts
-	err := tx.QueryRowContext(ctx,
-		`SELECT (SELECT count(*) FROM engagements WHERE client_id = $1),
-		        (SELECT count(*) FROM engagement_requests WHERE client_id = $1),
-		        (SELECT count(*) FROM client_portal_users WHERE client_id = $1 AND identity_uid IS NOT NULL),
-		        (SELECT count(*) FROM client_portal_users WHERE client_id = $1 AND state = ANY($2::portal_access_state[])),
-		        (SELECT count(*) FROM client_notes WHERE client_id = $1),
-		        (SELECT count(*) FROM consultation_requests WHERE client_id = $1)`,
+	for _, table := range movingTables() {
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM "+table+" WHERE client_id = $1", absorbedID).Scan(moves.of(table)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return movedCounts{}, fmt.Errorf("client: count merge moves: %w", err)
+		}
+	}
+	if err := tx.QueryRowContext(ctx,
+		`SELECT (SELECT count(*) FROM client_portal_users WHERE client_id = $1 AND identity_uid IS NOT NULL),
+		        (SELECT count(*) FROM client_portal_users WHERE client_id = $1 AND state = ANY($2::portal_access_state[]))`,
 		absorbedID, portalinvite.TransitionRevoke.FromStates(),
-	).Scan(&moves.Engagements, &moves.EngagementRequests, &moves.PortalAccounts, &moves.RevokedInvitations, &moves.Notes, &moves.ConsultationRequests)
-	if err != nil {
+	).Scan(&moves.PortalAccounts, &moves.RevokedInvitations); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return movedCounts{}, fmt.Errorf("client: count merge moves: %w", err)
 	}

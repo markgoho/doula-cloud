@@ -174,6 +174,23 @@ export interface ClaimCorrection {
 	namedBecause?: string;
 }
 
+export interface ClaimLate {
+	windowDays: number;
+	endedOn: string;
+	recordsYears: number;
+	reasons: ClaimLateReason[];
+	unsentReasons: string[];
+}
+
+export interface ClaimLateReason {
+	code: string;
+	label: string;
+	show: string;
+	days: number;
+	dateLabel?: string;
+	answeredOn?: string;
+}
+
 export interface ClaimLine {
 	lineId: string;
 	visitId: string;
@@ -218,6 +235,15 @@ export interface ClaimProblem {
 
 export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day';
 
+export interface ClaimReview {
+	name: string;
+	for: string;
+	needs: string;
+	days: number;
+	requestBy?: string;
+	sendTo: string[];
+}
+
 export type ClaimServiceID = 'birth' | 'perinatal';
 
 export interface ClaimStanding {
@@ -232,6 +258,7 @@ export interface ClaimStanding {
 	expectedCents: number;
 	lastCheck?: ClaimStatusCheck;
 	canVoid: boolean;
+	review?: ClaimReview;
 }
 
 export type ClaimState = 'not_sent' | 'not_accepted' | 'with_payer' | 'paid' | 'paid_in_part' | 'not_paid' | 'cannot_send_again' | 'voided';
@@ -264,6 +291,7 @@ export interface ClaimSubmission {
 	canSendAgain: boolean;
 	eligibilityOverriddenByName?: string;
 	eligibilityOverriddenAt?: string;
+	delayReason?: string;
 }
 
 export type ClaimSubmissionStatus = 'sending' | 'sent' | 'not_sent' | 'failed';
@@ -298,6 +326,7 @@ export interface ClaimView {
 	submission?: ClaimSubmission;
 	claimStatus: ClaimStanding;
 	correction?: ClaimCorrection;
+	late?: ClaimLate;
 }
 
 export interface ClaimVisitOption {
@@ -1072,7 +1101,7 @@ export interface ContractsListResponse {
 	total: number;
 }
 
-export type ContractsRemindWithheld = 'emailed_today' | 'on_its_way' | 'not_invited' | 'invite_lost' | 'no_access' | 'merged';
+export type ContractsRemindWithheld = 'emailed_today' | 'reminded_today' | 'on_its_way' | 'not_invited' | 'invite_lost' | 'no_access' | 'merged';
 
 export type ContractsReminderDelivery = 'queued' | 'sent' | 'not_delivered';
 
@@ -2604,6 +2633,13 @@ export interface Visit {
 	isOffEngagement: boolean;
 }
 
+export interface VisitAddedVisit {
+	visitId: string;
+	staffId: string;
+	scheduledAt: string;
+	scheduledEndAt?: string;
+}
+
 export interface VisitAssignee {
 	staffId: string;
 	name: string;
@@ -2614,6 +2650,11 @@ export interface VisitAssignee {
 
 export interface VisitAssigneesResponse {
 	items: VisitAssignee[];
+}
+
+export interface VisitBatchResponse {
+	visits: VisitAddedVisit[];
+	notifiedStaffIds: string[];
 }
 
 export interface VisitCreateResponse {
@@ -2641,6 +2682,7 @@ export interface VisitNotesResponse {
 }
 
 export interface VisitOverlap {
+	visitIndex?: number;
 	staffId: string;
 	staffName: string;
 	scheduledAt: string;
@@ -2781,6 +2823,7 @@ export interface BffAlsoBodies {
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitOverlapResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitOverlapResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientEditConflictResponse;
 }
 
@@ -3026,6 +3069,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitCreateResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitBatchResponse;
 	'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion': PayerenrollmentTask;
 	'POST /api/practices/{practiceId}/invoices/export': Blob;
 	'POST /api/practices/{practiceId}/invoices/list': PaymentsPracticeInvoicesResponse;

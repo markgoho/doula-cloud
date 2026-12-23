@@ -2,6 +2,7 @@ package push_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/push"
@@ -21,6 +22,9 @@ func TestFakePusher_RecordsCalls(t *testing.T) {
 	}
 	if calls[0].Subscription != sub || string(calls[0].Payload) != `{"engagementId":"e1"}` {
 		t.Fatalf("recorded call = %+v, want subscription %+v with the sent payload", calls[0], sub)
+	}
+	if got, want := pusher.Log(), []string{sub.Endpoint + ` {"engagementId":"e1"}`}; !slices.Equal(got, want) {
+		t.Fatalf("log = %v, want %v", got, want)
 	}
 }
 

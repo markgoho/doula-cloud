@@ -2,6 +2,7 @@ package contracts_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -116,8 +117,9 @@ func TestPostRemindContractHandler_RemindsTheClient(t *testing.T) {
 	if got, want := e.reminders(), []string{"staff " + e.Staff.ID}; len(got) != 1 || got[0] != want[0] {
 		t.Fatalf("reminders = %v, want %v", got, want)
 	}
-	if calls := e.pusher.Calls(); len(calls) != 1 {
-		t.Fatalf("pushes = %d, want 1", len(calls))
+	want := []string{`https://push.example.com/client-recipient {"engagementId":"` + e.Engagement.ID + `","kind":"contract"}`}
+	if got := e.pusher.Log(); !slices.Equal(got, want) {
+		t.Fatalf("pushes = %v, want %v", got, want)
 	}
 	if got := e.contract().Reminded; got == nil || !got.At.Equal(remindedNov20) {
 		t.Fatalf("GET reminded = %+v, want the reminder", got)
@@ -226,6 +228,8 @@ func TestPostRemindContractHandler_RefusesAClientTheReminderCannotReach(t *testi
 
 const msgRemindNoInviteWords = "This Client has not been invited to the portal yet, so a reminder has nowhere to go."
 
+const msgRemindedTodayWords = "This Client was already emailed about a Contract today. You can send a reminder tomorrow."
+
 const msgRemindMergedWords = "This Client record has been joined with another, so you cannot remind this Client about the Contract."
 
 // #2951: a Client is not emailed twice in a day, and the refusal says so
@@ -237,7 +241,7 @@ func TestPostRemindContractHandler_RefusesASecondReminderTheSameDay(t *testing.T
 	e.MoveClockTo(remindedNov20.Add(5 * time.Hour))
 	out := apierrtest.Expect(t, http.MethodPost, e.remind(), http.StatusConflict, e.As(e.Staff))
 
-	if out.Code != apierr.CodeFailedPrecondition || out.Message != "This Client was already emailed about a Contract today. You can send a reminder tomorrow." {
+	if out.Code != apierr.CodeFailedPrecondition || out.Message != msgRemindedTodayWords {
 		t.Fatalf("refusal = %+v", out)
 	}
 	if got := len(e.reminders()); got != 1 {
@@ -393,8 +397,8 @@ func TestListContracts_AClientEmailedAboutAnotherContractIsNotOfferedRemind(t *t
 	e.remindedAboutAnotherContract()
 
 	for _, item := range e.list("?view=sent").Items {
-		if item.CanRemind || item.CanRemindOn != nextDay {
-			t.Fatalf("%s: canRemind = %v on %q, want false until 2026-11-21", item.ContractID, item.CanRemind, item.CanRemindOn)
+		if item.CanRemind || item.CanRemindOn != nextDay || item.RemindWithheld != "reminded_today" {
+			t.Fatalf("%s: canRemind = %v on %q withheld %q, want reminded_today until 2026-11-21", item.ContractID, item.CanRemind, item.CanRemindOn, item.RemindWithheld)
 		}
 	}
 }
@@ -499,8 +503,11 @@ func TestRemindIsWithheldForTheReasonTheEndpointRefusesFor(t *testing.T) {
 		name, withheld, message string
 		prepare                 func(t *testing.T, e *env)
 	}{
-		{"emailed today", "emailed_today", "This Client was already emailed about a Contract today. You can send a reminder tomorrow.", func(_ *testing.T, e *env) {
+		{"reminded today", "reminded_today", msgRemindedTodayWords, func(_ *testing.T, e *env) {
 			e.seedNotice(e.Engagement.ID, kindReminder, statusSent, remindedNov20.Add(-time.Hour))
+		}},
+		{"sent today", "emailed_today", msgRemindedTodayWords, func(_ *testing.T, e *env) {
+			e.seedNotice(e.Engagement.ID, statusSent, statusSent, remindedNov20.Add(-time.Hour))
 		}},
 		{"on its way", withheldOnItsWay, "A reminder for this Contract is already on its way.", func(_ *testing.T, e *env) {
 			e.seedNotice(e.Engagement.ID, kindReminder, noticePending, remindedNov20.Add(-30*time.Hour))

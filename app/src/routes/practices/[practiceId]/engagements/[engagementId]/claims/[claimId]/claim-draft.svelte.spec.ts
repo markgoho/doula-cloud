@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { draft, fixture, notSent, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
+import { draft, fixture, lateDraft, notSent, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
@@ -29,6 +29,11 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 	apiFetchWithSession.mockImplementation(respond);
 	await render(Page, { data: fixtureData, params: fixture.params });
 }
+
+const answering = (claim: object) =>
+	setup((_path: string, init?: RequestInit) => jsonResponse(init?.method === 'POST' ? notSent : claim));
+const posted = () => apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
+const send = () => page.getByRole('button', { name: 'Send this Claim' });
 
 describe('The Claim draft screen (#3473)', () => {
 	it('names the Client, each line with what it was checked against, and the days left', async () => {
@@ -236,7 +241,6 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByText('Not sent. The clearinghouse refused this Claim before the payer saw it.')).toBeVisible();
 		await expect.element(page.getByRole('list', { name: 'Why it was not sent' })).toBeVisible();
 		await expect.element(page.getByText('The billing provider address needs a nine-digit ZIP code')).toBeVisible();
-		await expect.element(page.getByText('The last day to send in time is 2027-06-08.')).toBeVisible();
 		await expect.element(page.getByText(`${longDoula} confirmed this Client's coverage another way.`)).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
 	});
@@ -249,10 +253,69 @@ describe('The Claim draft screen (#3473)', () => {
 	it('sends again a Claim that could not be sent', async () => {
 		await setup((path, init) => jsonResponse(init?.method === 'POST' ? notSent : sendFailed));
 
-		await expect.element(page.getByText('We could not reach the clearinghouse, so nothing was filed.')).toBeVisible();
+		await expect.element(page.getByText('Nothing was filed.')).toBeVisible();
 		await page.getByRole('button', { name: 'Send again' }).click();
 
 		await expect.element(page.getByText('Not sent. The clearinghouse refused this Claim before the payer saw it.')).toBeVisible();
+	});
+
+	describe('a Claim past the filing window (#3864)', () => {
+		it('asks why with nothing chosen, and sends nothing until a reason and its date are given', async () => {
+			await answering(lateDraft);
+			await expect.element(page.getByText('90 days ended: May 30, 2027')).toBeVisible();
+			for (const radio of page.getByRole('radio').all()) await expect.element(radio).not.toBeChecked();
+
+			await send().click();
+			await expect.element(page.getByText('Choose why this Claim is late')).toBeVisible();
+
+			await page.getByRole('radio', { name: "The Client's eligibility was decided late or backdated" }).click();
+			await send().click();
+			await expect.element(page.getByText('Enter this date')).toBeVisible();
+
+			const date = page.getByRole('group', { name: 'Date of the eligibility notice' });
+			await date.getByLabelText('Month').fill('5');
+			await send().click();
+			expect(posted()).toBeUndefined();
+
+			await date.getByLabelText('Day').fill('20');
+			await date.getByLabelText('Year').fill('2027');
+			await send().click();
+			await expect.element(page.getByText('Not sent.', { exact: false }).first()).toBeVisible();
+			expect(sentJson(posted()?.[1])).toEqual({
+				coverageConfirmedElsewhere: false,
+				paymentTrackedElsewhere: false,
+				delayReason: '8',
+				delayEndedOn: '2027-05-20'
+			});
+		});
+
+		it("asks no date for a denial, which has the payer's own", async () => {
+			await answering(lateDraft);
+			await expect.element(page.getByText('Send within 60 days of Jun 1, 2027')).toBeVisible();
+			await page.getByRole('radio', { name: 'The payer denied or returned this Claim, and you fixed it' }).click();
+			await send().click();
+			await expect.poll(() => posted()).toBeDefined();
+			expect(sentJson(posted()?.[1])).toEqual({ coverageConfirmedElsewhere: false, paymentTrackedElsewhere: false, delayReason: '9' });
+		});
+
+		it('says it cannot be sent, and offers no send, when none of them fits', async () => {
+			await answering(lateDraft);
+			await page.getByRole('radio', { name: 'None of these' }).click();
+			await expect.element(page.getByText("Can't be sent: no delay reason fits")).toBeVisible();
+			await expect.element(page.getByRole('list', { name: "Reasons DoulaCloud can't send" }).getByText('A court case')).toBeVisible();
+			await expect.element(send()).not.toBeInTheDocument();
+		});
+
+		it('asks again before a Claim that failed goes again, and offers nothing where the payer has no rule', async () => {
+			await answering({ ...sendFailed, late: { ...lateDraft.late, reasons: [], unsentReasons: [] } });
+			await expect.element(page.getByText("Can't be sent: no delay reason fits")).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+		});
+
+		it('shows the reason a sent Claim went with', async () => {
+			await answering({ ...notSent, submission: { ...notSent.submission, delayReason: 'Your Medicaid enrollment was approved or changed late' } });
+			await expect.element(page.getByText('Reason it was late: Your Medicaid enrollment was approved or changed late')).toBeVisible();
+		});
 	});
 
 	it('shows the refusal when the attestation is not hers to give', async () => {

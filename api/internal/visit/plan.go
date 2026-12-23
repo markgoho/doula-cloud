@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -14,7 +15,10 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-const fieldScheduledEndAt = "scheduledEndAt"
+const (
+	fieldScheduledAt    = "scheduledAt"
+	fieldScheduledEndAt = "scheduledEndAt"
+)
 
 // Plan is when a Visit is meant to start and end (#3935). It is not when the
 // Visit did start or how long it lasted: those are TimingHandler's. A nil
@@ -24,49 +28,100 @@ type Plan struct {
 	End   *time.Time
 }
 
-// parsePlan reads a Plan off a request, writing the refusal itself. An End is
-// after its Start and no later than the same clock time the next day in the
-// Practice's zone, which is 23 or 25 hours away twice a year (ADR-0036).
+// refusal is a check's answer, returned rather than written so that a request
+// for several Visits can say which of them it is about. field is empty where
+// the refusal is about no one field.
+type refusal struct {
+	status  int
+	message string
+	field   string
+}
+
+func (rf *refusal) write(w http.ResponseWriter) {
+	if rf.field == "" {
+		apierr.WriteError(w, rf.message, rf.status)
+		return
+	}
+	apierr.WriteFieldError(w, rf.status, apierr.CodeForStatus(rf.status), rf.field, rf.message)
+}
+
+// parsePlan is readPlan for a request about one Visit, writing the refusal
+// itself.
 func parsePlan(w http.ResponseWriter, r *http.Request, c staffauth.Call, rawStart, rawEnd *string) (Plan, bool) {
-	start, ok := parseScheduledAt(w, rawStart)
-	if !ok {
-		return Plan{}, false
-	}
-	if rawEnd == nil {
-		return Plan{Start: start}, true
-	}
-	end, err := time.Parse(time.RFC3339, *rawEnd)
-	if err != nil {
-		apierr.WriteError(w, "The Visit's end must be an RFC3339 timestamp", http.StatusBadRequest)
-		return Plan{}, false
-	}
-	if start == nil {
-		refuseEnd(w, "Enter the day and time of the Visit before its end time")
-		return Plan{}, false
-	}
-	if !end.After(*start) {
-		refuseEnd(w, "Enter an end time after the Visit starts")
-		return Plan{}, false
-	}
-	zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+	plan, refused, err := readPlan(practiceZone(r.Context(), c), rawStart, rawEnd)
 	if err != nil {
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return Plan{}, false
 	}
-	if end.After(start.In(zone).AddDate(0, 0, 1)) {
-		refuseEnd(w, "Enter an end time within a day of the start")
+	if refused != nil {
+		refused.write(w)
 		return Plan{}, false
 	}
-	return Plan{Start: start, End: &end}, true
+	return plan, true
 }
 
-func refuseEnd(w http.ResponseWriter, message string) {
-	apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldScheduledEndAt, message)
+// practiceZone reads the Practice's zone the first time it is asked for it,
+// and once.
+func practiceZone(ctx context.Context, c staffauth.Call) func() (*time.Location, error) {
+	return sync.OnceValues(func() (*time.Location, error) {
+		zone, err := practicetimezone.Load(ctx, c.Tx, c.PracticeID)
+		if err != nil {
+			return nil, fmt.Errorf("visit: load Practice zone: %w", err)
+		}
+		return zone, nil
+	})
+}
+
+// readPlan reads a Plan off a request. An End is after its Start and no later
+// than the same clock time the next day in the Practice's zone, which is 23 or
+// 25 hours away twice a year (ADR-0036).
+func readPlan(loadZone func() (*time.Location, error), rawStart, rawEnd *string) (Plan, *refusal, error) {
+	var start *time.Time
+	if rawStart != nil {
+		parsed, ok := parseInstant(*rawStart)
+		if !ok {
+			return Plan{}, &refusal{status: http.StatusBadRequest, message: "The Visit's start must be an RFC3339 timestamp"}, nil
+		}
+		start = &parsed
+	}
+	if rawEnd == nil {
+		return Plan{Start: start}, nil, nil
+	}
+	end, ok := parseInstant(*rawEnd)
+	if !ok {
+		return Plan{}, &refusal{status: http.StatusBadRequest, message: "The Visit's end must be an RFC3339 timestamp"}, nil
+	}
+	if start == nil {
+		return Plan{}, badEnd("Enter the day and time of the Visit before its end time"), nil
+	}
+	if !end.After(*start) {
+		return Plan{}, badEnd("Enter an end time after the Visit starts"), nil
+	}
+	zone, err := loadZone()
+	if err != nil {
+		return Plan{}, nil, err
+	}
+	if end.After(start.In(zone).AddDate(0, 0, 1)) {
+		return Plan{}, badEnd("Enter an end time within a day of the start"), nil
+	}
+	return Plan{Start: start, End: &end}, nil, nil
+}
+
+func parseInstant(raw string) (time.Time, bool) {
+	at, err := time.Parse(time.RFC3339, raw)
+	return at, err == nil
+}
+
+func badEnd(message string) *refusal {
+	return &refusal{status: http.StatusBadRequest, message: message, field: fieldScheduledEndAt}
 }
 
 // Overlap is a Visit the Doula already holds during a Plan. It names no
 // Client: the caller may be a contractor who has no reach to that Engagement.
+// VisitIndex is set where the request adds several Visits: which of them
+// overlaps, counted from 0. The Visit it overlaps may be another of them.
 type Overlap struct {
+	VisitIndex     *int       `json:"visitIndex,omitempty"`
 	StaffID        string     `json:"staffId"`
 	StaffName      string     `json:"staffName"`
 	ScheduledAt    time.Time  `json:"scheduledAt"`
@@ -135,14 +190,18 @@ func warnOfOverlap(w http.ResponseWriter, r *http.Request, c staffauth.Call, sta
 		return false, false
 	}
 	if len(found) > 0 && !isAllowed {
-		apierr.WriteJSON(w, http.StatusConflict, OverlapResponse{
-			Code:     apierr.CodeVisitOverlap,
-			Message:  found[0].StaffName + " already has a Visit then",
-			Overlaps: found,
-		})
+		writeOverlaps(w, found)
 		return false, false
 	}
 	return len(found) > 0, true
+}
+
+func writeOverlaps(w http.ResponseWriter, found []Overlap) {
+	apierr.WriteJSON(w, http.StatusConflict, OverlapResponse{
+		Code:     apierr.CodeVisitOverlap,
+		Message:  found[0].StaffName + " already has a Visit then",
+		Overlaps: found,
+	})
 }
 
 func withOverlap(diff map[string]any, overlaps bool) map[string]any {

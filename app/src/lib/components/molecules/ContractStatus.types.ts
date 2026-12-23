@@ -13,7 +13,7 @@ export const VOID_CONSEQUENCE =
 
 export interface Properties {
 	/**
-	Why a reminder is not offered, said in words in its place (#2981). "emailed_today" is said by canRemindOn's day.
+	Why a reminder is not offered, said in words in its place (#2981). "emailed_today" and "reminded_today" are said with canRemindOn's day.
 	*/
 	remindWithheld?: RemindWithheld;
 	/**

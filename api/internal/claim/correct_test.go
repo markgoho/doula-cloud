@@ -81,7 +81,7 @@ func TestCorrect_OpensTheSentVersionAsADraftWithANewNumberAndThePayersClaimNumbe
 	}
 	st := draft.ClaimStatus
 	if st.State != claim.StateNotSent || st.Action == nil || st.Action.Code != claim.ActionSend || st.TriesLeft == nil || *st.TriesLeft != 2 ||
-		st.Deadline == nil || st.Deadline.Label != "Correct by" || st.Deadline.Date != correctByDay || st.Reason != "" {
+		st.Deadline == nil || st.Deadline.Label != labelCorrect || st.Deadline.Date != correctByDay || st.Reason != "" {
 		t.Fatalf("a correction shows its tries and its deadline: %+v", st)
 	}
 	if testdb.Scalar[string](t, e.DB.Admin, `SELECT payer_claim_number FROM claim_versions WHERE id = $1`, draft.VersionID) != payerNumber ||

@@ -309,6 +309,18 @@ export function errorsFromCause(
 	return [{ message: SERVICE_PROBLEM }];
 }
 
+/**
+ * `errorsFromCause`, for a screen that checks several things at once: each
+ * field the BFF refused is an entry in the words `entryFor` gives it, and a
+ * lost connection is said as one.
+ */
+export function namedRefusals(cause: unknown, entryFor: (key: string, detail: string, message: string) => FormError): FormError[] {
+	if (isFormErrors(cause)) return cause;
+	if (cause instanceof TypeError) return [{ message: CONNECTION_PROBLEM }];
+	if (!(cause instanceof RefusalError) || !cause.details) return errorsFromCause(cause);
+	return Object.entries(cause.details).map(([key, detail]) => entryFor(key, detail, cause.message));
+}
+
 /*
  * What a refusal turned out to be: something to fix, or something to
  * press through.

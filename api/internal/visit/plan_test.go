@@ -228,7 +228,8 @@ func TestPracticeSchedule_CarriesThePlannedEnd(t *testing.T) {
 }
 
 // Which plans overlap: each case is a Visit the Doula holds and one being
-// added. A Visit with no end counts as its start alone.
+// added. A Visit with no end counts as its start alone. The rule is the same
+// whether the held one is saved already or is another of the same set (#3936).
 func TestCreate_WarnsWhereTheDoulasVisitsOverlap(t *testing.T) {
 	at := func(hour int) *time.Time { return new(planned(hour)) }
 	for name, c := range map[string]struct {
@@ -256,11 +257,19 @@ func TestCreate_WarnsWhereTheDoulasVisitsOverlap(t *testing.T) {
 			if c.end != nil {
 				request.ScheduledEndAt = rfc3339(*c.end)
 			}
+			want := http.StatusConflict
 			if !c.warns {
-				e.create(request)
-				return
+				want = http.StatusCreated
 			}
-			e.refuseCreate(request, http.StatusConflict)
+			reqtest.ExpectStatus(t, http.MethodPost, e.visitsURL(""), want, e.SignedIn, reqtest.JSON(request))
+
+			inOneSet := newEnv(t, signedInAs(fixture.Doula()))
+			held := visit.BatchVisit{ScheduledAt: rfc3339(*c.heldStart)}
+			if c.heldEnd != nil {
+				held.ScheduledEndAt = rfc3339(*c.heldEnd)
+			}
+			added := visit.BatchVisit{ScheduledAt: request.ScheduledAt, ScheduledEndAt: request.ScheduledEndAt}
+			reqtest.ExpectStatus(t, http.MethodPost, inOneSet.visitsURL(batchPath), want, inOneSet.SignedIn, reqtest.JSON(batch(held, added)))
 		})
 	}
 }

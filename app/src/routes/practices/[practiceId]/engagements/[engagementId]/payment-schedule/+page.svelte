@@ -13,7 +13,6 @@
 		calendarDayIn,
 		cardPaymentsRefusal,
 		cardPaymentsWait,
-		clientHasNoEmailMessage,
 		formatAmount,
 		loadBillingMode,
 		loadInvoices,
@@ -112,8 +111,7 @@
 					isMedicaidBlocked: medicaid.blocked,
 					isNothingLeftToBill: left === 0,
 					billingMode,
-					clientsCanPay: data.clientsCanPay,
-					hasClientEmail: data.clientHasEmail
+					clientsCanPay: data.clientsCanPay
 				})
 			};
 		}, 'We could not load what is left to bill.');
@@ -131,8 +129,7 @@
 			unbillable: unbillableContractMessage(read.value.contractStatus),
 			medicaid: MEDICAID_REFUSAL,
 			nothing: 'Nothing is left to bill on this Contract.',
-			'cannot-pay': waitWords.message,
-			'no-email': clientHasNoEmailMessage
+			'cannot-pay': waitWords.message
 		};
 		return messages[read.value.block];
 	});

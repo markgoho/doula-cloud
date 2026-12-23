@@ -53,6 +53,8 @@ type env struct {
 	fake           *clearinghouse.Fake
 	registry       *clearinghouse.Registry
 	eligibilityOff *atomic.Bool
+	// now is when the payer answers and the outbox drains; moveTo changes it.
+	now time.Time
 }
 
 // newEnv is an Owner who is also a Doula, at a Brooklyn Practice with a Rochester Client, ready to
@@ -79,7 +81,7 @@ func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOp
 		fixture.WithEngagement(fixture.DueDate("2027-06-01")), fixture.At(today),
 		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
 	}, opts...)
-	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry, eligibilityOff: off}
+	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry, eligibilityOff: off, now: today}
 	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Brooklyn' WHERE id = $2`, groupNPI, e.Practice.ID)
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
 	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)

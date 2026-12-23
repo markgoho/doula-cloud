@@ -67,18 +67,18 @@ No pop-up, no bar that follows the reader down the page, and no chat window (ADR
 | Where | Words |
 |---|---|
 | `<title>` | Software for running a doula practice \| DoulaCloud |
-| Meta description | DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone in a month, you won't be charged. |
-| `og:title` | I built software for running a doula practice. You pay when you take on a client. |
-| `og:description` | Each new client is $20. Your first three are free. I'll only ask for a credit card when you buy your first Credit. |
-| The social card, and its alt text | The mark and the name, and under them the headline, word for word: I built software for running a doula practice. You pay when you take on a client. |
+| Meta description | DoulaCloud is software for running a doula practice. $20 for each birth you take on. If you don't take on anyone in a month, you won't be charged. |
+| `og:title` | I built software for running a doula practice. You pay for each birth, not each month. |
+| `og:description` | $20 for each birth you take on. Your first three are free. I'll only ask for a credit card when you buy your first Credit. |
+| The social card, and its alt text | The mark and the name, and under them the headline, word for word: I built software for running a doula practice. You pay for each birth, not each month. |
 
 The teaser's card ("Doula. Scheduler. Bookkeeper. Contract writer.") comes down with the teaser. #284 draws the new one in the brand sheet's tokens.
 
 ---
 
-# I built software for running a doula practice. You pay when you take on a client.
+# I built software for running a doula practice. You pay for each birth, not each month.
 
-Each new client is $20. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
+$20 for each birth you take on. Your first three are free. I'll only ask for a credit card when you buy your first Credit.
 
 DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices.
 
@@ -90,9 +90,9 @@ Beside it, the bill:
 
 | What you pay | |
 | --- | --- |
-| Your first three clients | $0 |
-| Each client after that | $20 |
-| A month when you take on no new client | $0 |
+| Your first three births | $0 |
+| Each birth after that | $20 |
+| A month when you don't take on anyone | $0 |
 | Every feature | Included |
 
 Sales tax is added where it applies.
@@ -119,7 +119,7 @@ Sales tax is added where it applies.
 
 ## What DoulaCloud costs
 
-A Credit is $20. One Credit covers your work with one client for one baby.
+A Credit is $20. One Credit covers one birth, with the visits before and after it.
 
 You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged.
 
@@ -137,7 +137,7 @@ The three years is for the refund. Credits don't expire.
 
 1. Set up your practice. You can do it without a credit card.
 2. Add a client.
-3. Start work with that client. Your first three are free.
+3. Start work with that client. Your first three births are free.
 
 **[Start]**
 
@@ -161,7 +161,7 @@ You can download everything and delete your practice yourself, without a call.
 
 ## Set up your practice
 
-Your first three clients are free. DoulaCloud is for practices in the United States.
+Your first three births are free. DoulaCloud is for practices in the United States.
 
 **[Start]**
 
@@ -173,7 +173,8 @@ Or write to me at hello@doula.cloud.
 
 | Part | What it is doing | The record |
 |---|---|---|
-| The headline and the line under it | Fixed word for word. The price is in the first screen | `message.md`; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
+| The headline and the line under it | Fixed word for word. The price is in the first screen, and it is said per birth (2026-12-22, #4022) | `message.md`; [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md) |
+| "A month when you don't take on anyone" | "No new birth" would be untrue of a month that starts postpartum care on its own, which is another Credit. "Anyone" covers both | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
 | "DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices." | #868 and #284 require that "is this for doulas" and "does it do birth plans" are answered before the reader is asked to start. The headline answers the first. This line answers the second, above the first "Start" | #868's third criterion; `message.md`, the script, part 7 |
 | "Start", and "Or write to me" | The one ask, and the smaller step | ADR-0044 |
 | What DoulaCloud does | The work that comes with each family, as what the product does on trunk. Each line is a label and one sentence. No line says how the work feels | `message.md`, the script, part 2, and the check against trunk; Voice rule 5 |

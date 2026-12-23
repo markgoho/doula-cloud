@@ -1,0 +1,323 @@
+package claim
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/superbill"
+)
+
+// The refusals a send past the payer's filing window gives.
+const (
+	MsgDelayReasonNeeded = "Choose why this Claim is late"
+	MsgDelayReasonUnfit  = "This reason does not fit this Claim. Choose another"
+	MsgDelayDateNeeded   = "Enter the date the delay ended"
+	MsgDelayDateFuture   = "The date the delay ended must be today or in the past"
+	fieldDelayReason     = "delayReason"
+	fieldDelayEndedOn    = "delayEndedOn"
+)
+
+var (
+	errWindowClosed = errors.New("claim: the payer's time for this Claim has ended")
+	errLate         = errors.New("claim: the Claim is past the filing window and carries no delay reason that still holds")
+)
+
+// Late is what a Claim past its payer's filing window needs before it can be
+// sent (#3864). The sender picks the reason: none is ever chosen for her.
+type Late struct {
+	WindowDays int    `json:"windowDays"`
+	EndedOn    string `json:"endedOn"`
+	// RecordsYears is how long the payer wants the proof of the delay kept.
+	RecordsYears int          `json:"recordsYears"`
+	Reasons      []LateReason `json:"reasons"`
+	// UnsentReasons are the payer's others, which DoulaCloud cannot send.
+	UnsentReasons []string `json:"unsentReasons"`
+}
+
+// LateReason is a delay reason the Claim may be sent with. AnsweredOn is the
+// day the payer denied or returned it, where the reason counts from that; a
+// reason without one asks for the date its DateLabel names.
+type LateReason struct {
+	Code       string `json:"code"`
+	Label      string `json:"label"`
+	Show       string `json:"show"`
+	Days       int    `json:"days"`
+	DateLabel  string `json:"dateLabel,omitempty"`
+	AnsweredOn string `json:"answeredOn,omitempty"`
+	reason     payerrates.DelayReason
+}
+
+// Review is where a person asks for a Claim past the payer's final window to
+// be paid (#3866). RequestBy is set once the payer's denial for that is here.
+type Review struct {
+	Name      string   `json:"name"`
+	For       string   `json:"for"`
+	Needs     string   `json:"needs"`
+	Days      int      `json:"days"`
+	RequestBy string   `json:"requestBy,omitempty"`
+	SendTo    []string `json:"sendTo"`
+}
+
+type delay struct{ code, endedOn string }
+
+// sendWindow is what the payer's deadlines say about sending a version: the
+// date to show, and why it can no longer go, empty while it can.
+type sendWindow struct {
+	deadline *StatusDeadline
+	closed   string
+}
+
+func isPastFinal(filing *payerrates.Filing, lines []Line, today string) (string, bool) {
+	final, ok := filing.FinalBy(earliestService(lines))
+	return final, ok && today > final
+}
+
+func finalClosed(final string) string {
+	return "The last day this care could be paid for was " + prettyDate(final) + "."
+}
+
+func correctionClosed(by string) string {
+	return "The time to correct this Claim ended on " + prettyDate(by) + "."
+}
+
+// windowOf reads the payer's deadlines for a version nobody has decided yet. A
+// withdrawal has none. A correction of a paid Claim is bound by the days from
+// the payer's answer, and any other sending by the final window too.
+func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, filing *payerrates.Filing, today string) (sendWindow, error) {
+	var w sendWindow
+	if in.frequency == FrequencyVoid {
+		return w, nil
+	}
+	final, over := isPastFinal(filing, in.lines, today)
+	if over && in.frequency != FrequencyCorrection {
+		w.closed = finalClosed(final)
+		return w, nil
+	}
+	if in.follows {
+		answered, err := correctedAnswer(ctx, tx, in.versionID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return w, err
+		}
+		if by, ok := filing.CorrectBy(answered); ok {
+			if in.frequency != FrequencyCorrection && final != "" {
+				by = min(by, final)
+			}
+			w.deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
+			if by < today {
+				w.closed = correctionClosed(by)
+			}
+		}
+		return w, nil
+	}
+	if timely, ok := filing.TimelyBy(earliestService(in.lines)); ok {
+		w.deadline = &StatusDeadline{Label: "Send by", Date: timely}
+		if today > timely {
+			w.deadline.Label = fmt.Sprintf("%d days ended", filing.TimelyDays)
+		}
+	}
+	return w, nil
+}
+
+// correctedAnswer is the day the payer answered the version this one follows.
+func correctedAnswer(ctx context.Context, tx *sql.Tx, versionID string) (string, error) {
+	var on string
+	err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(p.paid_on, p.received_at::date)::text FROM claim_payments p
+		  WHERE p.version_id = (SELECT corrects_version_id FROM claim_versions WHERE id = $1)
+		  ORDER BY p.received_at DESC, p.id DESC LIMIT 1`, versionID).Scan(&on)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return on, wrap(err)
+}
+
+// returnedOn is the day the payer last returned any version of a Claim before
+// deciding it, empty when it never has.
+func returnedOn(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (string, error) {
+	var at time.Time
+	err := tx.QueryRowContext(ctx,
+		`SELECT received_at FROM claim_acknowledgments WHERE claim_id = $1 AND NOT accepted ORDER BY received_at DESC LIMIT 1`, claimID).Scan(&at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", wrap(err)
+	}
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", wrap(err)
+	}
+	return at.In(zone).Format(time.DateOnly), nil
+}
+
+const deniedAsLate = `
+SELECT EXISTS (
+  SELECT 1 FROM claim_payments p JOIN claim_versions v ON v.id = p.version_id
+   WHERE v.claim_id = $1
+     AND (p.adjustments @> jsonb_build_array(jsonb_build_object('code', $2::text))
+          OR EXISTS (SELECT 1 FROM claim_payment_lines pl
+                      WHERE pl.payment_id = p.id AND pl.adjustments @> jsonb_build_array(jsonb_build_object('code', $2::text)))))`
+
+const sentBefore = `
+SELECT EXISTS (
+  SELECT 1 FROM claim_submissions s
+    JOIN claims c ON c.id = s.claim_id
+    JOIN engagements e ON e.id = c.engagement_id
+    JOIN claim_lines l ON l.version_id = s.version_id
+   WHERE s.practice_id = $1 AND s.outcome = 'accepted' AND l.payer_id = $2
+     AND e.client_id = (SELECT e2.client_id FROM claims c2 JOIN engagements e2 ON e2.id = c2.engagement_id WHERE c2.id = $3))`
+
+// loadLate is the question a Claim past its filing window asks, nil when it is
+// in time, is a withdrawal, or goes to a payer whose window is not on file. A
+// reason the Claim's own facts rule out is not in it.
+func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput, today string) (*Late, error) {
+	timely, ok := payer.Filing.TimelyBy(earliestService(in.lines))
+	if !ok || today <= timely || in.frequency == FrequencyVoid {
+		return nil, nil //nolint:nilnil // nil is the answer "not late", which a caller reads as such
+	}
+	late := &Late{WindowDays: payer.Filing.TimelyDays, EndedOn: timely, Reasons: []LateReason{}, UnsentReasons: []string{}}
+	rules := payer.LateClaims
+	if rules == nil {
+		return late, nil
+	}
+	late.RecordsYears = rules.RecordsYears
+
+	use, answered := payerrates.LateFirst, ""
+	var err error
+	switch {
+	case in.frequency == FrequencyCorrection:
+		use = payerrates.LateCorrection
+	case in.follows:
+		use = payerrates.LateResent
+		answered, err = correctedAnswer(ctx, tx, in.versionID)
+	default:
+		if answered, err = returnedOn(ctx, tx, in.practiceID, in.claimID); answered != "" {
+			use = payerrates.LateResent
+		}
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	var wasLate, isKnown bool
+	if err := tx.QueryRowContext(ctx, deniedAsLate, in.claimID, rules.TimelinessCode).Scan(&wasLate); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	if err := tx.QueryRowContext(ctx, sentBefore, in.practiceID, payer.ID, in.claimID).Scan(&isKnown); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	for _, r := range rules.Reasons {
+		if !slices.Contains(r.Fits, use) || (r.FirstClaimOnly && isKnown) {
+			continue
+		}
+		if r.Send != payerrates.LateElectronic {
+			late.UnsentReasons = append(late.UnsentReasons, r.Label)
+			continue
+		}
+		offered := LateReason{Code: r.Code, Label: r.Label, Show: r.Show, Days: r.Days, DateLabel: r.DateLabel, reason: r}
+		if r.FromAnswer {
+			by, ok := r.EndsOn(answered)
+			if !ok || today > by || wasLate {
+				continue
+			}
+			offered.AnsweredOn = answered
+		}
+		late.Reasons = append(late.Reasons, offered)
+	}
+	return late, nil
+}
+
+// answer checks what the sender gave against what the Claim may be sent with.
+// It returns the field at fault and the message, both empty when it holds.
+func (l *Late) answer(req SendRequest, today string) (given *delay, field, message string) {
+	if l == nil {
+		return nil, "", ""
+	}
+	if req.DelayReason == "" {
+		return nil, fieldDelayReason, MsgDelayReasonNeeded
+	}
+	at := slices.IndexFunc(l.Reasons, func(r LateReason) bool { return r.Code == req.DelayReason })
+	if at < 0 {
+		return nil, fieldDelayReason, MsgDelayReasonUnfit
+	}
+	chosen := l.Reasons[at]
+	ended := chosen.AnsweredOn
+	if ended == "" {
+		ended = req.DelayEndedOn
+	}
+	by, ok := chosen.reason.EndsOn(ended)
+	switch {
+	case !ok:
+		return nil, fieldDelayEndedOn, MsgDelayDateNeeded
+	case ended > today:
+		return nil, fieldDelayEndedOn, MsgDelayDateFuture
+	case today > by:
+		return nil, fieldDelayEndedOn, fmt.Sprintf("This reason lasts %d days. It ended on %s", chosen.Days, prettyDate(by))
+	}
+	return &delay{code: chosen.Code, endedOn: ended}, "", ""
+}
+
+// filingHold is why a queued version may no longer be filed: the days run on
+// while a send waits, and a claim counts as sent on the day the payer gets it.
+func filingHold(ctx context.Context, tx *sql.Tx, in statusInput, given delay) error {
+	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT frequency_code, corrects_version_id IS NOT NULL FROM claim_versions WHERE id = $1`, in.versionID).
+		Scan(&in.frequency, &in.follows); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	payer, _ := payerrates.Must().Payer(in.lines[0].PayerID)
+	window, err := windowOf(ctx, tx, in, payer.Filing, today)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if window.closed != "" {
+		return errWindowClosed
+	}
+	timely, ok := payer.Filing.TimelyBy(earliestService(in.lines))
+	if !ok || today <= timely || in.frequency == FrequencyVoid {
+		return nil
+	}
+	reason, ok := payer.LateClaims.Electronic(given.code)
+	if !ok {
+		return errLate
+	}
+	if by, ok := reason.EndsOn(given.endedOn); !ok || today > by {
+		return errLate
+	}
+	return nil
+}
+
+// reviewOf is the payer's review route, nil until the Claim is past the final
+// window. The payer's denial for that is told from one for the filing window
+// by its day.
+func reviewOf(payer payerrates.Payer, lines []Line, today string, got returned) *Review {
+	final, over := isPastFinal(payer.Filing, lines, today)
+	route := payer.LateReview
+	if !over || route == nil {
+		return nil
+	}
+	review := &Review{Name: route.Name, For: route.For, Needs: route.Needs, Days: route.Days, SendTo: route.SendTo}
+	deniedAsOver := payer.LateClaims != nil && slices.ContainsFunc(got.adjustments, func(a adjustment) bool { return a.Code == payer.LateClaims.TimelinessCode })
+	if day, err := time.Parse(time.DateOnly, got.paidOn); err == nil && got.paidOn > final && deniedAsOver {
+		review.RequestBy = day.AddDate(0, 0, route.Days).Format(time.DateOnly)
+	}
+	return review
+}

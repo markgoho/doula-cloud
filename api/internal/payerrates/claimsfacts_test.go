@@ -115,6 +115,9 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	if plan.Filing != nil {
 		t.Errorf("a plan has deadlines the file does not state: %+v", plan.Filing)
 	}
+	if plan.LateClaims != nil || plan.LateReview != nil {
+		t.Error("a plan took New York fee-for-service's rules for a late claim")
+	}
 	if plan.AfterDenial != nil {
 		t.Errorf("a plan has a rule for a denied claim the file does not state: %+v", plan.AfterDenial)
 	}
@@ -185,6 +188,14 @@ func TestNewYorkFilingDeadlinesCountFromTheDateOfServiceAndTheNotice(t *testing.
 	if got, ok := filing.CorrectBy("2027-01-10"); !ok || got != "2027-03-11" {
 		t.Errorf("CorrectBy = %q, %v", got, ok)
 	}
+	for from, want := range map[string]string{"2024-02-29": "2026-02-28", "2026-02-28": "2028-02-28", "2026-08-31": "2028-08-31"} {
+		if got, _ := filing.FinalBy(from); got != want {
+			t.Errorf("FinalBy(%s) = %q, want %q", from, got, want)
+		}
+	}
+	if got, _ := filing.TimelyBy("2028-01-15"); got != "2028-04-14" {
+		t.Errorf("TimelyBy across a leap day = %q", got)
+	}
 	if _, ok := filing.TimelyBy("soon"); ok {
 		t.Error("TimelyBy accepted a date that is not a date")
 	}
@@ -206,6 +217,33 @@ func TestNewYorkFilingDeadlinesCountFromTheDateOfServiceAndTheNotice(t *testing.
 	}
 	if _, ok := silent.FinalBy("2026-12-01"); ok {
 		t.Error("no Filing still gave a final deadline")
+	}
+}
+
+func lateReason(fields string) string {
+	return `"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[{` + fields + `,"source":"https://s.example"}]}`
+}
+
+func TestNewYorkSendsALateClaimOnlyWithAReasonItTakesElectronically(t *testing.T) {
+	late := newYork(t).LateClaims
+	for code, days := range map[string]int{"1": 30, "4": 30, "8": 30, "9": 60} {
+		reason, ok := late.Electronic(code)
+		if !ok || reason.Days != days || reason.Show == "" {
+			t.Errorf("reason %s = %+v, %v", code, reason, ok)
+		}
+	}
+	for _, code := range []string{"", "2", "3", "5", "6", "7", "10", "11", "15"} {
+		if _, ok := late.Electronic(code); ok {
+			t.Errorf("reason %q can be sent", code)
+		}
+	}
+	reason, _ := late.Electronic("8")
+	if by, ok := reason.EndsOn("2027-05-10"); !ok || by != "2027-06-09" {
+		t.Errorf("EndsOn = %q, %v", by, ok)
+	}
+	var silent *payerrates.LateClaims
+	if _, ok := silent.Electronic("8"); ok {
+		t.Error("a payer with no rule for a late claim took a reason")
 	}
 }
 
@@ -323,6 +361,12 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a rule for a denied claim that is neither way":       withFact(`"afterDenial":{"send":"fax","source":"https://s.example"}`),
 		"a rule for a denied claim from an unlisted page":     withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
 		"a filing window of no days":                          withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
+		"late claims with no reason":                          withFact(`"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[]}`),
+		"a delay reason with no words":                        withFact(lateReason(`"code":"8","send":"paper","fits":["first"]`)),
+		"a delay reason for an unknown sending":               withFact(lateReason(`"code":"8","label":"L","send":"paper","fits":["second"]`)),
+		"an electronic delay reason with no days":             withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","dateLabel":"D"`)),
+		"a delay reason that counts from nothing":             withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","days":30`)),
+		"a review with no address":                            withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":[],"source":"https://s.example"}`),
 		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
 		"a transaction support Stedi does not use":            withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"claimStatus":"MAYBE"}}`),
 		"a claims id at a payer that takes no claims":         withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"professionalClaimSubmission":"NOT_SUPPORTED"}}`),

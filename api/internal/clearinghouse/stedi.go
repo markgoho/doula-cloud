@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -46,6 +47,10 @@ const (
 	keyLastName    = "lastName"
 	keyGender      = "gender"
 	keyOrg         = "organization"
+	keyOrgName     = "organizationName"
+	keySubscriber  = "subscriber"
+	keyCity        = "city"
+	keyState       = "state"
 )
 
 const (
@@ -93,6 +98,9 @@ type request struct {
 	bearerKey      bool
 	idempotencyKey string
 	body           any
+	// answers400 reads the body of a 400 into out, for the one endpoint that
+	// says there which of its edits a claim failed.
+	answers400 bool
 }
 
 func (s *Stedi) do(ctx context.Context, rq request, out any) error {
@@ -131,7 +139,7 @@ func (s *Stedi) do(ctx context.Context, rq request, out any) error {
 		// coverage:ignore reason: the connection dropping mid-body, which a local test server cannot stage
 		return transportError(err)
 	}
-	if resp.StatusCode >= http.StatusBadRequest {
+	if resp.StatusCode >= http.StatusBadRequest && (!rq.answers400 || resp.StatusCode != http.StatusBadRequest) {
 		return statusError(resp.StatusCode)
 	}
 	if rawOut, ok := out.(*[]byte); ok {
@@ -218,7 +226,7 @@ func (s *Stedi) CheckEligibility(ctx context.Context, req EligibilityRequest) (E
 	body := map[string]any{
 		"payerId":  req.PayerID,
 		"provider": map[string]any{keyNPI: req.ProviderNPI},
-		"subscriber": map[string]any{
+		keySubscriber: map[string]any{
 			keyMemberID: req.MemberID, keyDateOfBirth: string(req.DateOfBirth),
 			keyName: map[string]any{keyPerson: map[string]any{keyFirstName: req.Name.FirstName, keyLastName: req.Name.LastName}},
 		},
@@ -314,7 +322,7 @@ func stediContact(c Contact) map[string]any {
 	return map[string]any{
 		keyFirstName: c.FirstName, keyLastName: c.LastName, "email": c.Email, "phone": c.Phone,
 		"streetAddress1": c.Address.Line1, "streetAddress2": c.Address.Line2,
-		"city": c.Address.City, "state": c.Address.State, "zipCode": stediZIP(c.Address.PostalCode),
+		keyCity: c.Address.City, keyState: c.Address.State, "zipCode": stediZIP(c.Address.PostalCode),
 	}
 }
 
@@ -383,7 +391,7 @@ func (s *Stedi) RegisterProvider(ctx context.Context, req ProviderRegistration) 
 	mark := stediContact(req.Provider.Contact)
 	delete(mark, keyFirstName)
 	delete(mark, keyLastName)
-	mark["organizationName"] = stediPracticeMark + req.PracticeID
+	mark[keyOrgName] = stediPracticeMark + req.PracticeID
 	var created struct {
 		ID string `json:"id"`
 	}
@@ -670,7 +678,7 @@ func zip(s string) string {
 func icd(code string) string { return strings.ReplaceAll(code, ".", "") }
 
 func stediAddress(a Address) map[string]any {
-	out := map[string]any{"addressLine1": a.Line1, "city": a.City, "state": a.State, "postalCode": zip(a.PostalCode)}
+	out := map[string]any{"addressLine1": a.Line1, keyCity: a.City, keyState: a.State, "postalCode": zip(a.PostalCode)}
 	if a.Line2 != "" {
 		out["addressLine2"] = a.Line2
 	}
@@ -705,8 +713,13 @@ func stediInsuranceType(kind string) string {
 	return "OTHER"
 }
 
-// SubmitClaim posts one professional claim with its Idempotency-Key.
+// SubmitClaim posts one professional claim with its Idempotency-Key. Only
+// Stedi's older endpoint has a field for a delay reason, so a claim that
+// carries one goes there.
 func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (SubmissionReceipt, error) {
+	if req.DelayReasonCode != "" {
+		return s.submitDelayedClaim(ctx, req)
+	}
 	lines := make([]map[string]any, 0, len(req.Lines))
 	for _, l := range req.Lines {
 		diagnoses := make([]string, 0, len(l.Diagnoses))
@@ -797,18 +810,127 @@ func (s *Stedi) SubmitClaim(ctx context.Context, req ClaimSubmission) (Submissio
 	return receipt, nil
 }
 
+func (s *Stedi) submitDelayedClaim(ctx context.Context, req ClaimSubmission) (SubmissionReceipt, error) {
+	diagnoses := make([]map[string]any, 0, len(req.Diagnoses))
+	for i, d := range req.Diagnoses {
+		kind := "ABF"
+		if i == 0 {
+			kind = "ABK"
+		}
+		diagnoses = append(diagnoses, map[string]any{"diagnosisTypeCode": kind, "diagnosisCode": icd(d)})
+	}
+	lines := make([]map[string]any, 0, len(req.Lines))
+	for _, l := range req.Lines {
+		pointers := make([]string, 0, len(l.Diagnoses))
+		for _, d := range l.Diagnoses {
+			pointers = append(pointers, strconv.Itoa(slices.Index(req.Diagnoses, d)+1))
+		}
+		service := map[string]any{
+			"procedureIdentifier": "HC", "procedureCode": l.ProcedureCode, "lineItemChargeAmount": dollars(l.ChargeCents),
+			"measurementUnit": "UN", "serviceUnitCount": strconv.Itoa(l.Units), "placeOfServiceCode": l.PlaceOfService,
+			"compositeDiagnosisCodePointers": map[string]any{"diagnosisCodePointers": pointers},
+		}
+		if len(l.Modifiers) > 0 {
+			service["procedureModifiers"] = l.Modifiers
+		}
+		line := map[string]any{
+			"serviceDate": compactDate(l.ServiceDate), "professionalService": service, "providerControlNumber": l.ControlNumber,
+		}
+		if l.RenderingNPI != "" {
+			first, last := splitName(l.RenderingName)
+			line["renderingProvider"] = map[string]any{keyNPI: l.RenderingNPI, keyFirstName: first, keyLastName: last}
+		}
+		lines = append(lines, line)
+	}
+	filing := "CI"
+	if req.InsuranceType == InsuranceMedicaid {
+		filing = "MC"
+	}
+	place := ""
+	if len(req.Lines) > 0 {
+		place = req.Lines[0].PlaceOfService
+	}
+	information := map[string]any{
+		"claimFilingCode": filing, "patientControlNumber": req.PatientControlNumber, "claimChargeAmount": dollars(req.TotalChargeCents),
+		"placeOfServiceCode": place, "claimFrequencyCode": "1", "delayReasonCode": req.DelayReasonCode,
+		"signatureIndicator": "Y", "planParticipationCode": "A", "benefitsAssignmentCertificationIndicator": "Y", "releaseInformationCode": "Y",
+		"healthCareCodeInformation": diagnoses, "serviceLines": lines,
+	}
+	if rs := req.Resubmission; rs != nil {
+		information["claimFrequencyCode"] = "7"
+		information["claimSupplementalInformation"] = map[string]any{"claimControlNumber": rs.PayerClaimNumber}
+	}
+	phone := map[string]any{keyName: req.BillingProvider.Name, "phoneNumber": zip(req.BillingProvider.Contact.Phone)}
+	billing := map[string]any{
+		keyNPI: req.BillingProvider.NPI, "employerId": zip(req.BillingProvider.TaxID), "taxonomyCode": req.Taxonomy,
+		keyAddress: stediOlderAddress(req.BillingAddress), "contactInformation": phone,
+	}
+	if req.BillingProvider.Person == "" {
+		billing[keyOrgName] = req.BillingProvider.Name
+	} else {
+		billing[keyFirstName], billing[keyLastName] = splitName(req.BillingProvider.Person)
+	}
+	gender := strings.ToUpper(req.Gender)
+	if stediGender(gender) == "UNKNOWN" {
+		gender = "U"
+	}
+	body := map[string]any{
+		"tradingPartnerServiceId": req.PayerID, "tradingPartnerName": req.PayerName,
+		"receiver":  map[string]any{keyOrgName: req.PayerName},
+		"submitter": map[string]any{keyOrgName: req.BillingProvider.Name, "contactInformation": phone},
+		"billing":   billing,
+		keySubscriber: map[string]any{
+			keyMemberID: req.MemberID, keyFirstName: req.Subscriber.FirstName, keyLastName: req.Subscriber.LastName,
+			keyDateOfBirth: compactDate(req.DateOfBirth), keyGender: gender, "paymentResponsibilityLevelCode": "P",
+			keyAddress: stediOlderAddress(req.SubscriberAddress),
+		},
+		"claimInformation": information,
+	}
+	var resp struct {
+		Status    string `json:"status"`
+		Reference struct {
+			CorrelationID string `json:"correlationId"`
+		} `json:"claimReference"`
+		Errors []struct {
+			Description string `json:"description"`
+		} `json:"errors"`
+	}
+	if err := s.do(ctx, request{
+		method: http.MethodPost, url: s.Healthcare + "/2024-04-01/change/medicalnetwork/professionalclaims/v3/submission",
+		idempotencyKey: req.IdempotencyKey, body: body, answers400: true,
+	}, &resp); err != nil {
+		return SubmissionReceipt{}, err
+	}
+	if resp.Status != "SUCCESS" && len(resp.Errors) == 0 {
+		return SubmissionReceipt{}, statusError(http.StatusBadRequest)
+	}
+	receipt := SubmissionReceipt{Accepted: len(resp.Errors) == 0, ClaimID: resp.Reference.CorrelationID}
+	for _, e := range resp.Errors {
+		receipt.Problems = append(receipt.Problems, e.Description)
+	}
+	return receipt, nil
+}
+
+func stediOlderAddress(a Address) map[string]any {
+	out := map[string]any{"address1": a.Line1, keyCity: a.City, keyState: a.State, "postalCode": zip(a.PostalCode)}
+	if a.Line2 != "" {
+		out["address2"] = a.Line2
+	}
+	return out
+}
+
 // CheckClaimStatus posts a real-time claim status request.
 func (s *Stedi) CheckClaimStatus(ctx context.Context, req ClaimStatusRequest) (ClaimStatusResult, error) {
 	provider := map[string]any{keyNPI: req.ProviderNPI, "providerType": "BillingProvider"}
 	if req.ProviderPerson == "" {
-		provider["organizationName"] = req.ProviderOrg
+		provider[keyOrgName] = req.ProviderOrg
 	} else {
 		provider[keyFirstName], provider[keyLastName] = splitName(req.ProviderPerson)
 	}
 	body := map[string]any{
 		"tradingPartnerServiceId": req.PayerID,
 		"providers":               []map[string]any{provider},
-		"subscriber": map[string]any{
+		keySubscriber: map[string]any{
 			keyFirstName: req.Name.FirstName, keyLastName: req.Name.LastName,
 			keyDateOfBirth: compactDate(req.DateOfBirth), keyGender: req.Gender, keyMemberID: req.MemberID,
 		},

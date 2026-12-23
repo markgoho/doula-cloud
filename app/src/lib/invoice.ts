@@ -671,7 +671,7 @@ export function unbillableContractMessage(status: string): string {
 	return 'Invoicing is unavailable until the Client signs this Contract.';
 }
 
-export type RaiseBlock = 'refusal' | 'unbillable' | 'medicaid' | 'nothing' | 'cannot-pay' | 'no-email';
+export type RaiseBlock = 'refusal' | 'unbillable' | 'medicaid' | 'nothing' | 'cannot-pay';
 
 export interface RaiseFacts {
 	isRefused: boolean;
@@ -680,7 +680,6 @@ export interface RaiseFacts {
 	isNothingLeftToBill: boolean;
 	billingMode: BillingMode | undefined;
 	clientsCanPay: boolean;
-	hasClientEmail: boolean;
 }
 
 export function raiseBlock(facts: RaiseFacts): RaiseBlock | undefined {
@@ -689,7 +688,6 @@ export function raiseBlock(facts: RaiseFacts): RaiseBlock | undefined {
 	if (facts.isMedicaidBlocked) return 'medicaid';
 	if (facts.isNothingLeftToBill) return 'nothing';
 	if (facts.billingMode === 'stripe' && !facts.clientsCanPay) return 'cannot-pay';
-	if (facts.billingMode === 'stripe' && !facts.hasClientEmail) return 'no-email';
 	return undefined;
 }
 
@@ -839,7 +837,7 @@ export function billingModeOptions({ clientsCanPay, isOwner }: { clientsCanPay: 
 		{
 			value: 'by_hand',
 			label: 'By hand.',
-			description: 'This Practice sends the bill and collects the payment itself. You record each payment here.'
+			description: 'DoulaCloud sends the bill and this Practice collects the payment itself. You record each payment here.'
 		}
 	];
 }
@@ -855,13 +853,6 @@ export function cardPaymentsRefusal(reader: CardPaymentsReader): string {
 	}
 	return 'A Practice Owner has to connect Stripe before Clients can pay by card';
 }
-
-/** The message InvoiceSection shows in place of the Create Invoice form
- * when the Client has no email on file (#270) -- moved ahead of the
- * submit attempt that used to be the only place this was discovered,
- * per #255's own principle: state it as standing information rather than
- * only as feedback after a Send. */
-export const clientHasNoEmailMessage = 'This Client has no email address on file. Add one before creating an Invoice.';
 
 /** The state an Invoice's amount is said with, in the words every Staff
  * list puts after it (DESIGN.md, "Money is said once"): "owed", "paid",

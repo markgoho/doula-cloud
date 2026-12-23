@@ -120,7 +120,7 @@ export const load: PageLoad = async ({
 /**
  * The Staff roster, reduced to the people a Visit can be assigned to.
  * A Visit can only ever be assigned to a holder of the doula role
- * (api/internal/visit's `requireEligibleAssignee`), so anybody else would
+ * (api/internal/visit's `decideEligible`), so anybody else would
  * never appear on a schedule row and would only narrow the list to
  * nothing. `staff.ts` owns the reduction (#268) -- this screen's filter
  * and the Engagement page's Visit pickers offer the same people.

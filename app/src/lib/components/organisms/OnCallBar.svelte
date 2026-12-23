@@ -9,6 +9,9 @@
 		segmentSpan,
 		segmentWords,
 		spanWords,
+		stretchKeyId,
+		stretchKeys,
+		stretchNames,
 		type BarSegment
 	} from '#lib/onCallBar.js';
 
@@ -51,31 +54,59 @@
 	const CHARACTER_WIDTH = 9;
 	const LABEL_ROOM = 12;
 
-	const SIDES = 28;
+	const SIDES_IN_REM = 2.25;
 	const PLUS = 24;
 	const HIT_TARGET = 44;
 	let scopeElement = $state<HTMLElement>();
-	let font = $state('');
+	let measure = $state.raw({ font: '', sides: SIDES_IN_REM * 16 });
 	$effect(() => {
 		const element = scopeElement!;
 		const read = () => {
 			forgetMeasured();
-			font = fontOf(element.querySelector('.segment') ?? element);
+			measure = {
+				font: fontOf(element.querySelector('.segment') ?? element),
+				sides: SIDES_IN_REM * Number(getComputedStyle(document.documentElement).fontSize.replace('px', ''))
+			};
 		};
 		read();
 		void document.fonts.ready.then(read);
 	});
 
-	function shownOf(segment: BarSegment, span: { width: number; pad: number | undefined }, verb: string | undefined, said: string): string {
+	const drawnWidth = (segment: BarSegment) => (segmentSpan(segment, from, to).width / 100) * laneWidth;
+	const isWidened = (segment: BarSegment | undefined) => segment !== undefined && isHole(segment) && drawnWidth(segment) < HIT_TARGET;
+
+	function shownOf(index: number, span: { pad: number | undefined }, verb: string | undefined, said: string): string {
+		const segment = segments[index]!;
 		const isOnHole = isHole(segment);
-		let room = (span.width / 100) * laneWidth;
+		let room = drawnWidth(segment);
+		for (const beside of [segments[index - 1], segments[index + 1]]) {
+			if (isWidened(beside)) room -= HIT_TARGET / 2;
+		}
 		if (isOnHole) room = Math.max(room, HIT_TARGET) - (verb ? PLUS : 0);
-		room -= SIDES;
+		room -= measure.sides;
 		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
-		const own = isSolo || isHole(segment) ? [] : [segment.holders[0].name];
-		return fitLabel([...own, verb ?? said], room, font);
+		return fitLabel(isSolo || isHole(segment) ? [verb ?? said] : stretchNames(segment, segments), room, measure.font);
 	}
-	const wordsOptions = $derived({ isSolo, to });
+	const drawn = $derived(
+		segments.map((segment, index) => {
+			const span = spanOf(segment);
+			const said = segmentWords(segment, { isSolo, to });
+			const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined;
+			return { segment, span, said, verb, shown: shownOf(index, span, verb, said.label) };
+		})
+	);
+	const PATTERNS = ['striped', 'dotted', 'barred', 'checked'] as const;
+	const keys = $derived.by(() => {
+		if (isSolo || laneWidth === 0) return [];
+		const named = new Set(drawn.filter((each) => each.shown !== '').map((each) => each.segment.start));
+		let patterned = 0;
+		return stretchKeys(segments, (segment) => named.has(segment.start)).map((key) => ({
+			...key,
+			pattern: key.isMost ? undefined : PATTERNS[patterned++ % PATTERNS.length]
+		}));
+	});
+	const patternOf = (segment: BarSegment, shown: string) => (shown === '' ? keys.find((key) => key.id === stretchKeyId(segment))?.pattern : undefined);
+	const hueOf = (hueId: string | undefined) => (hueId === undefined ? '' : hueOfPerson(hueId));
 	const labels = $derived(axisLabels(from, to, today));
 	const days = $derived(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
 	const pin = $derived(
@@ -104,14 +135,9 @@
 	{/if}
 	<div class="row" class:pin-only={isPinOnly}>
 	<ol class="bed">
-		{#each segments as segment (segment.start)}
-			{@const span = spanOf(segment)}
-			{@const said = segmentWords(segment, wordsOptions)}
-			{@const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined}
-			{@const shown = shownOf(segment, span, verb, said.label)}
-			{@const hue = segment.hueId === undefined ? '' : hueOfPerson(segment.hueId)}
+		{#each drawn as { segment, span, said, verb, shown } (segment.start)}
 			<li
-				class="segment {hue}"
+				class={['segment', hueOf(segment.hueId), patternOf(segment, shown)]}
 				class:hole={isHole(segment)}
 				class:narrow={shown === ''}
 				style:--left="{span.left}%"
@@ -142,6 +168,16 @@
 		{/if}
 	{/if}
 	</div>
+	{#if keys.length > 0}
+		<ul class="keys" aria-hidden="true">
+			{#each keys as key (key.id)}
+				<li>
+					<span class={['swatch', hueOf(key.hueId), key.pattern]}></span>
+					<span class="who">{key.name} <span class="days">{#each key.days as span, index (span)}{index === 0 ? '' : ' '}<span class="span">{span}{index === key.days.length - 1 ? '' : ','}</span>{/each}</span></span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 </div>
 </div>
 
@@ -263,6 +299,60 @@
 		.olive {
 			--segment-bg: var(--color-person-olive);
 			--segment-fg: var(--color-on-person-olive);
+		}
+
+		.striped {
+			background-image: repeating-linear-gradient(-45deg, var(--segment-fg) 0 var(--border-active), transparent var(--border-active) calc(3 * var(--border-active)));
+		}
+
+		.dotted {
+			background-image: radial-gradient(circle, var(--segment-fg) var(--border-active), transparent calc(1.25 * var(--border-active)));
+			background-size: 100% calc(4 * var(--border-active));
+		}
+
+		.barred {
+			background-image: repeating-linear-gradient(var(--segment-fg) 0 var(--border-active), transparent var(--border-active) calc(4 * var(--border-active)));
+		}
+
+		.checked {
+			background-image: repeating-linear-gradient(var(--segment-fg) 0 calc(3 * var(--border-active)), transparent calc(3 * var(--border-active)) calc(6 * var(--border-active)));
+		}
+
+		.keys {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-1) var(--space-5);
+			margin: var(--space-2) 0 0;
+			padding: 0;
+			list-style: none;
+			line-height: var(--text-label-leading);
+		}
+
+		.keys li {
+			display: flex;
+			gap: var(--space-2);
+			min-inline-size: 0;
+		}
+
+		.swatch {
+			flex: none;
+			inline-size: var(--space-4);
+			block-size: 1lh;
+			border-radius: var(--space-1);
+			background-color: var(--segment-bg);
+		}
+
+		.who {
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.days {
+			color: var(--color-on-surface-variant);
+		}
+
+		.span {
+			white-space: nowrap;
 		}
 
 		/* A day or two of a hole is drawn at the width of a finger, centered on its days: the drawing is the target. */

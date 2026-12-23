@@ -421,6 +421,7 @@ const listPracticeActivityQueryTemplate = `SELECT a.id, a.subject_kind, a.subjec
 const sameRun = `f.practice_id = a.practice_id AND f.subject_kind = a.subject_kind AND f.subject_id = a.subject_id
 	  AND f.action = a.action AND f.actor_kind = a.actor_kind
 	  AND f.actor_staff_id IS NOT DISTINCT FROM a.actor_staff_id AND f.actor_client_id IS NOT DISTINCT FROM a.actor_client_id
+	  AND f.diff ->> 'notice' IS NOT DISTINCT FROM a.diff ->> 'notice'
 	  AND COALESCE(f.diff ->> 'contractId', f.diff ->> 'invoiceId', f.diff ->> 'visitId', f.diff ->> 'offerId', f.diff ->> 'superbillId', f.diff ->> 'claimId')
 	      IS NOT DISTINCT FROM COALESCE(a.diff ->> 'contractId', a.diff ->> 'invoiceId', a.diff ->> 'visitId', a.diff ->> 'offerId', a.diff ->> 'superbillId', a.diff ->> 'claimId')`
 

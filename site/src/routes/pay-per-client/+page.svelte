@@ -27,20 +27,20 @@ to put a name down.
 <SearchPageFrame {page}>
 	<stack-l>
 		<p>
-			{PRODUCT_NAME} is software for running a doula practice. Each new client is {price}. If you don't
-			take on anyone that month, you won't be charged.
+			{PRODUCT_NAME} is software for running a doula practice. {price} for each birth you take on. If you
+			don't take on anyone that month, you won't be charged.
 		</p>
 		<p>{PRODUCT_NAME} opens in January 2027.</p>
 	</stack-l>
 
 	<PageSection heading={`What ${price} buys`}>
 		<p>
-			Each client you take on uses one Credit, and a Credit is {price}. One Credit covers the whole
-			time you work with that client, before and after the birth.
+			Each birth you take on uses one Credit, and a Credit is {price}. One Credit covers that birth,
+			with the visits before and after it.
 		</p>
 		<p>
-			You use the Credit the day you start work with that client. If a client comes back for another
-			baby, that's a new Credit.
+			You use the Credit the day you start work with a client. If a client comes back for another
+			baby, that's a new Credit. So is postpartum care you sell and start on its own.
 		</p>
 		<p>Sales tax is added where it applies.</p>
 	</PageSection>
@@ -51,13 +51,13 @@ to put a name down.
 			unless you buy one.
 		</p>
 		<p>
-			Say you take on two clients in a month once your first three are used. That's two Credits, {twoCredits}.
+			Say you take on two births in a month once your first three are used. That's two Credits, {twoCredits}.
 		</p>
 	</PageSection>
 
 	<PageSection heading="The price is flat">
 		<p>
-			Each new client is {price} whatever you charge. The price isn't a percentage of your fee.
+			It's {price} a birth whatever you charge. The price isn't a percentage of your fee.
 		</p>
 	</PageSection>
 
@@ -70,12 +70,12 @@ to put a name down.
 
 	<PageSection heading="Adding doulas to your practice">
 		<p>
-			The price is per client, so adding another doula to your practice doesn't change what you pay.
+			The price is for each birth, so adding another doula to your practice doesn't change what you pay.
 			Every feature is included.
 		</p>
 	</PageSection>
 
-	<PageSection heading="Your first three clients are free">
+	<PageSection heading="Your first three births are free">
 		<p>
 			Every new practice starts with three Credits. You can set up your practice without a credit
 			card, and I'll only ask for one when you buy your first Credit.

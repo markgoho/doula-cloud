@@ -18,8 +18,9 @@ const lowCreditSubject = "DoulaCloud: your Practice is out of Credits" //nolint:
 
 func lowCreditText(billingLink string) string {
 	return "Hello,\n\n" +
-		"Your Practice has used all of its Credits. Each new Client uses one Credit, " +
-		"and no new Client can be added until your Practice has more.\n\n" +
+		"Your Practice has used all of its Credits. Starting work with a Client uses one Credit, " +
+		"for a birth or for postpartum care on its own. You can't start new work until your Practice has more. " +
+		"Work you've already started isn't affected.\n\n" +
 		"Buy more Credits here:\n" +
 		billingLink + "\n\n" +
 		"If you have questions, reply to this email.\n"
