@@ -25,7 +25,10 @@ function inputSnippet() {
 	}));
 }
 
-type SetupOptions = Partial<Omit<LabeledFieldProperties, 'children'>>;
+type SetupOptions = Pick<LabeledFieldProperties, 'id' | 'error' | 'width' | 'isLabelHidden'> & { label?: string } & (
+		| { orientation?: 'stacked'; hint?: string }
+		| { orientation: 'inline' }
+	);
 
 async function setup({ label = 'Client name', ...rest }: SetupOptions = {}) {
 	return render(componentOf<LabeledFieldProperties>(LabeledField), { label, children: inputSnippet(), ...rest });

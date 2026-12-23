@@ -143,7 +143,6 @@
 	{#if isPracticeOwner}
 		<LabeledField
 			label="Request link"
-			hint="When it is on, anyone with the link can send you a request."
 			orientation="inline"
 		>
 			{#snippet children(control)}
