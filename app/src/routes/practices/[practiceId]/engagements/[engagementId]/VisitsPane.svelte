@@ -189,11 +189,6 @@
 	const actName = (act: string, visit: Visit) =>
 		visit.scheduledAt ? `${act} on ${formatPlannedVisit(visit, timeZone)}` : `${act} not yet scheduled`;
 
-	async function afterListAct() {
-		await loadVisits();
-		await loadActivity();
-	}
-
 	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
 	const focusVisitEntry = (visit: Visit) => {
 		const entry = document.querySelector<HTMLElement>(`#${CSS.escape(visitEntryId(visit))}`);
@@ -701,13 +696,13 @@
 		{canAdd}
 		onAdd={async (text) => {
 			await addStaffItem(apiFetchWithSession, reference, text);
-			await afterListAct();
+			await facts.changed('visitListChanged');
 		}}
 		onMarkDone={async (itemId) => {
 			await markItemDone(apiFetchWithSession, reference, itemId);
-			await afterListAct();
+			await facts.changed('visitListChanged');
 		}}
-		onMovedOn={loadVisits}
+		onMovedOn={() => facts.changed('visitListMovedOn')}
 	/>
 {/snippet}
 

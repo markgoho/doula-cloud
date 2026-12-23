@@ -40,6 +40,8 @@ const STALE = {
 	visitRequestAnswered: ['visits', 'engagement', 'onCall', 'visitRequests', 'activity'],
 	visitRequestReplied: ['messages', 'visitRequests', 'activity'],
 	visitRequestMovedOn: ['visitRequests'],
+	visitListChanged: ['visits', 'activity'],
+	visitListMovedOn: ['visits'],
 	messageSent: ['attachmentPreviews'],
 	portalInviteSent: ['activity'],
 	planChanged: ['activity'],

@@ -72,7 +72,7 @@ async function renderVisits(
 	const visitsLoad = new SectionState<void>(undefined);
 	await visitsLoad.load(() => Promise.resolve(), '');
 	const loadVisits = vi.fn(() => Promise.resolve());
-	const changed = vi.fn(() => Promise.resolve());
+	const changed = vi.fn<(change: string) => Promise<void>>(() => Promise.resolve());
 	await render(VisitsPane, {
 		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
@@ -731,7 +731,7 @@ describe('the list for the next Visit', () => {
 
 	it('is on the Visit that takes it, where Staff add to it and mark an item done', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse(asked)));
-		const { loadVisits, loadActivity } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked] }, unscheduled] });
+		const { changed } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked] }, unscheduled] });
 		await expect.element(list().getByText(/^Added by Jordan Client, Dec 17/)).toBeVisible();
 
 		await list().getByRole('button', { name: 'Mark done: Night feeds' }).click();
@@ -745,8 +745,7 @@ describe('the list for the next Visit', () => {
 			'/api/practices/practice-1/engagements/engagement-1/visit-list/item-1/done',
 			'/api/practices/practice-1/engagements/engagement-1/visit-list'
 		]);
-		expect(loadVisits).toHaveBeenCalledTimes(2);
-		expect(loadActivity).toHaveBeenCalledTimes(2);
+		expect(changed.mock.calls).toEqual([['visitListChanged'], ['visitListChanged']]);
 	});
 
 	it('shows what is waiting while no Visit is to come, with nothing to add', async () => {
