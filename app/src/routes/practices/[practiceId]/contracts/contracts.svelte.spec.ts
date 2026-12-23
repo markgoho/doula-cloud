@@ -304,17 +304,20 @@ describe('the reminder (#2951)', () => {
 		await expect.element(testPage.getByText('The reminder did not send.')).toBeVisible();
 	});
 
-	it('says when to remind again on the button, with no sentence', async () => {
+	it.each(['emailed_today', 'reminded_today'] as const)('says when to remind again on the button, with no sentence: %s', async (remindWithheld) => {
 		await setup({
 			query: '?contract=c',
 			props: {
 				...ownerProperties,
-				data: groupsOf({ 'not-signed': [{ ...item(1), contractId: 'c', canRemind: false, canRemindOn: '2026-11-15' }] })
+				data: groupsOf({
+					'not-signed': [{ ...item(1), contractId: 'c', remindedOn: undefined, canRemind: false, canRemindOn: '2026-11-15', remindWithheld }]
+				})
 			}
 		});
 
 		await expect.element(testPage.getByRole('button', { name: 'Remind again Nov 15' })).toHaveAttribute('aria-disabled', 'true');
-		await expect.element(testPage.getByText('The Client was emailed a reminder today.')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Reminded', { exact: false })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('The Client was emailed', { exact: false })).not.toBeInTheDocument();
 	});
 
 	it.each(withheldItems.map((entry) => [entry.remindWithheld!, entry.contractId]))('says in words why it is withheld: %s', async (_reason, contractId) => {

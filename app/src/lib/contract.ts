@@ -271,14 +271,17 @@ export function reminderDeliveryWords(delivery: ReminderDelivery): string {
 	return delivery === 'not_delivered' ? 'did not arrive' : '';
 }
 
-/** The cell word for a Client already emailed a reminder today, which the
- * day Remind returns (canRemindOn) completes (#2986). */
-export const EMAILED_TODAY_WORDS = { label: 'Emailed', sentence: 'The Client was emailed a reminder today.' };
+/** What held today's mail, which the day Remind returns (canRemindOn)
+ * completes (#2986): a reminder, or the Contract being sent (#4045). */
+export const EMAILED_TODAY_SENTENCES: Record<Extract<RemindWithheld, 'emailed_today' | 'reminded_today'>, string> = {
+	emailed_today: 'The Client was emailed about a Contract today.',
+	reminded_today: 'The Client was emailed a reminder today.'
+};
 
 /** Why Remind is not offered, in a few words for a table cell and as the
  * sentence a record or a card has room for (#2981). A reminder held only
  * for today's mail says the day instead, which the caller knows. */
-export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, 'emailed_today'>, { label: string; sentence: string; toEngagement?: true }> = {
+export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, keyof typeof EMAILED_TODAY_SENTENCES>, { label: string; sentence: string; toEngagement?: true }> = {
 	on_its_way: { label: 'Sending', sentence: 'A reminder is already on its way to the Client.' },
 	not_invited: {
 		label: 'Invite',

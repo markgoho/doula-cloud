@@ -23,7 +23,7 @@
 		isVoidRequestReasonTooLong,
 		type ContractReminder,
 		type RemindWithheld,
-		EMAILED_TODAY_WORDS,
+		EMAILED_TODAY_SENTENCES,
 		REMIND_WITHHELD_WORDS,
 		type VoidRequestSummary
 	} from '#lib/contract.js';
@@ -131,8 +131,13 @@
 	]);
 
 	const nextSendWords = $derived.by(() => {
-		if (canRemindOn) return `${EMAILED_TODAY_WORDS.sentence} You can send it again on ${formatCalendarDayThisYear(canRemindOn, timeZone)}.`;
-		return remindWithheld && remindWithheld !== 'emailed_today' ? REMIND_WITHHELD_WORDS[remindWithheld].sentence : '';
+		if (canRemindOn) {
+			const today = EMAILED_TODAY_SENTENCES[remindWithheld === 'reminded_today' ? remindWithheld : 'emailed_today'];
+			return `${today} You can send it again on ${formatCalendarDayThisYear(canRemindOn, timeZone)}.`;
+		}
+		return remindWithheld && remindWithheld !== 'emailed_today' && remindWithheld !== 'reminded_today'
+			? REMIND_WITHHELD_WORDS[remindWithheld].sentence
+			: '';
 	});
 	let isReminding = $state(false);
 	let remindError = $state('');

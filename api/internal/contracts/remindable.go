@@ -90,14 +90,15 @@ func readLatestReminder(ctx context.Context, tx *sql.Tx, contractID string) (r C
 // was dead-lettered or skipped never reached her and does not count, so
 // it frees the day. This is the one place the once-a-day rule is read:
 // the reminder endpoint, the Contracts list and the Engagement all ask it.
-func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, since time.Time) (map[string]bool, error) {
-	emailed := map[string]bool{}
+func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, since time.Time) (map[string]RemindWithheld, error) {
+	emailed := map[string]RemindWithheld{}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT DISTINCT e.client_id::text
+		`SELECT e.client_id::text, bool_or(o.kind = 'reminder')
 		   FROM contract_notice_outbox o
 		   JOIN contracts ct ON ct.id = o.contract_id
 		   JOIN engagements e ON e.id = ct.engagement_id
-		  WHERE e.client_id::text = ANY($1) AND o.status IN ('pending', 'sent') AND o.created_at >= $2`,
+		  WHERE e.client_id::text = ANY($1) AND o.status IN ('pending', 'sent') AND o.created_at >= $2
+		  GROUP BY e.client_id`,
 		clientIDs, since)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -106,11 +107,15 @@ func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, si
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var id string
-		if err := rows.Scan(&id); err != nil {
+		var wasReminded bool
+		if err := rows.Scan(&id, &wasReminded); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("contracts: scan mail to client: %w", err)
 		}
-		emailed[id] = true
+		emailed[id] = withheldEmailedToday
+		if wasReminded {
+			emailed[id] = withheldRemindedToday
+		}
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
@@ -123,12 +128,13 @@ func clientsEmailedSince(ctx context.Context, tx *sql.Tx, clientIDs []string, si
 // them in remindWithheld. The screen words each one; the endpoint refuses
 // with the sentence in remindRule.Refusal.
 const (
-	withheldEmailedToday RemindWithheld = "emailed_today"
-	withheldOnItsWay     RemindWithheld = "on_its_way"
-	withheldNotInvited   RemindWithheld = "not_invited"
-	withheldInviteLost   RemindWithheld = "invite_lost"
-	withheldNoAccess     RemindWithheld = "no_access"
-	withheldMerged       RemindWithheld = "merged"
+	withheldEmailedToday  RemindWithheld = "emailed_today"
+	withheldRemindedToday RemindWithheld = "reminded_today"
+	withheldOnItsWay      RemindWithheld = "on_its_way"
+	withheldNotInvited    RemindWithheld = "not_invited"
+	withheldInviteLost    RemindWithheld = "invite_lost"
+	withheldNoAccess      RemindWithheld = "no_access"
+	withheldMerged        RemindWithheld = "merged"
 )
 
 // msgRemindOnItsWay is the refusal while an earlier reminder for this
@@ -186,8 +192,8 @@ func remindRules(ctx context.Context, tx *sql.Tx, targets []remindTarget, zone *
 		switch r := reached[t.ClientID]; {
 		case r.withheld != "":
 			out[t.ContractID] = remindRule{Why: r.withheld, Refusal: r.refusal}
-		case emailed[t.ClientID]:
-			out[t.ContractID] = remindRule{Why: withheldEmailedToday, On: tomorrow, Refusal: msgRemindedToday}
+		case emailed[t.ClientID] != "":
+			out[t.ContractID] = remindRule{Why: emailed[t.ClientID], On: tomorrow, Refusal: msgRemindedToday}
 		case queued[t.ContractID]:
 			out[t.ContractID] = remindRule{Why: withheldOnItsWay, Refusal: msgRemindOnItsWay}
 		default:
