@@ -190,7 +190,7 @@
 		   is one column wide and every value starts at one edge. */
 		dl.compact {
 			display: grid;
-			grid-template-columns: max-content minmax(0, 1fr);
+			grid-template-columns: fit-content(50%) minmax(0, 1fr);
 			column-gap: var(--space-2);
 		}
 

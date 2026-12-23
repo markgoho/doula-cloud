@@ -14,7 +14,7 @@
 	import { resolve } from '$app/paths';
 		import Link from '#lib/components/atoms/Link.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
-	import { formatPayment, paidPeriodQuery, type ClaimPaymentsPage, type PayerTotal } from '#lib/claimPayments.js';
+	import { formatPayment, fromPaperWords, paidPeriodQuery, type ClaimPaymentsPage, type PayerTotal } from '#lib/claimPayments.js';
 	import { sentPeriodWords, type SentDays } from '#lib/sentPeriod.js';
 
 	let { read, days }: { read?: Promise<ClaimPaymentsPage | undefined>; days?: SentDays } = $props();
@@ -37,7 +37,7 @@
 			label: payer.payerName,
 			value: formatPayment(payer.totalCents),
 			figure: formatPayment(payer.totalCents),
-			note: payer.claimCount === 1 ? 'on 1 Claim' : `on ${payer.claimCount} Claims`
+			note: `on\u{A0}${payer.claimCount}\u{A0}${payer.claimCount === 1 ? 'Claim' : 'Claims'}${payer.paperCents ? `, ${fromPaperWords(payer.paperCents)}` : ''}`
 		}))
 	);
 	const href = $derived(
@@ -47,7 +47,7 @@
 </script>
 
 {#snippet figure(row: { figure: string; note: string })}
-	<span class="figure">{row.figure}</span><span class="note">{` ${row.note.replaceAll(' ', '\u{A0}')}`}</span>
+	<span class="figure">{row.figure}</span><span class="note">{` ${row.note}`}</span>
 {/snippet}
 
 {#if payers.length > 0}

@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { awaitingPaper, deniedOnPaper, fixture, mailed, mailedInTime, mailedPastTwoYears, paidOnPaper, withPayer } from './page.fixture.js';
+import { awaitingPaper, deniedOnPaper, fixture, mailed, mailedInTime, mailedPastTwoYears, paidOnPaper, paidOnPaperWithoutNumber, paperQuestion, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { ClaimDraft } from '../claim.js';
 import type { PageProps as PageProperties } from './$types';
@@ -131,14 +131,32 @@ describe('an answer that came on paper (#4234)', () => {
 		await form.getByLabelText('Date on the remittance').fill('2027-06-25');
 		await form.getByRole('radio', { name: 'Paid' }).click();
 		await form.getByRole('spinbutton', { name: 'Amount paid, in dollars' }).fill('50');
+		await form.getByLabelText('TCN (optional)').fill('2717-500012345-6-70');
 		await form.getByRole('button', { name: 'Record the paper answer' }).click();
 
 		await expect.element(page.getByRole('heading', { name: 'Paid in part ($50.00 of $84.37)' })).toBeVisible();
 		await expect.element(page.getByText('$50.00 paid', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('2717500012345670')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
 		await expect.element(page.getByText('Edit 00131, provider not approved for service')).toBeVisible();
 		await expect.element(page.getByText('A later entry')).toBeVisible();
 		await expect.element(page.getByText('Record the paper answer again')).toBeVisible();
 		expect(posted()?.[0]).toMatch(/\/claims\/claim-1\/paper-answer$/);
+		expect(sentJson(posted()?.[1])).toEqual({ answer: 'paid', answeredOn: '2027-06-25', paidCents: 5000, claimNumber: '2717-500012345-6-70' });
+	});
+
+	it('records a payment without its number, and says what the number is for', async () => {
+		await setup(awaitingPaper, () => jsonResponse(paidOnPaperWithoutNumber));
+		const form = await open(summary);
+		await form.getByLabelText('Date on the remittance').fill('2027-06-25');
+		await form.getByRole('radio', { name: 'Paid' }).click();
+		await expect.element(form.getByLabelText('TCN (optional)')).toHaveAccessibleDescription(
+			"The payer's claim number, 16 digits. Needed to correct or withdraw the Claim."
+		);
+		await form.getByRole('spinbutton', { name: 'Amount paid, in dollars' }).fill('50');
+		await form.getByRole('button', { name: 'Record the paper answer' }).click();
+
+		await expect.element(page.getByText(/enter its TCN from the remittance/)).toBeVisible();
 		expect(sentJson(posted()?.[1])).toEqual({ answer: 'paid', answeredOn: '2027-06-25', paidCents: 5000 });
 	});
 
@@ -164,7 +182,7 @@ describe('an answer that came on paper (#4234)', () => {
 	});
 
 	it('names what is missing, and has no denial for lateness on a Claim in time', async () => {
-		await setup({ ...awaitingPaper, claimStatus: { ...awaitingPaper.claimStatus, paperAnswer: { from: '2027-06-15' } } });
+		await setup({ ...awaitingPaper, claimStatus: { ...awaitingPaper.claimStatus, paperAnswer: paperQuestion } });
 		const form = await open(summary);
 		await expect.element(form.getByRole('radio', { name: 'Denied', exact: true })).toBeVisible();
 		await form.getByRole('button', { name: 'Record the paper answer' }).click();

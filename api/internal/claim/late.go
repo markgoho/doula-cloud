@@ -216,7 +216,7 @@ func correctedAnswer(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 		`SELECT answer.day::text FROM claim_versions v JOIN LATERAL (
 		   SELECT `+claimmoney.PaymentDay+` AS day, p.received_at AS at, p.id FROM claim_payments p WHERE p.version_id = v.corrects_version_id
 		   UNION ALL
-		   SELECT a.answered_on, a.recorded_at, a.id FROM claim_payer_answers a WHERE a.version_id = v.corrects_version_id AND `+paperStands+`) answer ON true
+		   SELECT a.answered_on, a.recorded_at, a.id FROM claim_payer_answers a WHERE a.version_id = v.corrects_version_id AND `+claimmoney.PaperStands+`) answer ON true
 		  WHERE v.id = $1 ORDER BY answer.at DESC, answer.id DESC LIMIT 1`, versionID, zone.String()).Scan(&on)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
@@ -249,7 +249,7 @@ SELECT EXISTS (
      AND (p.adjustments @> jsonb_build_array(jsonb_build_object('code', $2::text))
           OR EXISTS (SELECT 1 FROM claim_payment_lines pl
                       WHERE pl.payment_id = p.id AND pl.adjustments @> jsonb_build_array(jsonb_build_object('code', $2::text)))))
-    OR EXISTS (SELECT 1 FROM claim_payer_answers a WHERE a.claim_id = $1 AND a.answer = 'denied_too_late' AND ` + paperStands + `)`
+    OR EXISTS (SELECT 1 FROM claim_payer_answers a WHERE a.claim_id = $1 AND a.answer = 'denied_too_late' AND ` + claimmoney.PaperStands + `)`
 
 const sentBefore = `
 SELECT EXISTS (

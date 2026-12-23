@@ -664,8 +664,8 @@ func entities() []entity {
 		{
 			file:        "claim_payer_answer.csv",
 			description: "What a payer said by phone about a Claim it paid $0.00 on, or on a paper remittance about a Claim mailed to it, as a Staff member recorded it. given_by says which. The payer never sent these answers: the ones it sent are in claim_status_check.csv and claim_payment.csv.",
-			header:      []string{"id", colClaimID, colVersionID, "answer", "spoke_to", "call_reference", "answered_on", colRecordedByStaff, colRecordedAt, "given_by", "paid_cents", "denial_reason"},
-			query: `SELECT id::text, claim_id::text, version_id::text, answer, spoke_to, call_reference, answered_on::text, recorded_by::text, recorded_at::text, given_by, paid_cents::text, denial_reason
+			header:      []string{"id", colClaimID, colVersionID, "answer", "spoke_to", "call_reference", "answered_on", colRecordedByStaff, colRecordedAt, "given_by", "paid_cents", "denial_reason", "payer_claim_number"},
+			query: `SELECT id::text, claim_id::text, version_id::text, answer, spoke_to, call_reference, answered_on::text, recorded_by::text, recorded_at::text, given_by, paid_cents::text, denial_reason, payer_claim_number
 			          FROM claim_payer_answers WHERE practice_id = $1
 			         ORDER BY claim_id, recorded_at, id`,
 		},

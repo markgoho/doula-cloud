@@ -118,13 +118,22 @@ describe('the payer payments screen', () => {
 		await render(Page, { data });
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Payer payments' })).toBeVisible();
-		await expect.element(testPage.getByText('2 deposits from 2 payers')).toBeVisible();
+		await expect.element(testPage.getByText('3 deposits from 2 payers')).toBeVisible();
 		await expect.element(testPage.getByText('Trace number TRN-2', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Paid in part')).toBeVisible();
-		await expect.element(testPage.getByText('Taken back')).toBeVisible();
+		await expect.element(testPage.getByText('Taken back').first()).toBeVisible();
 		await expect.element(testPage.getByText('−$43.75').first()).toBeVisible();
 		const link = testPage.getByRole('link', { name: /Nadia Haddad/ });
 		await expect.element(link).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-2/claims/claim-2');
+	});
+
+	it('marks a payment entered from paper with who entered it and when, and says how much of the total it is', async () => {
+		await render(Page, { data });
+
+		const entered = testPage.getByRole('region', { name: 'Mar 9, 2027, New York Medicaid' });
+		await expect.element(entered.getByText('Entered from paper by Anneliese-Marguerite Featherstonehaugh-Oyelaran, Mar 15, 2027')).toBeVisible();
+		await expect.element(entered.getByText(/Trace number/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('table', { name: 'Paid by payer' }).getByText('$43.75 entered from paper')).toBeVisible();
 	});
 
 	it('says so when no payer has paid yet', async () => {
@@ -172,7 +181,7 @@ describe('the payer payments screen', () => {
 	it('shows more deposits on request, and says when they did not load', async () => {
 		await render(Page, { data: { ...data, hasMore: true, nextCursor: 'c1' } });
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ ...data, items: [{ ...data.items[1], traceNumber: 'TRN-9' }], hasMore: false })
+			jsonResponse({ ...data, items: [{ ...data.items[1], id: 'TRN-9', traceNumber: 'TRN-9' }], hasMore: false })
 		);
 		await testPage.getByRole('button', { name: 'Show more deposits' }).click();
 		await expect.element(testPage.getByText('Trace number TRN-9')).toBeVisible();

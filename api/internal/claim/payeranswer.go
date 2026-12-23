@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
@@ -64,8 +65,10 @@ type SpokenAnswer struct {
 	Reference  string `json:"reference,omitempty"`
 	// PaidCents and Reason are what a paper remittance said. Reason is empty
 	// once an erased Client's hold has ended.
-	PaidCents      *int64 `json:"paidCents,omitempty"`
-	Reason         string `json:"reason,omitempty"`
+	PaidCents *int64 `json:"paidCents,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+	// ClaimNumber is the payer's claim number from a paper remittance.
+	ClaimNumber    string `json:"claimNumber,omitempty"`
 	RecordedByName string `json:"recordedByName"`
 	RecordedOn     string `json:"recordedOn"`
 	// Replaced is true once a later answer stands in its place.
@@ -179,6 +182,21 @@ func isDay(text string) bool {
 	return err == nil
 }
 
+const spokenAnswers = `
+SELECT a.given_by, a.paid_cents, COALESCE(a.denial_reason, ''), COALESCE(a.payer_claim_number, ''), a.answer, COALESCE(a.spoke_to, ''), a.answered_on::text, COALESCE(a.call_reference, ''), COALESCE(s.name, $2), a.recorded_at,
+        EXISTS (SELECT 1 FROM claim_payer_answers b WHERE b.version_id = a.version_id AND (b.recorded_at, b.id) > (a.recorded_at, a.id)),
+        sent.at, sent.words, sent.paid_cents
+   FROM claim_payer_answers a
+   LEFT JOIN staff s ON s.id = a.recorded_by AND s.deleted_at IS NULL
+   LEFT JOIN LATERAL (
+        SELECT k.checked_at AS at, concat_ws(': ', k.category, k.status) AS words, NULL::bigint AS paid_cents FROM claim_status_checks k
+         WHERE k.version_id = a.version_id AND k.checked_at >= a.recorded_at AND k.category_code IN ('` + checkedPaid + `', '` + checkedDenied + `')
+           AND (a.given_by = 'phone' OR (k.checked_at > a.recorded_at AND k.category_code = ` + claimmoney.PaperDenies + `))
+        UNION ALL
+        SELECT p.received_at, '', p.paid_cents FROM claim_payments p WHERE p.version_id = a.version_id AND CASE a.given_by WHEN 'paper' THEN p.status_code <> '` + reversalStatus + `' ELSE p.received_at > a.recorded_at END
+         ORDER BY at DESC LIMIT 1) sent ON true
+  WHERE a.claim_id = $1 ORDER BY a.recorded_at DESC, a.id DESC`
+
 // loadSpokenAnswers is every answer recorded for a Claim, newest first, each
 // with the answer the payer has sent since for the same version.
 func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID string) ([]SpokenAnswer, error) {
@@ -188,19 +206,7 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 		return nil, wrap(err)
 	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT a.given_by, a.paid_cents, COALESCE(a.denial_reason, ''), a.answer, COALESCE(a.spoke_to, ''), a.answered_on::text, COALESCE(a.call_reference, ''), COALESCE(s.name, $2), a.recorded_at,
-		        EXISTS (SELECT 1 FROM claim_payer_answers b WHERE b.version_id = a.version_id AND (b.recorded_at, b.id) > (a.recorded_at, a.id)),
-		        sent.at, sent.words, sent.paid_cents
-		   FROM claim_payer_answers a
-		   LEFT JOIN staff s ON s.id = a.recorded_by AND s.deleted_at IS NULL
-		   LEFT JOIN LATERAL (
-		        SELECT k.checked_at AS at, concat_ws(': ', k.category, k.status) AS words, NULL::bigint AS paid_cents FROM claim_status_checks k
-		         WHERE k.version_id = a.version_id AND k.checked_at >= a.recorded_at AND k.category_code IN ('`+checkedPaid+`', '`+checkedDenied+`')
-		           AND (a.given_by = 'phone' OR (k.checked_at > a.recorded_at AND k.category_code = `+paperDenies+`))
-		        UNION ALL
-		        SELECT p.received_at, '', p.paid_cents FROM claim_payments p WHERE p.version_id = a.version_id AND (p.received_at > a.recorded_at OR a.given_by = 'paper')
-		         ORDER BY at DESC LIMIT 1) sent ON true
-		  WHERE a.claim_id = $1 ORDER BY a.recorded_at DESC, a.id DESC`, claimID, activity.DepartedStaffName)
+		spokenAnswers, claimID, activity.DepartedStaffName)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
@@ -213,7 +219,7 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 		var at sql.NullTime
 		var words sql.NullString
 		var cents *int64
-		if err := rows.Scan(&a.GivenBy, &a.PaidCents, &a.Reason, &a.Answer, &a.SpokeTo, &a.AnsweredOn, &a.Reference, &a.RecordedByName, &recorded, &a.Replaced, &at, &words, &cents); err != nil {
+		if err := rows.Scan(&a.GivenBy, &a.PaidCents, &a.Reason, &a.ClaimNumber, &a.Answer, &a.SpokeTo, &a.AnsweredOn, &a.Reference, &a.RecordedByName, &recorded, &a.Replaced, &at, &words, &cents); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -229,17 +235,23 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 }
 
 // isAnsweredSince is whether the payer's answer no longer supports the draft of
-// a correction: it calls for another way to send, or the answer the draft was
-// opened on was replaced by one that settles nothing.
+// a correction: it calls for another way to send or gives another number for
+// the paid Claim, or the answer the draft was opened on was replaced by one that
+// settles nothing.
 func isAnsweredSince(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput, decisions []decision) (bool, error) {
-	if len(decisions) == 0 || resendOf(payer, decisions).frequency != in.frequency {
+	if len(decisions) == 0 {
 		return true, nil
 	}
-	if decided := decisions[0].verdict; decided != verdictUnsaid && decided != verdictTakenBack {
-		return false, nil
+	next := resendOf(payer, decisions)
+	if next.frequency != in.frequency {
+		return true, nil
 	}
-	var corrects bool
-	err := tx.QueryRowContext(ctx, `SELECT COALESCE(corrects_version_id = $2, false) FROM claim_versions WHERE id = $1`,
-		in.versionID, decisions[0].versionID).Scan(&corrects)
-	return corrects, wrap(err)
+	var names, corrects bool
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(payer_claim_number, '') = $3, COALESCE(corrects_version_id = $2, false) FROM claim_versions WHERE id = $1`,
+		in.versionID, decisions[0].versionID, next.payerNumber).Scan(&names, &corrects); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, wrap(err)
+	}
+	isUnsettled := decisions[0].verdict == verdictUnsaid || decisions[0].verdict == verdictTakenBack
+	return !names || (isUnsettled && corrects), nil
 }

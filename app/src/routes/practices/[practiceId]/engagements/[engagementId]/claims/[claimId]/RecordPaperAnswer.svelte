@@ -21,11 +21,12 @@
 	let answeredOn = $state('');
 	let answer = $state<PayerAnswer>();
 	let paid = $state('');
+	let claimNumber = $state('');
 	let reason = $state('');
 	const submission = new FormSubmission();
 
 	const radioName = 'paper-answer';
-	const fieldIds = { answeredOn: 'paper-answer-day', answer: radioFieldId(radioName, 'paid'), paidCents: 'paper-answer-amount', reason: 'paper-answer-reason' };
+	const fieldIds = { answeredOn: 'paper-answer-day', answer: radioFieldId(radioName, 'paid'), paidCents: 'paper-answer-amount', claimNumber: 'paper-answer-number', reason: 'paper-answer-reason' };
 	const options = $derived<{ value: PayerAnswer; label: string; conditional?: typeof amount }[]>([
 		{ value: 'paid', label: 'Paid', conditional: amount },
 		...(question.tooLate ? [{ value: 'denied_too_late' as const, label: question.tooLate }] : []),
@@ -44,17 +45,30 @@
 		event.preventDefault();
 		await submission.run(async () => {
 			if (!answer || missing.length > 0) return missing;
-			onChange(await recordPaperAnswer(reference, { answer, answeredOn, paidCents, reason: answer === 'denied' ? reason : undefined }));
+			onChange(await recordPaperAnswer(reference, { answer, answeredOn, paidCents, claimNumber: answer === 'paid' && claimNumber.trim() ? claimNumber : undefined, reason: answer === 'denied' ? reason : undefined }));
 		}, orThrownErrors(fieldIds));
 	}
 </script>
 
 {#snippet amount()}
-	<LabeledField id={fieldIds.paidCents} label="Amount paid, in dollars" error={submission.errorFor(fieldIds.paidCents)} width={10}>
-		{#snippet children(control)}
-			<TextInput {...control} prefix="$" type="number" step={0.01} min={0.01} inputmode="decimal" value={paid} onInput={(value) => (paid = value)} />
-		{/snippet}
-	</LabeledField>
+	<stack-l space="var(--space-field)">
+		<LabeledField id={fieldIds.paidCents} label="Amount paid, in dollars" error={submission.errorFor(fieldIds.paidCents)} width={10}>
+			{#snippet children(control)}
+				<TextInput {...control} prefix="$" type="number" step={0.01} min={0.01} inputmode="decimal" value={paid} onInput={(value) => (paid = value)} />
+			{/snippet}
+		</LabeledField>
+		<LabeledField
+			id={fieldIds.claimNumber}
+			label="{question.number.name} (optional)"
+			hint="The payer's claim number, {question.number.digits} digits. Needed to correct or withdraw the Claim."
+			error={submission.errorFor(fieldIds.claimNumber)}
+			width={20}
+		>
+			{#snippet children(control)}
+				<TextInput {...control} inputmode="numeric" value={claimNumber} onInput={(value) => (claimNumber = value)} />
+			{/snippet}
+		</LabeledField>
+	</stack-l>
 {/snippet}
 
 {#snippet why()}

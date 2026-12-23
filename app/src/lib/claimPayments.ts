@@ -1,5 +1,6 @@
 import { apiErrorMessage } from './apiErrorMessage.js';
 import type { Fetcher } from './fetcher.js';
+import { formatCalendarDay } from './dates.js';
 import { formatMoney } from './money.js';
 import type {
 	ClaimmoneyDeposit,
@@ -99,6 +100,15 @@ A claim payment's amount: a reversal reads with its minus sign.
 export function formatPayment(cents: number): string {
 	return cents < 0 ? `−${formatMoney(-cents, 'USD')}` : formatMoney(cents, 'USD');
 }
+
+/**
+Where a payment is on record: the trace number on a bank statement, or who entered it from paper.
+*/
+export function depositSource({ traceNumber, fromPaper }: Deposit): string {
+	return fromPaper ? `Entered from paper by ${fromPaper.enteredByName}, ${formatCalendarDay(fromPaper.enteredOn)}` : `Trace number ${traceNumber}`;
+}
+
+export const fromPaperWords = (cents: number) => `${formatPayment(cents)} entered from paper`;
 
 /**
 The count line under the page title: "3 deposits from 2 payers".

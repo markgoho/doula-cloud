@@ -2,6 +2,7 @@ package payerrates
 
 import (
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -78,6 +79,26 @@ type PaperClaim struct {
 	// Answer is what a Practice files so that the answer to a claim on paper
 	// comes with its electronic remittances.
 	Answer PaperRemittance `json:"answer"`
+	// ClaimNumber is the number a paper remittance gives a claim.
+	ClaimNumber PaperNumber `json:"claimNumber"`
+}
+
+// PaperNumber is a payer's claim number as a paper remittance prints it, with
+// dashes that a correction or a withdrawal leaves out.
+type PaperNumber struct {
+	Name   string `json:"name"`
+	Digits int    `json:"digits"`
+	Source string `json:"source"`
+}
+
+// WithoutDashes is a claim number as a claim carries it.
+func WithoutDashes(number string) string {
+	return strings.NewReplacer("-", "", " ", "").Replace(number)
+}
+
+// Fits is whether a number has the payer's digits.
+func (n PaperNumber) Fits(number string) bool {
+	return len(number) == n.Digits && !strings.ContainsFunc(number, func(r rune) bool { return r < '0' || r > '9' })
 }
 
 // PaperRemittance is the form that sends the answers to paper claims to one
@@ -181,7 +202,8 @@ func (l *LateClaims) OnPaper(code string, isCorrection bool) (DelayReason, bool)
 
 func (p *PaperClaim) valid() bool {
 	return p != nil && p.Form != "" && p.OrderFrom != "" && p.Cover != "" && p.CoverURL != "" && p.AccountField != "" && len(p.MailTo) > 0 &&
-		p.Answer.Form != "" && p.Answer.FormURL != "" && p.Answer.Names != "" && len(p.Answer.SendTo) > 0
+		p.Answer.Form != "" && p.Answer.FormURL != "" && p.Answer.Names != "" && len(p.Answer.SendTo) > 0 &&
+		p.ClaimNumber.Name != "" && p.ClaimNumber.Digits > 0
 }
 
 func (r DelayReason) valid() bool {
@@ -205,7 +227,7 @@ func (p Payer) validateLateClaims(listed func(string) bool) string {
 			if !r.valid() || !listed(r.Source) {
 				return "lateClaims reason " + r.Code + " is not one a Claim can be checked against, or cites a source the payer does not list"
 			}
-			if r.Send == LatePaper && (!l.Paper.valid() || !listed(l.Paper.Source) || !listed(l.Paper.Answer.Source)) {
+			if r.Send == LatePaper && (!l.Paper.valid() || !listed(l.Paper.Source) || !listed(l.Paper.Answer.Source) || !listed(l.Paper.ClaimNumber.Source)) {
 				return "lateClaims has a paper reason and no paper form, address or source the payer lists"
 			}
 		}
