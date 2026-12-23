@@ -636,6 +636,7 @@ Support, from the Practice-facing Stedi account.
 - **Q-STEDI-1** (M12): "Is each of these the id for the plan's New York Medicaid Managed Care members, for claims and for eligibility: CDPHP 141641028, Excellus 10323, Fidelis Care 11315, Healthfirst 80141, HIP 55247, Independent Health 95308, MetroPlusHealth 13265, Molina 16146, UnitedHealthcare 87726? The payer list names no Medicaid program for them."
 - **Q-STEDI-2** (E3, E6, E7, E8, E9, S7, S9, S11): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? Is the trace number on the remittance always the one on the deposit? Which 277CA categories mean the claim was refused? Is `insuranceType` `MEDICAID` right for a Medicaid Managed Care plan?"
 - **Q-STEDI-3** (N46f): "When you enroll a New York Medicaid provider for remittances, does the enrollment make your ETIN the provider's Default ETIN at eMedNY, so the answers to paper claims come on the 835 too? Or does the provider have to file the Default ETIN Selection Form, EMEDNY-401103, naming your ETIN?"
+- **Q-STEDI-4** (no rule; the weekly test claims, [#4192](https://github.com/markgoho/doula-cloud/issues/4192)): "Do you bill a claim submitted with a test API key? Your price list says test mode is free, and your page on claim submission billing makes no exception for tests. What is the fair use limit on test claims? We send 7 a week."
 
 ### State Medicaid agencies
 
