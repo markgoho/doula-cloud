@@ -1,14 +1,16 @@
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import RecordReview from './RecordReview.svelte';
 	import RecordPayerAnswer from './RecordPayerAnswer.svelte';
 	import VoidClaim from './VoidClaim.svelte';
-	import { spokenAnswerRows, stepClaim, type ClaimDraft, type ClaimReference, type ClaimStep } from '../claim.js';
+	import { reviewStepRows, spokenAnswerRows, stepClaim, type ClaimDraft, type ClaimReference, type ClaimStep } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -49,11 +51,13 @@
 		const review = standing.review;
 		if (!review && (isHeldForDoula || standing.state !== 'cannot_send_again')) return [];
 		if (!review) return [{ label: 'Review or appeal', value: 'None on record' }];
+		if (review.canRecordAnswer) return [];
 		return [
 			...(review.requestBy ? [{ label: 'Ask by', value: formatCalendarDay(review.requestBy) }] : []),
 			{ label: 'Review', value: review.name },
 			{ label: 'For', value: review.for },
 			{ label: 'Needs', value: review.needs },
+			{ label: 'Form', value: review.form },
 			...(review.requestBy ? [] : [{ label: 'Time to ask', value: `${review.days} days from the date of that denial` }]),
 			...review.sendTo.map((address, index) => ({ label: index === 0 ? 'Send to' : 'Or', value: address }))
 		];
@@ -96,6 +100,20 @@
 	{#if reviewRows.length > 0}
 		<SummaryList rows={reviewRows} />
 	{/if}
+	{#if standing.review && !standing.review.canRecordAnswer}
+		<Link href={standing.review.formUrl} label="Open the {standing.review.form}" />
+	{/if}
+	{#key claim.reviewSteps?.length}
+		{#if standing.review?.canRecordAnswer}
+			<RecordReview step="review-answer" isAgain={claim.reviewSteps?.[0]?.step !== 'asked'} {reference} {onChange} />
+		{/if}
+		{#if standing.review?.canRecordRequest}
+			<RecordReview step="review-request" isAgain={standing.review.canRecordAnswer === true} {reference} {onChange} />
+		{/if}
+	{/key}
+	{#each claim.reviewSteps ?? [] as recorded, index (index)}
+		<SummaryList rows={reviewStepRows(recorded)} />
+	{/each}
 	{#if action}
 		{#if isButton}
 			<div>

@@ -213,6 +213,9 @@ type View struct {
 	RefusedWithdrawals []RefusedWithdrawal `json:"refusedWithdrawals,omitempty"`
 	// SpokenAnswers are what the payer said by phone, newest first (#3929).
 	SpokenAnswers []SpokenAnswer `json:"spokenAnswers,omitempty"`
+	// ReviewSteps are what a person recorded about the payer's review of the
+	// Claim, newest first (#4233).
+	ReviewSteps []ReviewStep `json:"reviewSteps,omitempty"`
 
 	follows bool
 	// newest is the Claim's highest version number, above Version once the payer

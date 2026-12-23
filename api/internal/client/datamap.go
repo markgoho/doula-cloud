@@ -338,6 +338,12 @@ var dataTables = []DataTable{
 		ExportFile: "claim_payment.csv",
 	},
 	{
+		Name:       "claim_review_steps",
+		Kept:       map[string][]string{closedSet: {"sent_by", "step"}},
+		Stays:      followsRow,
+		ExportFile: "claim_review_step.csv",
+	},
+	{
 		Name:       "claim_status_checks",
 		Erased:     []string{"category", "status"},
 		Kept:       map[string][]string{billingRecord: {"category_code", "check_number", "status_code"}},

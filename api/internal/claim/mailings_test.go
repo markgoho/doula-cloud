@@ -361,3 +361,11 @@ func TestMailingFacts_AreWhatChangedInPlainWords(t *testing.T) {
 		t.Error("a diff that is not one says something")
 	}
 }
+
+func TestMailings_NothingIsRecordedWithoutTheClaimsAgreement(t *testing.T) {
+	e := newEnv(t)
+	v := e.mailed()
+	e.Exec(`DELETE FROM activity WHERE practice_id = $1 AND subject_kind = 'practice' AND (action LIKE 'claims_agreement%' OR action LIKE 'baa%')`, e.Practice.ID)
+
+	e.correctMailing(v.ClaimID, v.Submission.Mailings[0].MailingID, http.StatusConflict, courtMailing())
+}

@@ -647,6 +647,14 @@ func entities() []entity {
 			         ORDER BY claim_id, recorded_at, id`,
 		},
 		{
+			file:        "claim_review_step.csv",
+			description: "What a Staff member recorded about asking a payer to review a Claim it denied as past its last day: that the review was asked for, with the day and how the request went, and what the payer's letter answered, with its date. The payer sent neither to DoulaCloud.",
+			header:      []string{"id", colClaimID, colVersionID, "step", "happened_on", "sent_by", colRecordedByStaff, colRecordedAt},
+			query: `SELECT id::text, claim_id::text, version_id::text, step, happened_on::text, sent_by, recorded_by::text, recorded_at::text
+			          FROM claim_review_steps WHERE practice_id = $1
+			         ORDER BY claim_id, recorded_at, id`,
+		},
+		{
 			file:        "claim_file.csv",
 			description: "Every file a payer returned about a Claim (an acknowledgment, a remittance or a status answer), with what DoulaCloud read from it. raw_file names the file as received, in claim-files/. A file kept for an erased Client held in held_claim_record.csv is there too. It is empty for a file that was erased (raw_erased_at says when) or that arrived with Claims from outside this Practice.",
 			header:      []string{"id", colKind, "transaction_id", colReceivedAt, "received_by_staff_id", "contents", "raw_file", "raw_erased_at"},

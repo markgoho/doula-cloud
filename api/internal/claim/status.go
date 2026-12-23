@@ -525,10 +525,13 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 			return st, err
 		case !isTaken:
 			return cannotSend(st, labelCannotSend, finalClosed(final), nil), nil
-		case review.RequestBy != "" && today <= review.RequestBy:
-			return cannotSend(st, "Ready for the "+review.Name, "The payer's denial is here, which the review needs.", review), nil
 		case review.RequestBy != "":
-			return cannotSend(st, labelCannotSend, finalClosed(final), review), nil
+			steps, err := loadReviewSteps(ctx, tx, in.practiceID, in.claimID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return st, err
+			}
+			return underReview(st, review, steps, final, today), nil
 		}
 		st = forReview(st, filing, in.lines, review)
 	}

@@ -1319,16 +1319,16 @@
     {
       "id": "N52",
       "group": "ny-time",
-      "rule": "A Claim over two years old names the Two Year Claim Review, what it is for, and its 60 days. Any other Claim that ran out of days or tries says no review is on record",
+      "rule": "A Claim over two years old names the Two Year Claim Review, what it is for, its form, and its 60 days. Any other Claim that ran out of days or tries says no review is on record",
       "where": [
         "claim/late.go"
       ],
       "facts": [
         "medicaid-ny.lateReview"
       ],
-      "pin": "b0ce85828087",
-      "source": "[GB]",
-      "quote": "\"The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department\"; \"within 60 days of the date on the remittance advice\"",
+      "pin": "d4cbd66d234e",
+      "source": "[GB], [PPCF-2026]",
+      "quote": "\"The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department\"; \"within 60 days of the date on the remittance advice\"; \"Effective July 1, 2026, these requests must be submitted with the completed Provider-Payer Communications Form and all required supporting documentation.\"",
       "tag": "quoted",
       "scope": "data",
       "note": "Was wrong until [#3866](https://github.com/markgoho/doula-cloud/issues/3866), which reverses [#3383](https://github.com/markgoho/doula-cloud/issues/3383). [DF]: \"There is no appeal process.\" The review wants the state's own denial first, and N52a sends the Claim for it"
@@ -1376,6 +1376,46 @@
       "note": "The words are about a claim billed again after a void. No source says if a claim sent only to be denied needs the code, or if the reason's own 30 days apply beside the 60. Q-EMED-16",
       "allowed": {
         "because": "The Claim is denied whatever it carries, and that denial is what it is sent for. The review reads the documents, not the code. Asked in Q-EMED-16.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N52d",
+      "group": "ny-time",
+      "rule": "A review can be recorded as asked for from the day of the denial to 60 days after it, by fax, email or mail",
+      "where": [
+        "claim/reviewsteps.go"
+      ],
+      "code": [
+        "claim.MsgNoReviewToAsk",
+        "claim.MsgReviewSentByNeeded",
+        "claim.msgReviewAskedEarly",
+        "claim.msgReviewAskedLate"
+      ],
+      "source": "[2YR-2025]",
+      "quote": "\"Requests and supporting documentation must be received within 60 days of the date on the remittance advice.\"; \"or those not submitted within 60-day time period from the remittance advice will not be considered\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The words count the day a request is received. The Claim shows the last day to ask, and a mailed request is held to it by the day it was mailed, which is all a person can state. Recorded later, it is checked against the day it went ([#4233](https://github.com/markgoho/doula-cloud/issues/4233))"
+    },
+    {
+      "id": "N52e",
+      "group": "ny-time",
+      "rule": "The review's answer comes by letter. A Claim it allowed waits for the payer's remittance and is not sent again. One it did not allow has no next step",
+      "where": [
+        "claim/reviewsteps.go"
+      ],
+      "code": [
+        "claim.MsgNoReviewToAnswer",
+        "claim.msgReviewAnsweredEarly"
+      ],
+      "source": "[PPCF-2026]",
+      "quote": "\"Final status of adjudicated claims will appear on the provider's remittance statement. For two-year waiver requests, the documentation will be reviewed, and a determination letter will be issued to the provider.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The letter is quoted. No source read says if the state pays the denied claim itself or wants it billed again, or if a refusal can be appealed. Q-EMED-18",
+      "allowed": {
+        "because": "It records what the letter said and sends nothing. The letter tells the Practice if it has to do more, and a payment under the Claim's number is matched whenever it comes.",
         "until": "2027-03-31"
       }
     },
@@ -4203,9 +4243,14 @@
       ]
     },
     {
-      "because": "Asks for what a person must type about a call or a mailing, and bounds how long it is",
+      "because": "Asks for what a person must type about a call, a mailing or a review, and bounds how long it is",
       "code": [
         "claim.MsgAnswerNeeded",
+        "claim.MsgReviewAskedNeeded",
+        "claim.MsgReviewAskedFuture",
+        "claim.MsgReviewAnswerNeeded",
+        "claim.MsgReviewAnsweredNeeded",
+        "claim.MsgReviewAnsweredFuture",
         "claim.MsgCallDayNeeded",
         "claim.MsgMailedOnNeeded",
         "claim.MsgReferenceLong",
@@ -4461,6 +4506,20 @@
       "title": "Submitting Claims over Two Years Old",
       "url": "https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7000_Subm_Claims_over_2_Years_Old_7-15-11.pdf",
       "detail": "the review form; it takes requests by fax and email, so it is later than the date in its address"
+    },
+    {
+      "key": "2YR-2025",
+      "by": "eMedNY",
+      "title": "Fax and email for two-year waiver requests",
+      "url": "https://www.emedny.org/Listserv/eMedNYGeneralUpdates/twoyearwaiver_-_6-5-25.pdf",
+      "detail": "June 5, 2025: requests must be received within 60 days of the date on the remittance advice"
+    },
+    {
+      "key": "PPCF-2026",
+      "by": "eMedNY",
+      "title": "New form for pending claims and two-year waiver requests",
+      "url": "https://www.emedny.org/Listserv/eMedNYGeneralUpdates/newFormPayerCommRequest_-_6-4-26.pdf",
+      "detail": "June 4, 2026: from July 1, 2026 a request goes with the Provider-Payer Communications Form, and the answer is a letter"
     },
     {
       "key": "FOD-7001",
