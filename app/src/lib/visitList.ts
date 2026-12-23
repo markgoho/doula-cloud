@@ -6,7 +6,7 @@
  * dropped connection reads as `CONNECTION_PROBLEM`, and what was typed stays.
  */
 
-import type { VisitlistItem, VisitlistPortalItem, VisitlistPortalList } from './bff.generated.js';
+import type { ApierrCode, VisitlistItem, VisitlistPortalItem, VisitlistPortalList } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import { formatInstantThisYear } from './dates.js';
 import type { EngagementReference } from './engagementDetail.js';
@@ -42,11 +42,13 @@ export class ListMovedOn extends Error {
 	}
 }
 
+const LIST_MOVED_ON = new Set<string | undefined>(['NOT_FOUND', 'CONFLICT', 'FAILED_PRECONDITION'] satisfies ApierrCode[]);
+
 async function send(fetcher: Fetcher, request: Parameters<Fetcher>, input?: unknown): Promise<Response> {
 	const response = await sendKeyed(fetcher, request, input);
 	if (response.ok) return response;
 	const refusal = await refusalError(response);
-	if (response.status === 409 || response.status === 404) throw new ListMovedOn(refusal.message);
+	if (LIST_MOVED_ON.has(refusal.code)) throw new ListMovedOn(refusal.message);
 	throw refusal;
 }
 
@@ -55,6 +57,8 @@ const ADD = 'POST /api/portal/engagements/{engagementId}/visit-list' as const;
 const CHANGE = 'PUT /api/portal/engagements/{engagementId}/visit-list/{itemId}' as const;
 const REMOVE = 'DELETE /api/portal/engagements/{engagementId}/visit-list/{itemId}' as const;
 const STAFF_ADD = 'POST /api/practices/{practiceId}/engagements/{engagementId}/visit-list' as const;
+const STAFF_CHANGE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}' as const;
+const STAFF_REMOVE = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}' as const;
 const STAFF_DONE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done' as const;
 
 export async function loadVisitList(fetcher: Fetcher, engagementId: string): Promise<PortalVisitList> {
@@ -86,6 +90,19 @@ export async function addStaffItem(fetcher: Fetcher, reference: EngagementRefere
 	await send(fetcher, routeRequest(STAFF_ADD, reference), { text });
 }
 
+export async function changeStaffItem(
+	fetcher: Fetcher,
+	reference: EngagementReference,
+	itemId: string,
+	words: { text: string; was: string }
+): Promise<void> {
+	await send(fetcher, routeRequest(STAFF_CHANGE, { ...reference, itemId }), words);
+}
+
+export async function removeStaffItem(fetcher: Fetcher, reference: EngagementReference, itemId: string): Promise<void> {
+	await send(fetcher, routeRequest(STAFF_REMOVE, { ...reference, itemId }));
+}
+
 export async function markItemDone(fetcher: Fetcher, reference: EngagementReference, itemId: string): Promise<void> {
 	await send(fetcher, routeRequest(STAFF_DONE, { ...reference, itemId }));
 }
@@ -104,7 +121,10 @@ export function portalItems(list: PortalVisitList): ListedItem[] {
 	}));
 }
 
-export function staffItems(items: readonly VisitlistItem[], timeZone: string): ListedItem[] {
+/**
+The list as the signed-in Staff member reads it. Only an open item they added themselves can be changed or removed.
+*/
+export function staffItems(items: readonly VisitlistItem[], timeZone: string, readerStaffId: string): ListedItem[] {
 	return items.map((item) => ({
 		id: item.itemId,
 		text: item.text,
@@ -113,7 +133,7 @@ export function staffItems(items: readonly VisitlistItem[], timeZone: string): L
 			`Added by ${item.addedBy}, ${formatInstantThisYear(item.addedAt, timeZone)}`,
 			...(item.doneAt ? [`Marked done by ${item.doneBy}, ${formatInstantThisYear(item.doneAt, timeZone)}`] : [])
 		],
-		canChange: false,
+		canChange: item.addedByStaffId === readerStaffId && item.doneAt === undefined,
 		canMarkDone: item.doneAt === undefined
 	}));
 }

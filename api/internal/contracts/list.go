@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
@@ -25,8 +26,11 @@ import (
 const listPageSize = 30
 
 const (
-	dayLayout            = "2006-01-02"
-	grantedAttachmentSQL = `EXISTS (SELECT 1 FROM engagement_attachments ea WHERE ea.engagement_id = e.id AND ea.staff_id = %s AND ea.state = 'granted')`
+	// contractorReachSQL is access: staffauth.CanAccessEngagement's rule for a
+	// contractor Doula. careDoulaSQL is only a filter, and also matches a Doula
+	// of completed care, so it must never stand in for the first.
+	contractorReachSQL = `EXISTS (SELECT 1 FROM engagement_attachments ea WHERE ea.engagement_id = e.id AND ea.staff_id = %s AND ea.state = 'granted')`
+	careDoulaSQL       = `EXISTS (SELECT 1 FROM engagement_attachments ea WHERE ea.engagement_id = e.id AND ea.staff_id = %s AND ` + client.CareDoulaExpr + `)`
 )
 
 // ContractListItem is one row of the Practice's Contracts list: the
@@ -67,7 +71,9 @@ type ContractListItem struct {
 	SteppedByID string `json:"steppedById,omitempty"`
 	// VoidedByErasure is true for a Contract voided by the erasure of its
 	// Client, which no Staff member voided, so VoidedByName is empty.
-	VoidedByErasure  bool     `json:"voidedByErasure,omitempty"`
+	VoidedByErasure bool `json:"voidedByErasure,omitempty"`
+	// DoulaIDs and DoulaNames are the Doulas on the care, in the same order;
+	// once that care completed, the ones who held it then.
 	DoulaIDs         []string `json:"doulaIds,omitempty"`
 	DueDate          string   `json:"dueDate,omitempty"`
 	PregnancyEndedOn string   `json:"pregnancyEndedOn,omitempty"`
@@ -113,8 +119,8 @@ type ListRequest struct {
 // every Contract, a plain contractor Doula only those on an Engagement she
 // holds a granted attachment on. ?view= is empty (not signed, Draft and
 // Sent), draft, sent, signed, voided or all; ?order= is empty (the view's
-// own), oldest, newest or client; ?doula= and ?mine=true narrow to granted
-// attachments; ?sentFrom= and ?sentTo= together narrow to the Contracts sent
+// own), oldest, newest or client; ?doula= and ?mine=true narrow to that
+// Doula's care, completed care included; ?sentFrom= and ?sentTo= together narrow to the Contracts sent
 // on those days, which leaves out a Draft, since it was never sent. A GET that carries ?search is refused, since a search can be
 // a Client's name and a URL is logged (#1829), and so is one that carries a
 // ?cursor, which holds her name in the client order (#4011). Must be mounted behind
@@ -219,11 +225,14 @@ func (q listQuery) where(practiceID string, args *[]any) string {
 	if q.statuses != "" {
 		out.WriteString(" AND " + q.statuses)
 	}
-	if q.ambient || q.mine {
-		fmt.Fprintf(&out, " AND "+grantedAttachmentSQL, bind(q.staffID))
+	if q.ambient {
+		fmt.Fprintf(&out, " AND "+contractorReachSQL, bind(q.staffID))
+	}
+	if q.mine {
+		fmt.Fprintf(&out, " AND "+careDoulaSQL, bind(q.staffID))
 	}
 	if q.doula != "" {
-		fmt.Fprintf(&out, " AND "+grantedAttachmentSQL, bind(q.doula))
+		fmt.Fprintf(&out, " AND "+careDoulaSQL, bind(q.doula))
 	}
 	out.WriteString(q.period.Clause("c.sent_at", q.zone, bind))
 	if q.search != "" {
@@ -247,9 +256,10 @@ const listColumns = `SELECT c.id, e.id, cl.id, cl.given_name, cl.preferred_name,
 	       CASE c.status WHEN 'draft' THEN c.created_by WHEN 'voided' THEN c.voided_by ELSE c.sent_by END,
 	       to_char(e.due_date, 'YYYY-MM-DD'), to_char(e.pregnancy_ended_on, 'YYYY-MM-DD'), e.birth_outcome::text,
 	       (SELECT ` + client.DoulaAgg + `
-	          FROM engagement_attachments ea
-	          JOIN staff s ON s.id = ea.staff_id
-	         WHERE ea.engagement_id = e.id AND ea.state = 'granted'),
+	          FROM (SELECT DISTINCT ea.staff_id AS id, COALESCE(st.name, '` + activity.DepartedStaffName + `') AS name, st.last_name, st.first_name
+	                  FROM engagement_attachments ea
+	                  LEFT JOIN staff st ON st.id = ea.staff_id
+	                 WHERE ea.engagement_id = e.id AND ` + client.CareDoulaExpr + `) s),
 	       c.amount_cents, c.signed_pdf_object_path IS NOT NULL,
 	       EXISTS (SELECT 1 FROM contract_void_requests v WHERE v.contract_id = c.id AND v.status = 'open'),
 	       ` + nameKeyExpr
@@ -343,17 +353,17 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 			return nil, fmt.Errorf("contracts: scan list row: %w", err)
 		}
 		item.ClientName = personname.Full(givenName, preferredName.String, familyName.String)
-		item.SteppedOn = item.steppedAt.In(zone).Format(dayLayout)
+		item.SteppedOn = string(practicetimezone.DayOf(item.steppedAt, zone))
 		if sentAt.Valid {
-			item.sentOn = sentAt.Time.In(zone).Format(dayLayout)
+			item.sentOn = string(practicetimezone.DayOf(sentAt.Time, zone))
 			if item.Status == StatusSent {
 				days := practiceDaysBetween(sentAt.Time, now, zone)
 				item.DaysWaiting = &days
 				if openedAt.Valid {
-					item.OpenedOn = openedAt.Time.In(zone).Format(dayLayout)
+					item.OpenedOn = string(practicetimezone.DayOf(openedAt.Time, zone))
 				}
 				if remindedAt.Valid {
-					item.RemindedOn = remindedAt.Time.In(zone).Format(dayLayout)
+					item.RemindedOn = string(practicetimezone.DayOf(remindedAt.Time, zone))
 				}
 			}
 		}
@@ -409,10 +419,14 @@ func setRemindability(ctx context.Context, tx *sql.Tx, items []ContractListItem,
 	return nil
 }
 
+func (q listQuery) countQuery(practiceID string) (string, []any) {
+	args := []any{}
+	return `SELECT count(*)` + listFrom + "\n\tWHERE " + q.where(practiceID, &args), args
+}
+
 // count is the number of Contracts the narrowing matches, with no cursor.
 func (q listQuery) count(ctx context.Context, tx *sql.Tx, practiceID string) (int, error) {
-	args := []any{}
-	query := `SELECT count(*)` + listFrom + "\n\tWHERE " + q.where(practiceID, &args)
+	query, args := q.countQuery(practiceID)
 	var n int
 	if err := tx.QueryRowContext(ctx, query, args...).Scan(&n); err != nil { //nolint:gosec // G701: the only text spliced in is the period's column from a literal; every value is bound
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -424,12 +438,5 @@ func (q listQuery) count(ctx context.Context, tx *sql.Tx, practiceID string) (in
 // practiceDaysBetween is how many whole calendar days of loc lie between
 // from and to: 0 when both fall on one day.
 func practiceDaysBetween(from, to time.Time, loc *time.Location) int {
-	return int(civilDay(to, loc).Sub(civilDay(from, loc)) / (24 * time.Hour))
-}
-
-// civilDay is at's calendar day in loc as UTC midnight of that day, so two of
-// them subtract to a whole number of 24-hour days.
-func civilDay(at time.Time, loc *time.Location) time.Time {
-	year, month, day := at.In(loc).Date()
-	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+	return practicetimezone.DayOf(to, loc).DaysSince(practicetimezone.DayOf(from, loc))
 }

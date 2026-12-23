@@ -76,6 +76,7 @@ func TestResponses_ARemittanceWithAClaimNoPracticeHoldsKeepsNoRawFile(t *testing
 	if testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM claim_files WHERE raw IS NOT NULL`) != 0 || e.count("claim_payments") != 1 {
 		t.Fatal("a file that named claims this Practice does not hold was kept whole")
 	}
+	log.SetOutput(original)
 	if got := logged.String(); !strings.Contains(got, "names a patient control number no Claim holds") || strings.Contains(got, "NOSUCHCLAIM00001") {
 		t.Fatalf("log = %q, want the unmatched claim reported without its number", got)
 	}

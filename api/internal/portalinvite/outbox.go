@@ -87,7 +87,7 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 		if !r.email.Valid || r.email.String == "" {
 			return "", "", "", &outbox.DeadLetterError{Reason: "client has no email on file"}
 		}
-		link := mailer.AppBaseURL + "/portal/accept-invite?token=" + r.inviteToken.String
+		link := mailer.AppBaseURL + "/portal/accept-invite#token=" + r.inviteToken.String
 		return r.email.String, inviteSubject, inviteText(link), nil
 	}
 }

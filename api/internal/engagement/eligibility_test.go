@@ -10,11 +10,13 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
 )
 
 const (
@@ -337,15 +339,39 @@ func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
 	}
 }
 
+func (e *env) adminTx() *sql.Tx {
+	e.T.Helper()
+	tx, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
+	if err != nil {
+		e.T.Fatal(err)
+	}
+	e.T.Cleanup(func() { _ = tx.Rollback() })
+	return tx
+}
+
+func TestCheckOnDate_RefusesAnErasedClientWithoutAskingThePayer(t *testing.T) {
+	e := newPayerEnv(t)
+	e.ready()
+	e.recordPayer(medicaid(periodStart), http.StatusCreated)
+	e.Exec(`UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, e.Engagement.Client.ID)
+	before := len(e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility))
+	tx := e.adminTx()
+
+	var refusal *engagement.RefusedError
+	_, err := engagement.NewEligibility(e.Clearinghouse, e.Enrollment).CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC))
+	if !errors.As(err, &refusal) || refusal.Reason != "client_erased" {
+		t.Fatalf("err = %v, want the erased Client refused", err)
+	}
+	if n := len(e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility)); n != before {
+		t.Fatalf("the payer was asked %d times about an erased Client", n-before)
+	}
+}
+
 func TestCheckOnDate_WithoutAClearinghouseRefusesAsNotSetUp(t *testing.T) {
 	var none *engagement.Eligibility
 	e := newPayerEnv(t)
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)
-	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
+	tx := e.adminTx()
 	var refusal *engagement.RefusedError
 	if _, err := none.CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2027, 2, 3, 0, 0, 0, 0, time.UTC)); !errors.As(err, &refusal) || refusal.Reason != "not_configured" || refusal.Error() == "" {
 		t.Fatalf("err = %v", err)
@@ -360,5 +386,43 @@ func TestEligibilityActivityCarriesThePayerAndTheOutcome(t *testing.T) {
 	got := e.entryOf(e.Staff, activity.ActionEligibilityChecked, e.Staff.Name).Facts.Values
 	if len(got) != 2 || got[factPayer] != nyMedicaid || got["outcome"] != "covered" {
 		t.Fatalf("facts = %v, want the Payer and covered, and nothing else", got)
+	}
+}
+
+func TestCheckPayer_ALapsedStatementStopsAFeeForServiceCheckBeforeItIsAskedOrStored(t *testing.T) {
+	e := newPayerEnv(t)
+	e.ready()
+	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, e.Staff.ID)
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2025-06-01")
+
+	got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
+
+	want := "Your group: Certification Statement expired June 1, 2026. Sign a new one and enter its date in Claims in Settings, then check again."
+	if got.LastCheck == nil || got.LastCheck.Reason != "statement_lapsed" || got.LastCheck.Message != want {
+		t.Fatalf("last check = %+v, want %q", got.LastCheck, want)
+	}
+	refused := apierrtest.Expect(t, http.MethodPost, e.engagementURL("/payer-periods/"+got.ID+"/eligibility-check"), http.StatusConflict, e.SignedIn,
+		reqtest.Header("Idempotency-Key", nextPayerKey()))
+	if refused.Message != want || e.storedChecks() != 0 || len(e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility)) != 0 {
+		t.Fatalf("refusal = %q with %d checks stored", refused.Message, e.storedChecks())
+	}
+
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2026-06-01")
+	e.script(activePlan(medicaidName), nil)
+	if again := e.check(got.ID, http.StatusOK); !again.Confirmed {
+		t.Fatalf("after signing again = %+v, want confirmed", again)
+	}
+}
+
+func TestCheckPayer_APlansCheckDoesNotAskForTheStatement(t *testing.T) {
+	e := newPayerEnv(t)
+	e.ready()
+	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, e.Staff.ID)
+	e.script(activePlan(fidelisName), nil)
+	req := medicaid(periodStart)
+	req.Kind, req.Plan = engagement.PayerMedicaidManaged, nyPlan
+
+	if got := e.recordPayer(req, http.StatusCreated); !got.Confirmed {
+		t.Fatalf("period = %+v, want the plan's check made with no statement on file", got)
 	}
 }

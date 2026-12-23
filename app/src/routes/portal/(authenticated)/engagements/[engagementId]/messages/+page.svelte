@@ -12,6 +12,8 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+	import type { CursorPage } from '#lib/paginatedList.svelte.js';
+	import { ThreadPages } from '#lib/threadPages.svelte.js';
 	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
 	import { portalZoneNote } from '#lib/portalVisits.js';
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
@@ -19,19 +21,22 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import { CONNECTION_PROBLEM, refusalError } from '#lib/formErrors.js';
 	import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
+	import UrgentCall from '#lib/components/molecules/UrgentCall.svelte';
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
-	type Thread = { items: Message[]; cursor: string; hasMore: boolean };
-
 	// Every change to the thread goes through `thread`, so a refresh that
 	// lands behind a held thread never takes out a Message sent meanwhile.
-	const thread = new PageRead<Thread>({ hold: 'portal-messages', holdSearch: [] });
-	const messages = $derived(thread.value?.items ?? []);
-	const isMessagesHasMore = $derived(thread.value?.hasMore ?? false);
-	let messagesError = $state('');
+	const thread = new PageRead<CursorPage<Message>>({ hold: 'portal-messages', holdSearch: [] });
+	const pages = new ThreadPages<Message>({
+		read: () => thread.value,
+		write: (next) => thread.set(next),
+		loadPage,
+		failureMessage: 'Failed to load older messages'
+	});
+	const messages = $derived(pages.items);
+	let downloadError = $state('');
 	const threadError = $derived(thread.state.status === 'failed' ? thread.state.message : '');
-	let isLoadingOlderMessages = $state(false);
 	// Object URLs for image attachments, keyed by messageId, so images
 	// render inline in the thread (not just downloadable) -- fetched via
 	// apiFetchWithSession since the attachment endpoint requires the
@@ -44,10 +49,13 @@
 	 * and will anyone see it tonight?". It says it went, to whom, where a
 	 * reply arrives, and that a message is not an alarm (ADR-0002), in
 	 * the Notifications screen's words for the same fact. No reply time
-	 * is promised: nothing records one.
+	 * is promised: nothing records one. Where the Practice set a number for
+	 * urgent calls (#3933), it stands above the reply row and says the last
+	 * part itself.
 	 */
+	const urgentPhone = $derived(page.data.urgentCallPhone as string | undefined);
 	const sentConfirmation = $derived(
-		`Message sent to ${page.data.practiceName || 'your doula'}. A reply will show here. Do not rely on messages for anything urgent.`
+		`Message sent to ${page.data.practiceName || 'your doula'}. A reply will show here.${urgentPhone ? '' : ' Do not rely on messages for anything urgent.'}`
 	);
 
 	const zoneNote = $derived(
@@ -89,15 +97,18 @@
 		);
 	}
 
-	async function fetchThread(): Promise<Thread> {
-		const response = await apiFetchWithSession(routePath(LIST, { engagementId: page.params.engagementId! }));
+	async function loadPage(cursor: string): Promise<CursorPage<Message>> {
+		const query = cursor ? new URLSearchParams({ cursor }) : undefined;
+		const response = await apiFetchWithSession(routePath(LIST, { engagementId: page.params.engagementId! }, query));
 		if (!response.ok) {
 			throw await refusalError(response);
 		}
 		const data = await readRoute(LIST, response);
 		rememberThreadPictures(data.items);
-		return { items: data.items.toReversed(), cursor: data.nextCursor ?? '', hasMore: data.hasMore };
+		return { items: data.items.toReversed(), nextCursor: data.nextCursor, hasMore: data.hasMore };
 	}
+
+	const fetchThread = () => loadPage('');
 
 	$effect(() => {
 		const items = messages;
@@ -112,34 +123,13 @@
 		// PUSH_MESSAGE_TYPE doc comment for why the service worker can't
 		// just fetch this itself.
 		unsubscribePushMessages = subscribeToThreadPushMessages(page.params.engagementId!, () => {
-			void thread.refresh(fetchThread, 'Failed to load messages');
+			void pages.refresh(() => thread.refresh(fetchThread, 'Failed to load messages'));
 		});
 	});
 
 	async function handleLoadOlderMessages() {
-		messagesError = '';
-		isLoadingOlderMessages = true;
-		try {
-			const response = await apiFetchWithSession(
-				routePath(LIST, { engagementId: page.params.engagementId! }, new URLSearchParams({ cursor: thread.value?.cursor ?? '' }))
-			);
-			if (!response.ok) {
-				messagesError = await apiErrorMessage(response);
-				return;
-			}
-
-			const data = await readRoute(LIST, response);
-			rememberThreadPictures(data.items);
-			thread.set({
-				items: [...data.items.toReversed(), ...messages],
-				cursor: data.nextCursor ?? '',
-				hasMore: data.hasMore
-			});
-		} catch (error_) {
-			messagesError = error_ instanceof Error ? error_.message : 'Failed to load older messages';
-		} finally {
-			isLoadingOlderMessages = false;
-		}
+		downloadError = '';
+		await pages.loadOlder();
 	}
 
 	/*
@@ -176,18 +166,13 @@
 		}
 		if (!response.ok) throw await refusalError(response);
 
-		const created = await readRoute(SEND, response);
-		thread.set({
-			items: [...messages, created],
-			cursor: thread.value?.cursor ?? '',
-			hasMore: isMessagesHasMore
-		});
+		pages.add(await readRoute(SEND, response));
 	}
 
 	async function handleDownloadAttachment(messageId: string, filename: string) {
 		const response = await apiFetchWithSession(routePath(ATTACHMENT, { engagementId: page.params.engagementId!, messageId }));
 		if (!response.ok) {
-			messagesError = await apiErrorMessage(response);
+			downloadError = await apiErrorMessage(response);
 			return;
 		}
 
@@ -201,6 +186,10 @@
 	}
 </script>
 
+{#snippet urgentCall()}
+	<UrgentCall phone={urgentPhone!} line={page.data.urgentCallLine} />
+{/snippet}
+
 {#snippet content()}
 	{#if zoneNote}
 		<Text text={zoneNote} tone="muted" />
@@ -208,9 +197,9 @@
 	<MessageThread
 		timeZone={page.data.practiceTimezone}
 		{messages}
-		error={messagesError || threadError}
-		hasMore={isMessagesHasMore}
-		isLoadingOlder={isLoadingOlderMessages}
+		error={pages.error || downloadError || threadError}
+		hasMore={pages.hasMore}
+		isLoadingOlder={pages.isLoadingOlder}
 		onLoadOlder={handleLoadOlderMessages}
 		onSend={sendThreadMessage}
 		onDownloadAttachment={handleDownloadAttachment}
@@ -219,6 +208,7 @@
 		readerSenderType="client"
 		showsFaces
 		{sentConfirmation}
+		aboveReply={urgentPhone ? urgentCall : undefined}
 	/>
 {/snippet}
 

@@ -40,6 +40,7 @@ var sectionRoutes = map[string]Route{
 	activity.SectionName:           {base + "/session", staffauth.AnyStaff},
 	activity.SectionTimezone:       {base + "/timezone", staffauth.AnyStaff},
 	activity.SectionOnCall:         {base + "/on-call-settings", staffauth.OwnerAndAdmin},
+	activity.SectionUrgentCalls:    {base + "/urgent-calls", staffauth.OwnerAndAdmin},
 	activity.SectionBillingDetails: {base + "/billing-details", staffauth.OwnerAndAdmin},
 	activity.SectionClaimCharges:   {base + "/claim-charges", staffauth.OwnerAndAdmin},
 	activity.SectionPayments:       {base + "/payments/connect", staffauth.OwnerAndAdmin},

@@ -34,26 +34,32 @@ var gatedRoutes = map[string][]string{
 	"offer/create.go":              {"ActOfferWork"},
 	"payments/invoice.go":          {"ActCreateInvoice"},
 	"engagement/attach_self.go":    {"ActAttachDoula"},
+	"handoff/notes.go":             {"ActAddHandoffNote"},
 	"engagement/payer.go":          {"ActRecordPayer"},
 	"visitrequest/portal.go":       {"ActRequestVisit", "ActChangeVisitRequest"},
-	"visitlist/portal.go":          {"ActAddToVisitList", "ActChangeVisitList"},
+	"visitlist/portal.go":          {"ActAddToVisitList"},
+	"visitlist/change.go":          {"ActChangeVisitList"},
+	"claim/draft.go":               {"ActDraftClaim"},
+	"client/telehealth.go":         {"ActRecordTelehealthConsent"},
+	"claim/nextpayer.go":           {"ActDraftClaim"},
+	"engagement/eligibility.go":    {"ActCheckEligibility"},
 }
 
 // TestActs_EachRouteConsultsItsAct proves every declared Act has a route
 // and every route still calls the Act declared for it.
 func TestActs_EachRouteConsultsItsAct(t *testing.T) {
-	named := 0
+	named := map[string]bool{}
 	for file, acts := range gatedRoutes {
 		src := readSource(t, file)
 		for _, act := range acts {
-			named++
+			named[act] = true
 			if !strings.Contains(src, "clientstanding."+act+".") {
 				t.Errorf("%s does not call clientstanding.%s -- a write on or under a Client record must consult the gate declared for it", file, act)
 			}
 		}
 	}
-	if named != len(clientstanding.Acts) {
-		t.Errorf("gatedRoutes names %d Acts, clientstanding.Acts declares %d -- a new Act needs the route that consults it named here", named, len(clientstanding.Acts))
+	if len(named) != len(clientstanding.Acts) {
+		t.Errorf("gatedRoutes names %d Acts, clientstanding.Acts declares %d -- a new Act needs the route that consults it named here", len(named), len(clientstanding.Acts))
 	}
 }
 
@@ -71,7 +77,9 @@ var writesUnderAClient = []string{
 	"INSERT INTO client_portal_users",
 	"INSERT INTO engagement_offers",
 	"INSERT INTO invoices",
+	"INSERT INTO engagement_handoff_notes",
 	"INSERT INTO client_notes",
+	"INSERT INTO telehealth_consents",
 	"INSERT INTO visit_requests",
 	"INSERT INTO visit_list_items",
 }

@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffinvite"
 	"doula-cloud/api/internal/staffnotice"
@@ -248,7 +249,8 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
 	if open {
-		return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, "that person already has an open offer on this work", nil
+		msg, details := openOfferRefusal(target)
+		return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, msg, details
 	}
 	// An Offer to this target that has lapsed is not a duplicate, but its
 	// row still holds the slot in one_open_per_staff until the lapse is
@@ -271,17 +273,14 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 		engagementID, target.staffID, target.invitationID, target.employmentType, req.AmountCents, f.terms,
 		f.clientFirstInitial, f.clientArea, f.dueDate, actorStaffID, now, expiresAt, target.accessCodeDigest,
 	).Scan(&offerID); err != nil {
+		if pgerr.IsUniqueViolationOn(err, "engagement_offers_one_open_per_staff") || pgerr.IsUniqueViolationOn(err, "engagement_offers_one_open_per_invitation") {
+			msg, details := openOfferRefusal(target)
+			return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, msg, details
+		}
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferSent),
-		Diff:        offerSentDiff(target.staffID),
-		Actor:       activity.StaffActor(actorStaffID),
-	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(actorStaffID), activity.ActionOfferSent, offerSentDiff(target.staffID), activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
@@ -317,11 +316,20 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 	return CreateResponse{OfferID: offerID, ExpiresAt: expiresAt.UTC().Format(time.RFC3339)}, http.StatusCreated, "", "", nil
 }
 
+// openOfferRefusal says who already holds an open Offer, against the field
+// the sender named the target in.
+func openOfferRefusal(target offerTarget) (string, map[string]string) {
+	if target.staffID.Valid {
+		return apierr.FieldDetails("staffId", "Select another Doula. This Doula already has an open Offer for this work.")
+	}
+	return apierr.FieldDetails("email", "Enter another email address. This one already has an open Offer for this work.")
+}
+
 // hasOpenOffer reports whether target already holds an Offer on
 // engagementID that is open at now (offer_open_at). 00030's two partial
-// unique indexes enforce this, but a constraint violation aborts the
-// transaction rather than producing a 409, so the readable answer is read
-// first -- the same reasoning checkFee gives. A lapsed Offer is not open
+// unique indexes enforce this, and create answers a violation of them the
+// same way; it is read first because a violation aborts the transaction,
+// and with it the stored answer to an Idempotency-Key. A lapsed Offer is not open
 // whether or not its lapse has been written down yet.
 func hasOpenOffer(ctx context.Context, tx *sql.Tx, engagementID string, target offerTarget, now time.Time) (bool, error) {
 	var open bool

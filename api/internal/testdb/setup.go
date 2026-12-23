@@ -12,10 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pressly/goose/v3"
+	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"doula-cloud/api/db/migrations"
+	"doula-cloud/api/internal/migrateup"
 )
 
 // templateDB is the migrated database New's clones are stamped from.
@@ -79,7 +80,7 @@ func Main(m *testing.M) int {
 	// coverage:ignore reason: runs after m.Run() has already finalized coverage.out, see comment above
 	if container != nil {
 		// coverage:ignore reason: unreachable in coverage.out, see comment above
-		if err := container.Terminate(context.Background()); err != nil {
+		if err := container.Terminate(context.Background(), testcontainers.StopTimeout(0)); err != nil {
 			// coverage:ignore reason: unreachable in coverage.out, see comment above
 			fmt.Fprintf(os.Stderr, "testdb: terminate postgres container: %v\n", err)
 		}
@@ -161,15 +162,9 @@ func migrateTemplate(ctx context.Context) error {
 		return fmt.Errorf("open template db: %w", err)
 	}
 
-	goose.SetBaseFS(migrations.FS)
-	defer goose.SetBaseFS(nil)
-	// coverage:ignore reason: dialect registration failure, not exercised by the happy-path test
-	if err := goose.SetDialect("postgres"); err != nil {
-		return fmt.Errorf("set dialect: %w", err)
-	}
 	// coverage:ignore reason: migration failure, not exercised by the happy-path test
-	if err := goose.Up(tmpl, "."); err != nil {
-		return fmt.Errorf("apply migrations to template: %w", err)
+	if err := migrateup.Up(ctx, tmpl, migrations.FS); err != nil {
+		return fmt.Errorf("migrate template: %w", err)
 	}
 
 	// 00125 seeds the signup gate closed (#1790), which is right for the
@@ -202,10 +197,8 @@ func cloneDatabase(ctx context.Context, t *testing.T) string {
 	}
 	defer func() { _ = admin.Close() }()
 
-	// t.Parallel() isn't used anywhere in api/ today, so clones are
-	// currently serial within a package and this retry never fires --
-	// it's here so that changes independently in the future without
-	// reintroducing this flake.
+	// The claim package's tests run in parallel, so two clones can want the
+	// template at one moment.
 	const maxAttempts = 5
 	for attempt := 1; ; attempt++ {
 		_, err = admin.ExecContext(ctx, "CREATE DATABASE "+name+" TEMPLATE "+templateDB)

@@ -37,7 +37,7 @@ func TestCompose_PendingUnexpiredInvitationSendsWithLink(t *testing.T) {
 	if subject != staffInviteSubject {
 		t.Fatalf("subject = %q, want %q", subject, staffInviteSubject)
 	}
-	wantLink := testAppBaseURL + "/accept-invite?token=11111111-1111-1111-1111-111111111111"
+	wantLink := testAppBaseURL + "/accept-invite#token=11111111-1111-1111-1111-111111111111"
 	if !strings.Contains(text, wantLink) {
 		t.Fatalf("text %q does not contain link %q", text, wantLink)
 	}

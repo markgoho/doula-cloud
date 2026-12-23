@@ -16,9 +16,8 @@
 // 'recorded' Fee Payment stands until a 'reversal' row targets it.
 // FeeStandsExpr is that rule, read by feepayment and by offer's inbox.
 //
-// It imports nothing of this repo's own, so payments, feepayment and
-// offer -- which payments' importers cannot import back -- all read one
-// name. The schema half is 00175_payment_standing.sql: a trigger that
+// It imports neither payments nor its importers, so payments, feepayment
+// and offer all read one name. The schema half is 00175_payment_standing.sql: a trigger that
 // refuses a row no declared act could write (a reversal of a refunded
 // Payment, a Refund beyond what is left, a second standing Payment on one
 // Invoice). The acts themselves, and what each requires, are declared
@@ -30,6 +29,8 @@ import (
 	"database/sql"
 	"fmt"
 	"time"
+
+	"doula-cloud/api/internal/practicetimezone"
 )
 
 // Standing is where a Payment (a 'manual' or 'stripe' payments row)
@@ -84,7 +85,7 @@ func PaidOn(paidAt time.Time, recordedByHand bool, zone *time.Location) string {
 	if recordedByHand {
 		zone = time.UTC
 	}
-	return paidAt.In(zone).Format(time.DateOnly)
+	return string(practicetimezone.DayOf(paidAt, zone))
 }
 
 // RefundedSumExpr is how much the payments rows aliased pt it is

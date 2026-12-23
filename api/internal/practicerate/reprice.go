@@ -23,6 +23,8 @@ import (
 // the same statement that writes the new amount, rather than a SELECT
 // first and a second UPDATE -- there is no window in which a concurrent
 // override could slip in between reading "before" and writing "after".
+// The UPDATE repeats the status and override filters because, after a lock
+// wait, Postgres rechecks only its own WHERE, never the CTE's (#4229).
 // != $3 in the CTE's WHERE also makes this idempotent the same way
 // PutRateHandler's own caller-facing write is: a rate "changed" to the
 // value it already held never reaches here at all (PutRateHandler only
@@ -45,6 +47,8 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 		UPDATE contracts c SET amount_cents = $3, amount_changed_at = now()
 		FROM repriced
 		WHERE c.id = repriced.id
+		  AND c.status IN ('draft', 'sent')
+		  AND c.amount_overridden = false
 		RETURNING repriced.id, repriced.engagement_id, repriced.before_amount`,
 		practiceID, kind, newAmountCents,
 	)
@@ -82,14 +86,7 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 			// coverage:ignore reason: marshal of a fixed, always-serializable struct never fails
 			return fmt.Errorf("practicerate: marshal reprice diff: %w", err)
 		}
-		if err := activity.Record(ctx, tx, activity.Entry{
-			PracticeID:  practiceID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   r.engagementID,
-			Action:      string(activity.ActionContractAmountRepriced),
-			Diff:        diffJSON,
-			Actor:       activity.SystemActor(),
-		}, activity.About(activity.DiffKeyContractID, r.contractID)); err != nil {
+		if err := activity.RecordOnEngagement(ctx, tx, practiceID, r.engagementID, activity.SystemActor(), activity.ActionContractAmountRepriced, diffJSON, activity.About(activity.DiffKeyContractID, r.contractID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return fmt.Errorf("practicerate: record reprice: %w", err)
 		}

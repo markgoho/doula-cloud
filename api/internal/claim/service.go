@@ -11,14 +11,14 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
-	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
 )
 
 // MsgOtherPayer refuses to fill a line again from a Visit another Payer now covers.
-const MsgOtherPayer = "Another Payer covers this Visit now. Delete this Claim and draft it again"
+const MsgOtherPayer = "Another Payer covers this Visit now, so it goes on a Claim to that Payer"
 
 type billed struct {
 	service   ServiceID
@@ -80,8 +80,8 @@ const visitMoment = `COALESCE(v.started_at, v.scheduled_at) IS NOT NULL, COALESC
 
 func loadVisit(ctx context.Context, tx *sql.Tx, engagementID, visitID string) (visitRow, error) {
 	v := visitRow{id: visitID}
-	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.id IS NULL, s.npi, `+visitMoment+`
-		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
+	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.id IS NULL AND filed.npi IS NULL, COALESCE(s.npi, filed.npi), `+visitMoment+`
+		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL`+visitFiledAs+`WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
 	).Scan(&v.staffID, &v.loginDeleted, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded, &v.moment.PlannedEnd, &v.place)
 	return v, err //nolint:wrapcheck // the caller tells a missing Visit from a failure
 }
@@ -114,19 +114,28 @@ func fillLine(ctx context.Context, tx *sql.Tx, f engagementFacts, engagementID s
 	return line, "", nil
 }
 
-func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result) error {
-	f, err := loadFacts(ctx, tx, practiceID, v.EngagementID)
+func factsAndVisits(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) (engagementFacts, []visitFound, error) {
+	f, err := loadFacts(ctx, tx, practiceID, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
+		return f, nil, err
 	}
-	all, err := loadVisitRows(ctx, tx, v.EngagementID)
+	all, err := loadVisitRows(ctx, tx, engagementID)
+	return f, all, err
+}
+
+func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result) error {
+	f, all, err := factsAndVisits(ctx, tx, practiceID, v.EngagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 	for i := range v.Lines {
 		l := &v.Lines[i]
+		if isNotOver(ctx, all, l.VisitID) {
+			res.add(string(ReasonNotYet), reasonWords[ReasonNotYet], l.LineID)
+			continue
+		}
 		at := slices.IndexFunc(all, func(o visitFound) bool { return o.opt.VisitID == l.VisitID })
 		if at >= 0 && !l.loginDeleted {
 			checkVisit(res, f, all, all[at].row, l, v.isCorrection())
@@ -135,10 +144,19 @@ func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 	return nil
 }
 
+func isNotOver(ctx context.Context, visits []visitFound, visitID string) bool {
+	return slices.ContainsFunc(visits, func(o visitFound) bool {
+		return o.opt.VisitID == visitID && !o.row.moment.Given(clock.Now(ctx))
+	})
+}
+
 func checkVisit(res *Result, f engagementFacts, all []visitFound, row visitRow, l *Line, isCorrection bool) {
 	now, reason := settle(f, row)
 	if reason != "" {
 		res.add(string(reason), reasonWords[reason], l.LineID)
+		return
+	}
+	if l.next != nil {
 		return
 	}
 	payer, _ := payerrates.Must().Payer(l.PayerID)
@@ -189,6 +207,10 @@ func RefillLineHandler() apierr.Endpoint[View] {
 			refuse(w, MsgNotADraft)
 			return
 		}
+		if line.next != nil {
+			refuse(w, MsgOtherPayer)
+			return
+		}
 		if slices.ContainsFunc(view.Problems, func(p Problem) bool { return p.LineID == line.LineID && p.Code == CodeVisitChanged }) &&
 			!refill(ctx, w, c, view, line) {
 			return
@@ -204,6 +226,9 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		internalError(w)
 		return false
 	}
+	if view.ClaimStatus.reach.held && was.RegionPlace != nil {
+		facts.zip = *was.RegionPlace
+	}
 	v, err := loadVisit(ctx, c.Tx, c.EngagementID, was.VisitID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -216,12 +241,12 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		internalError(w)
 		return false
 	}
-	if refusal == "" && now.PayerID != was.PayerID {
-		refusal = MsgOtherPayer
-	}
 	if refusal != "" {
 		refuse(w, refusal)
 		return false
+	}
+	if view.ClaimStatus.reach.held {
+		now.periodID = was.periodID
 	}
 	modifiers, limits := now.encoded()
 	if _, err := c.Tx.ExecContext(ctx,
@@ -235,8 +260,13 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		internalError(w)
 		return false
 	}
-	if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimLineChanged,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: was.LineID, "field": "visit",
+	if err := carryAttestations(ctx, c.Tx, view.VersionID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimLineChanged,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: was.LineID, diffField: "visit",
 			diffFrom: was.words(), "to": now.words()}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)

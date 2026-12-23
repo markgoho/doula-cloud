@@ -183,7 +183,7 @@ func TestChangeKindHandler_RefusesARequestItCannotRead(t *testing.T) {
 // It also folds together this ticket's audit requirement (#874's AC2)
 // into one assertion: exactly one fact entry is written, and it is the
 // kind_changed one. #874's AC6 -- kind never reaches the Client -- is now
-// activity.StaffingActions()' job since #1423 folded engagement_events
+// the Activity catalog's job since #1423 folded engagement_events
 // into activity; portal's own TestActivityHandler_HidesTheEngagementAudit
 // proves the portal read leaves it out.
 func TestChangeKindHandler_MovesNothingElse(t *testing.T) {

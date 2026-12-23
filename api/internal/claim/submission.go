@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json/v2"
 	"errors"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,8 +13,8 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
@@ -64,23 +65,43 @@ type Submission struct {
 	OverriddenAt   *time.Time       `json:"eligibilityOverriddenAt,omitempty"`
 	// DelayReason is the reason a late Claim went with, in plain words.
 	DelayReason string `json:"delayReason,omitempty"`
+	// ReviewCause is what caused the delay of a Claim sent for the payer's
+	// review, and ReviewCauseOn its date (#4041).
+	ReviewCause   string `json:"reviewCause,omitempty"`
+	ReviewCauseOn string `json:"reviewCauseOn,omitempty"`
+	// MailedOn is the day the Practice mailed the Claim itself, present only on
+	// one that went on paper. RequestedBy then recorded that, on RecordedOn
+	// (#4040).
+	MailedOn   string `json:"mailedOn,omitempty"`
+	RecordedOn string `json:"recordedOn,omitempty"`
 }
 
+func (s *Submission) nameCause(payer payerrates.Payer, code, on string) {
+	if cause, ok := payer.LateReview.Cause(code); ok {
+		s.ReviewCause, s.ReviewCauseOn = cause.Label, on
+	}
+}
+
+// loadSubmission is a version's newest send, or its mailing on paper, which is
+// recorded only for one that did not go electronically.
 func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []Line) (Submission, bool, error) {
+	if mailed, found, err := loadMailing(ctx, tx, versionID, lines); err != nil || found {
+		return mailed, found, err
+	}
 	var s Submission
 	var status string
 	var outcome sql.NullString
 	var problems []byte
-	var by, overrideBy, late sql.NullString
+	var by, overrideBy, late, cause, endedOn sql.NullString
 	err := tx.QueryRowContext(ctx,
 		`SELECT o.status::text, o.outcome, o.created_at, o.answered_at, o.problems,
 		        CASE WHEN o.requested_by IS NOT NULL THEN COALESCE(rs.name, $2) END,
-		        CASE WHEN o.override_by IS NOT NULL THEN COALESCE(os.name, $2) END, o.override_at, o.delay_reason
+		        CASE WHEN o.override_by IS NOT NULL THEN COALESCE(os.name, $2) END, o.override_at, o.delay_reason, o.review_cause, o.delay_ended_on::text
 		   FROM claim_submissions o
 		   LEFT JOIN staff rs ON rs.id = o.requested_by AND rs.deleted_at IS NULL
 		   LEFT JOIN staff os ON os.id = o.override_by AND os.deleted_at IS NULL
 		  WHERE o.version_id = $1 ORDER BY o.created_at DESC, (o.status::text = 'dead_lettered'), o.id DESC LIMIT 1`, versionID, activity.DepartedStaffName,
-	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt, &late)
+	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt, &late, &cause, &endedOn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, false, nil
 	}
@@ -93,6 +114,7 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 		payer, _ := payerrates.Must().Payer(lines[0].PayerID)
 		reason, _ := payer.LateClaims.Electronic(late.String)
 		s.DelayReason = reason.Label
+		s.nameCause(payer, cause.String, endedOn.String)
 	}
 	switch {
 	case status == "dead_lettered":
@@ -117,8 +139,8 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 	return s, true, nil
 }
 
-// Worker files each queued Claim version with the clearinghouse. It retries a
-// transport failure on the outbox's schedule and nothing else: a refusal by
+// Worker files each queued Claim version with the clearinghouse. It retries
+// what another try could cure, on the outbox's schedule: a refusal by
 // the clearinghouse's own edits is an answer, recorded as Not sent.
 type Worker struct {
 	Client clearinghouse.Client
@@ -126,7 +148,7 @@ type Worker struct {
 }
 
 func (w Worker) inner() outbox.Worker {
-	return outbox.Worker{Now: w.Now, Table: TableSubmissions}
+	return outbox.Worker{Now: w.Now, Table: TableSubmissions, OnDeadLettered: recordFailed}
 }
 
 type pendingSubmission struct {
@@ -136,7 +158,7 @@ type pendingSubmission struct {
 }
 
 const submissionClaimQuery = `SELECT o.id, o.practice_id, o.claim_id, o.version_id, o.attempt_count,
-	          COALESCE(o.delay_reason, ''), COALESCE(o.delay_ended_on::text, '')
+	          COALESCE(o.delay_reason, ''), COALESCE(o.delay_ended_on::text, ''), COALESCE(o.review_cause, '')
 	   FROM claim_submissions o
 	  WHERE ` + outbox.ClaimDueAliasO + `
 	  ORDER BY o.next_attempt_at
@@ -145,7 +167,7 @@ const submissionClaimQuery = `SELECT o.id, o.practice_id, o.claim_id, o.version_
 
 func scanSubmission(rows *sql.Rows) (pendingSubmission, error) {
 	var p pendingSubmission
-	err := rows.Scan(&p.id, &p.practiceID, &p.claimID, &p.versionID, &p.attemptCount, &p.delay.code, &p.delay.endedOn)
+	err := rows.Scan(&p.id, &p.practiceID, &p.claimID, &p.versionID, &p.attemptCount, &p.delay.code, &p.delay.endedOn, &p.delay.cause)
 	// coverage:ignore reason: DB scan failure, not exercised by unit tests
 	return p, wrap(err)
 }
@@ -168,7 +190,7 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	}
 	req, err := buildSubmission(ctx, tx, p.practiceID, p.versionID)
 	if err != nil {
-		return w.giveUp(ctx, tx, inner, p, engagementID, err)
+		return giveUp(ctx, tx, inner, p, err)
 	}
 	lines, err := loadLines(ctx, tx, p.versionID)
 	if err != nil {
@@ -177,30 +199,23 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	}
 	at := clock.Into(ctx, func() time.Time { return now })
 	if err := filingHold(at, tx, statusInput{practiceID: p.practiceID, claimID: p.claimID, versionID: p.versionID, lines: lines}, p.delay); err != nil {
-		return w.giveUp(ctx, tx, inner, p, engagementID, err)
+		return giveUp(ctx, tx, inner, p, err)
 	}
 	req.DelayReasonCode = p.delay.code
-	refusal, err := statementRefusal(at, tx, p.practiceID, lines)
+	refusal, err := statementRefusal(at, tx, p.practiceID, lines, req.Resubmission == nil || !req.Resubmission.Void)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 	if refusal != "" {
-		return w.giveUp(ctx, tx, inner, p, engagementID, errStatementLapsed)
+		return giveUp(ctx, tx, inner, p, errStatementLapsed)
 	}
 	receipt, err := w.Client.SubmitClaim(ctx, req)
 	if err != nil {
-		if !clearinghouse.IsRetryable(err) {
-			return w.giveUp(ctx, tx, inner, p, engagementID, err)
+		if !clearinghouse.IsRetryable(err) && !accountRefused(err) {
+			return wrap(inner.MarkDeadLetteredNow(ctx, tx, p.id, err.Error()))
 		}
-		if err := inner.MarkFailed(ctx, tx, p.id, p.attemptCount, err, now); err != nil {
-			// coverage:ignore reason: DB failure inside the outbox package
-			return wrap(err)
-		}
-		if p.attemptCount+1 >= len(outbox.BackoffSchedule) {
-			return w.recordFailed(ctx, tx, p, engagementID)
-		}
-		return nil
+		return wrap(inner.MarkFailed(ctx, tx, p.id, p.attemptCount, err, now))
 	}
 	outcome := outcomeAccepted
 	if !receipt.Accepted {
@@ -225,21 +240,52 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	if receipt.Accepted {
 		return nil
 	}
-	return wrap(engagement.RecordSealedFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimNotSent,
-		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems}))
-}
-
-func (w Worker) giveUp(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pendingSubmission, engagementID string, cause error) error {
-	if err := inner.MarkDeadLetteredNow(ctx, tx, p.id, cause.Error()); err != nil {
-		// coverage:ignore reason: DB failure inside the outbox package
+	if err := client.EraseArrivedPayerWords(ctx, tx, p.claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	return w.recordFailed(ctx, tx, p, engagementID)
+	return recordFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimNotSent,
+		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems})
 }
 
-func (Worker) recordFailed(ctx context.Context, tx *sql.Tx, p pendingSubmission, engagementID string) error {
-	return wrap(engagement.RecordSealedFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
-		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID}))
+// accountRefused reports a failure of DoulaCloud's own key: every Claim meets
+// it until the key is put right, so none is given up on for it.
+func accountRefused(err error) bool {
+	var e *clearinghouse.Error
+	return errors.As(err, &e) &&
+		(e.Kind == clearinghouse.NotConfigured || e.Status == http.StatusUnauthorized || e.Status == http.StatusForbidden)
+}
+
+// unfileable are the Claim's own faults, which no retry cures. Any other
+// error before the send is a failed read, and is tried again.
+var unfileable = []error{
+	errNoClearinghousePayer, errNoCharge, errNoRenderingNPI, errNoRenderingName, errNoLines, errStatementLapsed,
+	errWindowClosed, errLate, errClientErased, errVisitStillPaid,
+}
+
+func giveUp(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pendingSubmission, cause error) error {
+	if !slices.ContainsFunc(unfileable, func(fault error) bool { return errors.Is(cause, fault) }) {
+		return cause
+	}
+	return wrap(inner.MarkDeadLetteredNow(ctx, tx, p.id, cause.Error()))
+}
+
+func recordFailed(ctx context.Context, tx *sql.Tx, id string) error {
+	var practiceID, engagementID, claimID, versionID string
+	if err := tx.QueryRowContext(ctx, `SELECT practice_id, claim_id, version_id FROM claim_submissions WHERE id = $1`, id).Scan(&practiceID, &claimID, &versionID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_practice_id', $1, true)`, practiceID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT engagement_id FROM claims WHERE id = $1`, claimID).Scan(&engagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	return recordFact(ctx, tx, practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
+		map[string]any{diffClaimID: claimID, diffVersionID: versionID})
 }
 
 var (
@@ -248,7 +294,8 @@ var (
 	errNoRenderingNPI       = errors.New("claim: a line has no NPI for its Doula")
 	errNoRenderingName      = errors.New("claim: a line has no name for its Doula")
 	errNoLines              = errors.New("claim: a version has no lines")
-	errStatementLapsed      = errors.New("claim: a Doula's Certification Statement is not current")
+	errVisitStillPaid       = errors.New("claim: an earlier Claim for a Visit is still paid")
+	errStatementLapsed      = errors.New("claim: a Certification Statement is not on file for this Claim")
 )
 
 // buildSubmission is the clearinghouse request for a frozen version: the
@@ -258,12 +305,12 @@ var (
 // lines name no rendering provider.
 func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (clearinghouse.ClaimSubmission, error) {
 	var req clearinghouse.ClaimSubmission
-	var clientID, frequency, payerNumber string
+	var claimID, frequency, payerNumber string
 	var version int
 	if err := tx.QueryRowContext(ctx,
-		`SELECT v.patient_control_number, v.version, e.client_id, v.frequency_code, COALESCE(v.payer_claim_number, '')
-		   FROM claim_versions v JOIN claims c ON c.id = v.claim_id JOIN engagements e ON e.id = c.engagement_id
-		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &version, &clientID, &frequency, &payerNumber); err != nil {
+		`SELECT v.patient_control_number, v.version, v.claim_id, v.frequency_code, COALESCE(v.payer_claim_number, '')
+		   FROM claim_versions v
+		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &version, &claimID, &frequency, &payerNumber); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, wrap(err)
 	}
@@ -297,14 +344,16 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	req.BillingAddress = clearinghouse.Address{Line1: billing.AddressLine1, Line2: billing.AddressLine2, City: billing.AddressLocality,
 		State: billing.AddressRegion, PostalCode: billing.AddressPostalCode}
 
-	sub, err := loadSubscriber(ctx, tx, clientID, lines[0].periodID)
+	sub, err := loadSubscriber(ctx, tx, claimID, lines[0].periodID)
 	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, err
 	}
 	req.MemberID, req.Gender, req.Subscriber, req.DateOfBirth, req.SubscriberAddress = sub.memberID, sub.gender, sub.name, sub.dateOfBirth, sub.address
 
 	for i, l := range lines {
+		if l.PaidOnClaimID != nil && frequency != FrequencyVoid {
+			return req, errVisitStillPaid
+		}
 		if l.ChargeCents == nil {
 			return req, errNoCharge
 		}

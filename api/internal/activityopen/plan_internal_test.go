@@ -3,6 +3,7 @@ package activityopen
 import (
 	"testing"
 
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/testdb"
 )
@@ -29,7 +30,7 @@ func TestResolve_EachReadPlansSmall(t *testing.T) {
 			"engagements": engagementsQuery, "erased clients": erasedClientsQuery, "current contracts": currentContractsQuery,
 			"plans": plansQuery, "invoices": invoicesQuery, "visits": visitsQuery, "superbills": superbillQuery,
 			"claims": claimsQuery, "requests": requestsQuery, "staff": staffQuery, "names": namesQuery,
-			"client keys": clientkey.KeysQuery,
+			"client keys": clientkey.KeysQuery, "absorbed records": client.AbsorbedQuery,
 		} {
 			if p := testdb.ExplainPlan(t, tx, who+" reading "+name, query, []any{ids}); p.Subplans > maxResolverSubplans {
 				t.Errorf("%s reading %s plans %d subplans, ceiling %d", who, name, p.Subplans, maxResolverSubplans)

@@ -12,7 +12,7 @@
 	 * the record said once written is the caller's status line, because
 	 * this form is gone by then.
 	 */
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import {
 		formatAmount,
 		paymentMethodLabels,
@@ -20,6 +20,7 @@
 		type PaymentMethod,
 		type RecordPaymentInput
 	} from '#lib/invoice.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { refusedBackToForm } from '#lib/refusalView.js';
@@ -67,12 +68,6 @@
 		onCancel: () => void;
 	} = $props();
 
-	/** Today, as TextInput type="date" reads and writes it, in the
-	 * Practice's zone: `en-CA` formats as `YYYY-MM-DD`. */
-	function todayIsoDate(): string {
-		return new Intl.DateTimeFormat('en-CA', { timeZone: practiceTimezone }).format(new Date());
-	}
-
 	let step = $state<'form' | 'review'>('form');
 	// No method is chosen when the form opens (#1913, ADR-0055): how the
 	// money moved is a fact the service does not know.
@@ -81,7 +76,7 @@
 	// Pre-filled with today on purpose: a recorded departure from GOV.UK's
 	// "nothing pre-filled" rule, decided 2026-10-24 on #1923 -- see "A
 	// pre-filled answer: Date received" in docs/design/govuk-alignment.md.
-	let paidOn = $state(todayIsoDate());
+	let paidOn = $state(untrack(() => dayIn(new Date(), practiceTimezone)));
 	// A refusal is read into the summary and its field alike; one naming no
 	// field here is the summary's untargeted entry, and a 403 is the error
 	// Notice above the Buttons.
@@ -131,7 +126,7 @@
 			submission.errors = [{ message: 'Enter a note for "Other"', targetId: noteFieldId }];
 			return;
 		}
-		if (paidOn > todayIsoDate()) {
+		if (paidOn > dayIn(new Date(), practiceTimezone)) {
 			submission.errors = [{ message: 'The date cannot be in the future', targetId: dateFieldId }];
 			return;
 		}

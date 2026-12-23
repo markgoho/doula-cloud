@@ -32,12 +32,15 @@ const (
 // her saying the payment will be followed outside DoulaCloud; it lets through
 // only a remittance enrollment that is not live. DelayReason is the payer's
 // code for why a Claim past its filing window is late, with the date that
-// delay ended where the reason counts from one (#3864).
+// delay ended where the reason counts from one (#3864). ReviewCause is which
+// cause the payer's review considers applies to a Claim past its final window,
+// and DelayEndedOn is then that cause's date (#4041).
 type SendRequest struct {
 	CoverageConfirmedElsewhere bool   `json:"coverageConfirmedElsewhere"`
 	PaymentTrackedElsewhere    bool   `json:"paymentTrackedElsewhere"`
 	DelayReason                string `json:"delayReason,omitempty"`
 	DelayEndedOn               string `json:"delayEndedOn,omitempty"`
+	ReviewCause                string `json:"reviewCause,omitempty"`
 }
 
 // SendHandler checks eligibility for each date of service, freezes the draft
@@ -68,7 +71,7 @@ func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
 			return
 		}
 		if view.FrequencyCode == FrequencyVoid {
-			if !statementHolds(ctx, w, c, view) {
+			if !statementHolds(ctx, w, c, view, false) {
 				return
 			}
 			sendWithdrawal(ctx, w, r, c, view)
@@ -93,6 +96,10 @@ func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (
 		refuse(w, MsgNoLines)
 		return view, false
 	}
+	if view.ClaimStatus.reach.closed {
+		refuse(w, MsgClientErased)
+		return view, false
+	}
 	if !c.Reader.IsOwnerOrAdmin() {
 		for _, l := range view.Lines {
 			if l.RenderingStaffID != c.StaffID {
@@ -114,7 +121,11 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 			refuse(w, view.ClaimStatus.Reason)
 			return
 		}
-		if !statementHolds(ctx, w, c, view) {
+		if view.FrequencyCode != FrequencyVoid && slices.ContainsFunc(view.Lines, func(l Line) bool { return l.PaidOnClaimID != nil }) {
+			refuse(w, MsgVisitStillPaid)
+			return
+		}
+		if !statementHolds(ctx, w, c, view, view.FrequencyCode != FrequencyVoid) || !visitsOver(ctx, w, c, view) {
 			return
 		}
 		late, ok := delayGiven(ctx, w, c, view, req)
@@ -128,6 +139,27 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		}
 	}
 	writeView(w, r, c)
+}
+
+// visitsOver refuses to send again a Claim with a Visit that was moved after
+// the version was frozen and is not over now. A withdrawal bills no care.
+func visitsOver(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View) bool {
+	if view.FrequencyCode == FrequencyVoid {
+		return true
+	}
+	visits, err := loadVisitRows(ctx, c.Tx, c.EngagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	for _, l := range view.Lines {
+		if isNotOver(ctx, visits, l.VisitID) {
+			refuse(w, MsgVisitNotYet)
+			return false
+		}
+	}
+	return true
 }
 
 func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {
@@ -145,25 +177,9 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 	if !ok {
 		return
 	}
-	var unanswered []string
-	for _, date := range serviceDates(view.Lines) {
-		day, _ := time.Parse(time.DateOnly, date)
-		res, err := elig.CheckOnDate(ctx, c.Tx, c.PracticeID, c.EngagementID, c.StaffID, day)
-		var refused *engagement.RefusedError
-		switch {
-		case errors.As(err, &refused):
-			refuse(w, MsgCannotSend+": "+refused.Message)
-			return
-		case err != nil:
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		case res.Outcome.Outcome == engagement.EligibilityNotCovered:
-			refuse(w, MsgCannotSend+": "+res.Outcome.Message)
-			return
-		case res.Outcome.Outcome == engagement.EligibilityFailed:
-			unanswered = append(unanswered, date)
-		}
+	unanswered, ok := coverageUnanswered(ctx, w, c, elig, view)
+	if !ok {
+		return
 	}
 	view, err := loadView(ctx, c.Tx, c.PracticeID, c.ID("claimId"))
 	if err != nil {
@@ -189,7 +205,7 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		return
 	}
 	if slices.ContainsFunc(view.Problems, func(p Problem) bool { return p.Code == CodeRemittanceNotLive }) {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionRemittanceOverride,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionRemittanceOverride,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "payerId": view.Lines[0].PayerID}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -207,6 +223,35 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		return
 	}
 	writeView(w, r, c)
+}
+
+// coverageUnanswered checks eligibility for each date of service and is the
+// dates no answer came for. It writes the refusal itself.
+func coverageUnanswered(ctx context.Context, w http.ResponseWriter, c staffauth.Call, elig *engagement.Eligibility, view View) ([]string, bool) {
+	if view.ClaimStatus.reach.held {
+		return unconfirmedDates(view), true
+	}
+	var unanswered []string
+	for _, date := range serviceDates(view.Lines) {
+		day, _ := time.Parse(time.DateOnly, date)
+		res, err := elig.CheckOnDate(ctx, c.Tx, c.PracticeID, c.EngagementID, c.StaffID, day)
+		var refused *engagement.RefusedError
+		switch {
+		case errors.As(err, &refused):
+			refuse(w, MsgCannotSend+": "+refused.Message)
+			return nil, false
+		case err != nil:
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return nil, false
+		case res.Outcome.Outcome == engagement.EligibilityNotCovered:
+			refuse(w, MsgCannotSend+": "+res.Outcome.Message)
+			return nil, false
+		case res.Outcome.Outcome == engagement.EligibilityFailed:
+			unanswered = append(unanswered, date)
+		}
+	}
+	return unanswered, true
 }
 
 // delayGiven is the reason a late Claim goes with, nil for one in time. It
@@ -243,29 +288,28 @@ func serviceDates(lines []Line) []string {
 	return dates
 }
 
-// freeze copies what a draft reads live (the Visit's minutes, the Doula's name
-// and NPI, and the Practice's charge) onto each line, then freezes the version with who and when.
+// freeze copies what a draft reads live (the Visit's Doula and minutes, that
+// Doula's name and NPI, the Practice's charge, and the Payer period, region and
+// rate) onto each line as it was checked, then freezes the version with who and when.
 func freeze(ctx context.Context, c staffauth.Call, view View) error {
 	if len(view.Lines) == 0 {
 		// coverage:ignore reason: loadForSend refused a Claim with no lines earlier in this transaction
 		return errNoLines
 	}
 	if view.FrequencyCode != FrequencyVoid {
-		if _, err := c.Tx.ExecContext(ctx,
-			`UPDATE claim_lines l SET minutes = vis.duration_minutes, rendering_npi = s.npi, rendering_name = s.name
-			   FROM visits vis, staff s
-			  WHERE l.version_id = $1 AND vis.id = l.visit_id AND s.id = l.rendering_staff_id`, view.VersionID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return wrap(err)
-		}
 		for _, l := range view.Lines {
-			if _, err := c.Tx.ExecContext(ctx, `UPDATE claim_lines SET charge_cents = $1 WHERE id = $2`, l.ChargeCents, l.LineID); err != nil {
+			if _, err := c.Tx.ExecContext(ctx,
+				`UPDATE claim_lines SET charge_cents = $2, payer_period_id = $3, region = $4, region_place = $5, rate_cents = $6,
+				        expected_cents = $7, rate_effective_from = $8, minutes = $9, rendering_staff_id = $10, rendering_npi = $11, rendering_name = $12
+				  WHERE id = $1`,
+				l.LineID, l.ChargeCents, l.periodID, l.Region, l.RegionPlace, l.RateCents, l.ExpectedCents, l.RateEffectiveFrom,
+				l.Minutes, l.RenderingStaffID, l.RenderingNPI, l.filingName); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return wrap(err)
 			}
 		}
 	}
-	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines)[0])
+	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines))
 	_, err := c.Tx.ExecContext(ctx,
 		`UPDATE claim_versions SET status = 'frozen', frozen_at = $1, frozen_by = $2, recommendation_basis = $4, recommendation_source = $5
 		  WHERE id = $3 AND status = 'draft'`,
@@ -274,15 +318,22 @@ func freeze(ctx context.Context, c staffauth.Call, view View) error {
 }
 
 // recommendationRelied is the recommendation the Claim rests on, recorded on
-// the version when it freezes: the payer's statewide standing order where one
-// covers the first date of service, nothing where none does.
-func recommendationRelied(payerID, firstServiceDate string) (basis, source *string) {
-	payer, ok := payerrates.Must().Payer(payerID)
-	if !ok || !payer.StandingOrderOn(firstServiceDate) {
-		return nil, nil
+// the version when it freezes: the payer's statewide standing orders where one
+// covers every date of service, nothing where a date has none.
+func recommendationRelied(payerID string, dates []string) (basis, source *string) {
+	payer, _ := payerrates.Must().Payer(payerID)
+	var pages []string
+	for _, date := range dates {
+		order, ok := payer.StandingOrderOn(date)
+		if !ok {
+			return nil, nil
+		}
+		if !slices.Contains(pages, order.Source) {
+			pages = append(pages, order.Source)
+		}
 	}
-	basisValue := "standing_order"
-	return &basisValue, &payer.StandingOrder.Source
+	basisValue, named := "standing_order", strings.Join(pages, ", ")
+	return &basisValue, &named
 }
 
 func queueSubmission(ctx context.Context, c staffauth.Call, view View, override *overrideRecord, late *delay) error {
@@ -293,35 +344,52 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 	if override != nil {
 		by, at, dates = &c.StaffID, &now, override.dates
 	}
-	var reason, endedOn *string
+	var reason, endedOn, cause *string
 	if late != nil {
 		reason, endedOn = &late.code, &late.endedOn
+		if late.cause != "" {
+			cause = &late.cause
+		}
 	}
 	if _, err := c.Tx.ExecContext(ctx,
 		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, requested_by, created_at, override_by, override_at, override_dates,
-		                                delay_reason, delay_ended_on)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date[], $9, $10)`,
-		c.PracticeID, view.ClaimID, view.VersionID, c.StaffID, now, by, at, pgDates(dates), reason, endedOn); err != nil {
+		                                delay_reason, delay_ended_on, review_cause)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date[], $9, $10, $11)`,
+		c.PracticeID, view.ClaimID, view.VersionID, c.StaffID, now, by, at, pgDates(dates), reason, endedOn, cause); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
 	actor := activity.StaffActor(c.StaffID)
 	if override != nil {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionEligibilityOverride,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionEligibilityOverride,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, msgOverrideDatesLabel: override.dates}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
 		}
 	}
 	if late != nil {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionDelayReasonGiven,
+		if err := recordCause(ctx, c, view, *late); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionDelayReasonGiven,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, fieldDelayReason: late.code, fieldDelayEndedOn: late.endedOn}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
 		}
 	}
-	return wrap(engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), diffFrequency: view.FrequencyCode}))
+	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), diffFrequency: view.FrequencyCode, diffHeldValues: view.ClaimStatus.reach.held})
+}
+
+// recordCause records who stated the cause a Claim past its final window goes
+// with, and its date. Any other Claim has none.
+func recordCause(ctx context.Context, c staffauth.Call, view View, given delay) error {
+	if given.cause == "" {
+		return nil
+	}
+	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionReviewCauseStated,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, fieldReviewCause: given.cause, fieldDelayEndedOn: given.endedOn})
 }
 
 // pgDates writes a date list as a Postgres array literal, or null for none.
@@ -330,6 +398,14 @@ func pgDates(dates []string) any {
 		return nil
 	}
 	return "{" + strings.Join(dates, ",") + "}"
+}
+
+// lockedView is the Claim a write is about to change, locked against another.
+func lockedView(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (View, bool) {
+	if refuseRole(w, c.Reader) || !lockClaim(ctx, w, c) {
+		return View{}, false
+	}
+	return loadForSend(ctx, w, c)
 }
 
 func lockClaim(ctx context.Context, w http.ResponseWriter, c staffauth.Call) bool {

@@ -35,7 +35,7 @@ The shape is hybrid, and the hybrid is forced by a real page: the staff Engageme
 | **E** Long form | `templates/FormPage.svelte` | `title`, `serviceName?`, `outcome?`, `intro?`, `fieldsets: { legend?, content }[]`, `errorSummary?`, `actions`, `read?` |
 | **E** Question page | `templates/QuestionPage.svelte` | `journey`, `serviceName?`, `steps`, `backHref`, `errorSummary?`, `caption?`, `question`, `hint?`, `error?`, `content`, `actions` — see the second amendment below |
 | **E** Check answers | `templates/CheckAnswers.svelte` | `journey`, `steps`, `backHref`, `title`, `serviceName?`, `caption?`, `errorSummary?`, `sections`, `declaration?`, `actions` — same amendment |
-| **G** Document | `templates/DocumentPage.svelte` | `title`, `serviceName?`, `backHref`, `backLabel?`, `content`, `read?`, `empty?`, `emptyAction?` — see the 2026-09-29 amendment below |
+| **G** Document | `templates/DocumentPage.svelte` | `title`, `serviceName?`, `backHref`, `backLabel?`, `content`, `read?`, `besideFailure?` ([#3933](https://github.com/markgoho/doula-cloud/issues/3933): what the page still holds when its read fails, drawn under the failure), `empty?`, `emptyAction?` — see the 2026-09-29 amendment below |
 | **A** Signed-out landing | `templates/LandingPage.svelte` | `title`, `greeting`, `lede`, `content` — see the 2026-10-02 amendment below |
 | Error, any side | `templates/ErrorPage.svelte` | `kind`, `wayOutHref`, `wayOutLabel` |
 
@@ -354,3 +354,15 @@ Filed as [#3493](https://github.com/markgoho/doula-cloud/issues/3493), for the P
 
 - **`ListPage` gains `errorSummary?`**, drawn above the title as on `FormPage`, and "Error: " goes in the document's title while it is there. It enters on its first consumer, Payer payments, under the 2026-10-25 bar: only the Template holds the place above its title and the document's title.
 - **`DateRangeFields` gains `id?`**, which prefixes the ids of its two boxes so a summary entry can link to the one at fault. One consumer, Payer payments, for the same reason: only the molecule can name its own boxes.
+
+## Amendment, 2026-12-22: `ChosenCare` is a molecule
+
+Filed as [#3764](https://github.com/markgoho/doula-cloud/issues/3764), for "Add to a Client" on a Staff member's page.
+
+- **`ChosenCare` (molecule) is the piece of care a Drawer is about, once picked**: the Client's name, the kind and due date, and "Change" where another can be picked. It came out of `AddVisitDrawer` when `AddToClientDrawer` drew the same block, two consumers that should change together under the 2026-10-25 bar.
+
+## Amendment, 2026-12-23: `RuleSources` is a molecule
+
+Filed as [#3703](https://github.com/markgoho/doula-cloud/issues/3703), box 8: a Practice can see what stands behind an amount.
+
+- **`RuleSources` (molecule) is a closed `Details` over a `SummaryList` of rules**: what each rule decides, what it says, the page or the written answer it came from, and the day it was last checked. A rule no source states carries the badge "DoulaCloud's reading". It is closed because the amount is what the reader came for, and the source is one step away. Its consumers are a Claim's line and Claim charges, which should change together under the 2026-10-25 bar.

@@ -3,7 +3,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { beginRefresh, dropHeld, heldRead, hold, holdKey, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
+	import { beginRefresh, dropHeld, heldRead, hold, holdKey, isRefusedRead, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
 	import { loadStaff, revokeInvitation, type InvitationSummary, type StaffSummary } from '#lib/staff.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -18,6 +18,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	import { takeOutcome } from '#lib/outcome.js';
 		import { isOwner as checkIsOwner, membershipSummary } from '#lib/roles.js';
 	import { errorKindForStatus, type ErrorKind } from '#lib/errorPage.js';
+	import { RefusalError } from '#lib/formErrors.js';
 	import FailedRead from '../FailedRead.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import { memberHref } from './[staffId]/member.js';
@@ -44,11 +45,9 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	// would, as Credits does (#2261): the roster is Owner-and-Admin, so a
 	// Doula who types the address meets "You cannot view this" and a way
 	// to her Practice, not the API's sentence under a link to invite
-	// somebody, which she is refused too. `loadStaff` carries the status
-	// as its Error's cause; a read that never reached the server carries
-	// none and is ours. The refusal codes with a page of their own (a
-	// second factor, a Practice being deleted) are caught by the Practice
-	// layout's own read when the Practice opens, and by `api.ts` after.
+	// somebody, which she is refused too. `loadStaff` throws a
+	// `RefusalError` with the status and code; a read that never reached the
+	// server throws another error and is ours.
 	let failure = $state<ErrorKind>();
 	let isLoaded = $state(false);
 
@@ -89,15 +88,14 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 				drawRoster(roster);
 			}
 		} catch (error_) {
-			const status = error_ instanceof Error ? error_.cause : undefined;
-			if (held && (typeof status !== 'number' || ![401, 403, 404].includes(status))) {
+			if (held && !isRefusedRead(error_)) {
 				endRefresh?.('failed');
 				return;
 			}
 			endRefresh?.('gone');
 			dropHeld(key);
 			isLoaded = false;
-			failure = typeof status === 'number' ? errorKindForStatus(status) : 'problem';
+			failure = error_ instanceof RefusalError && error_.status ? errorKindForStatus(error_.status, error_.code) : 'problem';
 		}
 	}
 
@@ -155,37 +153,39 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 							{:else}
 								<Badge label="Invited" variant="accent" />
 							{/if}
-							<div class="acts">
-								{#if isOwner && !invitation.expired}
-									<Link
-										href={resolve('/practices/[practiceId]/staff/invitations/[invitationId]', {
-											practiceId: page.params.practiceId!,
-											invitationId: invitation.invitationId
-										})}
-										label="Change"
+							{#if isOwner}
+								<div class="acts">
+									{#if !invitation.expired}
+										<Link
+											href={resolve('/practices/[practiceId]/staff/invitations/[invitationId]', {
+												practiceId: page.params.practiceId!,
+												invitationId: invitation.invitationId
+											})}
+											label="Change"
+											describedBy="invitation-{invitation.invitationId}-name"
+										/>
+									{/if}
+									<Button
+										label="Revoke"
+										variant="text"
 										describedBy="invitation-{invitation.invitationId}-name"
+										onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
 									/>
-								{/if}
-								<Button
-									label="Revoke"
-									variant="text"
-									describedBy="invitation-{invitation.invitationId}-name"
-									onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
-								/>
-							</div>
-							<ConfirmDialog
-								bind:open={
-									() => confirmRevokeInvitationId === invitation.invitationId,
-									(value) => {
-										if (!value) confirmRevokeInvitationId = '';
+								</div>
+								<ConfirmDialog
+									bind:open={
+										() => confirmRevokeInvitationId === invitation.invitationId,
+										(value) => {
+											if (!value) confirmRevokeInvitationId = '';
+										}
 									}
-								}
-								title="Revoke invitation"
-								consequence={`The invitation to ${invitation.address} no longer works.`}
-								confirmLabel="Revoke invitation"
-								error={revokeError[invitation.invitationId]}
-								onConfirm={() => handleRevoke(invitation.invitationId)}
-							/>
+									title="Revoke invitation"
+									consequence={`The invitation to ${invitation.address} no longer works.`}
+									confirmLabel="Revoke invitation"
+									error={revokeError[invitation.invitationId]}
+									onConfirm={() => handleRevoke(invitation.invitationId)}
+								/>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -220,7 +220,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 {#if failure}
 	<FailedRead kind={failure} />
 {:else}
-	<ListPage title="Staff" {outcome} {actions} {content} />
+	<ListPage title="Staff" {outcome} actions={isOwner ? actions : undefined} {content} />
 {/if}
 
 <style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '#lib/appState.svelte.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { resolve } from '$app/paths';
 	import { pushState } from '$app/navigation';
 	import { postSignedOut } from '#lib/signedOutPost.js';
@@ -25,16 +25,13 @@
 	// Read once, as the screen mounts. A load with no token (a bare
 	// /reset-password, or a reload of the success URL below) shows the
 	// used-link notice, not the form: without a token the form can do nothing.
-	const token = page.url.searchParams.get('token') ?? '';
 	// #1813: the address the link was mailed to (authmail.tokenMailCopy),
 	// shown as text so the person sees which account this is, and put in
 	// the form's hidden username field so a password manager saves the new
 	// password against it. It is not sent anywhere: the token alone names
 	// the account to the BFF.
-	// #1827: it is in the fragment, which a browser never sends to a
-	// server, so it stays out of request logs. The mail escapes it with
-	// url.QueryEscape, and URLSearchParams is that escaping's inverse.
-	const accountEmail = new URLSearchParams(page.url.hash.slice(1)).get('email') ?? '';
+	const link = openEmailedLink();
+	const { token, address: accountEmail } = link;
 	const passwordId = 'reset-password-new';
 	/*
 	 * #1813: on success the screen changes its URL to this one. Chromium
@@ -81,6 +78,7 @@
 			if (!response.ok) {
 				return await refusalErrors(response, { newPassword: passwordId });
 			}
+			link.forget();
 			hasSucceeded = true;
 			pushState(successURL, {});
 		}, orServiceProblem);

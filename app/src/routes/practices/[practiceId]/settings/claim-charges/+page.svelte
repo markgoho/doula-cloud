@@ -9,12 +9,14 @@
 		claimChargesValue,
 		loadClaimCharges,
 		saveClaimCharges,
-		type ClaimCharge
+		type ClaimCharge,
+		type ClaimCharges
 	} from '#lib/claimCharges.js';
 	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
 	import { errorsFromCause, isFormErrors } from '#lib/formErrors.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import RuleSources from '#lib/components/molecules/RuleSources.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -29,6 +31,7 @@
 	const read = new PageRead();
 	const submission = new FormSubmission();
 	let rows = $state<{ charge: ClaimCharge; dollars: string }[]>([]);
+	let rules = $state.raw<ClaimCharges['rules']>([]);
 	let savedMessage = $state('');
 
 	const fieldId = (index: number) => `claim-charge-${index}`;
@@ -42,7 +45,9 @@
 
 	onMount(() =>
 		read.load(async () => {
-			fill(await loadClaimCharges(apiFetchWithSession, page.params.practiceId!));
+			const card = await loadClaimCharges(apiFetchWithSession, page.params.practiceId!);
+			rules = card.rules;
+			fill(card.charges);
 		}, 'We could not load your claim charges.')
 	);
 
@@ -78,7 +83,7 @@
 			const refused = refusals();
 			if (refused.length > 0) return refused;
 			// jscpd:ignore-end
-			const saved = await saveClaimCharges(
+			const { charges: saved } = await saveClaimCharges(
 				apiFetchWithSession,
 				page.params.practiceId!,
 				rows.map(({ charge, dollars }) => ({ ...charge, amountCents: dollarsToCents(dollars) }))
@@ -132,6 +137,7 @@
 			<Button type="submit" label="Save" loading={submission.isSubmitting} />
 		</cluster-l>
 	</StackedForm>
+	<RuleSources summary="Rule and source for a charge" {rules} />
 {/snippet}
 
 {#snippet actions()}{/snippet}

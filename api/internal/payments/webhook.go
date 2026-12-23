@@ -346,14 +346,7 @@ func recordInvoiceEvent(ctx context.Context, tx *sql.Tx, practiceID, invoiceID s
 	if byClient {
 		actor = activity.ClientActor(clientID)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       actor,
-	}, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, diff, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("payments: record %s: %w", action, err)
 	}

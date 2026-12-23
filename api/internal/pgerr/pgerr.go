@@ -41,6 +41,15 @@ func IsForeignKeyViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation
 }
 
+const lockNotAvailable = "55P03"
+
+// IsLockTimeout reports whether err is a statement that gave up waiting for
+// a lock, under lock_timeout or NOWAIT.
+func IsLockTimeout(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == lockNotAvailable
+}
+
 // IsUniqueViolation reports whether err is a Postgres unique violation --
 // the error an INSERT gets when the row it is adding already exists.
 //

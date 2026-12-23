@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"unicode/utf8"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -48,35 +50,85 @@ type DecisionResponse struct {
 //
 // Must be mounted behind staffauth.Middleware.
 func AcceptHandler() apierr.Endpoint[DecisionResponse] {
-	return decisionHandler(accept)
-}
-
-// DeclineHandler turns an Offer down. There is no reason field: #229
-// settled that a decline is durable and repeatable, and asking why turns
-// a no into a negotiation. Declining does not bar a re-offer -- 00030's
-// partial index only covers an Offer stored as open, so the Practice may offer
-// the same Engagement again, and #229 explicitly wants it to be able to.
-func DeclineHandler() apierr.Endpoint[DecisionResponse] {
-	return decisionHandler(decline)
-}
-
-// decisionHandler is the shape accept and decline share: resolve the
-// caller, lock the Engagement the Offer sits under, run the decision.
-func decisionHandler(decide func(context.Context, *sql.Tx, string, string, string, string) (DecisionResponse, int, string)) apierr.Endpoint[DecisionResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call) {
-		offerID := c.ID("offerId")
-		engagementID, status, msg := lockOwnOffer(r.Context(), c.Tx, offerID, c.StaffID)
-		if status != http.StatusOK {
-			apierr.WriteError(w, msg, status)
-			return
-		}
-		resp, status, msg := decide(r.Context(), c.Tx, c.PracticeID, engagementID, offerID, c.StaffID)
-		if status != http.StatusOK {
-			apierr.WriteError(w, msg, status)
-			return
-		}
-		apierr.WriteJSON(w, http.StatusOK, resp)
+		decide(w, r, c, accept)
 	}, staffauth.PathID("offer", "offerId"))
+}
+
+// MaxDeclineReasonRunes bounds the reason a decline may carry; 00291's
+// CHECK holds the column to the same number.
+const MaxDeclineReasonRunes = 500
+
+// DeclineRequest is the optional body of a decline. A decline with no body,
+// or a blank reason, is complete.
+type DeclineRequest struct {
+	Reason string `json:"reason"`
+}
+
+// DeclineHandler turns an Offer down, with a reason when one is given
+// (#3328, which reverses #229's "no reason field"). Declining does not bar a
+// re-offer -- 00030's partial index only covers an Offer stored as open, so
+// the Practice may offer the same Engagement again, and #229 explicitly
+// wants it to be able to.
+func DeclineHandler() apierr.Endpoint[DecisionResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call) {
+		var req DeclineRequest
+		if !apierr.DecodeJSONOptional(w, r, &req) {
+			return
+		}
+		reason, ok := parseDeclineReason(w, req.Reason)
+		if !ok {
+			return
+		}
+		decide(w, r, c, func(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, string) {
+			return decline(ctx, tx, practiceID, engagementID, offerID, staffID, reason)
+		})
+	}, staffauth.PathID("offer", "offerId"))
+}
+
+// parseDeclineReason trims reason and refuses one over the limit.
+func parseDeclineReason(w http.ResponseWriter, reason string) (string, bool) {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) > MaxDeclineReasonRunes {
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "reason",
+			fmt.Sprintf("Use %d characters or fewer for the reason", MaxDeclineReasonRunes))
+		return "", false
+	}
+	return reason, true
+}
+
+// storeDeclineReason keeps reason on an Offer this transaction has just
+// declined. Only client.Erase empties client_first_initial, so an Offer
+// about an erased Client takes no new free text.
+func storeDeclineReason(ctx context.Context, tx *sql.Tx, offerID, reason string) error {
+	if reason == "" {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE engagement_offers SET decline_reason = $2 WHERE id = $1 AND client_first_initial IS NOT NULL`,
+		offerID, reason,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("offer: store decline reason: %w", err)
+	}
+	return nil
+}
+
+// decide is the shape accept and decline share: lock the Engagement the
+// Offer sits under, run the decision, answer.
+func decide(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call, run func(context.Context, *sql.Tx, string, string, string, string) (DecisionResponse, int, string)) {
+	offerID := c.ID("offerId")
+	engagementID, status, msg := lockOwnOffer(r.Context(), c.Tx, offerID, c.StaffID)
+	if status != http.StatusOK {
+		apierr.WriteError(w, msg, status)
+		return
+	}
+	resp, status, msg := run(r.Context(), c.Tx, c.PracticeID, engagementID, offerID, c.StaffID)
+	if status != http.StatusOK {
+		apierr.WriteError(w, msg, status)
+		return
+	}
+	apierr.WriteJSON(w, http.StatusOK, resp)
 }
 
 // accept runs the whole acceptance in one locked window.
@@ -95,13 +147,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferAccepted),
-		Actor:       activity.StaffActor(staffID),
-	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionOfferAccepted, nil, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
@@ -126,14 +172,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 			// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
 			return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 		}
-		if err := activity.Record(ctx, tx, activity.Entry{
-			PracticeID:  practiceID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   engagementID,
-			Action:      string(activity.ActionOfferSuperseded),
-			Diff:        diff,
-			Actor:       activity.StaffActor(staffID),
-		}, activity.About(activity.DiffKeyOfferID, supersededOfferID)); err != nil {
+		if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionOfferSuperseded, diff, activity.About(activity.DiffKeyOfferID, supersededOfferID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 		}
@@ -173,8 +212,8 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 // the same decline: #229's "durable, repeatable". Anything else -- an
 // Offer already accepted, withdrawn, superseded, or expired -- is a 409,
 // because those are real disagreements about what happened, not a
-// re-sent click.
-func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, string) {
+// re-sent click. A repeat keeps the first decline's reason.
+func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID, reason string) (DecisionResponse, int, string) {
 	result, err := tx.ExecContext(ctx,
 		TransitionDecline.update(`id = $3 AND staff_id = $2`, ""),
 		clock.Now(ctx), staffID, offerID,
@@ -194,13 +233,11 @@ func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID,
 		}
 		return DecisionResponse{}, http.StatusConflict, refusal(ctx, tx, TransitionDecline, offerID)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferDeclined),
-		Actor:       activity.StaffActor(staffID),
-	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := storeDeclineReason(ctx, tx, offerID, reason); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+	}
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionOfferDeclined, nil, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}

@@ -1,9 +1,11 @@
 package client_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -35,6 +37,8 @@ var seedStatements = []string{
 	     'zz:client_erasure_holds.address_region', 'zz:client_erasure_holds.address_postal_code')`,
 	`INSERT INTO client_notes (practice_id, client_id, sealed_under_client_id, author_staff_id, body, created_at)
 	 VALUES ({practice}, {client}, {client}, {staff}, '{"m":"zz:client_notes.body"}', {time})`,
+	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
+	 VALUES ({practice}, {client}, '2026-01-02', 'spoken', {staff}, {time})`,
 	`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ('{login}', 'zz:portal_accounts.sign_in_address')`,
 	`INSERT INTO client_portal_users (id, client_id, state, identity_uid) VALUES ({id1}, {client}, 'accepted', '{login}')`,
 	`INSERT INTO engagements (id, client_id, practice_id, kind, status, due_date, ending_note)
@@ -86,15 +90,19 @@ var seedStatements = []string{
 	 VALUES ({id9}, {engagement}, {staff}, '2026-01-01Z', '2026-01-02Z', {staff}, 'zz:engagement_coverage_gaps.reason')`,
 	`INSERT INTO coverage_gap_outbox (practice_id, gap_id, requested_by_staff_id, last_error) VALUES ({practice}, {id9}, {staff}, 'zz:coverage_gap_outbox.last_error')`,
 	`INSERT INTO engagement_offers (id, engagement_id, staff_id, employment_type, offered_by, expires_at, amount_cents, terms,
-	     client_first_initial, client_area, due_date, access_code_digest)
+	     client_first_initial, client_area, due_date, access_code_digest,
+	     state, decided_at, decided_by, decided_by_kind, decline_reason)
 	 VALUES ({id10}, {engagement}, {staff}, 'contractor', {staff}, '2027-01-01Z', 100, 'zz:engagement_offers.terms',
-	     'zz:engagement_offers.client_first_initial', 'zz:engagement_offers.client_area', '2026-09-09', 'zz:engagement_offers.access_code_digest')`,
+	     'zz:engagement_offers.client_first_initial', 'zz:engagement_offers.client_area', '2026-09-09', 'zz:engagement_offers.access_code_digest',
+	     'declined', '2026-12-01Z', {staff}, 'staff', 'zz:engagement_offers.decline_reason')`,
 	`INSERT INTO engagement_offer_outbox (offer_id, last_error, access_code)
 	 VALUES ({id10}, 'zz:engagement_offer_outbox.last_error', 'zz:engagement_offer_outbox.access_code')`,
 	`INSERT INTO messages (id, engagement_id, sender_type, sender_id, body, attachment_object_path, attachment_content_type, attachment_filename, attachment_byte_size)
 	 VALUES ({id11}, {engagement}, 'client', {client}, 'zz:messages.body', 'zz:messages.attachment_object_path', 'zz:messages.attachment_content_type',
 	     'zz:messages.attachment_filename', 1)`,
 	`INSERT INTO notification_preferences (identity_uid, engagement_id) VALUES ('zz:notification_preferences.identity_uid', {engagement})`,
+	`INSERT INTO engagement_handoff_notes (practice_id, engagement_id, author_staff_id, body, created_at)
+	 VALUES ({practice}, {engagement}, {staff}, 'zz:engagement_handoff_notes.body', {time})`,
 	`INSERT INTO plan_instances (engagement_id, plan_type, fields, answers, changed_at)
 	 VALUES ({engagement}, 'birth_plan', '{"m":"zz:plan_instances.fields"}', '{"m":"zz:plan_instances.answers"}', {time})`,
 	`INSERT INTO visits (id, engagement_id, staff_id, notes, recorded_type, place) VALUES ({id12}, {engagement}, {staff}, 'zz:visits.notes', 'birth', 'hospital')`,
@@ -145,24 +153,28 @@ var seedStatements = []string{
 	     'zz:claim_lines.service_id', 'zz:claim_lines.procedure_code', '["zz:claim_lines.modifiers"]', 1, 'zz:claim_lines.place_of_service',
 	     'zz:claim_lines.diagnosis_code', {staff}, 'zz:claim_lines.rendering_npi', 'zz:claim_lines.rendering_name', 'zz:claim_lines.region', 'zz:claim_lines.region_place',
 	     '{"m":"zz:claim_lines.limits"}', 100, 100, 100)`,
-	`INSERT INTO claim_visits (practice_id, claim_id, visit_id) VALUES ({practice}, {id15}, {id12})`,
+	`INSERT INTO claim_visits (practice_id, claim_id, visit_id, live, withdrawal) VALUES ({practice}, {id15}, {id12}, false, 'refused')`,
 	`INSERT INTO claim_submissions (practice_id, claim_id, version_id, created_at, requested_by, status, dead_letter_reason, last_error,
-	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems, delay_reason, delay_ended_on)
+	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems, delay_reason, delay_ended_on, review_cause)
 	 VALUES ({practice}, {id15}, {id16}, {time}, {staff}, 'dead_lettered', {dead}, 'zz:claim_submissions.last_error',
 	     'zz:claim_submissions.clearinghouse_claim_id', 'zz:claim_submissions.clearinghouse_submission_id', 'not_sent', {time},
-	     '["zz:claim_submissions.problems"]', 'zz:claim_submissions.delay_reason', '2027-05-20')`,
+	     '["zz:claim_submissions.problems"]', 'zz:claim_submissions.delay_reason', '2027-05-20', 'zz:claim_submissions.review_cause')`,
 	`INSERT INTO claim_files (id, practice_id, kind, transaction_id, received_at, contents, raw)
 	 VALUES ({id19}, {practice}, 'remittance', 'zz:claim_files.transaction_id', {time},
-	     '{"patientControlNumber":"{pcn}","m":"zz:claim_files.contents"}', 'zz:claim_files.raw')`,
+	     '{"patientControlNumber":"{pcn}","messages":[{"message":"zz:claim_files.contents"}]}', 'zz:claim_files.raw')`,
 	`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, received_at, payer_claim_number, messages)
-	 VALUES ({practice}, {id15}, {id16}, {id19}, false, {time}, 'zz:claim_acknowledgments.payer_claim_number', '["zz:claim_acknowledgments.messages"]')`,
+	 VALUES ({practice}, {id15}, {id16}, {id19}, false, {time}, 'zz:claim_acknowledgments.payer_claim_number', '[{"message":"zz:claim_acknowledgments.messages"}]')`,
 	`INSERT INTO claim_payments (id, practice_id, claim_id, version_id, file_id, trace_number, paid_cents, received_at, payer_name,
 	     payer_claim_number, status_code, adjustments, remark_codes)
 	 VALUES ({id20}, {practice}, {id15}, {id16}, {id19}, 'zz:claim_payments.trace_number', 100, {time}, 'zz:claim_payments.payer_name',
-	     'zz:claim_payments.payer_claim_number', 'zz:claim_payments.status_code', '["zz:claim_payments.adjustments"]', '["zz:claim_payments.remark_codes"]')`,
+	     'zz:claim_payments.payer_claim_number', 'zz:claim_payments.status_code', '[{"description":"zz:claim_payments.adjustments"}]', '["zz:claim_payments.remark_codes"]')`,
 	`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
-	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '["zz:claim_payment_lines.adjustments"]',
+	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '[{"description":"zz:claim_payment_lines.adjustments"}]',
 	     '["zz:claim_payment_lines.remark_codes"]')`,
+	`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at, review_cause)
+	 VALUES ({practice}, {id15}, gen_random_uuid(), 'zz:claim_paper_filings.delay_reason', '2027-05-20', '2027-06-01', {staff}, {time}, 'zz:claim_paper_filings.review_cause')`,
+	`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
+	 VALUES ({practice}, {id15}, {id16}, 'denied', 'zz:claim_payer_answers.spoke_to', 'zz:claim_payer_answers.call_reference', '2027-01-01', {staff}, {time})`,
 	`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, category, category_code,
 	     check_number, status, status_code)
 	 VALUES ({practice}, {id15}, {id16}, {id19}, {staff}, {time}, true, 'zz:claim_status_checks.category', 'zz:claim_status_checks.category_code',
@@ -188,9 +200,30 @@ var seedStatements = []string{
 	 VALUES ('zz:rate_limit_refusals.endpoint', 'zz:rate_limit_refusals.dimension', 'zz:rate_limit_refusals.key_value')`,
 }
 
+var practiceSeedStatements = []string{
+	`INSERT INTO practice_websites (practice_id, mode, own_url) VALUES ({practice}, 'own', 'https://example.com')`,
+	`INSERT INTO practice_rates (practice_id, kind, amount_cents) VALUES ({practice}, 'birth', 100)`,
+	`INSERT INTO practice_invitations (practice_id, address, roles, employment_type, token_digest, invited_by, expires_at)
+	 VALUES ({practice}, 'invited@example.com', ARRAY['doula']::practice_role[], 'employee', 'digest', {staff}, '2027-01-01Z')`,
+	`INSERT INTO plan_templates (practice_id, plan_type, fields) VALUES ({practice}, 'birth_plan', '[]')`,
+	`INSERT INTO practice_claim_charges (practice_id, procedure_code, unit, amount_cents) VALUES ({practice}, '59400', 'visit', 100)`,
+	`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at)
+	 VALUES ({practice}, 'payer', 'claims', 'live', {time}, {time})`,
+	`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status)
+	 SELECT {practice}, id, 'payer', 'applied' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
+	`INSERT INTO certification_statements (practice_id, membership_id, signed_on)
+	 SELECT {practice}, id, '2026-01-02' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
+	`INSERT INTO client_field_templates (practice_id) VALUES ({practice})`,
+	`INSERT INTO contract_templates (practice_id, prose) VALUES ({practice}, 'Terms')`,
+	`INSERT INTO staff_work_state_events (staff_id, work_state, actor_staff_id) VALUES ({staff}, 'NY', {staff})`,
+	`INSERT INTO practice_website_events (practice_id, mode, own_url, actor_staff_id) VALUES ({practice}, 'own', 'https://example.com', {staff})`,
+	`INSERT INTO payer_enrollment_tasks (practice_id, enrollment_id, task_id, responsible_party, instructions, first_seen_at)
+	 VALUES ({practice}, 'e1', 't1', 'provider', 'Sign the form', {time})`,
+}
+
 // seedDataTables runs seedStatements past triggers and foreign keys, which
 // guard how the product writes a row and not what these tests read.
-func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string) {
+func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string, more ...string) {
 	t.Helper()
 	pairs := []string{
 		"{client}", "'" + seedClient + "'", "{practice}", "'" + practiceID + "'", "{staff}", "'" + staffID + "'",
@@ -207,10 +240,17 @@ func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	for _, statement := range append([]string{`SET LOCAL session_replication_role = replica`}, seedStatements...) {
+	for _, statement := range slices.Concat([]string{`SET LOCAL session_replication_role = replica`}, seedStatements, more) {
 		if _, err := tx.ExecContext(t.Context(), replace.Replace(statement)); err != nil {
 			t.Fatalf("seed: %v\n%s", err, statement)
 		}
+	}
+	note, err := clientkey.Seal(t.Context(), tx, seedClient, []byte("zz:client_notes.body"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.ExecContext(t.Context(), `UPDATE client_notes SET body = $1`, []byte(note)); err != nil {
+		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)

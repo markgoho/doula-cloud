@@ -3,6 +3,7 @@ package practicedeletion
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
 	"fmt"
 	"time"
@@ -58,9 +59,9 @@ var reminderSubject = fmt.Sprintf(
 	int((RestoreWindow-ReminderLeadTime)/(24*time.Hour)),
 )
 
-func reminderText(link string, finalizeAt time.Time) string {
+func reminderText(link string, finalizeOn practicetimezone.Day) string {
 	return "Hello,\n\n" +
-		"Your Practice is scheduled to be deleted on " + finalizeAt.Format("January 2, 2006") + ".\n\n" +
+		"Your Practice is scheduled to be deleted on " + finalizeOn.Time().Format("January 2, 2006") + ".\n\n" +
 		"Once that happens, every Client on file will have their personal data erased, any unspent " +
 		"Credit balance will be forfeited, and no Staff member or Client will be able to sign in.\n\n" +
 		"To keep your Practice, restore it before then:\n" +
@@ -152,8 +153,12 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("practicedeletion: %w", err)
 	}
+	finalizeOn, err := practicetimezone.On(ctx, tx, r.practiceID, state.finalizeAt.Time)
+	if err != nil {
+		return markErr(err)
+	}
 	link := w.AppBaseURL + "/practices/" + r.practiceID + "/settings/delete"
-	return markErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, reminderSubject, reminderText(link, state.finalizeAt.Time)))
+	return markErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, reminderSubject, reminderText(link, finalizeOn)))
 }
 
 // skip is the recheck both acts make: a Practice restored since the row
@@ -187,7 +192,7 @@ func (w Worker) performFinalize(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 
 	if err := finalize(ctx, tx, r.practiceID, now); err != nil {
 		// coverage:ignore reason: every step finalize takes fails only on a DB query failure, not exercised by unit tests
-		return markErr(inner.MarkFailed(ctx, tx, r.id, r.attemptCount, err, now))
+		return err
 	}
 	return markErr(inner.MarkSent(ctx, tx, r.id, now))
 }
@@ -208,8 +213,13 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		return fmt.Errorf("practicedeletion: set current practice id: %w", err)
 	}
 
-	// Practice-wide, because the cascade skips a Client an Owner already
-	// erased, whose files a hold may still cover.
+	// The cascade skips a Client an Owner already erased, and what her hold
+	// kept goes too.
+	holds, heldFiles, err := client.FinishHoldsOfPractice(ctx, tx, practiceID, now)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("practicedeletion: finish holds: %w", err)
+	}
 	claimFiles, err := client.EraseClaimFilesOfPractice(ctx, tx, practiceID, now)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -257,7 +267,7 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		return fmt.Errorf("practicedeletion: practice %s is no longer %s", practiceID, TransitionFinalize.Requires)
 	}
 
-	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited, ConsultationRequestsDeleted: requestsDeleted, ClaimFilesErased: claimFiles})
+	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited, ConsultationRequestsDeleted: requestsDeleted, ClaimFilesErased: heldFiles + claimFiles, HeldRecordsErased: holds})
 	if err != nil {
 		// coverage:ignore reason: a struct of ints always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("practicedeletion: marshal finalized scope: %w", err)

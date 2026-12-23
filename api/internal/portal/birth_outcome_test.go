@@ -44,7 +44,7 @@ func TestDetailHandler_ByBirthOutcome(t *testing.T) {
 		wantBirthPlan bool
 	}{
 		{"nothing recorded yet -- the pregnancy is still expected", "", "", true, true},
-		{"a live birth", outcomeLiveBirth, "2027-06-10", false, true},
+		{"a live birth", outcomeLiveBirth, bornOn, false, true},
 		{"a loss", outcomeLoss, "2027-03-04", false, false},
 		{"an unknown outcome", "unknown", "", false, false},
 	}

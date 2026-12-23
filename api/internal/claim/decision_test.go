@@ -61,6 +61,7 @@ func (e *env) aDayPasses() {
 	e.T.Helper()
 	e.Exec(`UPDATE claim_payments SET received_at = received_at - interval '1 day'`)
 	e.Exec(`UPDATE claim_status_checks SET checked_at = checked_at - interval '1 day'`)
+	e.Exec(`UPDATE claim_payer_answers SET recorded_at = recorded_at - interval '1 day'`)
 }
 
 func offers(st claim.Standing, code claim.ActionCode) bool {
@@ -263,23 +264,30 @@ func TestVoid_ARemittanceUnderTheWithdrawalsOwnNumberFreesTheVisits(t *testing.T
 func TestVoid_AReplacedPaymentDoesNotAnswerAWithdrawal(t *testing.T) {
 	e := newEnv(t)
 	v, w := e.withdrawn()
-	e.acknowledge(w.PatientControlNumber, rejected("Claim not on file"))
+	e.acknowledge(w.PatientControlNumber, rejected(wordsNotOnFile))
 
 	e.remit("TRN-2",
 		remitted("22", v.PatientControlNumber, payerNumber, -5000, ""),
 		remitted("1", v.PatientControlNumber, payerNumber, 6000, "97"))
 
-	if st := e.read(v.ClaimID).ClaimStatus; e.heldVisits(v.Lines[0].VisitID) != 1 || st.State != claim.StateWithPayer {
+	if st := e.read(v.ClaimID).ClaimStatus; e.heldVisits(v.Lines[0].VisitID) != 1 || st.State != claim.StatePaidInPart || !st.CanVoid {
 		t.Fatalf("a Claim still paid freed its Visit, or reads as Withdrawn: %+v", st)
 	}
 }
 
-func TestDecision_APaymentTakenBackIsNeitherPaidNorDeniedUntilThePayerSays(t *testing.T) {
-	e := newEnv(t)
+// takenBack is a Claim whose payment the payer reversed a day later.
+func (e *env) takenBack() claim.View {
+	e.T.Helper()
 	v := e.sentAndEnrolled()
 	e.remit("TRN-1", remitted("1", v.PatientControlNumber, "TCN-1", 5000, "97"))
 	e.aDayPasses()
 	e.remit("TRN-2", remitted("22", v.PatientControlNumber, "TCN-1", -5000, ""))
+	return v
+}
+
+func TestDecision_APaymentTakenBackIsNeitherPaidNorDeniedUntilThePayerSays(t *testing.T) {
+	e := newEnv(t)
+	v := e.takenBack()
 
 	st := e.read(v.ClaimID).ClaimStatus
 	if st.State != claim.StateNotPaid || !strings.HasPrefix(st.Reason, "The payer took back its payment on Mar 18, 2027.") ||

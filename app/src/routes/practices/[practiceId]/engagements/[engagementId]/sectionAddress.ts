@@ -10,6 +10,7 @@ const PREFIXES: SectionPrefixes = [
 	['void-request-', 'contract'],
 	['payer-', 'payer'],
 	['claim-', 'claims'],
+	['birth-plan-', 'birth-plan'],
 	['details', 'kind-of-care']
 ];
 

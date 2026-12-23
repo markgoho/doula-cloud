@@ -32,6 +32,7 @@ const (
 
 	MsgUnnameableDoula = "Choose a doula who can be named on this line, or remove the doula."
 	MsgOverAmountPaid  = "The charges on this Client's Superbills would come to more than the Client has paid."
+	MsgVisitStillPaid  = "The payer has not accepted the withdrawal of a Claim for this Visit."
 	MsgNotIssuable     = "Only a draft can be issued."
 )
 
@@ -43,6 +44,9 @@ type issuableLine struct {
 	chargeCents int64
 	staffID     *string
 	nameable    bool
+	visitID     *string
+	visitTimes  visitTimes
+	stillPaid   bool
 }
 
 func refuse(w http.ResponseWriter, message, key, detail string) {
@@ -51,8 +55,11 @@ func refuse(w http.ResponseWriter, message, key, detail string) {
 
 func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]issuableLine, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT l.service_date::text, l.units, l.charge_cents, l.staff_id, COALESCE(s.name IS NOT NULL AND s.deleted_at IS NULL, false)
-		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
+		`SELECT l.service_date::text, l.units, l.charge_cents, l.staff_id, COALESCE(s.name IS NOT NULL AND s.deleted_at IS NULL, false),
+		        l.visit_id, `+visitTimesColumns+`,
+		        EXISTS (SELECT 1 FROM claim_visits p WHERE p.visit_id = l.visit_id AND p.withdrawal = 'refused')
+		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id LEFT JOIN visits v ON v.id = l.visit_id
+		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
@@ -61,7 +68,8 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 	var lines []issuableLine
 	for rows.Next() {
 		var l issuableLine
-		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID, &l.nameable); err != nil {
+		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID, &l.nameable,
+			&l.visitID, &l.visitTimes.start, &l.visitTimes.minutes, &l.visitTimes.plannedEnd, &l.stillPaid); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -72,8 +80,8 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 }
 
 // refuseLines writes the refusal for the first line that breaks a rule and
-// reports whether it did. No lines, then each line's units, date and doula in
-// the order they sit on the page.
+// reports whether it did. No lines, then for each line whether its Visit is
+// over, and its units, date and doula in the order they sit on the page.
 func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staffauth.Call, lines []issuableLine, today string) (bool, error) {
 	if len(lines) == 0 {
 		refuse(w, MsgNoLines, DetailNoLines, "Add a line")
@@ -81,6 +89,12 @@ func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staff
 	}
 	for i, l := range lines {
 		switch {
+		case l.visitID != nil && !l.visitTimes.given(clock.Now(ctx)):
+			refuse(w, MsgVisitNotOver, lineKey(i, "visitId"), detailVisitNotOver)
+			return true, nil
+		case l.stillPaid:
+			refuse(w, MsgVisitStillPaid, lineKey(i, "visitId"), "This Visit is still on a Claim")
+			return true, nil
 		case l.units < 1:
 			refuse(w, MsgNoUnits, lineKey(i, "units"), "Enter at least one unit")
 			return true, nil
@@ -305,7 +319,7 @@ func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issue
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
-	if err := recordActivity(ctx, c, superbillID, activity.ActionSuperbillIssued, activityDiff(reference, linesTotal(lines), len(lines))); err != nil {
+	if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillIssued, activityDiff(reference, linesTotal(lines), len(lines)), activity.About(activity.DiffKeySuperbillID, superbillID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, wrap(err)
 	}

@@ -2,6 +2,7 @@ package testdb_test
 
 import (
 	"database/sql"
+	"encoding/json/jsontext"
 	"testing"
 
 	"doula-cloud/api/internal/activity"
@@ -534,6 +535,25 @@ func TestSeedActivity(t *testing.T) {
 	}
 }
 
+// A seeded diff is written as given where it needs no record id or already
+// names one.
+func TestSeedActivityWithDiff_KeepsADiffThatNeedsNoID(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Seed Activity Diff Practice")
+	_, engagementID := testdb.SeedEngagement(t, db, practiceID)
+	staffID := testdb.SeedStaffAtPractice(t, db, practiceID, "seed-activity-diff-staff", []string{doulaRole}, "employee")
+
+	for action, diff := range map[activity.EngagementAction]string{
+		activity.ActionKindChanged: `{"kindAfter": "birth"}`,
+		activity.ActionVisitLogged: `{"visitId": "v-1"}`,
+	} {
+		testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectEngagement, engagementID, string(action), activity.StaffActor(staffID), jsontext.Value(diff))
+		if got := testdb.Scalar[string](t, db.Admin, `SELECT diff::text FROM activity WHERE practice_id = $1 AND action = $2`, practiceID, string(action)); got != diff {
+			t.Errorf("%s diff = %s, want %s", action, got, diff)
+		}
+	}
+}
+
 // TestSeedGrantedAttachment proves it seeds an open (unended) attachment
 // with origin "granted".
 func TestSeedGrantedAttachment(t *testing.T) {
@@ -859,5 +879,22 @@ func TestSeedClaim(t *testing.T) {
 	claimID := testdb.SeedClaim(t, db, practiceID, engagementID)
 	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM claim_versions WHERE claim_id = $1`, claimID); n != 1 {
 		t.Fatalf("versions = %d, want 1", n)
+	}
+}
+
+func TestSignStatements(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, "sign-statements", []string{doulaRole}, "employee")
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE practices SET billing_npi = '1234567893' WHERE id = $1`, practiceID); err != nil {
+		t.Fatal(err)
+	}
+	testdb.SignStatements(t, db, practiceID, staffID, "2025-01-05")
+	testdb.SignStatements(t, db, practiceID, "", "2026-02-01")
+	testdb.SignStatements(t, db, practiceID, staffID, "2026-01-05", "2027-01-05")
+
+	got := testdb.Scalar[string](t, db.Admin,
+		`SELECT string_agg(COALESCE(group_npi, 'doula') || ' ' || signed_on, ', ' ORDER BY signed_on) FROM certification_statements WHERE practice_id = $1`, practiceID)
+	if want := "doula 2026-01-05, 1234567893 2026-02-01, doula 2027-01-05"; got != want {
+		t.Fatalf("statements = %q, want %q", got, want)
 	}
 }

@@ -34,14 +34,16 @@ describe('invoiceStateWord', () => {
 });
 
 describe('loadPracticeInvoices with a view', () => {
-	it('asks for the narrowing, and carries it alongside a cursor', async () => {
+	it('asks for the narrowing in the address of the first page, and in the body beside a cursor', async () => {
 		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false }));
 		await loadPracticeInvoices(fetcher, 'practice-1', undefined, 'overdue');
 		await loadPracticeInvoices(fetcher, 'practice-1', 'cursor-1', 'unpaid');
 		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/invoices?overdue=true');
-		const second = String(fetcher.mock.calls[1]?.[0]);
-		expect(second).toContain('cursor=cursor-1');
-		expect(second).toContain('unpaid=true');
+		expect(fetcher).toHaveBeenNthCalledWith(
+			2,
+			'/api/practices/practice-1/invoices/list',
+			expect.objectContaining({ method: 'POST', body: JSON.stringify({ view: 'unpaid', search: '', cursor: 'cursor-1' }) })
+		);
 	});
 });
 

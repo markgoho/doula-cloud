@@ -244,9 +244,19 @@ func TestCreateHandler_EmailTargetResponseCarriesNoCredentials(t *testing.T) {
 func TestCreateHandler_RefusesSecondOpenOfferToSameTarget(t *testing.T) {
 	f := newFixture(t)
 	f.makeOffer(t, offerBody(f.doulaID, 45000))
+	fee := int64(45000)
+	f.makeOffer(t, emailOfferBody(testAddress, &fee))
 
-	expectStatus(t, do(t, http.MethodPost, f.offersURL(), f.ownerSession, offerBody(f.doulaID, 45000)),
-		http.StatusConflict)
+	for field, body := range map[string]offer.CreateRequest{
+		"staffId": offerBody(f.doulaID, 45000),
+		"email":   emailOfferBody(testAddress, &fee),
+	} {
+		var refused apierr.APIError
+		decode(t, do(t, http.MethodPost, f.offersURL(), f.ownerSession, body), http.StatusConflict, &refused)
+		if refused.Details[field] == "" || refused.Details[field] != refused.Message {
+			t.Errorf("%s: refusal = %+v, want the reason against that field", field, refused)
+		}
+	}
 }
 
 // An Offer that has quietly run out is not a duplicate: the expiry flips

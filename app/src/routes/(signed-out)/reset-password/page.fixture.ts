@@ -15,6 +15,6 @@ export const fixture: RouteFixture = {
 	name: 'Reset your password',
 	component: Page,
 	params: {},
-	url: 'https://example.test/(signed-out)/reset-password?token=reset-token-1#email=anne-marie%2Breset%40example.test',
+	url: 'https://example.test/(signed-out)/reset-password#token=reset-token-1&email=anne-marie%2Breset%40example.test',
 	readyText: 'Reset your password'
 };

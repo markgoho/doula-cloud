@@ -1,7 +1,6 @@
 package oncall
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -197,18 +196,12 @@ func updateAndRecord(w http.ResponseWriter, r *http.Request, c staffauth.Call, a
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
-	if err := recordEngagement(r.Context(), c.Tx, c.PracticeID, c.StaffID, c.EngagementID, action, diff); err != nil {
+	if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), action, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
 	return true
-}
-
-// recordEngagement writes one on-call action to an Engagement's ledger,
-// naming the acting Staff member.
-func recordEngagement(ctx context.Context, tx *sql.Tx, practiceID, actor, engagementID string, action activity.EngagementAction, diff any) error {
-	return record(ctx, tx, activity.SubjectEngagement, practiceID, engagementID, actor, string(action), diff)
 }
 
 func sameRule(a, b RuleRequest) bool {

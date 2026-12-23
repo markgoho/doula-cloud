@@ -2,6 +2,9 @@
 // Idempotency-Key contract as a single reusable decorator: replay a
 // previously stored response for a key already seen in the caller's own
 // scope, or run the handler and persist its result when a key is present.
+// A key is bound to the request that first carried it (requestHash), and
+// the same key on any other request is refused (#4179). Requests sent
+// together under one key run one at a time (claim, #4198).
 //
 // A caller is one of two populations, and each has its own decorator:
 // Wrap for a Staff member, mounted inside staffauth.Middleware, and
@@ -30,6 +33,11 @@ import (
 )
 
 const headerName = "Idempotency-Key"
+
+const (
+	msgKeyReused = "That did not go through. Reload the page and try again."
+	msgInFlight  = "That is still being saved. Wait a moment, then try again."
+)
 
 // maxKeyLength bounds the caller-chosen key so an unbounded header value
 // can't be used to bloat the table. A key over this length is treated the
@@ -126,10 +134,33 @@ func usableKey(r *http.Request) (string, bool) {
 // serve is the replay-or-run both Wrap and WrapClient share once each has
 // resolved its caller's scope.
 func serve(w http.ResponseWriter, r *http.Request, next http.Handler, tx *sql.Tx, key string, sc scope) {
-	found, status, body, err := lookup(r.Context(), tx, key, sc)
+	hash, hashErr := requestHash(w, r)
+	defer func() {
+		if r.MultipartForm != nil {
+			_ = r.MultipartForm.RemoveAll()
+		}
+	}()
+
+	err := claim(r.Context(), tx, key, sc)
+	if errors.Is(err, errInFlight) {
+		w.Header().Set("Retry-After", inFlightRetryAfter)
+		apierr.Write(w, http.StatusConflict, apierr.CodeIdempotencyKeyInFlight, msgInFlight, nil)
+		return
+	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+
+	found, storedHash, status, body, err := lookup(r.Context(), tx, key, sc)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	if found && (hashErr != nil || !bytes.Equal(storedHash, hash)) {
+		apierr.Write(w, http.StatusConflict, apierr.CodeIdempotencyKeyReused, msgKeyReused, nil)
 		return
 	}
 	if found {
@@ -146,14 +177,15 @@ func serve(w http.ResponseWriter, r *http.Request, next http.Handler, tx *sql.Tx
 	// A 5xx means the initial execution failed -- caching it would
 	// permanently wedge this key, since the caller would never be able to
 	// retry past a transient failure. Only successful and
-	// deterministic-error (4xx) outcomes are worth replaying.
-	if rec.status < 500 {
+	// deterministic-error (4xx) outcomes are worth replaying. A request
+	// with no hash has nothing to bind its answer to, so it is not stored.
+	if rec.status < 500 && hashErr == nil {
 		// Copied onto a non-nil slice: a handler that writes no body (a
 		// 204) leaves Bytes() nil, which the driver sends as NULL into
 		// response_body's NOT NULL -- so an empty response was never
 		// stored, and its retry re-ran instead of replaying.
 		stored := append([]byte{}, rec.body.Bytes()...)
-		if err := save(r.Context(), tx, key, sc, rec.status, stored); err != nil {
+		if err := save(r.Context(), tx, key, sc, hash, rec.status, stored); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			//
 			// The response has already been written to the caller at this
@@ -165,35 +197,35 @@ func serve(w http.ResponseWriter, r *http.Request, next http.Handler, tx *sql.Tx
 	}
 }
 
-// lookup returns the stored status code and response body for key, if one
-// was already persisted for the caller's own scope within ttl of
-// clock.Now(ctx). A row older than ttl is treated as not found, honoring
+// lookup returns the stored request hash, status code and response body
+// for key, if one was already persisted for the caller's own scope within
+// ttl of clock.Now(ctx). A row older than ttl is treated as not found, honoring
 // docs/api-design.md section 3's TTL until Sweeper deletes it. IS NOT
 // DISTINCT FROM compares the caller column a scope leaves NULL as equal
 // to the row's NULL, the same reading idempotency_keys_scope's NULLS NOT
 // DISTINCT gives it.
-func lookup(ctx context.Context, tx *sql.Tx, key string, sc scope) (found bool, status int, body []byte, err error) {
+func lookup(ctx context.Context, tx *sql.Tx, key string, sc scope) (found bool, hash []byte, status int, body []byte, err error) {
 	err = tx.QueryRowContext(ctx,
-		`SELECT status_code, response_body FROM idempotency_keys
+		`SELECT request_hash, status_code, response_body FROM idempotency_keys
 		 WHERE key = $1 AND practice_id = $2
 		   AND staff_id IS NOT DISTINCT FROM $3::uuid AND client_id IS NOT DISTINCT FROM $4::uuid
 		   AND created_at >= $5`,
 		key, sc.practiceID, sc.staffID, sc.clientID, expiredBefore(clock.Now(ctx)),
-	).Scan(&status, &body)
+	).Scan(&hash, &status, &body)
 	if errors.Is(err, sql.ErrNoRows) {
-		return false, 0, nil, nil
+		return false, nil, 0, nil, nil
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return false, 0, nil, fmt.Errorf("idempotency: look up key: %w", err)
+		return false, nil, 0, nil, fmt.Errorf("idempotency: look up key: %w", err)
 	}
-	return true, status, body, nil
+	return true, hash, status, body, nil
 }
 
 // save persists status and body against key, in the caller's scope. On
-// conflict with an existing row still within ttl, the insert no-ops -- a
-// concurrent retry racing this same insert loses harmlessly, whichever
-// write lands first is what future replays return. On conflict with a row
+// conflict with an existing row still within ttl, the insert no-ops: claim
+// leaves no second request to write one, so this is a backstop, and the
+// first answer stays the one replayed. On conflict with a row
 // past ttl (lookup already treats it as not-found, so the handler just
 // re-ran), the row is refreshed in place instead of staying stale
 // forever, since ON CONFLICT DO NOTHING would otherwise silently drop
@@ -202,17 +234,18 @@ func lookup(ctx context.Context, tx *sql.Tx, key string, sc scope) (found bool, 
 // created_at is written from clock.Now(ctx), on the insert as well as the
 // refresh, rather than left to the column's DEFAULT now(): the row's age
 // is read against the same clock lookup and Sweeper read.
-func save(ctx context.Context, tx *sql.Tx, key string, sc scope, status int, body []byte) error {
+func save(ctx context.Context, tx *sql.Tx, key string, sc scope, hash []byte, status int, body []byte) error {
 	now := clock.Now(ctx)
 	_, err := tx.ExecContext(ctx,
-		`INSERT INTO idempotency_keys (key, practice_id, staff_id, client_id, status_code, response_body, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)
+		`INSERT INTO idempotency_keys (key, practice_id, staff_id, client_id, request_hash, status_code, response_body, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		 ON CONFLICT (key, practice_id, staff_id, client_id) DO UPDATE
-		 SET status_code = EXCLUDED.status_code,
+		 SET request_hash = EXCLUDED.request_hash,
+		     status_code = EXCLUDED.status_code,
 		     response_body = EXCLUDED.response_body,
 		     created_at = EXCLUDED.created_at
-		 WHERE idempotency_keys.created_at < $8`,
-		key, sc.practiceID, sc.staffID, sc.clientID, status, body, now, expiredBefore(now),
+		 WHERE idempotency_keys.created_at < $9`,
+		key, sc.practiceID, sc.staffID, sc.clientID, hash, status, body, now, expiredBefore(now),
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

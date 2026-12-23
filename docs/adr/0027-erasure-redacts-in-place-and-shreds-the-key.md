@@ -28,6 +28,8 @@ The mechanism is crypto-shredding. Every Client gets a random 256-bit data key a
 
 The stated limitation: a database backup taken before erasure holds both the ciphertext and the key, so shredding is effective from the moment of erasure forward and not retroactively across the backup retention window. Wrapping the data key under a KMS-held key encryption key was considered and deferred — it does not serve this goal, since a backup that captures the key table captures the wrapped key too, and the KEK is not what erasure destroys. It becomes worth doing when the threat model is a stolen database dump rather than a right-to-delete request; that is a different ticket.
 
+**Added 2026-12-23 ([#4171](https://github.com/markgoho/doula-cloud/issues/4171)): a sealed Claim entry keeps the Claim's id beside the envelope,** as `{"v":1,"enc":"...","claimId":"..."}`. The feed folds and opens entries by it, and reads no key to do so. The id names a record the Practice keeps and nothing about the Client: the entry for drafting a Claim already holds it in the clear, as does every entry written after an Erasure ([ADR-0031](0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md)). An erased Client's entry still opens nothing.
+
 A second stated limitation, narrower: `activity` rows written before this mechanism existed are plaintext and stay that way. Sealing is a write-time act and `activity` takes no `UPDATE`, so there was never a migration that could have converted them — the read path recognizes both shapes and returns a pre-existing plaintext diff as it is. Shredding therefore covers every Client event written from #394 forward, and none written before it. Pre-launch, no such row holds a real person's data, which is the only reason this is a footnote rather than a blocker.
 
 The erasure act itself is recorded as a plaintext `activity` row — action `erased`, subject the Client, actor the Owner, diff naming what the act covered. It is deliberately outside the sealing path: it describes the act, not her data, and it has to stay readable after her own history is shredded.
@@ -89,6 +91,8 @@ An Offer ([ADR-0008](0008-employment-type-gates-the-practice-attachment-gates-th
 
 Migration 00137 lets the three columns take `NULL`; a sender still has to give all three. A redacted Offer reads with the three empty, as a terminal one already does under #230: an open one still opens and can still be decided, and an accepted one on the Doula's inbox carries no due month. The export writes them empty. [ADR-0031](0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md)'s deletion cascade runs the same act per Client under the Practice's own row-level context and inherits this unchanged.
 
+**Added 2026-12-22 ([#3328](https://github.com/markgoho/doula-cloud/issues/3328)): `engagement_offers.decline_reason` goes to `NULL` with them.** It is free text a Doula wrote about this work, so it can name the Client or describe the care. The Activity entry for the decline reads the reason from the Offer and holds no copy, so nothing is left there either, and a decline made after the erasure stores no reason.
+
 ## Amendment, 2026-11-15: erasure voids her unsigned Contracts ([#2990](https://github.com/markgoho/doula-cloud/issues/2990))
 
 A Draft or Sent Contract to an erased Client used to stay where it was, in the Sent and Not signed views as "Erased Client", with nobody who could sign it or be reminded of it and a row Staff could never clear. Decided on 2026-11-15: **erasure voids every Contract of hers that is not signed.** A voided Contract is a closed record that leaves the Practice's history whole, as the first section says, so this resolves the Contract's state without destroying anything that section keeps. A signed Contract is untouched, and so is one already voided.
@@ -126,6 +130,14 @@ On 2026-12-22 the founder confirmed in words that erasure keeps deleting a Clien
 A notice to a Client about a Contract, an Invoice, a Superbill or a Visit Request writes the address it went to on its outbox row. Erasure empties that address, by the rule the 2026-10-31 amendment states: a copy goes the way the column it was copied from goes. The row keeps what was sent and when, and the `erased` row's scope counts the addresses as `noticeAddresses`. This is the build's reading of that rule; the founder has not confirmed it.
 
 `api/internal/client/datamap.go` now says, for each table that holds a Client's data, what erasure, merge and export do with it, and a test holds each answer to the schema and to the acts.
+
+## Amendment, 2026-12-22: handoff notes stay, as Visit notes do ([#4102](https://github.com/markgoho/doula-cloud/issues/4102))
+
+An Engagement has held handoff notes since [#3931](https://github.com/markgoho/doula-cloud/issues/3931): what a Staff member writes on it for whoever takes over. Erasure keeps them, whole. They are part of the record of care, as a Visit's `notes` are, so "Free text is not scrubbed" above covers them. The notes erasure deletes are the Staff-only ones on the Client's own record (`client_notes`) and no others.
+
+The Erase section and its confirm dialog now say which notes go, the ones on the Client page, and that Visit notes and handoff notes stay. These words replace the ones the 2026-12-12 amendment quotes.
+
+This is the build's reading of this ADR; the founder has not confirmed it. If handoff notes should go instead, `api/internal/client/datamap.go`, the erase and the dialog's words change together.
 
 ## Considered and rejected
 

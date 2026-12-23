@@ -8,6 +8,7 @@ package staffnotice
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/ianazone"
 	"fmt"
 	"time"
 
@@ -177,7 +178,12 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				return "", "", "", outbox.ErrAlreadyDone
 			}
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/offers"
-			subject, text = offerReceivedSubject, offerReceivedText(link, inZone(expiresAt, p.timezone))
+			expires, err := inZone(expiresAt, p.timezone)
+			if err != nil {
+				// coverage:ignore reason: a stored zone that will not load, not exercised by unit tests
+				return "", "", "", err
+			}
+			subject, text = offerReceivedSubject, offerReceivedText(link, expires)
 		case KindPutOnEngagement:
 			on, err := stillOn(ctx, tx, p.subjectID, p.recipientID)
 			if err != nil {
@@ -295,15 +301,15 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			subject, text = visitRequestedSubject, visitRequestedText(link)
 			// jscpd:ignore-end
 		case KindBillingDateDue:
-			doulaID, err := billingDateDoula(ctx, tx, p.subjectID)
+			path, err := billingDatePath(ctx, tx, p.subjectID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return "", "", "", err
 			}
-			if doulaID == "" {
+			if path == "" {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/staff/" + doulaID + "/program-enrollments"
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + path
 			subject, text = billingDateDueSubject, billingDateDueText(link)
 		default:
 			// coverage:ignore reason: staff_notice_kind admits no value without a case here
@@ -491,22 +497,22 @@ func enrollmentTaskStillHers(ctx context.Context, tx *sql.Tx, taskID, staffID st
 	return open, nil
 }
 
-// billingDateDoula reports whose date subjectID is, or no one once the date
-// is gone: the Membership's own Certification Statement date, or the
-// Membership a not-ended Program enrollment with a revalidation date is on.
-// Read through 00033's practice_memberships and 00239's program_enrollments
-// notification-worker policies.
-func billingDateDoula(ctx context.Context, tx *sql.Tx, subjectID string) (string, error) {
-	var staffID string
+// billingDatePath is the page under the Practice where the date subjectID
+// names is kept, empty once the date is gone: a doula's Program enrollments for
+// a Membership's Certification Statement or a not-ended Program enrollment's
+// revalidation, and Claims in Settings for the group's own statement, whose
+// subject is the Practice. Read through the notification-worker policies.
+func billingDatePath(ctx context.Context, tx *sql.Tx, subjectID string) (string, error) {
+	var path string
 	err := tx.QueryRowContext(ctx,
-		`SELECT staff_id::text FROM practice_memberships
-		  WHERE id = $1 AND certification_statement_signed_on IS NOT NULL
+		`SELECT COALESCE('/staff/' || staff_id || '/program-enrollments', '/settings/billing-setup')
+		   FROM certification_statements_due WHERE subject_id = $1
 		 UNION ALL
-		 SELECT pm.staff_id::text FROM program_enrollments pe
+		 SELECT '/staff/' || pm.staff_id || '/program-enrollments' FROM program_enrollments pe
 		   JOIN practice_memberships pm ON pm.id = pe.membership_id
 		  WHERE pe.id = $1 AND pe.revalidation_due IS NOT NULL AND pe.status <> 'ended'
 		 LIMIT 1`, subjectID,
-	).Scan(&staffID)
+	).Scan(&path)
 	if err == sql.ErrNoRows {
 		return "", nil
 	}
@@ -514,16 +520,14 @@ func billingDateDoula(ctx context.Context, tx *sql.Tx, subjectID string) (string
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", fmt.Errorf("staffnotice: read billing date: %w", err)
 	}
-	return staffID, nil
+	return path, nil
 }
 
-// inZone is t in the Practice's own zone (ADR-0036), or UTC for a zone
-// this binary cannot load.
-func inZone(t time.Time, zone string) time.Time {
-	loc, err := time.LoadLocation(zone)
+// inZone is t in the Practice's own zone (ADR-0036).
+func inZone(t time.Time, zone string) (time.Time, error) {
+	loc, err := ianazone.Parse(zone)
 	if err != nil {
-		// coverage:ignore reason: practices.timezone is validated on write, so an unloadable zone is not seeded by any test
-		return t.UTC()
+		return time.Time{}, fmt.Errorf("staffnotice: load practice zone: %w", err)
 	}
-	return t.In(loc)
+	return t.In(loc), nil //nolint:forbidigo // the email prints the clock time the Offer expires
 }

@@ -11,8 +11,8 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
-import { asContractor, fixture, respond } from './page.fixture.js';
-import { roster } from '../page.fixture.js';
+import { asBusyDoula, asContractor, asContractorDoula, careOf, fixture } from './page.fixture.js';
+import { noNpiRoster, roster } from '../page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -69,10 +69,11 @@ const noOlderEntries: Answer = (path) => (path.includes('?cursor=') ? jsonRespon
 function fromFixture(): undefined {}
 
 async function setup({ answer = fromFixture, asAdmin = false, variant }: Options = {}) {
-	Object.assign(pageState, toPageState(variant ? { ...fixture, ...variant } : fixture));
+	const shown = { ...fixture, ...variant };
+	Object.assign(pageState, toPageState(shown));
 	if (asAdmin) pageState.data = { session: { ...session, roles: ['admin'] } };
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-		Promise.resolve(answer(path, init) ?? (init?.method === 'DELETE' ? jsonResponse({}) : respond(path)))
+		Promise.resolve(answer(path, init) ?? (init?.method === 'DELETE' ? jsonResponse({}) : shown.respond!(path)))
 	);
 	await testPage.viewport(1440, 900);
 	await render(Page, {});
@@ -117,6 +118,27 @@ describe("a Staff member's page", () => {
 		await expect
 			.element(testPage.getByRole('link', { name: 'Send a recovery code' }))
 			.toHaveAttribute('href', `/practices/practice-1/staff/${contractor.staffId}/mfa-recovery`);
+	});
+
+	it('offers no recovery code for a member with no second factor', async () => {
+		await setup({
+			variant: asContractor,
+			answer: (path) => (path.endsWith('/mfa-recovery') ? jsonResponse({ hasSecondFactor: false }) : undefined)
+		});
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: contractor.name })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Access' })).toBeVisible();
+		expect(requests('/mfa-recovery')).toHaveLength(1);
+		expect(testPage.getByRole('link', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
+	});
+
+	it('still offers a recovery code when the second factor could not be read', async () => {
+		await setup({
+			variant: asContractor,
+			answer: (path) => (path.endsWith('/mfa-recovery') ? refusal('Try again.', 502) : undefined)
+		});
+
+		await expect.element(testPage.getByRole('link', { name: 'Send a recovery code' })).toBeVisible();
 	});
 
 	it('offers no recovery code to the Owner on her own record', async () => {
@@ -407,5 +429,241 @@ describe('the Access section on her own record', () => {
 		await expect
 			.element(testPage.getByRole('dialog').getByText(`${contractor.name} loses access to this Practice's Clients immediately.`, { exact: false }))
 			.toBeVisible();
+	});
+});
+
+const busyDoula = defined(noNpiRoster.members[2]);
+const contractorDoula = defined(noNpiRoster.members[3]);
+const herCare = defined(careOf[busyDoula.staffId]);
+const freeClient = {
+	...defined(careOf[contractorDoula.staffId]).items[0]!,
+	name: 'Imani Brooks'
+};
+const freeEngagementId = freeClient.openEngagements![0]!.engagementId;
+
+const isAttach = (path: string, init?: RequestInit) => init?.method === 'PUT' && path.includes('/attachments/');
+const isPickerRead = (path: string) => path.endsWith('/clients?live=true');
+const isClientsPost = (path: string) => path.endsWith('/clients/list');
+
+function bodyOf(init?: RequestInit): Record<string, unknown> {
+	return JSON.parse(init?.body as string) as Record<string, unknown>;
+}
+
+function picking(...items: unknown[]): Answer {
+	return (path) => (isPickerRead(path) ? jsonResponse({ items, hasMore: false }) : undefined);
+}
+
+describe('the Clients section', () => {
+	it('lists the care the person is on, each a link to its Engagement, with no due date after a loss', async () => {
+		await setup({ variant: asBusyDoula });
+
+		const section = testPage.getByRole('region', { name: 'Clients' });
+		await expect
+			.element(section.getByRole('link', { name: 'Persephone Adeyemi-Wollstonecraft-Featherstonehaugh' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-0');
+		expect(section.getByRole('link').elements()).toHaveLength(herCare.items.length);
+		await expect.element(section.getByText('Birth, ended Dec 10', { exact: false })).toBeVisible();
+	});
+
+	it("leaves out a Client's other care, which someone else holds", async () => {
+		const [first] = herCare.items;
+		const held = { ...first!, openEngagements: [...first!.openEngagements!, { engagementId: 'other', kind: 'postpartum', engagementStatus: 'active', doulaIds: ['staff-9'], doulaNames: ['Joss'] }] };
+		await setup({ variant: asBusyDoula, answer: (path) => (path.includes('/clients?doula=') ? jsonResponse({ items: [held], hasMore: false }) : undefined) });
+
+		await expect.element(testPage.getByRole('link', { name: first!.name })).toBeVisible();
+		expect(testPage.getByRole('region', { name: 'Clients' }).getByRole('link').elements()).toHaveLength(1);
+	});
+
+	it('says so when the person is on none', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('No Clients in care')).toBeVisible();
+	});
+
+	it('reads the next page with the cursor in a body, never in the address', async () => {
+		await setup({
+			variant: asBusyDoula,
+			answer: (path) =>
+				isClientsPost(path)
+					? jsonResponse({ items: [{ ...freeClient, openEngagements: [{ ...freeClient.openEngagements![0]!, doulaIds: [busyDoula.staffId] }] }], hasMore: false })
+					: undefined
+		});
+
+		await testPage.getByRole('button', { name: 'Load more Clients' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: freeClient.name })).toBeVisible();
+		const [, init] = requests('/clients/list')[0] as [string, RequestInit];
+		expect(bodyOf(init)).toMatchObject({ doula: busyDoula.staffId, cursor: 'cursor-1' });
+		expect(requests('cursor-1')).toHaveLength(0);
+	});
+
+	it('says when the Clients could not be read, and reads them again when asked', async () => {
+		let isDown = true;
+		await setup({ variant: asBusyDoula, answer: (path) => (isDown && path.includes('/clients?doula=') ? refusal('no', 500) : undefined) });
+
+		await expect.element(testPage.getByText('The Clients did not load.')).toBeVisible();
+		isDown = false;
+		await testPage.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: herCare.items[0]!.name })).toBeVisible();
+	});
+});
+
+describe('adding a Doula to a Client from the page', () => {
+	it.each([
+		['an Owner', false],
+		['an Admin', true]
+	])('lets %s add the Doula by the same request as the Engagement, and says the same words', async (_, asAdmin) => {
+		let isAdded = false;
+		await setup({
+			variant: asBusyDoula,
+			asAdmin,
+			answer: (path, init) => {
+				if (isAttach(path, init)) {
+					isAdded = true;
+					return jsonResponse({ engagementId: freeEngagementId, doulas: [], canAttachSelf: false });
+				}
+				if (isAdded && path.includes('/clients?doula=')) {
+					return jsonResponse({ items: [{ ...freeClient, openEngagements: [{ ...freeClient.openEngagements![0]!, doulaIds: [busyDoula.staffId] }] }], hasMore: false });
+				}
+				return picking(herCare.items[0], freeClient)(path, init);
+			}
+		});
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		const drawer = testPage.getByRole('dialog', { name: 'Add to a Client' });
+		await expect.element(drawer.getByText(busyDoula.name)).toBeVisible();
+		await drawer.getByRole('button', { name: freeClient.name }).click();
+		expect(drawer.getByText(herCare.items[0]!.name).elements()).toHaveLength(0);
+		await expect.element(drawer.getByRole('button', { name: 'Add to this Client' })).toHaveFocus();
+		await drawer.getByRole('button', { name: 'Add to this Client' }).click();
+
+		await expect.element(testPage.getByRole('status').filter({ hasText: `${busyDoula.name} is on this work.` })).toHaveFocus();
+		await expect.element(testPage.getByRole('link', { name: freeClient.name })).toBeVisible();
+		expect(requests('/attachments/')).toEqual([
+			[`/api/practices/practice-1/engagements/${freeEngagementId}/attachments/${busyDoula.staffId}`, expect.objectContaining({ method: 'PUT' })]
+		]);
+	});
+
+	it('speaks to a Doula on her own page', async () => {
+		const self = { ...owner, roles: ['owner', 'doula'], employmentType: 'contractor' };
+		await setup({
+			answer: (path, init) => {
+				if (isRosterRead(path)) return jsonResponse({ ...roster, members: [self] });
+				return isAttach(path, init) ? jsonResponse({ engagementId: freeEngagementId, doulas: [], canAttachSelf: false }) : picking(freeClient)(path, init);
+			}
+		});
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: freeClient.name }).click();
+		await testPage.getByRole('button', { name: 'Add to this Client' }).click();
+
+		await expect.element(testPage.getByText('You are on this work.')).toBeVisible();
+	});
+
+	it("lists a contractor's Clients and offers no way to add one", async () => {
+		await setup({ variant: asContractorDoula });
+
+		await expect.element(testPage.getByRole('link', { name: 'Quinn Dunmore' })).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Add to a Client' }).elements()).toHaveLength(0);
+	});
+
+	it('offers no way to add a person who is not a Doula', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('No Clients in care')).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Add to a Client' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps the refusal in the Drawer, and lets another Client be chosen', async () => {
+		await setup({
+			variant: asBusyDoula,
+			answer: (path, init) => (isAttach(path, init) ? refusal('This work has completed, so nobody can be put on it.') : picking(freeClient)(path, init))
+		});
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		const drawer = testPage.getByRole('dialog');
+		await drawer.getByRole('button', { name: freeClient.name }).click();
+		await drawer.getByRole('button', { name: 'Add to this Client' }).click();
+		await expect.element(drawer.getByText('This work has completed, so nobody can be put on it.')).toBeVisible();
+
+		await drawer.getByRole('button', { name: 'Change whose care' }).click();
+		await expect.element(drawer.getByRole('button', { name: freeClient.name })).toHaveFocus();
+		expect(drawer.getByText('This work has completed').elements()).toHaveLength(0);
+	});
+
+	// Five rows and a search, so the Drawer never scrolls at 320px; the name typed goes in a body.
+	it('shows the first five and finds the rest by name, with nothing to scroll at 320px', async () => {
+		const others = herCare.items.map((client, index) => ({
+			...client,
+			openEngagements: [{ ...client.openEngagements![0]!, engagementId: `free-${index}`, doulaIds: ['staff-9'] }]
+		}));
+		await setup({
+			variant: asBusyDoula,
+			answer: (path, init) => (isClientsPost(path) ? jsonResponse({ items: [freeClient], hasMore: false }) : picking(...others)(path, init))
+		});
+		await testPage.viewport(320, 640);
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		const drawer = testPage.getByRole('dialog');
+		await expect.element(drawer.getByText('First 5 shown')).toBeVisible();
+		expect(drawer.getByRole('listitem').elements()).toHaveLength(5);
+		const body = drawer.getByRole('list').element().closest<HTMLElement>('.body')!;
+		expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
+
+		await drawer.getByRole('searchbox', { name: 'Find a Client by name' }).fill('Imani');
+		await expect.element(drawer.getByRole('button', { name: freeClient.name })).toBeVisible();
+		await vi.waitFor(() => expect(drawer.getByRole('listitem').elements()).toHaveLength(1));
+		const [, init] = requests('/clients/list')[0] as [string, RequestInit];
+		expect(bodyOf(init)).toMatchObject({ name: 'Imani' });
+		expect(requests('Imani')).toHaveLength(0);
+	});
+
+	it('reads past a page of Clients the Doula already has', async () => {
+		await setup({
+			variant: asBusyDoula,
+			answer: (path) => {
+				if (isPickerRead(path)) return jsonResponse(herCare);
+				return isClientsPost(path) ? jsonResponse({ items: [freeClient], hasMore: false }) : undefined;
+			}
+		});
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+
+		await expect.element(testPage.getByRole('dialog').getByRole('button', { name: freeClient.name })).toBeVisible();
+	});
+
+	it('offers no erased Client, and says nobody matches a search that finds only one', async () => {
+		const erased = { ...freeClient, clientId: 'erased', name: 'Erased Client', standing: 'erased', openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: 'erased-care' }] };
+		const others = Array.from({ length: 6 }, (_, index) => ({ ...freeClient, clientId: `c-${index}`, name: `Client ${index}`, openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: `free-${index}` }] }));
+		await setup({
+			variant: asBusyDoula,
+			answer: (path, init) => {
+				if (isClientsPost(path)) return jsonResponse({ items: bodyOf(init)['live'] === true ? [] : [erased], hasMore: false });
+				if (isPickerRead(path)) return jsonResponse({ items: others, hasMore: false });
+				return path.endsWith('/clients') ? jsonResponse({ items: [erased, ...others], hasMore: false }) : undefined;
+			}
+		});
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		const drawer = testPage.getByRole('dialog');
+		await expect.element(drawer.getByRole('button', { name: 'Client 0' })).toBeVisible();
+		expect(drawer.getByText('Erased Client').elements()).toHaveLength(0);
+		await drawer.getByRole('searchbox', { name: 'Find a Client by name' }).fill('erased');
+
+		await expect.element(drawer.getByText('No other Clients in care match')).toBeVisible();
+	});
+
+	it('says when there is nobody left to add, and when the read failed', async () => {
+		let isDown = true;
+		await setup({ variant: asBusyDoula, answer: (path, init) => (isDown && isPickerRead(path) ? refusal('no', 500) : picking()(path, init)) });
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		const drawer = testPage.getByRole('dialog');
+		await expect.element(drawer.getByText('The Clients did not load.')).toBeVisible();
+		isDown = false;
+		await drawer.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(drawer.getByText('No other Clients in care')).toBeVisible();
 	});
 });

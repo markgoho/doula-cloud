@@ -2,6 +2,7 @@ package practicedeletion_test
 
 import (
 	"encoding/json/v2"
+	"strings"
 	"testing"
 	"time"
 
@@ -312,5 +313,36 @@ func TestWorker_FinalizeDoesNotDoubleEraseAnAlreadyErasedClient(t *testing.T) {
 	}
 	if scope.ClientsErased != 0 {
 		t.Fatalf("ClientsErased = %d, want 0 (the already-erased Client was not re-erased)", scope.ClientsErased)
+	}
+}
+
+func TestWorker_ReminderNamesThePracticesDay(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, staffID := newOwnedPractice(t, db, "owner-reminder-day")
+	seedOwnerEmail(t, db, staffID, "owner@example.test")
+	markPendingDeletion(t, db, practiceID, time.Date(2037, 3, 14, 2, 0, 0, 0, time.UTC))
+
+	sender := &mail.FakeSender{}
+	runAct(t, db, practiceID, "reminder", sender)
+
+	if sent := sender.Sent(); len(sent) != 1 || !strings.Contains(sent[0].Text, "deleted on March 13, 2037") {
+		t.Fatalf("sent = %+v, want the New York day", sent)
+	}
+}
+
+func TestWorker_ReminderFailsItsOwnRowForAZoneThatWillNotLoad(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := newOwnedPractice(t, db, "owner-reminder-zone")
+	markPendingDeletion(t, db, practiceID, time.Now().Add(7*24*time.Hour))
+	testdb.SetPracticeTimezone(t, db, practiceID, "Nowhere/Atlantis")
+
+	sender := &mail.FakeSender{}
+	runActTo(t, db, practiceID, "reminder", sender, "pending")
+
+	if n := len(sender.Sent()); n != 0 {
+		t.Fatalf("mails sent = %d, want none", n)
+	}
+	if _, attempts := pendingOutboxRow(t, db, practiceID, "reminder"); attempts != 1 {
+		t.Fatalf("attempts = %d, want 1", attempts)
 	}
 }

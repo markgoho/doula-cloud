@@ -3,6 +3,8 @@ package claim
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/claimmoney"
+	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -10,8 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
-	"doula-cloud/api/internal/superbill"
 )
 
 // State is where a Claim stands.
@@ -31,6 +33,9 @@ const (
 	StateNotPaid     State = "not_paid"
 	StateCannotSend  State = "cannot_send_again"
 	StateVoided      State = "voided"
+	// StateClosed is a Claim whose Visits have all gone to another Payer (#4080)
+	// or were removed (#4101).
+	StateClosed State = "closed"
 )
 
 // The one action a status offers. The screen turns a code it can act on into a
@@ -84,14 +89,24 @@ type Standing struct {
 	// CanVoid is true when a payment stands on the Claim, even one of zero, so
 	// a person may withdraw it (#3863).
 	CanVoid bool `json:"canVoid"`
+	// CanRecordAnswer is true when the payer paid $0.00 and its own answers do
+	// not say if that is a denial, so a person may record what it said by phone.
+	CanRecordAnswer bool `json:"canRecordAnswer,omitzero"`
+	// CanCheckStatus is true while what the payer said by phone stands alone, so
+	// a status check can still replace it.
+	CanCheckStatus bool `json:"canCheckStatus,omitzero"`
 	// Review is where to ask for a Claim that can no longer be sent, absent
 	// where the payer's rules on file give no route (#3866).
 	Review *Review `json:"review,omitempty"`
+
+	reach   reach
+	leaving leaving
 }
 
 func (s Standing) offers(code ActionCode) bool { return s.Action != nil && s.Action.Code == code }
 
 type statusInput struct {
+	zone                                      *time.Location
 	practiceID, claimID, versionID, frequency string
 	versionStatus                             Status
 	follows                                   bool
@@ -143,11 +158,19 @@ func earliestService(lines []Line) string {
 	return first
 }
 
-func loadReturned(ctx context.Context, tx *sql.Tx, versionID string) (returned, error) {
+const returnedPayments = `SELECT p.paid_cents, p.adjustments, p.remark_codes, (` + claimmoney.PaymentDay + `)::text
+		   FROM claim_payments p WHERE p.version_id = $1 ORDER BY p.received_at, p.status_code <> '` + reversalStatus + `', p.id`
+
+func loadReturned(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (returned, error) {
 	var r returned
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+		return r, wrap(err)
+	}
 	var messages []byte
-	err := tx.QueryRowContext(ctx,
-		`SELECT accepted, messages FROM claim_acknowledgments WHERE version_id = $1 ORDER BY received_at DESC, id DESC LIMIT 1`, versionID,
+	err = tx.QueryRowContext(ctx,
+		`SELECT a.accepted, a.messages FROM claim_acknowledgments a WHERE a.version_id = $1 AND `+payersAnswer+` ORDER BY a.received_at DESC, a.id DESC LIMIT 1`, versionID,
 	).Scan(&r.ackAccepted, &messages)
 	switch {
 	case err == nil:
@@ -162,8 +185,7 @@ func loadReturned(ctx context.Context, tx *sql.Tx, versionID string) (returned, 
 	}
 
 	rows, err := tx.QueryContext(ctx,
-		`SELECT p.paid_cents, p.adjustments, p.remark_codes, COALESCE(p.paid_on, p.received_at::date)::text
-		   FROM claim_payments p WHERE p.version_id = $1 ORDER BY p.received_at, p.status_code <> '`+reversalStatus+`', p.id`, versionID)
+		returnedPayments, versionID, zone.String())
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return r, wrap(err)
@@ -291,8 +313,21 @@ func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, er
 		return Standing{}, err
 	}
 	st, err := deriveStanding(ctx, tx, in, decisions)
-	st.CanVoid = canVoid(in, decisions)
-	return st, err
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	st.CanVoid = canVoid(in, st, decisions)
+	if st.reach, err = reachOf(ctx, tx, in.claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	st.leaving = leavingOf(in, st, decisions)
+	st = afterLeaving(in, st, decisions)
+	if st.reach.closed {
+		st = closeErased(st, in)
+	}
+	return st, nil
 }
 
 func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions []decision) (Standing, error) {
@@ -302,20 +337,28 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	if len(in.lines) > 0 {
 		payer, _ = file.Payer(in.lines[0].PayerID)
 	}
-	filing := payer.Filing
-	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
+	zone, err := practicetimezone.Load(ctx, tx, in.practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
+		return Standing{}, wrap(err)
 	}
-	window, err := windowOf(ctx, tx, in, filing, today)
+	in.zone = zone
+	today := string(practicetimezone.DayOf(clock.Now(ctx), zone))
+	window, err := windowOf(ctx, tx, in, payer, today)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
 	bounded := func(st Standing, label string) Standing {
+		review := reviewOf(payer, in.lines, today, returned{})
+		if window.noReview {
+			review = nil
+		}
 		if window.closed != "" {
-			return cannotSend(st, label, window.closed, reviewOf(payer, in.lines, today, returned{}))
+			return cannotSend(st, label, window.closed, review)
+		}
+		if window.forReview {
+			st = forReview(st, payer.Filing, in.lines, review)
 		}
 		st.Deadline = window.deadline
 		return st
@@ -333,7 +376,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	case in.versionStatus == StatusDraft && in.frequency == FrequencyVoid:
 		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the withdrawal"})
 	case in.versionStatus == StatusDraft && in.follows:
-		return deriveCorrectionDraft(ctx, tx, in, bounded(st, labelCannotSend), payer, today)
+		return deriveCorrectionDraft(ctx, tx, in, bounded(st, labelCannotSend), payer, today, decisions)
 	case in.versionStatus == StatusDraft:
 		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the Claim"})
 	}
@@ -346,12 +389,15 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	case sub.Status == SubmissionFailed:
 		return notSent("The Claim did not reach the clearinghouse. Nothing was filed.", &StatusAction{Code: ActionSendAgain, Text: "Send again"})
 	case sub.Status == SubmissionNotSent:
-		return notSent(
-			"The clearinghouse refused the Claim before the payer saw it: "+strings.Join(sub.NotSentReasons, "; ")+".",
+		reason := "The clearinghouse refused the Claim before the payer saw it."
+		if len(sub.NotSentReasons) > 0 {
+			reason = "The clearinghouse refused the Claim before the payer saw it: " + strings.Join(sub.NotSentReasons, "; ") + "."
+		}
+		return notSent(reason,
 			&StatusAction{Code: ActionRefile, Text: "Fix what is listed, then file it again"})
 	}
 
-	got, err := loadReturned(ctx, tx, in.versionID)
+	got, err := loadReturned(ctx, tx, in.practiceID, in.versionID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
@@ -383,15 +429,11 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		st.State, st.Label = StateWithPayer, "Withdrawal sent"
 		st.Reason = "The payer has the withdrawal and has not answered it yet. Until it does, the Visits stay on this Claim."
 		return st, nil
-	case in.frequency == FrequencyVoid && got.ackFound && !got.ackAccepted && !settled:
-		st.State, st.Label = StateWithPayer, "With "+payer.Name
-		st.Reason = "The payer did not accept the withdrawal: " + payerWords(got.ackMessages) + ". The Claim stands as it was."
-		return st, nil
 	case in.frequency == FrequencyVoid:
 		st.State, st.Label = StateVoided, "Withdrawn"
 		st.Reason = "You withdrew this Claim, and the payer accepted the withdrawal."
 		if since != nil {
-			st.Reason = "You withdrew this Claim on " + prettyDate(since.UTC().Format(time.DateOnly)) + ", and the payer accepted the withdrawal."
+			st.Reason = "You withdrew this Claim on " + prettyDate(string(practicetimezone.DayOf(*since, in.zone))) + ", and the payer accepted the withdrawal."
 		}
 		return st, nil
 	case settled:
@@ -408,18 +450,24 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	st.State = StateWithPayer
 	st.Label = "With " + payer.Name
 	if since != nil {
-		st.Since = prettyDate(since.UTC().Format(time.DateOnly))
+		st.Since = prettyDate(string(practicetimezone.DayOf(*since, in.zone)))
 	}
 	st.Reason = "The payer has the Claim and has not paid it yet."
+	if sub.ReviewCause != "" {
+		st.Reason = "The payer has the Claim and has not denied it yet. The review needs that denial."
+	}
+	if sub.MailedOn != "" {
+		st.Since, st.Reason = prettyDate(sub.MailedOn), "Mailed. No answer from the payer yet."
+	}
 	if asked {
-		st.Reason = last.words()
+		st.Reason = last.words(in.zone)
 	}
 	st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
 	return st, nil
 }
 
-func (c StatusCheck) words() string {
-	return "Last checked " + prettyDate(c.CheckedAt.UTC().Format(time.DateOnly)) + ". " + c.Text
+func (c StatusCheck) words(zone *time.Location) string {
+	return "Last checked " + prettyDate(string(practicetimezone.DayOf(c.CheckedAt, zone))) + ". " + c.Text
 }
 
 func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, got returned, file payerrates.File, payer payerrates.Payer, decisions []decision) (Standing, error) {
@@ -427,6 +475,8 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	st.PaidCents = &paid
 	reason := reasonFor(file, got)
 	decided := decisions[0].verdict
+	st.CanRecordAnswer = decisions[0].isSpokenFor(payer)
+	st.CanCheckStatus = decisions[0].spoken && takesStatusCheck(payer)
 	switch {
 	case paid > 0 && paid >= st.ExpectedCents:
 		st.State, st.Label = StatePaid, "Paid"
@@ -453,11 +503,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
-	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
-	}
+	today := string(practicetimezone.DayOf(clock.Now(ctx), in.zone))
 	if filing != nil && filing.CorrectionTries > 0 {
 		left := max(filing.CorrectionTries-corrections, 0)
 		st.TriesLeft = &left
@@ -466,10 +512,22 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	_, isPaymentStanding := lastPaid(decisions)
 	final, over := isPastFinal(filing, in.lines, today)
 	if over && !isPaymentStanding {
-		return cannotSend(st, labelCannotSend, finalClosed(final), review), nil
+		isTaken, err := reviewTakes(ctx, tx, payer, in)
+		switch {
+		case err != nil:
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return st, err
+		case !isTaken:
+			return cannotSend(st, labelCannotSend, finalClosed(final), nil), nil
+		case review.RequestBy != "" && today <= review.RequestBy:
+			return cannotSend(st, "Ready for the "+review.Name, "The payer's denial is here, which the review needs.", review), nil
+		case review.RequestBy != "":
+			return cannotSend(st, labelCannotSend, finalClosed(final), review), nil
+		}
+		st = forReview(st, filing, in.lines, review)
 	}
 	if by, ok := filing.CorrectBy(got.paidOn); ok {
-		if final != "" && !isPaymentStanding {
+		if final != "" && !isPaymentStanding && !over {
 			by = min(by, final)
 		}
 		st.Deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
@@ -487,7 +545,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	if decided == verdictUnsaid || decided == verdictTakenBack {
 		st.Reason += " Check status to find out if the payer denied this Claim or paid it at $0.00."
 		if st.LastCheck != nil {
-			st.Reason += " " + st.LastCheck.words()
+			st.Reason += " " + st.LastCheck.words(in.zone)
 		}
 		st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
 		return st, nil
@@ -498,6 +556,15 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	}
 	st.Action = &StatusAction{Code: ActionCorrect, Text: "Correct the Claim and send it again"}
 	return st, nil
+}
+
+// forReview marks a Claim past the final window that can still go, only for the
+// denial the payer's review needs.
+func forReview(st Standing, filing *payerrates.Filing, lines []Line, review *Review) Standing {
+	final, _ := filing.FinalBy(earliestService(lines))
+	st.Review = review
+	st.Reason = strings.TrimSpace(finalClosed(final) + " The payer will deny this Claim, and the " + review.Name + " needs that denial first. " + st.Reason)
+	return st
 }
 
 func allExpected(lines []Line) bool {

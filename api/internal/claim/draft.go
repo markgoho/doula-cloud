@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
@@ -92,8 +93,8 @@ func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, engagementID string)
 
 // newLine is a line filled from the rates file for a Visit's date of service:
 // the payer, service, code, modifiers, units, region, rate and limits in force
-// on that date, kept on the line so a later change to the file never rewrites
-// it.
+// on that date. The region and rate follow the Client's ZIP until the version
+// is sent (Line.price), and then never change.
 func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visitRow, b billed) (Line, bool) {
 	service, ok := payer.Service(string(b.service))
 	if !ok || len(service.Codes) == 0 {
@@ -106,27 +107,16 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 		return Line{}, false
 	}
 	program := payerrates.Must().ProgramOf(payer)
-	region := ""
-	if f.zip != "" {
-		region = payer.RegionFor(f.zip)
-	}
 	l := Line{
 		VisitID: v.id, ServiceDate: b.date, ServiceID: ServiceID(service.ID), ProcedureCode: service.Codes[0],
 		Modifiers: slices.Concat([]string{}, service.Modifiers, place.Modifiers), Units: 1, PlaceOfService: place.Code,
 		DiagnosisCode: b.diagnosis, RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
-		Minutes: v.moment.Minutes, Region: region, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
-	}
-	if f.zip != "" {
-		l.RegionPlace = &f.zip
+		Minutes: v.moment.Minutes, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
 	}
 	if v.npi.Valid {
 		l.RenderingNPI = &v.npi.String
 	}
-	if rate, ok := service.RateOn(region, b.date); ok {
-		cents, from := rate.Cents, rate.EffectiveFrom
-		l.RateCents, l.RateEffectiveFrom = &cents, &from
-		l.ExpectedCents = &cents
-	}
+	l.price(payer, f.zip)
 	return l, true
 }
 
@@ -138,6 +128,9 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 func PostHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
+			return
+		}
+		if !clientstanding.ActDraftClaim.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
 			return
 		}
 		var req CreateRequest
@@ -164,7 +157,7 @@ func PostHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		lines, ok := draftLines(w, r, c, ids)
+		lines, ok := draftLines(w, r, c, ids, "")
 		if !ok {
 			return
 		}
@@ -174,7 +167,7 @@ func PostHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(ctx, c, activity.ActionClaimDrafted, map[string]any{diffClaimID: claimID, diffLineCount: len(lines)}); err != nil {
+		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimDrafted, map[string]any{diffClaimID: claimID, diffLineCount: len(lines)}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -189,7 +182,9 @@ func PostHandler() apierr.Endpoint[View] {
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
-func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []string) ([]Line, bool) {
+// draftLines fills a line from each Visit, writing the refusal itself. leaving
+// is the Claim the Visits are about to come off, empty where there is none.
+func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []string, leaving string) ([]Line, bool) {
 	ctx, tx := r.Context(), c.Tx
 	facts, err := loadFacts(ctx, tx, c.PracticeID, c.EngagementID)
 	if err != nil {
@@ -219,7 +214,7 @@ func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []
 			return nil, false
 		}
 		var billed bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM visit_billing_claims WHERE visit_id = $1)`, id).Scan(&billed); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM visit_billing_claims WHERE visit_id = $1 AND record_id::text <> $2)`, id, leaving).Scan(&billed); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return nil, false
@@ -288,6 +283,10 @@ func insertClaim(ctx context.Context, c staffauth.Call, lines []Line) (string, e
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return "", wrap(err)
 		}
+	}
+	if err := carryAttestations(ctx, tx, versionID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", err
 	}
 	return claimID, nil
 }

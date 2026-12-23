@@ -26,10 +26,10 @@
 		type VisitAssignee
 	} from '#lib/staff.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
-	import Button from '#lib/components/atoms/Button.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import ChosenCare from '#lib/components/molecules/ChosenCare.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -159,7 +159,7 @@
 	async function readCare(name: string) {
 		const mine = ++readCount;
 		isCareFailed = false;
-		const read = () => loadClients(apiFetchWithSession, practiceId, name ? { name } : {});
+		const read = () => loadClients(apiFetchWithSession, practiceId, { name, live: true });
 		if (!name) page = heldRead<ClientListPage>(careKey)?.value ?? page;
 		try {
 			const landed = await (name ? read() : sharedRead(careKey, read));
@@ -281,16 +281,7 @@
 		{:else}
 			<stack-l space="var(--space-5)">
 				{#if !fixedEngagementId || request}
-					<div class="chosen">
-						{@render careLead(care)}
-						<div class="who">
-							<strong>{care.clientName}</strong>
-							{#if care.line}<span>{care.line}</span>{/if}
-						</div>
-						{#if !fixedEngagementId}
-							<Button label="Change" ariaLabel="Change whose care" variant="link" onClick={change} />
-						{/if}
-					</div>
+					<ChosenCare {care} onChange={fixedEngagementId ? undefined : change} />
 				{/if}
 				{#if request?.note}
 					<p class="note">{request.note}</p>
@@ -350,28 +341,6 @@
 			margin: 0;
 			padding: 0;
 			list-style: none;
-		}
-
-		.chosen {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2) var(--space-4);
-		}
-
-		.who {
-			display: flex;
-			flex-direction: column;
-			min-inline-size: 0;
-		}
-
-		.who strong {
-			font-weight: var(--font-weight-semibold);
-			overflow-wrap: anywhere;
-		}
-
-		.who span {
-			color: var(--color-on-surface-muted);
 		}
 
 		.note {

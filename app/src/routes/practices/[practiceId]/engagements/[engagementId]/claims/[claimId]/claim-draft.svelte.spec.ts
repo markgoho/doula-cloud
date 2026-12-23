@@ -6,16 +6,17 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { draft, fixture, lateDraft, notSent, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
+import { correctionDraft, departedBirth, draft, fixture, lateDraft, mailed, notSent, pastTwoYears, withPayer, paidByLine, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
-import { pageState } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-end
 
 // jscpd:ignore-start -- the route spec's own mocks of the page state and the API, which a spec file must declare itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 const longDoula = 'Persephone Abernathy-Castellanos of the Finger Lakes';
@@ -36,6 +37,32 @@ const posted = () => apiFetchWithSession.mock.calls.find(([, init]) => init?.met
 const send = () => page.getByRole('button', { name: 'Send this Claim' });
 
 describe('The Claim draft screen (#3473)', () => {
+	it('opens only the rules behind the line, with who answered or where it was read', async () => {
+		const [first, ...rest] = draft.lines;
+		await answering({ ...draft, lines: [{ ...first, ruleIds: ['N6'] }, ...rest] });
+
+		await page.getByText('Rules and sources for line 1').click();
+
+		await expect.element(page.getByText(/^Written answer: New York State Medicaid/).first()).toBeVisible();
+		await expect.element(page.getByText("DoulaCloud's reading").first()).not.toBeVisible();
+
+		await page.getByText('Rules and sources for line 2').click();
+
+		await expect.element(page.getByText("DoulaCloud's reading").first()).toBeVisible();
+	});
+
+	it('says on each line what the payer paid and how it compares', async () => {
+		await answering(paidByLine);
+
+		const paidOn = (name: string) => page.getByRole('region', { name });
+		await expect.element(paidOn('Line 1, Mar 1, 2027').getByText('$84.37 paid')).toBeVisible();
+		await expect.element(page.getByText('80 days left to send in time')).not.toBeInTheDocument();
+		await expect.element(paidOn('Line 2, Mar 2, 2027').getByText('$84.37 less than expected. The most this program pays for this service has been reached')).toBeVisible();
+		await expect.element(paidOn('Line 3, Mar 3, 2027').getByText('The whole charge, so a higher rate would not show')).toBeVisible();
+		await expect.element(paidOn('Line 4, Mar 4, 2027').getByText('At least $5.63 more than expected')).toBeVisible();
+		await expect.element(paidOn('Line 5, Mar 5, 2027').getByText('$4.37 left to the Client')).toBeVisible();
+	});
+
 	it('names the Client, each line with what it was checked against, and the days left', async () => {
 		await setup();
 
@@ -73,7 +100,8 @@ describe('The Claim draft screen (#3473)', () => {
 				{ code: 'no_charge', text: 'Your Practice has no charge for T1032' },
 				{ code: 'no_charge', text: 'Your Practice has no charge for T1033' },
 				{ code: 'payer_not_confirmed', text: 'Check this Client\'s eligibility to confirm New York Medicaid covers Mar 1, 2027', lineId: 'line-1' },
-				{ code: 'rendering_npi_missing', text: 'Maya has no NPI on file', lineId: 'line-1' }
+				{ code: 'rendering_npi_missing', text: 'Maya has no NPI on file', lineId: 'line-1' },
+				{ code: 'group_no_certification_statement', text: 'Your group: No Certification Statement on file. Enter the date signed in Claims in Settings' }
 			]
 		};
 
@@ -88,6 +116,7 @@ describe('The Claim draft screen (#3473)', () => {
 
 			await expect.element(page.getByRole('link', { name: 'Open Billing setup' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
 			await expect.element(page.getByRole('link', { name: 'Open payer enrollment' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
+			await expect.element(page.getByRole('link', { name: 'Open Claims' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
 			await expect.element(page.getByRole('link', { name: 'Open Claim charges' }).first()).toHaveAttribute('href', '/practices/practice-1/settings/claim-charges');
 			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#payer');
 			expect(page.getByRole('link', { name: /NPI/ }).elements()).toHaveLength(0);
@@ -105,7 +134,7 @@ describe('The Claim draft screen (#3473)', () => {
 			await openAs(['doula']);
 
 			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toBeVisible();
-			expect(page.getByRole('link', { name: /Billing setup|payer enrollment|Claim charges/ }).elements()).toHaveLength(0);
+			expect(page.getByRole('link', { name: /Billing setup|payer enrollment|Claim charges|Open Claims/ }).elements()).toHaveLength(0);
 		});
 
 		it('gives a contractor Doula no link at all', async () => {
@@ -154,10 +183,18 @@ describe('The Claim draft screen (#3473)', () => {
 			]
 		};
 
-		it.each(['no_place', 'place_not_paid'])('links %s to the Visits', async (code) => {
-			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code, text: 'Something about the place', lineId: 'line-1' }] }));
+		it.each(['not_yet', 'no_place', 'place_not_paid'])('links %s to the Visits', async (code) => {
+			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code, text: 'Something about the Visit', lineId: 'line-1' }] }));
 
 			await expect.element(page.getByRole('link', { name: 'Open Visits' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visits');
+		});
+
+		it('links a missing telehealth consent to the Client record (#4071)', async () => {
+			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code: 'telehealth_consent_needed', text: 'No telehealth consent on record', overridable: false }] }));
+
+			await expect
+				.element(page.getByRole('link', { name: 'Open telehealth consent' }))
+				.toHaveAttribute('href', '/practices/practice-1/clients/client-1#telehealth-consent');
 		});
 
 		it('is updated from the Visit, and says so', async () => {
@@ -308,13 +345,87 @@ describe('The Claim draft screen (#3473)', () => {
 			await answering(lateDraft);
 			await page.getByRole('radio', { name: 'None of these' }).click();
 			await expect.element(page.getByText("Can't be sent: no delay reason fits")).toBeVisible();
-			await expect.element(page.getByRole('list', { name: "Reasons DoulaCloud can't send" }).getByText('A court case')).toBeVisible();
 			await expect.element(send()).not.toBeInTheDocument();
 		});
 
 		it('asks again before a Claim that failed goes again, and offers nothing where the payer has no rule', async () => {
-			await answering({ ...sendFailed, late: { ...lateDraft.late, reasons: [], unsentReasons: [] } });
+			await answering({ ...sendFailed, late: { ...lateDraft.late, reasons: [] } });
 			await expect.element(page.getByText("Can't be sent: no delay reason fits")).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+		});
+
+		it('gives what to mail for a reason that goes on paper, and records the day it was mailed', async () => {
+			await setup((_path, init) => jsonResponse(init?.method === 'POST' ? mailed : { ...lateDraft, problems: [...unanswered.problems, ...withoutRemittance.problems] }));
+			await page.getByRole('radio', { name: 'A court case' }).click();
+
+			await expect.element(send()).not.toBeInTheDocument();
+			await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
+			await expect.element(page.getByText('eMedNY Delay Reason Code Form, box 2 only')).toBeVisible();
+			await expect.element(page.getByText('PCN-1')).toBeVisible();
+			await expect.element(page.getByText('Within 30 days of the day the case let you send the Claim', { exact: true })).toBeVisible();
+			await expect.element(page.getByRole('link', { name: /^Open the eMedNY Delay Reason Code Form/ })).toBeVisible();
+
+			const record = page.getByRole('button', { name: 'Record the mailing' });
+			await record.click();
+			await expect.element(page.getByText('Enter the day you mailed it')).toBeVisible();
+			await page.getByLabelText('Day you mailed it').fill('2027-06-09');
+			await record.click();
+			await expect.element(page.getByText('Enter this date')).toBeVisible();
+			expect(posted()).toBeUndefined();
+
+			const ended = page.getByRole('group', { name: 'Day the case let you send the Claim' });
+			await ended.getByLabelText('Month').fill('5');
+			await ended.getByLabelText('Day').fill('20');
+			await ended.getByLabelText('Year').fill('2027');
+			await record.click();
+
+			await expect.element(page.getByRole('heading', { name: 'Mailed to the payer' })).toBeVisible();
+			await expect.element(page.getByText(`${longDoula}, Jun 12, 2027`)).toBeVisible();
+			expect(posted()?.[0]).toMatch(/\/claims\/claim-1\/mailed$/);
+			expect(sentJson(posted()?.[1])).toEqual({ delayReason: '2', delayEndedOn: '2027-05-20', mailedOn: '2027-06-09' });
+		});
+
+		it('asks a Claim past two years for its cause and that date, and sends both', async () => {
+			await setup((_path, init) => jsonResponse(init?.method === 'POST' ? withPayer : pastTwoYears));
+			await send().click();
+			await expect.element(page.getByText('Choose what caused the delay')).toBeVisible();
+
+			await page.getByRole('radio', { name: 'An error by the state' }).click();
+			await page.getByRole('radio', { name: 'You did not know the Client had Medicaid' }).click();
+			await send().click();
+			await expect.element(page.getByText('Enter this date')).toBeVisible();
+			expect(posted()).toBeUndefined();
+
+			const on = page.getByRole('group', { name: "Day Medicaid's system was corrected" });
+			await on.getByLabelText('Month').fill('2');
+			await on.getByLabelText('Day').fill('1');
+			await on.getByLabelText('Year').fill('2029');
+			await send().click();
+
+			await vi.waitFor(() => expect(sentJson(posted()?.[1])).toMatchObject({ delayReason: '1', delayEndedOn: '2029-02-01', reviewCause: 'state_error' }));
+		});
+
+		it('counts a mailed Claim past two years from its cause', async () => {
+			await answering(pastTwoYears);
+			await page.getByRole('radio', { name: 'A court case' }).click();
+			await expect.element(page.getByText('Within 60 days of the date of the cause')).toBeVisible();
+			await page.getByRole('radio', { name: 'A court order to pay' }).click();
+			await expect.element(page.getByText('Within 60 days of the date of the court order')).toBeVisible();
+			const on = page.getByRole('group', { name: 'Date of the court order' });
+			await on.getByLabelText('Month').fill('2');
+			await on.getByLabelText('Day').fill('1');
+			await on.getByLabelText('Year').fill('2029');
+			await expect.element(page.getByText('By Apr 2, 2029')).toBeVisible();
+		});
+
+		it("gives the payer's number for the Claim withdrawn, or where it is, and the one a correction replaces", async () => {
+			await answering({ ...sendFailed, late: { ...lateDraft.late, paper: { ...lateDraft.late!.paper!, correctsNumber: '2706098765432109' } } });
+			await page.getByRole('radio', { name: 'An audit told you to withdraw a Claim and send a new one' }).click();
+			await expect.element(page.getByText('2707012345678901')).toBeVisible();
+			await expect.element(page.getByText('X in box A, then 2706098765432109')).toBeVisible();
+
+			await page.getByRole('radio', { name: 'You withdrew a Claim that had the wrong member ID or NPI' }).click();
+			await expect.element(page.getByText("On the payer's remittance")).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
 		});
 
@@ -334,5 +445,61 @@ describe('The Claim draft screen (#3473)', () => {
 		await page.getByRole('button', { name: 'Attest that a licensed practitioner attended' }).click();
 
 		await expect.element(page.getByText('Only the Doula who rendered this care can attest to it')).toBeVisible();
+	});
+});
+
+const deleteButton = () => page.getByRole('button', { name: 'Delete this draft' });
+
+describe('Deleting a first draft (#4101)', () => {
+	it('asks first, then goes back to the Engagement', async () => {
+		goto.mockClear();
+		await setup((path, init) => (init?.method === 'DELETE' ? new Response(undefined, { status: 204 }) : jsonResponse(readyDraft)));
+
+		await deleteButton().click();
+		await expect.element(page.getByText('Nothing was sent. Its Visits can go on another Claim or a Superbill.')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+		await deleteButton().click();
+
+		await expect.poll(() => goto.mock.calls).toEqual([['/practices/practice-1/engagements/engagement-1']]);
+	});
+
+	it('says why it was refused, and gives focus back on Cancel', async () => {
+		await setup((path, init) =>
+			init?.method === 'DELETE' ? jsonResponse({ message: 'You can only bill your own Visits' }, 403) : jsonResponse(readyDraft)
+		);
+
+		await deleteButton().click();
+		await deleteButton().click();
+		await expect.element(page.getByText('You can only bill your own Visits')).toBeVisible();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(deleteButton()).toHaveFocus();
+	});
+
+	it.each([
+		['a sent Claim', notSent],
+		['a correction', correctionDraft]
+	])('is not offered on %s', async (_name, claim) => {
+		await setup(() => jsonResponse(claim));
+
+		await expect.element(page.getByRole('region', { name: 'Line 1, Mar 1, 2027' })).toBeVisible();
+		await expect.element(deleteButton()).not.toBeInTheDocument();
+	});
+});
+
+describe('A Claim for a Doula who has left (#4066)', () => {
+	it('says why the birth cannot be billed, and offers no one else the attestation', async () => {
+		await setup(() => jsonResponse(departedBirth));
+
+		await expect.element(page.getByText(/is no longer on Staff and did not attest/)).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /Attest/ })).not.toBeInTheDocument();
+	});
+
+	it('does not send anyone to a Staff account that is gone', async () => {
+		const named = { ...correctionDraft.correction, namedField: 'rendering' };
+		await setup(() => jsonResponse({ ...correctionDraft, correction: named, lines: departedBirth.lines }));
+
+		await expect.element(page.getByText('The payer named this.')).toBeVisible();
+		await expect.element(page.getByText(/Staff account/)).not.toBeInTheDocument();
 	});
 });

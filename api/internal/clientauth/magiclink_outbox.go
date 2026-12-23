@@ -81,7 +81,7 @@ func composeMagicLink(mailer outbox.Mailer) func(context.Context, *sql.Tx, magic
 // mailbox does not, the BFF never reads it, and a fragment stays out of
 // every request log.
 func magicLinkCopy(appBaseURL, token, recipient string) (subject, text string) {
-	link := appBaseURL + "/portal/sign-in?token=" + token + "#email=" + url.QueryEscape(recipient)
+	link := appBaseURL + "/portal/sign-in#token=" + token + "&email=" + url.QueryEscape(recipient)
 	return "Your DoulaCloud sign-in link", "Hello,\n\n" +
 		"Here is your sign-in link for DoulaCloud.\n\n" +
 		link + "\n\n" +

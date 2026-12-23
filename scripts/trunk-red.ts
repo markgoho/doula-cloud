@@ -113,10 +113,25 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       'This job compares the NYC ZIP list in `rates.json` with HUD once a month. While this issue is open, **a ZIP that HUD has moved into or out of New York City can be priced at the wrong New York Medicaid rate**. An `HTTP 401` from HUD means that its token is refused: create a new one and add it as a new version of the secret, as docs/environment.md, "The NYC ZIP list", says. Anything else is possibly HUD being down, and a rerun settles it.',
   },
+  '.github/workflows/claim-differences.yml': {
+    unproven: 'the comparison of what payers paid with the claims rules has',
+    whileOpen:
+      'This job asks the API once a week which payers settle a service differently from what `rules.json` expected, and keeps one issue for each. While this issue is open, **a rate or a rule that is wrong can go on pricing Claims with nobody told**. A `401` means that the API refused the identity of the workflow, a `404` that the deploy with the endpoint has not landed, and a `5xx` is in the logs of the API. A rerun settles a cold start.',
+  },
+  '.github/workflows/claims-sources.yml': {
+    unproven: 'the comparison of the claims rules with their sources has',
+    whileOpen:
+      'This job fetches every page a claims rule rests on once a week and compares it with the last copy. Red means that at least one page was not read, and the failed run names each one with the reason. While this issue is open, **a change to one of those pages is not seen**; the others were compared. A site that is down answers on a rerun. A page that has moved needs its new address in `rates.json` or `api/internal/payerrates/rules.json`. A page that refuses every run is marked `manual` there, with the reason and the day a person reads it again.',
+  },
   '.github/workflows/payer-support.yml': {
     unproven: "the comparison of rates.json with Stedi's payer list has",
     whileOpen:
       "This job compares what each payer needs an enrollment for, in `rates.json`, with Stedi's public payer list once a week. While this issue is open, **a payer that Stedi has changed can have its Claims held for an enrollment it does not need, or sent without one it does**. An `HTTP` error is possibly Stedi being down, and a rerun settles it. Any other error means that the list has another shape: fix `scripts/payer-support.ts`.",
+  },
+  '.github/workflows/stedi-test-claims.yml': {
+    unproven: "the filing of the code's own claims in Stedi's test mode has",
+    whileOpen:
+      "This job builds one claim of each kind once a week and files it in Stedi's test mode. While this issue is open, **a claim the code builds can be one that Stedi refuses**. The failed test names the kind of claim, and either Stedi's edits in its own words or the HTTP status. A `403` means that the key is not the test key: nothing else may run with it until docs/environment.md, \"The claims the code builds, in Stedi's test mode\", is checked. A `PERMISSION_DENIED` on the secret means that the grant in `terraform/secrets.tf` is not applied. A `5xx` is possibly Stedi being down, and a rerun settles it.",
   },
   '.github/workflows/terraform-plan.yml': {
     unproven: 'the comparison of the live project with `terraform/` has',

@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
@@ -19,21 +20,21 @@ import (
 )
 
 // The wording the Client is told where fields are held, fixed by ADR-0031's
-// amendment (#1094). The second form is the same sentence for a Claim not yet
-// paid, when the day it ends is not known.
+// amendments (#1094, #4006). The day can move later, so the first form gives
+// it as the earliest. The second is for a hold whose end is not known yet.
 const (
-	heldNoticeDated = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until %s. After that date, your doula can finish deleting them too."
-	heldNoticeOpen  = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until the period the law sets ends, which counts from the day the claim is paid. After that date, your doula can finish deleting them too."
+	heldNoticeDated = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file until at least %s. That date gets later if a claim is sent again or paid after today. Once it has passed, your doula can finish deleting them too."
+	heldNoticeOpen  = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file for a period set by law. It counts from the last visit on a claim, the last day the claim was sent, or the day it was paid, whichever is latest. Once it has passed, your doula can finish deleting them too."
 
 	msgNoHold         = "No records are held for this Client"
 	msgHoldFinished   = "These held records were already deleted"
 	msgHoldNotOverFmt = "These records must be kept until %s"
-	msgHoldUnpaid     = "These records must be kept until the claim is paid and the period the law sets ends"
+	msgHoldUnpaid     = "These records must be kept until the payer has finished with the claim and the period the law sets ends"
 )
 
 // submittedClaimLines picks the lines of every frozen Claim version the
-// clearinghouse took (or still has queued) on an Engagement of the Client in
-// $1. A version the clearinghouse's own edits refused, or whose send gave up,
+// clearinghouse took (or still has queued), or the Practice mailed on paper, on
+// an Engagement of the Client in $1. A version the clearinghouse's own edits refused, or whose send gave up,
 // was never submitted to a payer and holds nothing. A Claim withdrawn or
 // reversed since was submitted all the same, and holds (#3919).
 const submittedClaimLines = `
@@ -42,16 +43,35 @@ const submittedClaimLines = `
 	JOIN claims c ON c.id = v.claim_id
 	JOIN engagements e ON e.id = c.engagement_id
 	WHERE e.client_id = $1
-	  AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND ` + submitted + `)`
+	  AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = v.id)`
+
+// claimSends is every send of a Claim version that reached its payer or still
+// can: at is empty while one is queued.
+const claimSends = `(SELECT s.claim_id, s.version_id, s.sent_at AS at, s.created_at FROM claim_submissions s WHERE ` + submitted + `
+	UNION ALL SELECT f.claim_id, f.version_id, f.recorded_at, f.recorded_at FROM claim_paper_filings f)`
+
+// filedSpellings picks, for each Claim of the Client in $1 a payer was sent,
+// the Eligibility check whose spelling of the name and date of birth the Claim
+// last went with before the Erasure: the newest one that gave a spelling by the
+// time of that send. A Claim still queued goes with the newest of all (#4072).
+const filedSpellings = `
+	SELECT filed.id, sent.claim_id, sent.payer_period_id
+	  FROM (SELECT c.id AS claim_id, l.payer_period_id, (SELECT max(s.at) FROM ` + claimSends + ` s
+	                 WHERE s.claim_id = c.id
+	                   AND s.at <= COALESCE((SELECT h.held_at FROM client_erasure_holds h WHERE h.client_id = $1), 'infinity')) AS at` + submittedClaimLines + `
+	         GROUP BY c.id, l.payer_period_id) sent
+	  JOIN LATERAL (SELECT k.id FROM eligibility_checks k
+	                 WHERE k.payer_period_id = sent.payer_period_id AND k.reported_last_name IS NOT NULL AND k.checked_at <= COALESCE(sent.at, 'infinity')
+	                 ORDER BY k.checked_at DESC LIMIT 1) filed ON true`
 
 const submitted = `s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent'`
 
 // billedDay is the last day the Claim was sent, in the Practice's zone ($2).
-const billedDay = `(SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s
-	  WHERE s.claim_id = c.id AND ` + submitted + `)::text`
+const billedDay = `GREATEST((SELECT max((COALESCE(s.at, s.created_at) AT TIME ZONE $2)::date) FROM ` + claimSends + ` s WHERE s.claim_id = c.id),
+	(SELECT max(f.mailed_on) FROM claim_paper_filings f WHERE f.claim_id = c.id))::text`
 
 // paymentDay is the day of the Claim's last remittance, whatever it paid.
-const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(COALESCE(p.paid_on, (p.received_at AT TIME ZONE $2)::date))
+const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(` + claimmoney.PaymentDay + `)
 	  FROM claim_payments p WHERE p.claim_id = c.id))::text, '')`
 
 // decided is whether the payer has finished with the Claim: it paid, said it
@@ -61,11 +81,11 @@ const decided = `(c.paid_on IS NOT NULL
 	OR EXISTS (SELECT 1 FROM claim_payments p JOIN claim_versions pv ON pv.id = p.version_id WHERE p.claim_id = c.id
 	            AND (p.status_code = '22' OR pv.frequency_code = '8' OR (p.paid_cents = 0 AND p.status_code IN ('1', '2', '3', '4'))))
 	OR EXISTS (SELECT 1 FROM claim_acknowledgments a JOIN claim_versions w ON w.id = a.version_id
-	            WHERE a.claim_id = c.id AND a.accepted AND w.frequency_code = '8')
+	            WHERE a.claim_id = c.id AND a.accepted AND NOT a.from_clearinghouse AND w.frequency_code = '8')
 	OR (NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id)
 	    AND EXISTS (SELECT 1 FROM claim_acknowledgments a WHERE a.claim_id = c.id AND NOT a.accepted
 	                 AND a.version_id = (SELECT n.id FROM claim_versions n WHERE n.claim_id = c.id AND n.status = 'frozen'
-	                                       AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = n.id AND ` + submitted + `)
+	                                       AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = n.id)
 	                                      ORDER BY n.version DESC LIMIT 1))))`
 
 type submittedClaim struct {
@@ -180,6 +200,14 @@ type HeldFields struct {
 	AddressPostalCode *string `json:"addressPostalCode,omitempty"`
 }
 
+// FiledSpelling is the name and date of birth a held Claim went to its payer
+// with, where the payer had given its own spelling of them.
+type FiledSpelling struct {
+	GivenName   *string `json:"givenName,omitempty"`
+	FamilyName  *string `json:"familyName,omitempty"`
+	DateOfBirth *string `json:"dateOfBirth,omitempty"`
+}
+
 // Hold is what an Owner reads of an erased Client's held records.
 type Hold struct {
 	Held            bool        `json:"held"`
@@ -191,6 +219,8 @@ type Hold struct {
 	Notice          string      `json:"notice,omitempty"`
 	Fields          *HeldFields `json:"fields,omitempty"`
 	MemberIDs       []string    `json:"memberIds,omitempty"`
+	// PayerSpellings is each different spelling the held Claims were filed with.
+	PayerSpellings []FiledSpelling `json:"payerSpellings,omitempty"`
 }
 
 func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forUpdate bool) (Hold, error) {
@@ -237,15 +267,51 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 	}
 	summary := summarize(claims)
 	out.Until, out.AwaitingPayment, out.Notice = summary.Until, summary.AwaitingPayment, summary.Notice
-	out.CanFinish = summary.Until != nil && clock.Now(ctx).In(zone).Format(time.DateOnly) >= *summary.Until
-	out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID)
+	out.CanFinish = summary.Until != nil && string(practicetimezone.DayOf(clock.Now(ctx), zone)) >= *summary.Until
+	if out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Hold{}, err
+	}
+	out.PayerSpellings, err = heldSpellings(ctx, tx, clientID)
 	return out, err
+}
+
+func heldSpellings(ctx context.Context, tx *sql.Tx, clientID string) ([]FiledSpelling, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT DISTINCT k.reported_first_name, k.reported_last_name, k.reported_date_of_birth::text
+		   FROM eligibility_checks k JOIN (`+filedSpellings+`) f ON f.id = k.id ORDER BY 2, 1, 3`, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read held spellings: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []FiledSpelling
+	for rows.Next() {
+		var s FiledSpelling
+		if err := rows.Scan(&s.GivenName, &s.FamilyName, &s.DateOfBirth); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("client: scan held spelling: %w", err)
+		}
+		out = append(out, s)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: iterate held spellings: %w", err)
+	}
+	return out, nil
 }
 
 // lockClaims holds off a send or a payment on the Client's Claims until the
 // caller's transaction ends, so a hold is never finished on a date one of
-// them is moving.
+// them is moving, and waits for a send under way, so its answer is not written
+// behind the caller.
 func lockClaims(ctx context.Context, tx *sql.Tx, clientID string) error {
+	if _, err := tx.ExecContext(ctx,
+		`SELECT s.id FROM claim_submissions s JOIN claims c ON c.id = s.claim_id JOIN engagements e ON e.id = c.engagement_id
+		  WHERE e.client_id = $1 ORDER BY s.id FOR UPDATE OF s`, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: lock submissions: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx,
 		`SELECT c.id FROM claims c JOIN engagements e ON e.id = c.engagement_id WHERE e.client_id = $1 ORDER BY c.id FOR UPDATE OF c`, clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -319,7 +385,7 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 			return
 		}
 		now := clock.Now(ctx).UTC()
-		if err := finishHold(ctx, c.Tx, c.PracticeID, clientID, c.StaffID, now); err != nil {
+		if _, err := finishHold(ctx, c.Tx, c.PracticeID, clientID, activity.StaffActor(c.StaffID), now); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -340,28 +406,71 @@ type finishedScope struct {
 	ClaimFiles int `json:"claimFiles"`
 }
 
-func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID, staffID string, now time.Time) error {
+// FinishHoldsOfPractice finishes every open hold of a Practice whose Deletion
+// is being finalized, whatever its end: the export has handed the records to
+// the Practice (ADR-0031). It answers how many holds and how many returned
+// claim files it emptied.
+func FinishHoldsOfPractice(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) (holds, claimFiles int, err error) {
+	var joined string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(string_agg(h.client_id::text, ','), '') FROM (
+		        SELECT client_id FROM client_erasure_holds WHERE practice_id = $1 AND finished_at IS NULL ORDER BY client_id FOR UPDATE) h`,
+		practiceID).Scan(&joined); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, 0, fmt.Errorf("client: read open holds: %w", err)
+	}
+	for clientID := range strings.FieldsFuncSeq(joined, func(r rune) bool { return r == ',' }) {
+		if err := lockClaims(ctx, tx, clientID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return 0, 0, err
+		}
+		files, err := finishHold(ctx, tx, practiceID, clientID, activity.SystemActor(), now)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return 0, 0, err
+		}
+		holds++
+		claimFiles += files
+	}
+	return holds, claimFiles, nil
+}
+
+// finishHold empties what a hold kept. finished_by is empty where DoulaCloud
+// finished it, on a Deletion.
+func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor activity.Actor, now time.Time) (claimFiles int, err error) {
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE client_erasure_holds SET finished_at = $2, finished_by = $3,
+		`UPDATE client_erasure_holds SET finished_at = $2, finished_by = NULLIF($3, '')::uuid,
 		        given_name = NULL, family_name = NULL, preferred_name = NULL, date_of_birth = NULL,
 		        address_line1 = NULL, address_line2 = NULL, address_locality = NULL, address_region = NULL, address_postal_code = NULL
-		  WHERE client_id = $1`, clientID, now, staffID); err != nil {
+		  WHERE client_id = $1`, clientID, now, actor.StaffID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("client: finish hold: %w", err)
+		return 0, fmt.Errorf("client: finish hold: %w", err)
 	}
 	if _, err := redactPayerPeriods(ctx, tx, clientID, false); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
+		return 0, err
 	}
-	claimFiles, err := eraseClaimFiles(ctx, tx, clientID, now, false)
+	if err := redactEligibilityChecks(ctx, tx, clientID, false); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, err
+	}
+	if err := erasePayerWords(ctx, tx, clientID, false); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, err
+	}
+	if _, err := eraseIdempotencyKeys(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, err
+	}
+	claimFiles, err = eraseClaimFiles(ctx, tx, clientID, now, false)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
+		return 0, err
 	}
 	diff, err := json.Marshal(finishedScope{ClaimFiles: claimFiles})
 	if err != nil {
 		// coverage:ignore reason: a struct of one int always marshals
-		return fmt.Errorf("client: marshal finish diff: %w", err)
+		return 0, fmt.Errorf("client: marshal finish diff: %w", err)
 	}
 	if err := activity.Record(ctx, tx, activity.Entry{
 		PracticeID:  practiceID,
@@ -369,11 +478,11 @@ func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID, staffID s
 		SubjectID:   clientID,
 		Action:      string(eventErasureFinished),
 		Diff:        diff,
-		Actor:       activity.StaffActor(staffID),
+		Actor:       actor,
 		CreatedAt:   now,
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("client: record erasure finished: %w", err)
+		return 0, fmt.Errorf("client: record erasure finished: %w", err)
 	}
-	return nil
+	return claimFiles, nil
 }

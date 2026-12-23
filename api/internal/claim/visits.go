@@ -73,8 +73,8 @@ type visitFound struct {
 
 func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visitFound, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, v.staff_id, s.id IS NULL, COALESCE(s.name, $2), b.kind, `+visitMoment+`
-		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL
+		`SELECT v.id, v.staff_id, s.id IS NULL AND filed.npi IS NULL, COALESCE(s.name, $2), b.kind, `+visitMoment+`
+		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL`+visitFiledAs+`
 		   LEFT JOIN visit_billing_claims b ON b.visit_id = v.id
 		  WHERE v.engagement_id = $1
 		  ORDER BY COALESCE(v.started_at, v.scheduled_at, v.created_at) DESC, v.id`, engagementID, activity.DepartedStaffName)

@@ -76,6 +76,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	ir.Exempt("DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}",
 		"a second delete finds no note and 404s, so a retry after the first commit removes nothing twice and records nothing twice",
 		false, NoteRemoveHandler())
+	ir.Replayable("POST /api/practices/{practiceId}/clients/{clientId}/telehealth-consents", false, TelehealthConsentHandler())
 	// #2754: what the merge above would do, read without doing it, by the
 	// same plan. A read; the role gate is inside, as the merge's is.
 	g.Get("/api/practices/{practiceId}/clients/{clientId}/merge-preview", staffauth.AnyStaff, MergePreviewHandler())

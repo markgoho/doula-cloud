@@ -68,16 +68,14 @@ func (e *env) daysOut(n int) string {
 
 func (e *env) certificationDueIn(staffID string, days int) string {
 	e.T.Helper()
-	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = $1::date - interval '1 year'
-	         WHERE practice_id = $2 AND staff_id = $3`, e.daysOut(days), e.Practice.ID, staffID)
+	testdb.SignStatements(e.T, e.DB, e.Practice.ID, staffID, e.at.AddDate(-1, 0, days).Format("2006-01-02"))
 	return e.membership(staffID)
 }
 
 func TestTheStatementsDueDateIsTheOneTheSendChecks(t *testing.T) {
 	e := newEnv(t)
 	for _, signedOn := range []string{"2024-02-29", "2024-03-01", "2025-12-31"} {
-		e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = $1 WHERE practice_id = $2 AND staff_id = $3`,
-			signedOn, e.Practice.ID, e.doula.ID)
+		testdb.SignStatements(t, e.DB, e.Practice.ID, e.doula.ID, signedOn)
 
 		got := e.block().Dates
 		if len(got) != 1 || got[0].DueOn != programenrollment.DueOn(signedOn) {
@@ -372,5 +370,57 @@ func TestReminders_TheNoticeIsQueuedForTheRecordAndKindTheMailWorkerReads(t *tes
 		`SELECT subject_id::text FROM staff_notice_outbox WHERE kind = 'billing_date_due' AND practice_id = $1 AND status = 'pending'`, e.Practice.ID)
 	if len(kinds) != 3 || kinds[0] != membership {
 		t.Fatalf("subjects = %v, want the Membership three times", kinds)
+	}
+}
+
+func (e *env) billsAsGroup() {
+	e.T.Helper()
+	e.Exec(`UPDATE practices SET billing_npi = '1234567893' WHERE id = $1`, e.Practice.ID)
+	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, e.doula.ID)
+}
+
+func TestTheGroupsStatement_IsListedAndRemindsOwnersAndAdminsOnly(t *testing.T) {
+	e := newEnv(t)
+	e.billsAsGroup()
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2025-01-01", e.at.AddDate(-1, 0, 60).Format("2006-01-02"))
+
+	got := e.block().Dates
+	if len(got) != 1 || got[0].Kind != billingneeds.DateGroupCertificationStatement || got[0].DaysLeft != 60 || got[0].StaffID != "" || got[0].DoulaName != "" {
+		t.Fatalf("dates = %+v, want the group's newest statement at 60 days and nobody's name", got)
+	}
+
+	e.tick()
+	e.goTo(46)
+	e.tick()
+	if e.recipients(60) != 2 || e.recipients(14) != 2 {
+		t.Fatalf("ledger = %d at 60, %d at 14, want Maya and Dee each time", e.recipients(60), e.recipients(14))
+	}
+}
+
+func TestTheGroupsStatement_IsNoOnesOnceThePracticeBillsUnderADoulasOwnNPI(t *testing.T) {
+	e := newEnv(t)
+	e.billsAsGroup()
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", e.at.AddDate(-1, 0, 30).Format("2006-01-02"))
+	e.Exec(`UPDATE staff SET npi = '1234567893' WHERE id = $1`, e.doula.ID)
+
+	e.tick()
+
+	if got := e.block().Dates; len(got) != 0 || e.queued() != 0 {
+		t.Fatalf("dates = %+v and %d notices, want none", got, e.queued())
+	}
+}
+
+func TestBlock_LeavesOutACheckALapsedStatementWouldStop(t *testing.T) {
+	e := newEnv(t)
+	e.eligibilityLive()
+	e.billsAsGroup()
+	e.payer(e.AnotherEngagement().ID, ffs, "NY", program, march, nil)
+
+	if got := e.block().Checks; len(got) != 0 {
+		t.Fatalf("checks with no statement for the group = %+v, want none", got)
+	}
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2027-01-05")
+	if got := e.block().Checks; len(got) != 1 {
+		t.Fatalf("checks once it is signed = %+v, want one", got)
 	}
 }

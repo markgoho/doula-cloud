@@ -14,8 +14,8 @@ import (
 func dateSubjects(t *testing.T, f fixture) (membershipID, enrollmentID string) {
 	t.Helper()
 	membershipID = testdb.Scalar[string](t, f.db.Admin,
-		`UPDATE practice_memberships SET certification_statement_signed_on = '2027-01-05'
-		  WHERE practice_id = $1 AND staff_id = $2 RETURNING id::text`, f.practiceID, f.doulaID)
+		`SELECT id::text FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`, f.practiceID, f.doulaID)
+	testdb.SignStatements(t, f.db, f.practiceID, f.doulaID, "2027-01-05")
 	enrollmentID = testdb.Scalar[string](t, f.db.Admin,
 		`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status, revalidation_due)
 		 VALUES ($1, $2, 'medicaid-ny', 'active', '2027-02-01') RETURNING id::text`, f.practiceID, membershipID)
@@ -71,7 +71,7 @@ func TestWorker_MailsNothingOnceTheDateIsClearedOrTheEnrollmentEnded(t *testing.
 		onMembership bool
 		change       string
 	}{
-		{"statement cleared", true, `UPDATE practice_memberships SET certification_statement_signed_on = NULL`},
+		{"statement cleared", true, `DELETE FROM certification_statements`},
 		{"revalidation cleared", false, `UPDATE program_enrollments SET revalidation_due = NULL`},
 		{"enrollment ended", false, `UPDATE program_enrollments SET status = 'ended'`},
 		{"enrollment gone", false, `DELETE FROM program_enrollments`},
@@ -82,5 +82,20 @@ func TestWorker_MailsNothingOnceTheDateIsClearedOrTheEnrollmentEnded(t *testing.
 				t.Fatalf("mails = %d, want none", got)
 			}
 		})
+	}
+}
+
+func TestWorker_LinksAGroupsStatementToClaimsInSettings(t *testing.T) {
+	f := newFixture(t)
+	if _, err := f.db.Admin.ExecContext(t.Context(), `UPDATE practices SET billing_npi = '1234567893' WHERE id = $1`, f.practiceID); err != nil {
+		t.Fatal(err)
+	}
+	testdb.SignStatements(t, f.db, f.practiceID, "", "2027-01-05")
+	f.queue(t, dateNotice(f, f.ownerID, f.practiceID))
+
+	sent := requireMails(t, f.run(t, putOnNow), 1)
+
+	if link := appBaseURL + "/practices/" + f.practiceID + "/settings/billing-setup"; !strings.Contains(sent[0].Text, "\n"+link+"\n") {
+		t.Fatalf("mail = %q, want the link %q", sent[0].Text, link)
 	}
 }

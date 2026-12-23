@@ -28,23 +28,30 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
+	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/mail"
+	"doula-cloud/api/internal/pgerr"
 )
 
-// BackoffSchedule is ADR-0010's "roughly five attempts... over about a
-// day": attempt N (1-indexed) waits BackoffSchedule[N-1] before retrying.
-// A row whose attempt_count reaches len(BackoffSchedule) is dead-lettered
-// instead of scheduled again.
+// BackoffSchedule is the wait after each failed attempt but the last. With
+// it a row gets MaxAttempts attempts over about eight and a half hours
+// (ADR-0010), and a Claim's last one is inside the 24 hours Stedi keeps an
+// Idempotency-Key.
 var BackoffSchedule = []time.Duration{
 	5 * time.Minute,
 	30 * time.Minute,
 	2 * time.Hour,
 	6 * time.Hour,
-	18 * time.Hour,
 }
+
+// MaxAttempts is how many times a row is tried before it is dead-lettered.
+var MaxAttempts = len(BackoffSchedule) + 1
 
 // DeadLetterReason is the outbox_dead_letter_reason a dead-lettered row
 // carries (ADR-0062).
@@ -58,9 +65,8 @@ const (
 	OwnData          DeadLetterReason = "own_data"
 )
 
-// MaxBatch bounds how many rows one ProcessPending call sends, so a large
-// backlog can't turn a single Scheduler tick into an unbounded
-// transaction.
+// MaxBatch bounds how many rows of one outbox a single Scheduler tick
+// handles.
 const MaxBatch = 100
 
 // Worker holds what every mail kind's worker needs to move a row through
@@ -79,6 +85,22 @@ type Worker struct {
 	ReplyTo         string
 	Table           string
 	ClearOnTerminal []string
+	// OnDeadLettered, when set, runs in the transaction that dead-letters a
+	// row, for a kind whose failure is also an Activity entry.
+	OnDeadLettered func(ctx context.Context, tx *sql.Tx, id string) error
+}
+
+// deadLetter is every exit to StatusDeadLettered.
+func (w Worker) deadLetter(ctx context.Context, tx *sql.Tx, id string, set []string, args ...any) error {
+	args = append(args, w.Now())
+	set = append(set, fmt.Sprintf("dead_lettered_at = $%d", len(args)))
+	if err := w.apply(ctx, tx, TransitionDeadLetter, id, set, args...); err != nil {
+		return err
+	}
+	if w.OnDeadLettered == nil {
+		return nil
+	}
+	return w.OnDeadLettered(ctx, tx, id)
 }
 
 // apply runs t against id: it sets t.To (when the move changes the
@@ -132,7 +154,7 @@ func (w Worker) MarkSkipped(ctx context.Context, tx *sql.Tx, id string, reason S
 // portalinvite's Client with no email on file), unlike MarkFailed's
 // transient-send-error retries.
 func (w Worker) MarkDeadLetteredNow(ctx context.Context, tx *sql.Tx, id, reason string) error {
-	return w.apply(ctx, tx, TransitionDeadLetter, id, []string{"dead_letter_reason = $1", "last_error = $2"}, OwnData, reason)
+	return w.deadLetter(ctx, tx, id, []string{"dead_letter_reason = $1", "last_error = $2"}, OwnData, reason)
 }
 
 // MarkReported moves a sent id to what Mailgun later reported of it,
@@ -190,12 +212,14 @@ func (w Worker) SkipPending(ctx context.Context, tx *sql.Tx, query string, reaso
 }
 
 // DeadLetterPending dead-letters every row LockPending's query selects,
-// outright, with reason as MarkDeadLetteredNow records it.
+// outright, with reason as MarkDeadLetteredNow records it. It is an act
+// outside a worker, so the time is the request's.
 func (w Worker) DeadLetterPending(ctx context.Context, tx *sql.Tx, query, reason string, args ...any) error {
 	ids, err := w.LockPending(ctx, tx, query, args...)
 	if err != nil {
 		return err
 	}
+	w.Now = func() time.Time { return clock.Now(ctx) }
 	for _, id := range ids {
 		if err := w.MarkDeadLetteredNow(ctx, tx, id, reason); err != nil {
 			return err
@@ -209,7 +233,7 @@ func (w Worker) DeadLetterPending(ctx context.Context, tx *sql.Tx, query, reason
 //
 // A mail.ErrSuppressed failure skips the schedule entirely and
 // dead-letters on the spot (ADR-0029): the address is on the suppression
-// list, so five more attempts over about a day could only produce the
+// list, so more attempts could only produce the
 // same refusal, and Mailgun would decline the send server-side even if
 // this process did not. Every mail kind reaches this one branch, which is
 // why the guard lives in a mail.Sender decorator rather than in eleven
@@ -219,8 +243,8 @@ func (w Worker) MarkFailed(ctx context.Context, tx *sql.Tx, id string, attemptCo
 		return w.MarkDeadLetteredNow(ctx, tx, id, sendErr.Error())
 	}
 	nextAttempt := attemptCount + 1
-	if nextAttempt >= len(BackoffSchedule) {
-		return w.apply(ctx, tx, TransitionDeadLetter, id,
+	if nextAttempt >= MaxAttempts {
+		return w.deadLetter(ctx, tx, id,
 			[]string{"dead_letter_reason = $1", "attempt_count = $2", "last_error = $3"},
 			RetriesExhausted, nextAttempt, sendErr.Error())
 	}
@@ -276,12 +300,54 @@ func (w Worker) SendAll(ctx context.Context, tx *sql.Tx, id string, attemptCount
 	return w.MarkSent(ctx, tx, id, now)
 }
 
+// SendOne mails msg as the row's only message. It marks the row sent and runs
+// alongside, when given, before it mails, so the mail is the last thing that
+// can fail before the commit: a database error after a mail has gone would
+// send it again on the retry. A refused mail undoes both and is recorded.
+func (w Worker) SendOne(ctx context.Context, tx *sql.Tx, row RowMeta, now time.Time, msg mail.Message, alongside func() error) error {
+	if err := savepoint(ctx, tx, "SAVEPOINT outbox_send"); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return err
+	}
+	if err := w.MarkSent(ctx, tx, row.ID, now); err != nil {
+		return err
+	}
+	if alongside != nil {
+		if err := alongside(); err != nil {
+			return err
+		}
+	}
+	sendErr := w.Sender.Send(ctx, msg)
+	if sendErr == nil {
+		return nil
+	}
+	if err := savepoint(ctx, tx, "ROLLBACK TO SAVEPOINT outbox_send"); err != nil {
+		// coverage:ignore reason: DB failure, not exercised by unit tests
+		return errors.Join(sendErr, err)
+	}
+	return w.MarkFailed(ctx, tx, row.ID, row.AttemptCount, sendErr, now)
+}
+
+func savepoint(ctx context.Context, tx *sql.Tx, statement string) error {
+	if _, err := tx.ExecContext(ctx, statement); err != nil {
+		return fmt.Errorf("outbox: %s: %w", statement, err)
+	}
+	return nil
+}
+
 // HandlePending claims every row claimQuery selects (a query that must
 // end in "LIMIT $1 FOR UPDATE [OF ...] SKIP LOCKED" over exactly one
 // outbox table, ordered by next_attempt_at, taking MaxBatch as its one
-// placeholder), scans each with scan, and -- only once the claiming
+// placeholder, and selecting the row's id and attempt_count under those
+// names), scans each with scan, and -- only once the claiming
 // cursor is fully read and closed, so Sender.Send never runs while it's
 // still open -- calls handle once per row with w and a shared now.
+//
+// Each row is handled behind its own savepoint. A handler that returns an
+// error, or a row that cannot be scanned, has its own work undone and the
+// attempt recorded by MarkFailed, and the rows after it are still handled.
+// That includes a SQL error, after which Postgres would otherwise refuse
+// every later statement in tx.
 //
 // The claim query compares against Postgres's own now(), not w.Now():
 // next_attempt_at's default is also Postgres's clock, and even a few
@@ -313,22 +379,32 @@ func (w Worker) HandlePending[R any](
 	handle func(ctx context.Context, tx *sql.Tx, w Worker, row R, now time.Time) error,
 ) error {
 	now := w.Now()
+	limit := MaxBatch
+	t, isTurn := ctx.Value(turnKey{}).(*turn)
+	if isTurn {
+		limit = 1
+	}
 
-	rows, err := tx.QueryContext(ctx, claimQuery, MaxBatch)
+	rows, err := tx.QueryContext(ctx, claimQuery, limit)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("outbox: query pending %s rows: %w", w.Table, err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	var pending []R
+	type claimed struct {
+		meta    RowMeta
+		row     R
+		scanErr error
+	}
+	var pending []claimed
 	for rows.Next() {
-		r, err := scan(rows)
+		meta, err := scanIdentity(rows)
 		if err != nil {
-			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return fmt.Errorf("outbox: scan %s row: %w", w.Table, err)
 		}
-		pending = append(pending, r)
+		r, err := scan(rows)
+		pending = append(pending, claimed{meta: meta, row: r, scanErr: err})
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB row iteration failure, not exercised by unit tests
@@ -340,10 +416,73 @@ func (w Worker) HandlePending[R any](
 	}
 
 	ctx = mail.WithTx(ctx, tx)
-	for _, r := range pending {
-		if err := handle(ctx, tx, w, r, now); err != nil {
+	for _, c := range pending {
+		if isTurn {
+			t.worker, t.row, t.now = w, c.meta, now
+		}
+		if err := savepoint(ctx, tx, "SAVEPOINT outbox_row"); err != nil {
+			// coverage:ignore reason: DB failure, not exercised by unit tests
+			return err
+		}
+		err := c.scanErr
+		if err == nil {
+			err = recovered(func() error { return handle(ctx, tx, w, c.row, now) })
+		}
+		if err == nil {
+			continue
+		}
+		if back := savepoint(ctx, tx, "ROLLBACK TO SAVEPOINT outbox_row"); back != nil {
+			return errors.Join(err, back)
+		}
+		if err := w.recordFailure(ctx, tx, c.meta, err, now); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// recovered turns a panic into an error, so a row that makes its handler
+// panic fails like any other row. The value itself is not kept: it could hold
+// what the handler had read.
+func recovered(fn func() error) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("outbox: the handler panicked with a %T", p)
+			log.Printf("%v\n%s", err, debug.Stack())
+		}
+	}()
+	return fn()
+}
+
+// recordFailure logs a handler's error and records it on the row.
+func (w Worker) recordFailure(ctx context.Context, tx *sql.Tx, row RowMeta, cause error, now time.Time) error {
+	cause = pgerr.Loggable(cause)
+	log.Printf("outbox: %s row %s, attempt %d of %d: %v", w.Table, row.ID, row.AttemptCount+1, MaxAttempts, cause)
+	return w.MarkFailed(ctx, tx, row.ID, row.AttemptCount, cause, now)
+}
+
+// scanIdentity reads a claimed row's id and attempt_count by name, wherever
+// its claim query puts them. database/sql allows a second Scan of one row, so
+// the kind's own scan still reads all of it.
+func scanIdentity(rows *sql.Rows) (RowMeta, error) {
+	var meta RowMeta
+	columns, err := rows.Columns()
+	if err != nil {
+		// coverage:ignore reason: only fails on closed rows
+		return meta, fmt.Errorf("read columns: %w", err)
+	}
+	dest := make([]any, len(columns))
+	for i := range dest {
+		dest[i] = new(any)
+	}
+	id, attempts := slices.Index(columns, "id"), slices.Index(columns, "attempt_count")
+	if id < 0 || attempts < 0 {
+		return meta, errors.New("the claim query selects no id or no attempt_count")
+	}
+	dest[id], dest[attempts] = &meta.ID, &meta.AttemptCount
+	if err := rows.Scan(dest...); err != nil {
+		// coverage:ignore reason: DB scan failure, not exercised by unit tests
+		return meta, fmt.Errorf("read id and attempt_count: %w", err)
+	}
+	return meta, nil
 }

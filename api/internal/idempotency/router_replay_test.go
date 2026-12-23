@@ -51,7 +51,7 @@ func TestRouter_ReplayableAppliesMiddlewareAndWrapItself(t *testing.T) {
 	uid := "e2e-router-replay-uid"
 	session := authntest.SeedSession(t, db.App, uid)
 	practiceID := testdb.SeedPractice(t, db, "Router Replay Practice")
-	testdb.SeedStaffAtPractice(t, db, practiceID, uid, []string{"owner"}, "employee")
+	testdb.SeedStaffAtPractice(t, db, practiceID, uid, []string{ownerRole}, "employee")
 
 	first := postWidget(t, srv, session, practiceID, "router-replay-key")
 	defer first.Body.Close()

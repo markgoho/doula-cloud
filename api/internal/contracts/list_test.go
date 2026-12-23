@@ -466,10 +466,10 @@ func TestListContracts_SearchMatchesTheNamesAClientIsKnownBy(t *testing.T) {
 	}
 }
 
-// TestListContracts_MineAndDoulaNarrowToGrantedAttachments proves Mine
-// narrows to the caller's own granted attachments and a Doula to hers, the
-// two ANDed.
-func TestListContracts_MineAndDoulaNarrowToGrantedAttachments(t *testing.T) {
+// TestListContracts_MineAndDoulaNarrowToTheirCare proves Mine
+// narrows care under way to the caller's own granted attachments and a Doula
+// to hers, the two ANDed.
+func TestListContracts_MineAndDoulaNarrowToTheirCare(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner(), fixture.Doula()))
 	priya := e.Colleague(fixture.Doula(), fixture.StaffName("Priya Raman"))
 	_, own := e.seedListed(statusSent, listBase, fixture.WithDoula(e.Staff))

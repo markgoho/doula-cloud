@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { resolve } from '$app/paths';
 	import {
 		isUnusableLink,
@@ -17,12 +18,9 @@ import { landInPortal, postContinue } from '#lib/portalContinue.js';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
-	const token = page.url.searchParams.get('token') ?? '';
 	// #2025: the address the link was mailed to, so the screen can say who
-	// is signing in. In the fragment, which no browser sends to a server,
-	// the way `reset-password` carries its own (#1813, #1827). A label
-	// only: the token alone names the account to the BFF.
-	const signInAddress = new URLSearchParams(page.url.hash.slice(1)).get('email') ?? '';
+	// is signing in.
+	const { token, address: signInAddress } = openEmailedLink();
 	const lede = signInAddress ? `You are signing in as ${signInAddress}.` : 'Continue to see your care.';
 
 	const submission = new FormSubmission();

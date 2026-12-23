@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -13,6 +14,7 @@ const (
 	claimIDColumn   = "claim_id"
 	versionIDColumn = "version_id"
 	yes             = "true"
+	heldFile        = "held_claim_record.csv"
 )
 
 // claimRows are the ids of one Claim with a row in every claim table.
@@ -45,6 +47,10 @@ func seedClaim(t *testing.T, e *env, engagement fixture.EngagementRecord, staffI
 	        VALUES ($1, 'status', now(), $2, jsonb_build_object('PatientControlNumber', $3::text)) RETURNING id`, practiceID, staffID, pcn)
 	e.Exec(`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, status)
 	        VALUES ($1, $2, $3, $4, $5, now(), true, $6)`, practiceID, r.claim, r.version, checked, staffID, "Paid "+pcn)
+	e.Exec(`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
+	        VALUES ($1, $2, $3, '2', '2027-06-10', '2027-06-15', $4, now())`, practiceID, r.claim, r.version, staffID)
+	e.Exec(`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
+	        VALUES ($1, $2, $3, 'denied', $4, 'CALL-1', '2027-03-20', $5, now())`, practiceID, r.claim, r.version, "Rep "+pcn, staffID)
 	r.file = scalar(t, e, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents, raw)
 	        VALUES ($1, 'remittance', $2, now(), jsonb_build_object('Claims', jsonb_build_array(jsonb_build_object('PatientControlNumber', $3::text))), convert_to($4, 'UTF8')) RETURNING id`,
 		practiceID, "835-"+pcn, pcn, rawRemittance(pcn))
@@ -52,8 +58,8 @@ func seedClaim(t *testing.T, e *env, engagement fixture.EngagementRecord, staffI
 	        status_code, paid_cents, adjustments, remark_codes, received_at)
 	        VALUES ($1, $2, $3, $4, 'TRN-1', 'NEW YORK STATE MEDICAID', '2027-03-18', 'ICN-1', '1', 5000, '[{"code":"45"}]', '["N381"]', now()) RETURNING id`,
 		practiceID, r.claim, r.version, r.file)
-	e.Exec(`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
-	        VALUES ($1, $2, $3, '1', 5000, '[]', '[]')`, practiceID, r.payment, r.line)
+	e.Exec(`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, allowed_cents, adjustments, remark_codes)
+	        VALUES ($1, $2, $3, '1', 5000, 8437, '[]', '[]')`, practiceID, r.payment, r.line)
 	return r
 }
 
@@ -73,7 +79,7 @@ func scalar(t *testing.T, e *env, query string, args ...any) string {
 // claimFiles is every file the archive carries about Claims.
 var claimFiles = []string{
 	"claim.csv", "claim_version.csv", "claim_line.csv", "claim_visit.csv", "claim_submission.csv", "claim_acknowledgment.csv",
-	"claim_status_check.csv", "claim_file.csv", "claim_payment.csv", "claim_payment_line.csv",
+	"claim_status_check.csv", "claim_paper_filing.csv", "claim_payer_answer.csv", "claim_file.csv", "claim_payment.csv", "claim_payment_line.csv",
 }
 
 func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *testing.T) {
@@ -90,13 +96,15 @@ func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *test
 	for name, cells := range map[string]map[string]string{
 		"claim.csv":                {"id": r.claim, "engagement_id": e.Engagement.ID, "paid_on": "2027-03-18"},
 		"claim_version.csv":        {"id": r.version, claimIDColumn: r.claim, "patient_control_number": "PCN1", statusColumn: "frozen", "recommendation_basis": "standing_order"},
-		"claim_line.csv":           {"id": r.line, versionIDColumn: r.version, claimIDColumn: r.claim, "service_id": "perinatal", "charge_cents": "12000"},
+		"claim_line.csv":           {"id": r.line, versionIDColumn: r.version, claimIDColumn: r.claim, "service_id": "perinatal", "region": "rest-of-state", "expected_cents": "9375", "charge_cents": "12000"},
 		"claim_visit.csv":          {claimIDColumn: r.claim, "live": yes},
 		"claim_submission.csv":     {versionIDColumn: r.version, statusColumn: "sent", "outcome": "accepted", "clearinghouse_claim_id": "CH-PCN1"},
 		"claim_acknowledgment.csv": {versionIDColumn: r.version, "accepted": yes, "payer_claim_number": "ICN-PCN1"},
 		"claim_status_check.csv":   {versionIDColumn: r.version, "checked_by_staff_id": e.Staff.ID, statusColumn: "Paid PCN1"},
+		"claim_paper_filing.csv":   {versionIDColumn: r.version, "delay_reason": "2", "delay_ended_on": "2027-06-10", "mailed_on": "2027-06-15", "recorded_by_staff_id": e.Staff.ID},
+		"claim_payer_answer.csv":   {versionIDColumn: r.version, "answer": "denied", "spoke_to": "Rep PCN1", "call_reference": "CALL-1", "answered_on": "2027-03-20", "recorded_by_staff_id": e.Staff.ID},
 		"claim_payment.csv":        {"id": r.payment, versionIDColumn: r.version, "file_id": r.file, "trace_number": "TRN-1", "paid_cents": "5000", "remark_codes": `["N381"]`},
-		"claim_payment_line.csv":   {"payment_id": r.payment, "claim_line_id": r.line, "control_number": "1", "paid_cents": "5000"},
+		"claim_payment_line.csv":   {"payment_id": r.payment, "claim_line_id": r.line, "control_number": "1", "paid_cents": "5000", "allowed_cents": "8437"},
 	} {
 		row := onlyRow(t, name, parseCSV(t, files[name]))
 		for column, want := range cells {
@@ -112,6 +120,33 @@ func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *test
 	rawFile := "claim-files/" + r.file + ".json"
 	if !strings.Contains(files["claim_file.csv"], rawFile) || files[rawFile] != rawRemittance("PCN1") {
 		t.Errorf("%s = %q, want the remittance as received, named by claim_file.csv", rawFile, files[rawFile])
+	}
+}
+
+func TestHandler_AClaimLineNotSentYetIsExportedWithNoRate(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	r := seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
+	draft := scalar(t, e, `INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number)
+	        SELECT practice_id, claim_id, 2, '1', 'PCN2' FROM claim_versions WHERE id = $1 RETURNING id`, r.version)
+	e.Exec(`INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+	        procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents, charge_cents)
+	        SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+	               procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents, charge_cents
+	          FROM claim_lines WHERE id = $1`, r.line, draft)
+
+	rows := parseCSV(t, e.archive()["claim_line.csv"])
+
+	if len(rows) != 3 {
+		t.Fatalf("rows = %d, want a header and a line of each version", len(rows))
+	}
+	line := onlyRow(t, "claim_line.csv", [][]string{rows[0], rows[2]})
+	if line.get(versionIDColumn) != draft {
+		t.Fatalf("line = %+v, want the draft's", line)
+	}
+	for _, column := range []string{"payer_period_id", "region", "expected_cents"} {
+		if got := line.get(column); got != "" {
+			t.Errorf("%s = %q, want nothing until it is sent", column, got)
+		}
 	}
 }
 
@@ -135,22 +170,80 @@ func TestHandler_ExportNeverCarriesAnotherPracticesClaims(t *testing.T) {
 	}
 }
 
-func TestHandler_AnErasedClientsReturnedFileIsNotExportedWhileItIsHeld(t *testing.T) {
-	e := newEnv(t, fixture.WithClient(fixture.ClientName("Ada Lovelace")))
+func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHoldIsOpen(t *testing.T) {
+	e := newEnv(t, fixture.At(time.Date(2027, 4, 1, 12, 0, 0, 0, time.UTC)), fixture.WithEngagement())
+	clientID := e.Engagement.Client.ID
+	e.Exec(`UPDATE clients SET given_name = 'Ada', family_name = 'Byron', preferred_name = 'Addie', date_of_birth = '1990-04-05', address_line1 = '1 Elm St', address_line2 = 'Apt 2',
+	        address_locality = 'Rochester', address_region = 'NY', address_postal_code = '14604' WHERE id = $1`, clientID)
 	r := seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
-	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+e.Engagement.Client.ID+"/erasure"), http.StatusOK, e.SignedIn)
-	if held := scalar(t, e, `SELECT raw IS NOT NULL FROM claim_files WHERE id = $1`, r.file); held != yes {
-		t.Fatal("the Erasure emptied a file its hold covers")
+	e.Exec(`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome,
+	                                        reported_first_name, reported_last_name, reported_date_of_birth)
+	        SELECT practice_id, engagement_id, id, now() - interval '1 day', '2027-03-10', 'MCDNY', 'covered', 'ADA', 'BYRON-KING', '1990-05-04' FROM payer_periods`)
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+clientID+"/erasure"), http.StatusOK, e.SignedIn)
+
+	files := e.archive()
+
+	held := onlyRow(t, heldFile, parseCSV(t, files[heldFile]))
+	for column, want := range map[string]string{
+		"client_id": clientID, "engagement_id": e.Engagement.ID, "given_name": "Ada", "family_name": "Byron", "preferred_name": "Addie",
+		"date_of_birth": "1990-04-05", "address_line1": "1 Elm St", "address_line2": "Apt 2", "address_locality": "Rochester",
+		"address_region": "NY", "address_postal_code": "14604", "member_id": "AB12345C", "sex": "F",
+		"filed_first_name": "ADA", "filed_last_name": "BYRON-KING", "filed_date_of_birth": "1990-05-04",
+	} {
+		if got := held.get(column); got != want {
+			t.Errorf("%s %s = %q, want %q", heldFile, column, got, want)
+		}
+	}
+	if held.get("payer_period_id") == "" || held.get("held_at") == "" {
+		t.Errorf("%s = %+v, want the payer period and when it was held", heldFile, held)
+	}
+	if !strings.Contains(held.get("reason"), "law") {
+		t.Errorf("%s reason = %q, want why it is held", heldFile, held.get("reason"))
+	}
+	rawFile := "claim-files/" + r.file + ".json"
+	if files[rawFile] != rawRemittance("PCN1") || !strings.Contains(files["claim_file.csv"], rawFile) {
+		t.Errorf("%s = %q, want the held file as received, named by claim_file.csv", rawFile, files[rawFile])
+	}
+	for name, content := range files {
+		if name == heldFile || name == rawFile {
+			continue
+		}
+		for _, value := range []string{"Byron", "AB12345C", "1990-04-05", "1 Elm St", "BYRON-KING", "1990-05-04"} {
+			if strings.Contains(content, value) {
+				t.Errorf("%s shows %q of an erased Client", name, value)
+			}
+		}
+	}
+
+	e.MoveClockTo(time.Date(2040, 1, 1, 12, 0, 0, 0, time.UTC))
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+clientID+"/erasure-hold/finish"), http.StatusOK, e.As(e.Staff))
+	files = e.archiveAs(e.As(e.Staff))
+	if rows := parseCSV(t, files[heldFile]); len(rows) != 1 {
+		t.Errorf("%s carries %d rows after the Erasure was finished", heldFile, len(rows)-1)
+	}
+	if _, ok := files[rawFile]; ok {
+		t.Error("the archive carries a returned file after the Erasure was finished")
+	}
+}
+
+func TestHandler_ExportNeverCarriesAnotherPracticesHeldRecords(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	other := fixture.Practice(t, e.DB)
+	otherOwner := fixture.Staff(t, e.DB, other, fixture.Owner())
+	engagement := fixture.Engagement(t, e.DB, other)
+	r := seedClaim(t, e, engagement, otherOwner.ID, "THEIRS")
+	reqtest.ExpectStatus(t, http.MethodPost, e.URL("/api/practices/"+other.ID+"/clients/"+engagement.Client.ID+"/erasure"), http.StatusOK, e.As(otherOwner))
+	if held := scalar(t, e, `SELECT count(*) FROM client_erasure_holds WHERE practice_id = $1 AND finished_at IS NULL`, other.ID); held != "1" {
+		t.Fatalf("holds of the other Practice = %s, want one open", held)
 	}
 
 	files := e.archive()
-	if strings.Contains(files["claim_file.csv"], "claim-files/") {
-		t.Error("claim_file.csv names a file the archive does not carry")
+
+	if rows := parseCSV(t, files[heldFile]); len(rows) != 1 {
+		t.Errorf("%s carries %d rows of another Practice", heldFile, len(rows)-1)
 	}
-	for name, content := range files {
-		if strings.Contains(content, "Lovelace") || strings.HasPrefix(name, "claim-files/") {
-			t.Errorf("%s shows an erased Client's name", name)
-		}
+	if _, ok := files["claim-files/"+r.file+".json"]; ok {
+		t.Error("the archive carries another Practice's held file")
 	}
 }
 

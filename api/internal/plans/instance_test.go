@@ -14,7 +14,7 @@ import (
 // Plan Instance routes refuses an Engagement id that is not a uuid, an
 // Engagement of another Practice, an unknown plan type, and a Plan that
 // has nothing to act on yet: no template to snapshot for a POST, no
-// instance to read or save for a GET and a PUT.
+// instance to read or save for a GET and a PATCH.
 func TestInstanceRoutes_RefuseWhatTheyCannotReach(t *testing.T) {
 	routes := []struct {
 		method string
@@ -22,7 +22,7 @@ func TestInstanceRoutes_RefuseWhatTheyCannotReach(t *testing.T) {
 	}{
 		{http.MethodPost, nil},
 		{http.MethodGet, nil},
-		{http.MethodPut, []reqtest.Option{reqtest.JSON(plans.PutInstanceRequest{})}},
+		{http.MethodPatch, []reqtest.Option{reqtest.JSON(plans.PatchInstanceRequest{})}},
 	}
 	for _, route := range routes {
 		t.Run(route.method, func(t *testing.T) {
@@ -57,7 +57,7 @@ func TestPostInstanceHandler_Success(t *testing.T) {
 }
 
 // TestPostInstanceHandler_Duplicate proves a second POST for the same
-// Engagement + plan type 409s -- POST creates, PUT edits.
+// Engagement + plan type 409s -- POST creates, PATCH edits.
 func TestPostInstanceHandler_Duplicate(t *testing.T) {
 	e := newEnv(t)
 	e.seedTemplate(birthPlanType, f1Fields)
@@ -103,19 +103,25 @@ func TestGetInstanceHandler_Success(t *testing.T) {
 	}
 }
 
-func TestPutInstanceHandler_InvalidBody(t *testing.T) {
+func TestPatchInstanceHandler_InvalidBody(t *testing.T) {
 	e := newEnv(t)
 	e.seedInstance(carePlanType, f1Fields, `{}`)
 
-	reqtest.ExpectStatus(t, http.MethodPut, e.instanceURL(carePlanType, ""), http.StatusBadRequest, e.SignedIn, reqtest.RawJSON([]byte("not json")))
+	for _, body := range []string{
+		"not json",
+		`{"changes":[{"fieldId":"f1","answer":"a"},{"fieldId":"f1","answer":"b"}]}`,
+		`{"changes":[{"fieldId":"nope"}]}`,
+	} {
+		reqtest.ExpectStatus(t, http.MethodPatch, e.instanceURL(carePlanType, ""), http.StatusBadRequest, e.SignedIn, reqtest.RawJSON([]byte(body)))
+	}
 }
 
-// TestPutInstanceHandler_ValidationRejections table-drives validateAnswers's
+// TestPatchInstanceHandler_ValidationRejections table-drives validateAnswers's
 // error branches: an answer for an unknown field id, an answer on a
 // section_header, a non-boolean checkbox answer, a single-select value not
 // among its options, a non-array multi-select answer, a multi-select entry
 // not among its options, and a non-string short_text answer.
-func TestPutInstanceHandler_ValidationRejections(t *testing.T) {
+func TestPatchInstanceHandler_ValidationRejections(t *testing.T) {
 	const fieldsJSON = `[
 		{"id":"name","type":"short_text","label":"Name","order":0},
 		{"id":"heading","type":"section_header","label":"Section","order":1},
@@ -132,8 +138,8 @@ func TestPutInstanceHandler_ValidationRejections(t *testing.T) {
 		{"answer on section_header", plans.Answers{"heading": "x"}},
 		{"non-boolean checkbox", plans.Answers{"consent": "yes"}},
 		{"single_select not among options", plans.Answers{"location": "Car"}},
-		{"non-array multi_select", plans.Answers{"notify": "Partner"}},
-		{"multi_select entry not among options", plans.Answers{"notify": []any{"Partner", "Neighbor"}}},
+		{"non-array multi_select", plans.Answers{notifyField: "Partner"}},
+		{"multi_select entry not among options", plans.Answers{notifyField: []any{"Partner", "Neighbor"}}},
 		{"non-string short_text", plans.Answers{nameFieldID: 5}},
 	}
 
@@ -142,75 +148,60 @@ func TestPutInstanceHandler_ValidationRejections(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			reqtest.ExpectStatus(t, http.MethodPut, e.instanceURL(carePlanType, ""), http.StatusBadRequest, e.SignedIn,
-				reqtest.JSON(plans.PutInstanceRequest{Answers: tc.answers}))
+			var changes []plans.AnswerChange
+			for id, answer := range tc.answers {
+				changes = append(changes, plans.AnswerChange{FieldID: id, Answer: answer})
+			}
+			reqtest.ExpectStatus(t, http.MethodPatch, e.instanceURL(carePlanType, ""), http.StatusBadRequest, e.SignedIn,
+				reqtest.JSON(plans.PatchInstanceRequest{Changes: changes}))
 		})
 	}
 }
 
-// TestPutInstanceHandler_OmittedAnswersNormalizesToEmptyObject proves a PUT
-// body with no "answers" key (decoding to a nil map) still round-trips as
-// `{}`, not JSON null, into both the stored column and the response --
-// nonEmpty's nil-normalization path.
-func TestPutInstanceHandler_OmittedAnswersNormalizesToEmptyObject(t *testing.T) {
+// TestPatchInstanceHandler_NoChangesAnswersAnEmptyObject proves a body
+// with no "changes" key still answers `{}`, not JSON null.
+func TestPatchInstanceHandler_NoChangesAnswersAnEmptyObject(t *testing.T) {
 	e := newEnv(t)
 	e.seedInstance(carePlanType, f1Fields, `{}`)
 
-	out := reqtest.Expect[plans.InstanceResponse](t, http.MethodPut, e.instanceURL(carePlanType, ""), http.StatusOK, e.SignedIn, reqtest.RawJSON([]byte(`{}`)))
+	out := reqtest.Expect[plans.InstanceResponse](t, http.MethodPatch, e.instanceURL(carePlanType, ""), http.StatusOK, e.SignedIn, reqtest.RawJSON([]byte(`{}`)))
 
 	if out.Answers == nil || len(out.Answers) != 0 {
 		t.Fatalf("answers = %+v, want a non-nil empty object", out.Answers)
 	}
 }
 
-// TestPutInstanceHandler_LeavesOutAnAnswerThatIsNull proves an answer sent as
-// null is not stored or answered, so no answer on the wire is null.
-func TestPutInstanceHandler_LeavesOutAnAnswerThatIsNull(t *testing.T) {
-	e := newEnv(t)
-	e.seedInstance(carePlanType, f1Fields, `{}`)
-
-	out := reqtest.Expect[plans.InstanceResponse](t, http.MethodPut, e.instanceURL(carePlanType, ""), http.StatusOK, e.SignedIn, reqtest.RawJSON([]byte(`{"answers":{"f1":null}}`)))
-
-	if out.Answers == nil || len(out.Answers) != 0 {
-		t.Fatalf("answers = %+v, want no answers", out.Answers)
-	}
-}
-
-// TestPutInstanceHandler_Success proves a full Answers replacement
-// round-trips through GET, that the Fields snapshot is unchanged by the
-// PUT, and that a second PUT with a smaller Answers map wipes the answer
-// left out of it -- PUT is a full replacement, not a merge.
-func TestPutInstanceHandler_Success(t *testing.T) {
+// TestPatchInstanceHandler_Success proves changed answers round-trip
+// through GET with the Fields snapshot unchanged, and a change with no
+// answer clears it.
+func TestPatchInstanceHandler_Success(t *testing.T) {
 	e := newEnv(t)
 	e.seedInstance(carePlanType,
 		`[{"id":"name","type":"short_text","label":"Name","order":0},{"id":"consent","type":"checkbox","label":"Consent","order":1}]`,
 		`{}`,
 	)
 
-	firstOut := e.putAnswers(carePlanType, plans.Answers{nameFieldID: jamieAnswer, "consent": true})
+	firstOut := e.saveAnswers(carePlanType, plans.Answers{nameFieldID: jamieAnswer, "consent": true})
 	if len(firstOut.Fields) != 2 {
 		t.Fatalf("fields = %+v, want the unchanged 2-field snapshot", firstOut.Fields)
-	}
-	if firstOut.Answers[nameFieldID] != jamieAnswer || firstOut.Answers["consent"] != true {
-		t.Fatalf("answers = %+v, want name=Jamie consent=true", firstOut.Answers)
 	}
 
 	getOut := e.instance(carePlanType)
 	if getOut.Answers[nameFieldID] != jamieAnswer || getOut.Answers["consent"] != true {
-		t.Fatalf("GET answers after PUT = %+v, want the just-written answers", getOut.Answers)
+		t.Fatalf("GET answers after PATCH = %+v, want the just-written answers", getOut.Answers)
 	}
 
-	secondOut := e.putAnswers(carePlanType, plans.Answers{nameFieldID: jamieAnswer})
+	secondOut := e.saveAnswers(carePlanType, plans.Answers{nameFieldID: jamieAnswer})
 	if _, stillPresent := secondOut.Answers["consent"]; stillPresent {
-		t.Fatalf("answers = %+v, want consent dropped by the full-replacement PUT", secondOut.Answers)
+		t.Fatalf("answers = %+v, want consent cleared", secondOut.Answers)
 	}
 }
 
-// TestPutInstanceHandler_RecordsWhichPlanChanged proves #2066 at the write
+// TestPatchInstanceHandler_RecordsWhichPlanChanged proves #2066 at the write
 // side: a save records one action per plan, so the Practice's feed names
 // the plan and the portal reader can leave the staff-only Care Plan out by
 // action alone.
-func TestPutInstanceHandler_RecordsWhichPlanChanged(t *testing.T) {
+func TestPatchInstanceHandler_RecordsWhichPlanChanged(t *testing.T) {
 	for _, tc := range []struct {
 		planType string
 		want     string
@@ -222,7 +213,7 @@ func TestPutInstanceHandler_RecordsWhichPlanChanged(t *testing.T) {
 			e := newEnv(t)
 			e.seedInstance(tc.planType, nameFields, `{}`)
 
-			e.putAnswers(tc.planType, plans.Answers{nameFieldID: jamieAnswer})
+			e.saveAnswers(tc.planType, plans.Answers{nameFieldID: jamieAnswer})
 
 			if actions := e.activityActions(); len(actions) != 1 || actions[0] != tc.want {
 				t.Fatalf("activity actions = %q, want only %q", actions, tc.want)
@@ -231,11 +222,11 @@ func TestPutInstanceHandler_RecordsWhichPlanChanged(t *testing.T) {
 	}
 }
 
-// TestPutInstanceHandler_ASaveThatChangesNothingRecordsNothing proves #2581:
+// TestPatchInstanceHandler_ASaveThatChangesNothingRecordsNothing proves #2581:
 // the ledger's "edited" row follows the same answers-changed test that moves
 // changed_at and clears the Client's acknowledgment, so a save that changes
 // no answer leaves no row saying the plan changed.
-func TestPutInstanceHandler_ASaveThatChangesNothingRecordsNothing(t *testing.T) {
+func TestPatchInstanceHandler_ASaveThatChangesNothingRecordsNothing(t *testing.T) {
 	for _, planType := range []string{carePlanType, birthPlanType} {
 		t.Run(planType, func(t *testing.T) {
 			e := newEnv(t)
@@ -244,15 +235,15 @@ func TestPutInstanceHandler_ASaveThatChangesNothingRecordsNothing(t *testing.T) 
 				return testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE subject_kind = 'engagement' AND subject_id = $1 AND action LIKE '%plan_edited'`, e.Engagement.ID)
 			}
 
-			e.putAnswers(planType, plans.Answers{})
+			e.saveAnswers(planType, plans.Answers{})
 			if got := edits(); got != 0 {
 				t.Fatalf("a first save of the same empty answers recorded %d edits, want 0", got)
 			}
-			e.putAnswers(planType, plans.Answers{nameFieldID: jamieAnswer})
+			e.saveAnswers(planType, plans.Answers{nameFieldID: jamieAnswer})
 			if got := edits(); got != 1 {
 				t.Fatalf("a save that changed an answer recorded %d edits, want 1", got)
 			}
-			e.putAnswers(planType, plans.Answers{nameFieldID: jamieAnswer})
+			e.saveAnswers(planType, plans.Answers{nameFieldID: jamieAnswer})
 			if got := edits(); got != 1 {
 				t.Fatalf("a repeat save of the same answers left %d edits, want still 1", got)
 			}
@@ -272,7 +263,7 @@ func TestInstance_LastEdited(t *testing.T) {
 		t.Fatalf("a Plan never saved: lastEdited = %+v, want none", started.LastEdited)
 	}
 
-	saved := e.putAnswers(carePlanType, plans.Answers{nameFieldID: jamieAnswer})
+	saved := e.saveAnswers(carePlanType, plans.Answers{nameFieldID: jamieAnswer})
 	if saved.LastEdited == nil || saved.LastEdited.By != e.Staff.Name || saved.LastEdited.At.IsZero() {
 		t.Fatalf("the save's response: lastEdited = %+v, want its instant, by the Staff member who saved", saved.LastEdited)
 	}
@@ -325,7 +316,7 @@ func TestPostInstanceHandler_RecordsWhoStartedIt(t *testing.T) {
 				t.Fatalf("activity = %q by %q (%d rows), want one %q by %q", action, actorID, rows, tc.want, e.Staff.ID)
 			}
 
-			if saved := e.putAnswers(tc.planType, plans.Answers{nameFieldID: jamieAnswer}); saved.Started == nil || !saved.Started.At.Equal(posted.Started.At) || saved.LastEdited == nil {
+			if saved := e.saveAnswers(tc.planType, plans.Answers{nameFieldID: jamieAnswer}); saved.Started == nil || !saved.Started.At.Equal(posted.Started.At) || saved.LastEdited == nil {
 				t.Errorf("the save's response: started = %+v, lastEdited = %+v, want the start kept beside the save", saved.Started, saved.LastEdited)
 			}
 
@@ -358,14 +349,14 @@ func TestPlanTemplateEditDoesNotMutateExistingInstance(t *testing.T) {
 	}
 }
 
-// TestPutInstanceHandler_ClientAcknowledgmentFollowsTheAnswers is #301's
+// TestPatchInstanceHandler_ClientAcknowledgmentFollowsTheAnswers is #301's
 // decision for the build: a Staff edit that actually changes the stored
 // answers resets the Client's acknowledgment, so Staff see "not reviewed
 // since last edit" until she confirms again. The reset is conditioned on
-// the answers actually differing, not on the PUT event itself --
+// the answers actually differing, not on the save itself --
 // re-sending the same answers (a retry, or Staff saving without changing
 // anything) leaves an existing acknowledgment in place.
-func TestPutInstanceHandler_ClientAcknowledgmentFollowsTheAnswers(t *testing.T) {
+func TestPatchInstanceHandler_ClientAcknowledgmentFollowsTheAnswers(t *testing.T) {
 	cases := []struct {
 		name        string
 		answer      string
@@ -378,9 +369,9 @@ func TestPutInstanceHandler_ClientAcknowledgmentFollowsTheAnswers(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t)
 			e.seedInstance(birthPlanType, nameFields, `{"name":"Jamie"}`)
-			e.setAcknowledged(birthPlanType)
+			e.setAcknowledged()
 
-			out := e.putAnswers(birthPlanType, plans.Answers{nameFieldID: tc.answer})
+			out := e.saveAnswers(birthPlanType, plans.Answers{nameFieldID: tc.answer})
 
 			if cleared := out.ClientAcknowledgedAt == nil; cleared != tc.wantCleared {
 				t.Fatalf("clientAcknowledgedAt = %v, want it cleared = %v", out.ClientAcknowledgedAt, tc.wantCleared)
@@ -395,7 +386,7 @@ func TestPutInstanceHandler_ClientAcknowledgmentFollowsTheAnswers(t *testing.T) 
 func TestGetInstanceHandler_ReflectsClientAcknowledgment(t *testing.T) {
 	e := newEnv(t)
 	e.seedInstance(birthPlanType, `[]`, `{}`)
-	e.setAcknowledged(birthPlanType)
+	e.setAcknowledged()
 
 	if out := e.instance(birthPlanType); out.ClientAcknowledgedAt == nil {
 		t.Fatalf("clientAcknowledgedAt = nil, want Staff's own read to show the Client's acknowledgment")

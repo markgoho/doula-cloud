@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -40,7 +41,27 @@ const MsgVisitOnAnotherSuperbill = "A Visit on these lines is already on another
 // and asked of the Client's own insurer.
 const MsgVisitOnAClaim = "A Visit on these lines is already on a Claim."
 
+// MsgVisitNotOver is the refusal of a line for a Visit whose care is not over
+// (visit.Moment.Given, #4087), when the lines are saved and when the Superbill
+// is issued.
+const MsgVisitNotOver = "A Visit on these lines is not over yet."
+
+const detailVisitNotOver = "This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"
+
 const maxLines = 200
+
+const visitTimesColumns = `COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.scheduled_end_at`
+
+type visitTimes struct {
+	start      *time.Time
+	minutes    *int
+	plannedEnd *time.Time
+}
+
+// given is false for a Visit with no start, which draftedLines leaves out too.
+func (t visitTimes) given(now time.Time) bool {
+	return t.start != nil && visit.Moment{Start: *t.start, Minutes: t.minutes, PlannedEnd: t.plannedEnd}.Given(now)
+}
 
 // Line is one line of a Superbill as a Staff member reads it.
 type Line struct {
@@ -61,24 +82,48 @@ type Line struct {
 	StaffCertification *string     `json:"staffCertification,omitempty"`
 }
 
+// VisitLine is the line a new draft gives a Visit.
+type VisitLine struct {
+	VisitID        string      `json:"visitId"`
+	ServiceDate    string      `json:"serviceDate"`
+	ServiceType    ServiceType `json:"serviceType"`
+	ProcedureCode  string      `json:"procedureCode"`
+	Units          int         `json:"units"`
+	PlaceOfService string      `json:"placeOfService"`
+	DiagnosisCode  string      `json:"diagnosisCode"`
+	ChargeCents    int64       `json:"chargeCents"`
+	StaffID        string      `json:"staffId"`
+	StaffName      string      `json:"staffName"`
+}
+
+func (l VisitLine) request() LineRequest {
+	return LineRequest{
+		VisitID: &l.VisitID, ServiceDate: l.ServiceDate, ServiceType: l.ServiceType, ProcedureCode: l.ProcedureCode, Units: &l.Units,
+		PlaceOfService: l.PlaceOfService, DiagnosisCode: l.DiagnosisCode, ChargeCents: l.ChargeCents, StaffID: &l.StaffID,
+	}
+}
+
 // DraftView is a Superbill with its lines and the three figures the prepare
 // screen shows: what the Client has paid, what this Superbill's lines come
 // to, and what is left after the Engagement's other issued Superbills.
 type DraftView struct {
-	SuperbillID           string     `json:"superbillId"`
-	EngagementID          string     `json:"engagementId"`
-	Status                Status     `json:"status"`
-	Reference             *string    `json:"reference,omitempty"`
-	CreatedAt             time.Time  `json:"createdAt"`
-	VoidedAt              *time.Time `json:"voidedAt,omitempty"`
-	VoidedByName          *string    `json:"voidedByName,omitempty"`
-	VoidReason            *string    `json:"voidReason,omitempty"`
-	Lines                 []Line     `json:"lines"`
-	AmountPaidCents       int64      `json:"amountPaidCents"`
-	OnLinesCents          int64      `json:"onLinesCents"`
-	OnOtherSuperbillCents int64      `json:"onOtherSuperbillsCents"`
-	LeftCents             int64      `json:"leftCents"`
-	Options               Options    `json:"options"`
+	SuperbillID  string     `json:"superbillId"`
+	EngagementID string     `json:"engagementId"`
+	Status       Status     `json:"status"`
+	Reference    *string    `json:"reference,omitempty"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	VoidedAt     *time.Time `json:"voidedAt,omitempty"`
+	VoidedByName *string    `json:"voidedByName,omitempty"`
+	VoidReason   *string    `json:"voidReason,omitempty"`
+	Lines        []Line     `json:"lines"`
+	// VisitLines is a line for each Visit this draft may hold, those on its
+	// lines now included. It is empty once the Superbill is not a draft.
+	VisitLines            []VisitLine `json:"visitLines"`
+	AmountPaidCents       int64       `json:"amountPaidCents"`
+	OnLinesCents          int64       `json:"onLinesCents"`
+	OnOtherSuperbillCents int64       `json:"onOtherSuperbillsCents"`
+	LeftCents             int64       `json:"leftCents"`
+	Options               Options     `json:"options"`
 }
 
 // DoulaOption is a Doula a line may name.
@@ -203,12 +248,8 @@ func lockedDraft(w http.ResponseWriter, r *http.Request, c staffauth.Call, notDr
 
 // PracticeToday is the Practice's current date, which a Claim reads too.
 func PracticeToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
-	zone, err := practicetimezone.Load(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", wrap(err)
-	}
-	return clock.Now(ctx).In(zone).Format(time.DateOnly), nil
+	day, err := practicetimezone.Today(ctx, tx, practiceID)
+	return string(day), wrap(err)
 }
 
 // PostDraftHandler starts a Superbill draft on an Engagement with one line
@@ -222,27 +263,6 @@ func PostDraftHandler() apierr.Endpoint[DraftView] {
 			internalError(w)
 			return
 		}
-		zone, err := practicetimezone.Load(ctx, tx, c.PracticeID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		var kind string
-		var endedOn *string
-		if err := tx.QueryRowContext(ctx,
-			`SELECT kind::text, pregnancy_ended_on::text FROM engagements WHERE id = $1`, c.EngagementID,
-		).Scan(&kind, &endedOn); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		lines, err := draftedLines(ctx, tx, c.EngagementID, endedOn, kind, zone)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
 		var id string
 		if err := tx.QueryRowContext(ctx,
 			`INSERT INTO superbills (practice_id, engagement_id, created_by) VALUES ($1, $2, $3) RETURNING id`,
@@ -251,6 +271,16 @@ func PostDraftHandler() apierr.Endpoint[DraftView] {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
+		}
+		drafted, err := draftedLines(ctx, tx, c.PracticeID, c.EngagementID, id)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		lines := make([]LineRequest, len(drafted))
+		for i, l := range drafted {
+			lines[i] = l.request()
 		}
 		if err := insertLines(ctx, tx, c.PracticeID, id, lines); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -263,7 +293,7 @@ func PostDraftHandler() apierr.Endpoint[DraftView] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(ctx, c, id, activity.ActionSuperbillDraftStarted, diff); err != nil {
+		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillDraftStarted, diff, activity.About(activity.DiffKeySuperbillID, id)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -278,38 +308,39 @@ func PostDraftHandler() apierr.Endpoint[DraftView] {
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
-// jscpd:ignore-start -- an Engagement-scoped Activity entry by the acting Staff member, the same call every Engagement write makes
-func recordActivity(ctx context.Context, c staffauth.Call, superbillID string, action activity.EngagementAction, diff jsontext.Value) error {
-	return wrap(activity.Record(ctx, c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   c.EngagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       activity.StaffActor(c.StaffID),
-	}, activity.About(activity.DiffKeySuperbillID, superbillID)))
-}
-
-// jscpd:ignore-end
-
-func draftedLines(ctx context.Context, tx *sql.Tx, engagementID string, endedOn *string, kind string, zone *time.Location) ([]LineRequest, error) {
+// draftedLines is a line for each Visit on the Engagement whose care has been
+// given and that is on no Claim and no Superbill but this one.
+func draftedLines(ctx context.Context, tx *sql.Tx, practiceID, engagementID, superbillID string) ([]VisitLine, error) {
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
+	var kind string
+	var endedOn *string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT kind::text, pregnancy_ended_on::text FROM engagements WHERE id = $1`, engagementID,
+	).Scan(&kind, &endedOn); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, wrap(err)
+	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, v.staff_id, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type, v.scheduled_end_at
-		   FROM visits v
+		`SELECT v.id, v.staff_id, COALESCE(s.name, $3), COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type, v.scheduled_end_at
+		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id
 		  WHERE v.engagement_id = $1 AND COALESCE(v.started_at, v.scheduled_at) IS NOT NULL
-		    AND NOT EXISTS (SELECT 1 FROM visit_billing_claims b WHERE b.visit_id = v.id)
-		  ORDER BY COALESCE(v.started_at, v.scheduled_at), v.id`, engagementID)
+		    AND NOT EXISTS (SELECT 1 FROM visit_billing_claims b WHERE b.visit_id = v.id AND NOT (b.kind = 'superbill' AND b.record_id = $2))
+		  ORDER BY COALESCE(v.started_at, v.scheduled_at), v.id`, engagementID, superbillID, activity.DepartedStaffName)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
 	}
 	defer func() { _ = rows.Close() }()
 	now := clock.Now(ctx)
-	lines := []LineRequest{}
+	lines := []VisitLine{}
 	for rows.Next() {
-		var visitID, staffID string
+		var visitID, staffID, staffName string
 		var m visit.Moment
-		if err := rows.Scan(&visitID, &staffID, &m.Start, &m.Minutes, &m.Recorded, &m.PlannedEnd); err != nil {
+		if err := rows.Scan(&visitID, &staffID, &staffName, &m.Start, &m.Minutes, &m.Recorded, &m.PlannedEnd); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -318,11 +349,10 @@ func draftedLines(ctx context.Context, tx *sql.Tx, engagementID string, endedOn 
 		}
 		st := DefaultServiceType(m, endedOn, zone, kind)
 		code := DefaultProcedureCode(st)
-		units := UnitsFromMinutes(code, nil)
-		lines = append(lines, LineRequest{
-			VisitID: &visitID, ServiceDate: m.ServiceDay(visit.DeriveType(m, endedOn, zone), endedOn, zone), ServiceType: st,
-			ProcedureCode: code, Units: &units, PlaceOfService: DefaultPlaceOfService(st),
-			DiagnosisCode: DefaultDiagnosis(st), StaffID: &staffID,
+		lines = append(lines, VisitLine{
+			VisitID: visitID, ServiceDate: m.ServiceDay(visit.DeriveType(m, endedOn, zone), endedOn, zone), ServiceType: st,
+			ProcedureCode: code, Units: UnitsFromMinutes(code, nil), PlaceOfService: DefaultPlaceOfService(st),
+			DiagnosisCode: DefaultDiagnosis(st), StaffID: staffID, StaffName: staffName,
 		})
 	}
 	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
@@ -350,11 +380,12 @@ func insertLines(ctx context.Context, tx *sql.Tx, practiceID, superbillID string
 }
 
 func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, error) {
-	v := DraftView{Lines: []Line{}}
+	v := DraftView{Lines: []Line{}, VisitLines: []VisitLine{}}
+	var practiceID string
 	if err := tx.QueryRowContext(ctx,
-		`SELECT s.id, s.engagement_id, s.status::text, s.reference, s.created_at, s.voided_at, st.name, s.void_reason
+		`SELECT s.id, s.practice_id, s.engagement_id, s.status::text, s.reference, s.created_at, s.voided_at, st.name, s.void_reason
 		   FROM superbills s LEFT JOIN staff st ON st.id = s.voided_by WHERE s.id = $1`, superbillID,
-	).Scan(&v.SuperbillID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt, &v.VoidedAt, &v.VoidedByName, &v.VoidReason); err != nil {
+	).Scan(&v.SuperbillID, &practiceID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt, &v.VoidedAt, &v.VoidedByName, &v.VoidReason); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, wrap(err)
 	}
@@ -388,6 +419,12 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
 		return v, wrap(err)
+	}
+	if v.Status == StatusDraft {
+		if v.VisitLines, err = draftedLines(ctx, tx, practiceID, v.EngagementID, superbillID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
 	}
 	if v.AmountPaidCents, err = AmountPaidCents(ctx, tx, v.EngagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -525,7 +562,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(r.Context(), c, c.ID("superbillId"), activity.ActionSuperbillDraftDeleted, jsontext.Value(`{}`)); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillDraftDeleted, jsontext.Value(`{}`), activity.About(activity.DiffKeySuperbillID, c.ID("superbillId"))); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -595,22 +632,27 @@ func withUnits(lines []LineRequest) []LineRequest {
 	return out
 }
 
-// checkReferences refuses a line whose Visit is not on this Engagement or is
-// already on another Superbill that is not void, and one whose doula is not a
-// member of this Practice.
+// checkReferences refuses a line whose Visit is not on this Engagement, is not
+// over, or is already on a Claim or another Superbill that is not void, and one
+// whose doula is not a member of this Practice.
 func checkReferences(w http.ResponseWriter, r *http.Request, c staffauth.Call, superbillID string, lines []LineRequest) bool {
 	for i, l := range lines {
 		if l.VisitID != nil {
-			var onThisEngagement bool
-			if err := c.Tx.QueryRowContext(r.Context(),
-				`SELECT EXISTS (SELECT 1 FROM visits WHERE id = $1 AND engagement_id = $2)`, *l.VisitID, c.EngagementID,
-			).Scan(&onThisEngagement); err != nil {
+			var times visitTimes
+			err := c.Tx.QueryRowContext(r.Context(),
+				`SELECT `+visitTimesColumns+` FROM visits v WHERE v.id = $1 AND v.engagement_id = $2`, *l.VisitID, c.EngagementID,
+			).Scan(&times.start, &times.minutes, &times.plannedEnd)
+			if errors.Is(err, sql.ErrNoRows) {
+				lineError(w, i, "visitId", "Choose a Visit on this Engagement")
+				return false
+			}
+			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				internalError(w)
 				return false
 			}
-			if !onThisEngagement {
-				lineError(w, i, "visitId", "Choose a Visit on this Engagement")
+			if !times.given(clock.Now(r.Context())) {
+				refuse(w, MsgVisitNotOver, lineKey(i, "visitId"), detailVisitNotOver)
 				return false
 			}
 			var elsewhere bool

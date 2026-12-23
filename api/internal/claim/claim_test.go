@@ -56,35 +56,39 @@ type env struct {
 	eligibilityOff *atomic.Bool
 	// now is when the payer answers and the outbox drains; moveTo changes it.
 	now time.Time
+	// tick is how far the webhook's clock moves each time it is read.
+	tick time.Duration
+}
+
+func (e *env) tickingClock() time.Time {
+	e.now = e.now.Add(e.tick)
+	return e.now
 }
 
 // newEnv is an Owner who is also a Doula, at a Brooklyn Practice with a Rochester Client, ready to
 // bill New York Medicaid: the agreement accepted, live claims and remittance enrollments, her
-// Program enrollment and Certification Statement, and a confirmed Payer on the
+// Program enrollment, her Certification Statement and the group's, and a confirmed Payer on the
 // Engagement. A test breaks one thing and reads the Problem it names.
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
 	return newEnvAs(t, ownerDoula(), opts...)
 }
 
-var parallelTests sync.Map
-
 func ownerDoula() []fixture.StaffOption {
 	return []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}
 }
 
+// running is the tests already parallel: a test may want two Practices.
+var running sync.Map
+
 // newEnvAs is newEnv with a different Staff member at the screen. An Owner
-// who is not her accepts the agreement.
-//
-// It marks the test parallel: each one has a database, a fake clearinghouse
-// and a registry of its own, and one at a time they were the longest package
-// in CI (#4091). A parent that has subtests with an env each asserts nothing
-// after them. A test that changes something the whole process shares, such as
-// the logger's output, uses serialEnvAs.
+// who is not her accepts the agreement. The test then runs beside the others:
+// each has its own database, and one after another they pass go test's
+// 10-minute limit on a CI runner. A test that changes something the
+// whole process shares, such as the logger's output, uses serialEnvAs.
 func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	// A test may build more than one env, and Parallel panics on a second call.
-	if _, marked := parallelTests.LoadOrStore(t, true); !marked {
+	if _, again := running.LoadOrStore(t, true); !again {
 		t.Parallel()
 	}
 	return serialEnvAs(t, staff, opts...)
@@ -104,10 +108,13 @@ func serialEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.Scen
 		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
 	}, opts...)
 	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry, eligibilityOff: off, now: today}
-	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Brooklyn' WHERE id = $2`, groupNPI, e.Practice.ID)
+	e.Exec(`UPDATE practices SET billing_npi = $1, billing_name = 'Test Doulas LLC', billing_ein = '123456789', billing_phone = '585-555-0100',
+	        billing_address_line1 = '1 Test Street', billing_address_locality = 'Brooklyn', billing_address_region = 'NY', billing_address_postal_code = '11201' WHERE id = $2`, groupNPI, e.Practice.ID)
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
-	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)
+	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_line1 = '2 Test Street', address_locality = 'Rochester', address_region = 'NY',
+	        address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)
 	e.enrollDoula(e.Staff.ID, "medicaid-ny")
+	e.signGroupStatement("2027-01-05")
 	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, live_from)
 	        VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), '2027-01-02'), ($1, 'medicaid-ny', 'remittance', 'live', now(), now(), '2027-01-02')`, e.Practice.ID)
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/billing-setup/agreement"), http.StatusOK, e.As(e.Colleague(fixture.Owner())),
@@ -135,7 +142,7 @@ func (e *env) secondDoula() fixture.StaffRecord {
 
 func (e *env) enrollDoula(staffID, payerID string) {
 	e.T.Helper()
-	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = '2027-01-05' WHERE practice_id = $1 AND staff_id = $2`, e.Practice.ID, staffID)
+	testdb.SignStatements(e.T, e.DB, e.Practice.ID, staffID, "2027-01-05")
 	e.Exec(`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status, effective_from, group_npi)
 	        SELECT $1, id, $3, 'active', '2027-01-02', $4 FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`,
 		e.Practice.ID, staffID, payerID, groupNPI)
@@ -434,7 +441,7 @@ func TestDraft_WhileEnrollmentIsPendingItStandsAndShowsDaysLeft(t *testing.T) {
 func TestDraft_EachReadyToBillFailureIsNamed(t *testing.T) {
 	e := newEnv(t)
 	e.Exec(`UPDATE program_enrollments SET status = 'applied' WHERE practice_id = $1`, e.Practice.ID)
-	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = NULL WHERE practice_id = $1`, e.Practice.ID)
+	e.signStatement()
 	e.Exec(`UPDATE staff SET npi = NULL WHERE id = $1`, e.Staff.ID)
 
 	e.wantCodes(e.draft(e.visit(visitDay, 45)), "doula_applied", "doula_no_certification_statement", claim.CodeRenderingNPIMissing)
@@ -499,7 +506,7 @@ func TestDraft_ThePayerGoneFromTheDateIsNamed(t *testing.T) {
 func TestDraft_ARateNotInTheFileForTheDateIsNamed(t *testing.T) {
 	e := newEnv(t)
 	e.Exec(`UPDATE payer_periods SET effective_from = '2023-01-01' WHERE engagement_id = $1`, e.Engagement.ID)
-	e.wantCodes(e.draft(e.visit("2023-06-01", 45)), claim.CodeNoRate, "doula_not_started")
+	e.wantCodes(e.draft(e.visit("2023-06-01", 45)), claim.CodeNoRate, claim.CodeRecommendationNeeded, "doula_not_started", codeStatementGap, codeGroupGap)
 }
 
 func TestDraft_AManagedCarePlanWarnsItsRateIsNotPublishedAndShowsNoDeadline(t *testing.T) {

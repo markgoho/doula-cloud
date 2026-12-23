@@ -16,18 +16,20 @@ import (
 )
 
 // Item is one item as Staff read it, on the Visit it belongs to. AddedBy is
-// the Client's name or the Staff member's.
+// the Client's name or the Staff member's. AddedByStaffID is empty when the
+// Client added it.
 type Item struct {
-	ItemID  string     `json:"itemId"`
-	Text    string     `json:"text"`
-	AddedBy string     `json:"addedBy"`
-	AddedAt time.Time  `json:"addedAt"`
-	DoneBy  string     `json:"doneBy,omitempty"`
-	DoneAt  *time.Time `json:"doneAt,omitempty"`
+	ItemID         string     `json:"itemId"`
+	Text           string     `json:"text"`
+	AddedBy        string     `json:"addedBy"`
+	AddedByStaffID string     `json:"addedByStaffId,omitempty"`
+	AddedAt        time.Time  `json:"addedAt"`
+	DoneBy         string     `json:"doneBy,omitempty"`
+	DoneAt         *time.Time `json:"doneAt,omitempty"`
 }
 
 func staffItem(i row) Item {
-	item := Item{ItemID: i.id, Text: i.text, AddedAt: i.addedAt, DoneAt: i.doneAt}
+	item := Item{ItemID: i.id, Text: i.text, AddedByStaffID: i.staffID.String, AddedAt: i.addedAt, DoneAt: i.doneAt}
 	if i.staffID.Valid {
 		item.AddedBy = nameOr(i.staffName)
 	} else {
@@ -106,6 +108,28 @@ func AddHandler() apierr.Endpoint[Item] {
 		}
 		answerStaff(w, r, c, id, http.StatusCreated)
 	}, staffauth.Engagement())
+}
+
+// ChangeHandler rewrites an open item the calling Staff member added. No role
+// reaches a colleague's or the Client's.
+func ChangeHandler() apierr.Endpoint[Item] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Item], r *http.Request, c staffauth.Call) {
+		itemID := c.ID(wildcardItem)
+		if change(w, r, c.Tx, c.EngagementID, itemID, theStaffMember(c)) {
+			answerStaff(w, r, c, itemID, http.StatusOK)
+		}
+	}, staffauth.PathID("item", wildcardItem), staffauth.Engagement())
+}
+
+// RemoveHandler takes away an open item the calling Staff member added.
+func RemoveHandler() apierr.Endpoint[apierr.NoBody] {
+	return staffauth.HandlerOf(func(w apierr.Reply[apierr.NoBody], r *http.Request, c staffauth.Call) {
+		remove(w, r, c.Tx, c.EngagementID, c.ID(wildcardItem), theStaffMember(c))
+	}, staffauth.PathID("item", wildcardItem), staffauth.Engagement())
+}
+
+func theStaffMember(c staffauth.Call) author {
+	return author{staffID: &c.StaffID, actor: activity.StaffActor(c.StaffID)}
 }
 
 // DoneHandler marks an item done for the next Visit or, with none to come,

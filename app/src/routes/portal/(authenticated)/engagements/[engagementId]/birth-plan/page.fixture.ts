@@ -29,7 +29,7 @@ export const instance: Instance = {
 	// name, so the 320px sweep meets the masthead at its widest.
 	masthead: {
 		clientName: 'Anne-Marie Ochieng-Whitfield',
-		doulas: ['Persephone Abernathy-Castellanos', 'Lena Vasquez'],
+		doulas: ['Lena Vasquez', 'Persephone Abernathy-Castellanos'],
 		practiceName: 'Highland Midwifery and Doula Group of the Finger Lakes',
 		changedOn: '2026-10-27'
 	},

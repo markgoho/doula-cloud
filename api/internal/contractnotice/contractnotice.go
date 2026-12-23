@@ -128,7 +128,7 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				// coverage:ignore reason: a live invitation always carries its token (00032)
 				return "", "", "", &outbox.DeadLetterError{Reason: "invitation has no token"}
 			}
-			link = mailer.AppBaseURL + "/portal/accept-invite?token=" + p.inviteToken.String
+			link = mailer.AppBaseURL + "/portal/accept-invite#token=" + p.inviteToken.String
 		}
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE contract_notice_outbox SET sent_to_address = $2 WHERE id = $1`, p.id, p.email.String,

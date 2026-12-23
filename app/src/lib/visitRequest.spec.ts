@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { RefusalError } from './formErrors.js';
 import { bodyText } from './testResponse.js';
 import {
 	RequestMovedOn,
@@ -19,6 +20,7 @@ function reply(status: number, body: unknown = {}): Response {
 	return {
 		ok: status < 400,
 		status,
+		headers: new Headers(),
 		json: () => Promise.resolve(body),
 		text: () => Promise.resolve(JSON.stringify(body))
 	} as Response;
@@ -126,5 +128,17 @@ describe('the requests it sends', () => {
 		const moved = vi.fn().mockResolvedValue(reply(409, { code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }));
 		await expect(cancelVisitRequest(moved, 'e1')).rejects.toBeInstanceOf(RequestMovedOn);
 		await expect(cancelVisitRequest(moved, 'e1')).rejects.toThrow('That request was already answered');
+	});
+
+	it.each(['CONFLICT', 'FAILED_PRECONDITION'])('reads a 409 %s on an ask as the request having moved on', async (code) => {
+		const fetcher = () => Promise.resolve(Response.json({ code, message: 'You already asked for a visit' }, { status: 409 }));
+		await expect(askForVisit(fetcher, 'e1', input)).rejects.toThrow(new RequestMovedOn('You already asked for a visit'));
+	});
+
+	it.each(['SOMETHING_ELSE', 'IDEMPOTENCY_KEY_REUSED', 'IDEMPOTENCY_KEY_IN_FLIGHT'])('does not read a 409 %s as the request having moved on', async (code) => {
+		const fetcher = () => Promise.resolve(Response.json({ code, message: 'That did not go through' }, { status: 409 }));
+		const refused = askForVisit(fetcher, 'e1', input);
+		await expect(refused).rejects.toBeInstanceOf(RefusalError);
+		await expect(refused).rejects.toThrow('That did not go through');
 	});
 });

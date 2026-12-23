@@ -93,8 +93,12 @@ describe('the values the retired detail sentence held (#3986)', () => {
 
 	it('says a refund was made in the Stripe account', () => {
 		expect(value({ kind: 'amount', values: { amountCents: -5000, origin: 'stripe_dashboard' } }, 'payment_refunded')).toEqual({
-			fact: "-$50.00, in this Practice's Stripe account"
+			fact: "$50.00, in this Practice's Stripe account"
 		});
+	});
+
+	it('shows a reversed Payment with no minus sign', () => {
+		expect(value({ kind: 'amount', values: { amountCents: -5000 } }, 'payment_reversed')).toEqual({ fact: '$50.00' });
 	});
 
 	it('names the Doula and the days on call now', () => {
@@ -150,6 +154,16 @@ describe('entryValue', () => {
 		expect(value({ kind: 'change', values: { timezoneAfter: 'America/Chicago' } })).toEqual({ fact: 'America/Chicago' });
 		expect(value({ kind: 'change', values: { nameAfter: '' } })).toBeUndefined();
 		expect(value({ kind: 'change', values: { other: 1 } })).toBeUndefined();
+	});
+
+	it('reads the number for urgent calls on both sides, set or not (#3933)', () => {
+		const set = { phoneBefore: '', lineBefore: '', phoneAfter: '+15855550142', lineAfter: 'Labor' };
+		const removed = { phoneBefore: '+15855550142', lineBefore: 'Labor', phoneAfter: '', lineAfter: '' };
+		expect(named('practice_urgent_calls_changed', set)).toEqual({ was: 'Not set', now: '(585) 555-0142, Labor' });
+		expect(named('practice_urgent_calls_changed', removed)).toEqual({
+			was: '(585) 555-0142, Labor',
+			now: 'Not set'
+		});
 	});
 
 	it('reads the Visit that started care, and the phases when no Visit did', () => {
@@ -249,6 +263,8 @@ describe('entryValue', () => {
 		expect(value({ kind: 'gap', values: { before: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-18T20:00:00Z' } } })).toEqual({
 			fact: 'Dec 16, 9:00am to Dec 18, 3:00pm'
 		});
+		expect(value({ kind: 'decline', values: { reason: 'I am away that week' } })).toEqual({ fact: 'I am away that week' });
+		expect(value({ kind: 'decline', values: {} })).toBeUndefined();
 		expect(value({ kind: 'gap', values: {} })).toBeUndefined();
 		expect(value({ kind: 'export', values: { count: 3 } }, 'nothing_exported')).toBeUndefined();
 		expect(value({ kind: 'export', values: { rows: 16, owes: true } }, 'clients_exported')).toEqual({ fact: '16 Clients: who owe money' });

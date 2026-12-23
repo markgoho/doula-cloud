@@ -10,8 +10,8 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
@@ -33,7 +33,7 @@ const (
 // shows on the Claim. Only a remittance moves the Claim to paid or not paid;
 // where one paid nothing and did not say why, the answer settles whether the
 // payer denied the Claim or paid it at zero (#3863).
-func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
+func CheckStatusHandler(payers clearinghouse.Client) apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
@@ -43,7 +43,7 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 		if !ok || !agreementHolds(ctx, w, c) {
 			return
 		}
-		if view.ClaimStatus.State != StateWithPayer && !view.ClaimStatus.offers(ActionCheckStatus) {
+		if view.ClaimStatus.State != StateWithPayer && !view.ClaimStatus.offers(ActionCheckStatus) && !view.ClaimStatus.CanCheckStatus {
 			refuse(w, MsgNotWithPayer)
 			return
 		}
@@ -68,7 +68,7 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 			refuse(w, msgStatusNotEnrolled+payer.Name+" yet")
 			return
 		}
-		if !statementHolds(ctx, w, c, view) {
+		if !statementHolds(ctx, w, c, view, false) {
 			return
 		}
 		req, err := buildStatusRequest(ctx, c.Tx, c.PracticeID, view, payer)
@@ -77,7 +77,7 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		result, err := client.CheckClaimStatus(ctx, req)
+		result, err := payers.CheckClaimStatus(ctx, req)
 		if err != nil {
 			apierr.WriteError(w, MsgPayerUnreachable, http.StatusBadGateway)
 			return
@@ -97,17 +97,12 @@ func takesStatusCheck(payer payerrates.Payer) bool {
 
 func buildStatusRequest(ctx context.Context, tx *sql.Tx, practiceID string, view View, payer payerrates.Payer) (clearinghouse.ClaimStatusRequest, error) {
 	var req clearinghouse.ClaimStatusRequest
-	var clientID string
-	if err := tx.QueryRowContext(ctx, `SELECT client_id FROM engagements WHERE id = $1`, view.EngagementID).Scan(&clientID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return req, wrap(err)
-	}
 	billing, err := practicebilling.Read(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, wrap(err)
 	}
-	sub, err := loadSubscriber(ctx, tx, clientID, view.Lines[0].periodID)
+	sub, err := loadSubscriber(ctx, tx, view.ClaimID, view.Lines[0].periodID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, err
@@ -168,6 +163,10 @@ func recordStatusCheck(ctx context.Context, c staffauth.Call, view View, result 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	return wrap(engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimStatusChecked,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffFileID: fileID, "found": found != nil, "category": s.Category, "status": s.Status}))
+	if err := client.EraseArrivedPayerWords(ctx, c.Tx, view.ClaimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimStatusChecked,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffFileID: fileID, "found": found != nil, "category": s.Category, "status": s.Status, diffHeldValues: view.ClaimStatus.reach.held})
 }

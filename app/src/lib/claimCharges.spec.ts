@@ -14,20 +14,21 @@ import { jsonResponse } from './testResponse.js';
 
 const visit: ClaimCharge = { procedureCode: 'T1032', modifiers: [], unit: 'visit', amountCents: 12_000 };
 const birth: ClaimCharge = { procedureCode: 'T1033', modifiers: [], unit: 'birth' };
+const card = { charges: [visit, birth], rules: [] };
 const path = '/api/practices/practice-1/claim-charges';
 
 describe('claim charges', () => {
 	it('reads the charges from the Practice path', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ charges: [visit, birth] }));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(card));
 
-		expect(await loadClaimCharges(fetcher, 'practice-1')).toEqual([visit, birth]);
+		expect(await loadClaimCharges(fetcher, 'practice-1')).toEqual(card);
 		expect(fetcher).toHaveBeenCalledWith(path);
 	});
 
 	it('puts every charge as JSON', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ charges: [visit, birth] }));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(card));
 
-		expect(await saveClaimCharges(fetcher, 'practice-1', [visit, birth])).toEqual([visit, birth]);
+		expect(await saveClaimCharges(fetcher, 'practice-1', [visit, birth])).toEqual(card);
 
 		const [sentTo, init] = defined(sentRequests(fetcher)[0]);
 		expect(sentTo).toBe(path);

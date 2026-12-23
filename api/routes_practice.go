@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/export"
 	"doula-cloud/api/internal/feepayment"
+	"doula-cloud/api/internal/handoff"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/mailsuppress"
 	"doula-cloud/api/internal/message"
@@ -35,6 +36,7 @@ import (
 	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/superbill"
+	"doula-cloud/api/internal/urgentcall"
 	"doula-cloud/api/internal/visit"
 	"doula-cloud/api/internal/visitlist"
 	"doula-cloud/api/internal/visitrequest"
@@ -72,6 +74,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})))
 	visit.Mount(g, ir, d.NudgeEnqueuer)
 	oncall.Mount(g, ir, d.NudgeEnqueuer)
+	handoff.Mount(g, ir)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)
 	visitrequest.Mount(g, ir, d.DB)
 	visitlist.Mount(g, ir, d.DB)
@@ -82,6 +85,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicetimezone.Mount(g, ir)
 	practicename.Mount(ir)
 	practicebilling.Mount(g, ir)
+	urgentcall.Mount(g, ir)
 	claimcharge.Mount(g, ir)
 	claimsagreement.Mount(g, ir)
 	programenrollment.Mount(g, ir)

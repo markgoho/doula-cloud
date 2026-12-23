@@ -243,7 +243,7 @@ func TestPracticeInvoices_PagesUnderADoula(t *testing.T) {
 		if !page.HasMore {
 			break
 		}
-		page = e.practiceInvoices(query, "cursor="+*page.NextCursor)
+		page = e.invoicesAfter(*page.NextCursor, query)
 	}
 	if len(seen) != count {
 		t.Fatalf("rows = %d, want %d", len(seen), count)

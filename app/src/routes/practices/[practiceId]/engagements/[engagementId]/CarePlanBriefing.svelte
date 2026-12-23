@@ -13,11 +13,13 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import SwapEntry from '#lib/components/molecules/SwapEntry.svelte';
-	import ClientFieldAnswers from '#lib/components/organisms/ClientFieldAnswers.svelte';
+	import ClientFieldAnswers, { clientFieldTargetId } from '#lib/components/organisms/ClientFieldAnswers.svelte';
 	import { RefusalError } from '#lib/formErrors.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import { answerWords, type Answers, type Field } from '#lib/planInstance.js';
 	import { refusalView, type RefusalView } from '#lib/refusalView.js';
+	import type { AnswerConflict } from './planSection.svelte.js';
+	import SavedAnswer, { conflictView } from './SavedAnswer.svelte';
 
 	interface Properties {
 		fields: Field[];
@@ -28,20 +30,45 @@
 		*/
 		changeLine: string;
 		/**
-		Saves one answer; an empty value clears it. True once it is saved; false
-		for a refusal whose words are in `error`; or the `RefusalError` itself,
-		which carries the status and the fields the BFF named.
+		The answers as the open question's form holds them.
 		*/
-		onSave: (field: Field, value: FieldValue) => Promise<boolean | RefusalError>;
+		draft: Answers;
 		/**
-		Called when a form opens or is canceled, so the caller drops a failed save's error.
+		The answers a colleague saved after they were opened, which refused the save.
+		*/
+		conflicts: AnswerConflict[];
+		onOpen: () => void;
+		onChange: (fieldId: string, value: FieldValue) => void;
+		onUseSaved: (fieldId: string) => void;
+		/**
+		Saves the open answer; an empty value clears it. True once it is saved;
+		false for a conflict, or a refusal whose words are in `error`; or the
+		`RefusalError` itself, which carries the status and the fields the BFF named.
+		*/
+		onSave: () => Promise<boolean | RefusalError>;
+		/**
+		Called when a form is canceled, so the caller drops a refused save.
 		*/
 		onDismiss: () => void;
 		error: string;
 		isBusy: boolean;
 	}
 
-	let { fields, answers, clientName, changeLine, onSave, onDismiss, error, isBusy }: Properties = $props();
+	let {
+		fields,
+		answers,
+		clientName,
+		changeLine,
+		draft,
+		conflicts,
+		onOpen,
+		onChange,
+		onUseSaved,
+		onSave,
+		onDismiss,
+		error,
+		isBusy
+	}: Properties = $props();
 
 	const idPrefix = $props.id();
 
@@ -61,31 +88,33 @@
 	});
 
 	let openFieldId = $state<string>();
-	let draft = $state<FieldValue>('');
 	let refocusedId = $state<string>();
 	let savedFieldId = $state<string>();
 	const answerSaved = actStatus();
 	let refusal = $state<RefusalError>();
+	let isSaving = false;
 
 	// A refused save keeps what was typed and says what was refused, aimed at
 	// the one question the form asks (design call item 18).
 	const refused = $derived.by(() => {
 		const none: RefusalView & { fieldErrors: Record<string, string> } = { errors: [], fieldErrors: {} };
 		const field = fields.find((candidate) => candidate.id === openFieldId);
-		if (!field || (!refusal && !error)) return none;
-		const targetId = `${idPrefix}-${field.id}`;
+		if (!field) return none;
+		if (!refusal && !error) return { ...none, ...conflictView(conflicts, idPrefix) };
+		const targetId = clientFieldTargetId(idPrefix, field);
 		const view: RefusalView = refusal
 			? refusalView(refusal, Object.fromEntries([...Object.keys(refusal.details ?? {}), 'answer'].map((key) => [key, targetId])))
 			: { errors: [{ message: error, targetId }] };
 		return { ...view, fieldErrors: view.errors[0] ? { [field.id]: view.errors[0].message } : {} };
 	});
 
+	// A save still out keeps its form, so its refusal has somewhere to land.
 	function open(field: Field) {
-		onDismiss();
+		if (isSaving) return;
+		onOpen();
 		refusal = undefined;
 		answerSaved.clear();
 		refocusedId = undefined;
-		draft = (answers[field.id] as FieldValue | undefined) ?? (field.type === 'multi_select' ? [] : '');
 		openFieldId = field.id;
 	}
 
@@ -99,7 +128,9 @@
 	async function save(event: SubmitEvent, field: Field) {
 		event.preventDefault();
 		refusal = undefined;
-		const result = await onSave(field, draft);
+		isSaving = true;
+		const result = await onSave();
+		isSaving = false;
 		if (result instanceof RefusalError) refusal = result;
 		if (result !== true) return;
 		openFieldId = undefined;
@@ -116,6 +147,13 @@
 		if (event.key === 'Escape') cancel(field);
 	}
 </script>
+
+{#snippet savedNow({ id }: { id: string })}
+	{@const conflict = conflicts.find(({ field }) => field.id === id)}
+	{#if conflict}
+		<SavedAnswer {conflict} {idPrefix} onUse={onUseSaved} />
+	{/if}
+{/snippet}
 
 <stack-l space="var(--space-4)">
 	<Text text="Only Staff see this; {clientName} never does. {changeLine}" tone="muted" />
@@ -176,10 +214,11 @@
 								{/if}
 								<ClientFieldAnswers
 									fields={[field]}
-									values={{ [field.id]: draft }}
-									onChange={(_id, value) => (draft = value)}
+									values={draft}
+									{onChange}
 									errors={refused.fieldErrors}
 									{idPrefix}
+									beneath={savedNow}
 								/>
 								{#if refused.forbidden}
 									<Notice variant="error" message={refused.forbidden} isFocusedOnAppear />

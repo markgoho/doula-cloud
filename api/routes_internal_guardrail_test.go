@@ -17,6 +17,7 @@ import (
 var wantInternalRoutes = []string{
 	"POST /api/internal/billing/queue-date-reminders",
 	"POST /api/internal/claims/process-submission-outbox",
+	"POST /api/internal/claims/recurring-differences",
 	"POST /api/internal/feedback/process-issue-outbox",
 	"POST /api/internal/consultation-requests/expire-waiting",
 	"POST /api/internal/consultation-requests/sweep-rate-limits",

@@ -6,8 +6,9 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import RecordPayerAnswer from './RecordPayerAnswer.svelte';
 	import VoidClaim from './VoidClaim.svelte';
-	import { stepClaim, type ClaimDraft, type ClaimReference, type ClaimStep } from '../claim.js';
+	import { spokenAnswerRows, stepClaim, type ClaimDraft, type ClaimReference, type ClaimStep } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -43,19 +44,26 @@
 	});
 
 	const reviewRows = $derived.by(() => {
-		if (standing.state !== 'cannot_send_again') return [];
 		const review = standing.review;
+		if (!review && standing.state !== 'cannot_send_again') return [];
 		if (!review) return [{ label: 'Review or appeal', value: 'None on record' }];
 		return [
+			...(review.requestBy ? [{ label: 'Ask by', value: formatCalendarDay(review.requestBy) }] : []),
 			{ label: 'Review', value: review.name },
 			{ label: 'For', value: review.for },
 			{ label: 'Needs', value: review.needs },
-			review.requestBy
-				? { label: 'Ask by', value: formatCalendarDay(review.requestBy) }
-				: { label: 'Time to ask', value: `${review.days} days from the date of that denial` },
+			...(review.requestBy ? [] : [{ label: 'Time to ask', value: `${review.days} days from the date of that denial` }]),
 			...review.sendTo.map((address, index) => ({ label: index === 0 ? 'Send to' : 'Or', value: address }))
 		];
 	});
+
+	const refusedWithdrawals = $derived(
+		(claim.refusedWithdrawals ?? []).map((refused) => [
+			{ label: 'Withdrawal not accepted', value: formatCalendarDay(refused.answeredOn) },
+			{ label: 'Payer says', value: refused.payerSays },
+			{ label: 'Withdrawal sent', value: `${formatCalendarDay(refused.sentOn)}, ${refused.sentByName}` }
+		])
+	);
 
 	function stepFor(code: string): ClaimStep {
 		if (code === 'refile') return 'refile';
@@ -100,9 +108,25 @@
 			<Text text={action.text} />
 		{/if}
 	{/if}
+	{#if standing.canCheckStatus}
+		<div>
+			<Button label="Check status" variant="secondary" loading={isWorking} onClick={() => act('check-status')} />
+		</div>
+	{/if}
+	{#if standing.canRecordAnswer}
+		{#key claim.spokenAnswers?.length}
+			<RecordPayerAnswer {reference} {onChange} />
+		{/key}
+	{/if}
 	{#if standing.canVoid}
 		<VoidClaim {reference} {onChange} />
 	{/if}
+	{#each claim.spokenAnswers ?? [] as said, index (index)}
+		<SummaryList rows={spokenAnswerRows(said)} />
+	{/each}
+	{#each refusedWithdrawals as rows, index (index)}
+		<SummaryList {rows} />
+	{/each}
 	{#if refusal}
 		<Notice variant="error" message={refusal} />
 	{/if}

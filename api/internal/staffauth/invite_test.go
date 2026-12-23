@@ -370,19 +370,26 @@ func TestInviteHandler_Rejects(t *testing.T) {
 }
 
 func TestInviteHandler_NonOwnerForbidden(t *testing.T) {
-	db := testdb.New(t)
-	const doulaUID = "doula-invites"
-	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, doulaUID, []string{doulaRole}, employeeType) // '{doula}'
+	for _, role := range []string{adminRole, doulaRole} {
+		t.Run(role, func(t *testing.T) {
+			db := testdb.New(t)
+			uid := role + "-invites"
+			practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, uid, []string{role}, employeeType)
 
-	srv, session, _ := newInviteServer(t, db, doulaUID)
-	defer srv.Close()
+			srv, session, _ := newInviteServer(t, db, uid)
+			defer srv.Close()
 
-	resp := postInvite(t, srv, session, practiceID, staffauth.InviteRequest{
-		Email: "nope@example.com", Roles: []string{doulaRole}, EmploymentType: employeeType,
-	})
-	defer resp.Body.Close()
+			resp := postInvite(t, srv, session, practiceID, staffauth.InviteRequest{
+				Email: "nope@example.com", Roles: []string{doulaRole}, EmploymentType: employeeType,
+			})
+			defer resp.Body.Close()
 
-	reqtest.RequireStatus(t, resp, http.StatusForbidden)
+			reqtest.RequireStatus(t, resp, http.StatusForbidden)
+			if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM practice_invitations WHERE practice_id = $1`, practiceID); n != 0 {
+				t.Fatalf("invitations = %d, want none from a refused invite", n)
+			}
+		})
+	}
 }
 
 func TestRevokeInvitationHandler_Success(t *testing.T) {

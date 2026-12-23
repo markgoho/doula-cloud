@@ -6,7 +6,7 @@ import { API_URL } from './ports';
 import { readStaffInviteToken } from './stack';
 import { drainUntilMailArrives, readMailbox } from './outboxMail';
 import { enterPractice, signIn } from './auth';
-import { enrollSecondFactor, verifyEmail } from './mfa';
+import { EMULATOR_URL, enrollSecondFactor, signInEnrolled, verifyEmail } from './mfa';
 import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 import { STUB_TOTP_CODE, stubTotpFactor } from './totpStub';
 
@@ -75,6 +75,26 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 	// exist without one, and an Owner vouching for herself is not the act
 	// this screen is about.
 	const doulaStaffId = await inviteAndAcceptDoula();
+
+	// #4180: until the doula holds a second factor there is nothing to
+	// recover, so the page offers no code. The Access heading is the
+	// Owner's last section, drawn once the member has loaded.
+	const doulaPage = `/practices/${practiceId}/staff/${doulaStaffId}`;
+	await enterPractice(context, page, ownerHeaders, practiceId);
+	const [recovery] = await Promise.all([
+		page.waitForResponse((response) => response.url().endsWith(`${doulaPage}/mfa-recovery`)),
+		page.goto(doulaPage)
+	]);
+	expect(await readJson<{ hasSecondFactor: boolean }>(recovery)).toEqual({ hasSecondFactor: false });
+	await expect(page.getByRole('heading', { name: 'Access' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Send a recovery code' })).toHaveCount(0);
+
+	const doulaSignIn = await request.post(
+		`${EMULATOR_URL}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-key`,
+		{ data: { email: doulaEmail, password, returnSecureToken: true } }
+	);
+	const doula = await readJson<{ idToken: string; localId: string }>(doulaSignIn);
+	await signInEnrolled(request, doula.idToken, doula.localId);
 
 	// The Owner's way in is the roster, so that is where this starts.
 	await enterPractice(context, page, ownerHeaders, practiceId);
@@ -178,7 +198,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 	await page.getByLabel('Email address').fill(doulaEmail);
 	await page.getByLabel('Recovery code').fill('00000000');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByText('this code is invalid or has expired').first()).toBeVisible();
+	await expect(page.getByText('That code did not work').first()).toBeVisible();
 
 	// The same sentence for an address the service has never heard of --
 	// #168's whole point, and the one thing a screen can get wrong by
@@ -186,7 +206,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 	await page.getByLabel('Email address').fill(uniqueEmail('nobody'));
 	await page.getByLabel('Recovery code').fill(code!);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page.getByText('this code is invalid or has expired').first()).toBeVisible();
+	await expect(page.getByText('That code did not work').first()).toBeVisible();
 
 	/**
 	 * Invites a doula through the real invite screen and accepts through
@@ -214,7 +234,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 		// token is in neither -- so there is nothing left here to assert.
 		const token = await readStaffInviteToken(request, invitationId);
 
-		await page.goto(`/accept-invite?token=${token}`);
+		await page.goto(`/accept-invite#token=${token}`);
 		const [doulaFirstName, ...doulaLastName] = doulaName.split(' ');
 		await page.getByLabel('First name').fill(defined(doulaFirstName));
 		await page.getByLabel('Last name').fill(doulaLastName.join(' '));

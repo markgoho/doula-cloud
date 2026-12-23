@@ -1,20 +1,23 @@
 package staffauth_test
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/authtoken"
 	"doula-cloud/api/internal/mfarecoverymail"
 	"doula-cloud/api/internal/testdb"
 )
 
-func newSpendServer(accounts *authntest.FakeAccountManager, db *testdb.DB) *httptest.Server {
+func newSpendServer(accounts authn.AccountManager, db *testdb.DB) *httptest.Server {
 	return serveStaffauth(db, authntest.Verifier{}, accounts)
 }
 
@@ -163,6 +166,118 @@ func TestSpendMFARecoveryHandler_IssuedCode(t *testing.T) {
 	if reason != "owner_vouched" || actorStaffID != ownerID {
 		t.Fatalf("event = (%q, %q), want (owner_vouched, %q)", reason, actorStaffID, ownerID)
 	}
+	if n := testdb.Scalar[int](t, db.Admin,
+		`SELECT count(*) FROM session_notice_outbox WHERE identity_uid = $1 AND kind = 'mfa_recovery_cleared'`, targetUID); n != 1 {
+		t.Fatalf("mfa_recovery_cleared notices = %d, want 1", n)
+	}
+}
+
+// TestSpendMFARecoveryHandler_NoSecondFactor is #4180: with no factor enrolled
+// when the code is spent, the sessions end and the row and the mail say that
+// alone, for a vouched code and a saved one.
+func TestSpendMFARecoveryHandler_NoSecondFactor(t *testing.T) {
+	for _, saved := range []bool{false, true} {
+		name := "an issued code"
+		if saved {
+			name = "a saved code"
+		}
+		t.Run(name, func(t *testing.T) {
+			db := testdb.New(t)
+			const targetUID, address = "target-no-factor", "target-no-factor@example.com"
+			targetID := seedStaffWithEmail(t, db, targetUID, address)
+			actorID := targetID
+			code := "a-saved-code-plaintext"
+			if saved {
+				seedSavedCode(t, db, targetID, code)
+			} else {
+				actorID = testdb.SeedStaff(t, db, "owner-no-factor")
+				code = seedIssuedCode(t, db, targetUID, targetID, actorID)
+			}
+			authntest.SeedSession(t, db.App, targetUID)
+			accounts := authntest.NewFakeAccountManager()
+			accounts.Seed(targetUID, address, true)
+			accounts.ClearSecondFactorsErr = errors.New("nothing to clear")
+			srv := newSpendServer(accounts, db)
+			defer srv.Close()
+
+			resp := postJSONTo(t, srv, "/api/staff/mfa-recovery/spend", `{"email":"`+address+`","code":"`+code+`"}`)
+			defer resp.Body.Close()
+			if resp.StatusCode != http.StatusNoContent {
+				t.Fatalf("status = %d, want 204", resp.StatusCode)
+			}
+
+			if got := authntest.CountFor(t, db.App, targetUID); got != 0 {
+				t.Errorf("session rows = %d, want 0", got)
+			}
+			if got := testdb.Scalar[string](t, db.Admin,
+				`SELECT string_agg(reason::text || ' ' || actor_staff_id, ',') FROM staff_auth_events WHERE staff_id = $1`, targetID,
+			); got != "recovery_without_second_factor "+actorID {
+				t.Errorf("events = %q, want one recovery_without_second_factor by %s", got, actorID)
+			}
+			if got := testdb.Scalar[string](t, db.Admin,
+				`SELECT string_agg(kind::text, ',') FROM session_notice_outbox WHERE identity_uid = $1`, targetUID,
+			); got != "session_revoked" {
+				t.Errorf("notices = %q, want session_revoked alone", got)
+			}
+		})
+	}
+}
+
+// uncheckedAccounts resolves an account and cannot say whether it holds a
+// second factor.
+type uncheckedAccounts struct{ *authntest.FakeAccountManager }
+
+func (uncheckedAccounts) CountWithoutSecondFactor(context.Context, []string) (int, error) {
+	return 0, errors.New("identity platform unreachable")
+}
+
+func TestSpendMFARecoveryHandler_FailedCheckLeavesTheCodeUnspent(t *testing.T) {
+	db := testdb.New(t)
+	const targetUID, address = "target-unchecked", "target-unchecked@example.com"
+	targetID := seedStaffWithEmail(t, db, targetUID, address)
+	code := seedIssuedCode(t, db, targetUID, targetID, testdb.SeedStaff(t, db, "owner-unchecked"))
+	accounts := authntest.NewFakeAccountManager()
+	accounts.Seed(targetUID, address, true)
+	accounts.EnrollTOTP(targetUID)
+	body := `{"email":"` + address + `","code":"` + code + `"}`
+
+	for _, step := range []struct {
+		accounts authn.AccountManager
+		want     int
+	}{{uncheckedAccounts{accounts}, http.StatusInternalServerError}, {accounts, http.StatusNoContent}} {
+		srv := newSpendServer(step.accounts, db)
+		resp := postJSONTo(t, srv, "/api/staff/mfa-recovery/spend", body)
+		_ = resp.Body.Close()
+		srv.Close()
+		if resp.StatusCode != step.want {
+			t.Fatalf("status = %d, want %d", resp.StatusCode, step.want)
+		}
+	}
+}
+
+// TestSpendMFARecoveryHandler_ReplacedCode is #4180's second box: a second
+// vouch kills the first code, and the answer says to use the newest.
+func TestSpendMFARecoveryHandler_ReplacedCode(t *testing.T) {
+	db := testdb.New(t)
+	const targetUID, address = "target-replaced", "target-replaced@example.com"
+	targetID := seedStaffWithEmail(t, db, targetUID, address)
+	ownerID := testdb.SeedStaff(t, db, "owner-replaced")
+	first := seedIssuedCode(t, db, targetUID, targetID, ownerID)
+	seedIssuedCode(t, db, targetUID, targetID, ownerID)
+	accounts := authntest.NewFakeAccountManager()
+	accounts.Seed(targetUID, address, true)
+	srv := newSpendServer(accounts, db)
+	defer srv.Close()
+
+	resp := postJSONTo(t, srv, "/api/staff/mfa-recovery/spend", `{"email":"`+address+`","code":"`+first+`"}`)
+	defer resp.Body.Close()
+	body, err := readBody(resp)
+	if err != nil {
+		t.Fatalf("read body: %v", err)
+	}
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(body, "only the newest one works") {
+		t.Fatalf("answer = %d %q, want 400 saying only the newest code works", resp.StatusCode, body)
+	}
 }
 
 // TestSpendMFARecoveryHandler_ClearSecondFactorsFailureIs500 covers the
@@ -179,6 +294,7 @@ func TestSpendMFARecoveryHandler_ClearSecondFactorsFailureIs500(t *testing.T) {
 
 	accounts := authntest.NewFakeAccountManager()
 	accounts.Seed(targetUID, "target-clear-fails@example.com", true)
+	accounts.EnrollTOTP(targetUID)
 	accounts.ClearSecondFactorsErr = errors.New("admin sdk unreachable")
 	srv := newSpendServer(accounts, db)
 	defer srv.Close()

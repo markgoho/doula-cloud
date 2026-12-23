@@ -14,7 +14,7 @@
 	 * reads the mail.
 	 */
 	import { resolve } from '$app/paths';
-	import { page } from '#lib/appState.svelte.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { readRoute } from '#lib/bffRoute.js';
 import { postSignedOut } from '#lib/signedOutPost.js';
 	import { isUnusableLink, LINK_EXPIRED_OR_USED, LINK_NOT_COMPLETE, refusalErrors } from '#lib/formErrors.js';
@@ -27,12 +27,9 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
-	const token = page.url.searchParams.get('token') ?? '';
 	// #2025: the new address, which the link was mailed to, so the screen
-	// can say which address is being confirmed. In the fragment, which no
-	// browser sends to a server, the way `reset-password` carries its own
-	// (#1813, #1827). A label only: the token alone names the change.
-	const newAddress = new URLSearchParams(page.url.hash.slice(1)).get('email') ?? '';
+	// can say which address is being confirmed.
+	const { token, address: newAddress } = openEmailedLink();
 	const lede = newAddress
 		? `Confirm that you want to sign in with ${newAddress} from now on.`
 		: 'Confirm that you want to use this address to sign in to DoulaCloud.';

@@ -4,6 +4,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimCharge } from '#lib/claimCharges.js';
+import { chargeRule } from '#testing/claimRules.js';
 import type { RouteFixture } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
@@ -17,6 +18,6 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings/claim-charges',
-	respond: () => jsonResponse({ charges }),
+	respond: () => jsonResponse({ charges, rules: [chargeRule] }),
 	readyText: 'Claim charges'
 };

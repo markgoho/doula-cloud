@@ -36,7 +36,7 @@ func TestMailgunSender_Send(t *testing.T) {
 		From:    "DoulaCloud <notifications@mg.doula.cloud>",
 		ReplyTo: "noreply@mg.doula.cloud",
 		Subject: "You have something waiting",
-		Text:    "View it: https://app.example.test/portal/accept-invite?token=abc",
+		Text:    "View it: https://app.example.test/portal/accept-invite#token=abc",
 	})
 	if err != nil {
 		t.Fatalf("Send: %v", err)

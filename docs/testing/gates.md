@@ -234,7 +234,7 @@ The table above is from a 24 GB machine. Work has since moved to one with 16 CPU
 
 - **Memory is no longer the limit.** At least 21 GB stayed available through both pairs.
 - **CPU is.** One gate alone already keeps the load average near the 16 CPUs. Counting only the time they overlapped, the two pairs did 1.11 and 1.19 times the work of one gate alone, and each run took 1.4 to 2 times as long.
-- **Reliability is not shown.** No test failed, but four runs cannot show that failures stay as rare. The failures seen under load are spec timeouts, and a run at half speed is closer to every timeout. One failed push costs a whole extra run, so about one more failure in seven would cancel the gain.
+- **Reliability is not shown.** No test failed, but four runs cannot show that failures stay as rare. The failures seen under load are spec timeouts, and a run at half speed is closer to every timeout. One failed push costs a whole extra run, so about one more failure in seven would cancel the gain. #4118 later traced the bursts of these timeouts to the disk, not the CPU: Chromium kept its shared memory in files under `/tmp`, and a busy disk stopped every page's frames for seconds at a time. `app/vite.config.ts` now keeps it in `/dev/shm`, except on CI, where the runner caps `/dev/shm` for each user (#2190). This table was measured before that change.
 
 A gain that small also makes the wait longer for a pair of pushes: they finish at about 243s and 486s one after the other, and both at about 400s together. So `MAX_CONCURRENT_RUNS` stays at one. Measure again if the gate gets lighter on CPU or the machine gets more of them.
 

@@ -29,10 +29,11 @@
 	});
 	const staff = staffItems(
 		[
-			{ itemId: '1', text: long, addedBy: 'Anne-Marie Ochieng-Whitfield', addedAt: '2026-12-17T15:00:00Z' },
+			{ itemId: '1', text: long, addedBy: 'Anne-Marie Ochieng-Whitfield', addedByStaffId: 'staff-1', addedAt: '2026-12-17T15:00:00Z' },
 			{ itemId: '2', text: 'Night feeds', addedBy: 'Priya Raman', addedAt: '2026-12-17T15:00:00Z', doneBy: 'Priya Raman', doneAt: '2026-12-18T15:00:00Z' }
 		],
-		'America/New_York'
+		'America/New_York',
+		'staff-1'
 	);
 	const nothing = () => Promise.resolve();
 	const shown = $derived(isStaff ? staff : client);

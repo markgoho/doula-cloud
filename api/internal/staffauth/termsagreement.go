@@ -56,7 +56,7 @@ func agreementDueFrom(ctx context.Context) []DueVersion {
 // started at now, oldest first within each document. dueAgreementQuery
 // picks which of them, if any, a Practice is asked about.
 func dueCandidates(docs []legal.Document, now time.Time) []DueVersion {
-	today := now.UTC().Format(time.DateOnly)
+	today := now.UTC().Format(time.DateOnly) // utcday:ignore: a Platform document takes effect on one day, not a Practice's
 	var candidates []DueVersion
 	for _, doc := range docs {
 		for _, v := range doc.Versions {
@@ -163,12 +163,10 @@ func isAgreementExemptRoute(r *http.Request, practiceID string) bool {
 	switch r.URL.Path {
 	case base + "/session", base + "/export":
 		return r.Method == http.MethodGet
-	case base + "/terms-agreement":
+	case base + "/terms-agreement", base + "/push-subscriptions/unregister":
 		return r.Method == http.MethodPost
 	case base + "/deletion":
 		return true
-	case base + "/push-subscriptions":
-		return r.Method == http.MethodDelete
 	}
 	return false
 }

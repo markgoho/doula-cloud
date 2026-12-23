@@ -90,7 +90,7 @@ func TestWorker_ProcessPending_SendsDueRowAndMarksSent(t *testing.T) {
 	if sent[0].To != "invited@example.com" {
 		t.Fatalf("To = %q", sent[0].To)
 	}
-	wantLink := testAppBaseURL + "/portal/accept-invite?token=" + inviteToken
+	wantLink := testAppBaseURL + "/portal/accept-invite#token=" + inviteToken
 	if !strings.Contains(sent[0].Text, wantLink) {
 		t.Fatalf("body %q does not contain link %q", sent[0].Text, wantLink)
 	}

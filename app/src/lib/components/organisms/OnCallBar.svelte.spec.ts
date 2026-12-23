@@ -207,6 +207,36 @@ describe('OnCallBar', () => {
 			})).toBe(true);
 		});
 
+		it.each([
+			{ side: 'before', held: '2026-12-19', from: '2026-12-19', to: '2026-12-31' },
+			{ side: 'after', held: '2026-12-21', from: '2026-12-15', to: '2026-12-21' }
+		])('leaves a one-day stretch $side a one-day gap in sight at 288px', async ({ held, from: start, to: end }) => {
+			const { container } = await render(OnCallBar, {
+				name: 'Quinn Estrada',
+				segments: barSegments(
+					{
+						window: { start, end },
+						doulas: [{ ...maya, from: start, to: end }],
+						gaps: [{ id: 'g1', staffId: 'maya', startsAt: '2026-12-20T05:00:00Z', endsAt: '2026-12-21T05:00:00Z' }]
+					},
+					{ today, to, timeZone: zone }
+				),
+				from: today,
+				to,
+				today,
+				isPinOnly: true,
+				onFill: vi.fn()
+			});
+			(container.firstElementChild as HTMLElement).style.inlineSize = '288px';
+			// Where each is drawn has no accessible signal (case 2 of the rule).
+			await expect.poll(() => {
+				const one = container.querySelector(':scope .hole')!.getBoundingClientRect();
+				const drawn = [...container.querySelectorAll(':scope .segment:not(.hole)')].find((each) => each.textContent.trim().endsWith(`Dec ${Number(held.slice(-2))}`));
+				const other = drawn!.getBoundingClientRect();
+				return one.width >= 44 && other.width > 0 && (other.right <= one.left + 1 || other.left >= one.right - 1);
+			}).toBe(true);
+		});
+
 		it('says nothing twice to a screen reader', async () => {
 			await setup({ isSolo: false, source: short });
 

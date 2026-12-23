@@ -41,6 +41,7 @@ function textResponse(message: string): Response {
 }
 
 const { members } = roster;
+const { session } = fixture.pageData as { session: Record<string, unknown> };
 const invitations = roster.invitations.items;
 const ownerMember = defined(members[0]);
 const contractorMember = defined(members[1]);
@@ -55,6 +56,7 @@ interface MockOptions {
 	listResponse?: Response | Error;
 	revokeResponse?: Response;
 	isInvitationless?: boolean;
+	roles?: string[];
 }
 
 // The API double is stateful: a successful revoke changes what the next
@@ -85,6 +87,9 @@ beforeEach(() => {
 });
 
 async function setup(options: MockOptions = {}) {
+	if (options.roles) {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: { session: { ...session, roles: options.roles } } }));
+	}
 	await testPage.viewport(1200, 800);
 	mockApi(options);
 	await render(Page, {});
@@ -214,6 +219,12 @@ describe('staff screen', () => {
 		expect(testPage.getByRole('table').elements()).toHaveLength(0);
 	});
 
+	it('says a locked Practice is locked, and does not blame the role', async () => {
+		await setup({ listOk: false, listResponse: jsonResponse({ code: 'PRACTICE_PENDING_DELETION', message: 'Locked' }, 403) });
+
+		await expect.element(testPage.getByRole('heading', { name: 'This Practice is locked' })).toBeVisible();
+	});
+
 	it('draws the problem page when the roster read fails on our side', async () => {
 		await setup({ listOk: false, listResponse: new Response('', { status: 500 }) });
 
@@ -274,12 +285,29 @@ describe('staff screen', () => {
 		await expect.element(testPage.getByRole('dialog', { name: 'Revoke invitation' })).toBeVisible();
 	});
 
-	it('offers an Admin no Change', async () => {
-		Object.assign(pageState, toPageState({ ...fixture, pageData: { session: { roles: ['admin'], isContractor: false } } }));
-		await setup();
+	// #4123: the roster's writes are Owner-only (staffauth/mount.go).
+	it.each([[['owner']], [['owner', 'admin']], [['owner', 'doula']]])('offers %j Invite, Change, and Revoke on a live and a lapsed invitation', async (roles) => {
+		await setup({ roles });
 
-		await expect.element(testPage.getByText(liveInvitation.address, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Invite a Staff member' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Change' })).toBeVisible();
+		for (const { address } of [liveInvitation, lapsedInvitation]) {
+			const card = testPage.getByRole('listitem').filter({ hasText: address });
+			await expect.element(card.getByRole('button', { name: 'Revoke' })).toBeVisible();
+		}
+	});
+
+	it.each([[['admin']], [['admin', 'doula']]])('offers %j each invitation to read, and no act the BFF refuses', async (roles) => {
+		await setup({ roles });
+
+		const live = testPage.getByRole('listitem').filter({ hasText: liveInvitation.address });
+		await expect.element(live.getByText('Doula, Contractor')).toBeVisible();
+		await expect.element(live.getByText('Invited', { exact: true })).toBeVisible();
+		const lapsed = testPage.getByRole('listitem').filter({ hasText: lapsedInvitation.address });
+		await expect.element(lapsed.getByText('Not delivered')).toBeVisible();
+		expect(testPage.getByRole('button').elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'Invite a Staff member' }).elements()).toHaveLength(0);
 	});
 
 	it('emits no duplicate id', async () => {

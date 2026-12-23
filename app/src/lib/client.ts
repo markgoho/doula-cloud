@@ -82,6 +82,11 @@ export interface LoadClientsOptions {
 	 */
 	needs?: boolean;
 	/**
+	 * Leaves out an erased Client, whom nothing new can be added to
+	 * (`?live=true`): for a screen that picks a Client to act on.
+	 */
+	live?: boolean;
+	/**
 	 * `past` for the Clients whose care has ended (`?care=past`), `nowork` for the
 	 * ones with no Engagement and no Request (`?care=nowork`); empty for the ones
 	 * in care or with a Request waiting.
@@ -110,10 +115,11 @@ export function clientOrderFrom(value: string | null): ClientOrder {
 	return CLIENT_ORDER_OPTIONS.find((option) => option.value === value)?.value ?? '';
 }
 
-function clientsQuery({ showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, care }: LoadClientsOptions): URLSearchParams {
+function clientsQuery({ showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, live, care }: LoadClientsOptions): URLSearchParams {
 	const parts = new URLSearchParams();
 	if (showAll) parts.set('all', 'true');
 	if (needs) parts.set('needs', 'true');
+	if (live) parts.set('live', 'true');
 	if (care) parts.set('care', care);
 	if (showMine) parts.set('mine', 'true');
 	if (showOwing) parts.set('owes', 'true');
@@ -156,6 +162,7 @@ export async function loadClients(
 					dueTo: options.dueTo ?? '',
 					order: options.order ?? '',
 					needs: options.needs ?? false,
+					live: options.live ?? false,
 					care: options.care ?? '',
 					cursor: options.cursor ?? ''
 					})
@@ -455,8 +462,7 @@ export type ClientLatestCare = BffClientLatestCare;
 /** One search result -- mirrors client.SearchMatch (#2754). `matched` names
  * each box that matched in full; `partialName` is set when only some Name
  * words were found; `matchedLegalName` when the Name matched on the given
- * and family name alone; `erasedAt` for an erased Client, who stays a
- * result. */
+ * and family name alone. An erased Client is never a result. */
 export type ClientSearchMatch = BffClientSearchMatch;
 
 /** The search's body -- mirrors client.SearchResponse: the best 20 and how

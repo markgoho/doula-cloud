@@ -11,13 +11,10 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
-	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"time"
 
-	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
@@ -73,6 +70,7 @@ const (
 	MsgNotADraft        = "This Claim has been sent, so its lines cannot be changed"
 	MsgNotNewYorkBirth  = "Only a birth line carries the attestation"
 	MsgNoLines          = "This Claim has no Visits on it, so nothing can be sent"
+	MsgVisitStillPaid   = "The payer has not accepted the withdrawal of an earlier Claim for this Visit"
 	MsgOnlyRenderer     = "Only the Doula who rendered this care can attest to it"
 )
 
@@ -90,18 +88,23 @@ type Problem struct {
 
 // Line is one line of a Claim version as Staff read it.
 type Line struct {
-	LineID            string             `json:"lineId"`
-	VisitID           string             `json:"visitId"`
-	ServiceDate       string             `json:"serviceDate"`
-	ServiceID         ServiceID          `json:"serviceId"`
-	ProcedureCode     string             `json:"procedureCode"`
-	Modifiers         []string           `json:"modifiers"`
-	Units             int                `json:"units"`
-	PlaceOfService    string             `json:"placeOfService"`
-	DiagnosisCode     string             `json:"diagnosisCode"`
-	RenderingStaffID  string             `json:"renderingStaffId"`
-	RenderingName     string             `json:"renderingName"`
-	RenderingNPI      *string            `json:"renderingNpi,omitempty"`
+	LineID           string    `json:"lineId"`
+	VisitID          string    `json:"visitId"`
+	ServiceDate      string    `json:"serviceDate"`
+	ServiceID        ServiceID `json:"serviceId"`
+	ProcedureCode    string    `json:"procedureCode"`
+	Modifiers        []string  `json:"modifiers"`
+	Units            int       `json:"units"`
+	PlaceOfService   string    `json:"placeOfService"`
+	DiagnosisCode    string    `json:"diagnosisCode"`
+	RenderingStaffID string    `json:"renderingStaffId"`
+	RenderingName    string    `json:"renderingName"`
+	RenderingNPI     *string   `json:"renderingNpi,omitempty"`
+	// RenderingHasLeft is true once the Doula's Membership here has ended.
+	RenderingHasLeft bool `json:"renderingHasLeft,omitzero"`
+	// SentUnderName is the Doula the corrected version named for this Visit,
+	// present on a correction whose Visit has moved to another since.
+	SentUnderName     *string            `json:"sentUnderName,omitempty"`
 	Minutes           *int               `json:"minutes,omitempty"`
 	PayerID           string             `json:"payerId"`
 	PayerName         string             `json:"payerName"`
@@ -116,21 +119,46 @@ type Line struct {
 	// ChargeCents is the Practice's customary charge for the whole line, read
 	// live on a draft and fixed when the version freezes.
 	ChargeCents *int `json:"chargeCents,omitempty"`
+	// NowOnClaimID is the Claim the Visit has gone to since this one let it go.
+	NowOnClaimID *string `json:"nowOnClaimId,omitempty"`
+	// IsRemoved is true on a sent Claim whose Visit was taken off it and is on
+	// no other Claim.
+	IsRemoved bool `json:"isRemoved,omitzero"`
+	// PaidOnClaimID is an earlier Claim the payer still holds as paid for this
+	// Visit: it refused a withdrawal it had first accepted (#4194).
+	PaidOnClaimID *string `json:"paidOnClaimId,omitempty"`
+	// IsOnSuperbill is true on that earlier Claim where a Superbill has the Visit.
+	IsOnSuperbill bool `json:"isOnSuperbill,omitzero"`
 	// TimelyBy is the last day to send in time and DaysLeft the days from
 	// today to it, both absent where the rates file states no window.
 	TimelyBy *string `json:"timelyBy,omitempty"`
 	DaysLeft *int    `json:"daysLeft,omitempty"`
+	// RuleIDs name the View's Rules behind this line's amount and limits.
+	RuleIDs []string `json:"ruleIds"`
+	// Paid is what the payer settled on this line, absent until it has.
+	Paid *LinePaid `json:"paid,omitempty"`
 
 	// filingName is the Doula as the payer is told: frozen with the version,
 	// and never the words RenderingName shows for a deleted login.
-	filingName   string
+	filingName string
+	// loginDeleted is true where the login is gone and, on a draft, no sent
+	// Claim holds the name and NPI to file under.
 	loginDeleted bool
-	attestedBy   *string
-	programID    string
-	periodID     string
+	// wasFiled is true on a draft where a sent Claim named this Doula to this
+	// Payer for this Visit and date.
+	wasFiled  bool
+	programID string
+	periodID  string
+	// holder is the Claim that holds the Visit now, empty where none does.
+	holder   string
+	next     *payerrates.Payer
+	nextDate string
+	// unbillable is set where no Payer DoulaCloud can send to covers the Visit now.
+	unbillable *RemovableVisit
 }
 
-// View is a Claim's newest version with what stands between it and sending.
+// View is the version a Claim stands on, its newest but for a withdrawal the
+// payer refused, with what stands between it and sending.
 type View struct {
 	ClaimID              string    `json:"claimId"`
 	EngagementID         string    `json:"engagementId"`
@@ -160,8 +188,24 @@ type View struct {
 	// Late is the question a Claim past the payer's filing window asks before
 	// it is sent (#3864), absent on one that is in time or cannot be sent now.
 	Late *Late `json:"late,omitempty"`
+	// NextPayers are the Payers that cover Visits on this Claim now in place of
+	// its own (#4080), absent while its own Payer has yet to answer.
+	NextPayers []NextPayer `json:"nextPayers,omitempty"`
+	// Rules are what stands behind the lines' amounts and limits, each once.
+	Rules []payerrates.ShownRule `json:"rules"`
+	// Removable is the Visits no Claim can carry now, absent where there are none
+	// or the payer has not decided this Claim.
+	Removable *Removable `json:"removable,omitempty"`
+	// RefusedWithdrawals are the withdrawals the payer did not accept, newest
+	// first. The Claim stands on the version before them (#4146).
+	RefusedWithdrawals []RefusedWithdrawal `json:"refusedWithdrawals,omitempty"`
+	// SpokenAnswers are what the payer said by phone, newest first (#3929).
+	SpokenAnswers []SpokenAnswer `json:"spokenAnswers,omitempty"`
 
 	follows bool
+	// newest is the Claim's highest version number, above Version once the payer
+	// has refused a withdrawal.
+	newest int
 }
 
 // isCorrection is true for a version made to follow one the payer decided,
@@ -250,20 +294,4 @@ func newPCN() (string, error) {
 		raw[i] = pcnAlphabet[int(b)%len(pcnAlphabet)]
 	}
 	return string(raw), nil
-}
-
-func recordActivity(ctx context.Context, c staffauth.Call, action activity.EngagementAction, diff map[string]any) error {
-	raw, err := json.Marshal(diff)
-	if err != nil {
-		// coverage:ignore reason: a map of strings and ints always marshals
-		return wrap(err)
-	}
-	return wrap(activity.Record(ctx, c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   c.EngagementID,
-		Action:      string(action),
-		Diff:        jsontext.Value(raw),
-		Actor:       activity.StaffActor(c.StaffID),
-	}))
 }

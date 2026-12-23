@@ -49,6 +49,14 @@ type Detail struct {
 	// force today that an Eligibility check has confirmed. Nothing else about
 	// the Payer crosses, and an unconfirmed one never does.
 	PaidBy string `json:"paidBy,omitempty"`
+	// UrgentCallPhone and UrgentCallLine are the number her Practice gives
+	// its Clients for anything urgent, and its own words on when to call it
+	// (#3933). Both are absent where the Practice set none. The line is
+	// written for every Client at once and may speak of labor, so it is
+	// absent where engagement.HasLivingOrExpectedBaby says no, and the
+	// number stands alone.
+	UrgentCallPhone string `json:"urgentCallPhone,omitempty"`
+	UrgentCallLine  string `json:"urgentCallLine,omitempty"`
 	// No care phase crosses (#2007): the drawings state none at any
 	// width, and #293 found none true after a loss.
 	//
@@ -139,13 +147,15 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			        trim(concat_ws(' ', coalesce(c.preferred_name, c.given_name), c.family_name)),
 			        e.due_date::text, e.created_at, e.kind::text, e.birth_outcome::text,
 			        e.status = 'completed',
-			        EXISTS(SELECT 1 FROM engagements o WHERE o.client_id = e.client_id AND o.id <> e.id)
+			        EXISTS(SELECT 1 FROM engagements o WHERE o.client_id = e.client_id AND o.id <> e.id),
+			        COALESCE(p.urgent_call_phone, ''), COALESCE(p.urgent_call_line, '')
 			 FROM engagements e
 			 JOIN practices p ON p.id = e.practice_id
 			 JOIN clients c ON c.id = e.client_id
 			 WHERE e.id = $1 AND e.client_id = $2`,
 			engagementID, clientID,
-		).Scan(&d.EngagementID, &d.PracticeName, &d.PracticeTimezone, &d.ClientName, &dueDate, &d.CreatedAt, &kind, &birthOutcome, &d.CareEnded, &d.IsOneOfSeveral)
+		).Scan(&d.EngagementID, &d.PracticeName, &d.PracticeTimezone, &d.ClientName, &dueDate, &d.CreatedAt, &kind, &birthOutcome, &d.CareEnded, &d.IsOneOfSeveral,
+			&d.UrgentCallPhone, &d.UrgentCallLine)
 		if errors.Is(err, sql.ErrNoRows) {
 			// coverage:ignore reason: clientauth.Middleware already confirmed ownership; unreachable in practice
 			apierr.WriteError(w, "engagement not found", http.StatusNotFound)
@@ -158,6 +168,9 @@ func DetailHandler() apierr.Endpoint[Detail] {
 		}
 		if dueDate.Valid && engagement.IsBabyStillExpected(birthOutcome) {
 			d.DueDate = &dueDate.String
+		}
+		if !engagement.HasLivingOrExpectedBaby(birthOutcome) {
+			d.UrgentCallLine = ""
 		}
 		d.OffersBirthPlan = engagement.OffersBirthPlan(engagement.BirthPlanInputs{
 			Kind: engagement.Kind(kind), BirthOutcome: birthOutcome,

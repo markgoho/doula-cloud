@@ -9,11 +9,16 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import MembershipFields from '#lib/components/molecules/MembershipFields.svelte';
 	import { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
-	import type { EmploymentType } from '#lib/roles.js';
+	import { isOwner as checkIsOwner, type EmploymentType } from '#lib/roles.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { refusalErrors } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
+	import type { PracticeSession } from '../+layout.js';
+	import { rosterHref } from '../staff/[staffId]/member.js';
+
+	const title = 'Invite a Staff member';
+	const isOwner = $derived(checkIsOwner((page.data as { session: PracticeSession }).session));
 
 	const emailId = 'invite-email';
 	// The role checkboxes share one name, and CheckboxGroup builds each
@@ -150,6 +155,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 	{/if}
 {/snippet}
 
+{#snippet refusal()}
+	<Notice variant="info" message="Only a Practice owner can invite a Staff member. Ask an owner of this Practice to do it." />
+{/snippet}
+
 <!--
 	Two groups, neither named. GOV.UK's grouping test is whether the fields
 	answer one question: "who are you inviting" is the address, and "what
@@ -162,12 +171,16 @@ import { routeRequest } from '#lib/bffRoute.js';
 -->
 <!-- `novalidate`: the page refuses the submit and lists every reason at
      once, rather than the browser stopping at the first empty field (#467). -->
-<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
-<form onsubmit={handleSubmit} novalidate>
-	<FormPage
-		title="Invite a Staff member"
-		fieldsets={[{ content: who }, { content: membership }]}
-		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-		{actions}
-	/>
-</form>
+{#if isOwner}
+	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
+	<form onsubmit={handleSubmit} novalidate>
+		<FormPage
+			{title}
+			fieldsets={[{ content: who }, { content: membership }]}
+			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+			{actions}
+		/>
+	</form>
+{:else}
+	<FormPage {title} backHref={rosterHref(page.params.practiceId!)} fieldsets={[{ content: refusal }]} />
+{/if}

@@ -403,13 +403,13 @@ test('a doula records a Program enrollment and a Certification Statement date by
 	await page.keyboard.type('12012026');
 	await press(
 		page,
-		page.getByRole('button', { name: 'Save date' }),
-		'Save date'
+		page.getByRole('button', { name: 'Add date' }),
+		'Add date'
 	);
 	await expect(
-		page.getByText('The Certification Statement date is saved.')
+		page.getByText('Date added.')
 	).toBeVisible();
-	await expect(page.getByText(/^Due again /)).toBeVisible();
+	await expect(page.getByText('Due again', { exact: true })).toBeVisible();
 	await scanSettled(
 		page,
 		'the Program enrollments page after both are recorded'

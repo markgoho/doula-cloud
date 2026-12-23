@@ -10,7 +10,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import type { ActivityEntry, ActivityOpens } from './activityLedger.js';
-import type { ActivityGroup } from './bff.generated.js';
+import type { ActivityAction, ActivityGroup } from './bff.generated.js';
 
 import { activityIcon } from './activityLedger.js';
 import { actorWords } from './actorWords.js';
@@ -20,6 +20,7 @@ import { clientsExportedDetail } from './clientExport.js';
 import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
 import { DISMISSAL_REASONS } from './consultationRequest.js';
+import { formatPhoneNumber } from './contactDetails.js';
 import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
@@ -30,7 +31,7 @@ import { employmentTypeLabel, roleLabel } from './roles.js';
 /**
 The title of every action a write site records: what happened, in a person's words, naming nobody.
 */
-const TITLES: Record<string, string> = {
+const TITLES = {
 	engagement_created: 'Care started',
 	care_phase_changed: 'Care phase changed',
 	engagement_completed: 'Care ended',
@@ -62,6 +63,7 @@ const TITLES: Record<string, string> = {
 	visit_timing_recorded: 'Visit length recorded',
 	visit_type_set: 'Visit type changed',
 	visit_place_set: 'Visit place changed',
+	handoff_note_added: 'Handoff note added',
 
 	visit_list_item_added: 'Visit list item added',
 	visit_list_item_changed: 'Visit list item changed',
@@ -114,15 +116,20 @@ const TITLES: Record<string, string> = {
 	eligibility_override: 'Coverage confirmed by hand',
 	remittance_override: 'Claim sent without payment details',
 	delay_reason_given: 'Late Claim reason given',
+	claim_mailed: 'Claim mailed on paper',
+	review_cause_stated: 'Late review cause given',
 	claim_not_sent: 'Claim not sent',
 	claim_send_failed: 'Claim failed to send',
 	claim_file_received: 'Payer answered',
 	claim_status_checked: 'Claim checked',
+	claim_payer_answer_recorded: 'Payer answered by phone',
 	claim_refiled: 'Claim ready to file again',
 	claim_corrected: 'Claim opened to correct',
 	claim_line_changed: 'Claim line changed',
 	claim_correction_discarded: 'Claim correction dropped',
 	claim_voided: 'Claim withdrawn',
+	claim_payer_changed: 'Visits moved to another Payer',
+	claim_visits_removed: 'Visits removed from a Claim',
 
 	contractor_fee_paid: 'Doula paid',
 	contractor_fee_payment_reversed: 'Doula payment removed',
@@ -149,6 +156,7 @@ const TITLES: Record<string, string> = {
 	note_added: 'Note added',
 	note_changed: 'Note changed',
 	note_removed: 'Note removed',
+	telehealth_consent_recorded: 'Telehealth consent added',
 	portal_sign_in_address_changed: 'Sign-in address changed',
 	portal_sessions_ended: 'Signed out of every device',
 
@@ -168,6 +176,7 @@ const TITLES: Record<string, string> = {
 	credentials_changed: 'NPI or certification changed',
 	program_enrollment_recorded: 'Program enrollment recorded',
 	certification_statement_recorded: 'Certification Statement recorded',
+	certification_statement_removed: 'Certification Statement removed',
 	picture_added: 'Picture added',
 	picture_changed: 'Picture changed',
 	picture_removed: 'Picture removed',
@@ -182,6 +191,7 @@ const TITLES: Record<string, string> = {
 	practice_billing_details_changed: 'Billing details changed',
 	practice_claim_charges_changed: 'Claim charges changed',
 	practice_on_call_changed: 'On-call rule changed',
+	practice_urgent_calls_changed: 'Number for urgent calls changed',
 	practice_data_exported: 'Practice data downloaded',
 	invoices_exported: 'Invoices downloaded',
 	clients_exported: 'Clients downloaded',
@@ -210,8 +220,12 @@ const TITLES: Record<string, string> = {
 	payer_enrollment_status_changed: 'Payer enrollment status changed',
 	enrollment_task_assigned: 'Enrollment task assigned',
 	enrollment_task_uploaded: 'Enrollment form uploaded',
-	enrollment_task_closed: 'Enrollment task closed'
-};
+	enrollment_task_closed: 'Enrollment task closed',
+	group_certification_statement_recorded: "Group's Certification Statement recorded",
+	group_certification_statement_removed: "Group's Certification Statement removed"
+} satisfies Record<ActivityAction, string>;
+
+const TITLE_OF: Partial<Record<string, string>> = TITLES;
 
 /**
 Every action the table words, sorted, for the usage spec and the PR's list.
@@ -224,7 +238,7 @@ export function titledActions(): string[] {
 The title for an action alone, or the action humanized for one this build has not met.
 */
 export function actionTitle(action: string): string {
-	return TITLES[action] ?? `${action.charAt(0).toUpperCase()}${action.slice(1).replaceAll('_', ' ')}`;
+	return TITLE_OF[action] ?? `${action.charAt(0).toUpperCase()}${action.slice(1).replaceAll('_', ' ')}`;
 }
 
 /**
@@ -345,7 +359,7 @@ const PAID_BY: Record<string, string> = {
 };
 
 function amountValue(values: Record<string, unknown>, zone: string): string | undefined {
-	const amount = cents(values.amountCents) ?? cents(values.amountCentsAfter) ?? cents(values.totalCents);
+	const amount = (cents(values.amountCents) ?? cents(values.amountCentsAfter) ?? cents(values.totalCents))?.replace(/^-/, '');
 	const due = text(values.dueOn);
 	const how = PAID_BY[text(values.paymentMethodType) ?? text(values.method) ?? ''];
 	const schedule = typeof values.part === 'number' && typeof values.parts === 'number' && `payment schedule, ${values.part} of ${values.parts}`;
@@ -387,6 +401,11 @@ function birthStart(side: unknown): string {
 	return startRule ? onCallStartWords({ startRule, startWeek }) : "The Practice's rule";
 }
 
+function urgentCall(phone: unknown, line: unknown): string {
+	const number = text(phone);
+	return number ? [formatPhoneNumber(number), text(line)].filter(Boolean).join(', ') : 'Not set';
+}
+
 const NOTICES: Record<string, string> = { raised: 'New Invoice', payment_received: 'Payment received' };
 
 function onCallDays(values: Record<string, unknown>, zone: string): string {
@@ -416,6 +435,9 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);
 	if (fact) return { fact };
 	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
+	if (action === 'practice_urgent_calls_changed') {
+		return { was: urgentCall(values.phoneBefore, values.lineBefore), now: urgentCall(values.phoneAfter, values.lineAfter) };
+	}
 	if (action === 'birth_outcome_recorded') {
 		const ended = text(values.pregnancyEndedOnAfter);
 		return ended ? { fact: formatCalendarDayThisYear(ended, zone) } : undefined;
@@ -546,6 +568,10 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 		case 'reason': {
 			const voided = text(values.voidReason);
 			const reason = voided ? `Reason: ${voided}` : DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
+			return reason ? { fact: reason } : undefined;
+		}
+		case 'decline': {
+			const reason = text(values.reason);
 			return reason ? { fact: reason } : undefined;
 		}
 		case 'payer': {

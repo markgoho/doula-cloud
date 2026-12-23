@@ -21,7 +21,7 @@
 		signOut,
 		type UserCredential
 	} from 'firebase/auth';
-	import { page } from '#lib/appState.svelte.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { resolve } from '$app/paths';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL, apiFetch, apiFetchWithSession } from '#lib/api.js';
@@ -74,7 +74,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		employmentType: string;
 	}
 
-	const inviteToken = page.url.searchParams.get('token') ?? '';
+	const { token: inviteToken } = openEmailedLink();
 
 	const passwordId = 'accept-invite-password';
 	const firstNameId = 'accept-invite-first-name';

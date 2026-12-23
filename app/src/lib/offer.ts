@@ -77,7 +77,7 @@ const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offe
 const ACCEPT = 'POST /api/practices/{practiceId}/offers/{offerId}/accept' as const;
 const DECLINE = 'POST /api/practices/{practiceId}/offers/{offerId}/decline' as const;
 const WITHDRAW = 'POST /api/practices/{practiceId}/offers/{offerId}/withdraw' as const;
-const PRE_ACCOUNT = 'GET /api/offers/{offerId}' as const;
+const PRE_ACCOUNT = 'POST /api/offers/{offerId}/lookup' as const;
 const PRE_ACCOUNT_DECLINE = 'POST /api/offers/{offerId}/decline' as const;
 
 async function readOrThrow<R extends JsonRoute>(route: R, response: Response): Promise<BffRoutes[R]> {
@@ -164,16 +164,35 @@ export function decisionOutcome(
 	return { message: `Offer declined, visible to ${practiceName}` };
 }
 
+/**
+ * The most a decline's reason may hold: `offer.MaxDeclineReasonRunes`.
+ */
+export const DECLINE_REASON_MAX = 500;
+
+/**
+ * Why `reason` cannot be sent with a decline, or `''`. Counted in code points, as the BFF counts it.
+ */
+export function declineReasonError(reason: string): string {
+	return [...reason.trim()].length > DECLINE_REASON_MAX ? `Use ${DECLINE_REASON_MAX} characters or fewer for the reason` : '';
+}
+
+/**
+ * How a screen answers an Offer. A decline may carry a reason (#3328).
+ */
+export type DecideOffer = (offerId: string, action: 'accept' | 'decline', reason?: string) => Promise<OfferDecision>;
+
 /** Decides one of the caller's own Offers: 'accept' or 'decline'.
  * Accepting is what mints her attachment to the Engagement. */
 export async function decideOffer(
 	fetcher: Fetcher,
 	practiceId: string,
 	offerId: string,
-	action: 'accept' | 'decline'
+	action: 'accept' | 'decline',
+	reason?: string
 ): Promise<OfferDecision> {
 	const route = action === 'accept' ? ACCEPT : DECLINE;
-	return readOrThrow(route, await fetcher(...routeRequest(route, { practiceId, offerId })));
+	const init = reason === undefined ? undefined : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) };
+	return readOrThrow(route, await fetcher(...routeRequest(route, { practiceId, offerId }, init)));
 }
 
 /** Takes an Offer back. The Practice's answer to a fact that moved: an
@@ -196,8 +215,13 @@ export async function loadPreAccountOffer(
 	token: string,
 	code: string
 ): Promise<PreAccountOffer> {
-	const query = new URLSearchParams({ token, code });
-	return readOrThrow(PRE_ACCOUNT, await fetcher(routePath(PRE_ACCOUNT, { offerId }, query)));
+	const response = await fetcher(
+		...routeRequest(PRE_ACCOUNT, { offerId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ token, code })
+		})
+	);
+	return readOrThrow(PRE_ACCOUNT, response);
 }
 
 /** Declines an Offer with the same two credentials, without joining the
@@ -207,12 +231,13 @@ export async function declinePreAccountOffer(
 	fetcher: Fetcher,
 	offerId: string,
 	token: string,
-	code: string
+	code: string,
+	reason?: string
 ): Promise<{ offerId: string; state: OfferState }> {
 	const response = await fetcher(
 		...routeRequest(PRE_ACCOUNT_DECLINE, { offerId }, {
 			headers: { 'Content-Type': 'application/json', 'X-Confirmed': 'true' },
-			body: JSON.stringify({ token, code })
+			body: JSON.stringify({ token, code, reason })
 		})
 	);
 	return readOrThrow(PRE_ACCOUNT_DECLINE, response);
@@ -279,4 +304,15 @@ export function engagementLinkLabel(offer: { dueMonth?: string }): string {
  */
 export function isOpen(offer: { state: OfferState }): boolean {
 	return offer.state === 'offered';
+}
+
+/**
+ * The Offer a Doula picker marks `staffId` with (#3328): one still open, or
+ * else the latest one declined. Matched by id, since two Doulas can share a name.
+ */
+export function heldOffer(offers: readonly Offer[], staffId: string): Offer | undefined {
+	const theirs = offers
+		.filter((offer) => offer.targetStaffId === staffId)
+		.toSorted((a, b) => b.offeredAt.localeCompare(a.offeredAt));
+	return theirs.find((offer) => isOpen(offer)) ?? theirs.find((offer) => offer.state === 'declined');
 }

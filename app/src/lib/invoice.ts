@@ -8,6 +8,7 @@
  */
 
 import { dayParts } from './dayParts.js';
+import { dayIn } from './zonedTime.js';
 import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
@@ -140,7 +141,6 @@ const INVOICE_ORDER_NAMES = Object.keys(INVOICE_ORDERS) as NamedInvoiceOrder[];
  * SvelteKit needs (see the billing route's `+page.ts` for why a
  * role-gated read loads there rather than in `onMount`). */
 export function invoicesSearch(
-	cursor: string | undefined,
 	view: InvoicesView | InvoiceGroup,
 	narrowing: DoulaNarrowing
 ): URLSearchParams {
@@ -149,9 +149,6 @@ export function invoicesSearch(
 		query.set(view, 'true');
 	}
 	setDoulaNarrowing(query, narrowing);
-	if (cursor) {
-		query.set('cursor', cursor);
-	}
 	return query;
 }
 
@@ -171,10 +168,9 @@ const WRITE_OFF = 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-o
 const READ_TERMS = 'GET /api/practices/{practiceId}/payments/payment-terms' as const;
 const SAVE_TERMS = 'PUT /api/practices/{practiceId}/payments/payment-terms' as const;
 
-/** Loads one page of the Practice's Invoices in a view. A search -- a
- * reference, or a Client's name -- makes it a POST with the view and the
- * cursor in the body (#2746): a Client's name is in no URL, so in no log
- * (#1829). Throws with the response body text on a non-2xx response --
+/** Loads one page of the Practice's Invoices in a view. A search or a
+ * cursor makes it a POST with both in the body: the one can be a Client's
+ * name and the other can hold a due date, and a URL is logged (#1829, #4122). Throws with the response body text on a non-2xx response --
  * the route's `load` maps status codes to SvelteKit errors before
  * calling this, so a throw here is only ever an unexpected failure. */
 export async function loadPracticeInvoices(
@@ -185,7 +181,8 @@ export async function loadPracticeInvoices(
 	search = '',
 	narrowing: DoulaNarrowing = EVERY_DOULA
 ): Promise<PracticeInvoicePage> {
-	const response = search
+	const isInBody = Boolean(search || cursor);
+	const response = isInBody
 		? await fetcher(
 				...routeRequest(SEARCH, { practiceId }, {
 					headers: { 'Content-Type': 'application/json' },
@@ -198,11 +195,11 @@ export async function loadPracticeInvoices(
 					})
 				})
 			)
-		: await fetcher(routePath(LIST, { practiceId }, invoicesSearch(cursor, view, narrowing)));
+		: await fetcher(routePath(LIST, { practiceId }, invoicesSearch(view, narrowing)));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(search ? SEARCH : LIST, response);
+	return readRoute(isInBody ? SEARCH : LIST, response);
 }
 
 /**
@@ -300,19 +297,12 @@ export const MAX_INVOICE_WEEK = 42;
 
 const FULL_TERM_WEEKS = 40;
 
-/**
- * The calendar day `at` falls on in `timeZone`, `YYYY-MM-DD`.
- */
-export function calendarDayIn(timeZone: string, at: Date): string {
-	return new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
-}
-
 /** The day an Invoice raised at `now` falls due on `netDays` of payment
  * terms: a day is 24 hours counted from the instant it is raised, read as
  * a day in the Practice's zone, as the BFF's `DueAfterTerms` and
  * `practiceDay` read it. */
 export function termsDueDay(timeZone: string, now: Date, netDays: number): string {
-	return calendarDayIn(timeZone, new Date(now.getTime() + netDays * 24 * 60 * 60 * 1000));
+	return dayIn(new Date(now.getTime() + netDays * 24 * 60 * 60 * 1000), timeZone);
 }
 
 /** The day gestational week `week` begins on, from an Engagement's due

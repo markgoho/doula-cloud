@@ -104,6 +104,8 @@ var (
 	// ActRemindContract is contracts.PostRemindContractHandler, through
 	// remindRules, which the Contracts list and the Engagement read too.
 	ActRemindContract = Act{Does: "remind this Client about the Contract"}
+	// ActAddHandoffNote is handoff.CreateHandler.
+	ActAddHandoffNote = Act{Does: "add a handoff note"}
 	// ActStartPlan is plans.PostInstanceHandler.
 	ActStartPlan = Act{Does: "start a plan"}
 	// ActInviteToPortal is portalinvite.InviteHandler.
@@ -126,6 +128,8 @@ var (
 	// ActChangeNote is client.NoteChangeHandler. Removing a note is an
 	// ending and not an Act.
 	ActChangeNote = Act{Does: "change a note"}
+	// ActRecordTelehealthConsent is client.TelehealthConsentHandler.
+	ActRecordTelehealthConsent = Act{Does: "record consent to telehealth"}
 	// ActRecordPayer is engagement.RecordPayerHandler (#3466): its Activity
 	// entry is sealed under the record's own key, which an erased record no
 	// longer has.
@@ -135,11 +139,17 @@ var (
 	// is an ending and not an Act.
 	ActRequestVisit       = Act{Does: "ask for a visit"}
 	ActChangeVisitRequest = Act{Does: "change a request for a visit"}
-	// ActAddToVisitList is visitlist's add, for Staff and Client alike, and
-	// ActChangeVisitList the Client's change of an item (#3934). Removing one
-	// or marking it done is an ending and not an Act.
+	// ActAddToVisitList is visitlist's add and ActChangeVisitList its
+	// change of an item, for Staff and Client alike (#3934, #4084). Removing
+	// one or marking it done is an ending and not an Act.
 	ActAddToVisitList  = Act{Does: "add to the list for a visit"}
 	ActChangeVisitList = Act{Does: "change the list for a visit"}
+	// ActDraftClaim is claim.PostHandler: a new Claim would tell a payer about
+	// a person who asked to be erased. Acts on a Claim already with the payer
+	// ask claim's own reach instead, because an Erasure holds what they need.
+	ActDraftClaim = Act{Does: "draft a Claim"}
+	// ActCheckEligibility is engagement's CheckOnDate, which seals its entry.
+	ActCheckEligibility = Act{Does: "check eligibility"}
 )
 
 // Acts is every declared Act, walked by standing_test.go.
@@ -148,10 +158,11 @@ var Acts = []Act{
 	ActRequestEngagement, ActApproveRequest,
 	ActAddVisit, ActSendMessage,
 	ActCreateContract, ActSendContract, ActRemindContract,
-	ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
-	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordPayer,
+	ActAddHandoffNote, ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
+	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordTelehealthConsent, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
 	ActAddToVisitList, ActChangeVisitList,
+	ActDraftClaim, ActCheckEligibility,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

@@ -59,6 +59,19 @@ func (e *env) read() claimcharge.Charges {
 	return reqtest.Expect[claimcharge.Charges](e.T, http.MethodGet, e.url(), http.StatusOK, e.SignedIn)
 }
 
+func TestCharges_CarryTheRuleBehindThem(t *testing.T) {
+	e := newEnv(t)
+
+	for method, opts := range map[string][]reqtest.Option{
+		http.MethodGet: {e.SignedIn}, http.MethodPut: {e.SignedIn, put(charge(codeVisit, unitVisit, 9_500))},
+	} {
+		got := reqtest.Expect[claimcharge.Answer](t, method, e.url(), http.StatusOK, opts...)
+		if len(got.Rules) != 1 || got.Rules[0].Label != "Charge" || got.Rules[0].Backing != payerrates.BackingStated || got.Rules[0].Sources[0].CheckedOn == "" {
+			t.Errorf("%s rules = %+v", method, got.Rules)
+		}
+	}
+}
+
 func (e *env) wantAmounts(got claimcharge.Charges, visit, birth int) {
 	e.T.Helper()
 	amount := func(c claimcharge.Charge) int {

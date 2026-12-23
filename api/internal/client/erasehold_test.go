@@ -267,6 +267,21 @@ func TestErase_AClaimSentLateAndNeverAcceptedIsHeldSixYearsFromTheDayItWasSent(t
 	e.requireFile(file, &end)
 }
 
+func TestErase_AClaimMailedOnPaperHoldsFromTheDayItWasMailed(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "not_sent")
+	mustExec(t, e.DB.Admin,
+		`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
+		 SELECT practice_id, claim_id, id, '2', '2027-03-01', '2027-03-20', $1, $2 FROM claim_versions WHERE patient_control_number = 'PCN3479'`,
+		e.Staff.ID, serviceDayNoon)
+
+	if !reqtest.Expect[client.EraseEligibility](t, http.MethodGet, e.erasureURL(), http.StatusOK, e.SignedIn).HoldsClaim {
+		t.Error("eligibility does not say a mailed Claim would hold fields")
+	}
+	e.answer("PCN3479", false)
+	e.requireHeldUntil(e.erasureResponse().Held, "2033-03-20")
+}
+
 func TestErase_ARejectedClaimWhoseNextSendTheClearinghouseRefusedKeepsItsDate(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
@@ -345,7 +360,7 @@ func TestErase_HoldsTheFieldsASubmittedClaimCarried(t *testing.T) {
 	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-10" {
 		t.Fatalf("Held = %+v, want it to end on 2032-12-10, six years from the payment", got.Held)
 	}
-	const wantNotice = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until December 10, 2032. After that date, your doula can finish deleting them too."
+	const wantNotice = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file until at least December 10, 2032. That date gets later if a claim is sent again or paid after today. Once it has passed, your doula can finish deleting them too."
 	if got.Held.Notice != wantNotice {
 		t.Errorf("notice = %q, want the fixed wording", got.Held.Notice)
 	}
@@ -401,15 +416,16 @@ func TestErase_AnUnpaidClaimHoldsOpenEnded(t *testing.T) {
 	if got.Held == nil || got.Held.Until != nil || !got.Held.AwaitingPayment {
 		t.Fatalf("Held = %+v, want open-ended until the Claim is paid", got.Held)
 	}
-	if !strings.Contains(got.Held.Notice, "counts from the day the claim is paid") {
-		t.Errorf("notice = %q", got.Held.Notice)
+	const wantNotice = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file for a period set by law. It counts from the last visit on a claim, the last day the claim was sent, or the day it was paid, whichever is latest. Once it has passed, your doula can finish deleting them too."
+	if got.Held.Notice != wantNotice {
+		t.Errorf("notice = %q, want no day and every day the period counts from", got.Held.Notice)
 	}
 	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.SignedIn)
 	if hold.CanFinish || !hold.AwaitingPayment {
 		t.Errorf("hold = %+v, want no finish while unpaid, however late the date", hold)
 	}
 	refused := reqtest.Expect[apierr.APIError](t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, e.SignedIn)
-	if !strings.Contains(refused.Message, "claim is paid") {
+	if !strings.Contains(refused.Message, "until the payer has finished with the claim") {
 		t.Errorf("refusal = %q", refused.Message)
 	}
 }
@@ -421,6 +437,11 @@ func TestFinishErasure_AnOwnerFinishesOnceThePeriodEnds(t *testing.T) {
 
 	e.MoveClockTo(time.Date(2032, 12, 9, 12, 0, 0, 0, time.UTC))
 	owner := e.As(e.Staff)
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
+
+	// Already December 10 in UTC, still December 9 in the Practice's zone.
+	e.MoveClockTo(time.Date(2032, 12, 10, 4, 0, 0, 0, time.UTC))
+	owner = e.As(e.Staff)
 	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
 
 	e.MoveClockTo(time.Date(2032, 12, 10, 12, 0, 0, 0, time.UTC))
@@ -442,6 +463,38 @@ func TestFinishErasure_AnOwnerFinishesOnceThePeriodEnds(t *testing.T) {
 		t.Errorf("erasure_finished entries = %d, want 1 naming who", n)
 	}
 	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
+}
+
+func TestFinishHoldsOfPractice_FinishesThatPracticesOpenHoldsOnceAndNoOthers(t *testing.T) {
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	e := newEraseEnv(t, fixture.At(now))
+	e.submitClaim("2026-12-10", "accepted")
+	file := e.returned("835-held", "PCN3479")
+	e.erase()
+	const another = "00000000-0000-0000-0000-00000000dead"
+
+	for _, step := range []struct {
+		practiceID        string
+		holds, claimFiles int
+	}{{another, 0, 0}, {e.Practice.ID, 1, 1}, {e.Practice.ID, 0, 0}} {
+		e.inTx(func(tx *sql.Tx) {
+			if _, err := tx.ExecContext(t.Context(), `SELECT set_config('app.current_practice_id', $1, true)`, step.practiceID); err != nil {
+				t.Fatal(err)
+			}
+			holds, claimFiles, err := client.FinishHoldsOfPractice(t.Context(), tx, step.practiceID, now)
+			if err != nil || holds != step.holds || claimFiles != step.claimFiles {
+				t.Errorf("practice %s: finished %d holds and %d files, err %v, want %d and %d", step.practiceID, holds, claimFiles, err, step.holds, step.claimFiles)
+			}
+		})
+		if step.practiceID == another {
+			e.requireFile(file, nil)
+		}
+	}
+
+	e.requireFile(file, &now)
+	if left := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM client_erasure_holds WHERE finished_at IS NULL OR finished_by IS NOT NULL OR family_name IS NOT NULL`); left != 0 {
+		t.Errorf("%d holds are still open, name a person, or keep a name", left)
+	}
 }
 
 func TestHold_IsTheOwnersAlone(t *testing.T) {

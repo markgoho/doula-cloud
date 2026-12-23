@@ -11,7 +11,8 @@ import type {
 	SuperbillLine,
 	SuperbillListResponse,
 	SuperbillPreviewResponse,
-	SuperbillServiceType
+	SuperbillServiceType,
+	SuperbillVisitLine
 } from '#lib/bff.generated.js';
 
 export type {
@@ -27,6 +28,7 @@ export type {
 export type ServiceType = SuperbillServiceType;
 export type SuperbillDoula = SuperbillDoulaOption;
 export type SuperbillDraft = SuperbillDraftView;
+export type VisitLine = SuperbillVisitLine;
 export type SuperbillList = SuperbillListResponse;
 export type SuperbillPreview = SuperbillPreviewResponse;
 

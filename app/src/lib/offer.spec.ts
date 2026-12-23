@@ -6,9 +6,12 @@ import {
 	decideDescription,
 	decideOffer,
 	decisionOutcome,
+	DECLINE_REASON_MAX,
 	declinePreAccountOffer,
+	declineReasonError,
 	engagementLinkLabel,
 	formatFee,
+	heldOffer,
 	isOpen,
 	loadEngagementOffers,
 	loadInbox,
@@ -123,6 +126,18 @@ describe('decideOffer', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/offers/offer-1/decline', { method: 'POST' });
 	});
 
+	it('sends the reason with a decline that has one', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ offerId: 'offer-1', state: 'declined' }));
+
+		await decideOffer(fetcher, 'practice-1', 'offer-1', 'decline', 'I am away that week');
+
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/offers/offer-1/decline', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ reason: 'I am away that week' })
+		});
+	});
+
 	it('throws when someone else has already taken the work', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('that offer is no longer open -- it is superseded', 409));
 
@@ -179,12 +194,16 @@ describe('withdrawOffer', () => {
 });
 
 describe('loadPreAccountOffer', () => {
-	it('sends both credentials in the query string', async () => {
+	it('posts both credentials in the body', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ ...offer, offerId: 'offer-1' }));
 
 		await loadPreAccountOffer(fetcher, 'offer-1', 'tok en', '123456');
 
-		expect(fetcher).toHaveBeenCalledWith('/api/offers/offer-1?token=tok+en&code=123456');
+		expect(fetcher).toHaveBeenCalledWith('/api/offers/offer-1/lookup', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ token: 'tok en', code: '123456' })
+		});
 	});
 
 	it('throws when the code is wrong', async () => {
@@ -208,6 +227,55 @@ describe('declinePreAccountOffer', () => {
 			body: JSON.stringify({ token: 'token', code: '123456' })
 		});
 		expect(result.state).toBe('declined');
+	});
+});
+
+describe('declinePreAccountOffer with a reason', () => {
+	it('sends it beside the credentials', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ offerId: 'offer-1', state: 'declined' }));
+
+		await declinePreAccountOffer(fetcher, 'offer-1', 'token', '123456', 'I am away that week');
+
+		expect(fetcher).toHaveBeenCalledWith(
+			'/api/offers/offer-1/decline',
+			expect.objectContaining({ body: JSON.stringify({ token: 'token', code: '123456', reason: 'I am away that week' }) })
+		);
+	});
+});
+
+describe('declineReasonError', () => {
+	it('counts code points, trimmed, against the limit', () => {
+		expect(declineReasonError('')).toBe('');
+		expect(declineReasonError(` ${'🌙'.repeat(DECLINE_REASON_MAX)} `)).toBe('');
+		expect(declineReasonError('🌙'.repeat(DECLINE_REASON_MAX + 1))).toBe('Use 500 characters or fewer for the reason');
+	});
+});
+
+const held = (offerId: string, state: Offer['state'], offeredAt: string, targetStaffId = 'staff-1'): Offer => ({
+	...offer,
+	offerId,
+	state,
+	offeredAt,
+	targetStaffId
+});
+
+describe('heldOffer', () => {
+	it('is the open Offer over a later declined one', () => {
+		const offers = [held('late', 'declined', '2026-08-09T00:00:00Z'), held('open', 'offered', '2026-08-01T00:00:00Z')];
+
+		expect(heldOffer(offers, 'staff-1')?.offerId).toBe('open');
+	});
+
+	it('is the latest declined Offer where none is open', () => {
+		const offers = [held('early', 'declined', '2026-08-01T00:00:00Z'), held('late', 'declined', '2026-08-09T00:00:00Z')];
+
+		expect(heldOffer(offers, 'staff-1')?.offerId).toBe('late');
+	});
+
+	it("is nothing for a lapsed Offer, or another Doula's", () => {
+		const offers = [held('gone', 'expired', '2026-08-01T00:00:00Z'), held('hers', 'offered', '2026-08-01T00:00:00Z', 'staff-2')];
+
+		expect(heldOffer(offers, 'staff-1')).toBeUndefined();
 	});
 });
 

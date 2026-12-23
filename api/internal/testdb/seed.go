@@ -443,6 +443,7 @@ func recordActivityOn(t *testing.T, conn *sql.DB, entry activity.Entry) {
 		t.Fatalf("testdb: seed activity begin: %v", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	entry.Diff = namingItsTarget(t, entry)
 	if err := activity.Record(t.Context(), tx, entry); err != nil {
 		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
 		t.Fatalf("testdb: seed activity: %v", err)
@@ -451,6 +452,38 @@ func recordActivityOn(t *testing.T, conn *sql.DB, entry activity.Entry) {
 		// coverage:ignore reason: fixture transaction failure, not exercised by the happy-path test
 		t.Fatalf("testdb: seed activity commit: %v", err)
 	}
+}
+
+// seededTargetID stands for the record a seeded entry opens, where its diff
+// names none. No row has it, so the entry opens nothing.
+const seededTargetID = "00000000-0000-0000-0000-0000000000ff"
+
+// namingItsTarget is entry's diff with the id its action's Target needs, as
+// every real write of it carries.
+func namingItsTarget(t *testing.T, entry activity.Entry) jsontext.Value {
+	t.Helper()
+	kind, _ := activity.KindOf(entry.SubjectKind, entry.Action)
+	key := activity.IDKey(kind.Opens)
+	if key == "" {
+		return entry.Diff
+	}
+	fields := map[string]any{}
+	if entry.Diff != nil {
+		if err := json.Unmarshal(entry.Diff, &fields); err != nil {
+			// coverage:ignore reason: every seeded diff is an object
+			t.Fatalf("testdb: seed activity diff: %v", err)
+		}
+	}
+	if _, named := fields[key]; named {
+		return entry.Diff
+	}
+	fields[key] = seededTargetID
+	diff, err := json.Marshal(fields)
+	if err != nil {
+		// coverage:ignore reason: a map of decoded JSON values always marshals
+		t.Fatalf("testdb: seed activity diff: %v", err)
+	}
+	return diff
 }
 
 // AttachPortalUser links an already-seeded Portal Account (identifier) to
@@ -737,4 +770,30 @@ func SeedClaim(t *testing.T, db *DB, practiceID, engagementID string) string {
 		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number)
 		 VALUES ($1, $2, 1, '1', upper(substr(md5($3), 1, 17))) RETURNING id`, practiceID, claimID, claimID)
 	return claimID
+}
+
+// SignStatements makes dates the Certification Statements on file for a
+// doula, or for the group the Practice bills as when staffID is empty, in
+// place of any already there.
+func SignStatements(t *testing.T, db *DB, practiceID, staffID string, dates ...string) {
+	t.Helper()
+	for _, step := range []struct {
+		query string
+		args  []any
+	}{
+		{`DELETE FROM certification_statements cs
+		   WHERE cs.practice_id = $1 AND cs.membership_id IS NOT DISTINCT FROM
+		         (SELECT id FROM practice_memberships WHERE practice_id = $1 AND staff_id = NULLIF($2, '')::uuid)`, []any{practiceID, staffID}},
+		{`INSERT INTO certification_statements (practice_id, membership_id, group_npi, signed_on)
+		  SELECT p.id, pm.id, CASE WHEN $2 = '' THEN p.billing_npi END, d.signed_on
+		    FROM practices p
+		    LEFT JOIN practice_memberships pm ON pm.practice_id = p.id AND pm.staff_id = NULLIF($2, '')::uuid
+		    CROSS JOIN unnest(string_to_array($3, ',')::date[]) AS d(signed_on)
+		   WHERE p.id = $1`, []any{practiceID, staffID, strings.Join(dates, ",")}},
+	} {
+		if _, err := db.Admin.ExecContext(t.Context(), step.query, step.args...); err != nil {
+			// coverage:ignore reason: fixture write failure, not exercised by the happy-path test
+			t.Fatalf("testdb: sign statements: %v", err)
+		}
+	}
 }

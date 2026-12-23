@@ -200,6 +200,13 @@ const (
 	// which can hold a person's data. The cursor goes in the body of the
 	// list's POST, because a URL is written to the request log.
 	CodeCursorInURL Code = "CURSOR_IN_URL"
+	// CodeIdempotencyKeyReused is #4179's 409 on a request whose
+	// Idempotency-Key already belongs to a different request. Nothing ran.
+	CodeIdempotencyKeyReused Code = "IDEMPOTENCY_KEY_REUSED"
+	// CodeIdempotencyKeyInFlight is #4198's 409 on a duplicate of a request
+	// that is still running. It carries Retry-After, and the caller sends
+	// the same key again.
+	CodeIdempotencyKeyInFlight Code = "IDEMPOTENCY_KEY_IN_FLIGHT"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry
@@ -281,6 +288,14 @@ const MsgInternalError = "internal error"
 // legitimately runs larger, message's attachment upload, is multipart
 // and bypasses DecodeJSON entirely (see its own package for why).
 const MaxRequestBodyBytes = 1 << 20 // 1 MiB
+
+// MaxFormBodyBytes is the largest multipart form a Message takes: one file of
+// MaxFormFileBytes and 64 KiB of form around it. The idempotency layer reads a
+// keyed form before the handler does, so the two must share this limit (#4199).
+const (
+	MaxFormFileBytes = 10 << 20
+	MaxFormBodyBytes = MaxFormFileBytes + 64<<10
+)
 
 // WriteJSON sends status with body v as JSON, the one success-body writer
 // for every handler in api/internal -- the counterpart Write is for a

@@ -64,7 +64,7 @@ to put a name down.
 	<PageSection heading="Card payments">
 		<p>
 			When a client pays you by card, the card processor charges you
-			<a href="https://stripe.com/pricing">its fee</a>.
+			<a href="https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral">its fee</a>.
 		</p>
 	</PageSection>
 

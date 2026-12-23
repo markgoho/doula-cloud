@@ -1,6 +1,7 @@
 import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
+import { bffUrl } from './bffUrl';
 import { enterPractice, signIn } from './auth';
 import { readStaffInviteToken } from './stack';
 import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
@@ -54,7 +55,7 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 
 	// Accepting is walked through the real screen (#2238): a brand-new
 	// person, asked everything on the one screen.
-	await page.goto(`/accept-invite?token=${inviteToken}`);
+	await page.goto(`/accept-invite#token=${inviteToken}`);
 	await page.getByLabel('First name').fill('Avery');
 	await page.getByLabel('Last name').fill('Admin');
 	await page.getByLabel('Which state do you work from?').selectOption('New York');
@@ -80,13 +81,20 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 	await expect(page.locator('dl', { has: page.getByText('Credit balance') })).toContainText('3');
 	await expect(page.getByText('Welcome credits', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
-	// The invite send is Owner-only: the same screen that just worked for
-	// Jamie refuses Avery, with the sentence the route's own OwnerOnly
-	// declaration names (#1031).
+	// The invite send is Owner-only: the screen that just worked for Jamie
+	// tells Avery who can (#4167), and the route itself refuses her session
+	// with the sentence its OwnerOnly declaration names (#1031).
 	await page.goto(`/practices/${practiceId}/invite`);
-	await page.getByLabel('Email address').fill(uniqueEmail('someone-else'));
-	await page.getByRole('checkbox', { name: 'Doula' }).check();
-	await page.getByRole('radio', { name: 'Employee' }).check();
-	await page.getByRole('button', { name: 'Send invite' }).click();
-	await expect(page.getByText('You need to be an owner of this Practice to do that.')).toBeVisible();
+	await expect(page.getByText('Only a Practice owner can invite a Staff member.')).toBeVisible();
+	await expect(page.getByLabel('Email address')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Send invite' })).toHaveCount(0);
+
+	const cookies = await context.cookies();
+	const session = cookies.find((cookie) => cookie.name === '__session')?.value;
+	const refused = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId }), {
+		headers: { Cookie: `__session=${session}`, 'Idempotency-Key': crypto.randomUUID() },
+		data: { email: uniqueEmail('someone-else'), roles: ['doula'], employmentType: 'employee' }
+	});
+	expect(refused.status()).toBe(403);
+	expect(await refused.text()).toContain('You need to be an owner of this Practice to do that.');
 });

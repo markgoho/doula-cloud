@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/activitygate"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/staffauth"
@@ -88,6 +89,11 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
+	reasons, err := readDeclineReasons(ctx, tx, work)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
 	names, err := readNames(ctx, tx, doulaIDs(entries, work, facts, erasedClients))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -114,6 +120,9 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		if payer := payers[i]; payer != nil {
 			said[i].Detail = payer
 		}
+		if declineReasonFor(work[i]) != "" {
+			said[i].Detail = declined(reasons[work[i].opens.OfferID])
+		}
 	}
 	return said, nil
 }
@@ -128,8 +137,9 @@ func voidReason(opens *Opens, found present) *Detail {
 }
 
 // openPayers opens the sealed Payer entries on the page, by their place, and
-// carries only what engagement.PayerFacts lets out. An entry whose key is gone
-// carries nothing.
+// carries only what engagement.PayerFacts lets out. A diff was sealed under the
+// key of the record its Engagement was on then, so each record merged into that
+// one is tried too. An entry whose keys are gone carries nothing.
 func openPayers(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending, facts map[string]engagementFacts) (map[int]*Detail, error) {
 	sealed := map[int]string{}
 	var clientIDs []string
@@ -144,34 +154,77 @@ func openPayers(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending
 	if len(sealed) == 0 {
 		return payers, nil
 	}
+	absorbed, err := client.AbsorbedRecords(ctx, tx, clientIDs)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("activityopen: %w", err)
+	}
+	for _, ids := range absorbed {
+		clientIDs = append(clientIDs, ids...)
+	}
 	keys, err := clientkey.ReadKeys(ctx, tx, clientIDs)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("activityopen: %w", err)
 	}
 	for i, clientID := range sealed {
-		opened, err := keys.Open(clientID, entries[i].Diff)
-		if err != nil {
-			continue
-		}
-		values := map[string]activitypage.Value{}
-		for key, value := range engagement.PayerFacts(entries[i].Action, opened) {
-			values[key] = value
-		}
-		if len(values) > 0 {
-			payers[i] = &Detail{Kind: activity.DetailPayer, Values: values}
+		for _, id := range append([]string{clientID}, absorbed[clientID]...) {
+			opened, err := keys.Open(id, entries[i].Diff)
+			if err != nil {
+				continue
+			}
+			values := map[string]activitypage.Value{}
+			for key, value := range engagement.PayerFacts(entries[i].Action, opened) {
+				values[key] = value
+			}
+			if len(values) > 0 {
+				payers[i] = &Detail{Kind: activity.DetailPayer, Values: values}
+			}
+			break
 		}
 	}
 	return payers, nil
 }
 
+// declineReasonFor is the Offer whose reason p carries: empty unless p is a
+// decline whose Offers its reader may open.
+func declineReasonFor(p pending) string {
+	if p.kind.Detail != activity.DetailDecline || p.opens == nil {
+		return ""
+	}
+	return p.opens.OfferID
+}
+
+func readDeclineReasons(ctx context.Context, tx *sql.Tx, work []pending) (map[string]string, error) {
+	var offerIDs []string
+	for _, p := range work {
+		if id := declineReasonFor(p); id != "" {
+			offerIDs = append(offerIDs, id)
+		}
+	}
+	reasons := map[string]string{}
+	return reasons, readPairs(ctx, tx, declineReasonsQuery, offerIDs, reasons)
+}
+
+func declined(reason string) *Detail {
+	if reason == "" {
+		return nil
+	}
+	return &Detail{Kind: activity.DetailDecline, Values: map[string]activitypage.Value{"reason": reason}}
+}
+
+// readDiff is raw's values. A sealed diff has only the Claim's id beside its
+// envelope.
 func readDiff(raw []byte) map[string]jsontext.Value {
-	if len(raw) == 0 || clientkey.IsSealed(raw) {
+	if len(raw) == 0 {
 		return nil
 	}
 	var m map[string]jsontext.Value
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return nil
+	}
+	if clientkey.IsSealed(raw) {
+		return map[string]jsontext.Value{activity.DiffKeyClaimID: m[activity.DiffKeyClaimID]}
 	}
 	return m
 }
@@ -210,7 +263,7 @@ func candidate(reader staffauth.Reader, e Entry, kind activity.Kind, diff map[st
 		kind.Opens = activity.TargetVisit
 	}
 	r, ok := RouteOf(kind.Opens, kind.Section)
-	if !ok || !staffauth.HoldsAny(reader, r.Roles) {
+	if key := activity.IDKey(kind.Opens); !ok || !staffauth.HoldsAny(reader, r.Roles) || (key != "" && diffString(diff, key) == "") {
 		return nil
 	}
 	o := &Opens{Kind: kind.Opens}
@@ -227,27 +280,22 @@ func candidate(reader staffauth.Reader, e Entry, kind activity.Kind, diff map[st
 	switch kind.Opens {
 	case activity.TargetContract:
 		o.ContractID = diffString(diff, activity.DiffKeyContractID)
-		return requireID(o, o.ContractID)
 	case activity.TargetInvoice:
 		o.InvoiceID = diffString(diff, activity.DiffKeyInvoiceID)
 		if !activitygate.Bypasses(reader) {
 			return nil
 		}
-		return requireID(o, o.InvoiceID)
 	case activity.TargetVisit:
 		o.VisitID = diffString(diff, activity.DiffKeyVisitID)
-		return requireID(o, o.VisitID)
 	case activity.TargetOffers:
 		o.OfferID = diffString(diff, activity.DiffKeyOfferID)
 	case activity.TargetSuperbill:
 		o.SuperbillID = diffString(diff, activity.DiffKeySuperbillID)
-		return requireID(o, o.SuperbillID)
 	case activity.TargetClaim:
 		o.ClaimID = diffString(diff, activity.DiffKeyClaimID)
 		if !claim.MayRead(reader) {
 			return nil
 		}
-		return requireID(o, o.ClaimID)
 	case activity.TargetBirthPlan:
 		if !engagement.OffersBirthPlan(facts[e.SubjectID].birth) {
 			return nil
@@ -256,13 +304,6 @@ func candidate(reader staffauth.Reader, e Entry, kind activity.Kind, diff map[st
 		o.Section = kind.Section
 	case activity.TargetNothing, activity.TargetEngagement, activity.TargetDoulaFees, activity.TargetCarePlan,
 		activity.TargetClient, activity.TargetConsultationRequest, activity.TargetStaff:
-	}
-	return o
-}
-
-func requireID(o *Opens, id string) *Opens {
-	if id == "" {
-		return nil
 	}
 	return o
 }
@@ -342,14 +383,15 @@ const (
 	// answers with: its newest.
 	currentContractsQuery = `SELECT DISTINCT ON (engagement_id) engagement_id::text, id::text FROM contracts
 	  WHERE engagement_id = ANY($1::uuid[]) ORDER BY engagement_id, created_at DESC, id DESC`
-	plansQuery     = `SELECT engagement_id::text || '|' || plan_type::text FROM plan_instances WHERE engagement_id = ANY($1::uuid[])`
-	invoicesQuery  = `SELECT id::text FROM invoices WHERE id = ANY($1::uuid[])`
-	visitsQuery    = `SELECT id::text FROM visits WHERE id = ANY($1::uuid[])`
-	superbillQuery = `SELECT id::text, COALESCE(void_reason, '') FROM superbills WHERE id = ANY($1::uuid[])`
-	claimsQuery    = `SELECT DISTINCT c.id::text FROM claims c JOIN claim_versions v ON v.claim_id = c.id WHERE c.id = ANY($1::uuid[])`
-	requestsQuery  = `SELECT id::text FROM consultation_requests WHERE id = ANY($1::uuid[])`
-	staffQuery     = `SELECT staff_id::text FROM practice_memberships WHERE staff_id = ANY($1::uuid[])`
-	namesQuery     = `SELECT id::text, name FROM staff WHERE id = ANY($1::uuid[])`
+	plansQuery          = `SELECT engagement_id::text || '|' || plan_type::text FROM plan_instances WHERE engagement_id = ANY($1::uuid[])`
+	invoicesQuery       = `SELECT id::text FROM invoices WHERE id = ANY($1::uuid[])`
+	visitsQuery         = `SELECT id::text FROM visits WHERE id = ANY($1::uuid[])`
+	superbillQuery      = `SELECT id::text, COALESCE(void_reason, '') FROM superbills WHERE id = ANY($1::uuid[])`
+	claimsQuery         = `SELECT DISTINCT c.id::text FROM claims c JOIN claim_versions v ON v.claim_id = c.id WHERE c.id = ANY($1::uuid[])`
+	requestsQuery       = `SELECT id::text FROM consultation_requests WHERE id = ANY($1::uuid[])`
+	staffQuery          = `SELECT staff_id::text FROM practice_memberships WHERE staff_id = ANY($1::uuid[])`
+	namesQuery          = `SELECT id::text, name FROM staff WHERE id = ANY($1::uuid[])`
+	declineReasonsQuery = `SELECT id::text, decline_reason FROM engagement_offers WHERE id = ANY($1::uuid[]) AND decline_reason IS NOT NULL`
 )
 
 func (c candidates) find(ctx context.Context, tx *sql.Tx) (present, error) {

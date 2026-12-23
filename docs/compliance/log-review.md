@@ -37,7 +37,9 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 | `internal/idempotency/router.go`:153, 179, 209, 222 | A route pattern or path parameter name, from source | No PHI |
 | `internal/mailsuppress/handlers.go`:120 | A failed Mailgun or database call. The Mailgun error held the request URL, which ends in the suppressed email address (a Client's or a Staff member's), and up to 4 KB of Mailgun's answer | Could carry PHI. Fixed |
 | `internal/message/push.go`:52 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |
-| `internal/outbox/drain.go`:112 | The outbox's path and a worker's error, through `pgerr.Loggable`. A worker's error names row and Client ids, never an address | Could carry PHI. Fixed |
+| `internal/outbox/drain.go`:173 | The outbox's path and a worker's error, through `pgerr.Loggable`. A worker's error names row and Client ids, never an address | Could carry PHI. Fixed |
+| `internal/outbox/outbox.go`:451 | The Go type of a value a handler panicked with, never the value, and a stack trace | No PHI |
+| `internal/outbox/outbox.go`:460 | The outbox's table, the row's id, the attempt and the handler's error, through `pgerr.Loggable`. A refused email is recorded on the row and not logged | Could carry PHI. Fixed |
 | `internal/pagecursor/keyed.go`:28 | Unreachable: encoding strings cannot fail | No PHI |
 | `internal/payerenrollment/handlers.go`:231, 262, 351 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |
 | `internal/payerenrollment/handlers.go`:315 | A payer or task id and the Stedi adapter's error: fixed text and a status | No PHI |
@@ -76,11 +78,12 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 
 | Site in `api/` | What it writes | Verdict |
 | --- | --- | --- |
+| `cmd/ops/check.go`:66, 70, 72 | An outbox's table name with a count or a time | No PHI |
 | `cmd/ops/costs.go`:99 | A failed read of DoulaCloud's own costs: status, transport or parse error | No PHI |
 | `cmd/ops/dates.go`:13 | A failure to load data built into the binary (a time zone, the payer rates file) | No PHI |
 | `cmd/ops/legal.go`:137 | A price in cents and a Stripe error, through `stripeapi` | No PHI |
-| `cmd/ops/main.go`:30, 36, 109 | A startup failure, before any request | No PHI |
-| `cmd/ops/main.go`:32 | The port | No PHI |
+| `cmd/ops/main.go`:31, 37, 110 | A startup failure, before any request | No PHI |
+| `cmd/ops/main.go`:33 | The port | No PHI |
 | `cmd/ops/marginal.go`:129 | A failed read of DoulaCloud's own costs: status, transport or parse error | No PHI |
 | `cmd/ops/secondfactor.go`:177 | An Identity Platform error about a Staff login, asked by its opaque UID | No PHI |
 | `cmd/ops/system.go`:62, 67 | A Stripe error about the platform's own account, through `stripeapi` | No PHI |
@@ -118,7 +121,7 @@ Read from the live project on 2026-12-22, by field name and shape, over the last
 
 | Log | What it holds | PHI |
 | --- | --- | --- |
-| Cloud Run request log, `doula-api` and `doula-ops` | Method, full URL with its query string, status, sizes, latency, the reader's IP address, user agent and referring page. No cookie, no other header and no body | **Yes, in two ways**, and a third until #4011. See below |
+| Cloud Run request log, `doula-api` and `doula-ops` | Method, full URL with its query string, status, sizes, latency, the reader's IP address, user agent and referring page. No cookie, no other header and no body | **Yes, in one way**, and in two more until #4011 and #4012. See below |
 | Load balancer request log | Nothing: no backend service turns logging on | No |
 | Cloud Run stdout and stderr | The lines in the tables above. In 7 days: startup lines and two dropped Stedi events | No |
 | Cloud SQL `postgres.log` | Checkpoints, vacuums, and for a failed statement its error, detail and text. Parameters are not logged (`log_parameter_max_length_on_error` is 0), so a statement from the API shows `$1`. A constraint violation's detail prints the row's values, and a data exception's message quotes the value it refused. `pgerr.Loggable` keeps that message out of the API's own lines, but Postgres writes it here itself. No detail line that quotes a row was there in the 30 days | **It can**, on the first violated constraint or refused value |
@@ -127,8 +130,8 @@ Read from the live project on 2026-12-22, by field name and shape, over the last
 
 The request log carries:
 
-1. **A Client's name or due date, inside a list cursor.** A cursor holds the last row's sort key as base64 JSON, which anyone can decode. The Clients list ordered by name puts the Client's name in it, and in its own order her due date and id; the Contracts list ordered by Client puts her name in it. The app sent the second page of both as a GET, so the cursor was in the URL. #1829 moved a typed name into a POST body for this reason, and the cursor was missed. **Closed by [#4011](https://github.com/markgoho/doula-cloud/issues/4011).** That issue read every cursor-paged list and found four more: the Visits waiting for a new Doula (the Client's name), and the Schedule, an Engagement's Visits and the Client's own Visits (the day of a Visit). All six now take a cursor only in the body of a POST to the same path under `/list`, and the GET refuses one with `CURSOR_IN_URL`. `api/cursor_guardrail_test.go` names every list whose cursor may stay in a URL and what it holds, and fails on a list that is not named. A request logged before that change keeps its cursor until the log's 30 days pass.
-2. **Links that sign a person in or show an Offer.** Emailed links carry `?token=`, and since #3716 `doula-api` serves those pages, so the token is in its log. The Offer read (`GET /api/offers/...`) carries the token and the six-digit code together, which show the Client's first initial, area and due date while the Offer is open. The other tokens are single use. Turning push alerts off sends the device's push endpoint. **Open.**
+1. **A Client's name or due date, inside a list cursor.** A cursor holds the last row's sort key as base64 JSON, which anyone can decode. The Clients list ordered by name puts the Client's name in it, and in its own order her due date and id; the Contracts list ordered by Client puts her name in it. The app sent the second page of both as a GET, so the cursor was in the URL. #1829 moved a typed name into a POST body for this reason, and the cursor was missed. **Closed by [#4011](https://github.com/markgoho/doula-cloud/issues/4011).** That issue read every cursor-paged list and found four more: the Visits waiting for a new Doula (the Client's name), and the Schedule, an Engagement's Visits and the Client's own Visits (the day of a Visit). All six now take a cursor only in the body of a POST to the same path under `/list`, and the GET refuses one with `CURSOR_IN_URL`. `api/cursor_guardrail_test.go` names every list whose cursor may stay in a URL and what it holds, and fails on a list that is not named. **[#4122](https://github.com/markgoho/doula-cloud/issues/4122) found a seventh**, the Practice's Invoices: in a payment due order its cursor holds the day payment is due, and an Invoice raised for a week of pregnancy is due a fixed number of weeks from the Client's due date (week 40 is that date). It now does as the six do. A request logged before that change keeps its cursor until the log's 30 days pass.
+2. **Links that sign a person in or show an Offer.** Emailed links carried `?token=`, and since #3716 `doula-api` serves those pages, so the token was in its log. The Offer read carried the token and the six-digit code together, which show the Client's first initial, area and due date while the Offer is open. The other tokens are single use. Turning push alerts off sent the device's push endpoint. The log also held each of these a second time, as the referring page of the next request. **Closed by [#4012](https://github.com/markgoho/doula-cloud/issues/4012)**, which lists every such URL. An emailed link now carries its token after the `#`, which a browser sends to no server; the Offer read and turning push alerts off send theirs in a POST body; and the app and ops send `Referrer-Policy: no-referrer`, so no request names the page it came from (a font still names its stylesheet). `api/credential_url_guardrail_test.go` and `app/src/lib/emailedLink.usage.spec.ts` fail on a new one. One credential stays in a URL: Stripe adds a payment's client secret to the address a Client returns to, and the page takes it off as it opens. A request logged before these changes keeps its URL until the log's 30 days pass.
 3. **A Client's IP address beside her Engagement's id**, on every portal request. It cannot be avoided in a request log. Cloud Logging is on Google's covered-products list, so it may be there; it is the reason the log is treated as ePHI.
 
 The Staff email address in the ops staff lookup is also in a URL. It is not PHI.

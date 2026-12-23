@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
+import { RefusalError } from './formErrors.js';
 import { jsonResponse } from './testResponse.js';
 import {
 	ListMovedOn,
 	addPortalItem,
 	addStaffItem,
 	changePortalItem,
+	changeStaffItem,
 	loadVisitList,
 	markItemDone,
 	portalItems,
 	removePortalItem,
+	removeStaffItem,
 	staffItems
 } from './visitList.js';
 
@@ -25,6 +28,8 @@ describe('the acts', () => {
 		await changePortalItem(fetcher, 'e1', 'i1', { text: 'Naps', was: 'Night feeds' });
 		await removePortalItem(fetcher, 'e1', 'i1');
 		await addStaffItem(fetcher, reference, 'Car seat');
+		await changeStaffItem(fetcher, reference, 'i1', { text: 'Stroller', was: 'Car seat' });
+		await removeStaffItem(fetcher, reference, 'i1');
 		await markItemDone(fetcher, reference, 'i1');
 
 		expect(fetcher.mock.calls.map(([path, init]) => [init?.method, path, init?.body])).toEqual([
@@ -32,14 +37,32 @@ describe('the acts', () => {
 			['PUT', `${list}/i1`, '{"text":"Naps","was":"Night feeds"}'],
 			['DELETE', `${list}/i1`, undefined],
 			['POST', '/api/practices/p1/engagements/e1/visit-list', '{"text":"Car seat"}'],
+			['PUT', '/api/practices/p1/engagements/e1/visit-list/i1', '{"text":"Stroller","was":"Car seat"}'],
+			['DELETE', '/api/practices/p1/engagements/e1/visit-list/i1', undefined],
 			['PUT', '/api/practices/p1/engagements/e1/visit-list/i1/done', undefined]
 		]);
 		expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).get('Idempotency-Key')).toBeTruthy();
 	});
 
-	it.each([404, 409])('says the list moved on for a %i', async (status) => {
-		const fetcher = () => Promise.resolve(jsonResponse({ code: 'X', message: 'That item was already removed' }, status));
+	it.each([
+		[404, 'NOT_FOUND'],
+		[409, 'CONFLICT'],
+		[409, 'FAILED_PRECONDITION']
+	])('says the list moved on for a %i %s', async (status, code) => {
+		const fetcher = () => Promise.resolve(Response.json({ code, message: 'That item was already removed' }, { status }));
 		await expect(removePortalItem(fetcher, 'e1', 'i1')).rejects.toThrow(new ListMovedOn('That item was already removed'));
+	});
+
+	it.each([
+		[404, 'SOMETHING_ELSE'],
+		[409, 'SOMETHING_ELSE'],
+		[409, 'IDEMPOTENCY_KEY_REUSED'],
+		[409, 'IDEMPOTENCY_KEY_IN_FLIGHT']
+	])('does not say the list moved on for a %i %s', async (status, code) => {
+		const fetcher = () => Promise.resolve(Response.json({ code, message: 'That did not go through' }, { status }));
+		const refused = removePortalItem(fetcher, 'e1', 'i1');
+		await expect(refused).rejects.toBeInstanceOf(RefusalError);
+		await expect(refused).rejects.toThrow('That did not go through');
 	});
 
 	it('throws any other refusal, and a refused read, as they are', async () => {
@@ -65,10 +88,25 @@ describe('the items as drawn', () => {
 
 	it('tells Staff who added and who finished each, and when', () => {
 		const open = { itemId: '1', text: 'a', addedBy: 'Jordan Client', addedAt: '2020-12-18T03:00:00Z' };
-		const drawn = staffItems([open, { ...open, doneBy: 'Priya Raman', doneAt: '2020-12-19T15:00:00Z' }], 'America/New_York');
+		const drawn = staffItems([open, { ...open, doneBy: 'Priya Raman', doneAt: '2020-12-19T15:00:00Z' }], 'America/New_York', 's1');
 		expect(drawn.map(({ facts, canMarkDone }) => [facts, canMarkDone])).toEqual([
 			[['Added by Jordan Client, Dec 17, 2020'], true],
 			[['Added by Jordan Client, Dec 17, 2020', 'Marked done by Priya Raman, Dec 19, 2020'], false]
 		]);
+	});
+
+	it('lets a Staff member change only an open item of their own', () => {
+		const open = { itemId: '1', text: 'a', addedBy: 'Priya Raman', addedByStaffId: 's1', addedAt: '2020-12-18T03:00:00Z' };
+		const drawn = staffItems(
+			[
+				open,
+				{ ...open, doneBy: 'Priya Raman', doneAt: '2020-12-19T15:00:00Z' },
+				{ ...open, addedByStaffId: 's2' },
+				{ ...open, addedBy: 'Jordan Client', addedByStaffId: undefined }
+			],
+			'America/New_York',
+			's1'
+		);
+		expect(drawn.map(({ canChange }) => canChange)).toEqual([true, false, false, false]);
 	});
 });

@@ -184,22 +184,22 @@ func TestPostInstanceHandler_ChangedAtIsTheRequestClock(t *testing.T) {
 	wantMasthead(t, out.Masthead)
 }
 
-// TestPutInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges proves the
+// TestPatchInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges proves the
 // "last changed" date tracks the answers, by the same test that clears the
 // Client's acknowledgment (#301): a real change moves it to the request
 // clock, and a save that changes nothing leaves it where it was.
-func TestPutInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges(t *testing.T) {
+func TestPatchInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges(t *testing.T) {
 	e := newMastheadEnv(t, atInstant(mastheadNow))
 	e.seedMastheadInstance(birthPlanType)
 	earlier := mastheadNow.Add(-72 * time.Hour)
 	e.setChangedAt(birthPlanType, earlier)
 
-	e.putAnswers(birthPlanType, plans.Answers{"place": hospital})
+	e.saveAnswers(birthPlanType, plans.Answers{placeField: hospital})
 	if got := e.changedAt(birthPlanType); !got.Equal(earlier) {
 		t.Fatalf("after a save that changed nothing, changed_at = %v, want %v", got, earlier)
 	}
 
-	changed := e.putAnswers(birthPlanType, plans.Answers{"place": "Home"})
+	changed := e.saveAnswers(birthPlanType, plans.Answers{placeField: homeLocation})
 	if got := e.changedAt(birthPlanType); !got.Equal(mastheadNow) {
 		t.Fatalf("after a real change, changed_at = %v, want %v", got, mastheadNow)
 	}
@@ -220,7 +220,7 @@ func TestMasthead_WithNoDoulaNamesOnlyThePractice(t *testing.T) {
 
 // TestMasthead_NamesEveryDoulaOnTheEngagement proves the portal names who
 // the Engagement hub names (#2355): every Doula holding an open, granted
-// Attachment, in the order she was put on it. One whose Attachment ended,
+// Attachment, by name whatever order they were added in. One whose Attachment ended,
 // or whose only Attachment is accrued, is not on it. The Practice-side PDF
 // carries them as one "Doulas" line, the way the Engagement hub labels
 // them.
@@ -231,6 +231,6 @@ func TestMasthead_NamesEveryDoulaOnTheEngagement(t *testing.T) {
 	testdb.SeedAttachment(e.T, e.DB, e.Engagement.ID, e.Colleague(fixture.StaffName("Accrued Doula")).ID, "accrued", false)
 	e.seedMastheadInstance(birthPlanType)
 
-	wantMastheadDoulas(t, e.birthPlan().Masthead, mastheadDoula, "Lena Vasquez")
-	wantPDFMasthead(t, reqtest.ExpectPDF(t, http.MethodGet, e.instanceURL(birthPlanType, "/pdf"), e.SignedIn), "Doulas: "+mastheadDoula+", Lena Vasquez")
+	wantMastheadDoulas(t, e.birthPlan().Masthead, "Lena Vasquez", mastheadDoula)
+	wantPDFMasthead(t, reqtest.ExpectPDF(t, http.MethodGet, e.instanceURL(birthPlanType, "/pdf"), e.SignedIn), "Doulas: Lena Vasquez, "+mastheadDoula)
 }

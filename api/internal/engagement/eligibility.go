@@ -15,9 +15,11 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -48,6 +50,8 @@ const (
 	reasonDateRefused         = "date_refused"
 	reasonLaterMonth          = "later_month"
 	reasonNoCheckForThatPayer = "not_a_checked_payer"
+	reasonClientErased        = "client_erased"
+	reasonStatementLapsed     = "statement_lapsed"
 )
 
 // EligibilityEnrollment says whether a Practice's enrollment with a payer is
@@ -142,6 +146,9 @@ func (e *Eligibility) CheckOnDate(ctx context.Context, tx *sql.Tx, practiceID, e
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CheckResult{}, fmt.Errorf("engagement: read client for check: %w", err)
 	}
+	if err := clientstanding.ActCheckEligibility.RequireErr(ctx, tx, clientID); err != nil {
+		return CheckResult{}, &RefusedError{Reason: reasonClientErased, Message: err.Error(), cause: err}
+	}
 	period, err := scanPayerPeriod(tx.QueryRowContext(ctx,
 		`SELECT `+payerColumns+` FROM payer_periods p
 		  WHERE p.engagement_id = $1 AND p.effective_from <= $2::date AND (p.effective_to IS NULL OR p.effective_to >= $2::date)`,
@@ -208,12 +215,11 @@ func serviceDate(ctx context.Context, tx *sql.Tx, practiceID string, period Paye
 }
 
 func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (time.Time, error) {
-	loc, err := practicetimezone.Load(ctx, tx, practiceID)
+	day, err := practicetimezone.Today(ctx, tx, practiceID)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("engagement: practice today: %w", err)
 	}
-	now := clock.Now(ctx).In(loc)
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC), nil
+	return day.Time(), nil
 }
 
 // checkOpens is the first day a payer can be asked about date, and whether
@@ -277,6 +283,14 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 	}
 	if opens, waits := checkOpens(today, date); waits {
 		return CheckResult{}, &RefusedError{Reason: reasonLaterMonth, Message: "This Payer can be checked from " + payerDay(opens.Format(time.DateOnly)) + "."}
+	}
+	stops, err := programenrollment.CheckStops(ctx, tx, who.practiceID, payerID, today.Format(time.DateOnly))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return CheckResult{}, fmt.Errorf("engagement: certification statement: %w", err)
+	}
+	if stops != "" {
+		return CheckResult{}, &RefusedError{Reason: reasonStatementLapsed, Message: stops + ", then check again."}
 	}
 	row := checkRow{who: who, period: period, payerID: payerID, date: date.Format(time.DateOnly), at: clock.Now(ctx)}
 	if last == "" || !dob.Valid {

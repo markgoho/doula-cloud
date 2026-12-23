@@ -46,6 +46,10 @@ func ClientContractGlance(ctx context.Context, tx *sql.Tx, engagementID string) 
 // recordFirstOpen stamps contractID with the Client's first open and records
 // it as her act. A repeat or a race changes and records nothing.
 func recordFirstOpen(ctx context.Context, tx *sql.Tx, engagementID, contractID string) error {
+	if err := holdOwnRecord(ctx, tx); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
 	res, err := tx.ExecContext(ctx,
 		`UPDATE contracts SET opened_at = $1 WHERE id = $2 AND opened_at IS NULL`,
 		clock.Now(ctx).Truncate(time.Microsecond), contractID)
@@ -61,13 +65,7 @@ func recordFirstOpen(ctx context.Context, tx *sql.Tx, engagementID, contractID s
 	if err != nil {
 		return fmt.Errorf("contracts: load opening engagement: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  reader.practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionContractOpened),
-		Actor:       activity.ClientActor(reader.clientID),
-	}, activity.ScopedTo(reader.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, reader.practiceID, engagementID, activity.ClientActor(reader.clientID), activity.ActionContractOpened, nil, activity.ScopedTo(reader.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("contracts: record contract opened: %w", err)
 	}

@@ -158,7 +158,7 @@ const (
 // repository_dispatch for every pending row at once, not one send per
 // row. So its rows have no next_attempt_at and no per-row backoff, it
 // retries on the drain's cadence up to sitebuild.MaxAttempts (ten, not
-// len(BackoffSchedule)), it has nothing to skip, and its success is a
+// this package's MaxAttempts), it has nothing to skip, and its success is a
 // dispatch (dispatched_at), not a send. sitebuild/outbox.go writes it with
 // set-based UPDATEs over every pending row, the one status writer outside
 // this package that lifecycle_test.go's guardrail names and allows.

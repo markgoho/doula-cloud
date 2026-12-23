@@ -20,7 +20,7 @@ A **simulation run** ([#763](https://github.com/markgoho/doula-cloud/issues/763)
 
 The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a three-permission custom role for Identity Platform accounts (`firebaseauth.users.get/update/delete`) at the project level, because neither service has resource-level IAM; a `secretAccessor` grant on each secret it reads; `roles/cloudtasks.enqueuer` on `doula-cloud-notification-nudge`; and `roles/storage.objectUser` on `doula-cloud-attachments`. `terraform/` owns every one of them, each next to the resource it is granted on, and `ci.yml`'s `deploy-api` passes `--service-account` so a deploy cannot put the default account back. **A new secret therefore needs its binding for this account, and the binding belongs in `terraform/secrets.tf`, not only in a `gcloud` command.**
 
-**The other identity that reads a secret payload is `github-action-733741680@doula-cloud.iam.gserviceaccount.com`, and since [#1078](https://github.com/markgoho/doula-cloud/issues/1078) the same rule binds it.** It reads four, each inside a GitHub Actions job rather than at container start: `ci.yml`'s `migrate` job fetches `doula-cloud-pg-migrate-dsn`, `firebase-hosting-merge.yml`'s `build` job fetches `doula-cloud-pg-site-builder-dsn`, and `legislation.yml` fetches `doula-cloud-legiscan-api-key` (#3242) and `doula-cloud-anthropic-api-key` (#3304). Until #1078 it held `roles/secretmanager.secretAccessor` at the *project* level — every secret on this page, the Stripe key included — so a new `get-secretmanager-secrets` step needed no grant and got one for free. It now holds that role on those secrets alone, as `*_deploy_accessor` resources in `terraform/secrets.tf`. So a workflow step that fetches a secret this account has no grant on fails with `Permission denied`, and the fix is a binding beside the secret, the same as for the runtime account above.
+**The other identity that reads a secret payload is `github-action-733741680@doula-cloud.iam.gserviceaccount.com`, and since [#1078](https://github.com/markgoho/doula-cloud/issues/1078) the same rule binds it.** It reads four, each inside a GitHub Actions job rather than at container start: `ci.yml`'s `migrate` job fetches `doula-cloud-pg-migrate-dsn`, `practice-pages.yml`'s `bundle` job fetches `doula-cloud-pg-site-builder-dsn`, and `legislation.yml` fetches `doula-cloud-legiscan-api-key` (#3242) and `doula-cloud-anthropic-api-key` (#3304). Until #1078 it held `roles/secretmanager.secretAccessor` at the *project* level — every secret on this page, the Stripe key included — so a new `get-secretmanager-secrets` step needed no grant and got one for free. It now holds that role on those secrets alone, as `*_deploy_accessor` resources in `terraform/secrets.tf`. So a workflow step that fetches a secret this account has no grant on fails with `Permission denied`, and the fix is a binding beside the secret, the same as for the runtime account above.
 
 ## The variables
 
@@ -30,7 +30,7 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 | `EXPECTED_ORIGINS` | `http://localhost:5173` | `http://localhost:4173` | `https://app.doula.cloud`, set in `ci.yml` and `terraform/cloud_run.tf` |
 | `PUBLIC_ORIGINS` | unset: `https://doula.cloud`. A local run of the marketing site sets its own dev origin, comma-separated | unset | unset: `https://doula.cloud`, which is the value, so `ci.yml` and `terraform/` set nothing ([#3175](https://github.com/markgoho/doula-cloud/issues/3175)) |
 | `APP_BASE_URL` | defaults to `EXPECTED_ORIGINS` | same | `https://app.doula.cloud` |
-| `WEB_ROOT` | unset (Vite serves `app/`) | unset | `/web`, baked into the container image by `api/Dockerfile` ([#3716](https://github.com/markgoho/doula-cloud/issues/3716)). `api/internal/staticweb` serves the built SPA on all non-`/api/*` paths, and a service with it set sends `Strict-Transport-Security` on every response |
+| `WEB_ROOT` | unset (Vite serves `app/`) | unset | `/web`, baked into the container image by `api/Dockerfile` ([#3716](https://github.com/markgoho/doula-cloud/issues/3716)). `api/internal/staticweb` serves the built SPA on all non-`/api/*` paths, and a service with it set sends `Strict-Transport-Security` and `Referrer-Policy: no-referrer` on every response |
 | `LOAD_BALANCER_IP` | unset | unset | `doula-api` only: the external Application Load Balancer's address, from `terraform/cloud_run.tf` (`google_compute_global_address.doula_web`). `clientip.From` skips it on the right of `X-Forwarded-For`; `doula-ops` does not read `clientip` and does not carry it. `cmd/hostingedge` reads the same value from the live service ([#3716](https://github.com/markgoho/doula-cloud/issues/3716)) |
 | `STRIPE_API_KEY` | `sk_test_…` in `.env.local` | unset | Secret Manager `doula-cloud-stripe-api-key` |
 | `STRIPE_PUBLISHABLE_KEY` | `pk_test_…` in `.env.local` (`stripe config --list` shows it as `test_mode_pub_key`). Optional locally: without it the portal pay route answers `409` "Your Practice cannot take this payment yet." | unset | Required: on Cloud Run (`K_SERVICE` is set) with `STRIPE_API_KEY` set, the BFF refuses to start without it ([#2437](https://github.com/markgoho/doula-cloud/issues/2437)). The Sandbox `pk_test_…`, a literal in `terraform/cloud_run.tf`, since the value is public by design ([#1572](https://github.com/markgoho/doula-cloud/issues/1572)). It must come from the account that holds `STRIPE_API_KEY`, and the cutover to the live account swaps it for `pk_live_…` in the same change that swaps the secret key ([#2384](https://github.com/markgoho/doula-cloud/issues/2384)) |
@@ -84,7 +84,7 @@ The site deploy never reads the database (#3341). `.github/workflows/practice-pa
 
 The DSN belongs to `site_builder_login`, a Cloud SQL user created for this and granted `site_builder` — 00046's role, which holds `SELECT` on five tables, and on `practice_request_links` since 00190, and no write grant at all. The bundle job's credential can read what is about to be published and change nothing. The name mirrors `app_runtime_login`, which is granted `app_runtime` the same way.
 
-**The bundle waits for `migrate` (#3204).** `practice-pages.yml` starts at the same moment as `ci.yml` on a trunk push, and the query reads tables a migration in that push may have just granted `site_builder`, so its first job, `wait-for-migrate`, polls the CI run for the commit and releases `bundle` only when that run's `migrate` job succeeded or was skipped. A failed `migrate` stops it; rerun it once a `migrate` has succeeded. A CI run canceled outright by a newer push (#1207) never ran `migrate`, so the wait follows the newest trunk run instead. The site deploy has no such wait: a content change deploys as soon as its own build is done.
+**The bundle waits for `migrate` (#3204).** `practice-pages.yml` starts at the same moment as `ci.yml` on a trunk push, and the query reads tables a migration in that push may have just granted `site_builder`, so its first job, `wait-for-migrate`, polls the CI run for the commit and releases `bundle` only when that run's `migrate` job succeeded or was skipped. `scripts/wait-for-migrate.test.ts` holds that order (#4121). A failed `migrate` stops it; rerun it once a `migrate` has succeeded. A CI run canceled outright by a newer push (#1207) never ran `migrate`, so the wait follows the newest trunk run instead. The site deploy has no such wait: a content change deploys as soon as its own build is done.
 
 ### The legislation snapshot (#3242)
 
@@ -138,6 +138,68 @@ The token comes from a HUD USER account (<https://www.huduser.gov/hudapi/public/
 Each payer with a clearinghouse id in `api/internal/payerrates/rates.json` carries four fields of [Stedi's public payer list](https://payers.us.stedi.com/2024-04-01/public/payers) under `clearinghouse.transactionSupport`: `eligibilityCheck`, `claimStatus`, `professionalClaimSubmission` and `claimPayment`. The BFF reads them to decide whether a missing enrollment holds a Claim, an eligibility check or a status check back, and what Billing setup asks for. A field that is absent counts as `ENROLLMENT_REQUIRED`.
 
 **`payer-support.yml` watches the list.** Each Monday it compares the four fields with Stedi's. A difference, or a payer that has left the list, opens or updates one assigned issue with the label `payer-support`, which names the payer, the field and both values. The run after the fix closes it. The list is public, so the job holds no secret. A failed run opens a `trunk-red` issue, and the `scheduled-alive` job in the nightly CI run fails when the last successful run is more than 15 days old. To compare by hand: `bun scripts/payer-support.ts`.
+
+### The sources of the claims rules
+
+`api/internal/payerrates/rules.json` is the inventory of every rule the claims code applies: what it is, where, what source backs it, and the tag that says how well ([`claims-rules-provenance.md`](research/claims-rules-provenance.md) is written from it). `claims-sources.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) watches the sources. It uses the workflow's own token and no secret.
+
+Each Monday it fetches every page that `rules.json` or `rates.json` names, once, with a browser's `User-Agent` and nothing that names us. A PDF or a spreadsheet is compared by its bytes, and a PDF saved again with the same words is not a change. A web page is compared by its text, without its menus. No model reads anything.
+
+| What it finds | What it does |
+| --- | --- |
+| A page with no last copy | Records a copy. The first run does this for all of them |
+| A page that changed | Opens an assigned issue with the label `claims-source`, which names the rules that rest on it and each quote that is gone. One open issue for each page: a later change updates it. A person closes it |
+| A document on a watched index page that the inventory does not list | Opens one issue for that index page, and closes it once each document is a source or is set aside with a reason |
+| A page it could not read, after three tries | Keeps the last copy, finishes the rest, then fails, and `trunk-red.yml` opens an issue |
+
+**The copies** are on the `data/claims-sources` branch, one commit for each run: `sources.json` has a hash for each page and the quotes found on it, and `text/` has the text of a government's own pages, so a commit there shows what changed. The text of any other site is not kept, because this repository is public.
+
+**A page that refuses a job** is listed under `watch` in `rules.json` as `manual`, with the reason and a `recheckBy` day. The job does not ask for it. The api tests fail once that day has passed, and the fix is to read the page in a browser, check its rules, and move the day.
+
+**To run it now:** `gh workflow run claims-sources.yml`. **By hand**, with no issue and no push: `bun scripts/claims-sources.ts <folder of the last copies> <folder to write>`; a folder that does not exist counts as no last copy. If the workflow has not passed for 15 days, the `scheduled-alive` job in the nightly CI run fails.
+
+### Payments compared with the rules
+
+`claim-differences.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) asks the API each Tuesday what payers settled differently from the amount the rules expected. The API route is `POST /api/internal/claims/recurring-differences`, with the guard every internal route has: the workflow proves itself with its own Google identity and holds no secret.
+
+**What is compared.** For each line of the newest paid version of a Claim, what the payer paid and what it left to the Client, together, against the expected amount on the line. Where the payer states an allowed amount above that, the allowed amount is used. A payment the payer took back, a withdrawn Claim and a Practice for testing are left out.
+
+| What a line shows | What it counts as |
+| --- | --- |
+| The payer settled the expected amount | As expected |
+| Less, or more | A difference, held against the rules that produced the amount |
+| The charge is no more than the expected amount and was paid whole, with no higher allowed amount | Cannot tell. A payer pays the lower of its rate and the charge, so a rate that is too low hides itself |
+| No expected amount on file | Cannot tell |
+
+**Which rule.** A reason code that speaks against a rule names it: each rule in `rules.json` lists its codes under `against`. Without one, an amount that is the payer's rate for another region names the region rules and the rate rules, and any other amount names the rate rules. A denial that no rule answers for is counted in the run's summary and opens nothing.
+
+**What recurring means.** The same payer, service code, direction and rules on at least 3 Claims in at least 2 Practices, or on 6 Claims in one Practice, among payments of the last 90 days.
+
+**What it opens.** One assigned issue with the label `claim-differences` for each, which names the rules, the amounts, the payer's codes and how many Claims. Nothing in it names a Practice, a Client or a Claim, because this repository is public. A later run updates it, and closes it when the difference is gone. Closed as not planned, it stays closed. Closed as completed, it opens again only for a payment that arrived after that day.
+
+**To run it now:** `gh workflow run claim-differences.yml`. A failed run opens a `trunk-red` issue, and the `scheduled-alive` job fails when none has passed for 15 days.
+
+### The claims the code builds, in Stedi's test mode
+
+`stedi-test-claims.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) runs each Wednesday. It builds one claim of each kind through a Practice, a draft and a send, as the app does, and files it through the real adapter: a group, a Doula who bills alone, a video Visit, a phone Visit, a late claim with a delay reason, a correction and a void. Stedi runs its edits on a test claim and sends it to no payer. A claim that Stedi refuses fails the run and opens a `trunk-red` issue.
+
+**Every value is synthetic.** The Practice, the Client and the Visits are the test suite's. The NPI is Stedi's mock `1999999984`, the subscriber its mock `Jane Doe`, and the payer its test payer `STEDI`, so the run does not prove an edit that Stedi keeps for one real payer.
+
+**It cannot use the production key.** The test key is version 1 of `doula-cloud-stedi-api-key`, and `latest` is the production key. A Stedi key does not show which one it is, so three things hold the line:
+
+1. The workflow's grant in `terraform/secrets.tf` has a condition that names version 1. Google Cloud refuses any other version.
+2. The workflow pins version 1, runs only from trunk, and sets `STEDI_MODE=test`, without which the test stops before the first request.
+3. Every request passes through `testClaimsOnly` (`api/internal/claim/testmode_test.go`), which refuses any request that is not a claim. The late claim goes first, marked `usageIndicator` `T`, and no other goes out until Stedi has accepted it. [Stedi documents](https://www.stedi.com/docs/healthcare/test-claims-workflow) a `403` for that mark under a production key. The first refusal ends the run.
+
+**What remains.** Only Stedi's older endpoint, which takes the late claim, has the mark. The current one refuses it as an unknown property, so the other six claims are tests by the key alone.
+
+**A refusal says why.** The log has Stedi's whole answer, which is safe only because every value is synthetic. In production, the reason kept with a failed send names the fields Stedi's schema refused and never its words, which can repeat a Client's details.
+
+**It leaves one of each a day at most.** The Idempotency-Key is made from the day and the claim's content, so a second run on the same day files nothing new.
+
+**What it does not prove:** an enrollment and a real-time status check, which Stedi's test mode does not have.
+
+**To run it now:** `gh workflow run stedi-test-claims.yml`.
 
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 
@@ -236,7 +298,7 @@ Client erasure (ADR-0027) runs entirely inside its own transaction and has no `/
 
 #3685 (the Visit Request notice, a Practice Notification: the Client's email that a Visit was added for her request) is `/api/internal/notifications/process-visit-request-notice-outbox`, with the same guard, no credential of its own and its own outbox table (`visit_request_notice_outbox`). It sends in the Practice voice and is not nudged: the drain carries it. `visit`'s create queues it in the transaction that adds the Visit and answers the request, one row per request. Adding several Visits at once ([#3936](https://github.com/markgoho/doula-cloud/issues/3936)) queues one row for the set, which holds the Visits' ids; the worker reads those Visits when it sends, says "Visits were added for you" for more than one still to come and "A visit was added for you" for one, and marks the row `skipped` where none is. The mail is content-free (it names no day, time, Practice or Client) and carries one link to her care. A Client with no way into the portal, or no address on file, is dead-lettered, since waiting fixes neither. The Staff side of the same feature, the Platform Notification to the Doulas that a request is waiting, is a `visit_requested` row on `staff_notice_outbox`, drained by `process-staff-notice-outbox`.
 
-#3474 (the Claim submission, spec #3461) is `/api/internal/claims/process-submission-outbox`, with the same guard and no credential of its own beyond the clearinghouse's (`STEDI_API_KEY`). Its outbox table is `claim_submissions`: one row per attempt to file a frozen Claim version, written in the transaction that freezes it. The worker scopes each row's transaction to its own Practice, files the version through the clearinghouse port with the version's patient control number as the Idempotency-Key, and retries only a transport failure on the outbox's backoff; the clearinghouse's own edits refusing a Claim are an answer, shown as Not sent. It is not nudged: it rides the drain's tick.
+#3474 (the Claim submission, spec #3461) is `/api/internal/claims/process-submission-outbox`, with the same guard and no credential of its own beyond the clearinghouse's (`STEDI_API_KEY`). Its outbox table is `claim_submissions`: one row per attempt to file a frozen Claim version, written in the transaction that freezes it. The worker scopes each row's transaction to its own Practice, files the version through the clearinghouse port with the version's patient control number as the Idempotency-Key, and retries a transport failure, a failed read of its own, and a refusal of DoulaCloud's own key on the outbox's backoff; the clearinghouse's own edits refusing a Claim are an answer, shown as Not sent. It is not nudged: it rides the drain's tick.
 
 #1524 (the private-GitHub-issue outbox for a piece of Feedback, #1500's resolution) reuses the same `/api/internal/**` boundary for `/api/internal/feedback/process-issue-outbox` -- same guard, its own outbox table (`feedback_issue_outbox`), and its own credential: `GITHUB_FEEDBACK_TOKEN`/`GITHUB_FEEDBACK_REPO` above. It is the second `process-*` endpoint that mails nobody: it opens an issue in a private repo, carrying only the facts #1501's resolution names as safe (never the free text, the full URL, the Practice name, or the sender), and writes the issue number back onto the `feedback` row. Its write sites are `staffauth.FeedbackHandler` and `clientauth.FeedbackHandler` (#1523).
 
@@ -368,11 +430,13 @@ gcloud run services update doula-api --region us-central1 --project=doula-cloud 
 | `process-outbox-drain` | `*/5 * * * *` | `POST /api/internal/outboxes/drain` |
 | `verify-practice-pages` | `*/15 * * * *` | `POST /api/internal/site/verify-pages` |
 
-That is the whole list. No `process-*` endpoint has a job of its own any more, and none needs one: the drain runs every registration in `api/outboxes.go` in turn, each in its own transaction behind its own RLS door, so a fourteenth outbox is backstopped by being registered. Adding an outbox is no longer a console change. See [ADR-0010](adr/0010-notification-email-outbox.md)'s amendment and [#481](https://github.com/markgoho/doula-cloud/issues/481).
+That is the whole list. No `process-*` endpoint has a job of its own any more, and none needs one: the drain runs every registration in `api/outboxes.go` in turn, one row to a transaction behind its own RLS door, so a fourteenth outbox is backstopped by being registered. Adding an outbox is no longer a console change. See [ADR-0010](adr/0010-notification-email-outbox.md)'s amendment and [#481](https://github.com/markgoho/doula-cloud/issues/481).
 
 Locally there is no Scheduler and no nudge, so `bun run dev:full` calls the same `POST /api/internal/outboxes/drain` itself, every 3 seconds, with the `X-Internal-Secret` header, while it runs ([#2010](https://github.com/markgoho/doula-cloud/issues/2010), [`testing/walk-a-screen-locally.md`](testing/walk-a-screen-locally.md) step 6). The e2e suite does not: each spec drains the outbox it reads.
 
-The drain answers `200` only when every outbox succeeded, and `500` naming the ones that failed, so a single broken outbox turns the job red rather than hiding inside a green tick. Each failure is also logged as `outbox: drain <path>: <error>`.
+The drain answers `200` when every outbox ran, and `500` naming the ones that could not, so a single broken outbox turns the job red rather than hiding inside a green tick. Each of those is also logged as `outbox: drain <path>: <error>`.
+
+A row that fails is not a failed drain. It is logged as `outbox: <table> row <id>, attempt <n> of 5: <error>`, recorded on the row, and tried again after 5 minutes, 30 minutes, 2 hours and 6 hours; after the fifth attempt it is dead-lettered ([ADR-0010](adr/0010-notification-email-delivery-is-an-outbox-not-in-request.md), [#4093](https://github.com/markgoho/doula-cloud/issues/4093)). A third Scheduler job, `ops-check`, calls `POST /api/internal/check` on `doula-ops` every 15 minutes, and Cloud Monitoring texts the founder's phone on the lines it writes: `signal=outbox_retries_exhausted` for rows dead-lettered that way in the last 12 hours, and `signal=outbox_overdue` for a row due more than 30 minutes. `bun run dev:full` calls it every minute, so the lines show in the terminal.
 
 **Four outboxes have no nudge at all**, so the drain is the only thing that ever runs them: `process-staff-token-mail-outbox` and `process-staff-email-change-outbox` (#613 accepted ADR-0010's plain delay for both rather than wiring a nudge), plus `process-portal-magic-link-outbox` (#617) and `process-portal-address-change-outbox` (#619), which follow the same acceptance — ADR-0026 carves no ADR-0010 exception for either mail. Before #481 the first two had no Scheduler job either, which means they did not run outside a test or a hand invocation.
 
@@ -389,6 +453,8 @@ The three jobs that predated this — `process-portal-invite-outbox`, `process-s
 | Variable | Holds | Local and CI (`app/e2e/stack.ts`) |
 |---|---|---|
 | `DATABASE_URL` | the `ops_runtime` login's DSN | `ops_e2e` |
+| `INTERNAL_OIDC_AUDIENCE`, `INTERNAL_OIDC_CALLERS` | who may call `/api/internal/check`, read as `doula-api` reads its own: `https://ops.doula.cloud` and `internal-caller@` on Cloud Run ([#4093](https://github.com/markgoho/doula-cloud/issues/4093)). Unset refuses every token | unset |
+| `NOTIFICATION_WORKER_SECRET` | the `X-Internal-Secret` that reaches the same route locally. Never set on Cloud Run | `e2e-worker-secret` |
 | `OPS_TENANT_ID` | the operator tenant; unset refuses to start | `operators-local`, which the stack makes in the Auth emulator with one seeded login |
 | `GCP_PROJECT_ID` | the Identity Platform project | `doula-cloud` |
 | `EXPECTED_ORIGINS` | the origins `csrf.Wrap` accepts | ops/'s dev and preview origins |

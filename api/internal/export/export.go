@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -61,7 +62,27 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 			return
 		}
 
+		// A 500 still commits, so the day is read before anything is written.
+		day, err := practicetimezone.Today(r.Context(), tx, practiceID)
+		if err != nil {
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		entities := entities()
+		opened := map[string][][]string{}
+		for _, e := range entities {
+			if e.read == nil {
+				continue
+			}
+			rows, err := e.read(r.Context(), tx, practiceID)
+			if err != nil {
+				log.Printf("export: %s: %v", e.file, pgerr.Loggable(err))
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			opened[e.file] = rows
+		}
 		names := make([]string, len(entities))
 		for i, e := range entities {
 			names[i] = e.file
@@ -81,7 +102,7 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 		}
 
 		now := clock.Now(r.Context()).UTC()
-		filename := fmt.Sprintf("%s export %s.zip", practiceName, now.Format("2006-01-02"))
+		filename := fmt.Sprintf("%s export %s.zip", practiceName, day)
 		w.Header().Set("Content-Type", "application/zip")
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
 
@@ -92,7 +113,11 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 			return
 		}
 		for _, e := range entities {
-			if err := writeEntity(r, tx, zw, practiceID, e); err != nil {
+			write := func() error { return writeEntity(r, tx, zw, practiceID, e) }
+			if e.read != nil {
+				write = func() error { return writeRows(zw, e, opened[e.file]) }
+			}
+			if err := write(); err != nil {
 				// The archive is already partway written, so there is no
 				// refusal left to send. Logging and stopping leaves the
 				// client an honestly truncated archive rather than one that
@@ -179,6 +204,27 @@ func writeEntity(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID string,
 	return nil
 }
 
+func writeRows(zw *zip.Writer, e entity, records [][]string) error {
+	fw, err := zw.Create(e.file)
+	if err != nil {
+		// coverage:ignore reason: response streaming failure, not exercised by unit tests
+		return fmt.Errorf("create %s: %w", e.file, err)
+	}
+	cw := csvsafe.NewWriter(fw)
+	for _, record := range append([][]string{e.header}, records...) {
+		if err := cw.Write(record); err != nil {
+			// coverage:ignore reason: response streaming failure, not exercised by unit tests
+			return fmt.Errorf("write row: %w", err)
+		}
+	}
+	cw.Flush()
+	if err := cw.Error(); err != nil {
+		// coverage:ignore reason: response streaming failure, not exercised by unit tests
+		return fmt.Errorf("flush csv: %w", err)
+	}
+	return nil
+}
+
 // writePictures adds each Member's picture to the archive as the file
 // staff.csv's picture_file names. A person's picture is theirs and follows
 // them to every Practice, and a Practice that exports its Staff list gets
@@ -215,15 +261,16 @@ func writePictures(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID strin
 	return nil
 }
 
+const memberPicturesQuery = `SELECT s.id::text, s.picture_version::text
+	  FROM practice_memberships pm
+	  JOIN staff s ON s.id = pm.staff_id
+	 WHERE pm.practice_id = $1 AND s.picture_version IS NOT NULL
+	 ORDER BY pm.created_at`
+
 type memberPicture struct{ staffID, version string }
 
 func memberPictures(ctx context.Context, tx *sql.Tx, practiceID string) ([]memberPicture, error) {
-	rows, err := tx.QueryContext(ctx,
-		`SELECT s.id::text, s.picture_version::text
-		   FROM practice_memberships pm
-		   JOIN staff s ON s.id = pm.staff_id
-		  WHERE pm.practice_id = $1 AND s.picture_version IS NOT NULL
-		  ORDER BY pm.created_at`, practiceID)
+	rows, err := tx.QueryContext(ctx, memberPicturesQuery, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("query: %w", err)

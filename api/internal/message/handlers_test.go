@@ -690,7 +690,7 @@ func TestCreateHandler_RequestWayOversizedRejectedAtParse(t *testing.T) {
 	srv, session := newServer(t, db, staff)
 	defer srv.Close()
 
-	wayOversized := bytes.Repeat([]byte("a"), 11<<20) // past maxCreateRequestBytes entirely
+	wayOversized := bytes.Repeat([]byte("a"), 11<<20) // past apierr.MaxFormBodyBytes entirely
 	resp := authedMultipartPost(t, session, srv.URL+"/api/practices/"+p.ID+"/engagements/"+engagement.ID+"/messages",
 		"way too big", "big.png", wayOversized)
 	defer resp.Body.Close()

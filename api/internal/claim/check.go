@@ -6,39 +6,47 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/superbill"
 )
 
 // The codes a Problem carries. A Claim is sent only when it has none.
 const (
-	CodeAgreementRequired      = "claims_agreement_required"
-	CodeEnrollmentNotLive      = "enrollment_not_live"
-	CodeRemittanceNotLive      = "remittance_not_live"
-	CodeNoPayer                = "no_payer"
-	CodePayerChanged           = "payer_changed"
-	CodePayerNotConfirmed      = "payer_not_confirmed"
-	CodePayerNotCovered        = "payer_not_covered"
-	CodePayerUnsupported       = "payer_unsupported"
-	CodeRenderingNPIMissing    = "rendering_npi_missing"
-	CodeClientZIPMissing       = "client_zip_missing"
-	CodeNoRate                 = "no_rate"
-	CodeNoCharge               = "no_charge"
-	CodeNoDuration             = "no_duration"
-	CodeUnderMinimum           = "under_minimum"
-	CodeLimitExceeded          = "limit_exceeded"
-	CodeBirthAttestationNeeded = "birth_attestation_missing"
-	CodeVisitChanged           = "visit_changed"
-	CodeBirthUnclear           = "birth_unclear"
-	CodePlaceNotPaid           = "place_not_paid"
-	CodeLoginDeleted           = "login_deleted"
-	codeDoulaPrefix            = "doula_"
+	CodeAgreementRequired       = "claims_agreement_required"
+	CodeEnrollmentNotLive       = "enrollment_not_live"
+	CodeRemittanceNotLive       = "remittance_not_live"
+	CodeNoPayer                 = "no_payer"
+	CodePayerChanged            = "payer_changed"
+	CodePayerNotConfirmed       = "payer_not_confirmed"
+	CodePayerNotCovered         = "payer_not_covered"
+	CodePayerUnsupported        = "payer_unsupported"
+	CodeRenderingNPIMissing     = "rendering_npi_missing"
+	CodeClientZIPMissing        = "client_zip_missing"
+	CodeClientAddressMissing    = "client_address_missing"
+	CodeBillingDetailsMissing   = "billing_details_missing"
+	CodeNoRate                  = "no_rate"
+	CodeNoCharge                = "no_charge"
+	CodeNoDuration              = "no_duration"
+	CodeUnderMinimum            = "under_minimum"
+	CodeLimitExceeded           = "limit_exceeded"
+	CodeBirthAttestationNeeded  = "birth_attestation_missing"
+	CodeVisitChanged            = "visit_changed"
+	CodeBirthUnclear            = "birth_unclear"
+	CodePlaceNotPaid            = "place_not_paid"
+	CodeRecommendationNeeded    = "recommendation_needed"
+	CodeTelehealthConsentNeeded = "telehealth_consent_needed"
+	CodeLoginDeleted            = "login_deleted"
+	CodeVisitStillPaid          = "visit_still_paid"
+	codeDoulaPrefix             = "doula_"
 
 	pregnancyWindowDays = 300
 )
@@ -59,8 +67,8 @@ var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", servic
 // each date (confirmed by an Eligibility check), a live claims enrollment on
 // the day it is sent where the Payer needs one, a live remittance enrollment,
 // each rendering Doula's Program enrollment on the date of service, that
-// Doula's Certification Statement on the day it is sent where the Payer asks
-// for one, the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
+// Doula's Certification Statement and the group's own on the day it is sent and
+// on the date of service where the Payer asks for one, the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
 // the pregnancy, and the birth attestation. A limit the rates file cannot
 // model is a warning, never a refusal. The send (#3474) calls it and refuses
 // while Problems is not empty.
@@ -89,6 +97,10 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 	if len(v.Lines) == 0 {
 		return res, nil
 	}
+	if err := checkParties(ctx, tx, practiceID, v, &res); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return res, err
+	}
 	file := payerrates.Must()
 	first := v.Lines[0]
 	payer, _ := file.Payer(first.PayerID)
@@ -116,6 +128,12 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 			return res, err
 		}
 	}
+	if v.FrequencyCode != FrequencyVoid {
+		if err := checkTelehealthConsent(ctx, tx, v.EngagementID, &res); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return res, err
+		}
+	}
 	for i := range res.Lines {
 		if err := checkLine(ctx, tx, practiceID, v, &res, i, today); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -123,6 +141,37 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 		}
 	}
 	return res, nil
+}
+
+// checkParties refuses a Claim that could not name the Practice or the Client
+// in full: the clearinghouse takes none with a blank in either.
+func checkParties(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result) error {
+	billing, err := practicebilling.Read(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if missing := payerenrollment.Missing(billing); len(missing) > 0 {
+		res.add(CodeBillingDetailsMissing, "Billing details needed: "+strings.Join(missing, ", ")+". An Owner or Admin adds them in Settings, Billing details", "")
+	}
+	id, err := client.ReadClaimIdentity(ctx, tx, v.ClaimID, v.Lines[0].periodID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if id.Erased {
+		return nil
+	}
+	var missing []string
+	for _, part := range [...]struct{ value, name string }{{id.Line1, "street"}, {id.Locality, "city"}, {id.Region, "state"}} {
+		if strings.TrimSpace(part.value) == "" {
+			missing = append(missing, part.name)
+		}
+	}
+	if len(missing) > 0 {
+		res.add(CodeClientAddressMissing, "Client address needed: "+strings.Join(missing, ", "), "")
+	}
+	return nil
 }
 
 // checkRemittance refuses a Claim whose payment could not come back here: only
@@ -149,7 +198,6 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 	l := &res.Lines[at]
 	file := payerrates.Must()
 	payer, _ := file.Payer(l.PayerID)
-	date := friendlyDay(l.ServiceDate)
 	if err := checkPayer(ctx, tx, res, v.EngagementID, l, payer); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -158,9 +206,15 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		if v.FrequencyCode != FrequencyVoid {
 			res.add(CodeLoginDeleted, reasonWords[ReasonLoginDeleted], l.LineID)
 		}
-	} else if err := checkDoula(ctx, tx, practiceID, res, l, payer, today); err != nil {
+	} else if err := checkDoula(ctx, tx, practiceID, res, l, payer, today, v.FrequencyCode != FrequencyVoid); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
+	}
+	if v.FrequencyCode != FrequencyVoid {
+		checkRecommendation(res, l, payer)
+		if l.PaidOnClaimID != nil {
+			res.add(CodeVisitStillPaid, MsgVisitStillPaid, l.LineID)
+		}
 	}
 	checkPrice(res, l, payer)
 	checkCharge(res, l, payer)
@@ -169,7 +223,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		return err
 	}
 	if l.ServiceID == serviceBirth && l.AttestedAt == nil && !l.loginDeleted {
-		res.add(CodeBirthAttestationNeeded, l.RenderingName+" has not attested that a licensed practitioner attended the birth on "+date, l.LineID)
+		res.add(CodeBirthAttestationNeeded, l.attestationMissing(), l.LineID)
 	}
 	if by, ok := payer.Filing.TimelyBy(l.ServiceDate); ok {
 		days := daysBetween(today, by)
@@ -178,8 +232,24 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 	return nil
 }
 
-func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result, l *Line, payer payerrates.Payer, today string) error {
-	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, l.PayerID, l.ServiceDate, today)
+// checkRecommendation refuses a line for care no standing order covers, at a
+// payer that has had one: DoulaCloud holds no other recommendation.
+func checkRecommendation(res *Result, l *Line, payer payerrates.Payer) {
+	if len(payer.StandingOrders) == 0 {
+		return
+	}
+	if _, ok := payer.StandingOrderOn(l.ServiceDate); !ok {
+		res.add(CodeRecommendationNeeded, "No standing order covers "+friendlyDay(l.ServiceDate)+". "+payer.Name+
+			" needs a licensed practitioner's written recommendation, and DoulaCloud cannot take one yet", l.LineID)
+	}
+}
+
+func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result, l *Line, payer payerrates.Payer, today string, asksToPay bool) error {
+	npi := ""
+	if l.RenderingNPI != nil {
+		npi = *l.RenderingNPI
+	}
+	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, npi, l.PayerID, l.ServiceDate, today)
 	switch {
 	case errors.Is(err, programenrollment.ErrUnknownProgram):
 		res.add(CodePayerUnsupported, payer.Name+" is not a program DoulaCloud can send Claims to", l.LineID)
@@ -187,20 +257,19 @@ func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result,
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	default:
-		for _, reason := range ready.Reasons {
-			if reason.Code == programenrollment.ReasonNoDoulaNPI {
-				continue
-			}
-			res.add(codeDoulaPrefix+reason.Code, l.RenderingName+": "+reason.Text, l.LineID)
-		}
+		res.addDoulaReasons(l, payer, ready.Reasons, asksToPay)
 	}
 	if l.RenderingNPI == nil {
-		res.add(CodeRenderingNPIMissing, l.RenderingName+" has no NPI on file. Add it on the Staff account", l.LineID)
+		res.add(CodeRenderingNPIMissing, l.npiMissing(), l.LineID)
 	}
 	return nil
 }
 
 func checkPayer(ctx context.Context, tx *sql.Tx, res *Result, engagementID string, l *Line, payer payerrates.Payer) error {
+	if l.next != nil {
+		res.add(CodePayerChanged, "Payer on "+friendlyDay(l.nextDate)+": "+l.next.Name, l.LineID)
+		return nil
+	}
 	period, found, err := periodOn(ctx, tx, engagementID, l.ServiceDate)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -212,8 +281,11 @@ func checkPayer(ctx context.Context, tx *sql.Tx, res *Result, engagementID strin
 		return nil
 	}
 	now, ok := billablePayer(payerrates.Must(), period.kind, period.jurisdiction, period.plan)
-	if !ok || now.ID != l.PayerID {
-		res.add(CodePayerChanged, "Who pays for "+date+" has changed since this Claim was drafted. Delete it and draft it again", l.LineID)
+	if !ok {
+		res.add(CodePayerChanged, "DoulaCloud cannot send Claims to the Payer for "+date+" yet", l.LineID)
+		return nil
+	}
+	if now.ID != l.PayerID {
 		return nil
 	}
 	if period.confirmed {

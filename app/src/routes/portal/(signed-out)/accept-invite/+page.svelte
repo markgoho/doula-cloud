@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '#lib/appState.svelte.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
@@ -17,7 +17,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import UnusableLink, { type UnusableLinkNext } from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
-	const inviteToken = page.url.searchParams.get('token') ?? '';
+	const { token: inviteToken } = openEmailedLink();
 	const PORTAL_ACCESS_ALREADY_HERE = 'PORTAL_ACCESS_ALREADY_HERE';
 
 	const submission = new FormSubmission();

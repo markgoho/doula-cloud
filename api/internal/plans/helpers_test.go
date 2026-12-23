@@ -21,6 +21,8 @@ const (
 	// read back, named once so the files that assert on it agree.
 	hospital = "Hospital"
 
+	homeLocation = "Home"
+
 	nameFieldID = "name"
 	jamieAnswer = "Jamie"
 )
@@ -143,10 +145,10 @@ func (e *env) seedBirthPlan() {
 // setAcknowledged directly sets client_acknowledged_at on the Engagement's
 // planType Plan, bypassing ClientAcknowledgeBirthPlanHandler -- used to
 // set up the "already acknowledged" state a test needs before exercising
-// some other behavior (e.g. PutInstanceHandler's reset-on-edit).
-func (e *env) setAcknowledged(planType string) {
+// some other behavior (e.g. PatchInstanceHandler's reset-on-edit).
+func (e *env) setAcknowledged() {
 	e.T.Helper()
-	e.Exec(`UPDATE plan_instances SET client_acknowledged_at = now() WHERE engagement_id = $1 AND plan_type = $2`, e.Engagement.ID, planType)
+	e.Exec(`UPDATE plan_instances SET client_acknowledged_at = now() WHERE engagement_id = $1 AND plan_type = $2`, e.Engagement.ID, birthPlanType)
 }
 
 // instance reads the Engagement's planType Plan as the Staff member at the
@@ -156,11 +158,28 @@ func (e *env) instance(planType string) plans.InstanceResponse {
 	return reqtest.Expect[plans.InstanceResponse](e.T, http.MethodGet, e.instanceURL(planType, ""), http.StatusOK, e.SignedIn)
 }
 
-// putAnswers saves answers to the Engagement's planType Plan.
-func (e *env) putAnswers(planType string, answers plans.Answers) plans.InstanceResponse {
+// saveAnswers makes answers the whole of the Engagement's planType Plan,
+// as a form opened on the Plan just now would ask for it.
+func (e *env) saveAnswers(planType string, answers plans.Answers) plans.InstanceResponse {
 	e.T.Helper()
-	return reqtest.Expect[plans.InstanceResponse](e.T, http.MethodPut, e.instanceURL(planType, ""), http.StatusOK, e.SignedIn,
-		reqtest.JSON(plans.PutInstanceRequest{Answers: answers}))
+	held := e.instance(planType).Answers
+	var changes []plans.AnswerChange
+	for id, answer := range answers {
+		changes = append(changes, plans.AnswerChange{FieldID: id, Was: held[id], Answer: answer})
+	}
+	for id, was := range held {
+		if _, kept := answers[id]; !kept {
+			changes = append(changes, plans.AnswerChange{FieldID: id, Was: was})
+		}
+	}
+	return e.patchAnswers(planType, changes...)
+}
+
+// patchAnswers saves changes to the Engagement's planType Plan.
+func (e *env) patchAnswers(planType string, changes ...plans.AnswerChange) plans.InstanceResponse {
+	e.T.Helper()
+	return reqtest.Expect[plans.InstanceResponse](e.T, http.MethodPatch, e.instanceURL(planType, ""), http.StatusOK, e.SignedIn,
+		reqtest.JSON(plans.PatchInstanceRequest{Changes: changes}))
 }
 
 // start POSTs the Engagement's planType Plan and requires want.

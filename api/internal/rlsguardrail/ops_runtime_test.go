@@ -20,6 +20,8 @@ import (
 var wantDefinerFunctions = map[string][]string{
 	"app_runtime": {
 		"acknowledge_birth_plan(uuid)",
+		"claim_settlements_to_compare(timestamp with time zone)",
+		"client_hold_own_record()",
 		"client_portal_holder_left_engagement(uuid,uuid)",
 		"client_portal_sees_contract(uuid)",
 		"client_portal_sees_invoice(uuid)",
@@ -65,6 +67,7 @@ var wantDefinerFunctions = map[string][]string{
 		"ops_monthly_credits(timestamp with time zone,timestamp with time zone)",
 		"ops_open_signup_gate(uuid,timestamp with time zone)",
 		"ops_operator_log_names(uuid[],uuid[])",
+		"ops_outbox_retries_exhausted(timestamp with time zone)",
 		"ops_outbox_status(timestamp with time zone)",
 		"ops_signup_address_added_at(text)",
 		"ops_signup_allowlist(integer)",

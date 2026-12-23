@@ -57,13 +57,12 @@ func scopeOf(ctx context.Context, tx *sql.Tx, engagementID string) (portalScope,
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return portalScope{}, fmt.Errorf("visitrequest: widen to practice: %w", err)
 	}
-	zone, err := practicetimezone.Load(ctx, tx, s.practiceID)
+	today, err := practicetimezone.Today(ctx, tx, s.practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return portalScope{}, fmt.Errorf("visitrequest: practice day: %w", err)
 	}
-	local := clock.Now(ctx).In(zone)
-	s.today = time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
+	s.today = today.Time()
 	return s, nil
 }
 

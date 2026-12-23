@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -62,6 +63,12 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 		if !ok {
 			return
 		}
+		ct, err := lockForSigning(r.Context(), c.Tx, ct.ID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 		if ok, refusal := TransitionSign.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
@@ -82,7 +89,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 
 		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, values), signature{
 			fullLegalName: req.FullLegalName,
-			signedAt:      signedAt.In(signer.zone),
+			signedAt:      signedAt.In(signer.zone), //nolint:forbidigo // the signed PDF prints the clock time
 		})
 		if err != nil {
 			// coverage:ignore reason: renderContractPDF only fails on an internal fpdf encoding error, not exercised by unit tests
@@ -124,6 +131,30 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 	})
 }
 
+// Row security lets a Client lock a Sent Contract only
+// (contracts_client_sign), so no locked row means it has left Sent.
+func lockForSigning(ctx context.Context, tx *sql.Tx, contractID string) (contractRow, error) {
+	if err := holdOwnRecord(ctx, tx); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return contractRow{}, err
+	}
+	ct, err := scanContract(tx.QueryRowContext(ctx, contractByIDQuery+lockContractRow, contractID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return scanContract(tx.QueryRowContext(ctx, contractByIDQuery, contractID))
+	}
+	return ct, err
+}
+
+// holdOwnRecord must run before the Contract is locked: see lockContractRow's
+// lock order.
+func holdOwnRecord(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, `SELECT client_hold_own_record()`); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("contracts: hold client record: %w", err)
+	}
+	return nil
+}
+
 // recordContractSigned writes #476's activity row for the Client's own
 // signature -- actor_kind 'client' (ADR-0022: "Amara signed the
 // Contract" is her act, never a system event), engagementID as
@@ -132,13 +163,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 // RLS policy needs the latter, so activity.ScopedTo widens it as part of
 // the one Record call below.
 func recordContractSigned(ctx context.Context, tx *sql.Tx, engagementID, contractID string, signer signingEngagement) error {
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  signer.practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionContractSigned),
-		Actor:       activity.ClientActor(signer.clientID),
-	}, activity.ScopedTo(signer.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, signer.practiceID, engagementID, activity.ClientActor(signer.clientID), activity.ActionContractSigned, nil, activity.ScopedTo(signer.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("contracts: record contract signed: %w", err)
 	}

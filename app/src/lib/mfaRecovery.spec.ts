@@ -1,7 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SERVICE_PROBLEM } from './formErrors.js';
-import { rotateSavedCodes, spendRecoveryCode, vouchForStaff } from './mfaRecovery.js';
+import { hasSecondFactorToRecover, rotateSavedCodes, spendRecoveryCode, vouchForStaff } from './mfaRecovery.js';
 import { jsonResponse } from './testResponse.js';
+
+describe('hasSecondFactorToRecover', () => {
+	it.each([true, false])('answers %s as the endpoint does', async (hasSecondFactor) => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ hasSecondFactor }));
+
+		await expect(hasSecondFactorToRecover(fetcher, 'practice-1', 'staff-9')).resolves.toBe(hasSecondFactor);
+		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/practice-1/staff/staff-9/mfa-recovery');
+	});
+
+	it('throws when the endpoint could not check', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'Try again.' }, 502));
+
+		await expect(hasSecondFactorToRecover(fetcher, 'practice-1', 'staff-9')).rejects.toThrow(SERVICE_PROBLEM);
+	});
+});
 
 describe('vouchForStaff', () => {
 	it("POSTs to the practice-scoped vouch path with the step-up token and the endpoint's confirmation header", async () => {
@@ -78,10 +93,10 @@ describe('spendRecoveryCode', () => {
 	it('throws the one refusal the endpoint gives for both a wrong code and an unknown address', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(jsonResponse({ message: 'this code is invalid or has expired' }, 400));
+			.mockResolvedValue(jsonResponse({ message: 'That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works.' }, 400));
 
 		await expect(spendRecoveryCode(fetcher, 'nobody@example.test', 'nope')).rejects.toThrow(
-			'this code is invalid or has expired'
+			'That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works.'
 		);
 	});
 

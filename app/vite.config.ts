@@ -1,4 +1,5 @@
 import { availableParallelism } from 'node:os';
+import type { PreviewServer, ViteDevServer } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
@@ -14,6 +15,16 @@ import { E2E_API_HOST, E2E_API_PORT, DEV_SERVER_PORT, PREVIEW_SERVER_PORT } from
 const cpuBudget = Math.max(availableParallelism() - 1, 1);
 const BROWSER_WORKERS = Math.min(6, cpuBudget);
 
+// What `api/internal/staticweb` sends in production (#4012), so a page meets
+// the same policy here and in the e2e suite. A middleware, because SvelteKit
+// answers a page without `server.headers` or `preview.headers`.
+const sendNoReferrer = ({ middlewares }: ViteDevServer | PreviewServer) => {
+	middlewares.use((_request, response, next) => {
+		response.setHeader('Referrer-Policy', 'no-referrer');
+		next();
+	});
+};
+
 export default defineConfig({
 	// The app's own build stamp (#1527): GITHUB_SHA is set by GitHub
 	// Actions in every job already, ci.yml's `deploy-api` build step
@@ -27,6 +38,7 @@ export default defineConfig({
 	// custom-property toggles that a `color-scheme` on a subtree cannot flip.
 	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'] },
 	plugins: [
+		{ name: 'referrer-policy', configureServer: sendNoReferrer, configurePreviewServer: sendNoReferrer },
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -111,7 +123,16 @@ export default defineConfig({
 						// it would be, outside the test iframe -- a press that never
 						// arrived and still reported success. Motion is opt-in under
 						// `no-preference`, so every panel opens at rest.
-						provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
+						//
+						// Shared memory in /dev/shm, not files in /tmp (#4118): on a
+						// busy disk those files stopped every page's frames for up to
+						// 20s. A container needs more than its default 64MB of it.
+						// Not on CI: the runner caps /dev/shm for each user, and this
+						// suite needs more than the cap (#2190). It uses TMPDIR there.
+						provider: playwright({
+							contextOptions: { reducedMotion: 'reduce' },
+							launchOptions: { ignoreDefaultArgs: process.env.CI ? [] : ['--disable-dev-shm-usage'] }
+						}),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: [

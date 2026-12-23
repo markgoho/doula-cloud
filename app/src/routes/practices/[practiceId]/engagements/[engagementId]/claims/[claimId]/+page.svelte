@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { formatMoney } from '#lib/money.js';
@@ -11,11 +12,14 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import RuleSources from '#lib/components/molecules/RuleSources.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
+	import DeleteDraft from './DeleteDraft.svelte';
+	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { attestClaimLine, daysLeftWords, dropClaimCorrection, limitWords, loadClaim, namedFieldHelp, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -38,7 +42,8 @@
 		claimCharges: resolve('/practices/[practiceId]/settings/claim-charges', { practiceId }),
 		payer: `${engagementHref}#payer`,
 		visits: `${engagementHref}#visits`,
-		birthOutcome: `${engagementHref}#birth-outcome`
+		birthOutcome: `${engagementHref}#birth-outcome`,
+		telehealthConsent: `${resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: data.clientId })}#telehealth-consent`
 	});
 	const heading = $derived(`Claim for ${data.clientDisplayName}`);
 
@@ -54,15 +59,17 @@
 	const wholeClaimProblems = $derived(draft?.problems.filter((problem) => !problem.lineId) ?? []);
 
 	const isCorrection = $derived(draft?.status === 'draft' && draft.correction !== undefined);
+	const isFirstDraft = $derived(draft?.status === 'draft' && draft.version === 1);
 	const isClosed = $derived(draft?.claimStatus.state === 'cannot_send_again');
 	const named = $derived(draft?.correction?.namedField);
-	const namedHelp = $derived(named ? namedFieldHelp[named] : undefined);
+	const isEveryDoulaGone = $derived(draft?.lines.every((line) => line.renderingHasLeft));
+	const namedHelp = $derived(named && !(named === 'rendering' && isEveryDoulaGone) ? namedFieldHelp[named] : undefined);
 	let dropError = $state('');
 
 	const isNamed = (field: NamedField) => named === field;
 
 	function fact(field: NamedField, value: RecordFact): RecordFact {
-		return isCorrection && isNamed(field) ? { ...value, tone: 'attention', more: 'The payer named this.' } : value;
+		return isCorrection && isNamed(field) ? { ...value, tone: 'attention', more: ['The payer named this.', value.more].filter(Boolean).join(' ') } : value;
 	}
 
 	function lineFacts(line: ClaimLine): RecordFact[] {
@@ -74,7 +81,8 @@
 			fact('rendering', {
 				label: 'Rendering Doula',
 				avatar: { name: line.renderingName },
-				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName
+				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName,
+				more: line.sentUnderName && `As sent: ${line.sentUnderName}`
 			}),
 			{
 				label: 'Charge',
@@ -86,7 +94,14 @@
 				icon: 'coins',
 				value: line.expectedCents === undefined ? 'Expected amount not known' : `${formatMoney(line.expectedCents, 'usd')} expected`
 			},
-			{ label: 'Deadline', icon: 'clock', value: line.daysLeft === undefined ? 'Filing window not on record' : daysLeftWords(line.daysLeft) }
+			line.paid
+				? {
+						label: 'Paid by the payer',
+						icon: 'hand-coins',
+						...paidWords(line.paid, line.expectedCents !== undefined),
+						...(line.paid.compared === 'paid_less' && { tone: 'attention' as const })
+					}
+				: { label: 'Deadline', icon: 'clock', value: line.daysLeft === undefined ? 'Filing window not on record' : daysLeftWords(line.daysLeft) }
 		];
 	}
 
@@ -98,9 +113,11 @@
 		];
 	}
 
+	const rulesBehind = (line: ClaimLine) => draft?.rules.filter((rule) => line.ruleIds.includes(rule.id)) ?? [];
+
 	async function dropCorrection() {
 		dropError = '';
-		const refused = await dropClaimCorrection(reference);
+		const refused = await deleteClaimDraft(reference);
 		if (refused) {
 			dropError = refused.refusal;
 			return;
@@ -111,6 +128,10 @@
 	async function reloadClaim() {
 		draft = await loadClaim(practiceId, engagementId, claimId);
 	}
+
+	const openEngagement = () => goto(engagementHref);
+
+	const afterRemoval = (isClaimDeleted: boolean) => (isClaimDeleted ? openEngagement() : reloadClaim());
 
 	async function refill(line: ClaimLine) {
 		refillError = undefined;
@@ -154,8 +175,11 @@
 		{#if draft}
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
-				{#if claim.status === 'frozen' || isCorrection || isClosed}
+				{#if claim.status === 'frozen' || isCorrection || isClosed || claim.claimStatus.review}
 					<ClaimStanding {claim} {reference} onChange={(next) => (draft = next)} />
+				{/if}
+				{#if claim.nextPayers || claim.removable}
+					<NextPayer {claim} {isCorrection} {reference} onRemoved={afterRemoval} />
 				{/if}
 				{#if isCorrection}
 					{#if claim.correction?.namedBecause}
@@ -187,6 +211,17 @@
 								<li>{note}</li>
 							{/each}
 						</ul>
+						<RuleSources summary="Rules and sources for line {index + 1}" rules={rulesBehind(line)} />
+						{#if line.nowOnClaimId}
+							<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId: line.nowOnClaimId })} label="Open the new Claim for line {index + 1}" />
+						{:else if line.isOnSuperbill}
+							<Text text="On a Superbill" />
+						{:else if line.isRemoved}
+							<Text text="Removed from this Claim" />
+						{/if}
+						{#if line.paidOnClaimId}
+							<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId: line.paidOnClaimId })} label="Open the earlier Claim for line {index + 1}" />
+						{/if}
 						{#if isCorrection && claim.correction && !isClosed}
 							<CorrectionLine
 								{line}
@@ -199,7 +234,7 @@
 						{#if line.serviceId === 'birth'}
 							{#if line.practitionerAttestedAt}
 								<Text text="{line.practitionerAttestedByName} attested that a licensed practitioner attended the birth." />
-							{:else}
+							{:else if !line.renderingHasLeft}
 								<div>
 									<Button label="Attest that a licensed practitioner attended" variant="secondary" onClick={() => attest(line)} />
 								</div>
@@ -232,8 +267,11 @@
 						<Notice variant="error" message={dropError} />
 					{/if}
 				{/if}
-				{#if !isClosed}
+				{#if !isClosed || (claim.submission?.status === 'sent' && claim.submission.reviewCause)}
 					<SendClaim {claim} {reference} onChange={(next) => (draft = next)} reload={reloadClaim} />
+				{/if}
+				{#if isFirstDraft}
+					<DeleteDraft {reference} onDeleted={openEngagement} />
 				{/if}
 				{#if attestError}
 					<Notice variant="error" message={attestError} />

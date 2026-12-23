@@ -1,0 +1,67 @@
+# Payments compared with the rules (#3703).
+#
+# Once a week, asks the API which payers settle a service differently from what
+# the rules in rules.json expected, on enough Claims to doubt the rule, and
+# keeps one assigned issue for each. The API answers with counts, payers, codes,
+# rules and amounts, and nothing that names a Practice, a Client or a Claim:
+# this repository is public.
+#
+# The API is asked with this workflow's own Google identity, as the marketing
+# site's deploy asks it to verify pages, so this job holds no secret. A failure
+# opens a trunk-red issue: trunk-red.yml watches this workflow by its `name:`.
+# Two weeks with no run at all fails the `scheduled-alive` job in the nightly
+# CI run.
+name: Claim payment differences
+
+on:
+  schedule:
+    # Tuesdays, off the hour (terraform-plan.yml has the reason).
+    - cron: '41 11 * * 2'
+  workflow_dispatch:
+
+# Never two at once: both would open the issue.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  compare:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud
+        id: gcp
+        uses: ./.github/actions/gcp-auth
+        with:
+          project_id: doula-cloud
+          workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
+          token_format: id_token
+          id_token_audience: https://doula-api-850855848778.us-central1.run.app
+          id_token_include_email: "true"
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      - name: Ask the API what recurs
+        env:
+          ID_TOKEN: ${{ steps.gcp.outputs.id_token }}
+        run: |
+          curl -fsS --retry 3 --retry-delay 5 --max-time 120 \
+            -X POST "https://doula-api-850855848778.us-central1.run.app/api/internal/claims/recurring-differences" \
+            -H "Authorization: Bearer ${ID_TOKEN}" \
+            -o "${RUNNER_TEMP}/differences.json"
+
+      - name: Keep one issue for each
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -o pipefail
+          bun scripts/claim-differences.ts "${RUNNER_TEMP}/differences.json" | tee -a "${GITHUB_STEP_SUMMARY}"

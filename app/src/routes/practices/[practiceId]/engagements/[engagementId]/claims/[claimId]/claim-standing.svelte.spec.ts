@@ -6,16 +6,17 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { correctionDraft, deniedDraft, fixture, noDecision, notAccepted, paidInPart, pastTwoYears, voidable, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, deniedOverTwoYears, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
-import { pageState } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-end
 
 // jscpd:ignore-start -- the route spec's own mocks of the page state and the API, which a spec file must declare itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 const fixtureData = fixture.props?.data as PageProperties['data'];
@@ -29,6 +30,12 @@ async function setup(claim: object, after?: object) {
 		jsonResponse(init?.method === 'POST' ? (after ?? claim) : claim)
 	);
 	await render(Page, { data: fixtureData, params: fixture.params });
+}
+
+async function withdraw() {
+	await page.getByText('Withdraw this Claim').click();
+	await page.getByRole('textbox', { name: 'Why are you withdrawing it?' }).fill('Filed against the wrong Client');
+	await page.getByRole('button', { name: 'Withdraw the Claim' }).click();
 }
 
 describe('Where a Claim stands (#3475)', () => {
@@ -158,15 +165,26 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	it('asks why before it withdraws a paid Claim, and shows it withdrawn', async () => {
 		await setup(voidable, withdrawn);
 
-		await page.getByText('Withdraw this Claim').click();
-		await page.getByRole('textbox', { name: 'Why are you withdrawing it?' }).fill('Filed against the wrong Client');
-		await page.getByRole('button', { name: 'Withdraw the Claim' }).click();
+		await withdraw();
 
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
 		expect(path).toMatch(/\/claims\/claim-1\/void$/);
 		expect(sentJson(init)).toEqual({ reason: 'Filed against the wrong Client' });
 		await expect.element(page.getByRole('heading', { name: 'Withdrawn' })).toBeVisible();
 		await expect.element(page.getByText('Withdraw this Claim')).not.toBeInTheDocument();
+	});
+
+	it('keeps each withdrawal the payer did not accept, with its words, and offers the next step and another withdrawal (#4146)', async () => {
+		await setup(withdrawalRefused, withdrawn);
+
+		await expect.element(page.getByText('Withdrawal not accepted').first()).toBeVisible();
+		await expect.element(page.getByText('Mar 25, 2027')).toBeVisible();
+		await expect.element(page.getByText('Original reference number is missing or is not valid for this claim')).toBeVisible();
+		await expect.element(page.getByText('Claim not on file')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+
+		await withdraw();
+		await expect.element(page.getByRole('heading', { name: 'Withdrawn' })).toBeVisible();
 	});
 
 	it('says when the withdrawal is refused', async () => {
@@ -190,16 +208,16 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 
 	it('names the review, what it is for and its 60 days on a Claim past two years (#3866)', async () => {
 		await setup(pastTwoYears);
-		await expect.element(page.getByRole('heading', { name: "Can't be sent" })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Not sent' })).toBeVisible();
 		await expect.element(page.getByText('Two Year Claim Review', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('60 days from the date of that denial')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Send this Claim' })).not.toBeInTheDocument();
 	});
 
 	it('gives the day to ask by once the denial is here', async () => {
-		const { claimStatus } = pastTwoYears;
-		await setup({ ...pastTwoYears, status: 'frozen', claimStatus: { ...claimStatus, review: { ...claimStatus.review, requestBy: '2029-05-19' } } });
+		await setup(deniedOverTwoYears);
+		await expect.element(page.getByRole('heading', { name: 'Ready for the Two Year Claim Review' })).toBeVisible();
 		await expect.element(page.getByText('May 19, 2029')).toBeVisible();
+		await expect.element(page.getByText('Cause for the review: A court order to pay, Feb 1, 2029')).toBeVisible();
 	});
 
 	it('offers no editing and no send once a correction can no longer be sent', async () => {
@@ -212,5 +230,228 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await expect.element(page.getByRole('heading', { name: "Can't be sent again" })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Save line 1' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Send this Claim' })).not.toBeInTheDocument();
+	});
+});
+
+describe('A Claim whose Visits another Payer covers now (#4080)', () => {
+	it('names each Payer by day, and drafts the Claim for the one chosen', async () => {
+		await setup(payerMoved, { ...payerMoved, claimId: 'claim-2' });
+		const now = page.getByRole('region', { name: 'Payer now' });
+		await expect.element(now.getByText('Fidelis Care', { exact: true }).first()).toBeVisible();
+		await expect.element(now.getByText('Mar 3, 2027')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Draft a Claim for Fidelis Care' }).click();
+
+		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
+		expect(path).toMatch(/\/claims\/claim-1\/next-payer$/);
+		expect(sentJson(init)).toEqual({ payerId: 'mmc-ny-fidelis' });
+		expect(goto).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1/claims/claim-2');
+	});
+
+	it('says why it was refused', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
+			init?.method === 'POST' ? jsonResponse({ message: 'This Visit has no place' }, 409) : jsonResponse(payerMoved)
+		);
+		await render(Page, { data: fixtureData, params: fixture.params });
+
+		await page.getByRole('button', { name: 'Draft a Claim for Fidelis Care' }).click();
+
+		await expect.element(page.getByText('This Visit has no place')).toHaveFocus();
+	});
+
+	it('names the withdrawal first where a payment stands', async () => {
+		await setup({ ...voidable, nextPayers: correctionMoved.nextPayers });
+
+		await expect.element(page.getByText('Withdraw this Claim first.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /Draft a Claim/ })).not.toBeInTheDocument();
+	});
+
+	it('names the correction to drop, and the Doula the Claim was sent under (#4079)', async () => {
+		await setup(correctionMoved);
+
+		await expect.element(page.getByText('Drop this correction and withdraw the Claim first.')).toBeVisible();
+		await expect.element(page.getByText('As sent: Maya Chen')).toBeVisible();
+	});
+
+	it('links a closed Claim to the new one, and offers nothing more', async () => {
+		await setup({ ...closed, submission: { ...sendFailed.submission, canSendAgain: false } });
+
+		await expect.element(page.getByRole('heading', { name: 'Closed' })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Open the new Claim for line 1' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/claims/claim-2');
+		await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+	});
+});
+
+describe('A Visit whose withdrawal the payer took back (#4194)', () => {
+	it('says what stops the draft and links to the earlier Claim', async () => {
+		await setup(stillPaidElsewhere);
+
+		await expect
+			.element(page.getByRole('group', { name: 'What stops line 1' }).getByText('The payer has not accepted the withdrawal of an earlier Claim for this Visit'))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Open the earlier Claim for line 1' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/claims/claim-0');
+	});
+
+	it('says the Visit is on a Superbill, not removed', async () => {
+		await setup(onSuperbill);
+
+		await expect.element(page.getByText('On a Superbill', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Removed from this Claim')).not.toBeInTheDocument();
+	});
+});
+
+async function setupRemoval(claim: object, after: object, answer: () => Response) {
+	let isRemoved = false;
+	apiFetchWithSession.mockReset();
+	goto.mockClear();
+	apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
+		if (init?.method !== 'POST') return jsonResponse(isRemoved ? after : claim);
+		isRemoved = true;
+		return answer();
+	});
+	await render(Page, { data: fixtureData, params: fixture.params });
+}
+
+describe('A Claim whose Visits no Payer DoulaCloud can send to covers now (#4101)', () => {
+	it('names what covers each day, asks first, and shows the Claim closed', async () => {
+		await setupRemoval(noPayerToSend, closedByRemoval, () => jsonResponse({ claimDeleted: false }));
+		const now = page.getByRole('region', { name: 'Payer now' });
+		await expect.element(now.getByText('TRICARE')).toBeVisible();
+		await expect.element(now.getByText('Pennsylvania Medical Assistance')).toBeVisible();
+		await expect.element(now.getByText('No Payer', { exact: true })).toBeVisible();
+
+		await page.getByRole('button', { name: 'Remove 3 Visits from this Claim' }).click();
+		await expect.element(page.getByText('They can then go on a Superbill. What was sent stays on record.')).toBeVisible();
+		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+		await page.getByRole('button', { name: 'Remove 3 Visits' }).click();
+
+		await expect.element(page.getByRole('heading', { name: 'Closed' })).toBeVisible();
+		await expect.element(page.getByText('Removed from this Claim')).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/claims\/claim-1\/remove-visits$/), { method: 'POST' });
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('goes back to the Engagement when the draft went with its last Visit', async () => {
+		const oneVisit = { ...readyDraft, removable: { visits: [{ serviceDate: '2027-03-01' }], withdrawFirst: false } };
+		await setupRemoval(oneVisit, oneVisit, () => jsonResponse({ claimDeleted: true }));
+
+		await page.getByRole('button', { name: 'Remove 1 Visit from this Claim' }).click();
+		await expect.element(page.getByText('It can then go on a Superbill. This draft is deleted.')).toBeVisible();
+		await page.getByRole('button', { name: 'Remove 1 Visit' }).click();
+
+		await expect.poll(() => goto.mock.calls).toEqual([['/practices/practice-1/engagements/engagement-1']]);
+	});
+
+	it('says a draft with other Visits stays, and gives focus back on Cancel', async () => {
+		const some = { ...readyDraft, lines: noPayerToSend.lines, removable: { visits: [{ serviceDate: '2027-03-01' }], withdrawFirst: false } };
+		await setup(some);
+
+		await page.getByRole('button', { name: 'Remove 1 Visit from this Claim' }).click();
+		await expect.element(page.getByText('It can then go on a Superbill.', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(page.getByRole('button', { name: 'Remove 1 Visit from this Claim' })).toHaveFocus();
+	});
+
+	it('says why it was refused', async () => {
+		await setupRemoval(noPayerToSend, noPayerToSend, () => jsonResponse({ message: 'No Visit can be removed from this Claim now' }, 409));
+
+		await page.getByRole('button', { name: 'Remove 3 Visits from this Claim' }).click();
+		await page.getByRole('button', { name: 'Remove 3 Visits' }).click();
+
+		await expect.element(page.getByText('No Visit can be removed from this Claim now')).toBeVisible();
+	});
+
+	it('names the withdrawal first where a payment stands', async () => {
+		await setup(paidNoPayerToSend);
+
+		await expect.element(page.getByText('Withdraw this Claim first.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+	});
+});
+
+async function fillCall() {
+	await page.getByText('Record what the payer said').click();
+	await page.getByRole('radio', { name: 'Denied' }).click();
+	await page.getByRole('textbox', { name: 'Who did you speak to?' }).fill('Dana at the call center');
+	await page.getByLabelText('Day of the call').fill('2027-03-21');
+	await page.getByRole('textbox', { name: 'Call reference (optional)' }).fill('CALL-778');
+	await page.getByRole('button', { name: 'Record the answer' }).click();
+}
+
+describe('What the payer said by phone (#3929)', () => {
+	it('is not offered before a status check', async () => {
+		await setup(noDecision);
+
+		await expect.element(page.getByRole('button', { name: 'Check status' })).toBeVisible();
+		await expect.element(page.getByText('Record what the payer said')).not.toBeInTheDocument();
+	});
+
+	it('records a denial, then shows it as spoken with the next step it opens', async () => {
+		await setup(noAnswer, spokenDenied);
+
+		await fillCall();
+
+		await expect.element(page.getByText('Payer said by phone')).toBeVisible();
+		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
+		expect(path).toMatch(/\/claims\/claim-1\/payer-answer$/);
+		expect(sentJson(init)).toEqual({ answer: 'denied', spokeTo: 'Dana at the call center', answeredOn: '2027-03-21', reference: 'CALL-778' });
+		await expect.element(page.getByText('Dana at the call center, Mar 21, 2027')).toBeVisible();
+		await expect.element(page.getByText('CALL-778')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+	});
+
+	it('gives the days alone once an erased Client\'s words are gone', async () => {
+		const [said] = spokenDenied.spokenAnswers!;
+		await setup({ ...spokenDenied, spokenAnswers: [{ ...said!, spokeTo: '', reference: undefined, replaced: true, sentSince: { on: '2027-03-25' } }] });
+
+		await expect.element(page.getByRole('definition').filter({ hasText: /^Mar 21, 2027$/ })).toBeVisible();
+		await expect.element(page.getByRole('definition').filter({ hasText: /^Mar 25, 2027$/ })).toBeVisible();
+	});
+
+	it('can still check status after a call', async () => {
+		await setup(spokenDenied);
+
+		await page.getByRole('button', { name: 'Check status' }).click();
+
+		expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/claims\/claim-1\/check-status$/), { method: 'POST' });
+	});
+
+	it('names each answer that is missing', async () => {
+		await setup(takesNoCheck);
+
+		await page.getByText('Record what the payer said').click();
+		await page.getByRole('button', { name: 'Record the answer' }).click();
+
+		for (const name of ['Choose what the payer said', 'Enter who you spoke to', 'Enter the day of the call']) {
+			await expect.element(page.getByRole('link', { name })).toBeVisible();
+		}
+	});
+
+	it('puts a refusal on the field it names', async () => {
+		apiFetchWithSession.mockReset();
+		const message = 'The day of the call must be today or in the past';
+		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
+			init?.method === 'POST' ? jsonResponse({ message, details: { answeredOn: message } }, 400) : jsonResponse(noAnswer)
+		);
+		await render(Page, { data: fixtureData, params: fixture.params });
+
+		await fillCall();
+
+		await expect.element(page.getByRole('link', { name: message })).toBeVisible();
+		await expect.element(page.getByLabelText('Day of the call')).toHaveAttribute('aria-invalid', 'true');
+	});
+
+	it('says what replaced each answer', async () => {
+		await setup(spokenReplaced);
+
+		await expect.element(page.getByText('Finalized: Paid at zero, Mar 25, 2027')).toBeVisible();
+		await expect.element(page.getByText('A later call')).toBeVisible();
+		await expect.element(page.getByText('$0.00 paid, Mar 22, 2027')).toBeVisible();
 	});
 });

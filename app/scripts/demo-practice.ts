@@ -1297,6 +1297,8 @@ async function seedCamilleHistory(request: APIRequestContext, roster: Roster, to
 
 const TAMSIN_START_NOTE =
 	'Tamsin called after her sister, a past Client, gave her our number. Due early January, a first baby, and she wants a doula she can meet before she signs anything.\n\nShe works nights as a nurse and sleeps until two, so mornings are bad for a call. Her partner, Eli, travels and may miss the birth. She asked what happens if the doula we match her with is already at another birth.';
+const DECLINE_REASON =
+	'I am already on call for two births that month, and the second is a planned home birth an hour south of the city. If either one runs long, Tamsin would be the one who goes without. Ask me again for anything from mid-February.';
 const IMOGEN_START_NOTE = 'No due date yet: she is waiting on a dating scan. Delia met her at the library group.';
 
 // The states the Engagement record shows that the book above does not hold
@@ -1321,11 +1323,11 @@ async function seedWalkStates(
 	const { tamsin, imogen } = unsigned;
 	const tamsinWork = { engagementId: tamsin.engagementId, givenName: 'Tamsin', dueDate: dayAfter(today, 25) };
 	const offer = (member: DoulaSession) => sendOffer(request, roster, tamsinWork, member.staffId, 45_000);
-	const declined = async (member: DoulaSession) => {
+	const declined = async (member: DoulaSession, reason?: string) => {
 		const { offerId } = await offer(member);
-		await send(request, 'POST', `/api/practices/${practiceId}/offers/${offerId}/decline`, member.headers);
+		await send(request, 'POST', `/api/practices/${practiceId}/offers/${offerId}/decline`, member.headers, reason === undefined ? undefined : { reason });
 	};
-	await declined(staffNamed(staff, 'fern'));
+	await declined(staffNamed(staff, 'fern'), DECLINE_REASON);
 	await declined(staffNamed(staff, 'yolanda'));
 	const { offerId: firstLapsed } = await offer(staffNamed(staff, 'trish'));
 	const { offerId: takenBack } = await offer(staffNamed(staff, 'lena'));
@@ -2045,7 +2047,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 }
 
 const MAGIC_LINK_SUBJECT = 'Your DoulaCloud sign-in link';
-const MAGIC_LINK = /https?:\/\/\S+\/portal\/sign-in\?token=\S+/;
+const MAGIC_LINK = /https?:\/\/\S+\/portal\/sign-in#token=\S+/;
 const MAIL_TIMEOUT_MS = 10_000;
 
 /**

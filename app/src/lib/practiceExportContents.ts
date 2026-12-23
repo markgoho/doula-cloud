@@ -23,6 +23,8 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Contact details', files: ['client.csv'] },
 			{ name: 'Practice questions and answers', files: ['client_field_template.csv', 'client.csv'] },
 			{ name: 'Consultation requests', files: ['consultation_request.csv'] },
+			{ name: 'Notes', files: ['client_note.csv'] },
+			{ name: 'Telehealth consent', files: ['telehealth_consent.csv'] },
 			{ name: 'Notification settings', files: ['notification_preference.csv'] }
 		]
 	},
@@ -30,9 +32,12 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Care',
 		kinds: [
 			{ name: 'Engagements', files: ['engagement.csv'] },
+			{ name: 'How care ended', files: ['engagement.csv'] },
 			{ name: 'Engagement requests', files: ['engagement_request.csv'] },
 			{ name: 'Visits and visit notes', files: ['visit.csv'] },
+			{ name: 'Handoff notes', files: ['handoff_note.csv'] },
 			{ name: 'Visit requests', files: ['visit_request.csv'] },
+			{ name: 'Times a Doula cannot be reached', files: ['coverage_gap.csv'] },
 			{ name: 'Lists for the next Visit', files: ['visit_list_item.csv'] },
 			{ name: 'Birth Plans', files: PLAN_FILES },
 			{ name: 'Care Plans', files: PLAN_FILES },
@@ -43,6 +48,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Getting paid',
 		kinds: [
 			{ name: 'Contracts', files: ['contract.csv', 'contract_template.csv'] },
+			{ name: 'Void requests', files: ['contract_void_request.csv'] },
 			{ name: 'Invoices', files: ['invoice.csv'] },
 			{ name: 'Payments', files: ['payment.csv'] }
 		]
@@ -53,15 +59,16 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Superbills', files: ['superbill.csv', 'superbill_line.csv', 'superbill_payment.csv'] },
 			{ name: 'Payers', files: ['payer_period.csv'] },
 			{ name: 'Eligibility checks', files: ['eligibility_check.csv'] },
-			{ name: 'Payer enrollments', files: ['payer_enrollment.csv'] },
+			{ name: 'Payer enrollments and tasks', files: ['payer_enrollment.csv', 'payer_enrollment_task.csv'] },
 			{
 				name: 'Claims',
-				files: ['claim.csv', 'claim_version.csv', 'claim_line.csv', 'claim_visit.csv', 'claim_submission.csv']
+				files: ['claim.csv', 'claim_version.csv', 'claim_line.csv', 'claim_visit.csv', 'claim_submission.csv', 'claim_paper_filing.csv']
 			},
 			{
 				name: 'Payer answers',
-				files: ['claim_acknowledgment.csv', 'claim_status_check.csv', 'claim_file.csv']
+				files: ['claim_acknowledgment.csv', 'claim_status_check.csv', 'claim_payer_answer.csv', 'claim_file.csv']
 			},
+			{ name: 'Claim records kept after an erasure', files: ['held_claim_record.csv'] },
 			{ name: 'Claim charges', files: ['claim_charge.csv'] },
 			{ name: 'Claim payments', files: ['claim_payment.csv', 'claim_payment_line.csv'] }
 		]
@@ -70,9 +77,12 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Staff',
 		kinds: [
 			{ name: 'Names and roles', files: ['staff.csv'] },
+			{ name: 'NPI numbers and certifications', files: ['staff.csv'] },
+			{ name: 'Work state changes', files: ['staff_work_state_event.csv'] },
 			{ name: 'Profile pictures', files: ['staff.csv'] },
 			{ name: 'Invitations', files: ['staff_invitation.csv'] },
 			{ name: 'Program enrollments', files: ['program_enrollment.csv'] },
+			{ name: 'Certification Statements', files: ['certification_statement.csv'] },
 			{ name: 'Offers', files: ['engagement_offer.csv'] },
 			{ name: 'Doulas on each Engagement', files: ['engagement_attachment.csv'] },
 			{ name: 'Fee payments', files: ['doula_fee_payment.csv'] }
@@ -82,7 +92,12 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Practice',
 		kinds: [
 			{ name: 'Practice details', files: ['practice.csv'] },
-			{ name: 'Website', files: ['practice_website.csv'] },
+			{ name: 'Rates', files: ['practice_rate.csv'] },
+			{ name: 'Payment terms', files: ['practice.csv'] },
+			{ name: 'On-call rule', files: ['practice.csv', 'engagement.csv', 'engagement_attachment.csv'] },
+			{ name: 'Website', files: ['practice_website.csv', 'practice_website_event.csv'] },
+			{ name: 'Request link', files: ['practice.csv'] },
+			{ name: 'Billing details', files: ['practice.csv'] },
 			{ name: 'Blocked email addresses', files: ['email_suppression.csv'] },
 			{ name: 'Credits', files: ['credit_ledger.csv'] },
 			{ name: 'Activity', files: ['activity.csv'] }

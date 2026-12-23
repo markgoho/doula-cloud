@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
 )
 
 // idempotencyKey is the clearinghouse's key for one send of a version: the
@@ -29,8 +30,10 @@ type subscriber struct {
 
 // loadSubscriber is who the payer covers: the Payer period's member ID and
 // sex, and the Client's name, date of birth and address, spelled as the payer
-// last spelled them when an eligibility check said.
-func loadSubscriber(ctx context.Context, tx *sql.Tx, clientID, periodID string) (subscriber, error) {
+// last spelled them when an eligibility check said. For an erased Client they
+// are the values the Erasure held for this Claim, spelled as it was filed, or
+// errClientErased.
+func loadSubscriber(ctx context.Context, tx *sql.Tx, claimID, periodID string) (subscriber, error) {
 	var s subscriber
 	var memberID, sex sql.NullString
 	if err := tx.QueryRowContext(ctx, `SELECT member_id, sex FROM payer_periods WHERE id = $1`, periodID).Scan(&memberID, &sex); err != nil {
@@ -39,18 +42,22 @@ func loadSubscriber(ctx context.Context, tx *sql.Tx, clientID, periodID string) 
 	}
 	s.memberID, s.gender = memberID.String, sex.String
 
-	var first, last, dob, line1, line2, city, region, postal sql.NullString
-	if err := tx.QueryRowContext(ctx,
-		`SELECT given_name, family_name, date_of_birth::text, address_line1, address_line2, address_locality, address_region, address_postal_code
-		   FROM clients WHERE id = $1`, clientID).Scan(&first, &last, &dob, &line1, &line2, &city, &region, &postal); err != nil {
+	id, err := client.ReadClaimIdentity(ctx, tx, claimID, periodID)
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return s, wrap(err)
 	}
-	s.name = clearinghouse.Person{FirstName: first.String, LastName: last.String}
-	s.dateOfBirth = clearinghouse.Date(dob.String)
-	s.address = clearinghouse.Address{Line1: line1.String, Line2: line2.String, City: city.String, State: region.String, PostalCode: postal.String}
+	if id.Erased && !id.Held {
+		return s, errClientErased
+	}
+	s.name = clearinghouse.Person{FirstName: id.GivenName, LastName: id.FamilyName}
+	s.dateOfBirth = clearinghouse.Date(id.DateOfBirth)
+	s.address = clearinghouse.Address{Line1: id.Line1, Line2: id.Line2, City: id.Locality, State: id.Region, PostalCode: id.PostCode}
+	if id.Held {
+		return s, nil
+	}
 	var reportedFirst, reportedLast, reportedDOB sql.NullString
-	err := tx.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT reported_first_name, reported_last_name, reported_date_of_birth::text FROM eligibility_checks
 		  WHERE payer_period_id = $1 AND reported_last_name IS NOT NULL ORDER BY checked_at DESC LIMIT 1`, periodID,
 	).Scan(&reportedFirst, &reportedLast, &reportedDOB)

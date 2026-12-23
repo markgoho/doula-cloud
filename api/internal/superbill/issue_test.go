@@ -216,6 +216,12 @@ func TestIssue_RefusesEachRuleWithItsOwnDetailsKey(t *testing.T) {
 		{"fewer than one unit", func(e *env, d superbill.DraftView) {
 			e.Exec(`UPDATE superbill_lines SET units = 0 WHERE superbill_id = $1`, d.SuperbillID)
 		}, http.StatusConflict, "lines[0].units"},
+		{"a Claim still paid for the Visit", func(e *env, d superbill.DraftView) {
+			e.Exec(`WITH c AS (INSERT INTO claims (practice_id, engagement_id, created_by) SELECT practice_id, engagement_id, $2 FROM superbills WHERE id = $1
+			          RETURNING id, practice_id)
+			        INSERT INTO claim_visits (practice_id, claim_id, visit_id, live, withdrawal)
+			        SELECT c.practice_id, c.id, l.visit_id, false, 'refused' FROM c, superbill_lines l WHERE l.superbill_id = $1`, d.SuperbillID, e.Staff.ID)
+		}, http.StatusConflict, "lines[0].visitId"},
 		{"future date", func(e *env, d superbill.DraftView) {
 			e.Exec(`UPDATE superbill_lines SET service_date = $2 WHERE superbill_id = $1`, d.SuperbillID, future)
 		}, http.StatusConflict, "lines[0].serviceDate"},
@@ -255,6 +261,26 @@ func TestIssue_RefusesEachRuleWithItsOwnDetailsKey(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestIssue_At2amRefusesAVisitMovedSinceTheDraftWasSaved(t *testing.T) {
+	e := newEnv(t, fixture.At(twoAM))
+	draft := e.paidDraft()
+	visitID := *draft.Lines[0].VisitID
+	e.Exec(`UPDATE visits SET scheduled_at = $2, scheduled_end_at = $3 WHERE id = $1`, visitID, twoAM.Add(-4*time.Hour), twoAM.Add(4*time.Hour))
+
+	status, body := e.issueWith(draft.SuperbillID, issueKey)
+
+	if status != http.StatusConflict {
+		t.Fatalf("status %d body %s, want 409 while the Visit goes on", status, body)
+	}
+	wantNotOver(t, body, "lines[0].visitId")
+	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT status::text FROM superbills WHERE id = $1`, draft.SuperbillID); got != string(superbill.StatusDraft) || e.activityCount("superbill_issued") != 0 {
+		t.Fatalf("status after a refusal = %q, want a draft and no issued entry", got)
+	}
+
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 180 WHERE id = $1`, visitID)
+	e.issueWithKey(draft.SuperbillID, otherKey)
 }
 
 func TestIssue_AContractorWithAGrantedAttachmentMayBeNamed(t *testing.T) {

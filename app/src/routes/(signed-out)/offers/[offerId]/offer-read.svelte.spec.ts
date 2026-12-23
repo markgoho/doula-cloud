@@ -154,7 +154,11 @@ describe('the pre-account Offer read refuses its own submit', () => {
 		await expect.element(testPage.getByText('Brighton')).toBeVisible();
 		// #2236: the due date in the product's own format, not as stored.
 		await expect.element(testPage.getByText('Mar 14, 2027', { exact: true })).toBeVisible();
-		expect(calls).toEqual(['/api/offers/offer-1?token=offer-token-1&code=123456']);
+		expect(calls).toEqual(['/api/offers/offer-1/lookup']);
+		expect(apiFetch).toHaveBeenLastCalledWith(
+			'/api/offers/offer-1/lookup',
+			expect.objectContaining({ body: JSON.stringify({ token: 'offer-token-1', code: '123456' }) })
+		);
 	});
 
 	/*
@@ -176,11 +180,44 @@ describe('the pre-account Offer read refuses its own submit', () => {
 		);
 	});
 
-	it('still refuses a link with no token at all, before asking for a code', async () => {
-		await setup({ url: 'https://example.test/(signed-out)/offers/offer-1' });
+	it.each([
+		['no token at all', ''],
+		['its token in the query, the out-of-date shape', '?token=offer-token-1']
+	])('still refuses a link with %s, before asking for a code', async (_, query) => {
+		await setup({ url: `https://example.test/(signed-out)/offers/offer-1${query}` });
 
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
 		await expect.element(testPage.getByText('Ask the practice to send the offer again.')).toBeVisible();
 		expect(openButton().elements()).toHaveLength(0);
+	});
+});
+
+async function openAndDecline(answer: Response) {
+	await setup({ responses: [jsonOK(offerBody), answer] });
+	await testPage.getByLabelText('Access code').fill('123456');
+	await openButton().click();
+	await testPage.getByRole('button', { name: 'Decline', exact: true }).click();
+	await testPage.getByLabelText('Reason (optional)').fill('I am away that week');
+	await testPage.getByRole('button', { name: 'Decline offer' }).click();
+}
+
+describe('declining from the emailed link', () => {
+	it('sends the reason and shows the Offer declined', async () => {
+		await openAndDecline(jsonOK({ offerId: 'offer-1', state: 'declined' }));
+
+		await expect.element(testPage.getByText('Declined', { exact: true })).toBeVisible();
+		expect(apiFetch).toHaveBeenLastCalledWith(
+			'/api/offers/offer-1/decline',
+			expect.objectContaining({
+				body: JSON.stringify({ token: 'offer-token-1', code: '123456', reason: 'I am away that week' })
+			})
+		);
+	});
+
+	it('keeps the dialog and the reason when the decline is refused', async () => {
+		await openAndDecline(refusal('This Offer has been withdrawn, so you cannot decline it.', 409));
+
+		await expect.element(testPage.getByText('This Offer has been withdrawn, so you cannot decline it.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Reason (optional)')).toHaveValue('I am away that week');
 	});
 });

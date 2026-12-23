@@ -14,6 +14,8 @@ type DataTable struct {
 
 	// Deleted says Erasure deletes her rows. Otherwise the rows stay, and
 	// every text, jsonb and bytea column is in Erased or in Kept by reason.
+	// A JSON column of payer codes and payer words is Erased when its words
+	// go, though its codes stay (payerwords.go).
 	Deleted bool
 	Erased  []string
 	Kept    map[string][]string
@@ -24,7 +26,7 @@ type DataTable struct {
 	Stays string
 
 	// ExportFile is the file of the Practice export that carries the table,
-	// and Omitted names its free-text columns that the file leaves out.
+	// and Omitted names its columns that the file leaves out.
 	// Otherwise NotExported says why there is no file.
 	ExportFile  string
 	Omitted     map[string][]string
@@ -54,7 +56,6 @@ const (
 	notARecord    = "a send queue, not a record the Practice owns (#288)"
 	credential    = "a sign-in secret or session, never exported (#288)"
 	objectContent = "points at stored content, which the export leaves out (#288)"
-	notYet        = "not in the export yet (#4039)"
 )
 
 //nolint:goconst // as dataTables
@@ -90,14 +91,20 @@ var dataTables = []DataTable{
 		NotExported: "key material (#288)",
 	},
 	{
-		Name:        "client_erasure_holds",
-		Kept:        map[string][]string{heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"}},
-		Stays:       "only an erased record has one, and an erased record is never merged",
-		NotExported: "an export never shows what an Erasure holds (ADR-0031)",
+		Name:       "client_erasure_holds",
+		Kept:       map[string][]string{heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"}},
+		Stays:      "only an erased record has one, and an erased record is never merged",
+		ExportFile: "held_claim_record.csv",
+		Omitted:    map[string][]string{"only an open hold is exported, and it has neither": {"finished_by"}},
 	},
 	{
 		Name: "client_notes", Deleted: true, Moves: true,
-		NotExported: notYet,
+		ExportFile: "client_note.csv",
+	},
+	{
+		Name: "telehealth_consents", Moves: true,
+		Kept:       map[string][]string{closedSet: {"given"}},
+		ExportFile: "telehealth_consent.csv",
 	},
 	{
 		Name:        portalUsers,
@@ -118,7 +125,6 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{careRecord: {"ending_note"}},
 		Moves:      true,
 		ExportFile: "engagement.csv",
-		Omitted:    map[string][]string{notYet: {"ending_note"}},
 	},
 	{
 		Name:       "engagement_requests",
@@ -152,10 +158,10 @@ var dataTables = []DataTable{
 		Stays: followsRow, NotExported: notARecord,
 	},
 	{
-		Name:        "contract_void_requests",
-		Kept:        map[string][]string{contractual: {"reason", "decline_reason"}},
-		Stays:       followsEngagement,
-		NotExported: notYet,
+		Name:       "contract_void_requests",
+		Kept:       map[string][]string{contractual: {"reason", "decline_reason"}},
+		Stays:      followsEngagement,
+		ExportFile: "contract_void_request.csv",
 	},
 	{
 		Name:       "contracts",
@@ -163,18 +169,22 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{contractual: {"prose", "signed_pdf_object_path", "signer_full_name", "signer_ip"}},
 		Stays:      followsEngagement,
 		ExportFile: "contract.csv",
-		Omitted:    map[string][]string{objectContent: {"signed_pdf_object_path"}},
+		Omitted: map[string][]string{
+			objectContent: {"signed_pdf_object_path"},
+			"computed by the database from the status and the dates the file carries": {"stepped_at"},
+		},
 	},
 	{
 		Name:       "credit_ledger",
 		Kept:       map[string][]string{billingRecord: {"refund_request_key", "stripe_payment_intent_id", "stripe_refund_id"}},
 		Stays:      followsEngagement,
 		ExportFile: "credit_ledger.csv",
+		Omitted:    map[string][]string{"what Stripe charged DoulaCloud, which no Practice screen shows": {"stripe_fee_cents"}},
 	},
 	{
 		Name:       "eligibility_checks",
-		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "raw"},
-		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "plan_name", "reason"}},
+		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "plan_name", "raw"},
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "reason"}},
 		Stays:      followsEngagement,
 		ExportFile: "eligibility_check.csv",
 		Omitted:    map[string][]string{"the raw response and the clearinghouse's own payer code are kept for the record": {"raw", "clearinghouse_payer_id"}},
@@ -186,14 +196,14 @@ var dataTables = []DataTable{
 		ExportFile: "engagement_attachment.csv",
 	},
 	{
-		Name:        "engagement_coverage_gaps",
-		Kept:        map[string][]string{"why a Doula is away, not about the Client": {"reason"}},
-		Stays:       followsEngagement,
-		NotExported: notYet,
+		Name:       "engagement_coverage_gaps",
+		Kept:       map[string][]string{"why a Doula is away, not about the Client": {"reason"}},
+		Stays:      followsEngagement,
+		ExportFile: "coverage_gap.csv",
 	},
 	{
 		Name:       "engagement_offers",
-		Erased:     []string{"client_first_initial", "client_area", "due_date"},
+		Erased:     []string{"client_first_initial", "client_area", "due_date", "decline_reason"},
 		Kept:       map[string][]string{contractual: {"terms"}, credential: {"access_code_digest"}},
 		Stays:      followsEngagement,
 		ExportFile: "engagement_offer.csv",
@@ -205,7 +215,7 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{billingRecord: {"currency", "reference", "stripe_payment_intent_id"}},
 		Stays:      followsEngagement,
 		ExportFile: "invoice.csv",
-		Omitted:    map[string][]string{notYet: {"stripe_payment_intent_id"}},
+		Omitted:    map[string][]string{"a counter for retrying a charge with Stripe": {"payment_intent_attempt"}},
 	},
 	{
 		Name:       "messages",
@@ -215,10 +225,11 @@ var dataTables = []DataTable{
 		Omitted:    map[string][]string{objectContent: {"attachment_object_path"}},
 	},
 	{
-		Name:        "notification_preferences",
-		Kept:        map[string][]string{"keyed on the login, and left by Erasure (00067)": {"identity_uid"}},
-		Stays:       followsEngagement,
-		NotExported: "notification_preference.csv comes out empty: Row-Level Security shows these rows to the Client alone (#4038)",
+		Name:       "notification_preferences",
+		Kept:       map[string][]string{"keyed on the login, and left by Erasure (00067)": {"identity_uid"}},
+		Stays:      followsEngagement,
+		ExportFile: "notification_preference.csv",
+		Omitted:    map[string][]string{"a sign-in identifier, the same at every Practice; the file names the Client instead": {"identity_uid"}},
 	},
 	{
 		Name:       "payer_periods",
@@ -260,6 +271,12 @@ var dataTables = []DataTable{
 		Stays:      followsEngagement,
 		ExportFile: "visit.csv",
 	},
+	{
+		Name:       "engagement_handoff_notes",
+		Kept:       map[string][]string{careRecord: {"body"}},
+		Stays:      followsEngagement,
+		ExportFile: "handoff_note.csv",
+	},
 
 	{
 		Name:       "attachment_fee_payments",
@@ -270,7 +287,8 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "claim_acknowledgments",
-		Kept:       map[string][]string{billingRecord: {"messages", "payer_claim_number"}},
+		Erased:     []string{"messages"},
+		Kept:       map[string][]string{billingRecord: {"payer_claim_number"}},
 		Stays:      followsRow,
 		ExportFile: "claim_acknowledgment.csv",
 	},
@@ -282,23 +300,39 @@ var dataTables = []DataTable{
 		ExportFile: "claim_line.csv",
 	},
 	{
+		Name:       "claim_paper_filings",
+		Kept:       map[string][]string{billingRecord: {"delay_reason", "review_cause"}},
+		Stays:      followsRow,
+		ExportFile: "claim_paper_filing.csv",
+	},
+	{
+		Name:       "claim_payer_answers",
+		Erased:     []string{"call_reference", "spoke_to"},
+		Kept:       map[string][]string{closedSet: {"answer"}},
+		Stays:      followsRow,
+		ExportFile: "claim_payer_answer.csv",
+	},
+	{
 		Name:       "claim_payments",
-		Kept:       map[string][]string{billingRecord: {"adjustments", "payer_claim_number", "payer_name", "remark_codes", "status_code", "trace_number"}},
+		Erased:     []string{"adjustments"},
+		Kept:       map[string][]string{billingRecord: {"payer_claim_number", "payer_name", "remark_codes", "status_code", "trace_number"}},
 		Stays:      followsRow,
 		ExportFile: "claim_payment.csv",
 	},
 	{
 		Name:       "claim_status_checks",
-		Kept:       map[string][]string{billingRecord: {"category", "category_code", "check_number", "status", "status_code"}},
+		Erased:     []string{"category", "status"},
+		Kept:       map[string][]string{billingRecord: {"category_code", "check_number", "status_code"}},
 		Stays:      followsRow,
 		ExportFile: "claim_status_check.csv",
 	},
 	{
 		Name:       "claim_submissions",
-		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome", "problems"}, retryState: {"last_error"}},
+		Erased:     []string{"problems"},
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome", "review_cause"}, retryState: {"last_error"}},
 		Stays:      followsRow,
 		ExportFile: "claim_submission.csv",
-		Omitted:    map[string][]string{retryState: {"last_error"}},
+		Omitted:    map[string][]string{retryState: {"attempt_count", "next_attempt_at", "last_error", "dead_lettered_at"}},
 	},
 	{
 		Name:       "claim_versions",
@@ -307,7 +341,9 @@ var dataTables = []DataTable{
 		ExportFile: "claim_version.csv",
 	},
 	{
-		Name: "claim_visits", Stays: followsRow, ExportFile: "claim_visit.csv",
+		Name:  "claim_visits",
+		Kept:  map[string][]string{closedSet: {"withdrawal"}},
+		Stays: followsRow, ExportFile: "claim_visit.csv",
 	},
 	noticeTable("contract_notice_outbox"),
 	outboxTable("coverage_gap_outbox", nil),
@@ -341,7 +377,8 @@ var dataTables = []DataTable{
 	noticeTable("visit_request_notice_outbox"),
 	{
 		Name:       "claim_payment_lines",
-		Kept:       map[string][]string{billingRecord: {"adjustments", "control_number", "remark_codes"}},
+		Erased:     []string{"adjustments"},
+		Kept:       map[string][]string{billingRecord: {"control_number", "remark_codes"}},
 		Stays:      followsRow,
 		ExportFile: "claim_payment_line.csv",
 	},
@@ -349,8 +386,8 @@ var dataTables = []DataTable{
 
 	{
 		Name: "claim_files", NoForeignKey: true,
-		Erased:     []string{"raw"},
-		Kept:       map[string][]string{billingRecord: {"contents", "kind", "transaction_id"}},
+		Erased:     []string{"contents", "raw"},
+		Kept:       map[string][]string{billingRecord: {"kind", "transaction_id"}},
 		Stays:      "names a Claim by its control number, which follows the Engagement",
 		ExportFile: "claim_file.csv",
 	},

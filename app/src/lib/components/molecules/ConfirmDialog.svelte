@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -40,6 +41,10 @@
 		error?: string;
 		onConfirm: () => void | Promise<void>;
 		onCancel?: () => void;
+		/**
+		 * One optional field that goes with the act, such as a reason (#3328).
+		 */
+		children?: Snippet;
 	}
 
 	let {
@@ -50,7 +55,8 @@
 		cancelLabel = 'Cancel',
 		error,
 		onConfirm,
-		onCancel
+		onCancel,
+		children
 	}: Properties = $props();
 
 	let isConfirming = $state(false);
@@ -74,10 +80,11 @@
 	}
 </script>
 
-<Dialog bind:open label={title}>
+<Dialog bind:open label={title} initialFocus="heading">
 	<div class="content">
 		<Heading level={2} text={title} />
 		<WarningText message={consequence} />
+		{@render children?.()}
 		{#if error}
 			<Notice variant="error" message={error} />
 		{/if}

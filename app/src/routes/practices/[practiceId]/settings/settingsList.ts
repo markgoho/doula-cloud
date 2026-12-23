@@ -46,7 +46,8 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 				{ key: 'carePlan', label: 'Care Plan', href: planTemplates },
 				{ key: 'birthPlan', label: 'Birth Plan', href: `${planTemplates}?plan=birth_plan` },
 				{ key: 'contractTemplate', label: 'Contract', href: at('contract-template') },
-				{ key: 'onCall', label: 'On-call rule', href: at('on-call') }
+				{ key: 'onCall', label: 'On-call rule', href: at('on-call') },
+				{ key: 'urgentCalls', label: 'Urgent calls', href: at('urgent-calls') }
 			]
 		},
 		{
@@ -98,6 +99,7 @@ const SEGMENTS: Readonly<Record<string, SettingKey>> = {
 	'client-fields': 'clientFields',
 	'contract-template': 'contractTemplate',
 	'on-call': 'onCall',
+	'urgent-calls': 'urgentCalls',
 	payments: 'gettingPaid',
 	rates: 'rates',
 	'billing-details': 'billingDetails',

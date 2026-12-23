@@ -89,7 +89,9 @@ type Payer struct {
 	LateClaims    *LateClaims    `json:"lateClaims,omitempty"`
 	LateReview    *LateReview    `json:"lateReview,omitempty"`
 	Retention     *Retention     `json:"retention,omitempty"`
-	StandingOrder *StandingOrder `json:"standingOrder,omitempty"`
+	// StandingOrders are the statewide orders that stand in for a written
+	// recommendation, oldest first. A renewal is a new one.
+	StandingOrders []StandingOrder `json:"standingOrders,omitempty"`
 	// BillingProvider is what the payer asks of whoever bills for a doula.
 	BillingProvider *BillingProvider `json:"billingProvider,omitempty"`
 	// CertificationStatement is set on a payer that takes a transaction only
@@ -97,13 +99,16 @@ type Payer struct {
 	CertificationStatement *CertificationStatement `json:"certificationStatement,omitempty"`
 	// PlacesOfService is what the payer calls each place a Visit can have.
 	PlacesOfService []PlaceOfService `json:"placesOfService,omitempty"`
-	NotCovered      []string         `json:"notCovered,omitempty"`
-	Unmodeled       []Unmodeled      `json:"unmodeled,omitempty"`
-	Notes           []string         `json:"notes,omitempty"`
-	Sources         []Source         `json:"sources"`
-	ClaimSources    []Source         `json:"claimSources,omitempty"`
-	CheckedOn       string           `json:"checkedOn"`
-	RecheckBy       string           `json:"recheckBy"`
+	// TelehealthConsent is set on a payer that asks for the Client's consent
+	// before a Visit by video or phone.
+	TelehealthConsent *TelehealthConsent `json:"telehealthConsent,omitempty"`
+	NotCovered        []string           `json:"notCovered,omitempty"`
+	Unmodeled         []Unmodeled        `json:"unmodeled,omitempty"`
+	Notes             []string           `json:"notes,omitempty"`
+	Sources           []Source           `json:"sources"`
+	ClaimSources      []Source           `json:"claimSources,omitempty"`
+	CheckedOn         string             `json:"checkedOn"`
+	RecheckBy         string             `json:"recheckBy"`
 }
 
 // Service is one billable service. Codes holds more than one when the payer

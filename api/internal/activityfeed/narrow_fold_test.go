@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -182,6 +183,8 @@ func TestClientMomentsHandler_ReadsTheClientsLatestAcrossHerCare(t *testing.T) {
 			t.Errorf("moment %d = %s, want %s", i, entry.Action, want[i])
 		}
 	}
+	pagecursortest.RequireTimeAndID(t, got.NextCursor, at.Add(time.Hour), testdb.Scalar[string](t, db.Admin,
+		`SELECT id FROM activity WHERE subject_id = $1 AND action = $2`, secondEngagement, string(activity.ActionInvoicePaid)))
 	rest := readPage(t, db, uid, url+"?cursor="+*got.NextCursor)
 	if len(rest.Items) != 1 || rest.Items[0].Action != string(activity.ActionEngagementCreated) || rest.HasMore {
 		t.Errorf("rest = %+v, want the Engagement's creation and the end", rest)

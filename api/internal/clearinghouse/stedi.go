@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -140,7 +141,7 @@ func (s *Stedi) do(ctx context.Context, rq request, out any) error {
 		return transportError(err)
 	}
 	if resp.StatusCode >= http.StatusBadRequest && (!rq.answers400 || resp.StatusCode != http.StatusBadRequest) {
-		return statusError(resp.StatusCode)
+		return refusedBy(resp.StatusCode, raw)
 	}
 	if rawOut, ok := out.(*[]byte); ok {
 		*rawOut = raw
@@ -174,6 +175,34 @@ func statusError(status int) *Error {
 	default:
 		return &Error{Kind: Refused, Status: status, Message: "the clearinghouse refused the request"}
 	}
+}
+
+var stediFieldPath = regexp.MustCompile(`^(/[A-Za-z0-9]{1,40}){1,8}$`)
+
+const maxRefusedFields = 20
+
+// refusedBy is statusError with the fields Stedi's schema refused. It names
+// them and leaves out Stedi's own words, which can repeat what a field held.
+func refusedBy(status int, raw []byte) *Error {
+	e := statusError(status)
+	var answer struct {
+		Errors []struct {
+			Path string `json:"path"`
+		} `json:"errors"`
+	}
+	if e.Kind != Refused || json.Unmarshal(raw, &answer) != nil {
+		return e
+	}
+	var fields []string
+	for _, refused := range answer.Errors {
+		if len(fields) < maxRefusedFields && stediFieldPath.MatchString(refused.Path) && !slices.Contains(fields, refused.Path) {
+			fields = append(fields, refused.Path)
+		}
+	}
+	if len(fields) > 0 {
+		e.Message += " for " + strings.Join(fields, ", ")
+	}
+	return e
 }
 
 func stediDate(d string) Date {
@@ -969,6 +998,8 @@ func (s *Stedi) CheckClaimStatus(ctx context.Context, req ClaimStatusRequest) (C
 	return result, nil
 }
 
+const entityClearinghouse = "AY"
+
 // RetrieveClaimAcknowledgment reads a payer's claim acknowledgment report.
 func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID string) (ClaimAcknowledgment, error) {
 	var raw []byte
@@ -979,6 +1010,7 @@ func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID s
 	var resp struct {
 		Transactions []struct {
 			Payers []struct {
+				EntityIdentifierCode    string `json:"entityIdentifierCode"`
 				ClaimStatusTransactions []struct {
 					ClaimStatusDetails []struct {
 						PatientClaimStatusDetails []struct {
@@ -1012,6 +1044,7 @@ func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID s
 					for _, pd := range d.PatientClaimStatusDetails {
 						for _, c := range pd.Claims {
 							ack.PatientControlNumber = c.ClaimStatus.PatientAccountNumber
+							ack.FromClearinghouse = p.EntityIdentifierCode == entityClearinghouse
 							ack.PayerClaimNumber = c.ClaimStatus.TradingPartnerClaimNo
 							for _, ics := range c.ClaimStatus.InformationClaimStatuses {
 								for _, is := range ics.InformationStatuses {
@@ -1031,12 +1064,29 @@ type adjustmentJSON struct {
 	Group   string `json:"claimAdjustmentGroupCode"`
 	Reason1 string `json:"adjustmentReasonCode1"`
 	Amount1 cents  `json:"adjustmentAmount1"`
+	Reason2 string `json:"adjustmentReasonCode2"`
+	Amount2 cents  `json:"adjustmentAmount2"`
+	Reason3 string `json:"adjustmentReasonCode3"`
+	Amount3 cents  `json:"adjustmentAmount3"`
+	Reason4 string `json:"adjustmentReasonCode4"`
+	Amount4 cents  `json:"adjustmentAmount4"`
+	Reason5 string `json:"adjustmentReasonCode5"`
+	Amount5 cents  `json:"adjustmentAmount5"`
+	Reason6 string `json:"adjustmentReasonCode6"`
+	Amount6 cents  `json:"adjustmentAmount6"`
 }
 
 func adjustments(in []adjustmentJSON) []Adjustment {
 	var out []Adjustment
 	for _, a := range in {
-		out = append(out, Adjustment{GroupCode: a.Group, ReasonCode: a.Reason1, AmountCents: int64(a.Amount1)})
+		for i, one := range []struct {
+			reason string
+			amount cents
+		}{{a.Reason1, a.Amount1}, {a.Reason2, a.Amount2}, {a.Reason3, a.Amount3}, {a.Reason4, a.Amount4}, {a.Reason5, a.Amount5}, {a.Reason6, a.Amount6}} {
+			if i == 0 || one.reason != "" {
+				out = append(out, Adjustment{GroupCode: a.Group, ReasonCode: one.reason, AmountCents: int64(one.amount)})
+			}
+		}
 	}
 	return out
 }
@@ -1069,10 +1119,15 @@ func (s *Stedi) RetrieveRemittance(ctx context.Context, transactionID string) (R
 					} `json:"claimPaymentInfo"`
 					ClaimAdjustments []adjustmentJSON `json:"claimAdjustments"`
 					ServiceLines     []struct {
-						ControlNumber string           `json:"lineItemControlNumber"`
-						Paid          cents            `json:"lineItemProviderPaymentAmount"`
-						Adjustments   []adjustmentJSON `json:"serviceAdjustments"`
-						Remarks       []struct {
+						ControlNumber string `json:"lineItemControlNumber"`
+						Payment       struct {
+							Paid cents `json:"lineItemProviderPaymentAmount"`
+						} `json:"servicePaymentInformation"`
+						Amounts struct {
+							Allowed *cents `json:"allowedActual"`
+						} `json:"serviceSupplementalAmounts"`
+						Adjustments []adjustmentJSON `json:"serviceAdjustments"`
+						Remarks     []struct {
 							Code string `json:"remarkCode"`
 						} `json:"healthCareCheckRemarkCodes"`
 					} `json:"serviceLines"`
@@ -1095,7 +1150,7 @@ func (s *Stedi) RetrieveRemittance(ctx context.Context, transactionID string) (R
 					StatusCode: p.ClaimPaymentInfo.Status, PaidCents: int64(p.ClaimPaymentInfo.Paid), Adjustments: adjustments(p.ClaimAdjustments),
 				}
 				for _, l := range p.ServiceLines {
-					line := RemittedLine{ControlNumber: l.ControlNumber, PaidCents: int64(l.Paid), Adjustments: adjustments(l.Adjustments)}
+					line := RemittedLine{ControlNumber: l.ControlNumber, PaidCents: int64(l.Payment.Paid), AllowedCents: (*int64)(l.Amounts.Allowed), Adjustments: adjustments(l.Adjustments)}
 					for _, r := range l.Remarks {
 						line.RemarkCodes = append(line.RemarkCodes, r.Code)
 					}

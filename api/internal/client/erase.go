@@ -309,6 +309,10 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 // Deletion does not: its export hands the records to the Practice first, and
 // the cascade erases every Client in full.
 func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor activity.Actor, now time.Time, holdClaims bool) (ErasureResponse, error) {
+	if err := lockClaims(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 	var held *HeldSummary
 	if holdClaims {
 		var err error
@@ -360,7 +364,11 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
-	if _, err := redactEligibilityChecks(ctx, tx, clientID); err != nil {
+	if err := redactEligibilityChecks(ctx, tx, clientID, held != nil); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
+	if err := erasePayerWords(ctx, tx, clientID, held != nil); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
@@ -528,7 +536,7 @@ func eraseAbsorbedRecords(ctx context.Context, tx *sql.Tx, survivorID string) (r
 func absorbedRecordIDs(ctx context.Context, tx *sql.Tx, survivorID string) ([]string, error) {
 	rows, err := tx.QueryContext(ctx,
 		absorbedChainCTE+`SELECT id FROM absorbed ORDER BY depth, id`,
-		survivorID,
+		[]string{survivorID},
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -680,13 +688,15 @@ func redactContractMergeFields(ctx context.Context, tx *sql.Tx, clientID string)
 // redactOfferClientFields empties the initial, area and due date an
 // Offer copied from her at send (#2385): her own details sent to a
 // contractor, not a record of the Practice's work, so ADR-0027 redacts
-// them in place. engagements.due_date is the Practice's record and stays.
+// them in place. A decline's reason (#3328) is free text that can name her,
+// as a payment's note can, and goes with them. engagements.due_date is the Practice's record and stays.
 func redactOfferClientFields(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
 	return redactAll(ctx, tx, "offer client fields", clientID,
 		`UPDATE engagement_offers
-		    SET client_first_initial = NULL, client_area = NULL, due_date = NULL
+		    SET client_first_initial = NULL, client_area = NULL, due_date = NULL, decline_reason = NULL
 		  WHERE engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)
-		    AND (client_first_initial IS NOT NULL OR client_area IS NOT NULL OR due_date IS NOT NULL)`)
+		    AND (client_first_initial IS NOT NULL OR client_area IS NOT NULL OR due_date IS NOT NULL
+		         OR decline_reason IS NOT NULL)`)
 }
 
 // redactPaymentNotes empties the free-text note on every payments row
@@ -866,13 +876,28 @@ func redactPayerPeriods(ctx context.Context, tx *sql.Tx, clientID string, keepCl
 }
 
 // redactEligibilityChecks empties the payer's spelling of the Client's name
-// and date of birth and the raw response on every Eligibility check of the
-// Client's Engagements (#3467). A check keeps its outcome and dates.
-func redactEligibilityChecks(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
-	return redactAll(ctx, tx, "eligibility checks", clientID,
-		`UPDATE eligibility_checks SET reported_first_name = NULL, reported_last_name = NULL, reported_date_of_birth = NULL, raw = NULL
-		 WHERE (reported_first_name IS NOT NULL OR reported_last_name IS NOT NULL OR reported_date_of_birth IS NOT NULL OR raw IS NOT NULL)
-		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
+// and date of birth, its words for the plan and the raw response on every
+// Eligibility check of the Client's Engagements (#3467, #4073). A check keeps
+// its outcome, its dates and the plan DoulaCloud matched. With
+// keepFiled, a spelling a submitted Claim went to its payer with stays, for
+// what is sent about that Claim later (#4072); finishing the Erasure empties
+// it too.
+func redactEligibilityChecks(ctx context.Context, tx *sql.Tx, clientID string, keepFiled bool) error {
+	if keepFiled {
+		if _, err := redactAll(ctx, tx, "eligibility responses", clientID,
+			`UPDATE eligibility_checks SET raw = NULL, plan_name = NULL WHERE (raw IS NOT NULL OR plan_name IS NOT NULL) AND id IN (SELECT kept.id FROM (`+filedSpellings+`) kept)`); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+	}
+	query := `UPDATE eligibility_checks SET reported_first_name = NULL, reported_last_name = NULL, reported_date_of_birth = NULL, raw = NULL, plan_name = NULL
+		 WHERE (reported_first_name IS NOT NULL OR reported_last_name IS NOT NULL OR reported_date_of_birth IS NOT NULL OR raw IS NOT NULL OR plan_name IS NOT NULL)
+		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`
+	if keepFiled {
+		query += ` AND id NOT IN (SELECT kept.id FROM (` + filedSpellings + `) kept)`
+	}
+	_, err := redactAll(ctx, tx, "eligibility checks", clientID, query)
+	return err
 }
 
 // UnsettledInvoiceSummary is one invoice standing between a Client and

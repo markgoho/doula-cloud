@@ -62,7 +62,7 @@ test('Signing into the portal over a live Staff session warns first, then evicts
 	await expect(
 		page.getByText('Continuing signs you out of your Practice in this browser.')
 	).toBeVisible();
-	await expect(page).toHaveURL(/\/portal\/sign-in\?token=/);
+	await expect(page).toHaveURL(/\/portal\/sign-in$/);
 	const stillLive = await request.get(bffUrl('GET /api/staff/session', {}), { headers: staffHeaders });
 	expect(stillLive.ok(), 'the refused sign-in ended the Staff session anyway').toBe(true);
 

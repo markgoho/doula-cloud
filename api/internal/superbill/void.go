@@ -109,7 +109,7 @@ func VoidHandler() apierr.Endpoint[DraftView] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(ctx, c, superbillID, activity.ActionSuperbillVoided, voidDiff(superbillID, reference, total, lineCount)); err != nil {
+		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillVoided, voidDiff(superbillID, reference, total, lineCount), activity.About(activity.DiffKeySuperbillID, superbillID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

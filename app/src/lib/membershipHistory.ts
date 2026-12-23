@@ -72,6 +72,9 @@ export function membershipChangeSentence(change: MembershipChange): string {
 		case 'certification_statement_recorded': {
 			return 'Certification Statement date recorded';
 		}
+		case 'certification_statement_removed': {
+			return 'Certification Statement date removed';
+		}
 		case 'picture_added': {
 			return 'Picture added';
 		}

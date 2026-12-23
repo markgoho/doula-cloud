@@ -170,52 +170,53 @@ func TestMailWorker_Outcomes(t *testing.T) {
 
 // jscpd:ignore-start -- the same worker drive as TestMailWorker_Outcomes, over the AfterSent hook instead of the row
 
-// TestMailWorker_AfterSentRunsOnlyForAMailThatWentOut holds the hook a kind
-// uses to record each send: called once after a sent row, never for a skip,
-// a dead letter or a failed send.
-func TestMailWorker_AfterSentRunsOnlyForAMailThatWentOut(t *testing.T) {
+// TestMailWorker_AfterSentStandsOnlyForAMailThatWentOut holds the hook a kind
+// uses to record each send: what it writes is kept for a sent row, never for
+// a skip, a dead letter or a failed send.
+func TestMailWorker_AfterSentStandsOnlyForAMailThatWentOut(t *testing.T) {
 	cases := []struct {
 		name    string
 		compose string
 		sender  *scriptSender
-		want    int
+		want    bool
 	}{
-		{"a mail that went out", composeSend, &scriptSender{}, 1},
-		{"a skip", composeAlready, &scriptSender{}, 0},
-		{"a dead letter", composeDeadLetter, &scriptSender{}, 0},
-		{"a send that failed", composeSend, &scriptSender{failAll: true}, 0},
+		{"a mail that went out", composeSend, &scriptSender{}, true},
+		{"a skip", composeAlready, &scriptSender{}, false},
+		{"a dead letter", composeDeadLetter, &scriptSender{}, false},
+		{"a send that failed", composeSend, &scriptSender{failAll: true}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			env := newRowEnv(t, 0)
 			w := newMailWorker(c.sender, c.compose, recipient)
-			var calls int
-			w.AfterSent = func(context.Context, *sql.Tx, mwRow, time.Time) error {
-				calls++
+			w.AfterSent = func(ctx context.Context, tx *sql.Tx, _ mwRow, _ time.Time) error {
+				if _, err := tx.ExecContext(ctx, `UPDATE outbox_test_rows SET secret_a = 'recorded'`); err != nil {
+					return fmt.Errorf("record: %w", err)
+				}
 				return nil
 			}
 
 			env.inTx(func(tx *sql.Tx) error { return w.ProcessPending(t.Context(), tx) })
 
-			if calls != c.want {
-				t.Fatalf("AfterSent ran %d times, want %d", calls, c.want)
+			if got := readTestRow(t, env.DB, rowID).secretA.String == "recorded"; got != c.want {
+				t.Fatalf("AfterSent's write kept = %t, want %t", got, c.want)
 			}
 		})
 	}
 }
 
-func TestMailWorker_AFailedAfterSentFailsTheBatch(t *testing.T) {
+func TestMailWorker_AFailedAfterSentMailsNothingAndIsRecorded(t *testing.T) {
 	env := newRowEnv(t, 0)
-	w := newMailWorker(&scriptSender{}, composeSend, recipient)
+	sender := &scriptSender{}
+	w := newMailWorker(sender, composeSend, recipient)
 	w.AfterSent = func(context.Context, *sql.Tx, mwRow, time.Time) error { return errors.New("activity write failed") }
 
-	tx := env.DB.BeginAdmin(t)
-	err := w.ProcessPending(t.Context(), tx)
-	_ = tx.Rollback()
+	env.inTx(func(tx *sql.Tx) error { return w.ProcessPending(t.Context(), tx) })
 
-	if err == nil {
-		t.Fatal("ProcessPending returned nil, want the AfterSent error")
+	if len(sender.sent) != 0 {
+		t.Errorf("mailed %d messages, want none before the record of it is written", len(sender.sent))
 	}
+	env.expect(rowWant{status: testStatusPending, attempts: 1, lastError: "activity write failed"})
 }
 
 // jscpd:ignore-end

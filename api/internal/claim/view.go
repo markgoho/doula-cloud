@@ -6,6 +6,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"net/http"
+	"slices"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -20,16 +21,41 @@ var errNoClaim = errors.New("claim: no such claim")
 
 const selectLines = `
 SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l.modifiers, l.units, l.place_of_service, l.diagnosis_code,
-       l.rendering_staff_id, s.id IS NULL, COALESCE(s.name, $2), COALESCE(l.rendering_name, s.name, ''),
-       CASE WHEN v.status = 'draft' AND v.frequency_code <> $3 THEN s.npi ELSE l.rendering_npi END,
+       doula.id, s.id IS NULL AND NOT (doula.live AND filed.npi IS NOT NULL), COALESCE(s.name, $2),
+       CASE WHEN doula.live THEN COALESCE(s.name, filed.name, '') ELSE COALESCE(l.rendering_name, s.name, '') END,
+       CASE WHEN NOT doula.live THEN l.rendering_npi WHEN m.id IS NULL THEN COALESCE(s.npi, filed.npi) ELSE s.npi END,
+       m.id IS NULL, COALESCE(doula.live AND filed.payer_id = l.payer_id AND filed.service_date = l.service_date, false),
+       CASE WHEN doula.live AND was.rendering_staff_id <> doula.id THEN COALESCE(ws.name, $2) END,
        CASE WHEN v.status = 'draft' THEN vis.duration_minutes ELSE l.minutes END,
-       l.payer_id, l.program_id, l.payer_period_id, l.region, l.region_place, l.rate_cents, l.expected_cents, l.charge_cents,
-       l.rate_effective_from::text, l.limits, l.practitioner_attested_at, l.practitioner_attested_by,
-       CASE WHEN l.practitioner_attested_by IS NOT NULL THEN COALESCE(ab.name, $2) END
+       l.payer_id, l.program_id,
+       CASE WHEN v.status = 'draft' AND v.frequency_code <> $3 THEN COALESCE((
+         SELECT p.id FROM payer_periods p WHERE p.engagement_id = c.engagement_id
+            AND p.effective_from <= l.service_date AND (p.effective_to IS NULL OR p.effective_to >= l.service_date)), l.payer_period_id)
+       ELSE l.payer_period_id END,
+       CASE WHEN v.status = 'draft' AND v.frequency_code <> $3 AND cl.standing = 'live' THEN COALESCE(cl.address_postal_code, '') END,
+       l.region, l.region_place, l.rate_cents, l.expected_cents, l.charge_cents,
+       l.rate_effective_from::text, l.limits,
+       CASE WHEN doula.attested THEN l.practitioner_attested_at END,
+       CASE WHEN doula.attested THEN COALESCE(ab.name, $2) END,
+       COALESCE(held.record_id::text, ''),
+       (SELECT paid.claim_id FROM claim_visits paid WHERE paid.visit_id = l.visit_id AND paid.withdrawal = 'refused' AND held.record_id = c.id
+         ORDER BY paid.id LIMIT 1),
+       held.id IS NULL AND EXISTS (SELECT 1 FROM claim_visits own WHERE own.claim_id = c.id AND own.visit_id = l.visit_id AND own.withdrawal = 'refused')
   FROM claim_lines l
   JOIN claim_versions v ON v.id = l.version_id
-  LEFT JOIN staff s ON s.id = l.rendering_staff_id AND s.deleted_at IS NULL
+  JOIN claims c ON c.id = v.claim_id
+  LEFT JOIN engagements e ON e.id = c.engagement_id
+  LEFT JOIN clients cl ON cl.id = e.client_id
   JOIN visits vis ON vis.id = l.visit_id
+  CROSS JOIN LATERAL (SELECT v.status = 'draft' AND v.frequency_code <> $3 AS live) d
+  CROSS JOIN LATERAL (SELECT d.live, CASE WHEN d.live THEN vis.staff_id ELSE l.rendering_staff_id END AS id,
+                             l.practitioner_attested_by IS NOT NULL AND (NOT d.live OR l.practitioner_attested_by = vis.staff_id) AS attested) doula
+  LEFT JOIN staff s ON s.id = doula.id AND s.deleted_at IS NULL
+  LEFT JOIN practice_memberships m ON m.practice_id = l.practice_id AND m.staff_id = doula.id
+ ` + lineFiledAs + `
+  LEFT JOIN claim_lines was ON was.version_id = v.corrects_version_id AND was.visit_id = l.visit_id
+  LEFT JOIN staff ws ON ws.id = was.rendering_staff_id AND ws.deleted_at IS NULL
+  LEFT JOIN visit_billing_claims held ON held.visit_id = l.visit_id AND held.kind = 'claim'
   LEFT JOIN staff ab ON ab.id = l.practitioner_attested_by AND ab.deleted_at IS NULL
  WHERE l.version_id = $1
  ORDER BY l.position`
@@ -46,9 +72,10 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 	for rows.Next() {
 		var l Line
 		var modifiers, limits []byte
+		var liveZIP sql.NullString
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceID, &l.ProcedureCode, &modifiers, &l.Units, &l.PlaceOfService,
-			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &l.Region,
-			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.attestedBy, &l.AttestedByName); err != nil {
+			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.RenderingHasLeft, &l.wasFiled, &l.SentUnderName, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &liveZIP, &l.Region,
+			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.AttestedByName, &l.holder, &l.PaidOnClaimID, &l.IsOnSuperbill); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -62,6 +89,9 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 		}
 		if payer, ok := file.Payer(l.PayerID); ok {
 			l.PayerName = payer.Name
+			if liveZIP.Valid {
+				l.price(payer, payerrates.ZIP5(liveZIP.String))
+			}
 		}
 		lines = append(lines, l)
 	}
@@ -69,14 +99,15 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 	return lines, wrap(rows.Err())
 }
 
-// loadView reads a Claim's newest version, its lines and the Check of it.
+// loadView reads the version a Claim stands on, its lines and the Check of it.
 func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View, error) {
 	v := View{ClaimID: claimID}
 	err := tx.QueryRowContext(ctx,
-		`SELECT c.engagement_id, v.id, v.version, v.frequency_code, v.patient_control_number, v.status, c.created_at, v.corrects_version_id IS NOT NULL
+		`SELECT c.engagement_id, v.id, v.version, v.frequency_code, v.patient_control_number, v.status, c.created_at, v.corrects_version_id IS NOT NULL,
+		        (SELECT max(version) FROM claim_versions WHERE claim_id = c.id)
 		   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
-		  WHERE c.id = $1 AND c.practice_id = $2 ORDER BY v.version DESC LIMIT 1`, claimID, practiceID,
-	).Scan(&v.EngagementID, &v.VersionID, &v.Version, &v.FrequencyCode, &v.PatientControlNumber, &v.Status, &v.CreatedAt, &v.follows)
+		  WHERE c.id = $1 AND c.practice_id = $2 AND v.version = `+standingVersion, claimID, practiceID,
+	).Scan(&v.EngagementID, &v.VersionID, &v.Version, &v.FrequencyCode, &v.PatientControlNumber, &v.Status, &v.CreatedAt, &v.follows, &v.newest)
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, errNoClaim
 	}
@@ -88,7 +119,18 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
 	}
+	for i := range v.Lines {
+		if l := &v.Lines[i]; l.holder != "" && l.holder != claimID {
+			l.NowOnClaimID = &l.holder
+		} else if l.holder == "" && !l.IsOnSuperbill && v.Status == StatusFrozen && v.FrequencyCode != FrequencyVoid {
+			l.IsRemoved = true
+		}
+	}
 	if v.Status == StatusDraft && v.FrequencyCode != FrequencyVoid {
+		if err := markNextPayers(ctx, tx, practiceID, v); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
 		if err := fillCharges(ctx, tx, practiceID, v.Lines); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return v, err
@@ -101,8 +143,21 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	}
 	v.Problems, v.Warnings, v.EnrollmentPending = result.Problems, result.Warnings, result.EnrollmentPending
 	v.Lines = result.Lines
+	v.attachRules()
+	if v.SpokenAnswers, err = loadSpokenAnswers(ctx, tx, practiceID, claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
+	if v.RefusedWithdrawals, err = loadRefusedWithdrawals(ctx, tx, practiceID, claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
 	if v.Status == StatusFrozen {
 		v.Problems = []Problem{}
+		if err := v.attachPaid(ctx, tx); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
 		sub, found, err := loadSubmission(ctx, tx, v.VersionID, v.Lines)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -119,6 +174,19 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	if v.ClaimStatus, err = deriveStatus(ctx, tx, in); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
+	}
+	if leaves := v.ClaimStatus.leaving; leaves.isOpen || leaves.isPaid {
+		if v.Status == StatusFrozen {
+			if err := markNextPayers(ctx, tx, practiceID, v); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return v, err
+			}
+		}
+		v.NextPayers = nextPayers(v.Lines, leaves.isPaid)
+		v.Removable = removable(v.Lines, leaves.isPaid)
+	}
+	if v.Submission != nil && gone(in) > 0 {
+		v.Submission.CanSendAgain = false
 	}
 	canGo := v.Status == StatusDraft || (v.Submission != nil && v.Submission.CanSendAgain)
 	if canGo && len(v.Lines) > 0 && v.ClaimStatus.State != StateCannotSend {
@@ -139,7 +207,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		}
 	}
 	if v.Status == StatusDraft && v.isCorrection() {
-		if v.Correction, err = loadCorrection(ctx, tx, v.VersionID); err != nil {
+		if v.Correction, err = loadCorrection(ctx, tx, practiceID, v.VersionID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return v, err
 		}
@@ -174,25 +242,26 @@ func fillCharges(ctx context.Context, tx *sql.Tx, practiceID string, lines []Lin
 }
 
 // summaryStatus is a Claim's standing for a list row, without the Check a full
-// read runs.
-func summaryStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, error) {
+// read runs, with the lines it was read from.
+func summaryStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, []Line, error) {
 	lines, err := loadLines(ctx, tx, in.versionID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return Standing{}, err
+		return Standing{}, nil, err
 	}
 	in.lines = lines
 	if in.versionStatus == StatusFrozen {
 		sub, found, err := loadSubmission(ctx, tx, in.versionID, lines)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return Standing{}, err
+			return Standing{}, nil, err
 		}
 		if found {
 			in.submission = &sub
 		}
 	}
-	return deriveStatus(ctx, tx, in)
+	st, err := deriveStatus(ctx, tx, in)
+	return st, lines, err
 }
 
 func writeView(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
@@ -234,11 +303,10 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			`SELECT c.id, v.version, v.status, c.created_at, v.id, v.frequency_code, v.corrects_version_id IS NOT NULL,
 			        (SELECT count(*) FROM claim_lines l WHERE l.version_id = v.id)::int,
 			        COALESCE((SELECT min(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, ''),
-			        COALESCE((SELECT max(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, ''),
-			        (SELECT sum(l.expected_cents) FROM claim_lines l WHERE l.version_id = v.id)::bigint
+			        COALESCE((SELECT max(l.service_date) FROM claim_lines l WHERE l.version_id = v.id)::text, '')
 			   FROM claims c JOIN claim_versions v ON v.claim_id = c.id
 			  WHERE c.engagement_id = $1 AND c.practice_id = $2
-			    AND v.version = (SELECT max(version) FROM claim_versions WHERE claim_id = c.id)
+			    AND v.version = `+standingVersion+`
 			  ORDER BY c.created_at DESC, c.id DESC`, c.EngagementID, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -251,7 +319,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		for rows.Next() {
 			var s Summary
 			in := statusInput{practiceID: c.PracticeID}
-			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &in.versionID, &in.frequency, &in.follows, &s.LineCount, &s.FirstServiceDate, &s.LastServiceDate, &s.ExpectedCents); err != nil {
+			if err := rows.Scan(&s.ClaimID, &s.Version, &s.Status, &s.CreatedAt, &in.versionID, &in.frequency, &in.follows, &s.LineCount, &s.FirstServiceDate, &s.LastServiceDate); err != nil {
 				// coverage:ignore reason: DB scan failure, not exercised by unit tests
 				internalError(w)
 				return
@@ -267,11 +335,14 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		}
 		_ = rows.Close()
 		for i := range items {
-			st, err := summaryStatus(r.Context(), c.Tx, newest[i])
+			st, lines, err := summaryStatus(r.Context(), c.Tx, newest[i])
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				internalError(w)
 				return
+			}
+			if slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents != nil }) {
+				items[i].ExpectedCents = &st.ExpectedCents
 			}
 			items[i].StatusState, items[i].StatusLabel, items[i].StatusSince = st.State, st.Label, st.Since
 		}
@@ -322,7 +393,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(r.Context(), c, activity.ActionClaimDraftDeleted, map[string]any{diffClaimID: view.ClaimID, diffLineCount: len(view.Lines)}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimDraftDeleted, map[string]any{diffClaimID: view.ClaimID, diffLineCount: len(view.Lines)}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -333,7 +404,8 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 
 // AttestHandler records the rendering Doula's attestation that a licensed
 // practitioner attended the birth, on the birth line, with who and when. No
-// one else may attest for her.
+// one else may attest for her, and one given by the Doula the Visit has since
+// moved from is replaced.
 func AttestHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
@@ -341,14 +413,14 @@ func AttestHandler() apierr.Endpoint[View] {
 		}
 		var line Line
 		var status Status
-		var claimEngagement string
+		var frequency, claimEngagement string
 		var attested bool
 		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT l.id, l.service_id, l.rendering_staff_id, l.practitioner_attested_at IS NOT NULL, v.status, c.engagement_id
-			   FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id JOIN claims c ON c.id = v.claim_id
+			`SELECT l.id, l.service_id, vis.staff_id, COALESCE(l.practitioner_attested_by = vis.staff_id, false), v.status, v.frequency_code, c.engagement_id
+			   FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id JOIN claims c ON c.id = v.claim_id JOIN visits vis ON vis.id = l.visit_id
 			  WHERE l.id = $1 AND c.id = $2 AND c.practice_id = $3 FOR UPDATE OF l`,
 			c.ID("lineId"), c.ID("claimId"), c.PracticeID,
-		).Scan(&line.LineID, &line.ServiceID, &line.RenderingStaffID, &attested, &status, &claimEngagement)
+		).Scan(&line.LineID, &line.ServiceID, &line.RenderingStaffID, &attested, &status, &frequency, &claimEngagement)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && claimEngagement != c.EngagementID) {
 			apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
 			return
@@ -359,7 +431,7 @@ func AttestHandler() apierr.Endpoint[View] {
 			return
 		}
 		switch {
-		case status != StatusDraft:
+		case status != StatusDraft || frequency == FrequencyVoid:
 			refuse(w, MsgNotADraft)
 			return
 		case line.ServiceID != serviceBirth:
@@ -374,13 +446,12 @@ func AttestHandler() apierr.Endpoint[View] {
 			return
 		}
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE claim_lines SET practitioner_attested_by = $1, practitioner_attested_at = $2
-			  WHERE id = $3 AND practitioner_attested_at IS NULL`, c.StaffID, clock.Now(r.Context()), line.LineID); err != nil {
+			`UPDATE claim_lines SET practitioner_attested_by = $1, practitioner_attested_at = $2 WHERE id = $3`, c.StaffID, clock.Now(r.Context()), line.LineID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		if err := recordActivity(r.Context(), c, activity.ActionBirthAttestationRecorded, map[string]any{diffClaimID: c.ID("claimId"), diffLineID: line.LineID}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionBirthAttestationRecorded, map[string]any{diffClaimID: c.ID("claimId"), diffLineID: line.LineID}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

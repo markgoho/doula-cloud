@@ -13,7 +13,6 @@ import (
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/fixture"
-	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -252,7 +251,7 @@ func TestWorker_ARefusedCallIsNotRetriedAndCanBeSentAgain(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 401, Message: "bad key"})
+	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: http.StatusBadRequest, Message: "bad request"})
 
 	e.drain()
 
@@ -271,18 +270,52 @@ func TestWorker_ARefusedCallIsNotRetriedAndCanBeSentAgain(t *testing.T) {
 	}
 }
 
+func TestWorker_AFaultOfDoulaCloudsOwnKeyIsTriedAgain(t *testing.T) {
+	for name, fault := range map[string]*clearinghouse.Error{
+		"key refused":   {Kind: clearinghouse.Refused, Status: http.StatusUnauthorized, Message: "bad key"},
+		"key forbidden": {Kind: clearinghouse.Refused, Status: http.StatusForbidden, Message: "bad key"},
+		"no key":        {Kind: clearinghouse.NotConfigured, Message: "no key"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			v := e.readyDraft()
+			e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+			e.fake.Fail(clearinghouse.MethodSubmitClaim, fault)
+
+			e.drain()
+
+			if e.submissions("pending") != 1 || e.activityCount("claim_send_failed") != 0 {
+				t.Fatal("a Claim was given up on for a fault that is not its own")
+			}
+		})
+	}
+}
+
 func TestWorker_GivesUpAfterTheBackoffSchedule(t *testing.T) {
 	e := newEnv(t)
-	v := e.readyDraft()
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	for range len(outbox.BackoffSchedule) {
-		e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: msgSlow})
-		e.drain()
-		e.makeDue()
-	}
+	v := e.sendGaveUp(e.readyDraft())
 
 	if e.submissions("dead_lettered") != 1 || e.activityCount("claim_send_failed") != 1 || !e.read(v.ClaimID).Submission.CanSendAgain {
 		t.Fatalf("submission = %+v", e.read(v.ClaimID).Submission)
+	}
+}
+
+func TestWorker_AFailedReadIsTriedAgainAndNotGivenUpOn(t *testing.T) {
+	e := newEnv(t)
+	v := e.readyDraft()
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.Exec(`ALTER TABLE claim_lines RENAME TO claim_lines_away`)
+
+	e.drain()
+
+	e.Exec(`ALTER TABLE claim_lines_away RENAME TO claim_lines`)
+	if e.submissions("pending") != 1 || e.submissions("dead_lettered") != 0 || e.activityCount("claim_send_failed") != 0 {
+		t.Fatal("a failed read gave the Claim up")
+	}
+	e.Exec(`UPDATE claim_submissions SET next_attempt_at = now() - interval '1 minute'`)
+	e.drain()
+	if e.read(v.ClaimID).Submission.Status != claim.SubmissionSent {
+		t.Fatal("the next attempt did not file the Claim")
 	}
 }
 
@@ -292,7 +325,7 @@ func TestSend_ADoulaSendsOnlyHerOwnVisitsAndTheClaimMustExist(t *testing.T) {
 	colleague := e.Colleague(fixture.Doula())
 	e.Exec(`UPDATE practice_memberships SET roles = '{}' WHERE staff_id = $1`, e.Staff.ID)
 	e.send(v.ClaimID, http.StatusForbidden, claim.SendRequest{})
-	e.Exec(`UPDATE claim_lines SET rendering_staff_id = $1`, colleague.ID)
+	e.Exec(`UPDATE visits SET staff_id = $1`, colleague.ID)
 	e.Exec(`UPDATE practice_memberships SET roles = '{doula}' WHERE staff_id = $1`, e.Staff.ID)
 
 	e.send(v.ClaimID, http.StatusForbidden, claim.SendRequest{})

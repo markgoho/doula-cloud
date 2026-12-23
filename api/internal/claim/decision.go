@@ -26,18 +26,27 @@ type decision struct {
 	versionID   string
 	verdict     verdict
 	payerNumber string
+	// spoken is a verdict that rests on what the payer said by phone alone.
+	spoken bool
+	// checkedSince is a status check tried since the last remittance.
+	checkedSince bool
 }
 
 // verdictOf never reads a denial from an amount of zero: a payer files most
 // denials under the same "processed" codes as a payment, so only code 4 or
-// the claim status answer says which one a zero is (#3863).
-func verdictOf(netCents int64, remitted, checked string) verdict {
+// the claim status answer says which one a zero is (#3863). What the payer said
+// by phone counts only where neither does (#3929).
+func verdictOf(netCents int64, remitted, checked string, said PayerAnswer) verdict {
 	switch {
 	case netCents > 0:
 		return verdictPaid
 	case remitted == remittedDenied, checked == checkedDenied:
 		return verdictDenied
 	case checked == checkedPaid:
+		return verdictPaid
+	case said == AnswerDenied:
+		return verdictDenied
+	case said == AnswerPaidAtZero:
 		return verdictPaid
 	case remitted == reversalStatus:
 		return verdictTakenBack
@@ -50,7 +59,8 @@ func verdictOf(netCents int64, remitted, checked string) verdict {
 // remittance, so the reversal sorts first of the two.
 func loadDecisions(ctx context.Context, tx *sql.Tx, claimID string) ([]decision, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, n.net, last.status_code, COALESCE(num.payer_claim_number, ''), COALESCE(chk.category_code, '')
+		`SELECT v.id, n.net, last.status_code, COALESCE(num.payer_claim_number, ''), COALESCE(chk.category_code, ''), COALESCE(say.answer, ''),
+		        EXISTS (SELECT 1 FROM claim_status_checks s WHERE s.version_id = v.id AND s.checked_at >= n.at)
 		   FROM claim_versions v
 		   JOIN LATERAL (SELECT sum(p.paid_cents)::bigint AS net, max(p.received_at) AS at FROM claim_payments p WHERE p.version_id = v.id) n ON n.at IS NOT NULL
 		   JOIN LATERAL (SELECT p.status_code FROM claim_payments p WHERE p.version_id = v.id
@@ -61,6 +71,9 @@ func loadDecisions(ctx context.Context, tx *sql.Tx, claimID string) ([]decision,
 		   LEFT JOIN LATERAL (SELECT s.category_code FROM claim_status_checks s
 		                       WHERE s.version_id = v.id AND s.checked_at >= n.at AND s.category_code IN ('`+checkedPaid+`', '`+checkedDenied+`')
 		                       ORDER BY s.checked_at DESC, s.id DESC LIMIT 1) chk ON true
+		   LEFT JOIN LATERAL (SELECT a.answer FROM claim_payer_answers a
+		                       WHERE a.version_id = v.id AND a.recorded_at >= n.at
+		                       ORDER BY a.recorded_at DESC, a.id DESC LIMIT 1) say ON true
 		  WHERE v.claim_id = $1 AND v.frequency_code <> '`+FrequencyVoid+`'
 		  ORDER BY v.version DESC`, claimID)
 	if err != nil {
@@ -73,11 +86,14 @@ func loadDecisions(ctx context.Context, tx *sql.Tx, claimID string) ([]decision,
 		var d decision
 		var net int64
 		var remitted, checked string
-		if err := rows.Scan(&d.versionID, &net, &remitted, &d.payerNumber, &checked); err != nil {
+		var said PayerAnswer
+		if err := rows.Scan(&d.versionID, &net, &remitted, &d.payerNumber, &checked, &said, &d.checkedSince); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
-		d.verdict = verdictOf(net, remitted, checked)
+		sent := verdictOf(net, remitted, checked, "")
+		d.verdict = verdictOf(net, remitted, checked, said)
+		d.spoken = said != "" && (sent == verdictUnsaid || sent == verdictTakenBack)
 		all = append(all, d)
 	}
 	// coverage:ignore reason: DB iteration failure, not exercised by unit tests
@@ -123,10 +139,16 @@ func resendOf(payer payerrates.Payer, all []decision) resend {
 	return replacing(all[0].payerNumber)
 }
 
-func canVoid(in statusInput, all []decision) bool {
-	if in.versionStatus == StatusDraft || in.frequency == FrequencyVoid || len(all) == 0 || all[0].versionID != in.versionID {
+func canVoid(in statusInput, st Standing, all []decision) bool {
+	if in.versionStatus == StatusDraft || in.frequency == FrequencyVoid || len(all) == 0 {
 		return false
 	}
 	paid, ok := lastPaid(all)
-	return ok && paid.payerNumber != "" && (all[0].verdict == verdictPaid || all[0].verdict == verdictDenied)
+	if !ok || paid.payerNumber == "" {
+		return false
+	}
+	if all[0].versionID != in.versionID {
+		return wasReturnedUndecided(in, st, all)
+	}
+	return all[0].verdict == verdictPaid || all[0].verdict == verdictDenied
 }

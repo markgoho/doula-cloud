@@ -14,7 +14,6 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -72,7 +71,7 @@ type Correction struct {
 	PlacesOfService []string `json:"placesOfService"`
 }
 
-// correctionsSpent counts the corrections of a Claim the clearinghouse took,
+// correctionsSpent counts the corrections of a Claim that went to its payer,
 // a denied Claim sent again as an original among them: New York counts the
 // resubmissions of a claim it denied, whatever code they carry.
 // A correction filed again after a refusal keeps its number and counts once,
@@ -82,13 +81,13 @@ func correctionsSpent(ctx context.Context, tx *sql.Tx, claimID string) (int, err
 	err := tx.QueryRowContext(ctx,
 		`SELECT count(DISTINCT v.patient_control_number)::int FROM claim_versions v
 		  WHERE v.claim_id = $1 AND v.corrects_version_id IS NOT NULL AND v.frequency_code <> $2 AND v.status = 'frozen'
-		    AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.outcome = $3)`,
-		claimID, FrequencyVoid, outcomeAccepted).Scan(&spent)
+		    AND `+reachedPayer,
+		claimID, FrequencyVoid).Scan(&spent)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return spent, wrap(err)
 }
 
-func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, payer payerrates.Payer, today string) (Standing, error) {
+func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, payer payerrates.Payer, today string, decisions []decision) (Standing, error) {
 	spent, err := correctionsSpent(ctx, tx, in.claimID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -104,12 +103,20 @@ func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st S
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
 		return cannotSend(st, labelCannotSend, triesSpent(payer.Filing), reviewOf(payer, in.lines, today, returned{})), nil
 	}
+	isStale, err := isAnsweredSince(ctx, tx, payer, in, decisions)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	if isStale {
+		return cannotSend(st, labelCannotSendYet, MsgAnsweredSinceSent+".", nil), nil
+	}
 	st.State, st.Label = StateNotSent, labelNotSent
 	st.Action = &StatusAction{Code: ActionSend, Text: "Send the correction"}
 	return st, nil
 }
 
-func loadCorrection(ctx context.Context, tx *sql.Tx, versionID string) (*Correction, error) {
+func loadCorrection(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (*Correction, error) {
 	var corrected string
 	var out Correction
 	if err := tx.QueryRowContext(ctx,
@@ -118,7 +125,7 @@ func loadCorrection(ctx context.Context, tx *sql.Tx, versionID string) (*Correct
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
 	}
-	got, err := loadReturned(ctx, tx, corrected)
+	got, err := loadReturned(ctx, tx, practiceID, corrected)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -202,13 +209,13 @@ func CorrectHandler() apierr.Endpoint[View] {
 		}
 		payer, _ := payerrates.Must().Payer(view.Lines[0].PayerID)
 		next := resendOf(payer, decisions)
-		versionID, ok := insertResubmission(ctx, w, c, view, next.frequency, next.payerNumber)
+		versionID, ok := insertResubmission(ctx, w, c, view, view.VersionID, next.frequency, next.payerNumber)
 		if !ok {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return
 		}
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrected,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, diffFrequency: next.frequency}); err != nil {
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrected,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.newest + 1, diffFrom: view.VersionID, diffFrequency: next.frequency}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -220,8 +227,8 @@ func CorrectHandler() apierr.Endpoint[View] {
 // jscpd:ignore-end
 
 // insertResubmission makes the next version of a Claim as a draft with the
-// lines of the version it replaces, under a patient control number of its own.
-func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View, frequency, payerNumber string) (string, bool) {
+// lines of the version it repeats, under a patient control number of its own.
+func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View, repeats, frequency, payerNumber string) (string, bool) {
 	pcn, err := newPCN()
 	if err != nil {
 		// coverage:ignore reason: crypto/rand does not fail on a working system
@@ -233,12 +240,12 @@ func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.
 		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, created_by, created_at,
 		                             corrects_version_id, payer_claim_number)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, '')) RETURNING id`,
-		c.PracticeID, view.ClaimID, view.Version+1, frequency, pcn, c.StaffID, clock.Now(ctx), view.VersionID, payerNumber).Scan(&versionID); err != nil {
+		c.PracticeID, view.ClaimID, view.newest+1, frequency, pcn, c.StaffID, clock.Now(ctx), view.VersionID, payerNumber).Scan(&versionID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return "", false
 	}
-	if _, err := c.Tx.ExecContext(ctx, refileLines, view.VersionID, versionID); err != nil {
+	if _, err := c.Tx.ExecContext(ctx, refileLines, repeats, versionID, frequency == FrequencyVoid); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return "", false
@@ -298,17 +305,22 @@ func VoidHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		if !statementHolds(ctx, w, c, view) {
+		paid, _ := lastPaid(decisions)
+		if view.Lines, err = loadLines(ctx, c.Tx, paid.versionID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
 			return
 		}
-		paid, _ := lastPaid(decisions)
-		versionID, ok := insertResubmission(ctx, w, c, view, FrequencyVoid, paid.payerNumber)
+		if !statementHolds(ctx, w, c, view, false) {
+			return
+		}
+		versionID, ok := insertResubmission(ctx, w, c, view, paid.versionID, FrequencyVoid, paid.payerNumber)
 		if !ok {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return
 		}
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimVoided,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, "reason": reason}); err != nil {
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimVoided,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.newest + 1, diffFrom: view.VersionID, diffReason: reason}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -490,8 +502,8 @@ func saveLine(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view
 	}
 	actor := activity.StaffActor(c.StaffID)
 	for _, change := range changes {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimLineChanged,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: line.LineID, "field": change.field,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimLineChanged,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: line.LineID, diffField: change.field,
 				"from": change.from, "to": change.to}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -510,7 +522,7 @@ func discardCorrection(w http.ResponseWriter, r *http.Request, c staffauth.Call,
 		internalError(w)
 		return
 	}
-	if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrectionDiscarded,
+	if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrectionDiscarded,
 		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "version": view.Version}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)

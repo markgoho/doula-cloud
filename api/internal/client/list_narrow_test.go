@@ -193,6 +193,24 @@ func TestListHandler_DoulaAndNameCombineWithOwesMineAndAContractorsReach(t *test
 	wantExactly(t, "contractor narrowed by a Doula and name", listByName(t, srv.URL, contractorSession, practiceID, client.ListRequest{Doula: doula, Name: "paid"}))
 }
 
+func TestListHandler_AnotherPracticesStaffIDAnswersAsAnUnknownOne(t *testing.T) {
+	db := testdb.New(t)
+	const ownerUID = "staff-owner-narrow-foreign"
+	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, ownerUID, []string{ownerRole, doulaRole}, "employee")
+	mine, engagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Camille Here", "here-narrow@example.com", "active")
+	testdb.SeedGrantedAttachment(t, db, engagement, ownerID)
+
+	otherPracticeID, foreignDoula := testdb.SeedStaffAtNewPractice(t, db, "staff-elsewhere-narrow-foreign", []string{ownerRole, doulaRole}, "employee")
+	_, foreignEngagement := testdb.SeedEngagementInStatus(t, db, otherPracticeID, "Camille Elsewhere", "elsewhere-narrow@example.com", "active")
+	testdb.SeedGrantedAttachment(t, db, foreignEngagement, foreignDoula)
+
+	srv, session := newServer(t, db, ownerUID)
+	defer srv.Close()
+	wantExactly(t, "own Doula", listWith(t, srv.URL, session, practiceID, "?doula="+ownerID), mine)
+	wantExactly(t, "another Practice's Doula", listWith(t, srv.URL, session, practiceID, "?doula="+foreignDoula))
+	wantExactly(t, "unknown Doula", listWith(t, srv.URL, session, practiceID, "?doula=00000000-0000-4000-8000-000000000000"))
+}
+
 func TestListHandler_NarrowedListPagesByCursorWithoutRepeatsOrGaps(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "staff-owner-narrow-pages", []string{ownerRole}, "employee")

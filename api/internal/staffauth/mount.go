@@ -207,7 +207,8 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 	// would invalidate the just-minted code (authtoken.MintCode's own
 	// re-request rule) and queue a second email before the Owner has
 	// necessarily read the first.
-	ir.ReplayableGated("POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch", false, OwnerOnly, VouchHandler(verifier, enq))
+	ir.ReplayableGated("POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch", false, OwnerOnly, VouchHandler(verifier, accounts, enq))
+	g.Get("/api/practices/{practiceId}/staff/{staffId}/mfa-recovery", OwnerOnly, GetMFARecoveryHandler(accounts))
 	// #606: the switch's pre-throw count -- how many Staff it will
 	// affect, read before an Owner ever calls the PUT below. Owner-only,
 	// the same population who may throw the switch at all.

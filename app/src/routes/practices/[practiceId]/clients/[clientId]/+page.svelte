@@ -32,7 +32,7 @@
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 	import { sendPortalInvite } from '#lib/engagementDetail.js';
-	import { isBlockedInvite } from '#lib/portalInvite.js';
+	import { hasFailedDelivery } from '#lib/portalInvite.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { isOffline } from '#lib/readWords.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
@@ -61,7 +61,8 @@
 	import HeldRecords from './HeldRecords.svelte';
 	import NotesSection from './NotesSection.svelte';
 	import QuestionsSection from './QuestionsSection.svelte';
-	import { callHrefOf, isInviteUndelivered, isUnderWay, mailHref } from './clientSections.js';
+	import TelehealthConsent from './TelehealthConsent.svelte';
+	import { callHrefOf, isUnderWay, mailHref } from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: { data?: PageProperties['data'] } = $props();
@@ -212,7 +213,7 @@
 		inviteLink = '';
 		try {
 			const { inviteToken } = await sendPortalInvite(apiFetchWithSession, { practiceId, engagementId: target.engagementId });
-			inviteLink = `${location.origin}/portal/accept-invite?token=${inviteToken}`;
+			inviteLink = `${location.origin}/portal/accept-invite#token=${inviteToken}`;
 			inviteSent = `Sent ${formatInstant(new Date().toISOString(), zone)}.`;
 			void refresh();
 			await tick();
@@ -244,8 +245,12 @@
 			return;
 		}
 		if (isOwner && detail?.erasedAt) void loadHold();
-		const isDetailsReturn = ['#details', '#erase-data'].includes(page.url.hash) || (focusSlug !== undefined && !focusSlug.startsWith('sections'));
+		const isDetailsReturn = ['#details', '#erase-data', '#telehealth-consent'].includes(page.url.hash) || (focusSlug !== undefined && !focusSlug.startsWith('sections'));
 		if (detail && isDetailsReturn) isDetailsOpen = true;
+		if (page.url.hash === '#telehealth-consent') {
+			await tick();
+			document.querySelector<HTMLElement>('#telehealth-consent')?.focus();
+		}
 		if (focusSlug) {
 			await tick();
 			const changeLink = [...document.querySelectorAll<HTMLAnchorElement>('a[href*="step="]')].find(
@@ -264,7 +269,7 @@
 	});
 
 	const isHeldShown = $derived(isOwner && hold?.held === true);
-	const isUndelivered = $derived(detail ? isInviteUndelivered(detail, isBlockedInvite(detail)) : false);
+	const isUndelivered = $derived(detail ? hasFailedDelivery(detail) : false);
 	const hasCare = $derived((detail?.engagements.length ?? 0) > 0 || (detail?.requests.waiting.length ?? 0) > 0);
 
 	const reach = $derived.by((): RecordFact[] => {
@@ -474,6 +479,7 @@
 					{clientId}
 					{isEditable}
 					canActOnInvite={isEditable}
+					canOpenBlockedAddresses={isAdminish}
 					canJoin={detail.can.join}
 					hasCare={detail.engagements.length > 0}
 					{isInviteBusy}
@@ -484,6 +490,9 @@
 					saved={savedDetails}
 					onInvite={sendInvite}
 				/>
+				{#if detail.telehealthConsent}
+					<TelehealthConsent asked={detail.telehealthConsent} {name} {zone} {practiceId} {clientId} canRecord={isEditable} onRecorded={refresh} />
+				{/if}
 				{#if isDetailsOpen}
 					<div class="history" id="activity">
 						<Heading level={3} variant="card" text="History" />

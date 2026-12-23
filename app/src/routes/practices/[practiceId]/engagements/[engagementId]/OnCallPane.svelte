@@ -8,7 +8,7 @@
 	import { instantFromWall } from '#lib/zonedTime.js';
 	import { reasonHint } from '#lib/cannotBeReached.js';
 	import { hasOtherOwnerOrAdmin, hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
-	import { clearGap, describeNoWindow, saveGap, saveNarrowing, type CoverageGap } from '#lib/onCall.js';
+	import { describeNoWindow, type CoverageGap } from '#lib/onCall.js';
 	import { onCallStartWords } from '#lib/onCallRule.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
 	import { shortDay, type BarSegment } from '#lib/onCallBar.js';
@@ -35,7 +35,10 @@
 	import { BAR_DAYS, barSegmentsOf } from './onCallGap.js';
 	import type { Properties } from './OnCallPane.types.js';
 
-	let {
+	let { section, loadFailure }: Properties = $props();
+
+	const {
+		panel: onCall,
 		session,
 		reference,
 		clientName,
@@ -43,24 +46,13 @@
 		dueDate,
 		description,
 		isSolo,
-		onCall,
-		onCallError,
-		todayInZone,
+		today: todayInZone,
 		now,
 		isAttachQuestion,
 		putDoulaOnWords,
-		narrowFrom = $bindable(),
-		narrowTo = $bindable(),
-		loadFailure,
-		loadOnCall,
-		loadActivity,
-		onPutDoulaOn,
-		onFilled,
-		onGiveDueDate,
-		canGiveDueDate = false,
-		isDoulaWanted = false
-	}: Properties = $props();
-
+		isDoulaWanted,
+		canGiveDueDate
+	} = $derived(section);
 	const timeZone = $derived(session.timezone);
 	const callerStaffId = $derived(session.staffId);
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(session));
@@ -93,6 +85,8 @@
 	let confirmingClearId = $state<string | undefined>();
 	let clearError = $state('');
 	let onCallDaysError = $state('');
+	const narrowFrom = $state<Record<string, string>>({});
+	const narrowTo = $state<Record<string, string>>({});
 	const onCallActed = actStatus();
 
 	let isDaysOpen = $state(false);
@@ -141,8 +135,7 @@
 
 	async function finishStart() {
 		isStartOpen = false;
-		void loadActivity();
-		await loadOnCall();
+		await section.changed();
 		onCallActed.say('On-call start saved.');
 	}
 
@@ -244,10 +237,7 @@
 				const errors = coverageGapErrors(startsAt, endsAt);
 				if (!startsAt || !endsAt || errors.length > 0) return errors;
 
-				await saveGap(
-					apiFetchWithSession,
-					reference.practiceId,
-					reference.engagementId,
+				await section.recordGap(
 					{
 						staffId: gapStaffId,
 						startsAt: startsAt.toISOString(),
@@ -261,8 +251,7 @@
 				const name = onCall?.doulas.find((doula) => doula.staffId === gapStaffId)?.name ?? 'the Doula';
 				const verb = gapBeingChangedId ? 'changed' : 'recorded';
 				closeAway();
-				void loadActivity();
-				await loadOnCall();
+				await section.changed();
 				onCallActed.say(`The time ${name} cannot be reached is ${verb}.`);
 			},
 			async (refusal) => inFieldOrder(await orThrownErrors(gapFieldIds)(refusal))
@@ -272,10 +261,9 @@
 	async function clearCoverageGap(gap: CoverageGap) {
 		clearError = '';
 		try {
-			await clearGap(apiFetchWithSession, reference.practiceId, reference.engagementId, gap.id);
+			await section.removeGap(gap.id);
 			closeAway();
-			void loadActivity();
-			await loadOnCall();
+			await section.changed();
 			onCallActed.say(`${gap.staffName} can be reached again.`);
 		} catch (error) {
 			clearError = error instanceof Error ? error.message : 'We could not clear this time.';
@@ -286,13 +274,12 @@
 		event.preventDefault();
 		onCallDaysError = '';
 		try {
-			await saveNarrowing(apiFetchWithSession, reference.practiceId, reference.engagementId, doula.staffId, {
+			await section.saveDays(doula.staffId, {
 				from: narrowFrom[doula.staffId] === '' ? undefined : narrowFrom[doula.staffId],
 				to: narrowTo[doula.staffId] === '' ? undefined : narrowTo[doula.staffId]
 			});
 			closeDays();
-			void loadActivity();
-			await loadOnCall();
+			await section.changed();
 			onCallActed.say(`The on-call days for ${doula.name} are saved.`);
 		} catch (error) {
 			onCallDaysError = error instanceof Error ? error.message : 'We could not save the on-call days.';
@@ -395,7 +382,7 @@
 				<Text text="Who is covering" step="label" />
 				<Text text="Nobody else is on this birth yet, so nobody can cover." tone="variant" />
 				{#if isAttachQuestion}
-					<div><Link href="#on-call" label="Add a Doula" onClick={onPutDoulaOn} /></div>
+					<div><Link href="#on-call" label="Add a Doula" onClick={(event) => section.putDoulaOn(event)} /></div>
 				{:else if !isPracticeOwnerOrAdmin}
 					<Text text="Only an Owner or Admin can put another Doula on this birth." tone="variant" />
 				{/if}
@@ -447,8 +434,8 @@
 	</StackedForm>
 {/snippet}
 
-{#if onCallError}
-	{@render loadFailure('who is on call', loadOnCall)}
+{#if section.isUnread}
+	{@render loadFailure('who is on call', () => void section.load())}
 {:else if onCall}
 	{#if onCall.window}
 		<OnCallBar
@@ -464,11 +451,11 @@
 		/>
 	{:else}
 		{#if noWindowWords}<Text text={noWindowWords} tone="muted" />{/if}
-		{#if isDueDateMissing && canGiveDueDate && onGiveDueDate}
-			<div><Button label="Add due date" variant="secondary" onClick={onGiveDueDate} /></div>
+		{#if isDueDateMissing && canGiveDueDate}
+			<div><Button label="Add due date" variant="secondary" onClick={() => section.giveDueDate()} /></div>
 		{/if}
 		{#if putDoulaOnWords}
-			<div><Link href="#on-call" label={putDoulaOnWords} onClick={onPutDoulaOn} /></div>
+			<div><Link href="#on-call" label={putDoulaOnWords} onClick={(event) => section.putDoulaOn(event)} /></div>
 		{/if}
 	{/if}
 
@@ -483,7 +470,7 @@
 				<Button label="Change days" variant="text" size="sm" onClick={openDays} />
 			{/if}
 			{#if isAttachQuestion && onCall.doulas.length > 0}
-				<Button label="Add a Doula" variant="text" size="sm" onClick={onPutDoulaOn} />
+				<Button label="Add a Doula" variant="text" size="sm" onClick={(event) => section.putDoulaOn(event)} />
 			{/if}
 			{#if canRecordGap || hasGaps}
 				<Button label={canRecordGap ? 'Add time away' : 'Time away'} variant="text" size="sm" onClick={openAway} />
@@ -604,7 +591,7 @@
 			hole={fill}
 			fetcher={apiFetchWithSession}
 			{description}
-			onDone={() => onFilled('Doula put on call.')}
+			onDone={() => section.coverDone('Doula put on call.')}
 		/>
 	{/if}
 {:else}

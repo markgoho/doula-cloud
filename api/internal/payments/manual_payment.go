@@ -165,13 +165,10 @@ func requireInvoiceAtPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx
 // paidOnAfterPracticeToday reports whether paidOn is later than the
 // Practice's own calendar day at instant at, in loc -- the Practice's
 // stated zone (ADR-0036, #1167). paidOn is always parsed in paidOnLayout
-// form, so it carries no time of day and its Location is always UTC;
-// practiceToday is built the same way, from at's date in loc, so the two
-// compare as plain calendar dates rather than instants.
+// form, at UTC midnight, as Day.Time is, so the two compare as plain
+// calendar dates rather than instants.
 func paidOnAfterPracticeToday(paidOn, at time.Time, loc *time.Location) bool {
-	year, month, day := at.In(loc).Date()
-	practiceToday := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
-	return paidOn.After(practiceToday)
+	return paidOn.After(practicetimezone.DayOf(at, loc).Time())
 }
 
 // DateNoun is the words a by-hand record form's date control is labeled
@@ -352,14 +349,7 @@ func recordEngagementActivity(w http.ResponseWriter, r *http.Request, c staffaut
 			return false
 		}
 	}
-	if err := activity.Record(r.Context(), c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       activity.StaffActor(c.StaffID),
-	}, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
+	if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, engagementID, activity.StaffActor(c.StaffID), action, diff, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false

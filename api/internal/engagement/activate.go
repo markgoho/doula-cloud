@@ -73,9 +73,9 @@ func ActivateFromIntake(ctx context.Context, tx *sql.Tx, practiceID, engagementI
 		diff[activity.DiffKeyVisitID] = cause.VisitID
 		diff[activity.DiffKeyVisitScheduledAt] = cause.ScheduledAt
 	}
-	if err := recordFact(ctx, tx, practiceID, engagementID, actorStaffID, activity.ActionCarePhaseChanged, diff); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(actorStaffID), activity.ActionCarePhaseChanged, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return false, err
+		return false, fmt.Errorf("engagement: record activation: %w", err)
 	}
 	return true, nil
 }

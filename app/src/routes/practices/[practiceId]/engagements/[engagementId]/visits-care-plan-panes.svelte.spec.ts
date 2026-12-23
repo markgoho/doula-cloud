@@ -11,20 +11,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { PaginatedList } from '#lib/paginatedList.svelte.js';
-import { SectionState } from '#lib/sectionState.svelte.js';
 import { RefusalError } from '#lib/formErrors.js';
 import type { Visit } from '#lib/engagementDetail.js';
 import type { Field } from '#lib/planInstance.js';
 import type { VisitAssignee } from '#lib/staff.js';
 import '#lib/styles/app.css';
-import VisitsPane from './VisitsPane.svelte';
+import VisitsPaneComponent from './VisitsPane.svelte';
+import type { Properties as VisitsPaneProperties } from './VisitsPane.types.js';
 import CarePlanPane from './CarePlanPane.svelte';
 // jscpd:ignore-start -- the sibling Engagement specs' mock preamble: vi.mock is hoisted per file, so each spec writes its own
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { componentOf } from '#testing/componentOf.js';
+import { loadedVisitsSection, visitOf as visit } from '#testing/visitsSection.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -34,15 +35,7 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 // jscpd:ignore-end
 
-const visit = (visitId: string, overrides: Partial<Visit> = {}): Visit => ({
-	visitId,
-	staffId: 'staff-1',
-	staffName: 'Anne-Marie Ochieng-Whitfield',
-	createdAt: '2026-08-05T00:00:00Z',
-	type: 'prenatal',
-	isOffEngagement: false,
-	...overrides
-});
+const VisitsPane = componentOf<VisitsPaneProperties>(VisitsPaneComponent);
 
 const coming = visit('coming', { scheduledAt: '2026-12-22T18:00:00Z', notes: 'Bring the birth ball.' });
 const unscheduled = visit('unscheduled', { staffName: 'Jordan Reyes', staffId: 'staff-2' });
@@ -59,41 +52,34 @@ async function renderVisits(
 		waitingListItems?: Visit['listItems'];
 		items?: Visit[];
 		hasMore?: boolean;
-		loadPage?: () => Promise<{ items: Visit[]; hasMore: boolean }>;
+		older?: Visit[];
 		doulas?: VisitAssignee[];
+		isCareEnded?: boolean;
 	} = {}
 ) {
 	await testPage.viewport(1280, 900);
-	const visits = new PaginatedList<Visit>({
-		first: { items: options.items ?? [earlier], hasMore: options.hasMore ?? false },
-		loadPage: options.loadPage ?? (() => Promise.resolve({ items: [], hasMore: false })),
-		failureMessage: 'We could not load more Visits.'
+	const { section, changed, stored } = await loadedVisitsSection({
+		first: {
+			upcoming: options.upcoming ?? [],
+			items: options.items ?? [earlier],
+			hasMore: options.hasMore ?? false,
+			nextCursor: options.hasMore ? 'older' : undefined,
+			waitingListItems: options.waitingListItems
+		},
+		older: () => jsonResponse({ upcoming: [], items: options.older ?? [], hasMore: false })
 	});
-	const visitsLoad = new SectionState<void>(undefined);
-	await visitsLoad.load(() => Promise.resolve(), '');
-	const calls = {
-		loadVisits: vi.fn(() => Promise.resolve()),
-		loadOnCall: vi.fn(() => Promise.resolve()),
-		loadActivity: vi.fn(() => Promise.resolve()),
-		refreshWhoIsOn: vi.fn(() => Promise.resolve()),
-		refreshStatusAfterScheduling: vi.fn(() => Promise.resolve())
-	};
 	await render(VisitsPane, {
+		section,
 		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
-		visits,
-		upcoming: options.upcoming ?? [],
-		waitingListItems: options.waitingListItems,
-		visitsLoad,
-		lastVisit: undefined,
 		doulas: options.doulas,
 		rosterError: '',
 		isClientErased: false,
+		isCareEnded: options.isCareEnded ?? false,
 		erasedBecause: () => '',
-		loadFailure: failure,
-		...calls
+		loadFailure: failure
 	});
-	return { visits, ...calls };
+	return { section, changed, stored };
 }
 
 const twoDoulas: VisitAssignee[] = [
@@ -182,18 +168,15 @@ describe('Visits: Coming up and Earlier from the read', () => {
 
 	it('pages the Earlier run, leaving Coming up as it was, and focuses the first entry it brought', async () => {
 		const older = visit('older', { scheduledAt: '2026-09-01T15:00:00Z', notes: 'The first meeting.' });
-		await renderVisits({
-			upcoming: [coming],
-			items: [earlier],
-			hasMore: true,
-			loadPage: () => Promise.resolve({ items: [older], hasMore: false })
-		});
+		apiFetchWithSession.mockImplementation(() => jsonResponse({ upcoming: [], items: [older], hasMore: false }));
+		await renderVisits({ upcoming: [coming], items: [earlier], hasMore: true });
 
 		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
 
 		await expect.element(testPage.getByText('The first meeting.')).toBeVisible();
 		await expect.element(testPage.getByText('Bring the birth ball.')).toBeVisible();
 		await expect.poll(() => document.activeElement?.id).toBe('visit-older');
+		expect(testPage.getByRole('button', { name: 'Show earlier Visits' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -280,6 +263,38 @@ describe('Visits: what a save says (20a)', () => {
 	});
 });
 
+describe('Visits: what the read did not bring', () => {
+	it('says "No Visits yet." with Add a Visit when the Engagement has none (#3030)', async () => {
+		await renderVisits({ upcoming: [], items: [] });
+
+		await expect.element(testPage.getByText('No Visits yet.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Coming up' }).elements()).toHaveLength(0);
+	});
+
+	it('says an earlier page could not be read, and keeps the button to read it (#3030)', async () => {
+		apiFetchWithSession.mockImplementation(() => jsonResponse('the page is down', 500));
+		await renderVisits({ items: [earlier], hasMore: true });
+
+		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
+
+		await expect.element(testPage.getByText('the page is down')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect.element(testPage.getByText('Walked through the plan.')).toBeVisible();
+	});
+
+	it('closes a change that changed nothing without sending anything', async () => {
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
+	});
+});
+
 describe('Visits: Move and Schedule (#3655)', () => {
 	it('offers Move on a Visit with a day and Schedule on one without, each named for its Visit', async () => {
 		await renderVisits({ upcoming: [coming, unscheduled], items: [earlier] });
@@ -297,27 +312,32 @@ describe('Visits: Move and Schedule (#3655)', () => {
 
 	it('moves a Visit in the Schedule\'s drawer, reads the Visits again and returns focus to Move', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
-		const { loadVisits, refreshStatusAfterScheduling, loadActivity } = await renderVisits({ upcoming: [coming], items: [] });
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await moveTo('2026-12-29', '10:00', /^Move the Visit on/);
 
 		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
 		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
 		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-29T15:00:00.000Z' });
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
-		expect(refreshStatusAfterScheduling).toHaveBeenCalledWith('2026-12-29T15:00:00.000Z');
-		await vi.waitFor(() => expect(loadActivity).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
 		await expect.element(testPage.getByText('Visit saved: Tue Dec 29, 10:00am.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: /^Move the Visit on/ })).toHaveFocus();
 	});
 
 	it('gives a Visit with no day its first one from Schedule', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
-		const { refreshStatusAfterScheduling } = await renderVisits({ upcoming: [unscheduled], items: [] });
+		const { changed } = await renderVisits({ upcoming: [unscheduled], items: [] });
 
 		await moveTo('2026-12-30', '09:30', /^Schedule the Visit/);
 
-		await vi.waitFor(() => expect(refreshStatusAfterScheduling).toHaveBeenCalledWith('2026-12-30T14:30:00.000Z'));
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/unscheduled/schedule');
+		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-30T14:30:00.000Z' });
+		// The drawer closed, so the step is not offered a second time.
+		await expect.element(testPage.getByRole('button', { name: 'Schedule the Visit', exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Visit saved: Wed Dec 30, 9:30am.')).toBeVisible();
 	});
 
 	it('clears the day from the Move drawer', async () => {
@@ -327,8 +347,11 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({});
 		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
+		expect(sentJson(init)).toEqual({});
 	});
 
 	it('names the day and time still missing and sends nothing', async () => {
@@ -364,7 +387,7 @@ describe('Visits: Move and Schedule (#3655)', () => {
 describe('Visits: Add a Visit (#3655)', () => {
 	it('adds a Visit with no day from the Schedule\'s drawer, which asks nothing about whose care', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ visitId: 'new', staffId: 'staff-1', notifiedStaffIds: [] }));
-		const { loadVisits, refreshWhoIsOn, loadOnCall } = await renderVisits({ upcoming: [], items: [] });
+		const { changed } = await renderVisits({ upcoming: [], items: [] });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await expect.element(testPage.getByRole('button', { name: 'Change whose care' })).not.toBeInTheDocument();
@@ -372,9 +395,7 @@ describe('Visits: Add a Visit (#3655)', () => {
 
 		await expect.element(testPage.getByText('Your Visit is added.')).toBeVisible();
 		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({});
-		expect(loadVisits).toHaveBeenCalled();
-		expect(refreshWhoIsOn).toHaveBeenCalled();
-		expect(loadOnCall).toHaveBeenCalled();
+		expect(changed).toHaveBeenCalledWith('visitAdded');
 		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' }).first()).toHaveFocus();
 	});
 
@@ -386,9 +407,13 @@ describe('Visits: Add a Visit (#3655)', () => {
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await testPage.getByLabelText('Doula').selectOptions('Jordan Reyes');
+		await fillWhen('2027-05-20', '10:15');
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.')).toBeVisible();
+		const sent = apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
+		expect(sent.map(([path]) => path)).toEqual(['/api/practices/practice-1/engagements/engagement-1/visits']);
+		expect(sentJson(sent[0]![1])).toEqual({ scheduledAt: '2027-05-20T14:15:00.000Z', staffId: 'staff-2' });
 	});
 
 	it('asks for the time when a day is given alone', async () => {
@@ -401,11 +426,13 @@ describe('Visits: Add a Visit (#3655)', () => {
 	});
 
 	it('leaves the step open and its answers alone when the Visits are read again behind it', async () => {
-		const { visits } = await renderVisits({ upcoming: [coming], items: [] });
+		const { section, stored } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await testPage.getByLabelText('Day', { exact: true }).fill('2027-01-02');
-		visits.reset({ items: [earlier], hasMore: false });
+		apiFetchWithSession.mockImplementation(() => jsonResponse({ ...stored, upcoming: [], items: [earlier] }));
+		await section.load();
+		await expect.element(testPage.getByText('Walked through the plan.')).toBeInTheDocument();
 
 		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 	});
@@ -464,6 +491,10 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		const link = testPage.getByRole('link', { name: 'That Visit cannot be added.' });
 		await expect.element(link).toHaveAttribute('href', '#add-visit-day');
 		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(link).not.toBeInTheDocument();
+		// #2103: back on the opener, not on the page.
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' }).first()).toHaveFocus();
 	});
 
 	it('shows a 403 as one focused error Notice above the Buttons, with the drawer open and what was typed kept', async () => {
@@ -483,20 +514,20 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 	it('records a Visit start time and duration, sending only what changed', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
-		const { loadVisits } = await renderVisits({ upcoming: [coming], items: [] });
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		await testPage.getByLabelText('Started at').fill('2027-03-15T10:30');
 		await testPage.getByLabelText('How long it lasted').fill('45');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
 		expectOneWrite('timing', { startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
 	});
 
 	it('changes the type of a Visit alone, and names it when the BFF refuses it', async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { type: 'Choose Prenatal, Birth or Postpartum' }));
-		const { loadVisits } = await renderVisits({ upcoming: [{ ...coming, type: 'birth' }], items: [] });
+		const { changed } = await renderVisits({ upcoming: [{ ...coming, type: 'birth' }], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		const types = testPage.getByRole('group', { name: 'Visit type' });
@@ -504,13 +535,13 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await types.getByRole('radio', { name: 'Prenatal' }).click();
 		await saveRefusedThenTaken('Choose Prenatal, Birth or Postpartum', '#change-visit-type-coming-prenatal');
 
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
 		expectOneWrite('type', { type: 'prenatal' });
 	});
 
 	it('asks where it happened with nothing chosen, sends the answer, and shows the one recorded', async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { place: 'Choose where the Visit happened' }));
-		const { loadVisits } = await renderVisits({ upcoming: [coming], items: [] });
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		const places = testPage.getByRole('group', { name: 'Where it happened' });
@@ -518,7 +549,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await places.getByRole('radio', { name: 'Video, with the Client at home' }).click();
 		await saveRefusedThenTaken('Choose where the Visit happened', '#change-visit-place-coming-home');
 
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
 		expectOneWrite('place', { place: 'video_home' });
 	});
 
@@ -648,25 +679,32 @@ async function renderCarePlan(onSaveAnswer: () => Promise<SaveResult>, error = '
 	await testPage.viewport(1280, 900);
 	const onDismiss = vi.fn();
 	await render(CarePlanPane, {
-		instance: {
-			engagementId: 'engagement-1',
-			planType: 'care_plan',
-			fields: planFields,
-			answers: { music: 'Quiet' }
+		section: {
+			instance: {
+				engagementId: 'engagement-1',
+				planType: 'care_plan',
+				fields: planFields,
+				answers: { music: 'Quiet' }
+			},
+			isRead: true,
+			isUnread: false,
+			error,
+			isBusy: false,
+			load: async () => {},
+			start: async () => {},
+			draft: {},
+			conflicts: [],
+			openAnswer: () => {},
+			changeAnswer: () => {},
+			useSaved: () => {},
+			closeAnswer: onDismiss,
+			saveAnswer: onSaveAnswer
 		},
-		isLoaded: true,
-		isLoadFailed: false,
-		error,
-		isBusy: false,
 		clientName: 'Millie Boyd',
 		timeZone: 'America/New_York',
 		isClientErased: false,
 		erasedBecause: () => '',
-		loadFailure: failure,
-		onRetry: vi.fn(),
-		onStart: vi.fn(),
-		onSaveAnswer,
-		onDismiss
+		loadFailure: failure
 	});
 	return { onDismiss };
 }
@@ -739,7 +777,7 @@ describe('the list for the next Visit', () => {
 
 	it('is on the Visit that takes it, where Staff add to it and mark an item done', async () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse(asked)));
-		const { loadVisits, loadActivity } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked] }, unscheduled] });
+		const { changed } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked] }, unscheduled] });
 		await expect.element(list().getByText(/^Added by Jordan Client, Dec 17/)).toBeVisible();
 
 		await list().getByRole('button', { name: 'Mark done: Night feeds' }).click();
@@ -753,8 +791,34 @@ describe('the list for the next Visit', () => {
 			'/api/practices/practice-1/engagements/engagement-1/visit-list/item-1/done',
 			'/api/practices/practice-1/engagements/engagement-1/visit-list'
 		]);
-		expect(loadVisits).toHaveBeenCalledTimes(2);
-		expect(loadActivity).toHaveBeenCalledTimes(2);
+		expect(changed.mock.calls).toEqual([['visitListChanged'], ['visitListChanged']]);
+	});
+
+	it('lets the reader change and remove an item they added, and not the Client\'s', async () => {
+		const own = { itemId: 'item-2', text: 'Car seat', addedBy: 'Priya Raman', addedByStaffId: session.staffId, addedAt: '2026-12-17T15:00:00Z' };
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse(own)));
+		const { changed } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked, own] }] });
+		await expect.element(list().getByRole('button', { name: 'Change: Night feeds' })).not.toBeInTheDocument();
+		await expect.element(list().getByRole('button', { name: 'Remove: Night feeds' })).not.toBeInTheDocument();
+
+		await list().getByRole('button', { name: 'Change: Car seat' }).click();
+		await list().getByLabelText('Change the item').fill('Stroller');
+		await list().getByRole('button', { name: 'Save' }).click();
+		await expect.element(list().getByText('Saved', { exact: true })).toBeVisible();
+		await list().getByRole('button', { name: 'Remove: Car seat' }).click();
+		await list().getByRole('button', { name: 'Remove', exact: true }).click();
+		await expect.element(list().getByText('Removed', { exact: true })).toBeVisible();
+
+		const url = '/api/practices/practice-1/engagements/engagement-1/visit-list/item-2';
+		expect(apiFetchWithSession.mock.calls.map(([path, init]) => [init?.method, path])).toEqual([['PUT', url], ['DELETE', url]]);
+		expect(changed.mock.calls).toEqual([['visitListChanged'], ['visitListChanged']]);
+	});
+
+	it('leaves removing alone once care has ended', async () => {
+		const own = { ...asked, addedByStaffId: session.staffId };
+		await renderVisits({ waitingListItems: [own], isCareEnded: true });
+		await expect.element(list().getByRole('button', { name: 'Remove: Night feeds' })).toBeVisible();
+		await expect.element(list().getByRole('button', { name: 'Change: Night feeds' })).not.toBeInTheDocument();
 	});
 
 	it('shows what is waiting while no Visit is to come, with nothing to add', async () => {

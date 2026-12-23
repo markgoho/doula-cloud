@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -69,7 +68,7 @@ func PostRemindContractHandler(pusher push.Pusher) apierr.Endpoint[ContractRespo
 		}
 
 		ctx := r.Context()
-		if err := recordEngagementActivity(ctx, c, ct.ID, activity.ActionContractReminded, nil); err != nil {
+		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractReminded, nil, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -139,10 +138,4 @@ func remindRuleFor(ctx context.Context, c staffauth.Call) (remindRule, error) {
 		return remindRule{}, err
 	}
 	return rules[t.ContractID], nil
-}
-
-// startOfDay is midnight of now's calendar day in zone.
-func startOfDay(now time.Time, zone *time.Location) time.Time {
-	year, month, day := now.In(zone).Date()
-	return time.Date(year, month, day, 0, 0, 0, 0, zone)
 }

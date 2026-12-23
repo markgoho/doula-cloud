@@ -48,13 +48,17 @@ func eligibilityDelay() claim.SendRequest {
 	return claim.SendRequest{DelayReason: codeEligibility, DelayEndedOn: letterDay}
 }
 
+// offered is the reasons a Claim may be sent with here, not the ones that go
+// on paper.
 func offered(v claim.View) []string {
 	if v.Late == nil {
 		return nil
 	}
 	reasons := []string{}
 	for _, r := range v.Late.Reasons {
-		reasons = append(reasons, r.Code)
+		if !r.OnPaper {
+			reasons = append(reasons, r.Code)
+		}
 	}
 	return reasons
 }
@@ -81,9 +85,6 @@ func TestLate_Day90AsksNothingAndDay91AsksWhy(t *testing.T) {
 	if got.Late.WindowDays != 90 || got.Late.EndedOn != timelyDay || got.Late.RecordsYears != 6 ||
 		got.ClaimStatus.Deadline.Label != labelNinety || got.ClaimStatus.Deadline.Date != timelyDay {
 		t.Fatalf("on day 91: late = %+v, deadline = %+v", got.Late, got.ClaimStatus.Deadline)
-	}
-	if !slices.Contains(got.Late.UnsentReasons, "A court case") || slices.Contains(got.Late.UnsentReasons, "Any other correction of a paid Claim") {
-		t.Fatalf("unsent reasons = %v", got.Late.UnsentReasons)
 	}
 }
 
@@ -159,14 +160,31 @@ func TestLate_AReasonGivenForAClaimInTimeIsNotRecorded(t *testing.T) {
 	}
 }
 
-func TestLate_AClaimThatWaitedPastDay90IsHeldAndAsksWhyBeforeItGoesAgain(t *testing.T) {
-	e := newEnv(t)
+// waitedPastDay90 is a Claim sent in time that was still queued when its window
+// ended, so it never went.
+func (e *env) waitedPastDay90() claim.View {
+	e.T.Helper()
 	v := e.readyDraft()
 	e.moveTo(day90)
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 	e.moveTo(day91)
-
 	e.drain()
+	return v
+}
+
+// lateCorrection is the draft correction of a Claim paid in part, past the
+// filing window.
+func (e *env) lateCorrection() claim.View {
+	e.T.Helper()
+	paid := e.partlyPaid()
+	e.moveTo(time.Date(2027, 6, 20, 16, 0, 0, 0, time.UTC))
+	e.Exec(`UPDATE claim_payments SET paid_on = '2027-06-01'`)
+	return e.correct(paid.ClaimID)
+}
+
+func TestLate_AClaimThatWaitedPastDay90IsHeldAndAsksWhyBeforeItGoesAgain(t *testing.T) {
+	e := newEnv(t)
+	v := e.waitedPastDay90()
 
 	if len(e.fake.Calls(clearinghouse.MethodSubmitClaim)) != 0 || e.submissions("dead_lettered") != 1 {
 		t.Fatal("a Claim went late with no reason")
@@ -242,14 +260,11 @@ func TestLate_AReturnedClaimCountsItsDaysFromTheReturn(t *testing.T) {
 
 func TestLate_ACorrectionOfAPaidClaimIsNeverSentAsDenied(t *testing.T) {
 	e := newEnv(t)
-	paid := e.partlyPaid()
-	e.moveTo(time.Date(2027, 6, 20, 16, 0, 0, 0, time.UTC))
-	e.Exec(`UPDATE claim_payments SET paid_on = '2027-06-01'`)
-	e.correct(paid.ClaimID)
+	paid := e.lateCorrection()
 
 	draft := e.wantOffered(paid.ClaimID, codeEnrollment, codeEligibility)
-	if !slices.Contains(draft.Late.UnsentReasons, "Any other correction of a paid Claim") {
-		t.Fatalf("unsent reasons = %v", draft.Late.UnsentReasons)
+	if r := reasonOf(t, draft, boxCorrected); r.Label != labelCorrected {
+		t.Fatalf("reason 11A = %+v", r)
 	}
 	e.send(paid.ClaimID, http.StatusBadRequest, claim.SendRequest{DelayReason: codeRejected})
 }
@@ -258,7 +273,8 @@ func TestLate_AWithdrawalNeedsNoReasonAndHasNoLastDay(t *testing.T) {
 	e := newEnv(t)
 	paid := e.partlyPaid()
 	e.moveTo(time.Date(2029, 6, 20, 16, 0, 0, 0, time.UTC))
-	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = '2029-01-05'`)
+	e.signStatement("2029-01-05")
+	e.signGroupStatement("2029-01-05")
 
 	e.void(paid.ClaimID, http.StatusOK, reasonWithdraw)
 	e.drain()
@@ -302,29 +318,13 @@ func TestReview_IsNamedOnlyPastTwoYears(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
 	e.Exec(`UPDATE claim_lines SET service_date = '2025-03-20'`)
-	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateNotSent || st.Review != nil {
-		t.Fatalf("on the last day = %+v", st)
+	if got := e.read(v.ClaimID); got.ClaimStatus.State != claim.StateNotSent || got.ClaimStatus.Review != nil || got.Late.ForReview != nil {
+		t.Fatalf("on the last day = %+v", got.ClaimStatus)
 	}
 
 	e.Exec(`UPDATE claim_lines SET service_date = '2025-03-19'`)
-	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || st.Label != "Can't be sent" || st.Review == nil || st.Review.Name != "Two Year Claim Review" ||
-		st.Review.Days != 60 || st.Review.RequestBy != "" || !strings.Contains(st.Review.For, "error of the Department of Health") {
-		t.Fatalf("past the last day = %+v, review = %+v", st, st.Review)
-	}
-	e.send(v.ClaimID, http.StatusConflict, eligibilityDelay())
-}
-
-func TestReview_ADenialForTwoYearsGivesTheDayToAskBy(t *testing.T) {
-	e := newEnv(t)
-	v := e.sent()
-	e.moveTo(time.Date(2029, 4, 1, 16, 0, 0, 0, time.UTC))
-	e.remit("TRN-D1", remitted("4", v.PatientControlNumber, "TCN-1", 0, deniedCode))
-	e.Exec(`UPDATE claim_payments SET paid_on = '2029-03-20'`)
-
-	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || st.Review == nil || st.Review.RequestBy != "2029-05-19" {
-		t.Fatalf("status = %+v, review = %+v", st, st.Review)
+	if r := e.read(v.ClaimID).ClaimStatus.Review; r == nil || r.Name != "Two Year Claim Review" || r.Days != 60 || !strings.Contains(r.For, "error of the Department of Health") {
+		t.Fatalf("past the last day, review = %+v", r)
 	}
 }
 

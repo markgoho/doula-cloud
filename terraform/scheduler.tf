@@ -87,6 +87,39 @@ resource "google_cloud_scheduler_job" "verify_practice_pages" {
   }
 }
 
+# ADR-0062's check, the part #4093 needed: it writes the log lines
+# monitoring.tf's two outbox policies match. The audience is explicit for the
+# same reason as above.
+resource "google_cloud_scheduler_job" "ops_check" {
+  attempt_deadline = "60s"
+  deletion_policy  = "DELETE"
+  description      = "#4093, ADR-0062: doula-ops looks for outbox rows that failed after their retries or are overdue, and logs a line for each outbox that has one"
+  name             = "ops-check"
+  paused           = false
+  project          = "doula-cloud"
+  region           = "us-central1"
+  schedule         = "*/15 * * * *"
+  time_zone        = "Etc/UTC"
+
+  http_target {
+    http_method = "POST"
+    uri         = "${local.doula_ops_base_url}/api/internal/check"
+
+    oidc_token {
+      audience              = local.doula_ops_base_url
+      service_account_email = google_service_account.internal_caller.email
+    }
+  }
+
+  retry_config {
+    retry_count          = 0
+    max_retry_duration   = "0s"
+    min_backoff_duration = "5s"
+    max_backoff_duration = "3600s"
+    max_doublings        = 5
+  }
+}
+
 # ADR-0013's nudge path: the queue existing without the enqueuer binding below
 # is exactly the silent half-configuration this import pass exists to catch.
 resource "google_cloud_tasks_queue" "notification_nudge" {

@@ -8,7 +8,7 @@
 	import { dueLine, nameOnly, type Need } from '#lib/overview.js';
 	import { CONNECT_STATUS_BADGES } from '#lib/payments.js';
 	import type { ConnectHealth } from '#lib/practiceLanding.js';
-	import type { OfferDecision } from '#lib/offer.js';
+	import type { DecideOffer } from '#lib/offer.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import IconCircle from '#lib/components/atoms/IconCircle.svelte';
@@ -44,7 +44,7 @@
 		isFocusedOnAppear: boolean;
 		onResolved: (id: string, message: string) => void;
 		onReminded: (contractId: string) => void;
-		onAnswerOffer: (offerId: string, action: 'accept' | 'decline') => Promise<OfferDecision>;
+		onAnswerOffer: DecideOffer;
 	}
 
 	let {
@@ -100,7 +100,7 @@
 		if (current.source === 'task') {
 			return resolve('/practices/[practiceId]/enrollment-tasks/[taskId]', { ...base, taskId: current.key });
 		}
-		if (current.source === 'rejection') return resolve('/practices/[practiceId]/settings/billing-setup', base);
+		if (current.source === 'rejection' || (current.source === 'date' && !current.staffId)) return resolve('/practices/[practiceId]/settings/billing-setup', base);
 		if (current.source === 'charge') return resolve('/practices/[practiceId]/settings/claim-charges', base);
 		if (current.source === 'check') return `${engagementHref(current.key)}#payer`;
 		return resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', { ...base, staffId: current.staffId! });

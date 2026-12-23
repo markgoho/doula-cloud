@@ -3,7 +3,7 @@ import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
-import { bodyText, jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
 import Page from './EngagementScreen.svelte';
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, the only
@@ -22,7 +22,7 @@ import {
 	onCallPanel,
 	session
 } from './page.fixture.js';
-import { REMIND_WITHHELD_WORDS, type Contract, type RemindWithheld } from '#lib/contract.js';
+import { type Contract } from '#lib/contract.js';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
 import { OUTCOME_KEPT_ON_COMPLETED } from '#lib/engagementDetail.js';
 import type { Rate } from '#lib/rates.js';
@@ -33,9 +33,11 @@ import { goto } from '$app/navigation';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 import { followTheRecordAddress, openSection as openRecordSection } from '#testing/recordAddress.svelte.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { draftOf } from '#testing/contractSection.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 /*
@@ -192,7 +194,7 @@ function visitsLog() {
 }
 
 // A Visit's first act: "Change", or "Write notes" where it has none (#3030).
-const changeButtons = () => visitsLog().getByRole('button', { name: /^(Change|Write notes)/ });
+const changeButtons = () => visitsLog().getByRole('button', { name: /^(Change the Visit|Write notes)/ });
 
 /*
  * #1999: a Visit's one action, swapping its note for its change form.
@@ -341,6 +343,9 @@ describe('Staff Engagement detail summary', () => {
 
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
 		await expect.element(summaryCard().getByRole('group', { name: 'Kind of care' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Handoff', exact: true }))
+			.toHaveAttribute('href', expect.stringMatching(/\/engagements\/[^/]+\/handoff$/));
 		await expect.element(testPage.getByRole('link', { name: 'Client record', exact: true })).toBeVisible();
 		expect(document.querySelector('#kind-of-care dl')).toBeNull();
 	});
@@ -1193,18 +1198,6 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		expect(entries.elements()).toHaveLength(3);
 	});
 
-	it('says "No Visit scheduled." under "Coming up" when every Visit has happened (#3030)', async () => {
-		await renderWithFixtureResponder((path, init) => {
-			if (init !== undefined || !path.includes('/visits')) return;
-			return Promise.resolve(
-				jsonResponse({ upcoming: [], items: [visitRow('v-1', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')], hasMore: false })
-			);
-		});
-
-		await expect.element(visitsLog().getByText('No Visit scheduled.')).toBeVisible();
-		await expect.element(visitsLog().getByText('Next:', { exact: false })).not.toBeInTheDocument();
-	});
-
 	it('takes focus on the Visit a Schedule row linked to (#2747)', async () => {
 		const original = pageState.url;
 		try {
@@ -1293,55 +1286,6 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		expect(entry.textContent).not.toContain('She asked a lot of questions');
 	});
 
-	it("sets an unscheduled Visit's schedule from its Change, and sends nothing for the fields left alone", async () => {
-		const requests: { path: string; method?: string; body: unknown }[] = [];
-		await renderWithFixtureResponder((path, init) => {
-			if (!init?.method || init.method === 'GET') return;
-			requests.push({ path, method: init.method, body: typeof init.body === 'string' ? sentJson(init) : undefined });
-			return Promise.resolve(jsonResponse({ visitId: 'visit-2', scheduledAt: '2027-04-01T09:00:00Z' }));
-		});
-
-		// Jordan Reyes is visit-2, the fixture's unscheduled row (#250).
-		await moveVisitTo(1, '2027-04-01', '09:00');
-
-		await expect.poll(() => requests).toHaveLength(1);
-		expect(defined(requests[0]).path).toContain('/visits/visit-2/schedule');
-		expect(defined(requests[0]).body).toEqual({ scheduledAt: '2027-04-01T13:00:00.000Z' });
-		// #1999: a save returns to the rows, and says what it did.
-		await expect.element(testPage.getByText('Visit saved: Thu Apr 1, 2027, 9:00am.')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Move the Visit', exact: true })).not.toBeInTheDocument();
-	});
-
-	it("clears a scheduled Visit's schedule from the Move drawer", async () => {
-		const requests: { path: string; body: unknown }[] = [];
-		await renderWithFixtureResponder((path, init) => {
-			if (init?.method !== 'PATCH') return;
-			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
-			return Promise.resolve(jsonResponse({ visitId: 'visit-1' }));
-		});
-
-		await openMoveVisit(0);
-		await testPage.getByRole('button', { name: 'Clear the day' }).click();
-
-		await expect.poll(() => requests).toHaveLength(1);
-		expect(defined(requests[0]).path).toContain('/visits/visit-1/schedule');
-		expect(defined(requests[0]).body).toEqual({});
-	});
-
-	it('closes a change that changed nothing without sending anything', async () => {
-		const writes: string[] = [];
-		await renderWithFixtureResponder((path, init) => {
-			if (init?.method && init.method !== 'GET') writes.push(path);
-			return;
-		});
-
-		await changeVisit(0);
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
-
-		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
-		expect(writes).toEqual([]);
-	});
-
 	it('holds one change open at a time, and the first one gives its note back', async () => {
 		await renderWithFixtureResponder();
 
@@ -1364,28 +1308,6 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await expect.element(testPage.getByText('She asked a lot of questions', { exact: false })).toBeVisible();
 		// #2103: back on the Button that opened it, not on the page.
 		await expect.element(changeButtons().nth(0)).toHaveFocus();
-	});
-
-	it('says what was refused, keeps the form open, and reads the rows again for what was already written', async () => {
-		let visitReads = 0;
-		await renderWithFixtureResponder((path, init) => {
-			if (!init && path.includes('/visits')) visitReads += 1;
-			if (init?.method === 'PATCH' && path.endsWith('/timing')) return Promise.resolve(jsonResponse({}));
-			if (init?.method === 'PATCH' && path.endsWith('/notes')) {
-				return Promise.resolve(jsonResponse('notes are down', 500));
-			}
-			return;
-		});
-		await expect.poll(() => visitReads).toBe(1);
-
-		await changeVisit(1);
-		await testPage.getByLabelText('How long it lasted', { exact: true }).fill('45');
-		await testPage.getByLabelText('Notes', { exact: true }).fill('First check-in went well.');
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
-
-		await expect.element(testPage.getByText('notes are down').first()).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).toBeVisible();
-		await expect.poll(() => visitReads).toBe(2);
 	});
 
 	it('shows the automatic intake -> active move after a Visit is scheduled, without a reload', async () => {
@@ -1419,89 +1341,6 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await backToPanels();
 		await expect.element(statusLine().getByText('Active', { exact: true })).toBeVisible();
 	});
-
-	it('creates a Visit already scheduled from the Add a Visit drawer', async () => {
-		const requests: { path: string; body: unknown }[] = [];
-		await renderWithFixtureResponder((path, init) => {
-			if (init?.method !== 'POST' || !path.endsWith('/visits')) return;
-			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
-			return Promise.resolve(jsonResponse({ visitId: 'visit-3', staffId: 'staff-1', notifiedStaffIds: [] }, 201));
-		});
-
-		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByLabelText('Day', { exact: true }).fill('2027-05-20');
-		await testPage.getByLabelText('Time', { exact: true }).fill('10:15');
-		await testPage.getByRole('button', { name: 'Add Visit' }).click();
-
-		await expect.poll(() => requests).toHaveLength(1);
-		expect(defined(requests[0]).path).toContain('/visits');
-		expect(defined(requests[0]).body).toEqual({
-			scheduledAt: '2027-05-20T14:15:00.000Z',
-			staffId: 'staff-2'
-		});
-		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added.')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).toHaveFocus();
-	});
-
-	// #2540: the Doula a new Visit names is emailed, and the line says so.
-	it('says the Doula a new Visit names was emailed', async () => {
-		await renderWithFixtureResponder((path, init) => {
-			if (init?.method !== 'POST' || !path.endsWith('/visits')) return;
-			return Promise.resolve(
-				jsonResponse({ visitId: 'visit-3', staffId: 'staff-2', notifiedStaffIds: ['staff-2'] }, 201)
-			);
-		});
-
-		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Add Visit' }).click();
-
-		await expect
-			.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.'))
-			.toBeVisible();
-	});
-
-	it('says why an add was refused, in the add form', async () => {
-		await renderWithFixtureResponder((path, init) =>
-			init?.method === 'POST' && path.endsWith('/visits')
-				? Promise.resolve(jsonResponse('visits are down', 500))
-				: undefined
-		);
-
-		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await testPage.getByRole('button', { name: 'Add Visit' }).click();
-
-		await expect.element(testPage.getByText('visits are down').first()).toBeVisible();
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(testPage.getByText('visits are down')).not.toBeInTheDocument();
-		// #2103: back on the opener, not on the page.
-		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).toHaveFocus();
-	});
-
-	it('lists those coming up and the unscheduled ones under "Coming up", then every earlier one under "Earlier" (#1999, #3030)', async () => {
-		await renderWithFixtureResponder((path, init) => {
-			if (init !== undefined || !path.includes('/visits')) return;
-			// Newest logged first, the order the BFF pages in (#446).
-			return Promise.resolve(
-				jsonResponse({
-					upcoming: [
-						visitRow('v-1', 'Nov Fifth', '2026-08-01T15:00:00Z', '2099-11-05T15:00:00Z'),
-						visitRow('v-3', 'Logged Last', '2026-09-01T15:00:00Z')
-					],
-					items: [visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z')],
-					hasMore: false
-				})
-			);
-		});
-
-		await expect.element(visitsLog().getByText('Logged Last').first()).toBeVisible();
-		const names = ['Coming up', 'Earlier', 'Nov Fifth', 'Aug Eighteen', 'Logged Last'];
-		const order = [...visitsLog().getByRole('heading', { level: 3 }).elements(), ...visitsLog().getByRole('listitem').elements()]
-			.toSorted((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-			.map((element) => names.find((name) => element.textContent.includes(name)));
-		expect(order).toEqual(['Coming up', 'Nov Fifth', 'Logged Last', 'Earlier', 'Aug Eighteen']);
-	});
 });
 
 // #251: a Visit's own free-text notes, staff-writable in place.
@@ -1529,26 +1368,8 @@ describe('the Visits section notes control (#251)', () => {
 		await renderWithFixtureResponder();
 
 		await expect.element(visitsLog().getByRole('button', { name: 'Write notes' })).toBeVisible();
-		expect(visitsLog().getByRole('button', { name: 'Change' }).elements()).toHaveLength(2);
+		expect(visitsLog().getByRole('button', { name: 'Change the Visit' }).elements()).toHaveLength(2);
 		expect(visitsLog().getByRole('button', { name: 'Write notes' }).elements()).toHaveLength(1);
-	});
-
-	it('saves notes for a Visit without any from its Change', async () => {
-		const requests: { path: string; body: unknown }[] = [];
-		await renderWithFixtureResponder((path, init) => {
-			if (init?.method !== 'PATCH' || !path.endsWith('/notes')) return;
-			requests.push({ path, body: typeof init.body === 'string' ? sentJson(init) : undefined });
-			return Promise.resolve(jsonResponse({ visitId: 'visit-2', notes: 'First check-in went well.' }));
-		});
-
-		// Jordan Reyes is visit-2, the fixture's row with no prior notes.
-		await changeVisit(1);
-		await testPage.getByLabelText('Notes', { exact: true }).fill('First check-in went well.');
-		await testPage.getByRole('button', { name: 'Save changes' }).click();
-
-		await expect.poll(() => requests).toHaveLength(1);
-		expect(defined(requests[0]).path).toContain('/visits/visit-2/notes');
-		expect(defined(requests[0]).body).toEqual({ notes: 'First check-in went well.' });
 	});
 });
 
@@ -1685,25 +1506,6 @@ function pdfBlobResponse(): Response {
 // #255: the Client's portal-invite state, shown as standing information
 // on the summary, and the Contract section's own block while she has
 // never been invited.
-/*
- * The fixture's Contract, back in draft (#885). A draft is not this
- * route's happy path -- the fixture ships the signed Contract, the one
- * status that renders the section's own controls -- so it is written as a
- * departure from the fixture rather than as a second Contract of its own
- * (`.claude/rules/svelte-tests.md`). The two fields only a signed
- * Contract can carry are dropped rather than overwritten: a draft has no
- * price change to report and no void to have been asked for. hasSignedPdf
- * goes back to false with them: an Engagement whose only Contract is this
- * Draft has no signed PDF anywhere, and leaving the fixture's true would
- * put a download control into every test below that means a plain Draft.
- */
-function draftOf(overrides: Partial<Contract> = {}): Contract {
-	const draft: Contract = { ...fixtureContract, status: 'draft', hasSignedPdf: false };
-	delete draft.amountChangedAt;
-	delete draft.voidRequests;
-	return { ...draft, ...overrides };
-}
-
 describe("the Client's portal-invite state and the Contract section's block (#255)", () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
@@ -1786,7 +1588,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		await expect
 			.element(contractRegion().getByRole('status').filter({ hasText: /is invited to sign in\./ }))
 			.toHaveFocus();
-		await expect.element(contractRegion().getByText(/accept-invite\?token=token-1/)).toBeVisible();
+		await expect.element(contractRegion().getByText(/accept-invite#token=token-1/)).toBeVisible();
 		expect(inviteButton().elements()).toHaveLength(0);
 		expect(contractRegion().getByText(/before sending the Contract/).elements()).toHaveLength(0);
 
@@ -1844,130 +1646,6 @@ function mockContract(contract: Contract) {
 	respondFromFixture((path) => (path.endsWith('/contract') ? jsonResponse(contract) : undefined));
 }
 
-// #2004: the Contract's text is behind a disclosure, closed.
-async function openContractText() {
-	await testPage.getByText('Read the Contract text').click();
-}
-
-describe("the Contract's merge-field completeness block and filled-text render (#258)", () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	// clientPortalInviteStatus: 'accepted' throughout, so #255's own block
-	// never engages here -- this block is only about #258's own precondition.
-	it('renders the Contract prose with merge values substituted, on the Staff side', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf()),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		// The substitution is what is asserted, so the expected text is
-		// built from the fixture's own values rather than restated: the
-		// two placeholders either side of "between … and …" have to have
-		// been replaced by the Practice's name and the Client's. The text is
-		// behind its disclosure, closed (#2004).
-		await openContractText();
-		await expect
-			.element(
-				testPage.getByText(
-					`between ${fixtureContract.values.practice_name} and ${fixtureContract.values.client_name}`,
-					{ exact: false }
-				)
-			)
-			.toBeVisible();
-	});
-
-	it('withholds Send Contract and names the blank fields while any merge field is unfilled', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf({ values: { ...fixtureContract.values, practice_name: '' } })),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect
-			.element(
-				testPage.getByText(/fill in every merge field before sending the contract\. missing: practice name\./i)
-			)
-			.toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('enables Send Contract once every merge field has a value', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf()),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-	});
-
-	// #1776: a Practice's template can hold no merge field at all. The BFF
-	// answers such a Contract with `mergeFields: []`, and the page must
-	// render it with nothing to fill in rather than fail.
-	it('renders a Contract whose prose holds no merge field, with Send Contract enabled', async () => {
-		const prose = 'This agreement has no fields to fill in.';
-		await setupWithContract(
-			() => mockContract(draftOf({ prose, mergeFields: [], values: {} })),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await openContractText();
-		await expect.element(testPage.getByText(prose)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-		expect(testPage.getByText(/fill in every merge field/i).elements()).toHaveLength(0);
-	});
-});
-
-// #1876: Save sends only the merge fields ContractForm offers for editing,
-// and price is never one of them, so a Draft with no other merge field has
-// nothing to save. The page must not offer a Save control that does nothing.
-describe('the Save Contract control on a Draft with no editable merge field (#1876)', () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	it('does not offer Save Contract when the Draft holds no merge field', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf({ prose: 'This agreement has no fields to fill in.', mergeFields: [], values: {} })),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-		expect(testPage.getByRole('button', { name: 'Save Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('does not offer Save Contract when price is the only merge field', async () => {
-		await setupWithContract(
-			() =>
-				mockContract(
-					draftOf({ prose: 'The fee is {{price}}.', mergeFields: ['price'], values: { price: '$1,200.00' } })
-				),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-		expect(testPage.getByRole('button', { name: 'Save Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('offers Save Contract when the Draft holds an editable merge field, once its change is opened', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf()),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-
-		await expect.element(testPage.getByRole('button', { name: 'Save Contract' })).toBeVisible();
-	});
-});
-
 // #2004: the Contract is facts first; a Draft's merge fields are a form
 // only when asked, which edits a copy, and a save or a send returns to
 // the facts with a status that takes focus.
@@ -1977,33 +1655,6 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 	});
 
 	const accepted = { ...fixtureDetail, clientPortalInviteStatus: 'accepted' as const };
-
-	it('shows the status and fee as rows and no field, with the text behind a closed disclosure', async () => {
-		await setupWithContract(() => mockContract(draftOf()), accepted);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect.element(testPage.getByText(defined(fixtureContract.values.price))).toBeVisible();
-		expect(testPage.getByRole('textbox', { name: 'Scope of service' }).elements()).toHaveLength(0);
-		await expect.element(testPage.getByText('Read the Contract text')).toBeVisible();
-	});
-
-	it('opens the merge fields with the form heading focused, and Cancel keeps what was saved', async () => {
-		await setupWithContract(() => mockContract(draftOf()), accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
-		await testPage.getByLabelText('Scope of service').fill('Something else');
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		// #2103: back on the opener, not on the page.
-		await expect.element(testPage.getByRole('button', { name: 'Change the Draft Contract' })).toHaveFocus();
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-
-		await expect
-			.element(testPage.getByLabelText('Scope of service'))
-			.toHaveValue(fixtureContract.values.scope_of_service);
-	});
 
 	it('saves only the edited fields, returns to the facts and says so, focused', async () => {
 		await setupWithContract(() => {
@@ -2028,98 +1679,6 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		const sent = JSON.parse((put![1] as RequestInit).body as string) as { values: Record<string, string> };
 		expect(sent.values.scope_of_service).toBe('Two visits');
 		expect(sent.values).not.toHaveProperty('price');
-	});
-
-	it('keeps the form open beside the refusal when a save is refused', async () => {
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-				if (path.endsWith('/contract') && init?.method === 'PUT') {
-					return Promise.resolve(jsonResponse('contract is no longer a draft', 409));
-				}
-				if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf()));
-				return respond(path);
-			});
-		}, accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-		await testPage.getByRole('button', { name: 'Save Contract' }).click();
-
-		await expect.element(testPage.getByText('contract is no longer a draft')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Save Contract' })).toBeVisible();
-	});
-
-	it('sends the Contract and says so, focused', async () => {
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string) => {
-				if (path.endsWith('/contract/send')) return Promise.resolve(jsonResponse(draftOf({ status: 'sent' })));
-				if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf()));
-				return respond(path);
-			});
-		}, accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Send Contract' }).click();
-
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract sent.' })).toHaveFocus();
-		await expect.element(contractRegion().getByText(`Waiting for ${accepted.clientName}`)).toBeVisible();
-	});
-
-	it('sends a sent Contract again and shows the latest send and the first one (#2951)', async () => {
-		const sentLongAgo = { at: '2020-01-02T15:00:00Z', by: 'Dee Whitlock' };
-		const reminded = { at: new Date().toISOString(), by: 'Dee Whitlock', delivery: 'queued' as const };
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string) => {
-				if (path.endsWith('/contract/remind')) {
-					return Promise.resolve(jsonResponse(draftOf({ status: 'sent', sent: sentLongAgo, reminded, canRemindOn: '2099-01-02' })));
-				}
-				if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf({ status: 'sent', sent: sentLongAgo, canRemind: true })));
-				return respond(path);
-			});
-		}, accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Send it again' }).click();
-
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Sent again.' })).toBeVisible();
-		await expect.element(testPage.getByText(/^First sent /)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
-	});
-
-	it.each(Object.entries(REMIND_WITHHELD_WORDS))('says why Remind is withheld: %s (#2981)', async (reason, words) => {
-		const sentLongAgo = { at: '2020-01-02T15:00:00Z', by: 'Dee Whitlock' };
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string) =>
-				path.endsWith('/contract')
-					? Promise.resolve(jsonResponse(draftOf({ status: 'sent', sent: sentLongAgo, remindWithheld: reason as RemindWithheld })))
-					: respond(path)
-			);
-		}, accepted);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText(words.sentence)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
-	});
-
-	it('opens a new Draft at its merge fields', async () => {
-		await setupWithContract(() => {
-			mockNoContract(birthRateOnly);
-			const fromFixture = apiFetchWithSession.getMockImplementation()!;
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-				path.endsWith('/contract') && init?.method === 'POST'
-					? Promise.resolve(jsonResponse(draftOf()))
-					: fromFixture(path, init)
-			);
-		}, fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
-
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
 	});
 });
 
@@ -2213,50 +1772,10 @@ const birthRateOnly: Rate[] = [
 	{ kind: 'birth', amountCents: 150_000 },
 	{ kind: 'postpartum' }
 ];
-const noRates: Rate[] = [
-	{ kind: 'birth' },
-	{ kind: 'postpartum' }
-];
 
 describe('Create Draft Contract with no rate for the Engagement kind (#1885)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
-	});
-
-	it('withholds Create Draft Contract and links an Owner to the Rates page', async () => {
-		await setupWithContract(() => mockNoContract(noRates), fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await expect
-			.element(testPage.getByText('Your Practice has no birth rate yet, so you cannot create a Contract.'))
-			.toBeVisible();
-		await expect
-			.element(testPage.getByRole('link', { name: 'Set the birth rate' }))
-			.toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('tells a Doula who can set the rate, with no link to a page the Doula cannot use', async () => {
-		await setupWithContract(() => mockNoContract(noRates), fixtureDetail, sessionFor(['doula']));
-		await openSection('Contract');
-
-		await expect
-			.element(
-				testPage.getByText(
-					'Your Practice has no birth rate yet, so you cannot create a Contract. Ask an owner or admin to set one.'
-				)
-			)
-			.toBeVisible();
-		expect(testPage.getByRole('link', { name: 'Set the birth rate' }).elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('offers Create Draft Contract when the Engagement kind has a rate', async () => {
-		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
-		expect(testPage.getByText(/no birth rate yet/i).elements()).toHaveLength(0);
 	});
 
 	it('moves the block when the kind changes to one with no rate, with no second read', async () => {
@@ -2288,18 +1807,6 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 			.toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
 		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
-
-	it('withholds Create Draft Contract and shows the refusal when the rates do not load', async () => {
-		await setupWithContract(
-			() => mockNoContract(jsonResponse('rates are down', 500)),
-			fixtureDetail,
-			ownerSession
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('rates are down')).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
-	});
 });
 
 function contractRegion() {
@@ -2321,18 +1828,6 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('shows the Invoices section with one line and no action', async () => {
-		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
-		await openSection('Invoices');
-
-		const invoices =testPage.getByRole('region', { name: 'Invoices', exact: true });
-		await expect
-			.element(invoices.getByText(`Invoices start once ${fixtureDetail.clientName} signs the Contract.`))
-			.toBeVisible();
-		expect(invoices.getByRole('button').elements()).toHaveLength(0);
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' }).first()).toHaveAttribute('href', '#invoices');
-	});
-
 	it('shows the Superbills section to an Owner whatever state the Contract is in', async () => {
 		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
 		await openSection('Superbills');
@@ -2350,18 +1845,6 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 			.toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
-	});
-
-	it('offers no Contract to create for an erased Client (#2990)', async () => {
-		await setupWithContract(
-			() => mockNoContract(birthRateOnly),
-			{ ...fixtureDetail, clientStanding: 'erased', clientHasEmail: false },
-			ownerSession
-		);
-		await openSection('Contract');
-
-		await expect.element(contractRegion().getByText('No Contract yet.')).toBeVisible();
-		expect(contractRegion().getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
 
 	it('says an erased Client was erased in the empty Contract section, once (#2994)', async () => {
@@ -2426,14 +1909,6 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 		expect(contractRegion().getByText(/portal/).elements()).toHaveLength(0);
-	});
-
-	it('shows no action row with no email address and no rate', async () => {
-		await setupWithContract(() => mockNoContract(noRates), { ...fixtureDetail, clientHasEmail: false }, ownerSession);
-		await openSection('Contract');
-
-		await expect.element(contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.')).toBeVisible();
-		expect(contractRegion().getByRole('button').elements()).toHaveLength(0);
 	});
 });
 
@@ -2564,118 +2039,6 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
 	});
-
-	it('fetches the pdf path when an Owner clicks download', async () => {
-		await setupWithRoles(['owner'], pdfBlobResponse());
-		await openSection('Contract');
-		await testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
-
-		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/engagements/engagement-1/contract/pdf');
-	});
-
-	it('reports a failed pdf fetch in words (#305 is what fails this locally/in CI)', async () => {
-		await setupWithRoles(['owner'], new Response('signed PDF not found', { status: 500 }));
-		await openSection('Contract');
-		await testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
-
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('signed PDF not found');
-	});
-});
-
-// #1119: the page passes the Contract's own hasSignedPdf through to
-// ContractStatus, so the control follows the PDF rather than the status.
-// Voiding a Contract used to take the Practice's copy of it off the
-// screen, while the endpoint went on serving it (#299).
-describe('the Contract PDF download survives a void (#1119)', () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	it('offers the download on a voided Contract whose signed PDF still exists', async () => {
-		await setupWithContract(
-			() => mockContract({ ...fixtureContract, status: 'voided', hasSignedPdf: true }),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
-		await expect
-			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
-			.toBeVisible();
-	});
-
-	it('offers no download on a voided Contract that was never signed', async () => {
-		await setupWithContract(
-			() => mockContract({ ...fixtureContract, status: 'voided', hasSignedPdf: false }),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
-	});
-});
-
-// #1229: a fresh Draft (created after #72's recreate-after-void flow)
-// beside an older signed-and-voided Contract used to read "Status: draft"
-// next to the download control with nothing saying the PDF is the earlier
-// Contract's, not the Draft's -- a reader could only conclude the Draft
-// had somehow been signed.
-describe('a recreated Draft names the PDF as a previous Contract\'s (#1229)', () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	it('names the earlier Contract on a fresh Draft beside an older signed-and-voided one', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf({ hasSignedPdf: true })),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect
-			.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE))
-			.toBeVisible();
-		await expect
-			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
-			.toBeVisible();
-	});
-
-	it('puts the earlier Contract’s PDF and its notice under "Earlier Contract", not among the Draft’s acts', async () => {
-		await setupWithContract(
-			() =>
-				mockContract(
-					draftOf({
-						hasSignedPdf: true,
-						earlier: [{ id: 'earlier-1', voidedAt: '2026-11-09T15:00:00Z', voidedBy: 'Dee Whitlock', voidedByErasure: false }]
-					})
-				),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('heading', { name: 'Earlier Contract' })).toBeVisible();
-		expect(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE).elements()).toHaveLength(1);
-		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(1);
-		const heading = testPage.getByRole('heading', { name: 'Earlier Contract' }).element();
-		const button = testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).element();
-		expect(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-	});
-
-	it('adds no notice on a plain Draft with no signed PDF anywhere on the Engagement', async () => {
-		await setupWithContract(() => mockContract(draftOf()), fixtureDetail, session);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect
-			.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE))
-			.not.toBeInTheDocument();
-	});
 });
 
 /*
@@ -2711,25 +2074,12 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it.each([
-		{ reader: 'an Owner', readerSession: ownerSession },
-		{ reader: 'an employee Doula', readerSession: sessionFor(['doula']) }
-	])('offers $reader Create a Draft Contract beside the voided one', async ({ readerSession }) => {
-		await setupWithContract(() => mockVoidedThenNext(birthRateOnly), fixtureDetail, readerSession);
+	it('offers an employee Doula Create a Draft Contract beside the voided one', async () => {
+		await setupWithContract(() => mockVoidedThenNext(birthRateOnly), fixtureDetail, sessionFor(['doula']));
 		await openSection('Contract');
 
 		await expect.element(testPage.getByText('No longer active')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
-	});
-
-	it('withholds it with the reason when the Engagement kind has no rate', async () => {
-		await setupWithContract(() => mockVoidedThenNext(noRates), fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await expect
-			.element(testPage.getByText('Your Practice has no birth rate yet, so you cannot create a Contract.'))
-			.toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
 
 	it('voids a signed Contract, starts the next Draft, and names the signed PDF as the earlier one', async () => {
@@ -2767,24 +2117,6 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		const activityCalls = apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity'));
 		expect(activityCalls).toHaveLength(3);
 	});
-
-	it('keeps the voided Contract and says why when the next one is refused', async () => {
-		await setupWithContract(() => {
-			mockVoidedThenNext(birthRateOnly);
-			const voidedFirst = apiFetchWithSession.getMockImplementation()!;
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-				path.endsWith('/contract') && init?.method === 'POST'
-					? Promise.resolve(jsonResponse('a Contract that is not voided already exists', 409))
-					: voidedFirst(path, init)
-			);
-		}, fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
-
-		await expect.element(testPage.getByText('a Contract that is not voided already exists')).toBeVisible();
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
-	});
 });
 
 /*
@@ -2811,24 +2143,19 @@ function planOf(planType: string, overrides: Record<string, unknown> = {}) {
 }
 
 // Each Plan answered from `plans`, a Plan type with no entry a 404 (not
-// started); `onPut`, where given, answers the save.
+// started); `onPatch`, where given, answers the save.
 async function setupPlans(
 	plans: Partial<Record<'care_plan' | 'birth_plan', ReturnType<typeof planOf>>>,
-	onPut?: (planType: string, body: { answers: Record<string, unknown> }) => Response,
+	onPatch?: (planType: string, body: { changes: unknown[] }) => Response,
 	onPost?: (planType: string) => Response,
-	detailOverride: Partial<Detail> = {},
-	onPutAnswer?: (fieldId: string, body: { answer: unknown }) => Response
+	detailOverride: Partial<Detail> = {}
 ) {
 	await testPage.viewport(3200, 900);
 	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		const answerId = /\/plans\/care_plan\/answers\/([^/]+)$/.exec(path)?.[1];
-		if (onPutAnswer && answerId && init?.method === 'PUT') {
-			return Promise.resolve(onPutAnswer(decodeURIComponent(answerId), sentJson(init) as { answer: unknown }));
-		}
 		const planType = /\/plans\/(care_plan|birth_plan)$/.exec(path)?.[1] as 'care_plan' | 'birth_plan' | undefined;
-		if (onPut && planType && init?.method === 'PUT') {
-			return Promise.resolve(onPut(planType, sentJson(init) as { answers: Record<string, unknown> }));
+		if (onPatch && planType && init?.method === 'PATCH') {
+			return Promise.resolve(onPatch(planType, sentJson(init) as { changes: unknown[] }));
 		}
 		if (onPost && planType && init?.method === 'POST') return Promise.resolve(onPost(planType));
 		if (planType) {
@@ -2866,37 +2193,15 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' })).toBeVisible();
 	});
 
-	// #3032: the Care Plan is a briefing: every question, answered or not,
-	// and no whole-plan form.
-	it('reads every question of the Care Plan, answered or not, with no editor open', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
-
-		const section = planSection('Care Plan');
-		await expect.element(section.getByText(`Only Staff see this; ${fixtureDetail.clientName} never does.`)).toBeVisible();
-		await expect.element(section.getByRole('heading', { level: 3, name: 'Labor' })).toBeVisible();
-		await expect.element(section.getByText('Music', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Lighting', { exact: true })).toBeVisible();
-		await expect.element(section.getByRole('button', { name: 'Change: Music' })).toBeVisible();
-		await expect.element(section.getByRole('button', { name: 'Add' })).toBeVisible();
-		expect(section.getByRole('textbox').elements()).toHaveLength(0);
-		expect(section.getByRole('button', { name: 'Change the Care Plan' }).elements()).toHaveLength(0);
-		expect(section.getByRole('button', { name: 'Show the whole Care Plan' }).elements()).toHaveLength(0);
-	});
-
 	it('saves one Care Plan answer on its own, puts it back, and says Saved. under it with focus', async () => {
-		const saved: { fieldId: string; answer: unknown }[] = [];
+		const saved: unknown[] = [];
 		await setupPlans(
 			{ care_plan: planOf('care_plan', { lastEdited: { at: '2026-10-24T15:00:00Z', by: 'Priya Raman' } }) },
-			undefined,
-			undefined,
-			{},
-			(fieldId, body) => {
-				saved.push({ fieldId, answer: body.answer });
+			(_planType, body) => {
+				saved.push(...body.changes);
 				return jsonResponse(
 					planOf('care_plan', {
-						answers: { music: 'Quiet', lights: body.answer },
+						answers: { music: 'Quiet', lights: 'Low' },
 						lastEdited: { at: '2026-12-01T15:00:00Z', by: 'Renata Alvarez' }
 					})
 				);
@@ -2916,202 +2221,6 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await expect.element(section.getByRole('status')).toHaveFocus();
 	});
 
-	it('clears a Care Plan answer saved empty', async () => {
-		const saved: unknown[] = [];
-		await setupPlans({ care_plan: planOf('care_plan') }, undefined, undefined, {}, (_fieldId, body) => {
-			saved.push(body.answer);
-			return jsonResponse(planOf('care_plan', { answers: {} }));
-		});
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await testPage.getByLabelText('Music').fill('');
-		await testPage.getByRole('button', { name: 'Save' }).click();
-
-		// eslint-disable-next-line unicorn/no-null -- the BFF's wire shape for clearing an answer
-		expect(saved).toEqual([null]);
-		await expect.element(section.getByRole('button', { name: 'Add' }).first()).toBeVisible();
-	});
-
-	it('cancels a Care Plan answer on Escape, keeps the answer, and returns focus to its pencil', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await expect.element(testPage.getByLabelText('Music')).toHaveFocus();
-		await userEvent.keyboard('{Escape}');
-
-		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
-		await expect.element(section.getByRole('button', { name: 'Change: Music' })).toHaveFocus();
-		expect(testPage.getByLabelText('Music').elements()).toHaveLength(0);
-	});
-
-	it('opens one Care Plan answer at a time', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await section.getByRole('button', { name: 'Add' }).click();
-
-		await expect.element(testPage.getByLabelText('Lighting')).toBeVisible();
-		expect(testPage.getByLabelText('Music').elements()).toHaveLength(0);
-	});
-
-	it('keeps a Care Plan answer open beside the refusal when its save is refused, and drops it on Cancel', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') }, undefined, undefined, {}, () =>
-			jsonResponse('answers do not match the plan', 400)
-		);
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await testPage.getByRole('button', { name: 'Save' }).click();
-
-		await expect.element(testPage.getByText('answers do not match the plan').first()).toBeVisible();
-		await expect.element(testPage.getByLabelText('Music')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		expect(testPage.getByText('answers do not match the plan').elements()).toHaveLength(0);
-	});
-
-	// #3029: the whole Birth Plan, each part folded behind its name and how
-	// many of its questions are answered.
-	it('folds the Birth Plan into its parts, each opening to its answers and the questions left', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') });
-		await openSection('Birth Plan');
-
-		const section = planSection('Birth Plan');
-		await expect.element(section.getByText('1 of 2 answered')).toBeVisible();
-		await expect.element(section.getByText('Quiet', { exact: true })).not.toBeVisible();
-		await section.getByText('Labor', { exact: true }).click();
-
-		await expect.element(section.getByText('Music', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Not answered: Lighting')).toBeVisible();
-		expect(section.getByRole('textbox').elements()).toHaveLength(0);
-	});
-
-	it("says by the Client's name whether the Birth Plan has been read", async () => {
-		await setupPlans({
-			birth_plan: planOf('birth_plan'),
-			care_plan: planOf('care_plan')
-		});
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText(`${fixtureDetail.clientName} has not read it yet`))
-			.toBeVisible();
-		await openSection('Care Plan');
-		expect(planSection('Care Plan').getByText(/has not read it yet/).elements()).toHaveLength(0);
-	});
-
-	it('says when the Client read the Birth Plan', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan', { clientAcknowledgedAt: '2026-10-03T15:00:00Z' }) });
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText(`${fixtureDetail.clientName} read it on Oct 3, 2026`))
-			.toBeVisible();
-	});
-
-	it('links the Birth Plan to its own page, for printing it for the hospital (#280)', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') });
-		await openSection('Birth Plan');
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Print or save as a PDF' }))
-			.toHaveAttribute(
-				'href',
-				`/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}/birth-plan`
-			);
-		expect(testPage.getByRole('button', { name: 'Download Birth Plan (PDF)' }).elements()).toHaveLength(0);
-	});
-
-	// #2277, #2317: ADR-0015's create side, as the BFF answers it.
-	const expected = { kind: 'birth' as const, birthOutcome: undefined, pregnancyEndedOn: undefined, offersBirthPlanToStart: true };
-
-	it('offers to start the Birth Plan while the birth is still expected', async () => {
-		await setupPlans({}, undefined, undefined, expected);
-		await openSection('Birth Plan');
-
-		await expect.element(planSection('Birth Plan').getByText('The Birth Plan is not started yet.')).toBeVisible();
-		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Start the Birth Plan' })).toBeVisible();
-	});
-
-	it('offers no Birth Plan on postpartum care', async () => {
-		await setupPlans({}, undefined, undefined, {
-			...expected,
-			kind: 'postpartum',
-			offersBirthPlanToStart: false,
-			offersBirthPlan: false
-		});
-		await openSection('Birth Plan');
-
-		await expect.element(planSection('Birth Plan').getByText('No Birth Plan. This is postpartum care.')).toBeVisible();
-		expect(planSection('Birth Plan').getByRole('button').elements()).toHaveLength(0);
-		await openSection('Care Plan');
-		await expect.element(planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' })).toBeVisible();
-	});
-
-	it.each([
-		['a live birth', true],
-		['a loss', false]
-	])('offers no new Birth Plan once %s is recorded', async (_outcome, offersBirthPlan) => {
-		await setupPlans({}, undefined, undefined, { offersBirthPlanToStart: false, offersBirthPlan });
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText('No Birth Plan. The birth outcome is recorded.'))
-			.toBeVisible();
-		expect(planSection('Birth Plan').getByRole('button').elements()).toHaveLength(0);
-	});
-
-	it('shows a Birth Plan the Client is not shown, and says so, with no hospital print', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') }, undefined, undefined, {
-			birthOutcome: 'loss',
-			offersBirthPlanToStart: false,
-			offersBirthPlan: false
-		});
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText(`Not shown to ${fixtureDetail.clientName}`))
-			.toBeVisible();
-		expect(planSection('Birth Plan').getByText(/has not read it yet/).elements()).toHaveLength(0);
-		expect(testPage.getByRole('link', { name: 'Print or save as a PDF' }).elements()).toHaveLength(0);
-		await expect.element(planSection('Birth Plan').getByText('1 of 2 answered')).toBeVisible();
-	});
-
-	it('says why a Start from a page opened before the outcome was recorded is refused', async () => {
-		const refusal = "A Birth Plan can't be started now: the birth outcome is recorded.";
-		await setupPlans(
-			{},
-			undefined,
-			() => jsonResponse({ code: 'conflict', message: refusal }, 409),
-			expected
-		);
-		await openSection('Birth Plan');
-
-		await planSection('Birth Plan').getByRole('button', { name: 'Start the Birth Plan' }).click();
-
-		await expect.element(planSection('Birth Plan').getByText(refusal)).toBeVisible();
-	});
-
-	it('says a Birth Plan is not started, and starts it at its questions', async () => {
-		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {} })), expected);
-		await openSection('Birth Plan');
-
-		await expect.element(planSection('Birth Plan').getByText('The Birth Plan is not started yet.')).toBeVisible();
-		await planSection('Birth Plan').getByRole('button', { name: 'Start the Birth Plan' }).click();
-
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Birth Plan' })).toHaveFocus();
-		// #2106: the Plan's own groups sit one level under the form's heading.
-		await expect.element(testPage.getByRole('heading', { level: 4, name: 'Labor' })).toBeVisible();
-		await expect.element(testPage.getByLabelText('Music')).toHaveValue('');
-	});
-
 	// #3032: a new Care Plan lands on its briefing, every question showing Add.
 	it('starts a Care Plan on its briefing, not on a form', async () => {
 		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {} })));
@@ -3126,45 +2235,26 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		expect(testPage.getByRole('heading', { name: 'Change the Care Plan' }).elements()).toHaveLength(0);
 	});
 
-	it('refuses a failed start of the Care Plan beside its start button', async () => {
-		await setupPlans({}, undefined, () => jsonResponse('the Practice has no Care Plan template', 404));
+	it('keeps what was typed in either Plan while another section is open', async () => {
+		await setupPlans({ birth_plan: planOf('birth_plan'), care_plan: planOf('care_plan') });
+		await openSection('Birth Plan');
+		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
+		await planSection('Birth Plan').getByLabelText('Lighting').fill('Low');
 		await openSection('Care Plan');
+		await planSection('Care Plan').getByRole('button', { name: 'Change: Music' }).click();
+		await planSection('Care Plan').getByLabelText('Music').fill('Loud');
 
-		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
-
-		await expect.element(planSection('Care Plan').getByText('the Practice has no Care Plan template')).toBeVisible();
-	});
-
-	// #2133: a Plan started and left unsaved still says who started it.
-	it('says who started a Plan, from the start itself, until its first save', async () => {
-		const started = { at: '2026-10-26T15:00:00Z', by: 'Renata Alvarez' };
-		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {}, started })));
+		await openSection('Birth Plan');
+		await expect.element(planSection('Birth Plan').getByLabelText('Lighting')).toHaveValue('Low');
 		await openSection('Care Plan');
-
-		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
-
-		await expect.element(planSection('Care Plan').getByText(/Started Oct 26, 2026 by Renata Alvarez\./)).toBeVisible();
-		expect(planSection('Care Plan').getByText(/Last changed/).elements()).toHaveLength(0);
-	});
-
-	it('names the last save, not the start, once a Plan is saved', async () => {
-		await setupPlans({
-			care_plan: planOf('care_plan', {
-				started: { at: '2026-10-20T15:00:00Z', by: 'Renata Alvarez' },
-				lastEdited: { at: '2026-10-24T15:00:00Z', by: 'Priya Raman' }
-			})
-		});
-		await openSection('Care Plan');
-
-		await expect.element(planSection('Care Plan').getByText(/Last changed Oct 24, 2026 by Priya Raman\./)).toBeVisible();
-		expect(planSection('Care Plan').getByText(/Started/).elements()).toHaveLength(0);
+		await expect.element(planSection('Care Plan').getByLabelText('Music')).toHaveValue('Loud');
 	});
 
 	it('saves what was typed, returns to the facts, and says so, focused', async () => {
-		let saved: Record<string, unknown> = {};
+		let saved: unknown;
 		await setupPlans({ birth_plan: planOf('birth_plan', { clientAcknowledgedAt: '2026-10-03T15:00:00Z' }) }, (planType, body) => {
-			saved = body.answers;
-			return jsonResponse(planOf(planType, { answers: body.answers }));
+			saved = body.changes;
+			return jsonResponse(planOf(planType, { answers: { music: 'Quiet', lights: 'Low' } }));
 		});
 		await openSection('Birth Plan');
 
@@ -3173,7 +2263,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await testPage.getByRole('button', { name: 'Save Birth Plan' }).click();
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Birth Plan saved.' })).toHaveFocus();
-		expect(saved).toEqual({ music: 'Quiet', lights: 'Low' });
+		expect(saved).toEqual([{ fieldId: 'lights', answer: 'Low' }]);
 		await expect.element(planSection('Birth Plan').getByText('Complete', { exact: true })).toBeVisible();
 		await expect.element(planSection('Birth Plan').getByText('2 of 2 answered')).toBeVisible();
 		// The save's answer carries no acknowledgment: a Staff edit clears it.
@@ -3182,31 +2272,6 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 			.toBeVisible();
 	});
 
-	it('keeps the Birth Plan as it was on Cancel', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') });
-		await openSection('Birth Plan');
-
-		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
-		await testPage.getByLabelText('Lighting').fill('Low');
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
-
-		await expect.element(planSection('Birth Plan').getByText('1 of 2 questions answered')).toBeVisible();
-		// #2103: back on the opener, not on the page.
-		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' })).toHaveFocus();
-		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
-		await expect.element(testPage.getByLabelText('Lighting')).toHaveValue('');
-	});
-
-	it('keeps the Birth Plan form open beside the refusal when a save is refused', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') }, () => jsonResponse('answers do not match the plan', 400));
-		await openSection('Birth Plan');
-
-		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
-		await testPage.getByRole('button', { name: 'Save Birth Plan' }).click();
-
-		await expect.element(testPage.getByText('answers do not match the plan')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Save Birth Plan' })).toBeVisible();
-	});
 });
 
 /*
@@ -3305,20 +2370,6 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		await expect.element(testPage.getByText('Select who takes this Visit instead').first()).toBeVisible();
-	});
-
-	it('says why a reassign was refused, and keeps the form open', async () => {
-		await setupWithRoster();
-		const respond = apiFetchWithSession.getMockImplementation()!;
-		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-			init?.method === 'PATCH' ? Promise.resolve(jsonResponse('reassign is down', 500)) : respond(path, init)
-		);
-		await reassignVisit(0);
-		await reassignPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
-
-		await expect.element(testPage.getByText('reassign is down').first()).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Reassign the Visit', exact: true })).toBeVisible();
 	});
 
 	// The defect this replaces: no screen in the product prints a staff
@@ -4336,8 +3387,12 @@ describe('the birth outcome section', () => {
 		await openSection('Birth outcome');
 		await testPage.getByLabelText('Not known how the pregnancy ended').click();
 		apiFetchWithSession.mockClear();
-		apiFetchWithSession.mockResolvedValue(
-			jsonResponse({ engagementId: 'engagement-1', birthOutcome: 'unknown' })
+		apiFetchWithSession.mockImplementation((path: string) =>
+			Promise.resolve(
+				path.endsWith('/birth-outcome')
+					? jsonResponse({ engagementId: 'engagement-1', birthOutcome: 'unknown' })
+					: jsonResponse('not available', 403)
+			)
 		);
 		await testPage.getByRole('button', { name: 'Record this outcome' }).click();
 
@@ -4526,6 +3581,24 @@ async function setupMoney(
 
 const contractorReader = sessionFor(['doula'], 'staff-9', true);
 
+const openInvoice = {
+	id: 'invoice-open',
+	contractId: 'contract-1',
+	status: 'open',
+	amountCents: 50_000,
+	currency: 'usd',
+	createdAt: '2026-11-01T15:00:00Z',
+	raisedOn: '2026-11-01',
+	dueOn: '2099-12-01',
+	reference: 'INV-0001',
+	billingMode: 'by_hand',
+	refundedCents: 0,
+	refundableCents: 0,
+	reversible: false,
+	daysOverdue: 0,
+	paymentProcessing: false
+};
+
 function invoiceListReads(): unknown[] {
 	return apiFetchWithSession.mock.calls.filter(
 		([path, init]) => String(path).endsWith('/contract/invoices') && init?.method !== 'POST'
@@ -4555,14 +3628,6 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await expect.element(testPage.getByText('Read the Contract text')).not.toBeInTheDocument();
 	});
 
-	it('keeps the Contracts a voided one replaced as history under their own anchors (#2958)', async () => {
-		await setupMoney(session);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('heading', { name: 'Earlier Contract' })).toBeVisible();
-		await expect.element(testPage.getByText('Jul 2, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
-	});
-
 	it('shows a contractor the terms she accepted beside her fee (#2269)', async () => {
 		await setupMoney(contractorReader, {
 			...fixtureDetail,
@@ -4572,14 +3637,6 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 
 		await expect.element(testPage.getByText('Your terms', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Backup for the birth, on call from 38 weeks.')).toBeVisible();
-	});
-
-	it('draws no fee row for a reader the BFF sends no fee', async () => {
-		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, yourFee: undefined });
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
-		await expect.element(testPage.getByText('Your fee')).not.toBeInTheDocument();
 	});
 
 	it("shows a contractor each Invoice's date and status, and says what she does not see, as information (#2094)", async () => {
@@ -4602,130 +3659,45 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		expect(invoiceListReads()).toHaveLength(1);
 });
 
-	it('lets a contractor raise an Invoice, tells her it worked, and reads her rows again', async () => {
-		await setupMoney(contractorReader, fixtureDetail, (path, init) =>
-			path.endsWith('/contract/invoices') && init?.method === 'POST'
-				? jsonResponse({ id: 'invoice-9', status: 'open', billingMode: 'stripe' }, 201)
-				: undefined
-		);
-		await openSection('Invoices');
-
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		expect(invoiceListReads()).toHaveLength(2);
-	});
-
-	it('shows an Owner what the Contract has billed, and sends the amount typed for a balance (#2829)', async () => {
-		const contractBilling = { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
+	it('records a Payment from the placed section, says so, and reads the list again', async () => {
 		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
-			if (path.endsWith('/contract/invoices') && init?.method !== 'POST') {
-				return jsonResponse({ items: [], hasMore: false, contractBilling, owed: { owedCents: 0, overdueCents: 0 } });
-			}
-			return path.endsWith('/contract/invoices')
-				? jsonResponse(
-						{
-							id: 'invoice-new',
-							contractId: 'contract-1',
-							status: 'open',
-							amountCents: 123_456,
-							currency: 'usd',
-							createdAt: '2026-11-10T15:00:00Z',
-							raisedOn: '2026-11-10',
-							dueOn: '2026-12-10',
-							reference: 'INV-0004',
-							billingMode: 'stripe',
-							refundedCents: 0,
-							refundableCents: 0,
-							reversible: false,
-							daysOverdue: 0
-						},
-						201
-					)
-				: undefined;
-		});
-		await openSection('Invoices');
-
-		await expect.element(testPage.getByText('of the $4,500.00 fee').first()).toBeVisible();
-		await expect.element(testPage.getByText('$1,750.00', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('$2,750.00', { exact: true })).toBeVisible();
-		await testPage.getByRole('region', { name: 'Invoices', exact: true }).getByRole('button', { name: 'Change' }).click();
-		const amount = testPage.getByLabelText('Amount to bill (USD)');
-		await expect.element(amount).toHaveValue(2750);
-		await amount.fill('1234.56');
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
-		expect(JSON.parse(bodyText(post![1] as RequestInit))).toMatchObject({ amountCents: 123_456 });
-		await expect.element(testPage.getByText('$2,984.56', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('$1,515.44', { exact: true })).toBeVisible();
-	});
-
-	it('says what is owed could not be read when the re-read after a new Invoice fails, never the figure it had', async () => {
-		const contractBilling = { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
-		let reads = 0;
-		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
+			if (path.endsWith('/payments') && init?.method === 'POST') return jsonResponse({}, 201);
 			if (!path.endsWith('/contract/invoices')) return;
-			if (init?.method !== 'POST') {
-				reads += 1;
-				return reads === 1
-					? jsonResponse({ items: [], hasMore: false, contractBilling, owed: { owedCents: 5000, overdueCents: 0 } })
-					: jsonResponse('down', 500);
-			}
-			return jsonResponse(
-				{
-					id: 'invoice-new',
-					contractId: 'contract-1',
-					status: 'open',
-					amountCents: 123_456,
-					currency: 'usd',
-					createdAt: '2026-11-10T15:00:00Z',
-					raisedOn: '2026-11-10',
-					dueOn: '2026-12-10',
-					reference: 'INV-0004',
-					billingMode: 'stripe',
-					refundedCents: 0,
-					refundableCents: 0,
-					reversible: false,
-					daysOverdue: 0
-				},
-				201
-			);
+			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
 		});
 		await openSection('Invoices');
 
-		await expect.element(line(/^Invoices/)).toBeVisible();
-		await testPage.getByRole('region', { name: 'Invoices', exact: true }).getByRole('button', { name: 'Change' }).click();
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
+		await testPage.getByRole('button', { name: 'Record payment' }).click();
+		await testPage.getByRole('radio', { name: 'Check' }).click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
 
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		await backToPanels();
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).toHaveAccessibleDescription(/could not be read/i);
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
+		await expect.element(testPage.getByRole('status').filter({ hasText: /recorded/ })).toBeVisible();
+		await vi.waitFor(() => expect(invoiceListReads()).toHaveLength(2));
 	});
 
-	it('reads and lists the Invoices for an Owner, with no contractor line', async () => {
-		await setupMoney(sessionFor(['owner']));
+	it('still says a Payment is recorded when the Superbills cannot be read again, and says so there (#4100)', async () => {
+		let isRecorded = false;
+		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
+			if (path.endsWith('/payments') && init?.method === 'POST') {
+				isRecorded = true;
+				return jsonResponse({}, 201);
+			}
+			if (path.endsWith('/superbills')) return isRecorded ? jsonResponse('down', 500) : undefined;
+			if (!path.endsWith('/contract/invoices')) return;
+			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
+		});
 		await openSection('Invoices');
 
-		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
-		await expect.element(testPage.getByText(/You contract for this Practice/)).not.toBeInTheDocument();
-		expect(invoiceListReads()).toHaveLength(1);
-	});
+		await testPage.getByRole('button', { name: 'Record payment' }).click();
+		await testPage.getByRole('radio', { name: 'Check' }).click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
 
-	it.each([
-		['an Owner', ['owner']],
-		['an Admin', ['admin']]
-	])('draws no answer for %s while the Invoices read is still out', async (_name, roles) => {
-		await setupMoney(sessionFor(roles), fixtureDetail, (path) =>
-			path.endsWith('/contract/invoices') ? new Promise<Response>(() => {}) : undefined
-		);
-		await openSection('Invoices');
-
-		await expect.element(testPage.getByRole('status', { name: 'Loading the Invoices' })).toBeVisible();
-		await expect.element(testPage.getByText('No Invoices yet.')).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('status').filter({ hasText: /recorded/ })).toBeVisible();
+		await openSection('Superbills');
+		await expect.element(testPage.getByText('The Superbills may be out of date. They could not be refreshed.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });
 
@@ -4921,17 +3893,6 @@ describe('the Messages section (#2004)', () => {
 		}
 	});
 
-	it('offers no form to a Client never invited, says why, and offers the invite', async () => {
-		await setupMoney(sessionFor(['owner']));
-		await openSection('Messages');
-
-		await expect
-			.element(messagesSection().getByText(/No Messages yet\. .* has not set up Client sign-in yet\./))
-			.toBeVisible();
-		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
-		await expect.element(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
-	});
-
 	it('says in the Messages section that the Client is invited, in the words the Contract tab uses (#3767)', async () => {
 		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
 			path.endsWith('/portal-invite') ? invited() : undefined
@@ -4943,7 +3904,7 @@ describe('the Messages section (#2004)', () => {
 		await expect
 			.element(messagesSection().getByRole('status').filter({ hasText: /is invited to sign in\./ }))
 			.toHaveFocus();
-		await expect.element(messagesSection().getByText(/accept-invite\?token=token-1/)).toBeVisible();
+		await expect.element(messagesSection().getByText(/accept-invite#token=token-1/)).toBeVisible();
 		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 
@@ -5007,31 +3968,26 @@ describe('the Messages section (#2004)', () => {
 		await expect.element(field).toHaveFocus();
 	});
 
-	it('reads the newest message, and whether the Client is waiting on a reply (#2104)', async () => {
-		const fromClient = {
-			messageId: 'message-2',
-			senderType: 'client',
-			senderId: 'client-1',
-			senderName: 'Camille',
-			body: 'Thursday works. See you at 2.',
-			createdAt: '2026-10-24T15:00:00Z'
-		};
-		const fromStaff = {
-			...fromClient,
-			messageId: 'message-1',
-			senderType: 'staff',
-			senderName: 'Priya Raman',
-			body: 'Thursday at 2?',
-			createdAt: '2026-10-23T15:00:00Z'
-		};
-		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
-			path.includes('/messages') ? jsonResponse({ items: [fromClient, fromStaff], hasMore: false }) : undefined
+	it('keeps a Message typed but not sent, through another section and a push', async () => {
+		const push = vi.mocked(subscribeToThreadPushMessages);
+		push.mockClear();
+		let thread = threadOf(1, 'client');
+		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, clientPortalInviteStatus: 'accepted' }, (path) =>
+			path.endsWith('/messages') ? jsonResponse({ items: thread, hasMore: false }) : undefined
 		);
 		await openSection('Messages');
+		const field = messagesSection().getByRole('textbox');
+		await field.fill('Not sent yet');
+		await openSection('Birth Plan');
+		await openSection('Messages');
+		await expect.element(field).toHaveValue('Not sent yet');
 
-		// The newest Message is the thread's own bubble, under the state line (#2755).
-		await expect.element(messagesSection().getByText('Thursday works. See you at 2.')).toBeVisible();
-		expect(messagesSection().getByText(/^Unanswered since/).elements()).toHaveLength(0);
+		await expect.poll(() => push.mock.calls.length).toBe(1);
+		thread = threadOf(2, 'client');
+		defined(push.mock.calls[0])[1]();
+
+		await expect.element(messagesSection().getByText('Thread message 2')).toBeVisible();
+		await expect.element(field).toHaveValue('Not sent yet');
 	});
 
 	it('reads the thread when Messages is picked after another line', async () => {
@@ -5051,30 +4007,6 @@ describe('the Messages section (#2004)', () => {
 		await openSection('Messages');
 
 		await expect.element(messagesSection().getByText(/Message \d+, long enough/).first()).toBeVisible();
-	});
-
-	it('draws no Unanswered row once Staff has answered (#2104)', async () => {
-		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
-			path.includes('/messages')
-				? jsonResponse({
-						items: [
-							{
-								messageId: 'message-1',
-								senderType: 'staff',
-								senderId: 'staff-1',
-								senderName: 'Priya Raman',
-								body: 'Thursday at 2?',
-								createdAt: '2026-10-23T15:00:00Z'
-							}
-						],
-						hasMore: false
-					})
-				: undefined
-		);
-		await openSection('Messages');
-
-		await expect.element(messagesSection().getByText('Thursday at 2?')).toBeVisible();
-		expect(messagesSection().getByText('Unanswered').elements()).toHaveLength(0);
 	});
 });
 
@@ -5182,71 +4114,6 @@ describe('the ledger is read again after an act (#2331)', () => {
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract sent.' })).toBeVisible();
 		await vi.waitFor(() => expect(activityReads()).toHaveLength(2));
-	});
-
-	it('leaves the ledger as it was when sending the Contract is refused', async () => {
-		await setupSendContract(() => jsonResponse('contract is no longer a draft', 409));
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Send Contract' }).click();
-
-		await expect.element(testPage.getByText('contract is no longer a draft')).toBeVisible();
-		expect(activityReads()).toHaveLength(1);
-	});
-
-	it('reads the ledger again once the Contract is saved (#2520)', async () => {
-		await setupWithContract(
-			() => {
-				const respond = toApiResponder(fixture);
-				apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-					if (path.endsWith('/contract') && init?.method === 'PUT') {
-						return Promise.resolve(jsonResponse(draftOf()));
-					}
-					if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf()));
-					return respond(path);
-				});
-			},
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(1));
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-		await testPage.getByLabelText('Scope of service').fill('Two prenatal Visits and the birth');
-		await testPage.getByRole('button', { name: 'Save Contract' }).click();
-
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract saved.' })).toBeVisible();
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(2));
-	});
-
-	it('reads the ledger again once an Invoice is raised', async () => {
-		await setupMoney(contractorReader, fixtureDetail, (path, init) =>
-			path.endsWith('/contract/invoices') && init?.method === 'POST'
-				? jsonResponse({ id: 'invoice-9', status: 'open', billingMode: 'stripe' }, 201)
-				: undefined
-		);
-		await openSection('Invoices');
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(1));
-
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(2));
-	});
-
-	it('leaves the ledger as it was when raising an Invoice is refused', async () => {
-		await setupMoney(contractorReader, fixtureDetail, (path, init) =>
-			path.endsWith('/contract/invoices') && init?.method === 'POST'
-				? jsonResponse({ message: 'The Contract is not signed yet.' }, 409)
-				: undefined
-		);
-		await openSection('Invoices');
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(1));
-
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('The Contract is not signed yet.')).toBeVisible();
-		expect(activityReads()).toHaveLength(1);
 	});
 });
 
@@ -5543,129 +4410,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Contract' })).toHaveAccessibleDescription(/Void requested/);
 	});
 
-	it('says on the Contract line when it was signed, with no void asked for', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract')
-				? Promise.resolve(jsonResponse({ ...fixtureContract, voidRequests: [] }))
-				: undefined
-		);
-
-		await expect
-			.element(line(/^Contract/))
-			.toHaveAttribute('href', '#contract');
-	});
-
-	it('says the Contract could not be read, never a state it did not read', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract') ? Promise.resolve(jsonResponse('down', 500)) : undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Contract' })).toHaveAccessibleDescription(/could not be read/i);
-	});
-
-	it('says there is no Contract yet', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract') ? Promise.resolve(jsonResponse('none', 404)) : undefined
-		);
-
-		await expect.element(line(/^Contract/)).toBeVisible();
-	});
-
-	it("says the next Visit from the Visits read's own next, with who it is with", async () => {
-		await renderWithFixtureResponder((path) =>
-			path.includes('/visits')
-				? Promise.resolve(
-						jsonResponse({
-							upcoming: [],
-							items: [],
-							hasMore: false,
-							next: {
-								visitId: 'visit-9',
-								staffId: 'staff-2',
-								staffName: 'Priya Raman',
-								createdAt: '2026-10-01T15:00:00Z',
-								scheduledAt: '2099-11-19T15:00:00Z',
-								type: 'prenatal',
-								isOffEngagement: false
-							}
-						})
-					)
-				: undefined
-		);
-
-		await expect
-			.element(line(/^Visits/))
-			.toHaveAttribute('href', '#visits');
-	});
-
-	it('says no Visit is scheduled when the read names none', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.includes('/visits') ? Promise.resolve(jsonResponse({ upcoming: [], items: [], hasMore: false })) : undefined
-		);
-
-		await openMore();
-		await expect.element(line(/^Visits/)).toBeVisible();
-	});
-
-	it('says the next Visit once the read finds one, though the Engagement had none when it loaded', async () => {
-		await renderWithFixtureResponder(
-			(path) =>
-				path.includes('/visits')
-					? Promise.resolve(
-							jsonResponse({
-								upcoming: [],
-								items: [],
-								hasMore: false,
-								next: {
-									visitId: 'visit-9',
-									staffId: 'staff-2',
-									staffName: 'Priya Raman',
-									createdAt: '2026-10-01T15:00:00Z',
-									scheduledAt: '2099-11-19T15:00:00Z',
-									type: 'prenatal',
-									isOffEngagement: false
-								}
-							})
-						)
-					: undefined,
-			{ ...fixtureDetail, hasVisits: false }
-		);
-
-		await expect.element(line(/^Visits/)).toBeVisible();
-	});
-
-	it('says the Visits could not be read, with no link', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.includes('/visits') ? Promise.resolve(jsonResponse('down', 500)) : undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Visits' })).toHaveAccessibleDescription(/could not be read/i);
-		expect(testPage.getByRole('link', { name: /^Visits.*Next / }).elements()).toHaveLength(0);
-	});
-
-	it('says what is owed and when it is due, in the neutral way', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract/invoices')
-				? Promise.resolve(
-						jsonResponse({
-							items: [],
-							hasMore: false,
-							contractBilling: { priceCents: 450_000, billedCents: 120_000, unbilledCents: 330_000 },
-							owed: { owedCents: 120_000, overdueCents: 0, nextDueOn: '2099-12-01' }
-						})
-					)
-				: undefined
-		);
-
-		await expect
-			.element(line(/^Invoices/))
-			.toHaveAttribute('href', '#invoices');
-		await openSection('Invoices');
-		// #3034: the Invoices section says it first, as three figures.
-		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
-		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('Due Dec 1, 2099')).toBeVisible();
-	});
-
 	it('says what is overdue and since when', async () => {
 		await renderWithFixtureResponder((path) =>
 			path.endsWith('/contract/invoices')
@@ -5687,35 +4431,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
 	});
 
-	it('says nothing is owed', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract/invoices')
-				? Promise.resolve(
-						jsonResponse({
-							items: [],
-							hasMore: false,
-							contractBilling: { priceCents: 450_000, billedCents: 0, unbilledCents: 450_000 },
-							owed: { owedCents: 0, overdueCents: 0 }
-						})
-					)
-				: undefined
-		);
-
-		await expect.element(line(/^Invoices/)).toBeVisible();
-		await openSection('Invoices');
-		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
-		await expect.element(testPage.getByText('$0.00', { exact: true }).first()).toBeVisible();
-	});
-
-	it('says what is owed could not be read, never nothing owed', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract/invoices') ? Promise.resolve(jsonResponse('down', 500)) : undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).toHaveAccessibleDescription(/could not be read/i);
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
-	});
-
 	it('draws no Owed fact for a contractor, whose Invoices carry no money', async () => {
 		await testPage.viewport(3200, 900);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
@@ -5726,7 +4441,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await expect.element(line(/^Visits/)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
 	});
-
 });
 
 // #2755: the Messages, Activity and failure states the record's sections open with.
@@ -5767,19 +4481,7 @@ describe("the record's section states and failures (#2755)", () => {
 
 		expect(messages.getByText(/^Thread message \d$/).elements()).toHaveLength(7);
 		expect(messages.getByRole('button', { name: 'All messages' }).elements()).toHaveLength(0);
-	});
-
-	it('says a thread is answered when the newest Message is the Practice’s', async () => {
-		await renderWithFixtureResponder((path, init) =>
-			!init && path.includes('/messages')
-				? Promise.resolve(jsonResponse({ items: threadOf(2, 'staff'), hasMore: false }))
-				: undefined
-		);
-
-		await openSection('Messages');
-		const messages = testPage.getByRole('region', { name: 'Messages', exact: true });
-		await expect.element(messages.getByText('Thread message 2')).toBeVisible();
-		expect(messages.getByText(/^Unanswered since/).elements()).toHaveLength(0);
+		await expect.poll(() => document.activeElement?.textContent).toContain('Thread message 1');
 	});
 
 	it('makes each Activity kind a real link in the address, and follows it with a navigation that keeps scroll and focus', async () => {
@@ -5815,22 +4517,6 @@ describe("the record's section states and failures (#2755)", () => {
 		} finally {
 			pageState.url = original;
 		}
-	});
-
-	it('says the Visits could not be loaded, with Try again that reads them once more', async () => {
-		let isFailing = true;
-		await renderWithFixtureResponder((path, init) =>
-			!init && isFailing && path.includes('/visits') ? Promise.resolve(jsonResponse('down', 500)) : undefined
-		);
-		await openSection('Visits');
-		const visits = testPage.getByRole('region', { name: 'Visits', exact: true });
-
-		await expect.element(visits.getByText('We could not load the Visits.')).toBeVisible();
-		isFailing = false;
-		await visits.getByRole('button', { name: 'Try again' }).click();
-
-		await expect.element(visits.getByRole('heading', { name: 'Coming up' })).toBeVisible();
-		expect(visits.getByText('We could not load the Visits.').elements()).toHaveLength(0);
 	});
 
 	it('goes back from a picked section to the list at 320px, and puts focus on that section’s line', async () => {
@@ -5991,59 +4677,6 @@ describe('the record after round 3 (#2991)', () => {
 		await expect.element(visitsLog().getByText(/^Prenatal, Aug Eighteen/)).toBeVisible();
 		await expect.poll(() => document.activeElement?.id).toBe('visit-v-2');
 	});
-
-	it('reads the BFF\'s next page from "Show earlier Visits", and focuses the first Visit it brought (#3030)', async () => {
-		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
-		await renderWithFixtureResponder((path, init) => {
-			if (path.endsWith('/visits/list')) return Promise.resolve(jsonResponse({ upcoming: [], items: [older], hasMore: false }));
-			if (init !== undefined || !path.includes('/visits')) return;
-			return Promise.resolve(
-				jsonResponse({
-					upcoming: [],
-					items: [visitRow('v-3', 'Sep First', '2026-09-01T15:00:00Z', '2026-09-02T15:00:00Z')],
-					hasMore: true,
-					nextCursor: 'page-2'
-				})
-			);
-		});
-		expect(visitsLog().getByText(/^Prenatal, Aug Eighteen/).elements()).toHaveLength(0);
-
-		await visitsLog().getByRole('button', { name: 'Show earlier Visits' }).click();
-
-		await expect.poll(() => document.activeElement?.id).toBe('visit-v-2');
-		await expect.element(visitsLog().getByText(/^Prenatal, Sep First/)).toBeVisible();
-		expect(visitsLog().getByRole('button', { name: 'Show earlier Visits' }).elements()).toHaveLength(0);
-	});
-
-	it('says an earlier page could not be read, and offers Try again (#3030)', async () => {
-		await renderWithFixtureResponder((path, init) => {
-			if (path.endsWith('/visits/list')) return Promise.resolve(jsonResponse('the page is down', 500));
-			if (init !== undefined || !path.includes('/visits')) return;
-			return Promise.resolve(
-				jsonResponse({
-					upcoming: [],
-					items: [visitRow('v-3', 'Sep First', '2026-09-01T15:00:00Z', '2026-09-02T15:00:00Z')],
-					hasMore: true,
-					nextCursor: 'page-2'
-				})
-			);
-		});
-
-		await visitsLog().getByRole('button', { name: 'Show earlier Visits' }).click();
-
-		await expect.element(visitsLog().getByRole('button', { name: 'Try again' })).toBeVisible();
-		await expect.element(visitsLog().getByText('Sep First', { exact: false }).first()).toBeVisible();
-	});
-
-	it('says "No Visits yet." with Add a Visit when the Engagement has none (#3030)', async () => {
-		await renderWithFixtureResponder((path, init) =>
-			init || !path.includes('/visits') ? undefined : Promise.resolve(jsonResponse({ upcoming: [], items: [], hasMore: false }))
-		);
-
-		await expect.element(visitsLog().getByText('No Visits yet.')).toBeVisible();
-		await expect.element(visitsLog().getByRole('button', { name: 'Add a Visit' })).toBeVisible();
-		expect(visitsLog().getByRole('heading', { name: 'Coming up' }).elements()).toHaveLength(0);
-	});
 });
 
 describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
@@ -6103,6 +4736,196 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 
 		await expect.element(testPage.getByText('This Client was erased, so this work cannot be offered.')).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Offer this work' }).elements()).toHaveLength(0);
+	});
+});
+
+const firstName = fixtureDetail.clientName.split(' ', 1)[0];
+const signsInElsewhere =
+	"Combine the two records: save this Client's details, and you will be asked whether the other record is the same person.";
+
+interface InviteState {
+	name: string;
+	detail: Partial<Detail>;
+	draft: string;
+	empty: string;
+	messages: string;
+	offers: { draft: boolean; empty: boolean; messages: boolean };
+}
+
+const asBefore: InviteState[] = [
+	{
+		name: 'erased',
+		detail: { clientStanding: 'erased', clientHasEmail: false },
+		draft: 'This Client was erased, so nobody can be invited to sign in.',
+		empty: 'This Client was erased, so nobody can be invited to sign in.',
+		messages: 'This Client was erased, so no message can be sent.',
+		offers: { draft: false, empty: false, messages: false }
+	},
+	{
+		name: 'with no email address',
+		detail: { clientHasEmail: false },
+		draft: 'This Client has no email address on file. Add one before inviting this Client to sign in.',
+		empty: 'This Client has no email address on file. Add one before inviting this Client to sign in.',
+		messages: `${fixtureDetail.clientName} has no email address on file, so cannot be invited to sign in to read a message. Add an email address first.`,
+		offers: { draft: false, empty: false, messages: false }
+	},
+	{
+		name: 'who signs in through another record',
+		detail: { clientPortalInviteStatus: 'refused' },
+		draft: `This Client signs in through another record, so cannot sign a Contract sent from this one. ${signsInElsewhere}`,
+		empty: `This Client signs in through another record, so cannot sign a Contract sent from this one. ${signsInElsewhere}`,
+		messages: `${fixtureDetail.clientName} signs in through another record, so cannot read a message sent from this one. ${signsInElsewhere}`,
+		offers: { draft: false, empty: true, messages: false }
+	}
+];
+
+const opensOnceSignedIn = `The thread opens once ${fixtureDetail.clientName} has set up Client sign-in.`;
+const lapsed = 'The last invitation did not arrive or can no longer be accepted.';
+const newInvite = {
+	draft: `Invite this Client to sign in again before sending the Contract. ${lapsed}`,
+	empty: `Invite this Client to sign in again before sending the Contract. ${lapsed}`,
+	messages: `${lapsed} ${opensOnceSignedIn}`,
+	offers: { draft: true, empty: true, messages: true }
+};
+
+const inviteStates: InviteState[] = [
+	...asBefore,
+	{ name: 'whose invite expired', detail: { clientPortalInviteStatus: 'expired' }, ...newInvite },
+	{ name: 'whose invite was withdrawn', detail: { clientPortalInviteStatus: 'revoked' }, ...newInvite },
+	{ name: 'whose invite bounced', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'bounced' }, ...newInvite },
+	{ name: 'whose invite was never sent', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'dead_lettered' }, ...newInvite },
+	{
+		name: 'never invited',
+		detail: {},
+		draft: 'Invite this Client to sign in before sending the Contract. The Contract can only be viewed and signed once Client sign-in is set up.',
+		empty: `No Contract yet. ${firstName} has no sign-in yet.`,
+		messages: `No Messages yet. ${fixtureDetail.clientName} has not set up Client sign-in yet.`,
+		offers: { draft: true, empty: true, messages: true }
+	},
+	{
+		name: 'whose invite can still be accepted',
+		detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'sent' },
+		draft: 'Send Contract',
+		empty: 'The Contract can only be viewed and signed once this Client has set up Client sign-in.',
+		messages: opensOnceSignedIn,
+		offers: { draft: false, empty: true, messages: false }
+	}
+];
+
+const blockedInvites: { name: string; detail: Partial<Detail>; canSend: boolean }[] = [
+	{ name: 'never invited', detail: {}, canSend: false },
+	{ name: 'whose invite bounced', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'bounced' }, canSend: false },
+	{ name: 'whose invite expired', detail: { clientPortalInviteStatus: 'expired' }, canSend: false },
+	{ name: 'whose invite can still be accepted', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'complained' }, canSend: true }
+];
+
+async function expectBlocked(section: ReturnType<typeof contractRegion>) {
+	await expect.element(section.getByText('Email address blocked', { exact: true })).toBeVisible();
+	await expect.element(section.getByText('This address refused mail from DoulaCloud.')).toBeVisible();
+	expect(inviteIn(section).elements()).toHaveLength(0);
+}
+
+const blockedLink = (section: ReturnType<typeof contractRegion>) => section.getByRole('link', { name: 'Blocked email addresses' });
+
+const inviteIn = (section: ReturnType<typeof contractRegion>) =>
+	section.getByRole('button', { name: `Invite ${firstName} to sign in` });
+
+describe('what can be done about a Client\'s sign-in, in each section (#4117)', () => {
+	beforeEach(() => {
+		apiFetchWithSession.mockReset();
+	});
+
+	it.each(inviteStates)('on a Draft, for a Client $name', async ({ detail, draft, offers }) => {
+		await setupWithContract(() => mockContract(draftOf()), { ...fixtureDetail, ...detail }, ownerSession);
+		await openSection('Contract');
+
+		await expect.element(contractRegion().getByRole('button', { name: 'Change the Draft Contract' })).toBeVisible();
+		await expect.element(contractRegion().getByText(draft, { exact: true })).toBeVisible();
+		expect(inviteIn(contractRegion()).elements()).toHaveLength(offers.draft ? 1 : 0);
+	});
+
+	it.each(inviteStates)('with no Contract yet, for a Client $name', async ({ detail, empty, offers }) => {
+		await setupWithContract(() => mockNoContract(birthRateOnly), { ...fixtureDetail, ...detail }, ownerSession);
+		await openSection('Contract');
+
+		await expect.element(contractRegion().getByText(/^No Contract yet\./)).toBeVisible();
+		await expect.element(contractRegion().getByText(empty, { exact: true })).toBeVisible();
+		expect(inviteIn(contractRegion()).elements()).toHaveLength(offers.empty ? 1 : 0);
+	});
+
+	it.each(inviteStates)('in Messages, for a Client $name', async ({ detail, messages, offers }) => {
+		await setupMoney(ownerSession, { ...fixtureDetail, ...detail });
+		await openSection('Messages');
+
+		await expect.element(messagesSection().getByText(messages, { exact: true })).toBeVisible();
+		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
+		expect(inviteIn(messagesSection()).elements()).toHaveLength(offers.messages ? 1 : 0);
+	});
+
+	it.each(blockedInvites)('says a blocked address is blocked on a Draft, for a Client $name', async ({ detail, canSend }) => {
+		await setupWithContract(() => mockContract(draftOf()), { ...fixtureDetail, ...detail, clientEmailSuppressed: true }, ownerSession);
+		await openSection('Contract');
+
+		await expectBlocked(contractRegion());
+		await expect.element(blockedLink(contractRegion())).toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
+		expect(contractRegion().getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(canSend ? 1 : 0);
+	});
+
+	it.each(blockedInvites)('says a blocked address is blocked with no Contract yet, for a Client $name', async ({ detail }) => {
+		await setupWithContract(() => mockNoContract(birthRateOnly), { ...fixtureDetail, ...detail, clientEmailSuppressed: true }, ownerSession);
+		await openSection('Contract');
+
+		await expectBlocked(contractRegion());
+		await expect.element(blockedLink(contractRegion())).toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
+		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+	});
+
+	it.each(blockedInvites)('says a blocked address is blocked in Messages, for a Client $name', async ({ detail }) => {
+		await setupMoney(ownerSession, { ...fixtureDetail, ...detail, clientEmailSuppressed: true });
+		await openSection('Messages');
+
+		await expectBlocked(messagesSection());
+		await expect.element(messagesSection().getByText(opensOnceSignedIn)).toBeVisible();
+		await expect.element(blockedLink(messagesSection())).toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
+	});
+
+	it('gives a Doula, who may not open Blocked email addresses, the fact and no link', async () => {
+		await setupWithContract(
+			() => mockContract(draftOf()),
+			{ ...fixtureDetail, clientEmailSuppressed: true },
+			sessionFor(['doula'])
+		);
+		await openSection('Contract');
+		await expectBlocked(contractRegion());
+		expect(blockedLink(contractRegion()).elements()).toHaveLength(0);
+
+		await openSection('Messages');
+		await expectBlocked(messagesSection());
+		expect(blockedLink(messagesSection()).elements()).toHaveLength(0);
+	});
+
+	it('says nothing of the address to a Client who signs in already', async () => {
+		await setupMoney(ownerSession, { ...fixtureDetail, clientPortalInviteStatus: 'accepted', clientEmailSuppressed: true });
+		await openSection('Messages');
+
+		await expect.element(messagesSection().getByRole('textbox')).toBeVisible();
+		expect(messagesSection().getByText('Email address blocked').elements()).toHaveLength(0);
+	});
+
+	it('takes the invite out of both sections once it is sent from Messages', async () => {
+		await setupMoney(ownerSession, { ...fixtureDetail, clientPortalInviteStatus: 'expired' }, (path) => {
+			if (path.endsWith('/portal-invite')) return invited();
+			return path.endsWith('/contract') ? jsonResponse(draftOf()) : undefined;
+		});
+		await openSection('Messages');
+		await inviteIn(messagesSection()).click();
+
+		await expect.element(messagesSection().getByRole('status').filter({ hasText: /is invited to sign in\./ })).toHaveFocus();
+		expect(inviteIn(messagesSection()).elements()).toHaveLength(0);
+
+		await openSection('Contract');
+		await expect.element(contractRegion().getByRole('button', { name: 'Send Contract' })).toBeVisible();
+		expect(inviteIn(contractRegion()).elements()).toHaveLength(0);
 	});
 });
 

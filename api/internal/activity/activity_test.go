@@ -172,146 +172,44 @@ func TestRecord_CreatedAtIsTheCallersInstant(t *testing.T) {
 	}
 }
 
-// TestMoneyActions_ContainsExactlyTheADR0008MoneySet pins the money-tier
-// action set #476's read filter builds its SQL exclusion clause from --
-// a drift here silently widens or narrows what an employed Doula or a
-// contractor can read on her Engagement ledger.
-func TestMoneyActions_ContainsExactlyTheADR0008MoneySet(t *testing.T) {
-	requireExactly(t, "MoneyActions()", activity.MoneyActions(), []activity.EngagementAction{
-		activity.ActionContractPriced,
-		activity.ActionContractAmountOverridden,
-		activity.ActionContractAmountRepriced,
-		activity.ActionInvoiceRaised,
-		activity.ActionInvoicePaid,
-		activity.ActionInvoicePaymentFailed,
-		activity.ActionInvoicePaymentProcessing,
-		activity.ActionPaymentRecorded,
-		activity.ActionInvoiceVoided,
-		activity.ActionInvoiceWrittenOff,
-		activity.ActionSuperbillDraftStarted,
-		activity.ActionSuperbillDraftDeleted,
-		activity.ActionSuperbillIssued,
-		activity.ActionSuperbillDownloaded,
-		activity.ActionSuperbillVoided,
-		activity.ActionPaymentReversed,
-		activity.ActionPaymentRefunded,
-		activity.ActionContractorFeePaid,
-		activity.ActionContractorFeePaymentReversed,
-		activity.ActionInvoiceMedicaidOverride,
-	})
+// TestCatalog_AClientReadsExactlyThese is the second check on the catalog's
+// readers: written by hand, never derived from it. Everything else stays off
+// her ledger (GLOSSARY.md's Activity entry).
+func TestCatalog_AClientReadsExactlyThese(t *testing.T) {
+	want := []string{
+		"birth_plan_acknowledged", "birth_plan_edited", "birth_plan_started",
+		"care_phase_changed", "engagement_completed", "engagement_created",
+		"contract_amount_overridden", "contract_amount_repriced", "contract_created", "contract_priced",
+		"contract_sent", "contract_signed", "contract_voided",
+		"invoice_paid", "invoice_payment_failed", "invoice_payment_processing", "invoice_raised",
+		"invoice_voided", "invoice_written_off",
+		"payment_recorded", "payment_refunded", "payment_reversed",
+		"portal_account_linked", "portal_account_provisioned", "portal_invite_sent",
+		"push_notifications_disabled", "push_notifications_enabled",
+		"superbill_downloaded", "superbill_issued",
+		"visit_list_item_added", "visit_list_item_changed", "visit_list_item_done", "visit_list_item_removed",
+		"visit_logged", "visit_notes_edited", "visit_scheduled", "visit_timing_recorded",
+		"visit_request_answered", "visit_request_canceled", "visit_request_changed", "visit_request_closed",
+		"visit_requested",
+	}
+	slices.Sort(want)
+	got := activity.ActionsWhere(func(k activity.Kind) bool { return k.Readers.Client() })
+	if !slices.Equal(got, want) {
+		t.Fatalf("a Client reads %v, want exactly %v", got, want)
+	}
 }
 
-// TestMoneyActions_Sorted proves the deterministic ordering MoneyActions
-// documents.
-func TestMoneyActions_Sorted(t *testing.T) {
-	requireStrictlySorted(t, "MoneyActions()", activity.MoneyActions())
-}
-
-// TestStaffingActions_ContainsExactlyTheRosterSet pins the set GLOSSARY.md's
-// Activity entry keeps off a Client's own portal ledger -- the whole of
-// "never who inside the Practice did what", not the roster alone. An
-// Offer is which Doula was asked, accepted or bumped, and a Visit
-// reassignment is which Doula covers it, both Practice-roster facts
-// rather than facts about her; a void request and its refusal (#1096) are
-// the Practice deliberating with itself about her Contract, with nothing
-// of hers changed either way. The three facts #1423 moved out of
-// engagement_events are here too, because ADR-0015 kept that audit off
-// the portal. Money actions are deliberately absent from
-// this set (GLOSSARY.md: "her money" stays on her own ledger) -- a drift
-// here would either leak the Practice's own facts to a Client or hide a
-// fact she is owed.
-func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
-	requireExactly(t, "StaffingActions()", activity.StaffingActions(), []activity.EngagementAction{
-		activity.ActionOfferSent,
-		activity.ActionOfferAccepted,
-		activity.ActionOfferDeclined,
-		activity.ActionOfferSuperseded,
-		activity.ActionOfferWithdrawn,
-		activity.ActionVisitReassigned,
-		activity.ActionContractVoidRequested,
-		activity.ActionContractVoidDeclined,
-		activity.ActionCoverageGapCreated,
-		activity.ActionCoverageGapUpdated,
-		activity.ActionCoverageGapCleared,
-		activity.ActionOnCallNarrowingChanged,
-		activity.ActionOnCallRuleChanged,
-		// #1596: who the Practice put on the birth.
-		activity.ActionDoulaAttached,
-		// #2596: and who it took off.
-		activity.ActionDoulaTakenOff,
-		// #1423: engagement_events' three facts, folded in, stay staff-only.
-		activity.ActionEngagementReopened,
-		activity.ActionKindChanged,
-		activity.ActionBirthOutcomeRecorded,
-		// #2013: the due date is one more of ADR-0015's mutable facts.
-		activity.ActionDueDateChanged,
-		// #3870: a Visit's type has no Client word.
-		activity.ActionVisitTypeSet,
-		// #3865: where a Visit happened is there for the Claim.
-		activity.ActionVisitPlaceSet,
-		// #2066: the Care Plan is staff-only, never shown in the portal.
-		activity.ActionCarePlanEdited,
-		// #2133: and so is its start.
-		activity.ActionCarePlanStarted,
-		// #2271: what the Practice paid its contractor Doula.
-		activity.ActionContractorFeePaid,
-		activity.ActionContractorFeePaymentReversed,
-		// #2279: a refused accept changes nothing of hers.
-		activity.ActionPortalInviteRefused,
-		// #2520: a Draft she has not been sent.
-		activity.ActionContractEdited,
-		// #2952: her own first read of a Contract is the Practice's to see.
-		activity.ActionContractOpened,
-		// #2990: an erasure closing a Contract she never signed.
-		activity.ActionContractVoidedByErasure,
-		// #2951: a reminder is the Practice's act of chasing.
-		activity.ActionContractReminded,
-		// #3427: the Practice's own record that DoulaCloud emailed her.
-		activity.ActionInvoiceNoticeSent,
-		// #3392: a Superbill draft has not been issued to her.
-		activity.ActionSuperbillDraftStarted,
-		activity.ActionSuperbillDraftDeleted,
-		// #3397: a void is a correction the Practice makes to its own record.
-		activity.ActionSuperbillVoided,
-		// #3466: who pays is the Practice's record.
-		activity.ActionPayerRecorded,
-		activity.ActionPayerChanged,
-		activity.ActionPayerEnded,
-		// #3467: an Eligibility check is the Practice's own business.
-		activity.ActionEligibilityChecked,
-		activity.ActionInvoiceMedicaidOverride,
-		// #3473: a Claim is between the Practice and the payer.
-		activity.ActionClaimDrafted,
-		activity.ActionClaimDraftDeleted,
-		activity.ActionBirthAttestationRecorded,
-		// #3474: sending a Claim, and what became of it, is the Practice's.
-		activity.ActionClaimSubmitted,
-		activity.ActionEligibilityOverride,
-		activity.ActionRemittanceOverride,
-		activity.ActionDelayReasonGiven,
-		activity.ActionClaimNotSent,
-		activity.ActionClaimSendFailed,
-		// #3475: what came back for a Claim, and asking for it, is the Practice's.
-		activity.ActionClaimFileReceived,
-		activity.ActionClaimStatusChecked,
-		activity.ActionClaimRefiled,
-		activity.ActionClaimCorrected,
-		activity.ActionClaimLineChanged,
-		activity.ActionClaimCorrectionDiscarded,
-		activity.ActionClaimVoided,
-	})
-}
-
-// TestStaffingActions_Sorted proves the deterministic ordering a caller
-// building a SQL exclusion clause relies on, the same way MoneyActions'
-// own ordering test does.
-func TestStaffingActions_Sorted(t *testing.T) {
-	requireStrictlySorted(t, "StaffingActions()", activity.StaffingActions())
+// An action whose readers are not stated is read by nobody outside.
+func TestReaders_UndecidedReadsNothing(t *testing.T) {
+	var undecided activity.Readers
+	if undecided.Client() || undecided.Contractor() {
+		t.Fatal("undecided readers let a Client or a contractor read")
+	}
 }
 
 // TestBirthPlanActions_NamesEveryBirthPlanAction proves #2219's set holds
 // every action whose name carries the Birth Plan, sorted, and none of
-// them a staffing action: the portal reader adds the set only where a
+// them kept from a Client: the portal reader adds the set only where a
 // Birth Plan is not offered, so one already excluded everywhere would
 // mean the Birth Plan was never on her ledger to begin with.
 func TestBirthPlanActions_NamesEveryBirthPlanAction(t *testing.T) {
@@ -325,8 +223,8 @@ func TestBirthPlanActions_NamesEveryBirthPlanAction(t *testing.T) {
 		t.Fatalf("BirthPlanActions() = %v, want %v", got, want)
 	}
 	for _, a := range got {
-		if slices.Contains(activity.StaffingActions(), a) {
-			t.Errorf("%q is a staffing action; it would never reach her ledger at all", a)
+		if k, _ := activity.KindOf(activity.SubjectEngagement, string(a)); !k.Readers.Client() {
+			t.Errorf("%q is kept from a Client; it would never reach her ledger at all", a)
 		}
 	}
 }
@@ -345,6 +243,7 @@ func TestRecord_ScopedToLetsAWriteOutsideStaffauthMiddlewarePassRLS(t *testing.T
 		SubjectKind: activity.SubjectEngagement,
 		SubjectID:   client.ID,
 		Action:      "contract_signed",
+		Diff:        jsontext.Value(`{"contractId": "c-1"}`),
 		Actor:       activity.ClientActor(client.ID),
 	}
 
@@ -356,5 +255,65 @@ func TestRecord_ScopedToLetsAWriteOutsideStaffauthMiddlewarePassRLS(t *testing.T
 	}
 	if err := record(t, db.App, entry, activity.ScopedTo(p.ID)); err != nil {
 		t.Fatalf("Record with ScopedTo: %v", err)
+	}
+}
+
+// Record refuses an entry that does not name the record its action opens,
+// before anything is written.
+func TestRecord_RefusesAnEntryThatNamesNothingToOpen(t *testing.T) {
+	for name, diff := range map[string]jsontext.Value{
+		"no diff": nil, "another key": jsontext.Value(`{"visitId": "v-1"}`),
+		"an empty id": jsontext.Value(`{"contractId": ""}`), "not an object": jsontext.Value(`[1]`),
+	} {
+		err := activity.Record(t.Context(), nil, activity.Entry{
+			SubjectKind: activity.SubjectEngagement, Action: string(activity.ActionContractSigned), Diff: diff,
+		})
+		if err == nil {
+			t.Errorf("%s: written, want a refusal", name)
+		}
+	}
+}
+
+func TestRecordOnEngagement_MarshalsItsDiffAndTakesACallersID(t *testing.T) {
+	db := testdb.New(t)
+	p := fixture.Practice(t, db)
+	staff := fixture.Staff(t, db, p)
+	const id = "00000000-0000-0000-0000-000000004032"
+	if err := inTx(t, db.Admin, func(tx *sql.Tx) error {
+		return activity.RecordOnEngagement(t.Context(), tx, p.ID, staff.ID, activity.StaffActor(staff.ID),
+			activity.ActionKindChanged, map[string]string{"kindAfter": "birth"}, activity.WithID(id))
+	}); err != nil {
+		t.Fatalf("RecordOnEngagement: %v", err)
+	}
+	got := readRow(t, db, p.ID)
+	if got.SubjectKind != activity.SubjectEngagement || got.Diff != `{"kindAfter": "birth"}` {
+		t.Fatalf("row = %+v", got)
+	}
+	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE id = $1`, id); n != 1 {
+		t.Fatalf("rows with the caller's id = %d, want 1", n)
+	}
+
+	// A diff that is already JSON is written as it is, never encoded again.
+	if err := inTx(t, db.Admin, func(tx *sql.Tx) error {
+		return activity.RecordOnEngagement(t.Context(), tx, p.ID, staff.ID, activity.StaffActor(staff.ID),
+			activity.ActionKindChanged, []byte(`{"kindAfter": "bytes"}`))
+	}); err != nil {
+		t.Fatalf("RecordOnEngagement: %v", err)
+	}
+	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE diff->>'kindAfter' = 'bytes'`); n != 1 {
+		t.Fatalf("rows with the bytes written as they are = %d, want 1", n)
+	}
+
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, diff := range []any{nil, jsontext.Value(`{"kindAfter": "value"}`)} {
+		if err := inTx(t, db.Admin, func(tx *sql.Tx) error {
+			return activity.RecordOnEngagement(t.Context(), tx, p.ID, staff.ID, activity.StaffActor(staff.ID),
+				activity.ActionKindChanged, diff, activity.At(at))
+		}); err != nil {
+			t.Fatalf("RecordOnEngagement: %v", err)
+		}
+	}
+	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE created_at = $1 AND diff::text IN ('{}', '{"kindAfter": "value"}')`, at); n != 2 {
+		t.Fatalf("rows at the named instant = %d, want 2", n)
 	}
 }

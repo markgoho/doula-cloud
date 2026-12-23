@@ -2,10 +2,19 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { formatCalendarDay } from '#lib/dates.js';
+import { addDays } from '#lib/dayRange.js';
+import { joinCalendarDay, type DateParts } from '#lib/intakeDate.js';
+import { formatMoney } from '#lib/money.js';
 import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
 	ClaimListResponse,
+	ClaimLatePaper,
+	ClaimLateReason,
+	ClaimLinePaid,
 	ClaimNamedField,
+	ClaimPayerAnswer,
+	ClaimSpokenAnswer,
 	ClaimReasonCode,
 	ClaimState,
 	ClaimSummary,
@@ -18,8 +27,12 @@ import type {
 export type {
 	ClaimCorrection,
 	ClaimLate,
+	ClaimLateForReview,
+	ClaimLateReason,
 	ClaimLine,
+	ClaimNextPayer,
 	ClaimProblem,
+	ClaimRemovable,
 	ClaimStanding,
 	ClaimState,
 	ClaimSubmission,
@@ -77,19 +90,21 @@ export interface ClaimProblemLink {
 /**
 Where a reason a Claim cannot be sent is settled, for a person who may open
 it: the server's code says which reason it is, never its words. Only an Owner
-accepts the agreement; an Owner or Admin reaches the payer enrollment and the claim charges; whoever
+accepts the agreement; an Owner or Admin reaches the payer enrollment, the group's Certification Statement and the claim charges; whoever
 may record who pays checks eligibility. Whoever opens the Claim may open the Visits and the Birth outcome.
 Anyone else gets no link.
 */
 export function problemLink(
 	code: string,
 	session: RoleSession,
-	hrefs: { billingSetup: string; claimCharges: string; payer: string; visits: string; birthOutcome: string }
+	hrefs: { billingSetup: string; claimCharges: string; payer: string; visits: string; birthOutcome: string; telehealthConsent: string }
 ): ClaimProblemLink | undefined {
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
 	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
+	if (code.startsWith('group_') && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open Claims' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
-	if (['no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
+	if (['not_yet', 'no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
+	if (code === 'telehealth_consent_needed') return { href: hrefs.telehealthConsent, label: 'Open telehealth consent' };
 	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };
 	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
 		return { href: hrefs.payer, label: 'Check eligibility' };
@@ -103,7 +118,11 @@ const VISITS = 'GET /api/practices/{practiceId}/engagements/{engagementId}/claim
 const DRAFT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims' as const;
 const DROP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}' as const;
 const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send' as const;
+const MAILED = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailed' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
+const PAYER_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/payer-answer' as const;
+const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
+const REMOVE_VISITS = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/remove-visits' as const;
 const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
 const ATTEST = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation' as const;
 const REFILL = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit' as const;
@@ -126,7 +145,7 @@ What a write on a Claim answers: the Claim as it now stands, or the refusal in w
 */
 export type ClaimResult = { claim: ClaimDraft } | { refusal: string };
 
-type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof VOID | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
+type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof MAILED | typeof VOID | typeof NEXT_PAYER | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
 
 async function change<R extends ClaimViewRoute>(route: R, parameters: RouteParameters<R>, init?: RequestInit): Promise<ClaimResult> {
 	const response = await apiFetchWithSession(...routeRequest(route, parameters, init));
@@ -163,7 +182,10 @@ export async function draftClaim(practiceId: string, engagementId: string, visit
 	return change(DRAFT, { practiceId, engagementId }, asJson({ visitIds }));
 }
 
-export async function dropClaimCorrection(reference: ClaimReference): Promise<{ refusal: string } | undefined> {
+/**
+Deletes a draft that was never sent: a first draft, or a correction, which leaves the Claim as it stood.
+*/
+export async function deleteClaimDraft(reference: ClaimReference): Promise<{ refusal: string } | undefined> {
 	const response = await apiFetchWithSession(...routeRequest(DROP, reference));
 	return response.ok ? undefined : { refusal: await apiErrorMessage(response) };
 }
@@ -186,8 +208,110 @@ export async function sendClaim(reference: ClaimReference, statements: SendState
 	return change(SEND, reference, asJson(statements));
 }
 
+/**
+Records a late Claim the Practice mailed to its payer itself. It sends nothing.
+*/
+export async function recordMailing(
+	reference: ClaimReference,
+	mailing: { delayReason: string; delayEndedOn: string; mailedOn: string; reviewCause?: string }
+): Promise<ClaimResult> {
+	return change(MAILED, reference, asJson(mailing));
+}
+
+const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+
+/**
+A reason on a Claim sent for the payer's review has no days of its own.
+*/
+export function delayDaysWords({ days, dateLabel, answeredOn, onPaper }: ClaimLateReason): string[] {
+	if (!answeredOn && !dateLabel) return onPaper ? ['By mail'] : [];
+	const from = answeredOn ? formatCalendarDay(answeredOn) : `the ${inSentence(dateLabel ?? '')}`;
+	return [`${onPaper ? 'By mail, to arrive' : 'Send'} within ${days} days of ${from}`];
+}
+
+/**
+When a mailed Claim has to reach the payer: the day itself once the date it counts from is known.
+*/
+export function arrivalWords(days: number, countsFrom: string, from: DateParts): string {
+	const day = joinCalendarDay(from, countsFrom);
+	return day.ok && day.value !== '' ? `By ${formatCalendarDay(addDays(day.value, days))}` : `Within ${days} days of the ${inSentence(countsFrom)}`;
+}
+
+/**
+What goes in the envelope with a late Claim its payer takes only on paper, in the order it is packed.
+*/
+export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper, reason: ClaimLateReason, arrives: string): { label: string; value: string }[] {
+	return [
+		{ label: 'Claim form, on top', value: `${paper.form}, signed` },
+		{ label: 'Order the form from', value: paper.orderFrom },
+		{ label: `${paper.accountField} on the form`, value: patientControlNumber },
+		...(paper.correctsNumber ? [{ label: 'Top right of the form', value: `X in box A, then ${paper.correctsNumber}` }] : []),
+		{ label: 'Cover form, behind it', value: `${paper.cover}, box ${reason.code} only` },
+		...(reason.numberLabel ? [{ label: reason.numberLabel, value: reason.number ?? "On the payer's remittance" }] : []),
+		...(reason.attach ? [{ label: 'Proof, last', value: reason.show }] : []),
+		{ label: 'Must arrive', value: arrives },
+		...paper.mailTo.map((address, index) => ({ label: index === 0 ? 'Mail to' : 'Or mail to', value: address }))
+	];
+}
+
 export async function withdrawClaim(reference: ClaimReference, reason: string): Promise<ClaimResult> {
 	return change(VOID, reference, asJson({ reason }));
+}
+
+export type PayerAnswer = ClaimPayerAnswer;
+
+export interface ClaimPayerAnswerRequest {
+	answer: PayerAnswer;
+	spokeTo: string;
+	answeredOn: string;
+	reference: string;
+}
+
+export const spokenAnswerWords: Record<PayerAnswer, string> = { denied: 'Denied', paid_at_zero: 'Paid at $0.00' };
+
+export async function recordPayerAnswer(reference: ClaimReference, said: ClaimPayerAnswerRequest): Promise<ClaimDraft> {
+	const response = await apiFetchWithSession(...routeRequest(PAYER_ANSWER, reference, asJson(said)));
+	if (!response.ok) throw await refusalError(response);
+	return readRoute(PAYER_ANSWER, response);
+}
+
+function replacedBy({ replaced, sentSince }: ClaimSpokenAnswer): { label: string; value: string }[] {
+	if (!replaced) return [];
+	if (!sentSince) return [{ label: 'Replaced by', value: 'A later call' }];
+	const day = formatCalendarDay(sentSince.on);
+	return sentSince.paidCents === undefined
+		? [{ label: 'Replaced by status answer', value: sentSince.status ? `${sentSince.status}, ${day}` : day }]
+		: [{ label: 'Replaced by payment details', value: `${formatMoney(sentSince.paidCents, 'usd')} paid, ${day}` }];
+}
+
+/**
+What a Staff member wrote down from a call, never shown as an answer the payer sent.
+*/
+export function spokenAnswerRows(said: ClaimSpokenAnswer): { label: string; value: string }[] {
+	return [
+		{ label: 'Payer said by phone', value: spokenAnswerWords[said.answer] },
+		said.spokeTo ? { label: 'Spoke to', value: `${said.spokeTo}, ${formatCalendarDay(said.answeredOn)}` } : { label: 'Called', value: formatCalendarDay(said.answeredOn) },
+		...(said.reference ? [{ label: 'Call reference', value: said.reference }] : []),
+		{ label: 'Recorded by', value: `${said.recordedByName}, ${formatCalendarDay(said.recordedOn)}` },
+		...replacedBy(said)
+	];
+}
+
+/**
+Answers with the new Claim, to the Payer that covers the Visits now.
+*/
+export async function billNextPayer(reference: ClaimReference, payerId: string): Promise<ClaimResult> {
+	return change(NEXT_PAYER, reference, asJson({ payerId }));
+}
+
+/**
+Takes off the Visits no Claim can carry now, which deletes a first draft left with none.
+*/
+export async function removeClaimVisits(reference: ClaimReference): Promise<{ isClaimDeleted: boolean } | { refusal: string }> {
+	const response = await apiFetchWithSession(...routeRequest(REMOVE_VISITS, reference));
+	if (!response.ok) return { refusal: await apiErrorMessage(response) };
+	const { claimDeleted } = await readRoute(REMOVE_VISITS, response);
+	return { isClaimDeleted: claimDeleted };
 }
 
 export async function saveClaimLine(
@@ -212,6 +336,22 @@ The words a line's limits are shown as, from the rates file the API read them fr
 export function limitWords(limit: ClaimLimit): string {
 	if (limit.kind === 'minimum-minutes') return `At least ${limit.min} minutes`;
 	return `Up to ${limit.max} per ${limit.per}`;
+}
+
+function comparedWords({ compared, differenceCents = 0, atLeast }: ClaimLinePaid, isExpectedKnown: boolean): string {
+	const difference = formatMoney(differenceCents, 'usd');
+	if (compared === 'paid_less') return `${difference} less than expected`;
+	if (compared === 'paid_more') return `${atLeast ? 'At least ' : ''}${difference} more than expected`;
+	if (compared === 'cannot_tell' && isExpectedKnown) return 'The whole charge, so a higher rate would not show';
+	return '';
+}
+
+export function paidWords(paid: ClaimLinePaid, isExpectedKnown: boolean): { value: string; more?: string } {
+	const more = [paid.clientCents === undefined ? '' : `${formatMoney(paid.clientCents, 'usd')} left to the Client`, comparedWords(paid, isExpectedKnown), ...paid.reasons]
+		.filter(Boolean)
+		.map((words) => words.replace(/\.$/, ''))
+		.join('. ');
+	return { value: `${formatMoney(paid.paidCents, 'usd')} paid`, ...(more && { more }) };
 }
 
 export function daysLeftWords(daysLeft: number): string {

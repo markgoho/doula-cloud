@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"net/http"
-	"net/url"
 	"testing"
 
 	"doula-cloud/api/internal/apierr"
@@ -22,10 +21,11 @@ func seedEmailOffer(t *testing.T, f fixture) (offerID, token, code string) {
 	return offerID, token, code
 }
 
-// readURL is the pre-account read URL for one Offer, token and code in
-// the query string the way the emailed link and the typed code arrive.
-func (f fixture) readURL(offerID, token, code string) string {
-	return f.srv + "/api/offers/" + offerID + "?token=" + url.QueryEscape(token) + "&code=" + url.QueryEscape(code)
+// read is the pre-account read of one Offer, with the emailed link's token
+// and the typed code.
+func (f fixture) read(t *testing.T, offerID, token, code string) response {
+	t.Helper()
+	return do(t, http.MethodPost, f.srv+"/api/offers/"+offerID+"/lookup", "", offer.ReadByTokenRequest{Token: token, Code: code})
 }
 
 func TestReadHandler_ServesTheFourFactsAndTerms(t *testing.T) {
@@ -33,7 +33,7 @@ func TestReadHandler_ServesTheFourFactsAndTerms(t *testing.T) {
 	offerID, token, code := seedEmailOffer(t, f)
 
 	var got offer.PreAccountOffer
-	decode(t, do(t, http.MethodGet, f.readURL(offerID, token, code), "", nil), http.StatusOK, &got)
+	decode(t, f.read(t, offerID, token, code), http.StatusOK, &got)
 
 	if got.OfferID != offerID || got.State != stateOffered {
 		t.Fatalf("offer = %+v, want the open offer", got)
@@ -56,7 +56,7 @@ func TestReadHandler_LeaksNothingBeyondTheOfferRow(t *testing.T) {
 	offerID, token, code := seedEmailOffer(t, f)
 
 	var body map[string]any
-	decode(t, do(t, http.MethodGet, f.readURL(offerID, token, code), "", nil), http.StatusOK, &body)
+	decode(t, f.read(t, offerID, token, code), http.StatusOK, &body)
 
 	for _, key := range []string{"clientName", "clientId", "engagementId", "practiceId", "practiceName", "offeredBy"} {
 		if _, present := body[key]; present {
@@ -70,21 +70,30 @@ func TestReadHandler_RefusesTheWrongCredentials(t *testing.T) {
 	offerID, token, code := seedEmailOffer(t, f)
 
 	cases := []struct {
-		name string
-		url  string
-		want int
+		name, offerID, token, code string
+		want                       int
 	}{
-		{"no token", f.srv + "/api/offers/" + offerID + "?code=" + code, http.StatusBadRequest},
-		{"no code", f.srv + "/api/offers/" + offerID + "?token=" + token, http.StatusBadRequest},
-		{"offer id is not a uuid", f.readURL("not-a-uuid", token, code), http.StatusBadRequest},
-		{"unknown token", f.readURL(offerID, "11111111-1111-1111-1111-111111111111", code), http.StatusNotFound},
-		{"wrong code", f.readURL(offerID, token, "000000"), http.StatusForbidden},
+		{"no token", offerID, "", code, http.StatusBadRequest},
+		{"no code", offerID, token, "", http.StatusBadRequest},
+		{"offer id is not a uuid", "not-a-uuid", token, code, http.StatusBadRequest},
+		{"unknown token", offerID, "11111111-1111-1111-1111-111111111111", code, http.StatusNotFound},
+		{"wrong code", offerID, token, "000000", http.StatusForbidden},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			expectStatus(t, do(t, http.MethodGet, tc.url, "", nil), tc.want)
+			expectStatus(t, f.read(t, tc.offerID, tc.token, tc.code), tc.want)
 		})
 	}
+}
+
+// #4012: the credentials are read from the body alone.
+func TestReadHandler_IgnoresCredentialsInTheURL(t *testing.T) {
+	f := newFixture(t)
+	offerID, token, code := seedEmailOffer(t, f)
+	query := "?token=" + token + "&code=" + code
+
+	expectStatus(t, do(t, http.MethodPost, f.srv+"/api/offers/"+offerID+"/lookup"+query, "", offer.ReadByTokenRequest{}), http.StatusBadRequest)
+	expectStatus(t, do(t, http.MethodPost, f.srv+"/api/offers/"+offerID+"/lookup"+query, "", nil), http.StatusBadRequest)
 }
 
 // An Offer to an existing Staff member carries no code at all, so no
@@ -94,9 +103,9 @@ func TestReadHandler_DoesNotReachAStaffTargetOffer(t *testing.T) {
 	emailOfferID, token, _ := seedEmailOffer(t, f)
 	staffOfferID := f.makeOffer(t, offerBody(f.doulaID, 45000))
 
-	expectStatus(t, do(t, http.MethodGet, f.readURL(staffOfferID, token, "123456"), "", nil), http.StatusNotFound)
+	expectStatus(t, f.read(t, staffOfferID, token, "123456"), http.StatusNotFound)
 	// The same token still opens the Offer it was actually mailed with.
-	expectStatus(t, do(t, http.MethodGet, f.readURL(emailOfferID, token, "123456"), "", nil), http.StatusForbidden)
+	expectStatus(t, f.read(t, emailOfferID, token, "123456"), http.StatusForbidden)
 }
 
 // Ten wrong guesses burn the Offer: a six-digit code in front of an
@@ -111,10 +120,10 @@ func TestReadHandler_BoundsCodeGuessing(t *testing.T) {
 	offerID, token, code := seedEmailOffer(t, f)
 
 	for range 10 {
-		expectStatus(t, do(t, http.MethodGet, f.readURL(offerID, token, "000000"), "", nil), http.StatusForbidden)
+		expectStatus(t, f.read(t, offerID, token, "000000"), http.StatusForbidden)
 	}
 	// Even the right code no longer opens it.
-	expectRefusalCode(t, do(t, http.MethodGet, f.readURL(offerID, token, code), "", nil), apierr.CodeOfferCodeExhausted)
+	expectRefusalCode(t, f.read(t, offerID, token, code), apierr.CodeOfferCodeExhausted)
 }
 
 // #846: the per-Offer cap is still a cap. Once a burned Offer is only
@@ -129,14 +138,14 @@ func TestReadHandler_StillCapsRequestsAgainstOneOffer(t *testing.T) {
 	// counter's own refusal. Every one of the thirty still counts against
 	// the limiter's bucket, and none of them is the limiter's refusal.
 	for i := range 30 {
-		resp := do(t, http.MethodGet, f.readURL(offerID, token, "000000"), "", nil)
+		resp := f.read(t, offerID, token, "000000")
 		if i < 10 {
 			expectStatus(t, resp, http.StatusForbidden)
 			continue
 		}
 		expectRefusalCode(t, resp, apierr.CodeOfferCodeExhausted)
 	}
-	expectRefusalCode(t, do(t, http.MethodGet, f.readURL(offerID, token, "000000"), "", nil), apierr.CodeRateLimited)
+	expectRefusalCode(t, f.read(t, offerID, token, "000000"), apierr.CodeRateLimited)
 }
 
 // expectRefusalCode fails unless resp is a 429 carrying want -- the one
@@ -156,7 +165,7 @@ func TestReadHandler_ReportsAnExpiredOffer(t *testing.T) {
 	expireOffer(t, f.db, offerID)
 
 	var got offer.PreAccountOffer
-	decode(t, do(t, http.MethodGet, f.readURL(offerID, token, code), "", nil), http.StatusOK, &got)
+	decode(t, f.read(t, offerID, token, code), http.StatusOK, &got)
 	if got.State != stateExpired {
 		t.Fatalf("state = %q, want expired", got.State)
 	}
@@ -248,7 +257,7 @@ func TestReadHandler_LapsesTheClientFieldsOnATerminalOffer(t *testing.T) {
 	expectStatus(t, do(t, http.MethodPost, f.offerURL(offerID, "withdraw"), f.ownerSession, nil), http.StatusOK)
 
 	var got offer.PreAccountOffer
-	decode(t, do(t, http.MethodGet, f.readURL(offerID, token, code), "", nil), http.StatusOK, &got)
+	decode(t, f.read(t, offerID, token, code), http.StatusOK, &got)
 
 	if got.State != stateWithdrawn {
 		t.Fatalf("state = %q, want withdrawn", got.State)
@@ -278,7 +287,7 @@ func TestCreate_ReissuesAnOpenOfferWhenTheTokenRotates(t *testing.T) {
 		f.ownerSession, emailOfferBody(testAddress, &fee)), http.StatusCreated, &created)
 
 	// The credentials the first Offer was mailed with no longer open it.
-	expectStatus(t, do(t, http.MethodGet, f.readURL(firstOffer, firstToken, firstCode), "", nil), http.StatusNotFound)
+	expectStatus(t, f.read(t, firstOffer, firstToken, firstCode), http.StatusNotFound)
 
 	// The ones queued for it now do -- a fresh code against the new token.
 	reissuedToken, reissuedCode := outboxCredentials(t, f.db, firstOffer)
@@ -286,7 +295,7 @@ func TestCreate_ReissuesAnOpenOfferWhenTheTokenRotates(t *testing.T) {
 		t.Fatal("the re-issued offer kept its old code")
 	}
 	var got offer.PreAccountOffer
-	decode(t, do(t, http.MethodGet, f.readURL(firstOffer, reissuedToken, reissuedCode), "", nil), http.StatusOK, &got)
+	decode(t, f.read(t, firstOffer, reissuedToken, reissuedCode), http.StatusOK, &got)
 	if got.OfferID != firstOffer {
 		t.Fatalf("re-issued credentials opened %q, want %q", got.OfferID, firstOffer)
 	}
@@ -294,7 +303,7 @@ func TestCreate_ReissuesAnOpenOfferWhenTheTokenRotates(t *testing.T) {
 	// And the second Offer's own credentials work too: one token, two
 	// Offers, a code each.
 	newToken, newCode := outboxCredentials(t, f.db, created.OfferID)
-	expectStatus(t, do(t, http.MethodGet, f.readURL(created.OfferID, newToken, newCode), "", nil), http.StatusOK)
+	expectStatus(t, f.read(t, created.OfferID, newToken, newCode), http.StatusOK)
 }
 
 // A re-issue resets the guess counter with the code it replaces: guesses
@@ -309,7 +318,7 @@ func TestCreate_ReissueResetsTheGuessCounter(t *testing.T) {
 	f := newFixture(t)
 	firstOffer, firstToken, _ := seedEmailOffer(t, f)
 	for range 10 {
-		expectStatus(t, do(t, http.MethodGet, f.readURL(firstOffer, firstToken, "000000"), "", nil), http.StatusForbidden)
+		expectStatus(t, f.read(t, firstOffer, firstToken, "000000"), http.StatusForbidden)
 	}
 
 	_, secondEngagement := testdb.SeedEngagement(t, f.db, f.practiceID)
@@ -319,5 +328,5 @@ func TestCreate_ReissueResetsTheGuessCounter(t *testing.T) {
 		f.ownerSession, emailOfferBody(testAddress, &fee)), http.StatusCreated, nil)
 
 	reissuedToken, reissuedCode := outboxCredentials(t, f.db, firstOffer)
-	expectStatus(t, do(t, http.MethodGet, f.readURL(firstOffer, reissuedToken, reissuedCode), "", nil), http.StatusOK)
+	expectStatus(t, f.read(t, firstOffer, reissuedToken, reissuedCode), http.StatusOK)
 }

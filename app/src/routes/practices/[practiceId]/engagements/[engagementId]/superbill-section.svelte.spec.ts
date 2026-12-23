@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
-import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
+import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, loadSuperbills, missingItems, namedDoulas, type SuperbillList, type SuperbillPreview } from './superbills/superbill.js';
+import { PageRead } from '#lib/pageRead.svelte.js';
 import SuperbillSection from './SuperbillSection.svelte';
 import { options } from './superbills/[superbillId]/page.fixture.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -30,7 +31,23 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
 	apiFetchWithSession.mockImplementation(respond);
-	await render(SuperbillSection, { practiceId: 'practice-1', engagementId: 'engagement-1' });
+	const read = new PageRead<SuperbillList>();
+	await render(SuperbillSection, { practiceId: 'practice-1', engagementId: 'engagement-1', read });
+	return { read };
+}
+
+const readAgain = (read: PageRead<SuperbillList>) =>
+	read.refresh(() => loadSuperbills('practice-1', 'engagement-1'), 'We could not load the Superbills.');
+
+const down = () => jsonResponse({ code: 'INTERNAL', message: 'list read failed' }, 500);
+
+const outOfDateNotice = () => page.getByText('The Superbills may be out of date. They could not be refreshed.');
+
+async function setupWithFailedSecondRead() {
+	const { read } = await setup(() => jsonResponse(list));
+	await expect.element(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+	apiFetchWithSession.mockImplementation(() => down());
+	await readAgain(read);
 }
 
 describe('The Superbills section of an Engagement (#3392)', () => {
@@ -138,6 +155,29 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an issued Superbill can be voided.');
 	});
 
+	it('keeps the list, says the Superbill is voided and offers no second void when the read after it fails (#4153)', async () => {
+		let isVoided = false;
+		await setup((_path, init) => {
+			if (init?.method === 'POST') {
+				isVoided = true;
+				return jsonResponse({}, 200);
+			}
+			return isVoided ? down() : jsonResponse({ ...list, outOfDate: true });
+		});
+
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+		await page.getByLabelText('Reason').fill('Wrong dates');
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+
+		await expect.element(page.getByRole('status').filter({ hasText: 'SB-0001 is voided.' })).toBeVisible();
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect.element(page.getByText('Voided: Wrong dates')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Void SB-0001' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Download PDF' }).elements()).toHaveLength(0);
+		expect(page.getByText(/these Superbills charge/).elements()).toHaveLength(0);
+	});
+
 	it('says so when there is none', async () => {
 		await setup(() => jsonResponse({ ...list, items: [] }));
 
@@ -163,9 +203,36 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 	});
 
 	it('says when the list could not be read', async () => {
-		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'list read failed' }, 500));
+		await setup(() => down());
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('list read failed');
+	});
+
+	it('keeps the list, says it may be out of date and offers to try again when a second read fails (#4100)', async () => {
+		await setupWithFailedSecondRead();
+
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+
+		const answer = Promise.withResolvers<Response>();
+		apiFetchWithSession.mockImplementation(() => answer.promise);
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toHaveAttribute('aria-busy', 'true');
+
+		answer.resolve(jsonResponse({ ...list, items: [] }));
+		await expect.element(page.getByText('No Superbill yet.')).toBeVisible();
+		expect(outOfDateNotice().elements()).toHaveLength(0);
+	});
+
+	it('goes on saying so when trying again fails too', async () => {
+		await setupWithFailedSecondRead();
+
+		await page.getByRole('button', { name: 'Try again' }).click();
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });
 
@@ -188,7 +255,7 @@ describe('Charges typed as dollars', () => {
 
 describe('What a Superbill is missing', () => {
 	const line = { lineId: 'l1', serviceDate: '2027-03-01', serviceType: 'prenatal', procedureCode: 'T1032', units: 4, placeOfService: '12', diagnosisCode: 'Z32.2', chargeCents: 5000 } as const;
-	const draft = { superbillId: 's', engagementId: 'e', status: 'draft', createdAt: '', amountPaidCents: 0, onLinesCents: 0, onOtherSuperbillsCents: 0, leftCents: 0, options } as const;
+	const draft = { superbillId: 's', engagementId: 'e', status: 'draft', createdAt: '', visitLines: [], amountPaidCents: 0, onLinesCents: 0, onOtherSuperbillsCents: 0, leftCents: 0, options } satisfies Omit<SuperbillPreview['draft'], 'lines'>;
 	const complete: SuperbillPreview = {
 		draft: { ...draft, lines: [{ ...line, staffId: 'd1', staffName: 'Ana', staffNpi: '1234567893' }] },
 		client: { givenName: 'Nadia', dateOfBirth: '1991-05-04', addressLine1: '1 Main St' },

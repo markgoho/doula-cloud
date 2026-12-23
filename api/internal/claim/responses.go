@@ -13,9 +13,8 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/client"
-	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/practicetimezone"
 )
 
 const (
@@ -36,28 +35,14 @@ func RegisterResponses(events *clearinghouse.Registry, client clearinghouse.Clie
 }
 
 type match struct {
-	practiceID, claimID, versionID, engagementID, frequency string
-}
-
-// freeVisits releases a Claim's Visits for another record once the payer has
-// accepted its withdrawal.
-func freeVisits(ctx context.Context, tx *sql.Tx, claimID string) error {
-	_, err := tx.ExecContext(ctx, `UPDATE claim_visits SET live = false WHERE claim_id = $1`, claimID)
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	return wrap(err)
+	practiceID, claimID, versionID, engagementID string
 }
 
 // withdrawnByReversal is whether the payer answered a withdrawal by taking its
-// payment back. A payer also reverses a payment it is replacing, so a Claim
-// nobody withdrew, or one with money still paid on it, is not withdrawn.
+// payment back.
 func withdrawnByReversal(ctx context.Context, tx *sql.Tx, claimID string) (bool, error) {
 	var withdrawn bool
-	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(sum(p.paid_cents), 0) <= 0
-		        AND COALESCE(bool_or(p.status_code = $2 AND EXISTS (
-		              SELECT 1 FROM claim_versions w JOIN claim_submissions s ON s.version_id = w.id AND s.outcome = $4
-		               WHERE w.claim_id = $1 AND w.frequency_code = $3 AND w.frozen_at <= p.received_at)), false)
-		   FROM claim_payments p WHERE p.claim_id = $1`, claimID, reversalStatus, FrequencyVoid, outcomeAccepted).Scan(&withdrawn)
+	err := tx.QueryRowContext(ctx, `SELECT `+reversedAfterWithdrawal+` FROM (SELECT $1::uuid AS claim_id) v`, claimID).Scan(&withdrawn)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return withdrawn, wrap(err)
 }
@@ -76,11 +61,12 @@ func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, err
 		return m, false, wrap(err)
 	}
 	err := tx.QueryRowContext(ctx,
-		`SELECT v.practice_id, v.claim_id, v.id, v.frequency_code FROM claim_versions v
+		`SELECT v.practice_id, v.claim_id, v.id FROM claim_versions v
 		  WHERE v.patient_control_number = $1 AND v.status = 'frozen'
-		    AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.status = 'sent' AND s.outcome IS DISTINCT FROM 'not_sent')
+		    AND (EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.status = 'sent' AND s.outcome IS DISTINCT FROM 'not_sent')
+		         OR EXISTS (SELECT 1 FROM claim_paper_filings f WHERE f.version_id = v.id))
 		  ORDER BY v.version DESC LIMIT 1`,
-		strings.ToUpper(strings.TrimSpace(pcn))).Scan(&m.practiceID, &m.claimID, &m.versionID, &m.frequency)
+		strings.ToUpper(strings.TrimSpace(pcn))).Scan(&m.practiceID, &m.claimID, &m.versionID)
 	if _, closeErr := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'false', true)`); closeErr != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return m, false, wrap(closeErr)
@@ -139,30 +125,20 @@ func storeFile(ctx context.Context, tx *sql.Tx, practiceID, kind, transactionID 
 	return id, true, nil
 }
 
-// recordReceived records a file's arrival for a Claim, sealed under the
-// Client's key. A payer still answers for a Client erased since, whose key is
-// gone: that entry is in the clear, names records only, and says whether the
-// file was emptied on arrival (#3491).
+// recordReceived records a file's arrival for a Claim, and whether the file was
+// emptied on arrival because its Client has been erased (#3491).
 func recordReceived(ctx context.Context, tx *sql.Tx, m match, fileID string, diff map[string]any) error {
 	fileErased, err := client.EraseArrivedClaimFile(ctx, tx, fileID, clock.Now(ctx))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	diff[diffFileID], diff[diffClaimID], diff[diffVersionID] = fileID, m.claimID, m.versionID
-	err = engagement.RecordSealedFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff)
-	if !errors.Is(err, clientkey.ErrNoKey) {
+	if err := client.EraseArrivedPayerWords(ctx, tx, m.claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	plain, err := json.Marshal(map[string]any{diffFile: diff[diffFile], diffFileID: fileID, diffClaimID: m.claimID, diffVersionID: m.versionID, "fileErased": fileErased})
-	if err != nil {
-		// coverage:ignore reason: a map of strings and a bool always marshals
-		return wrap(err)
-	}
-	return wrap(activity.Record(ctx, tx, activity.Entry{
-		PracticeID: m.practiceID, SubjectKind: activity.SubjectEngagement, SubjectID: m.engagementID,
-		Action: string(activity.ActionClaimFileReceived), Diff: plain, Actor: activity.SystemActor(),
-	}))
+	diff[diffFileID], diff[diffClaimID], diff[diffVersionID], diff[diffFileErased] = fileID, m.claimID, m.versionID, fileErased
+	return recordFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff)
 }
 
 type acknowledgmentMessage struct {
@@ -209,19 +185,19 @@ func applyAcknowledgment(ctx context.Context, tx *sql.Tx, transactionID string, 
 	}
 	accepted := !ack.Rejected()
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, payer_claim_number, messages, received_at)
-		 VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7::jsonb, $8)`,
-		m.practiceID, m.claimID, m.versionID, fileID, accepted, ack.PayerClaimNumber, string(encoded), clock.Now(ctx)); err != nil {
+		`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, payer_claim_number, messages, received_at, from_clearinghouse)
+		 VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7::jsonb, $8, $9)`,
+		m.practiceID, m.claimID, m.versionID, fileID, accepted, ack.PayerClaimNumber, string(encoded), clock.Now(ctx), ack.FromClearinghouse); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	if accepted && m.frequency == FrequencyVoid {
-		if err := freeVisits(ctx, tx, m.claimID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return err
-		}
+	visits, err := settleVisits(ctx, tx, m)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
 	}
-	return recordReceived(ctx, tx, m, fileID, map[string]any{diffFile: fileAcknowledgment, "transactionId": transactionID, outcomeAccepted: accepted})
+	return recordReceived(ctx, tx, m, fileID, visits.into(map[string]any{diffFile: fileAcknowledgment, "transactionId": transactionID,
+		outcomeAccepted: accepted, "fromClearinghouse": ack.FromClearinghouse}))
 }
 
 // adjustment is a payer's reduction as kept: its codes, never words, so the
@@ -252,8 +228,10 @@ func remittanceHandler(client clearinghouse.Client) clearinghouse.Handler {
 }
 
 type remitted struct {
-	m     match
-	claim clearinghouse.RemittedClaim
+	m         match
+	claim     clearinghouse.RemittedClaim
+	fileID    string
+	duplicate bool
 }
 
 func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r clearinghouse.Remittance) error {
@@ -271,7 +249,7 @@ func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r cl
 		matched = append(matched, remitted{m: m, claim: c})
 	}
 	files := map[string]string{}
-	for _, item := range matched {
+	for _, item := range reversalsFirst(matched) {
 		practiceID := item.m.practiceID
 		if err := scopeTo(ctx, tx, practiceID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -301,34 +279,48 @@ func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r cl
 		if fileID == "" {
 			continue
 		}
-		if err := applyPayment(ctx, tx, item, fileID, r); err != nil {
+		item.fileID = fileID
+		if err := applyPayment(ctx, tx, item, r); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
 	}
-	return freeReversed(ctx, tx, matched)
+	return recordRemitted(ctx, tx, matched, r)
 }
 
-// freeReversed reads a reversal once the whole remittance is applied, because
-// the payment that replaces the reversed one can follow it in the same file.
-func freeReversed(ctx context.Context, tx *sql.Tx, matched []remitted) error {
+// reversalsFirst is a remittance's claims in the payer's order, but with each
+// reversal ahead of the payment that replaces it, however the file lists them.
+func reversalsFirst(matched []remitted) []*remitted {
+	var reversals, others []*remitted
+	for i := range matched {
+		if matched[i].claim.StatusCode == reversalStatus {
+			reversals = append(reversals, &matched[i])
+		} else {
+			others = append(others, &matched[i])
+		}
+	}
+	return append(reversals, others...)
+}
+
+// recordRemitted settles each Claim's Visits once the whole remittance is
+// applied, because the payment that replaces a reversed one can follow it in
+// the same file.
+func recordRemitted(ctx context.Context, tx *sql.Tx, matched []remitted, r clearinghouse.Remittance) error {
 	for _, item := range matched {
-		if item.claim.StatusCode != reversalStatus {
+		if item.fileID == "" {
 			continue
 		}
 		if err := scopeTo(ctx, tx, item.m.practiceID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
-		withdrawn, err := withdrawnByReversal(ctx, tx, item.m.claimID)
+		visits, err := settleVisits(ctx, tx, item.m)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
-		if !withdrawn {
-			continue
-		}
-		if err := freeVisits(ctx, tx, item.m.claimID); err != nil {
+		if err := recordReceived(ctx, tx, item.m, item.fileID, visits.into(map[string]any{diffFile: fileRemittance,
+			"traceNumber": r.TraceNumber, "paidCents": item.claim.PaidCents, "duplicate": item.duplicate})); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
@@ -336,8 +328,13 @@ func freeReversed(ctx context.Context, tx *sql.Tx, matched []remitted) error {
 	return nil
 }
 
-func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string, r clearinghouse.Remittance) error {
+func applyPayment(ctx context.Context, tx *sql.Tx, item *remitted, r clearinghouse.Remittance) error {
 	c, m := item.claim, item.m
+	today, err := practicetimezone.Today(ctx, tx, m.practiceID)
+	if err != nil {
+		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+		return wrap(err)
+	}
 	adjustments, err := json.Marshal(adjustmentsOf(c.Adjustments))
 	if err != nil {
 		// coverage:ignore reason: a slice of plain structs always marshals
@@ -355,37 +352,31 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string,
 		 VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, ''), $9, $10, $11::jsonb, $12::jsonb, $13)
 		 ON CONFLICT (practice_id, trace_number, version_id, status_code) DO NOTHING
 		 RETURNING id`,
-		m.practiceID, m.claimID, m.versionID, fileID, r.TraceNumber, r.PayerName, string(r.PaidOn), c.PayerClaimNumber,
+		m.practiceID, m.claimID, m.versionID, item.fileID, r.TraceNumber, r.PayerName, string(r.PaidOn), c.PayerClaimNumber,
 		c.StatusCode, c.PaidCents, string(adjustments), string(remarks), clock.Now(ctx)).Scan(&paymentID)
-	duplicate := errors.Is(err, sql.ErrNoRows)
-	if err != nil && !duplicate {
+	item.duplicate = errors.Is(err, sql.ErrNoRows)
+	if item.duplicate {
+		return nil
+	}
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	if !duplicate {
-		for _, l := range c.Lines {
-			if err := insertPaymentLine(ctx, tx, m, paymentID, l); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				return err
-			}
-		}
-		if m.frequency == FrequencyVoid {
-			if err := freeVisits(ctx, tx, m.claimID); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				return err
-			}
-		}
-		if c.PaidCents > 0 {
-			if _, err := tx.ExecContext(ctx,
-				`UPDATE claims SET paid_on = COALESCE(NULLIF($2, '')::date, $3::date) WHERE id = $1`,
-				m.claimID, string(r.PaidOn), clock.Now(ctx)); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				return wrap(err)
-			}
+	for _, l := range c.Lines {
+		if err := insertPaymentLine(ctx, tx, m, paymentID, l); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
 		}
 	}
-	return recordReceived(ctx, tx, m, fileID, map[string]any{diffFile: fileRemittance,
-		"traceNumber": r.TraceNumber, "paidCents": c.PaidCents, "duplicate": duplicate})
+	if c.PaidCents > 0 {
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE claims SET paid_on = COALESCE(NULLIF($2, '')::date, $3::date) WHERE id = $1`,
+			m.claimID, string(r.PaidOn), string(today)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return wrap(err)
+		}
+	}
+	return nil
 }
 
 func insertPaymentLine(ctx context.Context, tx *sql.Tx, m match, paymentID string, l clearinghouse.RemittedLine) error {
@@ -413,9 +404,9 @@ func insertPaymentLine(ctx context.Context, tx *sql.Tx, m match, paymentID strin
 		}
 	}
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
-		 VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)`,
-		m.practiceID, paymentID, lineID, l.ControlNumber, l.PaidCents, string(adjustments), string(remarks))
+		`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes, allowed_cents)
+		 VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8)`,
+		m.practiceID, paymentID, lineID, l.ControlNumber, l.PaidCents, string(adjustments), string(remarks), l.AllowedCents)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return wrap(err)
 }

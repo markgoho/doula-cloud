@@ -12,14 +12,16 @@ const (
 )
 
 // cursorInURL is every GET that gives a cursor and takes it back in its
-// query string, with what that cursor holds. A URL is written to the request
-// log, so nothing about a person may be in one (#4011).
+// query string, with what that cursor holds. Each is decoded: its list's own
+// test reads a page's cursor and requires what is said here (#4122). A URL is
+// written to the request log, so nothing about a person may be in one (#4011).
 var cursorInURL = map[string]string{
 	"GET /api/practices/{practiceId}/activity":                                     holdsAct,
 	"GET /api/practices/{practiceId}/clients/{clientId}/moments":                   holdsAct,
 	"GET /api/practices/{practiceId}/clients/{clientId}/activity":                  holdsAct,
 	"GET /api/portal/engagements/{engagementId}/activity":                          holdsAct,
 	"GET /api/practices/{practiceId}/clients/{clientId}/notes":                     "when the note was written and its id",
+	"GET /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes":     "when the note was written and its id",
 	"GET /api/practices/{practiceId}/staff":                                        "when the Invitation was sent and its id",
 	"GET /api/practices/{practiceId}/staff/{staffId}/work-state-history":           "when the change was recorded and its id",
 	"GET /api/practices/{practiceId}/staff/{staffId}/membership-history":           "when the change was recorded and its id",
@@ -37,7 +39,6 @@ var cursorInURL = map[string]string{
 	"GET /api/portal/engagements/{engagementId}/invoices":                          "when the Invoice was created and its id",
 	"GET /api/practices/{practiceId}/billing-setup/enrollment-tasks":               "whether the task is open, when it was first seen and its id",
 	"GET /api/practices/{practiceId}/claim-payments":                               "the day a payer paid a deposit and the deposit's trace number, which name no person",
-	"GET /api/practices/{practiceId}/invoices":                                     "by view and order, when the Invoice was created, the day it is due to be paid or its amount in cents, and its id: no name and no due date of a birth",
 }
 
 // cursorInBody is every GET whose cursor can hold a person's data, with what
@@ -50,6 +51,7 @@ var cursorInBody = map[string]string{
 	"GET /api/practices/{practiceId}/visits/waiting":                    "a Client's name",
 	"GET /api/practices/{practiceId}/engagements/{engagementId}/visits": holdsVisitDay,
 	"GET /api/portal/engagements/{engagementId}/visits":                 holdsVisitDay,
+	"GET /api/practices/{practiceId}/invoices":                          "by view and order, when the Invoice was created, its amount in cents or the day payment is due, which is the due date of a birth for an Invoice due at week 40",
 }
 
 // TestRoutes_EveryCursorSaysWhatItHolds fails for a list that gives a cursor

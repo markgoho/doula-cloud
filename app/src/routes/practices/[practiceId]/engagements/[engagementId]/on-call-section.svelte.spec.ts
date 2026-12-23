@@ -6,10 +6,13 @@
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { createRawSnippet } from 'svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import '#lib/styles/app.css';
 import Page from './EngagementScreen.svelte';
+import OnCallPane from './OnCallPane.svelte';
+import { OnCallSection, type OnCallScreen } from './onCallSection.svelte.js';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { asDoula, detail as fixtureDetail, fixture, onCallPanel, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
@@ -17,6 +20,7 @@ import { followTheRecordAddress, openSection } from '#testing/recordAddress.svel
 import { goto } from '$app/navigation';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { onCallScreen } from '#testing/onCallSection.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -63,14 +67,42 @@ async function setupOnCall(
 ) {
 	await testPage.viewport(1440, 900);
 	const respond = toApiResponder(fixture);
+	const rendered = { ...(data ?? { ...fixtureDetail, session }), birthOutcome: undefined, pregnancyEndedOn: undefined };
+	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+		const extraAnswer = extra(path, init);
+		if (extraAnswer) return Promise.resolve(extraAnswer);
+		// A write reads the Engagement again, and it is this one.
+		return path.endsWith('/engagements/engagement-1') ? Promise.resolve(jsonResponse(rendered)) : respond(path);
+	});
+	await render(Page, { data: rendered });
+	await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
+}
+
+async function setupPane(
+	extra: (path: string, init?: RequestInit) => Response | undefined = () => {},
+	data?: Data,
+	screen: Partial<OnCallScreen> = {}
+) {
+	await testPage.viewport(1440, 900);
+	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const extraAnswer = extra(path, init);
 		return extraAnswer ? Promise.resolve(extraAnswer) : respond(path);
 	});
-	await render(Page, {
-		data: { ...(data ?? { ...fixtureDetail, session }), birthOutcome: undefined, pregnancyEndedOn: undefined }
+	const rendered = data ?? { ...fixtureDetail, session };
+	const current = { ...rendered, birthOutcome: undefined, pregnancyEndedOn: undefined };
+	const section = new OnCallSection(
+		onCallScreen({
+			facts: { current, changed: () => section.load(), reads: () => {} },
+			session: () => rendered.session,
+			...screen
+		})
+	);
+	await section.load();
+	await render(OnCallPane, {
+		section,
+		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }))
 	});
-	await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
 }
 
 type Data = typeof fixtureDetail & { session: typeof session & { hasOtherOwnerOrAdmin?: boolean; hasOtherStaff?: boolean } };
@@ -87,12 +119,12 @@ const putOnCall = (name: string) => button(`Add, ${name}`);
 const recordGapOpener = () => button('Add time away').last();
 
 async function setupDays(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
-	await setupOnCall(extra, data);
+	await setupPane(extra, data);
 	await button('Change days').click();
 }
 
 async function setupAway(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
-	await setupOnCall(extra, data);
+	await setupPane(extra, data);
 	await button('Add time away').first().click();
 }
 
@@ -316,9 +348,8 @@ describe('the on-call section on a birth (#1093)', () => {
 
 		it('says nobody can cover, and draws no selects, when nobody else is on the birth', async () => {
 			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]], gaps: [] };
-			await setupAway((path) =>
-				path.endsWith('/on-call') && !path.includes('coverage') ? jsonResponse(alone) : undefined
-			);
+			await setupPane(answer(alone), undefined, { isAttachQuestion: () => true });
+			await button('Add time away').first().click();
 
 			await expect
 				.element(testPage.getByText('Nobody else is on this birth yet, so nobody can cover.'))

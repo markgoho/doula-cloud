@@ -39,8 +39,8 @@ type PreAccountOffer struct {
 // this codebase mounted outside staffauth.Middleware and behind neither
 // a Staff nor a Client session. It is authenticated by two things
 // together: the Invitation token from the emailed link, and the six-digit
-// code mailed to the same address. Both travel as query parameters,
-// following the Invitation link's own precedent, and the code is bounded
+// code mailed to the same address. Both travel in a POST body, because the
+// request log keeps a URL (#4012), and the code is bounded
 // to maxAccessCodeAttempts guesses per Offer (00041) because a six-digit
 // secret in front of an unauthenticated endpoint is otherwise a 10^6
 // space anyone may walk.
@@ -56,20 +56,28 @@ type PreAccountOffer struct {
 // deliberate entry rather than an absence.
 func ReadHandler(db *sql.DB) apierr.Endpoint[PreAccountOffer] {
 	return apierr.Bind[PreAccountOffer](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := strings.TrimSpace(r.URL.Query().Get("token"))
-		code := strings.TrimSpace(r.URL.Query().Get("code"))
-		withTokenTx(w, r, db, token, code, func(_ context.Context, _ *sql.Tx, o PreAccountOffer) (any, int, string) {
+		var req ReadByTokenRequest
+		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		withTokenTx(w, r, db, strings.TrimSpace(req.Token), strings.TrimSpace(req.Code), func(_ context.Context, _ *sql.Tx, o PreAccountOffer) (any, int, string) {
 			return o, http.StatusOK, ""
 		})
 	}))
 }
 
-// DeclineByTokenRequest is the body of a pre-account decline: the same
-// two credentials the read takes, in a body rather than a query string
-// because this one changes something.
-type DeclineByTokenRequest struct {
+// ReadByTokenRequest is the body of the pre-account read.
+type ReadByTokenRequest struct {
 	Token string `json:"token"`
 	Code  string `json:"code"`
+}
+
+// DeclineByTokenRequest is the body of a pre-account decline: the same
+// two credentials the read takes, and the reason, when one is given.
+type DeclineByTokenRequest struct {
+	Token  string `json:"token"`
+	Code   string `json:"code"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // DeclineByTokenHandler lets the pre-account reader turn the work down
@@ -91,9 +99,13 @@ func DeclineByTokenHandler(db *sql.DB) apierr.Endpoint[DecisionResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		// Checked before withTokenTx: an unconfirmed request must not
+		// Both checked before withTokenTx: a request refused here must not
 		// spend one of 00041's bounded code-guess attempts (#473).
 		if !staffauth.RequireConfirmed(w, r) {
+			return
+		}
+		reason, ok := parseDeclineReason(w, req.Reason)
+		if !ok {
 			return
 		}
 		withTokenTx(w, r, db, strings.TrimSpace(req.Token), strings.TrimSpace(req.Code),
@@ -108,6 +120,10 @@ func DeclineByTokenHandler(db *sql.DB) apierr.Endpoint[DecisionResponse] {
 					TransitionDeclineByToken.update(`id = $3`, ""),
 					clock.Now(ctx), nil, o.OfferID,
 				); err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return nil, http.StatusInternalServerError, apierr.MsgInternalError
+				}
+				if err := storeDeclineReason(ctx, tx, o.OfferID, reason); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, http.StatusInternalServerError, apierr.MsgInternalError
 				}
@@ -155,13 +171,7 @@ func recordPreAccountDecline(ctx context.Context, tx *sql.Tx, offerID string) er
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("offer: resolve practice for pre-account decline: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferDeclined),
-		Actor:       activity.SystemActor(),
-	}, activity.ScopedTo(practiceID), activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.SystemActor(), activity.ActionOfferDeclined, nil, activity.ScopedTo(practiceID), activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("offer: record pre-account decline: %w", err)
 	}

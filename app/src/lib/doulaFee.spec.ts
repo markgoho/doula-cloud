@@ -38,6 +38,12 @@ describe('loadDoulaFees', () => {
 		expect(await loadDoulaFees(fetcher, 'practice-1', 'eng-1')).toBeUndefined();
 	});
 
+	it('throws a 403 that is not about a role', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ code: 'PRACTICE_PENDING_DELETION', message: 'This Practice is being deleted' }, 403));
+
+		await expect(loadDoulaFees(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('This Practice is being deleted');
+	});
+
 	it('throws any other failure', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'Something went wrong' }, 500));
 

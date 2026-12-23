@@ -110,9 +110,9 @@ func (s subscriptions) registerKeyed(t *testing.T, endpoint, p256dh, auth string
 	reqtest.ExpectStatus(t, http.MethodPost, s.url, want, s.as, reqtest.JSON(req))
 }
 
-func (s subscriptions) unregister(t *testing.T, endpointQuery string, want int) {
+func (s subscriptions) unregister(t *testing.T, endpoint string, want int) {
 	t.Helper()
-	reqtest.ExpectStatus(t, http.MethodDelete, s.url+endpointQuery, want, s.as)
+	reqtest.ExpectStatus(t, http.MethodPost, s.url+"/unregister", want, s.as, reqtest.JSON(pushsub.UnsubscribeRequest{Endpoint: endpoint}))
 }
 
 func subscribeRequest(endpoint string) pushsub.SubscribeRequest {

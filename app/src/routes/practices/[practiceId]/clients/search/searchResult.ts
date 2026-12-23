@@ -1,7 +1,7 @@
 import type { ClientLatestCare, ClientSearchMatch } from '#lib/client.js';
 import { DOULAS_SHOWN } from '#lib/clientMatch.js';
 import { joinList } from '#lib/clientOutcomes.js';
-import { formatClientSince, formatInstant } from '#lib/dates.js';
+import { formatClientSince } from '#lib/dates.js';
 import { carePhaseWords } from '#lib/engagementDetail.js';
 import { kindLabel, kindsBirthFirst } from '#lib/engagementRequest.js';
 
@@ -48,7 +48,6 @@ function waitingValue(kinds: readonly string[]): string {
  * the Client is and not a sentence about her.
  */
 export function matchFacts(match: ClientSearchMatch, timeZone: string): MatchFact[] {
-	if (match.erasedAt) return [{ label: 'Erased', value: formatInstant(match.erasedAt, timeZone) }];
 	const facts: MatchFact[] = [
 		{ label: 'Matched', value: matchedValue(match) },
 		{ label: 'Client since', value: formatClientSince(match.createdAt, timeZone) }

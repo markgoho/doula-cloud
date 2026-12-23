@@ -149,7 +149,7 @@ A finding about the question-page template itself (its layout, its error summary
 
 ## Find a Client
 
-Read here: T4, T7, T8, T9, T10, 2c, 5g, 6f, 9c–9e. Results stand in the brief's S10 order: a result that matches every word and box typed first. Colette's result says the record was erased.
+Read here: T4, T7, T8, T9, T10, 2c, 5g, 6f, 9c–9e. Results stand in the brief's S10 order: a result that matches every word and box typed first. A search for "Erased" says "No Clients match." (#4177).
 
 ## Cross-cutting (a failure is scored under the lettered check named)
 

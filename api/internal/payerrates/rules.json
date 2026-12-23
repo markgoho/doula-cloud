@@ -1,0 +1,4926 @@
+{
+  "groups": [
+    {
+      "id": "ny-codes",
+      "table": "Codes, rates and regions",
+      "counted": "New York fee-for-service"
+    },
+    {
+      "id": "ny-limits",
+      "table": "Limits",
+      "counted": "New York fee-for-service"
+    },
+    {
+      "id": "ny-line",
+      "table": "What goes on a line",
+      "counted": "New York fee-for-service"
+    },
+    {
+      "id": "ny-who",
+      "table": "Who may bill",
+      "counted": "New York fee-for-service"
+    },
+    {
+      "id": "ny-time",
+      "table": "Time limits, corrections and records",
+      "counted": "New York fee-for-service"
+    },
+    {
+      "id": "ny-plans",
+      "table": "New York Medicaid Managed Care, 12 plans",
+      "counted": "New York Managed Care"
+    },
+    {
+      "id": "eligibility",
+      "table": "Eligibility",
+      "counted": "Eligibility"
+    },
+    {
+      "id": "sending",
+      "table": "Sending, responses and money",
+      "counted": "Sending, responses and money"
+    },
+    {
+      "id": "reasons",
+      "table": "Reason codes in plain words",
+      "counted": "Reason codes"
+    },
+    {
+      "id": "states-rate",
+      "table": "States with a rate",
+      "counted": "States with a rate"
+    },
+    {
+      "id": "states-none",
+      "table": "States with no rate",
+      "counted": "States with no rate"
+    }
+  ],
+  "rules": [
+    {
+      "id": "N1",
+      "group": "ny-codes",
+      "rule": "A perinatal visit is T1032",
+      "facts": [
+        "medicaid-ny.status",
+        "medicaid-ny.services.perinatal.codes|unit"
+      ],
+      "pin": "f3584cd7ff70",
+      "source": "[FS]",
+      "quote": "\"Perinatal Service: Prenatal or postpartum doula support (minimum of 30 minutes)\", in the T1032 row",
+      "tag": "quoted",
+      "scope": "data",
+      "against": [
+        "181",
+        "M51"
+      ]
+    },
+    {
+      "id": "N2",
+      "group": "ny-codes",
+      "rule": "The birth is T1033",
+      "facts": [
+        "medicaid-ny.services.birth.codes|unit"
+      ],
+      "pin": "3f53446c6ba2",
+      "source": "[FS]",
+      "quote": "\"Labor and Delivery: In-person doula support during labor and birth (no time minimum, must be present for the birth)\", in the T1033 row",
+      "tag": "quoted",
+      "scope": "data",
+      "against": [
+        "181",
+        "M51"
+      ]
+    },
+    {
+      "id": "N3",
+      "group": "ny-codes",
+      "rule": "T1032 pays $93.75 in NYC and $84.37 elsewhere",
+      "facts": [
+        "medicaid-ny.services.perinatal.rates"
+      ],
+      "pin": "5d9d3ae2e2dc",
+      "code": [
+        "claim.CodeNoRate"
+      ],
+      "source": "[FS]",
+      "quote": "\"NYC: $93.75 per visit Rest of State: $84.37 per visit\"",
+      "tag": "quoted",
+      "scope": "data",
+      "shown": {
+        "as": "Rate for T1032",
+        "says": "$93.75 a visit in New York City, $84.37 in the rest of the state"
+      }
+    },
+    {
+      "id": "N4",
+      "group": "ny-codes",
+      "rule": "T1033 pays $750 in NYC and $675 elsewhere",
+      "facts": [
+        "medicaid-ny.services.birth.rates"
+      ],
+      "pin": "86b1bcf7484c",
+      "source": "[FS]",
+      "quote": "\"NYC: $750.00 Rest of State: $675.00\"",
+      "tag": "quoted",
+      "scope": "data",
+      "shown": {
+        "as": "Rate for T1033",
+        "says": "$750 a birth in New York City, $675 in the rest of the state"
+      }
+    },
+    {
+      "id": "N5",
+      "group": "ny-codes",
+      "rule": "The rates start 2024-03-01",
+      "facts": [
+        "medicaid-ny.services.*.rates.*.effectiveFrom"
+      ],
+      "pin": "df4fb2418fa0",
+      "source": "[PM] §13.6, §4",
+      "quote": "none that dates the rates; the manual dates the benefit",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The benefit began on that date. The fee schedule carries no effective date for either price. Q-DOH-4",
+      "allowed": {
+        "because": "The benefit began on 2024-03-01 and the only fee schedule ever posted has these prices, so an earlier date cannot be billed and no other price is known. Asked in Q-DOH-4.",
+        "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "Rate in force from",
+        "says": "Mar 1, 2024"
+      }
+    },
+    {
+      "id": "N6",
+      "group": "ny-codes",
+      "rule": "The Client's ZIP picks the region, not the Practice's",
+      "where": [
+        "payerrates/claimsfacts.go",
+        "claim/draft.go"
+      ],
+      "facts": [
+        "medicaid-ny.regionRule.default"
+      ],
+      "pin": "9f1de7906dc3",
+      "code": [
+        "claim.CodeClientZIPMissing"
+      ],
+      "source": "[DOH-2026-12-17]",
+      "quote": "\"The Medicaid Member's zip code determines the reimbursement rate for doula services claims.\"",
+      "tag": "answered",
+      "scope": "data",
+      "note": "[#3702](https://github.com/markgoho/doula-cloud/issues/3702)",
+      "shown": {
+        "as": "Rate region",
+        "says": "From the Client's ZIP code"
+      }
+    },
+    {
+      "id": "N7",
+      "group": "ny-codes",
+      "rule": "Which ZIPs are NYC",
+      "facts": [
+        "medicaid-ny.regionRule.areas"
+      ],
+      "keptBy": "nyc-zips.yml",
+      "source": "[HUD], and [ZIP] for the 27 ZIPs HUD leaves out",
+      "quote": "none; both files list counties, not prices",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "From HUD's 2026 quarter 3 since [#3709](https://github.com/markgoho/doula-cloud/issues/3709), compared with HUD's newest quarter each month by `nyc-zips.yml` ([#3892](https://github.com/markgoho/doula-cloud/issues/3892)). A ZIP in several counties goes to the one with the most residential addresses; that rule is ours. Q-DOH-2",
+      "allowed": {
+        "because": "The state says the ZIP decides and names no list. HUD is the federal record of which county a ZIP is in, and nyc-zips.yml compares it each month. A wrong border ZIP changes the amount we expect, not the charge. Asked in Q-DOH-2.",
+        "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "New York City ZIP codes",
+        "says": "A ZIP code in several counties goes to the one with the most homes"
+      }
+    },
+    {
+      "id": "N8",
+      "group": "ny-codes",
+      "rule": "Any other ZIP is Rest of State",
+      "facts": [
+        "medicaid-ny.regionRule.default"
+      ],
+      "pin": "9f1de7906dc3",
+      "source": "[FS]",
+      "quote": "\"Rest of State\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The two prices leave no third place inside the state. A Client living outside New York is not addressed. Q-DOH-2",
+      "allowed": {
+        "because": "The fee schedule has two prices, so a ZIP outside the city has only this one. It changes the amount we expect, not the charge. Asked in Q-DOH-2.",
+        "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "Every other ZIP code",
+        "says": "Rest of the state",
+        "region": "rest-of-state"
+      }
+    },
+    {
+      "id": "N9",
+      "group": "ny-codes",
+      "rule": "No modifier on either code",
+      "facts": [
+        "medicaid-ny.services.*.modifiers"
+      ],
+      "pin": "4bfaa5cd8fce",
+      "source": "[BG]",
+      "quote": "\"If the Procedure Code requires the addition of modifiers\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The fee schedule prints no modifier. Nothing says none is needed. Q-EMED-1",
+      "allowed": {
+        "because": "The fee schedule prints both codes with no modifier, and the billing guidelines ask for one only where the code requires it. A missing one is a denial that names it, and the Claim can be sent again. Asked in Q-EMED-1.",
+        "until": "2027-03-31"
+      },
+      "against": [
+        "4"
+      ]
+    },
+    {
+      "id": "N10",
+      "group": "ny-limits",
+      "rule": "8 perinatal visits and 1 birth in a pregnancy",
+      "where": [
+        "claim/check.go"
+      ],
+      "facts": [
+        "medicaid-ny.services.*.limits.count"
+      ],
+      "pin": "f3031c3aec6b",
+      "code": [
+        "claim.CodeLimitExceeded"
+      ],
+      "source": "[PM] §13",
+      "quote": "\"The Medicaid-enrolled doula services provider may be reimbursed for up to eight perinatal visits and one labor and delivery encounter per pregnancy.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "shown": {
+        "as": "Limit in a pregnancy",
+        "says": "8 perinatal visits and 1 birth"
+      },
+      "against": [
+        "119",
+        "151",
+        "N362"
+      ]
+    },
+    {
+      "id": "N11",
+      "group": "ny-limits",
+      "rule": "A new pregnancy starts the count again",
+      "where": [
+        "claim/check.go"
+      ],
+      "source": "[PM] §4",
+      "quote": "\"their eligibility for doula services will start over with the new pregnancy but unused perinatal visits from the prior pregnancy will not carry over\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "How the code decides two Engagements are one pregnancy is ours: see [Our own choices](#our-own-choices)"
+    },
+    {
+      "id": "N12",
+      "group": "ny-limits",
+      "rule": "A perinatal visit is at least 30 minutes",
+      "where": [
+        "claim/check.go"
+      ],
+      "facts": [
+        "medicaid-ny.services.perinatal.limits.minimum-minutes"
+      ],
+      "pin": "4b35c24592fe",
+      "code": [
+        "claim.CodeUnderMinimum",
+        "claim.CodeNoDuration"
+      ],
+      "source": "[PM] §13.2.1",
+      "quote": "\"Each perinatal visit must be at least 30 minutes of direct interaction with the Medicaid member to be reimbursed.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "shown": {
+        "as": "Shortest visit",
+        "says": "30 minutes"
+      }
+    },
+    {
+      "id": "N13",
+      "group": "ny-limits",
+      "rule": "A visit that is not kept is not paid (shown as a warning)",
+      "facts": [
+        "medicaid-ny.unmodeled.0"
+      ],
+      "pin": "1b2d24e3c060",
+      "source": "[PM] §13.2.1",
+      "quote": "\"Reimbursement is not available for doula service visits/appointments that are not kept.\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "N14",
+      "group": "ny-limits",
+      "rule": "Two visits in a day are paid only as one perinatal visit and one birth (shown as a warning)",
+      "facts": [
+        "medicaid-ny.unmodeled.1"
+      ],
+      "pin": "d4ca7ca66e3f",
+      "source": "[PM] §13.2.3",
+      "quote": "\"Multiple visits are not allowed in the same day except for the following instances: A perinatal doula visit occurs early in the day, and a Labor & Delivery doula visit occurs later in the day\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The manual lists the reverse order too. The code could check this and only warns, on every Claim",
+      "against": [
+        "97",
+        "N20"
+      ]
+    },
+    {
+      "id": "N15",
+      "group": "ny-limits",
+      "rule": "A birth by video or phone is not sent",
+      "facts": [
+        "medicaid-ny.placesOfService.*.notFor|because"
+      ],
+      "pin": "ead080ba54bc",
+      "code": [
+        "claim.CodePlaceNotPaid"
+      ],
+      "source": "[PM] §11",
+      "quote": "\"Must be provided to the Medicaid member in-person except in extenuating circumstances, such as illness, emergency or precipitous birth, in which case the current telehealth policy will apply.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The Visit can say it, and its Claim line is blocked with the exception named (it was a warning until [#3865](https://github.com/markgoho/doula-cloud/issues/3865)). Sending one under the exception is [#4018](https://github.com/markgoho/doula-cloud/issues/4018)",
+      "shown": {
+        "as": "Birth by video or phone",
+        "says": "Only for an illness, an emergency or a very fast birth. Not sent from DoulaCloud",
+        "service": "birth"
+      }
+    },
+    {
+      "id": "N16",
+      "group": "ny-limits",
+      "rule": "A licensed practitioner attended the birth, and the doula attests to it",
+      "where": [
+        "claim/check.go"
+      ],
+      "code": [
+        "claim.CodeBirthAttestationNeeded",
+        "claim.MsgOnlyRenderer",
+        "claim.MsgNotNewYorkBirth"
+      ],
+      "source": "[PM] §13.2.2",
+      "quote": "\"A licensed perinatal services provider must be in attendance for the doula to be reimbursed.\"",
+      "tag": "quoted",
+      "scope": "hardcoded",
+      "note": "Asked of every payer's birth line"
+    },
+    {
+      "id": "N17",
+      "group": "ny-limits",
+      "rule": "The 12 services that are not covered",
+      "facts": [
+        "medicaid-ny.notCovered"
+      ],
+      "pin": "4842efd9da1e",
+      "source": "[PM] §9",
+      "quote": "\"Group doula services or group classes\", one of the manual's 12",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "All 12 were compared with the manual's list and match"
+    },
+    {
+      "id": "N18",
+      "group": "ny-limits",
+      "rule": "Only what is in `limits` is counted. A yearly limit, a shared pool and a dollar cap are never checked",
+      "where": [
+        "claim/check.go"
+      ],
+      "facts": [
+        "medicaid-ny.pools"
+      ],
+      "pin": "d8ff60b9c00e",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "Harmless for New York, whose limits are all per pregnancy. Every state with a yearly or pooled limit needs it. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)",
+      "allowed": {
+        "because": "All of New York's limits are for a pregnancy and are counted, so nothing is left out for a payer a Claim goes to. The states that need the rest are #3872.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N19",
+      "group": "ny-line",
+      "rule": "Z32.2 and Z32.3 are the only diagnoses",
+      "where": [
+        "claim/claim.go",
+        "claim/correct.go"
+      ],
+      "code": [
+        "claim.diagnosisPrenatal=Z32.2",
+        "claim.diagnosisPostpartum=Z32.3",
+        "claim.MsgDiagnosisAllowed"
+      ],
+      "source": "[BG]",
+      "quote": "\"Include ICD-10-CM diagnosis code Z32.2 or Z32.3 as appropriate.\"",
+      "tag": "quoted",
+      "scope": "hardcoded",
+      "note": "Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth",
+      "against": [
+        "11",
+        "M76"
+      ],
+      "againstPayers": "*"
+    },
+    {
+      "id": "N20",
+      "group": "ny-line",
+      "rule": "Z32.2 before and at the birth, Z32.3 after",
+      "where": [
+        "claim/draft.go"
+      ],
+      "code": [
+        "claim.diagnosisPrenatal=Z32.2",
+        "claim.diagnosisPostpartum=Z32.3"
+      ],
+      "source": "[FS]",
+      "quote": "the T1033 row prints \"Z32.2\"; the T1032 row prints both",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "The birth is stated. \"As appropriate\" for a visit is our reading of the ICD-10 titles, childbirth instruction and childcare instruction. Oklahoma prints the same split. Q-DOH-4",
+      "allowed": {
+        "because": "Both diagnoses are on the T1032 row, so either is one New York takes for a visit. Asked in Q-DOH-4.",
+        "until": "2027-03-31"
+      },
+      "against": [
+        "11",
+        "M76"
+      ],
+      "againstPayers": "*"
+    },
+    {
+      "id": "N21",
+      "group": "ny-line",
+      "rule": "Units are 1 on every line",
+      "where": [
+        "claim/draft.go"
+      ],
+      "code": [
+        "claim.newLine=1"
+      ],
+      "source": "[BG]",
+      "quote": "\"Enter '1' as the number of units.\"",
+      "tag": "quoted",
+      "scope": "hardcoded",
+      "note": "Wrong for a payer that bills by 15 minutes, as 17 payers in the file do"
+    },
+    {
+      "id": "N23",
+      "group": "ny-line",
+      "rule": "A Visit at the Client's home is place of service 12",
+      "facts": [
+        "medicaid-ny.placesOfService.home"
+      ],
+      "pin": "b9f1e5786619",
+      "code": [
+        "claim.ReasonNoPlace"
+      ],
+      "source": "[BG]",
+      "quote": "\"(E.g. 12 - patient's home)\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "A Visit says where it happened, and a Claim is refused until it does. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)",
+      "against": [
+        "5",
+        "M77"
+      ]
+    },
+    {
+      "id": "N24",
+      "group": "ny-line",
+      "rule": "An office is 11, a hospital 21 with the Client admitted and 22 without, a birth center 25, and anywhere else 99",
+      "facts": [
+        "medicaid-ny.placesOfService.office|hospital|hospital_not_admitted|birth_center|elsewhere"
+      ],
+      "pin": "aaa02cd49f97",
+      "source": "[PM]",
+      "quote": "\"Medicaid reimbursement is available for doula services provided in the hospital, clinic, or community settings.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "New York prints no code for these. They are the national definitions in the [CMS place of service code set][CMS-POS]. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)",
+      "allowed": {
+        "because": "These are the national definitions of the places, and New York pays in \"hospital, clinic, or community settings\". Asked in Q-DOH-3.",
+        "until": "2027-03-31"
+      },
+      "against": [
+        "5",
+        "M77"
+      ]
+    },
+    {
+      "id": "N25",
+      "group": "ny-line",
+      "rule": "A correction may name any place the payer's file names, 02 and 10 among them",
+      "where": [
+        "claim/correct.go",
+        "claim/view.go"
+      ],
+      "facts": [
+        "medicaid-ny.placesOfService.*.code"
+      ],
+      "pin": "5f65fad97ea5",
+      "code": [
+        "claim.MsgPlaceNotAllowed"
+      ],
+      "source": "[TH]",
+      "quote": "\"On professional claims, place of service (POS) \"02\", \"10\", or \"11\" must be coded to document the location of the NYS Medicaid member during the telehealth visit.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)"
+    },
+    {
+      "id": "N26",
+      "group": "ny-line",
+      "rule": "A perinatal visit by video or phone is place 10 with the Client at home and 02 away from it, with modifier 95 for video and 93 for phone",
+      "facts": [
+        "medicaid-ny.placesOfService.video_*|phone_*.code|modifiers|warning|visit"
+      ],
+      "pin": "5f4d6726d565",
+      "source": "[PM], [TH]",
+      "quote": "\"Can be administered in-person or via telehealth according to current Medicaid telehealth policy.\"; \"95 and GT indicate audio-visual telehealth. Both modifiers are allowable per NYS Medicaid FFS guidance\"; \"All audio-only claims and encounters must include the \"93\" or \"FQ\" modifier unless modifiers are not allowable\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The manual says \"must\" for the place and for the phone modifier, and \"allowable\" for the video one. No source names T1032 beside a modifier, and a plan may add to the rule: Q-DOH-3. A phone visit shows a warning with the manual's conditions for one. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)",
+      "against": [
+        "5",
+        "M77"
+      ]
+    },
+    {
+      "id": "N26a",
+      "group": "ny-who",
+      "rule": "A Client's consent to telehealth is on record, given by the day of the first Visit by video or phone, before one is sent",
+      "where": [
+        "claim/telehealth.go",
+        "client/telehealth.go"
+      ],
+      "facts": [
+        "medicaid-ny.telehealthConsent"
+      ],
+      "pin": "008c2dcac787",
+      "code": [
+        "claim.CodeTelehealthConsentNeeded"
+      ],
+      "source": "[TH] §8",
+      "quote": "\"Written consent by the NYS Medicaid member is not required, but the provider must document informed consent in the chart of the patient before or during the first visit in which\"; \"Although some providers may choose to document informed consent to receive telehealth services using a form, it is not necessary to use a specific form.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Fee-for-service only. §9.19 sends a plan's documentation questions to the plan: \"Questions regarding MMC reimbursement or documentation requirements should be directed to the MMC Plan of the enrollee.\" The chart is the Client's record, so one consent covers every Engagement. No other payer in the file sets a telehealth consent rule of its own. [#4071](https://github.com/markgoho/doula-cloud/issues/4071)"
+    },
+    {
+      "id": "N26b",
+      "group": "ny-who",
+      "rule": "The day a Client agreed is what is compared, not the day it was typed in, and consent given after the first Visit by video or phone does not open the later ones",
+      "where": [
+        "claim/telehealth.go"
+      ],
+      "source": "[TH] §8",
+      "quote": "none that says what happens to later visits; the manual names only the first",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "A doula can note consent on paper at the Visit and type it in later, so the screen keeps both days. Q-DOH-5",
+      "allowed": {
+        "because": "The manual asks for the note by the first visit and says nothing of a late one, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N27",
+      "group": "ny-line",
+      "rule": "The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type",
+      "where": [
+        "claim/service.go",
+        "visit/type.go"
+      ],
+      "code": [
+        "claim.CodeBirthUnclear",
+        "claim.CodeVisitChanged",
+        "claim.ReasonNoStart",
+        "claim.ReasonNoLength",
+        "claim.ReasonNoBirthDay",
+        "claim.ReasonNotBirthDay"
+      ],
+      "source": "[FS], [DM]",
+      "quote": "\"must be present for the birth\"; \"The period of attendance at delivery is limited to the visit which results in the actual delivery of the infant.\"",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "The sources name the visit that results in the delivery, and nothing on a Visit says that. The times are our stand-in, and a Staff member can say otherwise on the Visit. The second quote is from the pilot's manual. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870)",
+      "allowed": {
+        "because": "A Staff member can give the Visit a type, which overrides the times, and a Visit that could be either is held back instead of guessed (#3870).",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N28",
+      "group": "ny-line",
+      "rule": "The date of service is the day the Visit starts, in the Practice's time zone; for a birth that started on an earlier day, it is the day of the birth",
+      "where": [
+        "visit/type.go",
+        "claim/service.go"
+      ],
+      "source": "[BG]",
+      "quote": "\"Enter the date on which the service was rendered in the format MM/DD/YY.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "One date and no range: the guidelines leave the from-and-through fields blank for a doula. No source says which day a birth that crosses midnight takes. The day of the birth is chosen because T1033 is paid for being present at the birth. The draft names both days, and a denial over the date of service is shown as one. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870). Q-EMED-4",
+      "allowed": {
+        "because": "The draft names both days, and the birth is the day the doula has to be there for. Asked in Q-EMED-4.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N29",
+      "group": "ny-line",
+      "rule": "The charge is the Practice's customary charge, and a Claim with none is not sent",
+      "where": [
+        "claim/submission.go",
+        "claim/check.go",
+        "claimcharge/claimcharge.go"
+      ],
+      "code": [
+        "claim.CodeNoCharge",
+        "claim.errNoCharge",
+        "claimcharge.MsgAmount",
+        "claimcharge.MsgNotOffered",
+        "claimcharge.MsgTwice"
+      ],
+      "source": "[BG]",
+      "quote": "\"The Amount Charged may not exceed the provider's customary charge for the procedure.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Was wrong until [#3705](https://github.com/markgoho/doula-cloud/issues/3705): the charge was the rate we expected, which hid an underpayment. A charge below the payer's rate shows a warning",
+      "shown": {
+        "as": "Charge",
+        "says": "Your Practice's usual charge"
+      }
+    },
+    {
+      "id": "N30",
+      "group": "ny-line",
+      "rule": "The taxonomy is 374J00000X",
+      "where": [
+        "claim/submission.go"
+      ],
+      "code": [
+        "claim.TaxonomyDoula=374J00000X"
+      ],
+      "source": "[NUCC]",
+      "quote": "\"Nursing Service Related Providers\", \"Doula\", in the 374J00000X row",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The code means doula. That New York wants a taxonomy on the claim, or this one from a group, is not stated. Delaware's plan and Illinois print the same code. Q-EMED-3",
+      "allowed": {
+        "because": "The code means doula in the national list, and Delaware's plan and Illinois print it. A payer that wants another says so in a rejection before it decides the Claim. Asked in Q-EMED-3.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N31",
+      "group": "ny-line",
+      "rule": "One line for each Visit, and the doula's NPI on each",
+      "where": [
+        "claim/submission.go"
+      ],
+      "source": "[PM] §13.1.2",
+      "quote": "\"The Medicaid provider number of the doula who provided the services; and, The Medicaid provider number of the group\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "The sentence is about a group. For an individual doula the billing provider is the doula, and the line names no other: N37. Until the send the line names the doula the Visit is with now, on a correction too, because a replacement states the whole claim again; a withdrawal names the doula of the version it withdraws. [#4079](https://github.com/markgoho/doula-cloud/issues/4079). Whether New York takes a replacement that names another doula is not settled: [GB] has a claim with an \"incorrect beneficiary or provider identification (ID) number\", which \"cannot be corrected by an adjustment and must be voided\", and does not say whether that is the billing provider alone. Q-EMED-12"
+    },
+    {
+      "id": "N32",
+      "group": "ny-line",
+      "rule": "Medicaid is billed as the first payer",
+      "where": [
+        "clearinghouse/stedi.go"
+      ],
+      "code": [
+        "clearinghouse.submitDelayedClaim=P"
+      ],
+      "source": "[BG]",
+      "quote": "\"Providers of doula services are not required to bill other insurance or Medicare before Medicaid.\"",
+      "tag": "quoted",
+      "scope": "hardcoded",
+      "note": "The same document says \"Medicaid is always the payer of last resort.\" 18 NYCRR 540.6(e)(7) agrees with the first sentence for prenatal care. The code tells no payer about other coverage"
+    },
+    {
+      "id": "N33",
+      "group": "ny-line",
+      "rule": "The provider accepts assignment, and signatures are on file",
+      "where": [
+        "clearinghouse/stedi.go"
+      ],
+      "code": [
+        "clearinghouse.submitDelayedClaim=A",
+        "clearinghouse.submitDelayedClaim=Y"
+      ],
+      "source": "[447.15]",
+      "quote": "\"accept, as payment in full, the amounts paid by the agency\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Assignment is quoted. The signatures are the Practice's to keep; #3461 records the choice"
+    },
+    {
+      "id": "N34",
+      "group": "ny-who",
+      "rule": "A Practice that bills as a group is the billing provider, with the group's NPI and EIN",
+      "where": [
+        "claim/submission.go"
+      ],
+      "source": "[PM] §13.1.2",
+      "quote": "\"The Medicaid-enrolled doula-only group or multi-professional group may serve as the billing provider when the doula providing the services is enrolled in Medicaid and affiliated with that group.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "N35",
+      "group": "ny-who",
+      "rule": "The doula has an active enrollment on the date of service",
+      "where": [
+        "programenrollment/programenrollment.go",
+        "claim/check.go"
+      ],
+      "code": [
+        "programenrollment.ReasonNotEnrolled",
+        "programenrollment.ReasonApplied",
+        "programenrollment.ReasonEnded",
+        "programenrollment.ReasonNotStarted"
+      ],
+      "source": "[PM] §13.3.1",
+      "quote": "\"All doulas must be enrolled in Medicaid as a fee-for-service/billing provider to bill Medicaid for their services\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "42 CFR 455.410(b) asks the same of every state"
+    },
+    {
+      "id": "N35a",
+      "group": "ny-who",
+      "rule": "A doula who has left the Practice is judged by the enrollment and group on file the day the Membership ended, on the date of service, for a correction, a resend and a first Claim alike",
+      "where": [
+        "programenrollment/programenrollment.go",
+        "claim/departed.go"
+      ],
+      "source": "[OPR], [OSC-72]",
+      "quote": "\"This Provider was Not Certified/Eligible to be Paid For this Procedure/Service on this Date of Service\"; \"Formally remind facilities not to delete affiliations with providers in eMedNY who are no longer affiliated with the facility in order to maintain a record of the affiliation.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "Both sources judge the date of service, and both are about ordering, prescribing, referring and attending providers. Neither names a rendering doula in a group. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-10",
+      "allowed": {
+        "because": "Every source read judges a provider on the date of service, and none says a later departure undoes care already given. Asked in Q-EMED-10.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N36",
+      "group": "ny-who",
+      "rule": "Where the Practice bills as a group, the doula is affiliated with it",
+      "where": [
+        "programenrollment/programenrollment.go"
+      ],
+      "facts": [
+        "medicaid-ny.billingProvider.groupAffiliation"
+      ],
+      "pin": "174f79848572",
+      "code": [
+        "programenrollment.ReasonNoGroup",
+        "programenrollment.ReasonNoBillingNPI",
+        "programenrollment.msgGroupRequired",
+        "programenrollment.msgGroupNotNeeded"
+      ],
+      "source": "[PM] §13.1.2",
+      "quote": "\"affiliated with that group\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The Practice bills as a group when its billing NPI is no member's own NPI, never by how many doulas it has. [#3869](https://github.com/markgoho/doula-cloud/issues/3869)"
+    },
+    {
+      "id": "N37",
+      "group": "ny-who",
+      "rule": "A doula who bills as an individual needs no group, and is the billing provider on the claim",
+      "where": [
+        "programenrollment/biller.go",
+        "claim/submission.go"
+      ],
+      "source": "[PM] §13.1.1",
+      "quote": "\"The enrolled doula is the billing provider.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Known by the billing NPI being that doula's own. Changes [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 2. [#3869](https://github.com/markgoho/doula-cloud/issues/3869)"
+    },
+    {
+      "id": "N37a",
+      "group": "ny-who",
+      "rule": "An individual doula's NPI bills only for that doula's own Visits",
+      "where": [
+        "programenrollment/programenrollment.go"
+      ],
+      "facts": [
+        "medicaid-ny.billingProvider.individualOwnServicesOnly"
+      ],
+      "pin": "e52fc1a20c0d",
+      "code": [
+        "programenrollment.ReasonBillsAsAnother"
+      ],
+      "source": "[PM] §13.4, §13.3.2",
+      "quote": "\"they are required to have rendered the service, certify as such, and utilize their individual provider number\"; \"An individual's Medicaid provider number may not be used to bill for services performed by other group members.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "A second doula's Visit is held back until the Practice enters a group's NPI. [#3869](https://github.com/markgoho/doula-cloud/issues/3869)"
+    },
+    {
+      "id": "N38",
+      "group": "ny-who",
+      "rule": "Revalidation is due on a date the Practice enters",
+      "where": [
+        "programenrollment/programenrollment.go"
+      ],
+      "code": [
+        "programenrollment.ReasonRevalidationOverdue"
+      ],
+      "source": "[PM] §18.4",
+      "quote": "\"every five years\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "The code asks for the date and assumes no interval"
+    },
+    {
+      "id": "N39",
+      "group": "ny-who",
+      "rule": "A Certification Statement lasts one year",
+      "where": [
+        "programenrollment/statement.go"
+      ],
+      "code": [
+        "programenrollment.DueOn=1",
+        "programenrollment.ReasonCertificationExpired"
+      ],
+      "source": "[ETIN]",
+      "quote": "\"ETIN certifications need to be certified every year.\"; \"the new certification date will be 1 year from the date on the form\"",
+      "tag": "quoted",
+      "scope": "hardcoded",
+      "note": "The year runs from the form's \"As of\" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. No source says whether the anniversary itself is still good: the code takes it as the last good day. Q-EMED-2"
+    },
+    {
+      "id": "N40",
+      "group": "ny-who",
+      "rule": "A statement must be current on the day a Claim, a correction, a withdrawal or a status check is sent",
+      "where": [
+        "programenrollment/statement.go",
+        "claim/statement.go"
+      ],
+      "facts": [
+        "medicaid-ny.certificationStatement"
+      ],
+      "pin": "450957f47232",
+      "code": [
+        "programenrollment.ReasonNoCertification",
+        "claim.errStatementLapsed"
+      ],
+      "source": "[ETIN], [TPG] §3.2",
+      "quote": "\"In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active.\"; \"NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867), which reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 3. The date of service is a second rule: N40b"
+    },
+    {
+      "id": "N40a",
+      "group": "ny-who",
+      "rule": "A doula who has left the Practice is not held to a current statement; the Claim shows that it was not checked",
+      "where": [
+        "claim/departed.go",
+        "programenrollment/statement.go"
+      ],
+      "source": "[TPG] §3.2",
+      "quote": "\"NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A.\"",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "The sentence names the billing provider, which for a group is not the doula. No source says what a former member's lapsed statement does to the group's claim. The Practice cannot renew it. The group's own is still checked: N41. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-11",
+      "allowed": {
+        "because": "Refusing would stop every correction for care already given, on a paper the Practice cannot renew. The Claim names what was not checked, and a refusal comes back as a denial that can be read. Asked in Q-EMED-11.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N40b",
+      "group": "ny-who",
+      "rule": "A statement must also cover the date of service of a Claim, a correction or a Claim sent again. A withdrawal and a status check are not held to it",
+      "where": [
+        "programenrollment/statement.go",
+        "claim/statement.go"
+      ],
+      "facts": [
+        "medicaid-ny.certificationStatement.serviceDate"
+      ],
+      "pin": "591e558dd453",
+      "code": [
+        "programenrollment.ReasonCertificationGap",
+        "programenrollment.ReasonGroupGap"
+      ],
+      "source": "[OSC] pages 11 and 12",
+      "quote": "\"one edit requires the ETIN and provider combination on a claim to be valid on the date of service\"; \"this edit uses the date of service to determine whether the ETIN affiliation is active.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The edit is quoted. That a renewal does not reach back over a gap is not stated. A statement can be dated \"anytime within the past 11 months\" ([ETIN]), so one dated on or before the day closes the gap, and one dated after it is taken not to. Every date is kept, so an earlier statement still covers its own year. A withdrawal asks for no payment for the day. [#4000](https://github.com/markgoho/doula-cloud/issues/4000). Q-EMED-7",
+      "allowed": {
+        "because": "It is the strict reading: it holds back a Claim the edit is described as refusing, says which day is not covered, and never sends one on a guess. Asked in Q-EMED-7.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N41",
+      "group": "ny-who",
+      "rule": "A group that bills has a statement of its own, held to N40 and N40b beside the doula's",
+      "where": [
+        "programenrollment/statement.go",
+        "claim/check.go"
+      ],
+      "facts": [
+        "medicaid-ny.certificationStatement.group"
+      ],
+      "pin": "5f88a75cd66e",
+      "code": [
+        "programenrollment.ReasonGroupNoCertification",
+        "programenrollment.ReasonGroupExpired"
+      ],
+      "source": "[TPG] §2.2.2, [PAE], [ETIN]",
+      "quote": "\"A notarized Certification Statement must be submitted for each enrolled Provider ID and ETIN combination.\"; \"The Billing Provider is not certified with the Electronic Transmitter Identification Number (ETIN).\"; \"These “Front-end” rejections stop the claims from being adjudicated or paid.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Was missing until [#3999](https://github.com/markgoho/doula-cloud/issues/3999). The rejection comes before the edit of which [OSC] says \"If the rendering provider's ETIN is present on the claim and passes the affiliation check, the billing provider's ETIN affiliation does not need to pass the check.\" That the doula in a group needs one too is [ETIN]: \"The billing provider's NPI, the group NPI, and the rendering provider's NPI.\" For an individual the doula is the billing provider and there is no group. Q-EMED-2"
+    },
+    {
+      "id": "N42",
+      "group": "ny-who",
+      "rule": "A contractor's work is billed through the group like an employee's",
+      "where": [
+        "programenrollment/programenrollment.go"
+      ],
+      "source": "[PM] §13.3.1",
+      "quote": "\"Members of the group will either be owners, members or managing employees.\"",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "See [A contractor in a group](#a-contractor-in-a-group). Q-DOH-1",
+      "allowed": {
+        "because": "The manual takes a \"member\" with a written agreement and does not ask for employment. Whether a contractor is one is the open question in \"A contractor in a group\". Asked in Q-DOH-1.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N43",
+      "group": "ny-who",
+      "rule": "The doula needs an NPI on file",
+      "where": [
+        "claim/check.go"
+      ],
+      "code": [
+        "claim.CodeRenderingNPIMissing",
+        "claim.errNoRenderingNPI",
+        "programenrollment.ReasonNoDoulaNPI"
+      ],
+      "source": "[PM] §13.3.2",
+      "quote": "\"Where a group provider number is used on the Medicaid claim, the individual provider of care must be identified.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "N44",
+      "group": "ny-who",
+      "rule": "From 2024-06-10 through 2027-06-09 a standing order stands in for a recommendation; a Visit on any other day needs a written one, and its Claim is not sent",
+      "where": [
+        "payerrates/claimsfacts.go",
+        "claim/check.go",
+        "claim/send.go"
+      ],
+      "facts": [
+        "medicaid-ny.standingOrders"
+      ],
+      "code": [
+        "claim.CodeRecommendationNeeded",
+        "payerrates.OrdersToRead=14",
+        "payerrates.OrdersToRead=45"
+      ],
+      "pin": "87eeb1b418b4",
+      "source": "[PM] §12.3, [SO]",
+      "quote": "\"A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health.\"; \"Effective Date of Order: June 10, 2026\"; \"This non-patient-specific standing order shall remain in effect for one year.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The last two quotes are the order in effect now, a reissue. One year from June 10, 2026 is read as ending with June 9, 2027. The days before it rest on the manual, which in March 2026 still says \"On and After June 10, 2024\". A renewed order is a new row. A Claim names no ordering provider: [BG] says \"Leave this field blank.\" for Name of Referring Physician, 2310A NM1. A test fails until a person has read the order's page 45 days before its last day, 14 days before it, and after it. Built by [#4085](https://github.com/markgoho/doula-cloud/issues/4085)"
+    },
+    {
+      "id": "N45",
+      "group": "ny-time",
+      "rule": "A Claim goes within 90 days of the date of service",
+      "where": [
+        "payerrates/claimsfacts.go"
+      ],
+      "facts": [
+        "medicaid-ny.filing.timelyDays"
+      ],
+      "pin": "dddd0c0f9651",
+      "source": "[BG]",
+      "quote": "\"claims must be submitted within 90 days of the Date of Service unless acceptable circumstances for the delay can be documented.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "shown": {
+        "as": "Time to send",
+        "says": "90 days from the date of service"
+      },
+      "against": [
+        "29"
+      ]
+    },
+    {
+      "id": "N46",
+      "group": "ny-time",
+      "rule": "After 90 days a Claim or a correction goes only with a delay reason code the sender chose, and that reason has its own days: 30 for 1, 2, 3, 4, 7, 8 and 15, 60 for 9 and 11",
+      "where": [
+        "claim/late.go"
+      ],
+      "facts": [
+        "medicaid-ny.lateClaims"
+      ],
+      "pin": "fad8c826c7d8",
+      "code": [
+        "claim.MsgDelayReasonNeeded",
+        "claim.MsgDelayReasonUnfit",
+        "claim.MsgDelayDateNeeded",
+        "claim.MsgDelayDateFuture",
+        "claim.MsgDelayOnPaper",
+        "claim.errLate"
+      ],
+      "source": "[GB], [DF], [TG]",
+      "quote": "\"HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code.\"; \"It is the provider's responsibility to determine and report the appropriate delay reason code.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Was wrong until [#3864](https://github.com/markgoho/doula-cloud/issues/3864). 1 is for a first claim only, 9 is \"invalid for adjustments\" and not for a claim denied for lateness. 2, 3, 7, 11 and 15 go on paper (N46a, N46b, N46c); 5, 6 and 10 do not fit a doula's claim. \"If none of the acceptable delay reasons apply, the claim is not payable.\" Q-EMED-9"
+    },
+    {
+      "id": "N46a",
+      "group": "ny-time",
+      "rule": "A professional claim over 90 days old with delay reason 2, 3, 11 or 15 goes on paper, never electronically",
+      "where": [
+        "claim/mailing.go",
+        "claim/late.go"
+      ],
+      "code": [
+        "claim.MsgReasonNotPaper"
+      ],
+      "source": "[ED-23], [ED-3], [ED-11], [ED-15], [DF]",
+      "quote": "\"Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 2 “Litigation”, cannot be electronically submitted and must be on paper claim forms\"; \"Effective 2/15/2018, All claims (except clinic and inpatient) with dates of service over 90 days old, submitted with Delay Reason 3 “Authorization Delay” cannot be electronically submitted\"; \"Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 11 “Other” cannot be electronically submitted\"; \"Effective June 1, 2023, claims with dates of service over 90 days old, submitted with Delay Reason 15 “Natural Disaster”, cannot be electronically submitted\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Read 2026-12-23 for [#4040](https://github.com/markgoho/doula-cloud/issues/4040). [DF] says the same of professional claims: \"delay reason code 11, for professional claims only, are required to be billed on paper.\" 11 D and E do not fit a doula's claim. DoulaCloud sends nothing: it shows what to mail and records who mailed it and when. Q-EMED-8 was answered by these notices, not by a call"
+    },
+    {
+      "id": "N46b",
+      "group": "ny-time",
+      "rule": "A claim on paper uses form 150003 with its own Delay Reason Code Form, one box marked, and goes to PO Box 4601. The Claim's number goes in field 32, and a correction has X in box A with the paid claim's number",
+      "where": [
+        "claim/mailing.go"
+      ],
+      "source": "[GP837], [FOD-7001], [GB], [BG]",
+      "quote": "\"must use the New York State eMedNY-150003\"; \"Attach an eMedNY Delay Reason Code form to each claim form directly behind the claim form and before any supporting documents\"; \"Please select ONLY one\"; \"This field can accommodate up to 20 alphanumeric characters and will be returned on the Remittance Advice.\"; \"If submitting an adjustment (replacement) to a previously paid claim, enter ‘X’ in the ‘A’ box.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The form comes from the call center, 1-800-343-9000. [GP837]: \"Providers who have a valid ETIN for the submission of electronic claims do not need an additional ETIN for paper submissions.\" The Certification Statement still has to be on file, so a lapsed one holds a mailing too"
+    },
+    {
+      "id": "N46c",
+      "group": "ny-time",
+      "rule": "Delay reason 7 goes on paper with the other payer's explanation of benefits, within 30 days of that payer's decision",
+      "where": [
+        "claim/mailing.go"
+      ],
+      "source": "[ED-7], [GB], [TG]",
+      "quote": "\"Delay reason 7 is not valid when NY Medicaid is the primary payer for a service.\"; \"with paper claims, include an Explanation of Medical Benefits\"; \"If billed on paper supply the primary EOMB.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "eMedNY takes 7 electronically, from a claim that names the other payer and what it paid. DoulaCloud sends every Claim with Medicaid as the only payer, so 7 on one would be untrue. [BG] p. 9: \"Providers of doula services are not required to bill other insurance or Medicare before Medicaid.\" Decided on [#4040](https://github.com/markgoho/doula-cloud/issues/4040)"
+    },
+    {
+      "id": "N46d",
+      "group": "ny-time",
+      "rule": "A mailed Claim is counted from the day the Practice mailed it, on or after the day the delay ended and within the reason's days",
+      "where": [
+        "claim/mailing.go"
+      ],
+      "code": [
+        "claim.MsgNoMailingToRecord",
+        "claim.MsgMailedOnFuture",
+        "claim.MsgMailedOnEarly"
+      ],
+      "source": "[540.6](a)(4)",
+      "quote": "\"upon its receipt by the department or its fiscal agent\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The regulation counts the day the claim arrives, which nobody here can see. The screen says it must arrive within the days, and the record keeps the day it was mailed",
+      "allowed": {
+        "because": "It only records what the Practice already did, and the screen states the stricter rule. A claim that arrives late is denied by the payer, and the Claim then shows that.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N47",
+      "group": "ny-time",
+      "rule": "Nothing is payable after 24 months",
+      "where": [
+        "claim/late.go"
+      ],
+      "facts": [
+        "medicaid-ny.filing.finalMonths"
+      ],
+      "pin": "ebc7f0010c3c",
+      "code": [
+        "claim.errWindowClosed"
+      ],
+      "source": "[GB]",
+      "quote": "\"All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished\"",
+      "tag": "quoted",
+      "scope": "data",
+      "shown": {
+        "as": "Last day it can be paid",
+        "says": "24 months from the date of service"
+      },
+      "note": "Past it a Claim goes only to be denied, for the Two Year Claim Review (N52a)"
+    },
+    {
+      "id": "N48",
+      "group": "ny-time",
+      "rule": "A returned claim is corrected within 60 days",
+      "where": [
+        "payerrates/claimsfacts.go"
+      ],
+      "facts": [
+        "medicaid-ny.filing.correctionDays"
+      ],
+      "pin": "49b549962a7c",
+      "source": "[GB]",
+      "quote": "\"it must be corrected and resubmitted within 60 days of the date of notification to the provider\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "N49",
+      "group": "ny-time",
+      "rule": "The 60 days run from the day of the payment decision",
+      "where": [
+        "claim/status.go",
+        "claim/correct.go"
+      ],
+      "source": "[TG]",
+      "quote": "\"(date of the remittance)\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The guide says it beside the 60 days. [GB] says \"the date of notification\". A denied Claim sent again as an original keeps the same 60 days"
+    },
+    {
+      "id": "N50",
+      "group": "ny-time",
+      "rule": "Two corrections, then no more",
+      "where": [
+        "claim/correct.go"
+      ],
+      "facts": [
+        "medicaid-ny.filing.correctionTries"
+      ],
+      "pin": "17721bfb477e",
+      "code": [
+        "claim.MsgCannotCorrect"
+      ],
+      "source": "[GB]",
+      "quote": "\"Claims not correctly resubmitted within 60 days, or those continuing to not be payable after the second resubmission, are neither valid nor enforceable.\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "N51",
+      "group": "ny-time",
+      "rule": "What counts as one of the two",
+      "where": [
+        "claim/correct.go"
+      ],
+      "source": "[GB]",
+      "quote": "\"If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days\"",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "Each resend the clearinghouse accepted counts, a denied Claim sent again as an original included. The rule is written for those. Whether an adjustment to a paid claim uses one is not stated, and it is counted. Q-EMED-5",
+      "allowed": {
+        "because": "Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N52",
+      "group": "ny-time",
+      "rule": "A Claim over two years old names the Two Year Claim Review, what it is for, and its 60 days. Any other Claim that ran out of days or tries says no review is on record",
+      "where": [
+        "claim/late.go"
+      ],
+      "facts": [
+        "medicaid-ny.lateReview"
+      ],
+      "pin": "b0ce85828087",
+      "source": "[GB]",
+      "quote": "\"The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department\"; \"within 60 days of the date on the remittance advice\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Was wrong until [#3866](https://github.com/markgoho/doula-cloud/issues/3866), which reverses [#3383](https://github.com/markgoho/doula-cloud/issues/3383). [DF]: \"There is no appeal process.\" The review wants the state's own denial first, and N52a sends the Claim for it"
+    },
+    {
+      "id": "N52a",
+      "group": "ny-time",
+      "rule": "A Claim over two years old goes for the denial the review needs, once the sender states which of the two causes applies and its date, within 60 days of that date",
+      "where": [
+        "claim/late.go"
+      ],
+      "code": [
+        "claim.MsgReviewCauseNeeded"
+      ],
+      "source": "[GB]",
+      "quote": "\"All claims aged over two years after the date of service must be submitted directly to the fiscal agent within 60 days of the date of the court order or Medicaid system change allowing the payable claim submission. Those claims will be automatically denied\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "[DF] agrees: \"These claims would be submitted through normal processing\". [FOD-7000] counts the 60 days from \"the date submission came within\" the provider's control instead; the guide names two dates a person can give, so those are asked for. Built by [#4041](https://github.com/markgoho/doula-cloud/issues/4041)"
+    },
+    {
+      "id": "N52b",
+      "group": "ny-time",
+      "rule": "A Claim for care billed before on a Claim that was withdrawn is not sent for the review",
+      "where": [
+        "claim/late.go"
+      ],
+      "source": "[GB]",
+      "quote": "\"The new claim will not be considered as an agency error and, therefore, will not qualify for a waiver of the two-year regulation.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "So the delay reasons that name a withdrawn claim, 11B and 11C, are not offered past two years"
+    },
+    {
+      "id": "N52c",
+      "group": "ny-time",
+      "rule": "A Claim sent for the review still carries a delay reason, and its only days are the 60 from the cause",
+      "where": [
+        "claim/late.go"
+      ],
+      "source": "[GB]",
+      "quote": "\"All timely submission rules apply.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words are about a claim billed again after a void. No source says if a claim sent only to be denied needs the code, or if the reason's own 30 days apply beside the 60. Q-EMED-16",
+      "allowed": {
+        "because": "The Claim is denied whatever it carries, and that denial is what it is sent for. The review reads the documents, not the code. Asked in Q-EMED-16.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N53",
+      "group": "ny-time",
+      "rule": "A denied Claim goes again as a new original, frequency 1, with no payer number",
+      "where": [
+        "claim/decision.go"
+      ],
+      "facts": [
+        "medicaid-ny.afterDenial"
+      ],
+      "pin": "c0924b3751a5",
+      "code": [
+        "claim.FrequencyOriginal=1"
+      ],
+      "source": "[FAQ]",
+      "quote": "\"Claims that were denied or rejected due to billing error should be corrected and rebilled as original claims.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "[GP837] agrees: \"Leave this field blank when submitting an original claim or resubmission of a denied claim.\" Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) on 2026-12-22, which reversed [#3383](https://github.com/markgoho/doula-cloud/issues/3383)"
+    },
+    {
+      "id": "N54",
+      "group": "ny-time",
+      "rule": "A Claim paid in part goes again as frequency 7",
+      "where": [
+        "claim/correct.go"
+      ],
+      "code": [
+        "claim.FrequencyCorrection=7",
+        "clearinghouse.submitDelayedClaim=7"
+      ],
+      "source": "[TG]",
+      "quote": "\"Only previously paid claims can be adjusted\"",
+      "tag": "quoted",
+      "scope": "hardcoded"
+    },
+    {
+      "id": "N55",
+      "group": "ny-time",
+      "rule": "A correction or a withdrawal names the last paid version's number",
+      "where": [
+        "claim/decision.go"
+      ],
+      "code": [
+        "claim.MsgNoPayerNumber"
+      ],
+      "source": "[DF]",
+      "quote": "\"Provider-initiated adjustments would use the most recent paid TCN number.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "After a denied adjustment too: \"You would adjust the original paid claim TCN number since that is the only paid claim in eMedNY.\" A number from an acknowledgment is never used. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863)"
+    },
+    {
+      "id": "N56",
+      "group": "ny-time",
+      "rule": "Only a Claim with a payment standing, even one of zero, can be withdrawn with frequency 8",
+      "where": [
+        "claim/decision.go"
+      ],
+      "code": [
+        "claim.FrequencyVoid=8",
+        "claim.MsgCannotVoid",
+        "claimcharge.draftServices=sql 8",
+        "client.decided=sql 8"
+      ],
+      "source": "[TG]",
+      "quote": "\"Only previously paid claims can be voided\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "[DF]: \"a provider can void any paid claim even if the paid amount is zero\". Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). The payment still stands when a later correction came back undecided, so that Claim can be withdrawn too ([#4080](https://github.com/markgoho/doula-cloud/issues/4080))"
+    },
+    {
+      "id": "N56a",
+      "group": "ny-time",
+      "rule": "A withdrawal the payer refused leaves the Claim as it was: it can be withdrawn again, naming the last paid version's number, or corrected",
+      "where": [
+        "claim/withdrawal.go",
+        "claim/view.go",
+        "claim/responses.go"
+      ],
+      "source": "[DF], [ST-RE]",
+      "quote": "\"eMedNY allows providers to void claims for an unlimited amount of time.\"; \"You can review related 277CA claim acknowledgments containing the errors you need to address before resubmitting.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words are about a void and about a claim an acknowledgment rejected; neither is about a second void after a rejected one. An acknowledgment that rejects the void, or a remittance that denies it (claim status 4), is read as a refusal. Built by [#4146](https://github.com/markgoho/doula-cloud/issues/4146). Q-EMED-14",
+      "allowed": {
+        "because": "The payment still stands and no source limits the number of voids. The payer refuses a void it does not want, and that answer is shown and changes nothing. Asked in Q-EMED-14.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N56b",
+      "group": "ny-time",
+      "rule": "A withdrawn Claim's Visits follow the payer's last answer: an acceptance frees them, and a later refusal puts them back. A Visit another Claim or Superbill took in between is not sent or issued until that withdrawal is accepted",
+      "where": [
+        "claim/withdrawal.go",
+        "claim/check.go",
+        "claim/send.go",
+        "claim/submission.go",
+        "superbill/issue.go"
+      ],
+      "code": [
+        "claim.CodeVisitStillPaid",
+        "claim.MsgVisitStillPaid",
+        "claim.errVisitStillPaid"
+      ],
+      "source": "[ST-RCR]",
+      "quote": "\"You may receive additional 277CA acceptances or rejections as the claim is routed to the payer.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words say more than one answer can come, not what a second one does to a void. While the void stands refused the first payment stands, so billing the same Visit again would be a duplicate. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194)",
+      "allowed": {
+        "because": "It only holds care back: a Visit the payer still counts as paid is not billed a second time, and it is freed as soon as a withdrawal is accepted.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N57",
+      "group": "ny-time",
+      "rule": "A Claim refused before the payer decided it goes again as frequency 1, with the same control number",
+      "where": [
+        "claim/refile.go"
+      ],
+      "code": [
+        "claim.MsgCannotRefile",
+        "clearinghouse.submitDelayedClaim=1"
+      ],
+      "source": "[ST-RE]",
+      "quote": "\"Same PCN as original submission\", in the row for \"Pre-adjudication (all payers)\"; \"Professional/Dental: 1 (Admit thru Discharge Claim)\" for the frequency code",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "N58",
+      "group": "ny-time",
+      "rule": "Records are kept 6 years from the latest of the last date of service, the last day the Claim was sent, and the date of payment",
+      "where": [
+        "client/erasehold.go"
+      ],
+      "facts": [
+        "medicaid-ny.retention"
+      ],
+      "pin": "085f5387bfb4",
+      "code": [
+        "client.msgHoldFinished",
+        "client.msgHoldNotOverFmt",
+        "client.msgHoldUnpaid",
+        "client.msgNoHold"
+      ],
+      "source": "[517.3](b)(1); [GPOL]",
+      "quote": "\"for a period of six years from the date the care, services or supplies were furnished or billed, whichever is later\"; \"for six years following the date of payment\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Read again 2026-12-22 for [#3919](https://github.com/markgoho/doula-cloud/issues/3919), which reverses part of [#3479](https://github.com/markgoho/doula-cloud/issues/3479): a Claim no payer accepted counted from the service alone. The regulation was read in Cornell's copy; the state's page refused an automated request. 517.3(c): notice of an audit \"shall toll the six-year period\", so no timer erases. What counts as billed is in [Our own choices](#our-own-choices)"
+    },
+    {
+      "id": "N59",
+      "group": "ny-time",
+      "rule": "The Client is never billed the difference",
+      "where": [
+        "payments/medicaid_block.go"
+      ],
+      "code": [
+        "payments.MsgMedicaidInvoiceRefused",
+        "payments.MsgMedicaidOverrideOwnerOnly"
+      ],
+      "source": "[PM] §13.2.3",
+      "quote": "\"Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "42 CFR 447.15 says it for every state"
+    },
+    {
+      "id": "M1",
+      "group": "ny-plans",
+      "rule": "A plan member's care is billed to the plan",
+      "where": [
+        "claim/draft.go",
+        "claim/nextpayer.go"
+      ],
+      "facts": [
+        "mmc-ny-*.program"
+      ],
+      "pin": "4f9dd178728c",
+      "code": [
+        "claim.CodePayerChanged",
+        "claim.CodeNoPayer",
+        "claim.MsgNoPayer",
+        "claim.MsgOtherPayer",
+        "claim.ReasonNoPayer"
+      ],
+      "source": "[PM] §4",
+      "quote": "\"Doula providers are required to bill the individual's MMC plan for covered doula services on and after April 1, 2025, and will continue to bill FFS only when the Medicaid member is enrolled in FFS.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "A Claim made before the Payer changed gives up its Visits to a new Claim to the plan, once nothing is waiting on the first payer and no payment of its stands: claim/nextpayer.go, [#4080](https://github.com/markgoho/doula-cloud/issues/4080)"
+    },
+    {
+      "id": "M2",
+      "group": "ny-plans",
+      "rule": "The plan's rate is not known",
+      "where": [
+        "payerrates/payerrates.go"
+      ],
+      "facts": [
+        "mmc-ny-*.status",
+        "mmc-ny-*.services.*.rates"
+      ],
+      "pin": "b1dc9f031266",
+      "source": "[PM] §15",
+      "quote": "\"The plan will reimburse no less than the FFS equivalent until 12 months after the end of the pregnancy\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "That floor covers only members who were already receiving care before 2025-04-01. For everyone else the contract sets the rate",
+      "shown": {
+        "as": "Rate",
+        "says": "The plan's contract sets it"
+      }
+    },
+    {
+      "id": "M3",
+      "group": "ny-plans",
+      "rule": "Each plan takes T1032 and T1033 with no modifier",
+      "facts": [
+        "mmc-ny-*.services.*.codes|modifiers|unit"
+      ],
+      "pin": "c730c7dc74de",
+      "source": "[PM] §18.3",
+      "quote": "\"providers must contact the member's MMC plan for billing instructions that apply on and after April 1, 2025.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "Q-PLAN",
+      "allowed": {
+        "because": "The manual gives these codes for the benefit in both programs. The Practice's contract with the plan has the plan's own, and a line can be corrected. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      },
+      "against": [
+        "181",
+        "M51",
+        "4"
+      ]
+    },
+    {
+      "id": "M4",
+      "group": "ny-plans",
+      "rule": "Each plan pays for 8 visits and 1 birth, 30 minutes at least",
+      "where": [
+        "payerrates/claimsfacts.go"
+      ],
+      "facts": [
+        "mmc-ny-*.services.*.limits",
+        "mmc-ny-*.pools"
+      ],
+      "pin": "ae2df89d3e48",
+      "source": "[PM] §4",
+      "quote": "\"New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The benefit is the same. That no plan has a rule of its own is not stated. Q-PLAN",
+      "allowed": {
+        "because": "The benefit is the same in both programs by the manual, and the limits are its limits. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "Limit in a pregnancy",
+        "says": "8 perinatal visits, each at least 30 minutes, and 1 birth"
+      },
+      "against": [
+        "119",
+        "151",
+        "N362"
+      ]
+    },
+    {
+      "id": "M5",
+      "group": "ny-plans",
+      "rule": "A plan has no filing window on file, so no deadline is shown",
+      "where": [
+        "payerrates/claimsfacts.go"
+      ],
+      "tag": "inferred",
+      "scope": "data",
+      "note": "Right to leave blank. Each plan's window has to be asked for. Q-PLAN",
+      "allowed": {
+        "because": "Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      },
+      "against": [
+        "29"
+      ],
+      "againstPayers": "mmc-ny-*"
+    },
+    {
+      "id": "M6",
+      "group": "ny-plans",
+      "rule": "A denied plan Claim is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries",
+      "where": [
+        "claim/decision.go"
+      ],
+      "source": "[ST-RE]",
+      "quote": "\"Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "No plan's rule was found, and a wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-PLAN",
+      "allowed": {
+        "because": "The Claim is held and says what to ask the plan, so nothing is sent on a guess. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "M7",
+      "group": "ny-plans",
+      "rule": "Records are kept 10 years from the service",
+      "facts": [
+        "mmc-ny-*.retention"
+      ],
+      "pin": "c800deb399b8",
+      "source": "[DM]",
+      "quote": "\"MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "\"May require\": each plan's contract sets the period, and none has been read. The page refused an automated request on 2026-12-22 ([#3919](https://github.com/markgoho/doula-cloud/issues/3919)), so the quote is from an earlier pass. For a minor: 10 years, or 3 years after majority if later. Q-PLAN",
+      "allowed": {
+        "because": "It is the longer of the two periods found, so a record is kept too long at worst. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "M8",
+      "group": "ny-plans",
+      "rule": "The doula needs an enrollment with the plan, with the group's NPI on it where the Practice bills as a group",
+      "where": [
+        "programenrollment/programenrollment.go"
+      ],
+      "source": "[PM] §15",
+      "quote": "the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The contract is stated. That the plan ties the doula to the group by NPI is not. Q-PLAN",
+      "allowed": {
+        "because": "It is what New York asks for fee-for-service, and the plan pays only a doula who is enrolled there. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "M9",
+      "group": "ny-plans",
+      "rule": "A plan Claim does not need the New York Certification Statement",
+      "where": [
+        "programenrollment/programenrollment.go"
+      ],
+      "source": "[ETIN], [PM] §15",
+      "quote": "\"any electronic transaction with eMedNY\"; \"The doula, doula-only group, or multi-professional group is required to begin billing the MMC member's plan\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867). No source says a plan's Claim depends on it, and a plan's Claim does not go to eMedNY. No source says in so many words that it does not",
+      "allowed": {
+        "because": "The statement is for eMedNY, and a plan's Claim never goes there. Asked in Q-PLAN.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "M10",
+      "group": "ny-plans",
+      "rule": "A Claim to a plan needs a live claims enrollment at the clearinghouse only where the plan asks for one",
+      "facts": [
+        "mmc-ny-*.clearinghouse.transactionSupport"
+      ],
+      "keptBy": "payer-support.yml",
+      "code": [
+        "claim.CodeEnrollmentNotLive",
+        "claim.CodeRemittanceNotLive",
+        "claim.msgStatusNotEnrolled"
+      ],
+      "source": "[ST-PAY]",
+      "quote": "`professionalClaimSubmission`: `SUPPORTED` for 11 of the 12, `ENROLLMENT_REQUIRED` for Independent Health; `claimPayment`: `ENROLLMENT_REQUIRED` for all 12",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Was wrong for 11 plans until [#3868](https://github.com/markgoho/doula-cloud/issues/3868), which also stopped asking the 12 for an eligibility enrollment and 11 for a status one. Compared with the list each week by `payer-support.yml`. A send with no live remittance enrollment needs the sender's statement; that rule is ours"
+    },
+    {
+      "id": "M11",
+      "group": "ny-plans",
+      "rule": "The clearinghouse id for Highmark is 246, for Anthem 803, for MVP 14165",
+      "facts": [
+        "mmc-ny-highmark-wny|mmc-ny-healthplus|mmc-ny-mvp.clearinghouse.eligibility|claims"
+      ],
+      "pin": "9b74c183df76",
+      "source": "[ST-PAY]",
+      "quote": "\"Highmark Blue Cross Blue Shield (NY) - Medicaid and CHP\"; \"MVP Medicaid Managed Care\"; 803 lists `MEDICAID` in its programs and New York as its state",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Settles whether Highmark is 246 or 55204: 55204 is not the Medicaid id"
+    },
+    {
+      "id": "M12",
+      "group": "ny-plans",
+      "rule": "The id for the other 9: 141641028, 10323, 11315, 80141, 55247, 95308, 13265, 16146, 87726",
+      "facts": [
+        "mmc-ny-cdphp|mmc-ny-excellus|mmc-ny-fidelis|mmc-ny-healthfirst|mmc-ny-hip|mmc-ny-independent-health|mmc-ny-metroplus|mmc-ny-molina|mmc-ny-uhc-community.clearinghouse.eligibility|claims"
+      ],
+      "pin": "233f7b5ea9d7",
+      "source": "[ST-PAY]",
+      "quote": "\"CDPHP\", \"Excellus BlueCross BlueShield\", \"Fidelis Care\", \"Healthfirst\" and so on",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The carrier is right. The list does not say the id takes its Medicaid members: 7 of the 9 list no program, and Excellus and UnitedHealthcare list only `COMMERCIAL`. Q-STEDI-1",
+      "allowed": {
+        "because": "The carrier is right in each row, and an eligibility check for a real member answers under the same id before a Claim goes. Asked in Q-STEDI-1.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "E1",
+      "group": "eligibility",
+      "rule": "Coverage is asked for on the date of service",
+      "where": [
+        "engagement/eligibility.go",
+        "clearinghouse/stedi.go"
+      ],
+      "source": "[ST-EL], [x12-CG]",
+      "quote": "\"NYSDOH expects to receive Date of Service (DoS)\"; \"When checking eligibility for today, omit the date properties to ensure consistent behavior across payers.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Fixed by [#3862](https://github.com/markgoho/doula-cloud/issues/3862). The date goes in `encounter.dates.service.start`, and is left out when it is today. New York answers a request with no date \"for the current DoS\""
+    },
+    {
+      "id": "E2",
+      "group": "eligibility",
+      "rule": "Coverage is checked for each date before a Claim goes",
+      "where": [
+        "claim/send.go",
+        "claim/check.go"
+      ],
+      "code": [
+        "claim.CodePayerNotConfirmed",
+        "claim.CodePayerNotCovered",
+        "claim.MsgCheckDidNotAnswer"
+      ],
+      "source": "[x12-CG]",
+      "quote": "\"NYSDOH expects to receive Date of Service (DoS)\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "E3",
+      "group": "eligibility",
+      "rule": "The question is about service type 30, general coverage",
+      "where": [
+        "clearinghouse/stedi.go"
+      ],
+      "code": [
+        "clearinghouse.CheckEligibility=30"
+      ],
+      "source": "[ST-STC]",
+      "quote": "\"These STCs are supported by all payers and are a good fall back when a payer doesn't support a more specific STC.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "An answer to 30 says the person is covered. It does not say doula care is. Stedi suggests BT, BU, BV and 1 for T1032 and T1033. Q-STEDI-2"
+    },
+    {
+      "id": "E4",
+      "group": "eligibility",
+      "rule": "The New York eligibility id is MCDNY",
+      "facts": [
+        "medicaid-ny.clearinghouse.eligibility"
+      ],
+      "pin": "6b54be6f5756",
+      "source": "[ST-PAY]",
+      "quote": "\"Medicaid New York\", in the MCDNY row",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "E5",
+      "group": "eligibility",
+      "rule": "An active plan in the answer is the plan to bill",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "source": "[x12-CG]",
+      "quote": "\"the entity identified here is a Managed Care Plan\", where EB01 is U and NM101 is Y2",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "E6",
+      "group": "eligibility",
+      "rule": "A plan's name in the answer matches ours when one contains the other, from 8 letters",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "code": [
+        "engagement.minPlanNameMatch=8"
+      ],
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "Our matching rule. The first real answer from each plan will show its spelling. Q-STEDI-2",
+      "allowed": {
+        "because": "A name that does not match leaves the plan for the Practice to choose, and a match has to be of 8 letters. The first real answers will show each plan's spelling. Asked in Q-STEDI-2.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "E7",
+      "group": "eligibility",
+      "rule": "Reject codes 58, 64-68 and 71-75 mean the details do not match a member",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "code": [
+        "engagement.reasonMismatch",
+        "engagement.mismatchCodes=58",
+        "engagement.mismatchCodes=64",
+        "engagement.mismatchCodes=65",
+        "engagement.mismatchCodes=66",
+        "engagement.mismatchCodes=67",
+        "engagement.mismatchCodes=68",
+        "engagement.mismatchCodes=71",
+        "engagement.mismatchCodes=72",
+        "engagement.mismatchCodes=73",
+        "engagement.mismatchCodes=74",
+        "engagement.mismatchCodes=75"
+      ],
+      "source": "[ST-TR]",
+      "quote": "\"Invalid/Missing Date-of-Birth\"; \"Patient Not Found\"; \"Invalid/Missing Subscriber/Insured ID\"; \"Subscriber/Insured Not Found\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "Stedi lists each of the eleven with what to correct, and does not say which mean the member was not found; that reading is ours. Q-STEDI-2. Four are quoted, and 68 is \"Duplicate Patient ID Number\", another member with the same ID",
+      "allowed": {
+        "because": "Each of the eleven is a detail that did not match or was missing, by Stedi's list. The Practice is told to compare the card with the Client, and no Claim is stopped for good. Asked in Q-STEDI-2.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "E8",
+      "group": "eligibility",
+      "rule": "Reject codes 42, 79 and 80 mean try again later",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "code": [
+        "engagement.rejectionReason=42",
+        "engagement.rejectionReason=79",
+        "engagement.rejectionReason=80",
+        "engagement.reasonUnavailable"
+      ],
+      "source": "[ST-TR]",
+      "quote": "\"Unable to Respond at Current Time\"; \"There is a problem connecting with this payer.\"; \"This is typically a temporary issue with the payer's system\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words are for 42, 79 and 80. For 79, and for 42 with some follow-up actions, Stedi also says to contact its support, so waiting is not always enough. Q-STEDI-2",
+      "allowed": {
+        "because": "The check is shown as not answered and can be run again. The worst case is a Practice that tries again when Stedi has to fix it. Asked in Q-STEDI-2.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "E9",
+      "group": "eligibility",
+      "rule": "The Client's name and birth date go out as the payer last spelled them",
+      "where": [
+        "claim/subscriber.go"
+      ],
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "Follows from how a payer matches a member. No source states it. Q-STEDI-2",
+      "allowed": {
+        "because": "The payer's own spelling is the one it matches on, and it came from the payer. Asked in Q-STEDI-2.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "E10",
+      "group": "eligibility",
+      "rule": "A Practice needs a live eligibility enrollment for New York Medicaid, and for none of the 12 plans",
+      "facts": [
+        "medicaid-ny.clearinghouse.transactionSupport"
+      ],
+      "keptBy": "payer-support.yml",
+      "code": [
+        "engagement.reasonNotEnrolled"
+      ],
+      "source": "[ST-PAY]",
+      "quote": "MCDNY: `ENROLLMENT_REQUIRED` for eligibility, status, claims and payment; the 12 plans: `eligibilityCheck` `SUPPORTED`",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "E11",
+      "group": "eligibility",
+      "rule": "A plan member whose plan is not known is checked with the state program",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "source": "[x12-CG]",
+      "quote": "\"the entity identified here is a Managed Care Plan\", in the state's own answer",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "E12",
+      "group": "eligibility",
+      "rule": "A check about a date after the current month waits for that month",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "code": [
+        "engagement.reasonLaterMonth"
+      ],
+      "source": "[x12-CG], [ST-EL]",
+      "quote": "\"Eligibility requests for dates in subsequent months will not be allowed.\"; \"Payers aren't required to support dates outside these ranges.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Built by [#3887](https://github.com/markgoho/doula-cloud/issues/3887). New York states it as a rule and Stedi as advice for every payer. Stedi names CMS as a payer that answers further ahead; no payer in `rates.json` is known to. The month is the Practice's"
+    },
+    {
+      "id": "E13",
+      "group": "eligibility",
+      "rule": "Reject codes 57, 62 and 63 mean the payer does not answer about that date",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "code": [
+        "engagement.reasonDateRefused",
+        "engagement.dateCodes=57",
+        "engagement.dateCodes=62",
+        "engagement.dateCodes=63"
+      ],
+      "source": "[ST-TR]",
+      "quote": "\"Date of Service Not Within Allowable Inquiry Period\"; \"The payer doesn't support the date(s) of service you provided.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Stedi's fix for 57, \"Invalid/Missing Date(s) of Service\", names the same range of dates"
+    },
+    {
+      "id": "E14",
+      "group": "eligibility",
+      "rule": "An eligibility check to New York fee-for-service needs the statement of the provider it names: the group's, or the individual doula's",
+      "where": [
+        "programenrollment/statement.go",
+        "engagement/eligibility.go"
+      ],
+      "facts": [
+        "medicaid-ny.certificationStatement.eligibility"
+      ],
+      "pin": "d81b241c0e08",
+      "code": [
+        "engagement.reasonStatementLapsed"
+      ],
+      "source": "[ETIN], [MU-2018], [x12-CG], [BAT]",
+      "quote": "\"any electronic transaction with eMedNY\"; \"It is important to recertify your ETIN annually in order to prevent any interruption in services such as eligibility verification\"; \"This MMIS-ID must be currently certified with the ETIN in GS02.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "Whose is not stated outright. The first two speak to the provider. The companion guide asks for the certification of the entity in GS02, the submitter, which through a clearinghouse is the clearinghouse, and [BAT] says its rule \"does not apply to real time transactions\". [#4001](https://github.com/markgoho/doula-cloud/issues/4001). Q-EMED-13",
+      "allowed": {
+        "because": "The check is refused before it is asked, so it is not charged for, and the Practice needs the same statement before any Claim can go. Asked in Q-EMED-13.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "S1",
+      "group": "sending",
+      "rule": "The New York claims id is MCDNY",
+      "facts": [
+        "medicaid-ny.clearinghouse.claims"
+      ],
+      "pin": "6ae7297e6125",
+      "source": "[ST-PAY]",
+      "quote": "\"Medicaid New York\", in the MCDNY row",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "S2",
+      "group": "sending",
+      "rule": "A correction or a void has a control number of its own",
+      "where": [
+        "claim/correct.go"
+      ],
+      "source": "[ST-RE]",
+      "quote": "\"Use a new, unique PCN for adjudication non-Medicare resubmissions.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "S3",
+      "group": "sending",
+      "rule": "The control number is 16 characters",
+      "where": [
+        "claim/claim.go"
+      ],
+      "code": [
+        "claim.newPCN=16"
+      ],
+      "source": "[ST-RE]",
+      "quote": "\"Keep it 17 characters or less.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "New York allows 20"
+    },
+    {
+      "id": "S4",
+      "group": "sending",
+      "rule": "835 claim status 22 is a reversal, and the payment that replaces it can be in the same remittance",
+      "where": [
+        "claim/responses.go",
+        "claimmoney/claimmoney.go"
+      ],
+      "code": [
+        "claim.reversalStatus=22",
+        "claimmoney.claimsQuery=sql 22",
+        "client.decided=sql 22"
+      ],
+      "source": "[FAQ]",
+      "quote": "\"The CLP segment contains 22 (Reversal) in CLP02\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Both are kept, and the reversal is read first however the file lists them. A reversal frees the Visits only of a Claim that was withdrawn"
+    },
+    {
+      "id": "S5",
+      "group": "sending",
+      "rule": "A Claim paid nothing is a denial when the payer says so, by claim status 4 or a claim status answer of F2, and paid at zero on F1",
+      "where": [
+        "claim/decision.go"
+      ],
+      "code": [
+        "claim.remittedDenied=4",
+        "claim.checkedPaid=F1",
+        "claim.checkedDenied=F2",
+        "client.decided=sql 1",
+        "client.decided=sql 2",
+        "client.decided=sql 3",
+        "client.decided=sql 4"
+      ],
+      "source": "[CSC]",
+      "quote": "\"Finalized/Denial-The claim/line has been denied\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Not by the 835 alone: eMedNY's [sample files](https://www.emedny.org/HIPAA/5010/5010_sample_files/index.aspx) carry denials under status 1, 2 and 3. Until the payer says, the Claim is \"Not paid\" and offers Check status. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-EMED-6"
+    },
+    {
+      "id": "S5a",
+      "group": "sending",
+      "rule": "Where the payer paid zero and no status answer says denied or paid, what it said by phone settles the Claim until it sends an answer. The call moves no deadline",
+      "where": [
+        "claim/payeranswer.go",
+        "claim/decision.go"
+      ],
+      "code": [
+        "claim.MsgNoAnswerToRecord",
+        "claim.MsgAnsweredSinceSent",
+        "claim.MsgCallDayFuture",
+        "claim.msgCallDayEarly"
+      ],
+      "source": "[TG]",
+      "quote": "\"For questions related to the denial of specific claims, contact the eMedNY Call Center at 1-800-343-9000.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words send a provider to the phone about a denial. No source says a spoken answer may be relied on, or that the payer gives a call reference. The 60 days still count from the remittance (N49). Built by [#3929](https://github.com/markgoho/doula-cloud/issues/3929). Q-EMED-15",
+      "allowed": {
+        "because": "It is asked only after a status check that did not settle it, or of a payer that takes none, and it is shown as spoken. A wrong answer is replaced by the payer's next one, and the payer refuses a send that does not fit. Asked in Q-EMED-15.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "S6",
+      "group": "sending",
+      "rule": "Adjustment 45 is the contract write-off, not a problem",
+      "where": [
+        "claim/status.go"
+      ],
+      "code": [
+        "claim.adjustmentContractual=45"
+      ],
+      "source": "[CARC]",
+      "quote": "\"Charge exceeds fee schedule/maximum allowable or contracted/legislated fee arrangement.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "S7",
+      "group": "sending",
+      "rule": "A deposit is matched to its remittance by trace number",
+      "where": [
+        "claimmoney/claimmoney.go"
+      ],
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The CORE operating rules require it of a health plan. The rule text was not read. Q-STEDI-2",
+      "allowed": {
+        "because": "An unmatched deposit is shown as unmatched and no money is marked paid by it. Asked in Q-STEDI-2.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "S8",
+      "group": "sending",
+      "rule": "Claim status is asked for in a window of 30 days",
+      "where": [
+        "claim/checkstatus.go"
+      ],
+      "code": [
+        "claim.statusWindowLimitDays=30",
+        "claim.msgNoStatusCheck",
+        "claim.MsgNotWithPayer"
+      ],
+      "source": "[ST-ST]",
+      "quote": "\"Keep the date range to 30 days or less.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "HIP takes no status check at all, so none is offered: [#3868](https://github.com/markgoho/doula-cloud/issues/3868)"
+    },
+    {
+      "id": "S9",
+      "group": "sending",
+      "rule": "A Claim to a plan is filed as Medicaid coverage",
+      "where": [
+        "claim/submission.go"
+      ],
+      "source": "[ST-CL]",
+      "quote": "\"Pick the type that best matches the plan and payer.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "`MEDICAID` is defined only as \"Medicaid\". That it is right for a plan run by a commercial carrier is our reading. Q-STEDI-2",
+      "allowed": {
+        "because": "Stedi has six kinds and Medicaid is the only one that describes a Medicaid plan. Asked in Q-STEDI-2.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "S10",
+      "group": "sending",
+      "rule": "Status answers and remittances come under the claims id",
+      "where": [
+        "payerenrollment/payerenrollment.go"
+      ],
+      "source": "[ST-PAY]",
+      "quote": "each payer has one id, with eligibility, claim status, claims and payment listed under it",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "The list is data, and the row for each of the 13 payers was read"
+    },
+    {
+      "id": "S10a",
+      "group": "sending",
+      "rule": "An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal",
+      "where": [
+        "clearinghouse/stedi.go",
+        "claim/withdrawal.go",
+        "claim/status.go"
+      ],
+      "source": "[ST-277], [ST-RCR]",
+      "quote": "\"The payer or intermediary clearinghouse's business name.\"; \"Note that this initial 277CA only indicates whether Stedi has accepted or rejected the claim submission.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The two sender codes, AY for Clearinghouse and PR for Payer, are the reference's own allowed values. Reading a missing sender as the payer is ours. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194)",
+      "allowed": {
+        "because": "The two codes are Stedi's own list. A payer's acknowledgment that names no sender still counts as its answer, as it did before.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "S11",
+      "group": "sending",
+      "rule": "An acknowledgment in category A3, A4, A6, A7, A8 or E is a refusal, and anything else means the payer has the Claim",
+      "where": [
+        "clearinghouse/clearinghouse.go"
+      ],
+      "code": [
+        "clearinghouse.Rejected=A3",
+        "clearinghouse.Rejected=A4",
+        "clearinghouse.Rejected=A6",
+        "clearinghouse.Rejected=A7",
+        "clearinghouse.Rejected=A8",
+        "clearinghouse.Rejected=E"
+      ],
+      "source": "[CSC], [ST-RS]",
+      "quote": "\"The claim/encounter has been rejected and has not been entered into the adjudication system.\"; \"The claim/encounter can not be found in the adjudication system.\"; \"Response not possible - error on submitted request data\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words are for A3, A4 and E0. A6, A7 and A8 are each \"Rejected for\" a reason. Every other E category is a request that got no answer about the claim, and that they are all a refusal is our reading. Q-STEDI-2",
+      "allowed": {
+        "because": "A3, A4, A6, A7 and A8 say in X12's words that the claim was not taken. The E group is about a request with no answer about a claim; reading it as refused shows the Claim for a person to look at. Asked in Q-STEDI-2.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "S12",
+      "group": "sending",
+      "rule": "A response finds its Claim by the patient control number",
+      "where": [
+        "claim/responses.go"
+      ],
+      "source": "[ST-RE]",
+      "quote": "\"The payer returns this value in related transactions, such as the 277CA claim acknowledgment and 835 Electronic Remittance Advice (ERA), so you can correlate responses with the original claim.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "S13",
+      "group": "sending",
+      "rule": "A payment finds its line by the line's control number",
+      "where": [
+        "claim/responses.go"
+      ],
+      "source": "[ST-CL]",
+      "quote": "\"We strongly recommend it so you can match the 277CA and 835 ERA to the right line.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "S14",
+      "group": "sending",
+      "rule": "A line takes four modifiers at most",
+      "where": [
+        "claim/correct.go"
+      ],
+      "code": [
+        "claim.maxModifiers=4",
+        "claim.MsgModifierShape"
+      ],
+      "source": "[ST-CR]",
+      "quote": "\"Up to four modifier codes\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "S15",
+      "group": "sending",
+      "rule": "The Client's sex goes on the Claim as the payer records it: F, M or U",
+      "where": [
+        "engagement/payer.go",
+        "clearinghouse/stedi.go"
+      ],
+      "code": [
+        "engagement.MsgPayerSexNeeded",
+        "engagement.SexFemale=F",
+        "engagement.SexMale=M",
+        "engagement.SexUnknown=U",
+        "clearinghouse.stediGenders=F",
+        "clearinghouse.stediGenders=M",
+        "clearinghouse.submitDelayedClaim=U"
+      ],
+      "source": "[ST-CL], [ST-TR]",
+      "quote": "\"DMG02 (Subscriber Birth Date) and DMG03 (Subscriber Gender Code)\"; \"is set to a valid value that matches the payer's records\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "The second quote is from the eligibility page. Found by the inventory test on 2026-12-22; the audit had left it out"
+    },
+    {
+      "id": "S16",
+      "group": "sending",
+      "rule": "A denial's reason code points at the field to correct: 4, 181 and 182 the code, 5 the place, 11 and 146 the diagnosis, 31 the Client, 150 and 151 the units, 208 the doula",
+      "where": [
+        "claim/correct.go"
+      ],
+      "code": [
+        "claim.carcFields=4",
+        "claim.carcFields=5",
+        "claim.carcFields=11",
+        "claim.carcFields=31",
+        "claim.carcFields=146",
+        "claim.carcFields=150",
+        "claim.carcFields=151",
+        "claim.carcFields=181",
+        "claim.carcFields=182",
+        "claim.carcFields=208"
+      ],
+      "source": "[CARC]",
+      "quote": "\"Diagnosis was invalid for the date(s) of service reported.\"; \"Procedure code was invalid on the date of service.\"; \"Procedure modifier was invalid on the date of service.\"; \"National Provider Identifier - Not matched.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "The words are for 146, 181, 182 and 208; the others are C1, C2, C3, C11 and C19. It only marks a field, and a person decides. 150 is about the level of service, and pointing at the units is our reading. Found by the inventory test on 2026-12-22"
+    },
+    {
+      "id": "C1",
+      "group": "reasons",
+      "rule": "4",
+      "facts": [
+        "adjustments.carc.4"
+      ],
+      "pin": "bb81b922b291",
+      "source": "[CARC]",
+      "quote": "\"The procedure code is inconsistent with the modifier used.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C2",
+      "group": "reasons",
+      "rule": "5",
+      "facts": [
+        "adjustments.carc.5"
+      ],
+      "pin": "1f1086a4029a",
+      "source": "[CARC]",
+      "quote": "\"The procedure code/type of bill is inconsistent with the place of service.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C3",
+      "group": "reasons",
+      "rule": "11",
+      "facts": [
+        "adjustments.carc.11"
+      ],
+      "pin": "554a7132985d",
+      "source": "[CARC]",
+      "quote": "\"The diagnosis is inconsistent with the procedure.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C4",
+      "group": "reasons",
+      "rule": "16",
+      "facts": [
+        "adjustments.carc.16"
+      ],
+      "pin": "842d5d63f5dd",
+      "source": "[CARC]",
+      "quote": "\"Claim/service lacks information or has submission/billing error(s).\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C5",
+      "group": "reasons",
+      "rule": "18",
+      "facts": [
+        "adjustments.carc.18"
+      ],
+      "pin": "36a900ee2fc5",
+      "source": "[CARC]",
+      "quote": "\"Exact duplicate claim/service\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C6",
+      "group": "reasons",
+      "rule": "22",
+      "facts": [
+        "adjustments.carc.22"
+      ],
+      "pin": "da662992e75a",
+      "source": "[CARC]",
+      "quote": "\"This care may be covered by another payer per coordination of benefits.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C7",
+      "group": "reasons",
+      "rule": "24",
+      "facts": [
+        "adjustments.carc.24"
+      ],
+      "pin": "5dd4ee62234f",
+      "source": "[CARC]",
+      "quote": "\"Charges are covered under a capitation agreement/managed care plan.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "\"Send the claim to the plan\" is our advice, and [PM] §4 backs it"
+    },
+    {
+      "id": "C8",
+      "group": "reasons",
+      "rule": "26",
+      "facts": [
+        "adjustments.carc.26"
+      ],
+      "pin": "3c04fccaa930",
+      "source": "[CARC]",
+      "quote": "\"Expenses incurred prior to coverage.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C9",
+      "group": "reasons",
+      "rule": "27",
+      "facts": [
+        "adjustments.carc.27"
+      ],
+      "pin": "e838d4fad4c5",
+      "source": "[CARC]",
+      "quote": "\"Expenses incurred after coverage terminated.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C10",
+      "group": "reasons",
+      "rule": "29",
+      "facts": [
+        "adjustments.carc.29"
+      ],
+      "pin": "c3028e279cb5",
+      "source": "[CARC]",
+      "quote": "\"The time limit for filing has expired.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C11",
+      "group": "reasons",
+      "rule": "31",
+      "facts": [
+        "adjustments.carc.31"
+      ],
+      "pin": "6b7223e84548",
+      "source": "[CARC]",
+      "quote": "\"Patient cannot be identified as our insured.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C12",
+      "group": "reasons",
+      "rule": "45",
+      "facts": [
+        "adjustments.carc.45"
+      ],
+      "pin": "4d201262f377",
+      "source": "[CARC]",
+      "quote": "\"Charge exceeds fee schedule/maximum allowable or contracted/legislated fee arrangement.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C13",
+      "group": "reasons",
+      "rule": "50",
+      "facts": [
+        "adjustments.carc.50"
+      ],
+      "pin": "c1d3a00935e2",
+      "source": "[CARC]",
+      "quote": "\"These are non-covered services because this is not deemed a 'medical necessity' by the payer.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C14",
+      "group": "reasons",
+      "rule": "96",
+      "facts": [
+        "adjustments.carc.96"
+      ],
+      "pin": "0a6d3032405d",
+      "source": "[CARC]",
+      "quote": "\"Non-covered charge(s).\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C15",
+      "group": "reasons",
+      "rule": "97",
+      "facts": [
+        "adjustments.carc.97"
+      ],
+      "pin": "d007e94503a2",
+      "source": "[CARC]",
+      "quote": "\"The benefit for this service is included in the payment/allowance for another service/procedure that has already been adjudicated.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C16",
+      "group": "reasons",
+      "rule": "109",
+      "facts": [
+        "adjustments.carc.109"
+      ],
+      "pin": "9d62fa4a6312",
+      "source": "[CARC]",
+      "quote": "\"Claim/service not covered by this payer/contractor. You must send the claim/service to the correct payer/contractor.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C17",
+      "group": "reasons",
+      "rule": "119",
+      "facts": [
+        "adjustments.carc.119"
+      ],
+      "pin": "6099d24f72eb",
+      "source": "[CARC]",
+      "quote": "\"Benefit maximum for this time period or occurrence has been reached.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C18",
+      "group": "reasons",
+      "rule": "140",
+      "facts": [
+        "adjustments.carc.140"
+      ],
+      "pin": "a4d7d40999cf",
+      "source": "[CARC]",
+      "quote": "\"Patient/Insured health identification number and name do not match.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C19",
+      "group": "reasons",
+      "rule": "151",
+      "facts": [
+        "adjustments.carc.151"
+      ],
+      "pin": "0146795040d9",
+      "source": "[CARC]",
+      "quote": "\"Payment adjusted because the payer deems the information submitted does not support this many/frequency of services.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C20",
+      "group": "reasons",
+      "rule": "170",
+      "facts": [
+        "adjustments.carc.170"
+      ],
+      "pin": "b0748d97b799",
+      "source": "[CARC]",
+      "quote": "\"Payment is denied when performed/billed by this type of provider.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C21",
+      "group": "reasons",
+      "rule": "177",
+      "facts": [
+        "adjustments.carc.177"
+      ],
+      "pin": "e0300e8822ae",
+      "source": "[CARC]",
+      "quote": "\"Patient has not met the required eligibility requirements.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C22",
+      "group": "reasons",
+      "rule": "185",
+      "facts": [
+        "adjustments.carc.185"
+      ],
+      "pin": "27dabb4cd73f",
+      "source": "[CARC]",
+      "quote": "\"The rendering provider is not eligible to perform the service billed.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C23",
+      "group": "reasons",
+      "rule": "204",
+      "facts": [
+        "adjustments.carc.204"
+      ],
+      "pin": "ef1be22403d2",
+      "source": "[CARC]",
+      "quote": "\"This service/equipment/drug is not covered under the patient's current benefit plan\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C24",
+      "group": "reasons",
+      "rule": "252",
+      "facts": [
+        "adjustments.carc.252"
+      ],
+      "pin": "f450ad84d4ed",
+      "source": "[CARC]",
+      "quote": "\"An attachment/other documentation is required to adjudicate this claim/service.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C25",
+      "group": "reasons",
+      "rule": "B7",
+      "facts": [
+        "adjustments.carc.B7"
+      ],
+      "pin": "ff20a11ecb97",
+      "source": "[CARC]",
+      "quote": "\"This provider was not certified/eligible to be paid for this procedure/service on this date of service.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C26",
+      "group": "reasons",
+      "rule": "M51",
+      "facts": [
+        "adjustments.rarc.M51"
+      ],
+      "pin": "debd256278ce",
+      "source": "[RARC]",
+      "quote": "\"Missing/incomplete/invalid procedure code(s).\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C27",
+      "group": "reasons",
+      "rule": "M76",
+      "facts": [
+        "adjustments.rarc.M76"
+      ],
+      "pin": "acbdbc61327f",
+      "source": "[RARC]",
+      "quote": "\"Missing/incomplete/invalid diagnosis or condition.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C28",
+      "group": "reasons",
+      "rule": "M77",
+      "facts": [
+        "adjustments.rarc.M77"
+      ],
+      "pin": "862330e4c7c2",
+      "source": "[RARC]",
+      "quote": "\"Missing/incomplete/invalid/inappropriate place of service.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C29",
+      "group": "reasons",
+      "rule": "MA130",
+      "facts": [
+        "adjustments.rarc.MA130"
+      ],
+      "pin": "0bb4cb84e31e",
+      "source": "[RARC]",
+      "quote": "\"Your claim contains incomplete and/or invalid information, and no appeal rights are afforded because the claim is unprocessable. Please submit a new claim with the complete/correct information.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "\"A new claim\" is frequency 1, which is what a denied Claim goes as for New York since [#3863](https://github.com/markgoho/doula-cloud/issues/3863)"
+    },
+    {
+      "id": "C30",
+      "group": "reasons",
+      "rule": "N20",
+      "facts": [
+        "adjustments.rarc.N20"
+      ],
+      "pin": "627e8f70b3ec",
+      "source": "[RARC]",
+      "quote": "\"Service not payable with other service rendered on the same date.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C31",
+      "group": "reasons",
+      "rule": "N30",
+      "facts": [
+        "adjustments.rarc.N30"
+      ],
+      "pin": "75665e60a860",
+      "source": "[RARC]",
+      "quote": "\"Patient ineligible for this service.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C32",
+      "group": "reasons",
+      "rule": "N211",
+      "facts": [
+        "adjustments.rarc.N211"
+      ],
+      "pin": "b04750d0db33",
+      "source": "[RARC]",
+      "quote": "\"Alert: You may not appeal this decision.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C33",
+      "group": "reasons",
+      "rule": "N216",
+      "facts": [
+        "adjustments.rarc.N216"
+      ],
+      "pin": "e3abeb9bd935",
+      "source": "[RARC]",
+      "quote": "\"We do not offer coverage for this type of service or the patient is not enrolled in this portion of our benefit package.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C34",
+      "group": "reasons",
+      "rule": "N257",
+      "facts": [
+        "adjustments.rarc.N257"
+      ],
+      "pin": "53a053a88d0a",
+      "source": "[RARC]",
+      "quote": "\"Missing/incomplete/invalid billing provider/supplier primary identifier.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C35",
+      "group": "reasons",
+      "rule": "N290",
+      "facts": [
+        "adjustments.rarc.N290"
+      ],
+      "pin": "f704561553db",
+      "source": "[RARC]",
+      "quote": "\"Missing/incomplete/invalid rendering provider primary identifier.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C36",
+      "group": "reasons",
+      "rule": "N362",
+      "facts": [
+        "adjustments.rarc.N362"
+      ],
+      "pin": "3979218bea01",
+      "source": "[RARC]",
+      "quote": "\"The number of Days or Units of Service exceeds our acceptable maximum.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "C37",
+      "group": "reasons",
+      "rule": "N382",
+      "facts": [
+        "adjustments.rarc.N382"
+      ],
+      "pin": "fb10463153eb",
+      "source": "[RARC]",
+      "quote": "\"Missing/incomplete/invalid patient identifier.\"",
+      "tag": "quoted",
+      "scope": "generic"
+    },
+    {
+      "id": "AZ1",
+      "group": "states-rate",
+      "rule": "T1032 $16.28 for 15 minutes, T1033 $781.32, from 2026-10-01",
+      "facts": [
+        "medicaid-az.status",
+        "medicaid-az.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "538e6cc6f600",
+      "quote": "\"T1032 Services performed by a doula birth worker, per 15 minutes $ 16.28 T1033 Services performed by a doula birth worker, per diem $ 781.32\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "AZ2",
+      "group": "states-rate",
+      "rule": "One birth in a pregnancy, and no limit on T1032",
+      "facts": [
+        "medicaid-az.services.*.limits",
+        "medicaid-az.pools"
+      ],
+      "pin": "b7833e3a83b7",
+      "quote": "\"per 15 minutes (up to 2 hours)\"; \"per diem (once per day, once every 9 months)\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**. [#3871](https://github.com/markgoho/doula-cloud/issues/3871), [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "AR1",
+      "group": "states-rate",
+      "rule": "59409 $468.55, 59514 $325.45, 59612 $527.78, 59620 $546.50, all HD, from 2026-03-01",
+      "facts": [
+        "medicaid-ar.status",
+        "medicaid-ar.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "3d0368d002ef",
+      "quote": "\"59409 HD $468.55 59514 HD $325.45 59612 HD $527.78 59620 HD $546.50\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "59899 HD is left out on purpose: the schedule gives no unit"
+    },
+    {
+      "id": "AR2",
+      "group": "states-rate",
+      "rule": "One birth in a pregnancy",
+      "facts": [
+        "medicaid-ar.services.*.limits",
+        "medicaid-ar.pools"
+      ],
+      "pin": "142feea936ad",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "Q-STATE"
+    },
+    {
+      "id": "CA1",
+      "group": "states-rate",
+      "rule": "Nine services and their rates and limits, from 2024-01-01",
+      "facts": [
+        "medicaid-ca.status",
+        "medicaid-ca.services.*.codes|modifiers|unit|rates",
+        "medicaid-ca.services.*.limits",
+        "medicaid-ca.pools"
+      ],
+      "pin": "a11011aaaad3",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The chart returned an empty page. Q-STATE"
+    },
+    {
+      "id": "CO1",
+      "group": "states-rate",
+      "rule": "T1032 $24.50, T1033 $882, from 2026-07-01",
+      "facts": [
+        "medicaid-co.status",
+        "medicaid-co.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "41b775c60ecf",
+      "quote": "\"T1032 [...] 24.5\"; \"T1033 [...] 882\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "CO2",
+      "group": "states-rate",
+      "rule": "12 units before, 12 after and 1 birth, each in a pregnancy",
+      "facts": [
+        "medicaid-co.services.*.limits",
+        "medicaid-co.pools"
+      ],
+      "pin": "e2e1a286bd87",
+      "quote": "\"There is a limit of 12 units of service per member during a 12-month period (period starts at the time of the first doula claim).\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**: 12 months, not a pregnancy. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+    },
+    {
+      "id": "CT1",
+      "group": "states-rate",
+      "rule": "T1033 $100 a visit, T1033 HD $800 for the birth, from 2025-01-01",
+      "facts": [
+        "medicaid-ct.status",
+        "medicaid-ct.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "388271d6ed3a",
+      "quote": "\"T1033 Services performed $100.00\"; \"T1033-HD* Services $800.00\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "CT2",
+      "group": "states-rate",
+      "rule": "4 visits and 1 birth",
+      "facts": [
+        "medicaid-ct.services.*.limits",
+        "medicaid-ct.pools"
+      ],
+      "pin": "518f824af17d",
+      "quote": "\"four (4) total antepartum or postpartum visits\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "DE1",
+      "group": "states-rate",
+      "rule": "T1032 $15.83, T1033 $477, $100 incentive, as two plans pay it",
+      "facts": [
+        "medicaid-de.status",
+        "medicaid-de.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "78a25474eb90",
+      "quote": "\"Attendance at delivery T1033 $477 1 $477 (Flat Fee)\"; \"T1032 $15.83 6 $95\"; \"Incentive Payment $100 1 $100\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The state posts no rate"
+    },
+    {
+      "id": "DE2",
+      "group": "states-rate",
+      "rule": "18 units before and 18 after",
+      "facts": [
+        "medicaid-de.services.*.limits",
+        "medicaid-de.pools"
+      ],
+      "pin": "61d3e64b0b36",
+      "quote": "\"Max of three (3) prenatal visits up to 90 minutes\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "3 visits of 6 units. The 5 more after a recommendation are left out"
+    },
+    {
+      "id": "DE3",
+      "group": "states-rate",
+      "rule": "The incentive is T5999 HD, and a visit after the birth carries HD",
+      "facts": [
+        "medicaid-de.services.incentive.codes|modifiers",
+        "medicaid-de.services.postpartum.modifiers"
+      ],
+      "pin": "a2705ca72728",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "Neither is in the text read from the five sources the row cites. An earlier pass read them in a browser and may have seen more. Q-STATE, [#3873](https://github.com/markgoho/doula-cloud/issues/3873)"
+    },
+    {
+      "id": "DC1",
+      "group": "states-rate",
+      "rule": "99600 HD $107.89; 59400, 59514, 59612 HD $762.98; 99199 HD $13.48; 99199 HD U8 $100, for 2026",
+      "facts": [
+        "medicaid-dc.status",
+        "medicaid-dc.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "2796ab8c77fc",
+      "quote": "\"99600 – HD Perinatal Doula Support Visit $105.05 $107.89\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The rates end 2026-12-31"
+    },
+    {
+      "id": "DC2",
+      "group": "states-rate",
+      "rule": "12 visits in all, 24 units a visit after the birth, when the incentive is paid",
+      "facts": [
+        "medicaid-dc.services.*.limits",
+        "medicaid-dc.pools",
+        "medicaid-dc.unmodeled"
+      ],
+      "pin": "7ede1b239761",
+      "quote": "\"The District will pay for up to 12 total visits\"; \"One postpartum visit cannot be longer than 24 units, which equals 6 hours.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Recorded as unmodeled, so it only warns"
+    },
+    {
+      "id": "IL1",
+      "group": "states-rate",
+      "rule": "S9445 and S9444 $15, HQ $5, 594xx and 596xx $720, 59430 and 99381 $50, T1032 $15",
+      "facts": [
+        "medicaid-il.status",
+        "medicaid-il.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "24abab740e7b",
+      "quote": "\"S9445** 02/01/24 15.00 8 120.00\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "IL2",
+      "group": "states-rate",
+      "rule": "Those rates start 2026-05-01",
+      "facts": [
+        "medicaid-il.services.*.rates.*.effectiveFrom"
+      ],
+      "pin": "125a7cd0122b",
+      "quote": "\"02/01/24\", the date on each row",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**: May 2026 is when the daily limits began. [#3874](https://github.com/markgoho/doula-cloud/issues/3874)"
+    },
+    {
+      "id": "IL3",
+      "group": "states-rate",
+      "rule": "No limit on the 15-minute services",
+      "facts": [
+        "medicaid-il.services.*.limits",
+        "medicaid-il.pools"
+      ],
+      "pin": "21cd625f48d9",
+      "quote": "\"Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**. [#3874](https://github.com/markgoho/doula-cloud/issues/3874)"
+    },
+    {
+      "id": "KS1",
+      "group": "states-rate",
+      "rule": "T1032 $15, T1033 $500, T1032 TS $15; 28 units, 1 birth, 25 units; from 2024-05-01",
+      "facts": [
+        "medicaid-ks.status",
+        "medicaid-ks.services.*.codes|modifiers|unit|rates",
+        "medicaid-ks.services.*.limits",
+        "medicaid-ks.pools"
+      ],
+      "pin": "7be4a473d87d",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The bulletin site sent the reader to a sign-in. Our own record says coverage starts 2024-07-01 and the birth is once in 280 days, and the file says neither. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+    },
+    {
+      "id": "LA1",
+      "group": "states-rate",
+      "rule": "S9445 $69.69 and 99199 $459, from 2026-07-01",
+      "facts": [
+        "medicaid-la.status",
+        "medicaid-la.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "69ec481a5480",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The site's certificate failed. Our own record gives a fee date of 2026-01-01. Q-STATE"
+    },
+    {
+      "id": "LA2",
+      "group": "states-rate",
+      "rule": "8 visits and 1 birth",
+      "facts": [
+        "medicaid-la.services.*.limits",
+        "medicaid-la.pools"
+      ],
+      "pin": "cbbbc72d1073",
+      "quote": "\"1. five prenatal visits for up to 90 minutes each; 2. three postpartum visits for up to 90 minutes each\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The file does not keep the split of 5 and 3"
+    },
+    {
+      "id": "MD1",
+      "group": "states-rate",
+      "rule": "T1032 $16.62, T1032 U9 $19.62, T1033 $800, from 2023-07-01",
+      "facts": [
+        "medicaid-md.status",
+        "medicaid-md.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "2ecc225aa05a",
+      "quote": "\"Prenatal service visits (15 min/unit) T1032 $16.62 4 Attendance at delivery (flat rate) T1033 $800 1 Postpartum service visit (15 min/unit) T1032 U9 $19.62 4\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "MD2",
+      "group": "states-rate",
+      "rule": "32 units shared before and after, and 1 birth",
+      "facts": [
+        "medicaid-md.services.*.limits",
+        "medicaid-md.pools"
+      ],
+      "pin": "56393d32d78c",
+      "quote": "\"a birthing parent can use any combination of prenatal and postpartum visits, up to a maximum of eight visits. Each perinatal visit is 60 minutes\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "8 visits of 4 units"
+    },
+    {
+      "id": "MA1",
+      "group": "states-rate",
+      "rule": "99600 $100, 99600 TF $150, 99199 $900, from 2023-12-08",
+      "facts": [
+        "medicaid-ma.status",
+        "medicaid-ma.services.*.codes|modifiers|unit|rates",
+        "medicaid-ma.services.*.limits",
+        "medicaid-ma.pools"
+      ],
+      "pin": "0df3d8b7ca8b",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The site refused the reader. The $800 cap on visits is not in the file. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "MI1",
+      "group": "states-rate",
+      "rule": "S9445 HD $100 and T1033 HD $1,500, from 2024-10-01",
+      "facts": [
+        "medicaid-mi.status",
+        "medicaid-mi.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "043a7decf5d9",
+      "quote": "\"S9445 HD Prenatal: 12 Total Visits $100\"; \"T1033 HD Z33.1 1 Visit $1500\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "MI2",
+      "group": "states-rate",
+      "rule": "12 visits and 1 birth",
+      "facts": [
+        "medicaid-mi.services.*.limits",
+        "medicaid-mi.pools"
+      ],
+      "pin": "bd549e61894b",
+      "quote": "\"The total number of covered doula visits is increased to 12 per pregnancy.\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "MN1",
+      "group": "states-rate",
+      "rule": "$100 a visit and $1,400 for the birth, from 2024-01-01",
+      "facts": [
+        "medicaid-mn.status",
+        "medicaid-mn.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "265863e01ead",
+      "quote": "\"$100 per prenatal or postpartum visit and $1,400 for attending and providing doula services at birth\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "MN2",
+      "group": "states-rate",
+      "rule": "T1033 and T1033 U4; 17 visits",
+      "facts": [
+        "medicaid-mn.services.*.limits",
+        "medicaid-mn.pools",
+        "medicaid-mn.services.*.codes|modifiers"
+      ],
+      "pin": "ca3106b53048",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The manual sits behind a bot check. Q-STATE"
+    },
+    {
+      "id": "MO1",
+      "group": "states-rate",
+      "rule": "S9445 TH and TS $75, S9443 $50, S9482 $25, T1033 $800, T1032 $5, from 2024-10-01",
+      "facts": [
+        "medicaid-mo.status",
+        "medicaid-mo.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "b73ade4ccd4a",
+      "quote": "\"S9445 TH classified, 60+ minutes Six $75.00 session\"; \"S9482 stabilization navigation 15+ minutes by phone; up $25.00\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "MO2",
+      "group": "states-rate",
+      "rule": "6 sessions shared, 2, 10, 1, 95 units",
+      "facts": [
+        "medicaid-mo.services.*.limits",
+        "medicaid-mo.pools"
+      ],
+      "pin": "4483e54071a5",
+      "quote": "\"Six combined\", in the S9445 TS row",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The least minutes for each are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "MT1",
+      "group": "states-rate",
+      "rule": "T1032 $17.01 and T1033 $745.25, from 2026-07-01",
+      "facts": [
+        "medicaid-mt.status",
+        "medicaid-mt.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "078485f1ab7e",
+      "quote": "\"Reimbursed at $17.01 per 15 minutes (1 unit)\"; \"Reimbursed at $745.25 per visit\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "MT2",
+      "group": "states-rate",
+      "rule": "36 units before, 12 after and 1 birth, each in a pregnancy",
+      "facts": [
+        "medicaid-mt.services.*.limits",
+        "medicaid-mt.pools"
+      ],
+      "pin": "a06737246b83",
+      "quote": "\"Limited to six antepartum visits and two postpartum visits per 12-month period\"; \"Limited to one per-diem labor and delivery visit per 12-month period\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**: 12 months, not a pregnancy. Only the 48 units in all are per pregnancy. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+    },
+    {
+      "id": "NV1",
+      "group": "states-rate",
+      "rule": "S9445 $100, births $900, and 10% more outside urban Washoe and Clark, from 2023-10-01",
+      "facts": [
+        "medicaid-nv.status",
+        "medicaid-nv.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "1909f594df1f",
+      "quote": "\"Codes 59409, 59514, 59612 and 59620; $900.00 ii. Code S9445; $100.00 iii. A 10 percent increase to rates identified in i.-ii.\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "NV2",
+      "group": "states-rate",
+      "rule": "No modifier",
+      "facts": [
+        "medicaid-nv.services.*.modifiers"
+      ],
+      "pin": "275ccb18f6ac",
+      "quote": "\"These codes should be billed with the U1 modifier.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**. [#3876](https://github.com/markgoho/doula-cloud/issues/3876)"
+    },
+    {
+      "id": "NV3",
+      "group": "states-rate",
+      "rule": "6 visits in a pregnancy",
+      "facts": [
+        "medicaid-nv.services.*.limits",
+        "medicaid-nv.pools"
+      ],
+      "pin": "fedc75899b75",
+      "quote": "\"Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**: 4, and 2 more on conditions. [#3876](https://github.com/markgoho/doula-cloud/issues/3876)"
+    },
+    {
+      "id": "NH1",
+      "group": "states-rate",
+      "rule": "T1032 $12.50 and T1033 $500, 32 units and 1 birth, from 2025-10-01",
+      "facts": [
+        "medicaid-nh.status",
+        "medicaid-nh.services.*.codes|modifiers|unit|rates",
+        "medicaid-nh.services.*.limits",
+        "medicaid-nh.pools"
+      ],
+      "pin": "c3cd11693703",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The rates sit in an interactive portal. The State Plan gives \"up to 8 visits per pregnancy\". Q-STATE"
+    },
+    {
+      "id": "NJ1",
+      "group": "states-rate",
+      "rule": "$16.62 for 15 minutes, $500 for the birth, $100 incentive, from 2022-07-01",
+      "facts": [
+        "medicaid-nj.status",
+        "medicaid-nj.services.*.codes|modifiers|unit|rates",
+        "medicaid-nj.services.*.limits",
+        "medicaid-nj.pools"
+      ],
+      "pin": "ac2e11f1db80",
+      "quote": "\"at $16.62 per unit rate\"; \"Reimbursement for attendance during delivery is set at a flat rate of $500.00\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "NJ2",
+      "group": "states-rate",
+      "rule": "The codes are not known",
+      "facts": [
+        "medicaid-nj.services.*.codes"
+      ],
+      "pin": "9328e1f6c2fb",
+      "quote": "\"99600 HD U7 Initial prenatal service 6 units+ (90 minutes) $99.72\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**: the row's own second source lists every code. [#3875](https://github.com/markgoho/doula-cloud/issues/3875)"
+    },
+    {
+      "id": "NM1",
+      "group": "states-rate",
+      "rule": "T1032 U1 $25, T1033 U3 $1,500, T1032 U2 $25, from 2026-01-01",
+      "facts": [
+        "medicaid-nm.status",
+        "medicaid-nm.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "d0fbe165d3d6",
+      "quote": "\"T1032 Services performed by a Doula Birth U1 [...] 1 unit = 15 min $25.00\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The document's address says \"Proposed\""
+    },
+    {
+      "id": "NM2",
+      "group": "states-rate",
+      "rule": "36 units a year of U1, and no limit on U2",
+      "facts": [
+        "medicaid-nm.services.*.limits",
+        "medicaid-nm.pools"
+      ],
+      "pin": "327a0aa42158",
+      "quote": "\"Max of 8 units per day\"; \"Max of 36 units per Calendar year\", in the U2 row too",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong** for U2 and for the day. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "OH1",
+      "group": "states-rate",
+      "rule": "T1032 $12.50 and T1033 $600, from 2026-01-01",
+      "facts": [
+        "medicaid-oh.status",
+        "medicaid-oh.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "4c10513d8c35",
+      "quote": "\"T1032 – Services provided by a doula birth worker, per 15 min unit: $12.50 per unit\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The date is the document's. The rule took effect 2024-10-03"
+    },
+    {
+      "id": "OH2",
+      "group": "states-rate",
+      "rule": "48 units in a pregnancy",
+      "facts": [
+        "medicaid-oh.services.*.limits",
+        "medicaid-oh.pools"
+      ],
+      "pin": "d183dc1c52ac",
+      "quote": "\"provided in fifteen-minute units up to a maximum of forty-eight units\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "OH3",
+      "group": "states-rate",
+      "rule": "One birth in a pregnancy",
+      "facts": [
+        "medicaid-oh.services.*.limits",
+        "medicaid-oh.pools"
+      ],
+      "pin": "d183dc1c52ac",
+      "quote": "\"T1033 can be billed once per ten (10) months\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+    },
+    {
+      "id": "OK1",
+      "group": "states-rate",
+      "rule": "59899 $64.45, 59409 $468.55, 59514 $325.45, 59612 $527.78, 59620 $546.50, all HD, from 2023-07-01",
+      "facts": [
+        "medicaid-ok.status",
+        "medicaid-ok.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "2b32d9bac714",
+      "quote": "\"59899 Prenatal & Postpartum Visit Billing Codes 99215 $ 161.13 $ 64.45 8 $ 515.60 59409 Labor & Delivery (VAGINAL DELIVERY ONLY) 59409 $ 720.84 $ 468.55\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "What the state proposed in 2023. The same amounts as Arkansas's, and both sources print them"
+    },
+    {
+      "id": "OK2",
+      "group": "states-rate",
+      "rule": "8 visits and 1 birth",
+      "facts": [
+        "medicaid-ok.services.*.limits",
+        "medicaid-ok.pools"
+      ],
+      "pin": "6da8646dfa07",
+      "quote": "\"The limit of this code is 8 per member per pregnancy. All other codes are based off the same procedure code and are limited to one per member per delivery.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The 60 minutes a visit needs are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "OR1",
+      "group": "states-rate",
+      "rule": "T1033 HD $1,505, T1033 $215, T1033 22 $645, from 2025-01-01",
+      "facts": [
+        "medicaid-or.status",
+        "medicaid-or.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "e06c5e14577a",
+      "quote": "\"T1033 HD Global doula benefit with support at delivery $1505.00\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "OR2",
+      "group": "states-rate",
+      "rule": "1 package and 4 more visits; no limit on single visits or on a birth alone",
+      "facts": [
+        "medicaid-or.services.*.limits",
+        "medicaid-or.pools"
+      ],
+      "pin": "63a6e2f0e1fd",
+      "quote": "\"Bill once for each visit actually provided (up to two prenatal and two postpartum visits).\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong** for single visits. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "PA1",
+      "group": "states-rate",
+      "rule": "T1032 U7 and U8 $100, U9 $175, T1033 $1,000, from 2025-01-01",
+      "facts": [
+        "medicaid-pa.status",
+        "medicaid-pa.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "269aa18b62b6",
+      "quote": "\"T1032 U7 Doula Services (Prenatal visit) $100.00 Combined limit of 12 visits per calendar\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "PA2",
+      "group": "states-rate",
+      "rule": "12 visits a year shared, and 1 birth a year",
+      "facts": [
+        "medicaid-pa.services.*.limits",
+        "medicaid-pa.pools"
+      ],
+      "pin": "e91403efaa43",
+      "quote": "\"Limit one per [...] pregnancy\", in the T1033 row",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong** for the birth. [#3877](https://github.com/markgoho/doula-cloud/issues/3877)"
+    },
+    {
+      "id": "PA3",
+      "group": "states-rate",
+      "rule": "No limit on U9",
+      "facts": [
+        "medicaid-pa.services.*.limits",
+        "medicaid-pa.pools"
+      ],
+      "pin": "e91403efaa43",
+      "quote": "\"2 total [...] other services [...] per calendar year\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**. [#3877](https://github.com/markgoho/doula-cloud/issues/3877)"
+    },
+    {
+      "id": "RI1",
+      "group": "states-rate",
+      "rule": "S9445 $100, 59510 $900, S9446 $100, from 2023-07-01",
+      "facts": [
+        "medicaid-ri.status",
+        "medicaid-ri.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "5100cd81bbf9",
+      "quote": "\"The rate per visit is $100.\"; \"Labor and Delivery: The rate is $900.\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "RI2",
+      "group": "states-rate",
+      "rule": "The birth is 59510",
+      "facts": [
+        "medicaid-ri.services.*.codes"
+      ],
+      "pin": "eccbe440f4f4",
+      "quote": "\"59400 – Routine obstetric care including antepartum care, vaginal delivery\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**: 59510 is the cesarean code, and 59400 is the vaginal one. [#3878](https://github.com/markgoho/doula-cloud/issues/3878)"
+    },
+    {
+      "id": "RI3",
+      "group": "states-rate",
+      "rule": "3 before, 1 birth, up to 7 after, 7 in all",
+      "facts": [
+        "medicaid-ri.services.*.limits",
+        "medicaid-ri.pools"
+      ],
+      "pin": "53ed390795bb",
+      "quote": "\"a Doula Provider may claim up to seven (7) post-natal visits\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The 60 minutes a visit needs are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "SD1",
+      "group": "states-rate",
+      "rule": "T1032 $17.32 and T1033 $616.01, from 2026-07-01",
+      "facts": [
+        "medicaid-sd.status",
+        "medicaid-sd.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "82f50985411c",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The rates sit in an interactive report. Q-STATE"
+    },
+    {
+      "id": "SD2",
+      "group": "states-rate",
+      "rule": "One birth, and no other limit",
+      "facts": [
+        "medicaid-sd.services.*.limits",
+        "medicaid-sd.pools"
+      ],
+      "pin": "a3f0292de15f",
+      "quote": "\"Medicaid covers a maximum of $1,800 of doula services per pregnancy.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "**Wrong**: the cap is not in the file, not even as unmodeled. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "UT1",
+      "group": "states-rate",
+      "rule": "T1032 $11.59 and T1033 $834.28; 32 units and 1 birth a year; from 2026-04-01",
+      "facts": [
+        "medicaid-ut.status",
+        "medicaid-ut.services.*.codes|modifiers|unit|rates",
+        "medicaid-ut.services.*.limits",
+        "medicaid-ut.pools"
+      ],
+      "pin": "0ddfb29ecda5",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The lookup is a form. Q-STATE"
+    },
+    {
+      "id": "VA1",
+      "group": "states-rate",
+      "rule": "99600, 59425, 59430 $14.99; births $350; 99199 $50",
+      "facts": [
+        "medicaid-va.status",
+        "medicaid-va.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "601bd65d637d",
+      "quote": "\"LABOR SUPPORT, VAGINAL BIRTH\", \"DOULA\", \"000350.00\", in the 59409 row",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The state's file has these rows with no HD. Q-STATE"
+    },
+    {
+      "id": "VA2",
+      "group": "states-rate",
+      "rule": "Those rates start 2022-01-01",
+      "facts": [
+        "medicaid-va.services.*.rates.*.effectiveFrom"
+      ],
+      "pin": "13d015a4592f",
+      "quote": "\"are set as of January 1, 2022, and are effective for services on or after that date\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "VA3",
+      "group": "states-rate",
+      "rule": "6 units first, then 12 before and 24 after, and 2 incentives",
+      "facts": [
+        "medicaid-va.services.*.limits",
+        "medicaid-va.pools"
+      ],
+      "pin": "5d3b06e43f6f",
+      "quote": "\"with up to four visits during pregnancy and up to six visits in the 12 months postpartum\"; \"all other visits have a maximum capacity of four (4) units\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "1 visit of 6, 3 of 4, 6 of 4"
+    },
+    {
+      "id": "WA1",
+      "group": "states-rate",
+      "rule": "59899 U1 $750, T1032 $25, T1033 $750, from 2025-01-01",
+      "facts": [
+        "medicaid-wa.status",
+        "medicaid-wa.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "7c3ebb9d1bf6",
+      "quote": "\"59899 [...] U1 [...] 750 [...] Prenatal Intake\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "WA2",
+      "group": "states-rate",
+      "rule": "80 units",
+      "facts": [
+        "medicaid-wa.services.*.limits",
+        "medicaid-wa.pools"
+      ],
+      "pin": "0b3b4218b1de",
+      "quote": "\"A maximum of 20 hours (80 units) is available across the prenatal and postpartum periods.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "6 of them are only for after the birth, and that is left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+    },
+    {
+      "id": "X1",
+      "group": "states-none",
+      "rule": "Alabama does not pay",
+      "facts": [
+        "medicaid-al.status|services|pools"
+      ],
+      "pin": "e26fdf6bcb04",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "Q-STATE"
+    },
+    {
+      "id": "X2",
+      "group": "states-none",
+      "rule": "Alaska, Hawaii, Idaho and South Carolina are not settled",
+      "facts": [
+        "medicaid-ak|medicaid-hi|medicaid-id|medicaid-sc.status|services|pools"
+      ],
+      "pin": "3978583c02f7",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "The file says `unconfirmed`, which is what is known. Q-STATE"
+    },
+    {
+      "id": "X3",
+      "group": "states-none",
+      "rule": "Florida does not pay; a plan may",
+      "facts": [
+        "medicaid-fl.status|services|pools"
+      ],
+      "pin": "723cd1a9bf49",
+      "quote": "\"The Managed Care Plan shall provide the following expanded benefits\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Doula Services is in that list"
+    },
+    {
+      "id": "X4",
+      "group": "states-none",
+      "rule": "Georgia does not pay",
+      "facts": [
+        "medicaid-ga.status|services|pools"
+      ],
+      "pin": "8484c04bfa2e",
+      "quote": "\"This bill would create a pilot program to provide coverage for doula care for pregnant Medicaid recipients.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "As Iowa. Q-STATE"
+    },
+    {
+      "id": "X5",
+      "group": "states-none",
+      "rule": "Indiana does not pay",
+      "facts": [
+        "medicaid-in.status|services|pools"
+      ],
+      "pin": "d71189c83bf7",
+      "quote": "\"T1032 [...] SV DOULA BRTH WRK PER 15 MIN [...] NOCOV [...] Non Covered Services\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "X6",
+      "group": "states-none",
+      "rule": "Iowa does not pay",
+      "facts": [
+        "medicaid-ia.status|services|pools"
+      ],
+      "pin": "30635b2f55dd",
+      "quote": "\"MEDICAID REIMBURSEMENT FOR MATERNITY CARE [...] INCLUDING DOULA CARE.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "A bill that was introduced. It shows there was no coverage then, and does not say so now. Q-STATE"
+    },
+    {
+      "id": "X7",
+      "group": "states-none",
+      "rule": "Kentucky does not pay",
+      "facts": [
+        "medicaid-ky.status|services|pools"
+      ],
+      "pin": "dad0a7b144c3",
+      "quote": "\"Last Action 01/30/26: to Health Services (H)\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "As Iowa. One plan offers doula care as an extra. Q-STATE"
+    },
+    {
+      "id": "X8",
+      "group": "states-none",
+      "rule": "Maine is not yet live",
+      "facts": [
+        "medicaid-me.status|services|pools"
+      ],
+      "pin": "0638be4a3427",
+      "quote": "\"kicked off a rate determination process for doula services\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The notice of 2025-12-23 with the planned start of 2028-01-01 is gone from the site; this is the bulletin of 2026-11-18"
+    },
+    {
+      "id": "X9",
+      "group": "states-none",
+      "rule": "Mississippi does not pay",
+      "facts": [
+        "medicaid-ms.status|services|pools"
+      ],
+      "pin": "72e66dc159fb",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "The news site refused the reader. Q-STATE"
+    },
+    {
+      "id": "X10",
+      "group": "states-none",
+      "rule": "Nebraska is not yet live",
+      "facts": [
+        "medicaid-ne.status|services|pools"
+      ],
+      "pin": "46cbbf62cdf8",
+      "quote": "\"No later than January 1, 2029, the department shall reimburse a provider for doula services.\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "X11",
+      "group": "states-none",
+      "rule": "North Carolina does not pay",
+      "facts": [
+        "medicaid-nc.status|services|pools"
+      ],
+      "pin": "0f40c04565be",
+      "quote": "\"Ref To Com On Rules and Operations of the Senate on 3/25/2025\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "As Iowa. Q-STATE"
+    },
+    {
+      "id": "X12",
+      "group": "states-none",
+      "rule": "North Dakota does not pay",
+      "facts": [
+        "medicaid-nd.status|services|pools"
+      ],
+      "pin": "6b7f8db7a9b4",
+      "quote": "\"Second reading, failed to pass, yeas 19 nays 26\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "As Iowa. The bill failed in April 2025. Q-STATE"
+    },
+    {
+      "id": "X13",
+      "group": "states-none",
+      "rule": "Tennessee does not pay",
+      "facts": [
+        "medicaid-tn.status|services|pools"
+      ],
+      "pin": "6b2a0b2c5312",
+      "quote": "\"adds doula services [...] to the list of services that may be provided as medical assistance under the TennCare program\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "As Iowa. The summary read is of the bill as introduced. Q-STATE"
+    },
+    {
+      "id": "X14",
+      "group": "states-none",
+      "rule": "Texas does not pay",
+      "facts": [
+        "medicaid-tx.status|services|pools"
+      ],
+      "pin": "e0cdb265e593",
+      "quote": "\"Last Action: 11/09/2026 H Filed\", \"Relating to Medicaid coverage and reimbursement of doula services.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "As Iowa. Q-STATE"
+    },
+    {
+      "id": "X15",
+      "group": "states-none",
+      "rule": "Vermont is not yet live",
+      "facts": [
+        "medicaid-vt.status|services|pools"
+      ],
+      "pin": "5c55b76a5879",
+      "quote": "\"the Department of Vermont Health Access shall seek a state plan amendment\"",
+      "tag": "quoted",
+      "scope": "data"
+    },
+    {
+      "id": "X16",
+      "group": "states-none",
+      "rule": "West Virginia does not pay",
+      "facts": [
+        "medicaid-wv.status|services|pools"
+      ],
+      "pin": "625c78b8a745",
+      "quote": "\"File a state plan amendment to extend Medicaid coverage to include doula services.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "As Iowa. Q-STATE"
+    },
+    {
+      "id": "X17",
+      "group": "states-none",
+      "rule": "Wisconsin does not pay",
+      "facts": [
+        "medicaid-wi.status|services|pools"
+      ],
+      "pin": "1ab83f920677",
+      "quote": "\"Doula services aren't covered by Wisconsin Medicaid – known as BadgerCare – as of April 2026.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "A news report that names the state's Department of Health Services"
+    },
+    {
+      "id": "X18",
+      "group": "states-none",
+      "rule": "Wyoming does not pay",
+      "facts": [
+        "medicaid-wy.status|services|pools"
+      ],
+      "pin": "443923b9138c",
+      "tag": "inferred, not read",
+      "scope": "data",
+      "note": "Q-STATE"
+    }
+  ],
+  "choices": [
+    {
+      "choice": "One payer on a Claim",
+      "where": [
+        "claim/draft.go"
+      ],
+      "recordedIn": "[#3461](https://github.com/markgoho/doula-cloud/issues/3461)",
+      "code": [
+        "claim.MsgTwoPayers"
+      ]
+    },
+    {
+      "choice": "At most 50 Visits on a Claim",
+      "where": [
+        "claim/claim.go"
+      ],
+      "recordedIn": "[#3461](https://github.com/markgoho/doula-cloud/issues/3461)",
+      "code": [
+        "claim.maxVisits=50",
+        "claim.MsgTooManyVisits"
+      ]
+    },
+    {
+      "choice": "Two Engagements are one pregnancy when their end or due dates are within 300 days",
+      "where": [
+        "claim/check.go"
+      ],
+      "recordedIn": "the code; it only decides what \"the same pregnancy\" means",
+      "code": [
+        "claim.pregnancyWindowDays=300"
+      ]
+    },
+    {
+      "choice": "A Visit is on one Claim at a time, and is freed when the Claim is withdrawn or reversed",
+      "where": [
+        "claim/draft.go",
+        "claim/responses.go"
+      ],
+      "recordedIn": "[#3383](https://github.com/markgoho/doula-cloud/issues/3383)",
+      "code": [
+        "claim.MsgAlreadyBilled",
+        "claim.ReasonOnClaim",
+        "claim.ReasonOnSuperbill"
+      ]
+    },
+    {
+      "choice": "A Visit in the future cannot be billed",
+      "where": [
+        "claim/draft.go"
+      ],
+      "recordedIn": "[#3461](https://github.com/markgoho/doula-cloud/issues/3461)",
+      "code": [
+        "claim.MsgVisitNotYet",
+        "claim.ReasonNotYet"
+      ]
+    },
+    {
+      "choice": "Enrollment with the clearinghouse is tested on the day of sending",
+      "where": [
+        "payerenrollment/payerenrollment.go"
+      ],
+      "recordedIn": "[#3382](https://github.com/markgoho/doula-cloud/issues/3382)"
+    },
+    {
+      "choice": "An unmodeled limit warns and never refuses",
+      "where": [
+        "claim/check.go"
+      ],
+      "recordedIn": "[ADR-0074](../adr/0074-payer-rates-codes-and-limits-are-one-effective-dated-file-owned-by-the-api.md)"
+    },
+    {
+      "choice": "The first code of a service is the one billed",
+      "where": [
+        "claim/draft.go"
+      ],
+      "recordedIn": "the code; New York has one code for each service"
+    },
+    {
+      "choice": "A payment is compared with our rate on the date of service. A plan line has none, so any payment above zero reads as paid",
+      "where": [
+        "claim/status.go",
+        "claimmoney/claimmoney.go"
+      ],
+      "recordedIn": "[#3383](https://github.com/markgoho/doula-cloud/issues/3383)"
+    },
+    {
+      "choice": "No Claim without the business associate agreement",
+      "where": [
+        "claim/check.go"
+      ],
+      "recordedIn": "[#3409](https://github.com/markgoho/doula-cloud/issues/3409)",
+      "code": [
+        "claim.CodeAgreementRequired",
+        "engagement.reasonAgreementRequired"
+      ]
+    },
+    {
+      "choice": "No Claim with a blank in the Practice's billing details or the Client's street, city or state: the clearinghouse refuses the whole request",
+      "where": [
+        "claim/check.go"
+      ],
+      "recordedIn": "[#3703](https://github.com/markgoho/doula-cloud/issues/3703)",
+      "code": [
+        "claim.CodeBillingDetailsMissing",
+        "claim.CodeClientAddressMissing"
+      ]
+    },
+    {
+      "choice": "No Claim without the Client's ZIP, or without a rate from a payer that prints one",
+      "where": [
+        "claim/check.go"
+      ],
+      "recordedIn": "[#3702](https://github.com/markgoho/doula-cloud/issues/3702)"
+    },
+    {
+      "choice": "A correction's units are 1 to 99",
+      "where": [
+        "claim/correct.go"
+      ],
+      "recordedIn": "[#3383](https://github.com/markgoho/doula-cloud/issues/3383)",
+      "code": [
+        "claim.maxUnits=99",
+        "claim.MsgUnitsRange"
+      ]
+    },
+    {
+      "choice": "A member ID is up to 64 letters, digits or dashes. New York's is 8 characters, \"in the format AANNNNNA\", and that is not checked",
+      "where": [
+        "engagement/payer.go"
+      ],
+      "recordedIn": "the code",
+      "code": [
+        "engagement.maxMemberIDLength=64",
+        "engagement.MsgPayerMemberIDInvalid",
+        "engagement.MsgPayerMemberIDNeeded"
+      ]
+    },
+    {
+      "choice": "A date due is shown 60 days ahead, with a second reminder at 14",
+      "where": [
+        "billingneeds/billingneeds.go"
+      ],
+      "recordedIn": "[#3382](https://github.com/markgoho/doula-cloud/issues/3382)",
+      "code": [
+        "billingneeds.FirstReminderDays=60",
+        "billingneeds.FinalReminderDays=14"
+      ]
+    },
+    {
+      "choice": "A Superbill offers T1032, T1033, S9445, 99600 and 59899, with no rate and no limit",
+      "where": [
+        "superbill"
+      ],
+      "recordedIn": "[ADR-0075](../adr/0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md)",
+      "facts": [
+        "superbill-default.status|services|pools"
+      ],
+      "pin": "f0a6bbd6aaf8"
+    },
+    {
+      "choice": "A Claim is billed on each day it was sent, or queued to be. One rejected, denied, corrected, withdrawn or reversed was billed; one the clearinghouse refused, or whose send never got through, was not. A remittance that paid nothing counts like a payment. A Claim the payer has never decided has no end date; one decided once and then sent again has one, from its last send",
+      "where": [
+        "client/erasehold.go"
+      ],
+      "recordedIn": "[#3919](https://github.com/markgoho/doula-cloud/issues/3919)"
+    },
+    {
+      "choice": "A Program enrollment marked ended after a Claim was sent warns on its correction and does not stop it: the send checked it, and no end date is on file",
+      "where": [
+        "claim/departed.go"
+      ],
+      "recordedIn": "[#4066](https://github.com/markgoho/doula-cloud/issues/4066)"
+    },
+    {
+      "choice": "A Visit whose day is covered by no Payer DoulaCloud can send to can be removed from its Claim, unless the payer has the Claim or has paid it",
+      "where": [
+        "claim/removevisits.go"
+      ],
+      "recordedIn": "[#4101](https://github.com/markgoho/doula-cloud/issues/4101)",
+      "code": [
+        "claim.MsgNothingToRemove",
+        "claim.MsgWithdrawBeforeRemove"
+      ]
+    },
+    {
+      "choice": "The idempotency key is the control number and the version",
+      "where": [
+        "claim/subscriber.go"
+      ],
+      "recordedIn": "[#3474](https://github.com/markgoho/doula-cloud/issues/3474)"
+    },
+    {
+      "choice": "A Visit of a doula who deleted the login is not billed",
+      "where": [
+        "claim/check.go",
+        "claim/visits.go"
+      ],
+      "recordedIn": "[#4002](https://github.com/markgoho/doula-cloud/issues/4002)",
+      "code": [
+        "claim.CodeLoginDeleted",
+        "claim.ReasonLoginDeleted",
+        "claim.errNoRenderingName"
+      ]
+    },
+    {
+      "choice": "A Claim goes only to a payer with a clearinghouse id",
+      "where": [
+        "claim/draft.go",
+        "engagement/eligibility.go"
+      ],
+      "recordedIn": "[#3461](https://github.com/markgoho/doula-cloud/issues/3461)",
+      "code": [
+        "claim.CodePayerUnsupported",
+        "claim.MsgPayerNotBillable",
+        "claim.ReasonPayerNotBillable",
+        "claim.errNoClearinghousePayer",
+        "engagement.reasonUnsupported",
+        "engagement.reasonNoCheckForThatPayer"
+      ]
+    },
+    {
+      "choice": "Nothing more is sent for a Claim whose Client was erased with no details held for it",
+      "where": [
+        "claim/erased.go",
+        "claim/subscriber.go",
+        "engagement/eligibility.go"
+      ],
+      "recordedIn": "[#3908](https://github.com/markgoho/doula-cloud/issues/3908)",
+      "code": [
+        "claim.MsgClientErased",
+        "claim.errClientErased",
+        "engagement.reasonClientErased"
+      ]
+    },
+    {
+      "choice": "Visits move to the Payer that covers them now, and a Claim the first payer paid is withdrawn before that",
+      "where": [
+        "claim/nextpayer.go"
+      ],
+      "recordedIn": "[#4080](https://github.com/markgoho/doula-cloud/issues/4080)",
+      "code": [
+        "claim.MsgNotNextPayer",
+        "claim.MsgWithdrawFirst"
+      ]
+    },
+    {
+      "choice": "A payer settling a service differently from its rule is recurring at 3 Claims in 2 Practices, or 6 Claims in one, in 90 days",
+      "where": [
+        "claim/differences.go"
+      ],
+      "recordedIn": "[#3703](https://github.com/markgoho/doula-cloud/issues/3703)",
+      "code": [
+        "claim.recurringDays=90",
+        "claim.recurringClaims=3",
+        "claim.recurringPractices=2",
+        "claim.recurringClaimsOnePractice=6"
+      ]
+    }
+  ],
+  "notRules": [
+    {
+      "because": "Asks for what a person must say about a Client's consent",
+      "code": [
+        "client.MsgConsentDayFuture",
+        "client.MsgConsentDayNeeded",
+        "client.MsgConsentGivenNeeded"
+      ]
+    },
+    {
+      "because": "Asks for what a person must type about a call or a mailing, and bounds how long it is",
+      "code": [
+        "claim.MsgAnswerNeeded",
+        "claim.MsgCallDayNeeded",
+        "claim.MsgMailedOnNeeded",
+        "claim.MsgReferenceLong",
+        "claim.MsgSpokeToLong",
+        "claim.MsgSpokeToNeeded",
+        "claim.maxCallDetail=100"
+      ]
+    },
+    {
+      "because": "Pages a list on screen",
+      "code": [
+        "billingneeds.listLimit=100",
+        "claimmoney.msgCursor",
+        "claimmoney.pageSize=25",
+        "payerenrollment.decodeTaskCursor=2",
+        "payerenrollment.msgTasksCursor",
+        "payerenrollment.taskKeyComplete=1",
+        "payerenrollment.taskKeyOpen=0",
+        "payerenrollment.tasksPageSize=50"
+      ]
+    },
+    {
+      "because": "Says who may work with a Claim, what state it is in, or that something is missing or could not be reached",
+      "code": [
+        "claim.MsgCannotSend",
+        "claim.MsgClaimNotFound",
+        "claim.MsgNoLines",
+        "claim.MsgNotACorrection",
+        "claim.MsgNotADraft",
+        "claim.MsgNotAllowed",
+        "claim.MsgOwnVisitsOnly",
+        "claim.MsgPayerUnreachable",
+        "claim.MsgPickVisits",
+        "claim.MsgVisitNotHere",
+        "claim.MsgVoidReason",
+        "claim.ReasonNotYours",
+        "claim.codeDoulaPrefix",
+        "claim.errNoClaim",
+        "claim.errNoLines",
+        "claim.msgNoReason",
+        "claim.msgOverrideDatesLabel",
+        "claim.reasonWords"
+      ]
+    },
+    {
+      "because": "The size of what a form or a file may hold, or how a list is joined in a query",
+      "code": [
+        "claim.MsgVoidReasonLong",
+        "claim.maxReasonLength=500",
+        "claimcharge.maxAmountCents=9_999_999",
+        "client.heldMemberIDs=0x1f",
+        "client.heldMemberIDs=sql 31",
+        "payerenrollment.maxAnswerRunes=500",
+        "payerenrollment.maxPDFBytes=10",
+        "payerenrollment.maxPDFBytes=20",
+        "payerenrollment.maxUploadBodyBytes=10",
+        "payerenrollment.maxUploadBodyBytes=64",
+        "payerenrollment.msgAnswerTooLong",
+        "payerenrollment.readCompletion=20",
+        "payments.MsgMedicaidServiceTooLong",
+        "payments.maxNotCoveredService=200",
+        "programenrollment.maxProviderID=40",
+        "programenrollment.msgProviderTooLong"
+      ]
+    },
+    {
+      "because": "Turns a day, an amount, a date or a ZIP code from one form into another",
+      "code": [
+        "claim.daysBetween=24",
+        "claim.dollars=100",
+        "clearinghouse.UnmarshalJSON=0.5",
+        "clearinghouse.UnmarshalJSON=100",
+        "clearinghouse.UnmarshalJSON=64",
+        "clearinghouse.dollars=100",
+        "clearinghouse.stediDate=4",
+        "clearinghouse.stediDate=6",
+        "clearinghouse.stediDate=8",
+        "clearinghouse.stediZIP=5",
+        "clearinghouse.stediZIP=9"
+      ]
+    },
+    {
+      "because": "Says why a money list or the charges form could not be read",
+      "code": [
+        "claimcharge.msgCheck",
+        "claimmoney.msgDaysNotShown",
+        "claimmoney.msgEnterFromDay",
+        "claimmoney.msgEnterToDay",
+        "claimmoney.msgToBeforeFrom"
+      ]
+    },
+    {
+      "because": "Talks to the clearinghouse: time limits, sizes, retries and signatures of an HTTP call",
+      "code": [
+        "clearinghouse.NewStedi=500",
+        "clearinghouse.SignWebhook=10",
+        "clearinghouse.WebhookTolerance=5",
+        "clearinghouse.documentPolls=40",
+        "clearinghouse.errNotConfigured",
+        "clearinghouse.maxDocumentBytes=20",
+        "clearinghouse.maxRefusedFields=20",
+        "clearinghouse.maxResponseBytes=20",
+        "clearinghouse.maxResponseBytes=8",
+        "clearinghouse.msgNotJSON",
+        "clearinghouse.stediTimeout=130",
+        "clearinghouse.verifyStandardWebhook=10",
+        "clearinghouse.verifyStandardWebhook=64",
+        "stackswitch.ClearinghouseSeam=1"
+      ]
+    },
+    {
+      "because": "Says why the Payer form could not be saved, or an eligibility check could not be made",
+      "code": [
+        "engagement.MsgPayerAlreadyEnded",
+        "engagement.MsgPayerDateNeeded",
+        "engagement.MsgPayerEndsBeforeStart",
+        "engagement.MsgPayerJurisdictionNeeds",
+        "engagement.MsgPayerKindUnknown",
+        "engagement.MsgPayerNotFound",
+        "engagement.MsgPayerOverlaps",
+        "engagement.MsgPayerPlanUnknown",
+        "engagement.reasonDetailsMissing",
+        "engagement.reasonNPIMissing",
+        "engagement.reasonNotConfigured",
+        "engagement.reasonPayerRefused",
+        "engagement.reasonTimeout"
+      ]
+    },
+    {
+      "because": "Says why an enrollment form or its file could not be saved",
+      "code": [
+        "payerenrollment.msgAnswerMissing",
+        "payerenrollment.msgCannotComplete",
+        "payerenrollment.msgFileEmpty",
+        "payerenrollment.msgFileMissing",
+        "payerenrollment.msgFileNotPDF",
+        "payerenrollment.msgFileTooLarge",
+        "payerenrollment.msgFileUnreadable",
+        "payerenrollment.msgFormFailed",
+        "payerenrollment.msgMissingDetails",
+        "payerenrollment.msgNoAnswer",
+        "payerenrollment.msgNoForm",
+        "payerenrollment.msgNoSuchRow",
+        "payerenrollment.msgNoSuchTask",
+        "payerenrollment.msgNotAMember",
+        "payerenrollment.msgNotReachable",
+        "payerenrollment.msgNotYours",
+        "payerenrollment.msgNothingToSend",
+        "payerenrollment.msgRefused",
+        "payerenrollment.msgSendFailed",
+        "payerenrollment.msgTaskDone",
+        "payerenrollment.msgTaskRefused",
+        "payerenrollment.msgUnknownPayer"
+      ]
+    },
+    {
+      "because": "Says why a Program enrollment form could not be saved",
+      "code": [
+        "programenrollment.MsgNoGroup",
+        "programenrollment.msgCertRefused",
+        "programenrollment.msgDateInvalid",
+        "programenrollment.msgGroupInvalid",
+        "programenrollment.msgNoMembership",
+        "programenrollment.msgOnlyYourOwn",
+        "programenrollment.msgProviderRequired",
+        "programenrollment.msgRevalBeforeStart",
+        "programenrollment.msgSaveRefused",
+        "programenrollment.msgSignedInFuture",
+        "programenrollment.msgSignedRequired",
+        "programenrollment.msgStartRequired",
+        "programenrollment.msgStatusInvalid",
+        "programenrollment.msgUnknownProgram"
+      ]
+    },
+    {
+      "because": "Keeps a payer's own words out of what the weekly comparison answers",
+      "code": [
+        "claim.codeOther",
+        "claim.reasonCode"
+      ]
+    }
+  ],
+  "notFacts": {
+    "name": "names the payer",
+    "kind": "names the payer",
+    "jurisdiction": "names the payer",
+    "regions": "names the regions; the rates and the region rule say what each means",
+    "sources": "the pages, not a fact from them",
+    "claimSources": "the pages, not a fact from them",
+    "checkedOn": "when a person read the pages",
+    "recheckBy": "when a person reads them again",
+    "notes": "a remark for whoever edits the file; no code reads it"
+  },
+  "sources": [
+    {
+      "key": "FS",
+      "by": "eMedNY",
+      "title": "Doula fee schedule",
+      "url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Fee_Schedule.xlsx"
+    },
+    {
+      "key": "PM",
+      "by": "eMedNY",
+      "title": "Doula Services Policy Manual",
+      "url": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf",
+      "detail": "March 2026"
+    },
+    {
+      "key": "BG",
+      "by": "eMedNY",
+      "title": "Doula Services Professional Billing Guidelines",
+      "url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf",
+      "detail": "January 2024"
+    },
+    {
+      "key": "GB",
+      "by": "eMedNY",
+      "title": "Information for All Providers, General Billing",
+      "url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf",
+      "detail": "June 9, 2025"
+    },
+    {
+      "key": "GPOL",
+      "by": "eMedNY",
+      "title": "Information for All Providers, General Policy",
+      "url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf",
+      "detail": "version 2022-2, December 30, 2022"
+    },
+    {
+      "key": "GP837",
+      "by": "eMedNY",
+      "title": "General Professional Billing Guidelines",
+      "url": "https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf",
+      "detail": "January 2022, the entries for CLM05-3 and REF F8"
+    },
+    {
+      "key": "TG",
+      "by": "eMedNY",
+      "title": "Guide to Timely Billing",
+      "url": "https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf",
+      "detail": "2018"
+    },
+    {
+      "key": "DF",
+      "by": "eMedNY",
+      "title": "FAQs on Delayed Claim Submission",
+      "url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf",
+      "detail": "file dated January 6, 2021"
+    },
+    {
+      "key": "FOD-7000",
+      "by": "eMedNY",
+      "title": "Submitting Claims over Two Years Old",
+      "url": "https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7000_Subm_Claims_over_2_Years_Old_7-15-11.pdf",
+      "detail": "the review form; it takes requests by fax and email, so it is later than the date in its address"
+    },
+    {
+      "key": "FOD-7001",
+      "by": "eMedNY",
+      "title": "Submitting Claims over 90 Days from Date of Service",
+      "url": "https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf",
+      "detail": "February 19, 2026: the 90 days are calendar days, and the code goes in CLM20"
+    },
+    {
+      "key": "ED-23",
+      "by": "eMedNY",
+      "title": "Claims submitted with Delay Reason 2 or Delay Reason 3",
+      "url": "https://www.emedny.org/listserv/PDN/Private_Duty_Nursing_Attn_Prof_Dental_Prov_Claims_Delay_Reason2_Reason3_12-05-13.pdf",
+      "detail": "December 5, 2013"
+    },
+    {
+      "key": "ED-3",
+      "by": "eMedNY",
+      "title": "Claims Submitted with Delay Reason 3",
+      "url": "https://www.emedny.org/listserv/eMedNYGeneralUpdates/Important_Claims_Submitted_with_Delay_Reason_3_-_2-13-18.pdf",
+      "detail": "February 13, 2018"
+    },
+    {
+      "key": "ED-11",
+      "by": "eMedNY",
+      "title": "Edit 02166, Delay Reason 11 (Other Delay) Invalid",
+      "url": "https://www.emedny.org/listserv/Midwife/Midwife_Edit_02166_-_Delay_Reason_11_Other_Delay_Invalid_will_pend_Prof_and_Dental_paper_claims_04-29-14.pdf",
+      "detail": "April 29, 2014"
+    },
+    {
+      "key": "ED-15",
+      "by": "eMedNY",
+      "title": "Claims delayed due to Natural Disaster",
+      "url": "https://www.emedny.org/Listserv/eMedNYGeneralUpdates/Claims_delayed_due_to_Natural_Disaster_-_5-5-23.pdf",
+      "detail": "May 5, 2023"
+    },
+    {
+      "key": "ED-7",
+      "by": "eMedNY",
+      "title": "Paper Claims and Edit 02162, Delay Reason Code 7 (Third Party Processing Delay) Invalid",
+      "url": "https://www.emedny.org/listserv/eMedNYGeneralUpdates/Paper_Claims_02162_Delay_Code7_Processing_Delay_06-13-13.pdf",
+      "detail": "June 13, 2013"
+    },
+    {
+      "key": "FAQ",
+      "by": "eMedNY",
+      "title": "HIPAA Support FAQs",
+      "url": "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*",
+      "detail": "GB01 and \"Retros 835\", updated June 1, 2026"
+    },
+    {
+      "key": "ETIN",
+      "by": "eMedNY",
+      "title": "ETIN",
+      "url": "https://www.emedny.org/info/etin/"
+    },
+    {
+      "key": "TPG",
+      "by": "eMedNY",
+      "title": "Trading Partner Information Companion Guide",
+      "url": "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf",
+      "detail": "version 3.1.2, July 7, 2026"
+    },
+    {
+      "key": "OSC",
+      "by": "New York State Comptroller",
+      "title": "audit 2024-S-34",
+      "url": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf",
+      "detail": "September 25, 2026"
+    },
+    {
+      "key": "OPR",
+      "by": "eMedNY",
+      "title": "OPR providers must revalidate for claims to be paid",
+      "url": "https://www.emedny.org/Notice/OPR_Providers_Must_Revalidate_For_Claims_To_Be_Paid_-_2-16-17.pdf",
+      "detail": "February 16, 2017"
+    },
+    {
+      "key": "OSC-72",
+      "by": "New York State Comptroller",
+      "title": "audit 2019-S-72",
+      "url": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2022-19s72.pdf"
+    },
+    {
+      "key": "PAE",
+      "by": "eMedNY",
+      "title": "Pre-Adjudication Edits on Rejected Claims",
+      "url": "https://itf.www.emedny.org/Listserv/eMedNYGeneralUpdates/Pre-Adjudication_Edits_On_Rejected_Claims_-_8-13-14.pdf",
+      "detail": "August 13, 2014, \"Invalid Provider and ETIN Combination - 837P\""
+    },
+    {
+      "key": "BAT",
+      "by": "eMedNY",
+      "title": "Announcement of Requirement for Certified ETIN on All Batch Submissions",
+      "url": "https://itf.www.emedny.org/Listserv/eMedNYGeneralUpdates/Annou_Req_Cert_ETIN_All_Batch_Sub6-3-11.pdf",
+      "detail": "June 3, 2011"
+    },
+    {
+      "key": "MU-2018",
+      "by": "New York State Department of Health",
+      "title": "Medicaid Update",
+      "url": "https://healthweb-back.health.ny.gov/health_care/medicaid/program/update/2018/2018-09.htm",
+      "detail": "September 2018"
+    },
+    {
+      "key": "x12-CG",
+      "by": "eMedNY",
+      "title": "Transaction Information Companion Guide",
+      "url": "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf",
+      "detail": "version 5.2.1, July 7, 2026"
+    },
+    {
+      "key": "MC",
+      "by": "eMedNY",
+      "title": "Managed Care Information",
+      "url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf"
+    },
+    {
+      "key": "DM",
+      "by": "New York State Department of Health",
+      "title": "Doula provider manual",
+      "url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"
+    },
+    {
+      "key": "TH",
+      "by": "New York State Department of Health",
+      "title": "Telehealth Policy Manual",
+      "url": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf",
+      "detail": "July 2026"
+    },
+    {
+      "key": "CMS-POS",
+      "by": "Centers for Medicare & Medicaid Services",
+      "title": "Place of Service Code Set",
+      "url": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets"
+    },
+    {
+      "key": "HUD",
+      "by": "HUD",
+      "title": "USPS ZIP Code Crosswalk",
+      "url": "https://www.huduser.gov/portal/datasets/usps_crosswalk.html",
+      "detail": "ZIP to county, 2026 quarter 3, read through its API"
+    },
+    {
+      "key": "ZIP",
+      "by": "New York State",
+      "title": "ZIP Codes-County FIPS Cross-Reference",
+      "url": "https://data.ny.gov/d/juva-r6g2",
+      "detail": "2007"
+    },
+    {
+      "key": "NUCC",
+      "by": "National Uniform Claim Committee",
+      "title": "taxonomy code set",
+      "url": "https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv"
+    },
+    {
+      "key": "CSC",
+      "by": "X12",
+      "title": "claim status category codes",
+      "url": "https://x12.org/codes/claim-status-category-codes"
+    },
+    {
+      "key": "ST-EL",
+      "by": "Stedi",
+      "title": "Send eligibility checks",
+      "url": "https://www.stedi.com/docs/healthcare/send-eligibility-checks"
+    },
+    {
+      "key": "ST-TR",
+      "by": "Stedi",
+      "title": "Eligibility troubleshooting",
+      "url": "https://www.stedi.com/docs/healthcare/eligibility-troubleshooting"
+    },
+    {
+      "key": "ST-RE",
+      "by": "Stedi",
+      "title": "Resubmit or cancel claims",
+      "url": "https://www.stedi.com/docs/healthcare/resubmit-cancel-claims"
+    },
+    {
+      "key": "ST-PAY",
+      "by": "Stedi",
+      "title": "public payer list",
+      "url": "https://payers.us.stedi.com/2024-04-01/public/payers"
+    },
+    {
+      "key": "ST-ST",
+      "by": "Stedi",
+      "title": "Check claim status",
+      "url": "https://www.stedi.com/docs/healthcare/check-claim-status"
+    },
+    {
+      "key": "ST-CL",
+      "by": "Stedi",
+      "title": "Submit professional claims",
+      "url": "https://www.stedi.com/docs/healthcare/submit-professional-claims"
+    },
+    {
+      "key": "ST-CR",
+      "by": "Stedi",
+      "title": "Create a professional claim",
+      "url": "https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json"
+    },
+    {
+      "key": "ST-277",
+      "by": "Stedi",
+      "title": "Get 277CA Report",
+      "url": "https://www.stedi.com/docs/healthcare/api-reference/get-healthcare-reports-277"
+    },
+    {
+      "key": "ST-RCR",
+      "by": "Stedi",
+      "title": "Receive claim responses",
+      "url": "https://www.stedi.com/docs/healthcare/receive-claim-responses"
+    },
+    {
+      "key": "ST-RS",
+      "by": "Stedi",
+      "title": "Claim responses",
+      "url": "https://www.stedi.com/docs/healthcare/claim-responses-overview"
+    },
+    {
+      "key": "ST-STC",
+      "by": "Stedi",
+      "title": "Service type codes",
+      "url": "https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes"
+    },
+    {
+      "key": "SO",
+      "by": "New York State Department of Health",
+      "title": "Statewide Standing Order",
+      "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm",
+      "detail": "June 10, 2026"
+    },
+    {
+      "key": "540.6",
+      "by": "New York State",
+      "title": "18 NYCRR 540.6",
+      "url": "https://regs.health.ny.gov/content/section-5406-billing-medical-assistance"
+    },
+    {
+      "key": "504.3",
+      "by": "New York State",
+      "title": "18 NYCRR 504.3",
+      "url": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-504.3",
+      "detail": "in Cornell's copy"
+    },
+    {
+      "key": "517.3",
+      "by": "New York State",
+      "title": "18 NYCRR 517.3",
+      "url": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3",
+      "detail": "in Cornell's copy"
+    },
+    {
+      "key": "447.15",
+      "by": "Federal",
+      "title": "42 CFR 447.15",
+      "url": "https://www.ecfr.gov/current/title-42/section-447.15"
+    },
+    {
+      "key": "447.10",
+      "by": "Federal",
+      "title": "42 CFR 447.10",
+      "url": "https://www.ecfr.gov/current/title-42/section-447.10"
+    },
+    {
+      "key": "455.410",
+      "by": "Federal",
+      "title": "42 CFR 455.410",
+      "url": "https://www.ecfr.gov/current/title-42/section-455.410"
+    },
+    {
+      "key": "CARC",
+      "by": "X12",
+      "title": "claim adjustment reason codes",
+      "url": "https://x12.org/codes/claim-adjustment-reason-codes"
+    },
+    {
+      "key": "RARC",
+      "by": "X12",
+      "title": "remittance advice remark codes",
+      "url": "https://x12.org/codes/remittance-advice-remark-codes"
+    }
+  ],
+  "answers": [
+    {
+      "key": "DOH-2026-12-17",
+      "from": "New York State Medicaid, Maternal and Child Health Policy Team",
+      "by": "email",
+      "answered": "2026-12-17",
+      "question": "Which of the two New York doula rates applies: does NYC or Rest of State follow the place of the service, the doula's address or where the member lives?",
+      "text": "The Medicaid Member's zip code determines the reimbursement rate for doula services claims.",
+      "kept": "The sentence that decides the rule, as recorded when it arrived. The rest of the message is not in the repository.",
+      "recordedIn": "https://github.com/markgoho/doula-cloud/issues/3702"
+    }
+  ],
+  "watch": [
+    {
+      "url": "https://www.huduser.gov/hudapi/public/usps?*",
+      "how": "workflow",
+      "because": "It needs a token, and nyc-zips.yml compares it each month.",
+      "by": "nyc-zips.yml"
+    },
+    {
+      "url": "https://www.huduser.gov/portal/datasets/usps_crosswalk.html",
+      "how": "workflow",
+      "because": "It is the page about the file nyc-zips.yml reads each month.",
+      "by": "nyc-zips.yml"
+    },
+    {
+      "url": "https://payers.us.stedi.com/2024-04-01/public/payers",
+      "how": "workflow",
+      "because": "payer-support.yml compares our payers with it each week. The rest of the list changes daily and is not ours.",
+      "by": "payer-support.yml"
+    },
+    {
+      "url": "https://data.ny.gov/d/juva-r6g2",
+      "how": "fetch",
+      "because": "The page is drawn by a script, and its data has the date the rows last changed.",
+      "fetchUrl": "https://data.ny.gov/api/views/juva-r6g2.json",
+      "keep": "\"rowsUpdatedAt\""
+    },
+    {
+      "url": "https://www.dmas.virginia.gov/media/cptcodes/cptmedical3.csv",
+      "how": "fetch",
+      "because": "The file has every procedure, and only the doula rows are ours.",
+      "keep": "doula"
+    },
+    {
+      "url": "https://www.dmas.virginia.gov/media/cptcodes/cptmedical4.csv",
+      "how": "fetch",
+      "because": "The file has every procedure, and only the doula rows are ours.",
+      "keep": "doula"
+    },
+    {
+      "url": "https://dhcf.dc.gov/publications",
+      "how": "workflow",
+      "because": "It lists every publication, so claims-sources.yml reads it as an index page.",
+      "by": "claims-sources.yml"
+    },
+    {
+      "url": "https://x12.org/codes/*",
+      "how": "fetch",
+      "because": "The menu holds the news and the dates of the week.",
+      "from": "^(Claim Adjustment Reason Codes|Claim Status Category Codes|Remittance Advice Remark Codes)$"
+    },
+    {
+      "url": "https://www.ecfr.gov/current/*",
+      "how": "fetch",
+      "because": "The page prints the day it was read.",
+      "from": "^Displaying title 42, up to date as of"
+    },
+    {
+      "url": "https://www.health.ny.gov/health_care/*",
+      "how": "fetch",
+      "because": "The menus of the whole department are around the page.",
+      "from": "^You are Here:",
+      "to": "^(Back to top|Questions or comments)"
+    },
+    {
+      "url": "https://civicmedia.us/news/*",
+      "how": "fetch",
+      "because": "Other stories follow the article.",
+      "to": "^Originally published by"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/AR-26-0004.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-14"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/DE-25-0002.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-14"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/NH-25-0015.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-14"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/NJ-22-0020.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-14"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/NM-24-0004.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-14"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/NV-23-0016.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-14"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/NV-25-0013.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-28"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/OK-23-0014.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-28"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/RI-21-0013.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-28"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/SD-24-0017.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-28"
+    },
+    {
+      "url": "https://www.medicaid.gov/medicaid/spa/downloads/VA-26-0006.pdf",
+      "how": "manual",
+      "because": "medicaid.gov answers a job with 403.",
+      "recheckBy": "2027-05-28"
+    },
+    {
+      "url": "https://www.mass.gov/doc/rates-for-doula-services-effective-december-8-2023-0/download",
+      "how": "manual",
+      "because": "mass.gov answers a job with 403.",
+      "recheckBy": "2027-06-11"
+    },
+    {
+      "url": "https://mississippitoday.org/2026/11/04/mississippi-medicaid-wont-confirm-if-it-will-use-federal-grant-to-pay-for-doulas-next-year/",
+      "how": "manual",
+      "because": "The site answers a job with 403.",
+      "recheckBy": "2027-06-11"
+    },
+    {
+      "url": "https://portal.kmap-state-ks.us/Documents/Provider/Bulletins/24099%20%20-%20General%20-%20Doulas_Enrollment_and_Coverage.pdf",
+      "how": "manual",
+      "because": "The portal redirects a job without end.",
+      "recheckBy": "2027-06-11"
+    },
+    {
+      "url": "https://medicaid.alabama.gov/content/2.0_Newsroom/2.7_Special_Initiatives/2.7.7_Transforming_Maternal_Health_TMaH_Model.aspx",
+      "how": "manual",
+      "because": "The site does not send its whole certificate chain, so a job cannot verify it.",
+      "recheckBy": "2027-06-11"
+    },
+    {
+      "url": "https://www.lamedicaid.com/provweb1/fee_schedules/ProServLabXRayRadASC_Fee.htm",
+      "how": "manual",
+      "because": "The site does not send its whole certificate chain, so a job cannot verify it.",
+      "recheckBy": "2027-06-11"
+    },
+    {
+      "url": "https://www.dhs.state.mn.us/dhs16_190890",
+      "how": "manual",
+      "because": "The site answers a job with a captcha.",
+      "recheckBy": "2027-06-11"
+    },
+    {
+      "url": "https://www.dhcs.ca.gov/providers-partners/doula-services-frequently-asked-questions-doula-providers-reimbursement-faq/",
+      "how": "manual",
+      "because": "The site answers a job with an empty page.",
+      "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://www.dhcs.ca.gov/providers-partners/medi-cal-ffs-doula-billing-codes-chart/",
+      "how": "manual",
+      "because": "The site answers a job with an empty page.",
+      "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://nhmmis.nh.gov/portals/wps/portal/DocumentsandForms",
+      "how": "manual",
+      "because": "The site answers a job with an empty page.",
+      "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://wyoleg.gov/InterimCommittee/2025/10-202506235-04LSOReviewofStrategiestoImproveMaternalHealthCareAccess",
+      "how": "manual",
+      "because": "The address gives a job a page with no text.",
+      "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://stplan.dhhs.utah.gov/lookup/CoverageLookup.php",
+      "how": "manual",
+      "because": "The rates come after a form, so the page alone does not hold them.",
+      "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://dss.sd.gov/medicaid/providers/feeschedules/",
+      "how": "manual",
+      "because": "The rates are in an interactive report, so the page alone does not hold them.",
+      "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://www.in.gov/medicaid/providers/files/IHCP-Professional-Fee-Schedule-With-Cutbacks.xlsx",
+      "how": "manual",
+      "because": "Indiana issues the whole fee schedule again often, so a change says nothing about doulas.",
+      "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://www.hca.nm.gov/sites/default/files/rf/Fee%20for%20Service/Proposed%20Fee%20Schedules%20or%20Rates/Proposed%20Reproductive%20Health%20Benefits%20Rates",
+      "how": "manual",
+      "because": "hca.nm.gov answers GitHub's runners with 403.",
+      "recheckBy": "2027-06-25"
+    }
+  ],
+  "indexes": [
+    {
+      "url": "https://www.emedny.org/ProviderManuals/Doula/",
+      "title": "eMedNY, Doula provider manual",
+      "links": "\\.(pdf|xlsx?|docx?)$",
+      "read": [
+        {
+          "url": "https://www.emedny.org/ProviderManuals/AllProviders/General_Remittance_Guidelines.pdf",
+          "because": "2013. It explains the paper and PDF remittance; a Claim is settled from the 835."
+        },
+        {
+          "url": "https://www.emedny.org/training/PDf/doula_billing_part1.pdf",
+          "because": "Slides from June 2024 that repeat the manual, which they say to follow."
+        },
+        {
+          "url": "https://www.emedny.org/info/phase2/PDFS/5010_The_Utilization_Threshold_Program.pdf",
+          "because": "A link on every eMedNY page, about a program for other services."
+        },
+        {
+          "url": "https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/Core_OPRA_FAQs.pdf",
+          "because": "A link on every eMedNY page, about ordering and referring providers."
+        }
+      ]
+    },
+    {
+      "url": "https://www.health.ny.gov/health_care/medicaid/program/update/main.htm",
+      "title": "New York State Medicaid Update",
+      "links": "/update/20\\d\\d/no\\d+_",
+      "read": [
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/update/2026/no13_2026-11.htm",
+          "because": "November 2026. It does not name doulas."
+        }
+      ]
+    },
+    {
+      "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/",
+      "title": "New York State Department of Health, doula services",
+      "links": "/program/doula/.+\\.(pdf|htm|xlsx?|docx?)$|/program/doula/docs/",
+      "read": [
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/index.htm",
+          "because": "The index page itself."
+        },
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/overview.htm",
+          "because": "News of the benefit and past meetings. The rules are in the manual."
+        },
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/enrollment.htm",
+          "because": "How to enroll and where to learn billing. The rules are in the manual."
+        },
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/archive.htm",
+          "because": "The pilot. The page says it is outdated."
+        },
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/directory/*",
+          "because": "The list of enrolled doulas."
+        },
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/flyers/*",
+          "because": "Flyers for members, in several languages."
+        },
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/docs/is_a_doula_right_for_you.pdf",
+          "because": "A flyer for members."
+        },
+        {
+          "url": "https://www.health.ny.gov/health_care/medicaid/program/doula/docs/doula_benefit_flyer.pdf",
+          "because": "A flyer for members."
+        }
+      ]
+    },
+    {
+      "url": "https://dhcf.dc.gov/publications",
+      "title": "DC Department of Health Care Finance, publications",
+      "links": "doula",
+      "read": [
+        {
+          "url": "https://dhcf.dc.gov/page/information-doula-providers",
+          "because": "How to enroll, with links to the manual and the transmittals."
+        }
+      ]
+    }
+  ]
+}

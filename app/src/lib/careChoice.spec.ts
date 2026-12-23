@@ -5,7 +5,7 @@ import { careChoices } from './careChoice.js';
 const NOW = new Date('2026-12-16T15:00:00Z');
 
 function client(name: string, openEngagements: ClientListItem['openEngagements']): ClientListItem {
-	return { clientId: name, name, email: '', hasWork: true, emailSuppressed: false, careGroup: 'ongoing', openEngagements };
+	return { clientId: name, name, email: '', hasWork: true, standing: 'live', emailSuppressed: false, careGroup: 'ongoing', openEngagements };
 }
 
 describe('careChoices', () => {

@@ -59,7 +59,7 @@ export const load: PageLoad = async ({
 		streamRead(
 			'GET /api/practices/{practiceId}/invoices',
 			{ practiceId: params.practiceId },
-			{ fetcher: fetch, query: invoicesSearch(undefined, group, narrowing) }
+			{ fetcher: fetch, query: invoicesSearch(group, narrowing) }
 		)
 	);
 	return {

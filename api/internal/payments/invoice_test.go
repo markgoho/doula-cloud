@@ -13,6 +13,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/tasknudge"
@@ -142,6 +143,11 @@ func invoiceStatus(t *testing.T, db *testdb.DB, invoiceID string) string {
 	t.Helper()
 	status := testdb.Scalar[string](t, db.Admin, `SELECT status FROM invoices WHERE id = $1`, invoiceID)
 	return status
+}
+
+func invoiceCreatedAt(t *testing.T, db *testdb.DB, invoiceID string) time.Time {
+	t.Helper()
+	return testdb.Scalar[time.Time](t, db.Admin, `SELECT created_at FROM invoices WHERE id = $1`, invoiceID)
 }
 
 func invoicesPath(engagementID string) string {
@@ -444,6 +450,9 @@ func TestGetInvoicesHandler_PaginatesWithCursor(t *testing.T) {
 	if firstPage.Items[0].ID != ids[total-1] {
 		t.Fatalf("first page items[0] = %q, want %q (newest)", firstPage.Items[0].ID, ids[total-1])
 	}
+
+	last := firstPage.Items[29].ID
+	pagecursortest.RequireTimeAndID(t, firstPage.NextCursor, invoiceCreatedAt(t, e.DB, last), last)
 
 	secondPage := reqtest.Expect[payments.ListInvoicesResponse](t, http.MethodGet,
 		e.PracticeURL(invoicesPath(engagementID)+"?cursor="+*firstPage.NextCursor), http.StatusOK, e.SignedIn)

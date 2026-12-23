@@ -13,6 +13,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
+	import OutOfDateNotice from './OutOfDateNotice.svelte';
 	import {
 		VOID_REASON_LIMIT,
 		downloadSuperbillPdf,
@@ -29,9 +30,10 @@
 		practiceId: string;
 		engagementId: string;
 		read?: PageRead<SuperbillList>;
+		onVoided?: () => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, read = new PageRead<SuperbillList>() }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<SuperbillList>(), onVoided }: Properties = $props();
 
 	const list = $derived(read.value);
 	let isStarting = $state(false);
@@ -82,7 +84,13 @@
 		}
 		voidingId = '';
 		superbillVoided.say(`${item.reference ?? 'The Superbill'} is voided. Start a Superbill to issue a corrected one.`);
-		await read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
+		void onVoided?.();
+		// The void stands whether or not the list can be read again, so the row says it at once.
+		read.set({
+			...list!,
+			items: list!.items.map((row) => (row.superbillId === item.superbillId ? { ...row, status: 'voided', voidReason: reason } : row))
+		});
+		await read.refresh(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
 	}
 
 	async function start() {
@@ -108,7 +116,12 @@
 	{:else if read.state.status === 'failed'}
 		<Notice variant="error" message={read.state.message} />
 	{:else if list}
-		{#if list.outOfDate}
+		<OutOfDateNotice
+			what="Superbills"
+			isOutOfDate={read.refreshError !== ''}
+			onRetry={() => read.refresh(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.')}
+		/>
+		{#if list.outOfDate && !read.refreshError}
 			<Notice
 				variant="info"
 				message="A Refund or a reversed Payment left {formatMoney(list.amountPaidCents, 'usd')} paid, below the {formatMoney(list.issuedChargesCents, 'usd')} these Superbills charge. The Client cannot download them. Void each one, then issue a Superbill within {formatMoney(list.amountPaidCents, 'usd')}."

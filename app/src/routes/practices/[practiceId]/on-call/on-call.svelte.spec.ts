@@ -170,6 +170,22 @@ describe('the timeline of births', () => {
 		expect(testPage.getByLabelText('Order').elements()).toHaveLength(0);
 	});
 
+	it('stands each date over the day it names at 320px, though another birth has the short gap', async () => {
+		await testPage.viewport(320, 900);
+		asSolo();
+		const birth = defined(soloRoster.windows[0]);
+		const away = defined(birth.gaps[0]);
+		const other = { ...birth, engagementId: 'eng-9', clientName: 'Quinn Estrada', gaps: [{ ...away, id: 'away-9', startsAt: '2026-11-20T05:00:00Z', endsAt: '2026-11-21T05:00:00Z' }] };
+		const held = { ...birth, gaps: [{ ...away, startsAt: '2026-11-21T05:00:00Z', endsAt: '2026-12-04T05:00:00Z' }] };
+		await setup({ data: { ...soloData, roster: { ...soloRoster, windows: [held, other] } } });
+
+		const date = testPage.getByText('Nov 21', { exact: true });
+		await expect.element(date).toBeVisible();
+		const gap = testPage.getByRole('button', { name: /^Find a backup, .*, Nov 21 to Dec 3$/ });
+		await expect.poll(() => Math.abs(date.element().getBoundingClientRect().left - gap.element().getBoundingClientRect().left)).toBeLessThan(1);
+		await expect.poll(() => testPage.getByRole('button', { name: 'Find a backup, Quinn Estrada, Nov 20' }).element().getBoundingClientRect().width).toBeGreaterThan(40);
+	});
+
 	it('draws each birth as one bar on the same days, named for the Client and the due date', async () => {
 		await setup();
 
@@ -186,6 +202,15 @@ describe('the timeline of births', () => {
 			.element(testPage.getByRole('link', { name: 'Bea Okafor' }).first())
 			.toHaveAttribute('href', `/practices/${practiceId}/engagements/eng-2#on-call`);
 		await expect.element(testPage.getByText(/weeks, due Nov 20/)).toBeVisible();
+	});
+
+	it('opens the handoff view of each birth in one press, due date or none', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Handoff, Anne-Marie Ochieng-Whitfield' }).first())
+			.toHaveAttribute('href', expect.stringMatching(/\/engagements\/[^/]+\/handoff$/));
+		await expect.element(testPage.getByRole('link', { name: 'Handoff, Dot Nakamura' }).first()).toBeVisible();
 	});
 
 	it('says in words who is on call for each stretch, and where nobody is, to a reader who cannot fill it', async () => {
@@ -342,6 +367,33 @@ describe('the switch between births and Doulas', () => {
 		const tip = item.querySelector<HTMLElement>('.tip')!;
 		await vi.waitFor(() => expect(getComputedStyle(tip).display).toBe('block'));
 		expect(tip.textContent).toBe(item.querySelector('.visually-hidden')!.textContent);
+	});
+
+	it('writes under the lane whose each stretch with no name on it is', async () => {
+		setAddress('?show=doulas');
+		await setup({ data: inDoulas.props!.data as OnCallPageData });
+
+		// Hidden from a screen reader, which has the same words on each stretch (case 2 of the rule).
+		await expect.poll(() => {
+			const blank = [...document.querySelectorAll('li.item')].filter((item) => item.querySelector('.label')!.textContent === '');
+			return blank.length > 0 && blank.every((item) => {
+				const [name] = item.querySelector('.visually-hidden')!.textContent.split(', ', 1);
+				return item.closest('.track')!.querySelector('.unnamed')?.textContent.includes(name!);
+			});
+		}).toBe(true);
+	});
+
+	it('draws every name it chose in full, at 1440px and after the window narrows', async () => {
+		setAddress('?show=doulas');
+		await setup({ data: inDoulas.props!.data as OnCallPageData });
+
+		for (const width of [1440, 900, 320]) {
+			await testPage.viewport(width, 900);
+			await expect.poll(() => [...document.querySelectorAll('li.item .label')].every((label) => {
+				if (label.textContent === '') return true;
+				return label.scrollHeight <= label.clientHeight + 1;
+			})).toBe(true);
+		}
 	});
 
 	it('shows no Doula who is free to a contractor, whose roster says nothing of a colleague’s days', async () => {

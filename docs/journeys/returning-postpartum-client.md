@@ -60,7 +60,7 @@ Her persona file calls `clients` having no `practice_id` a sign the schema suppo
 * **320px**: yes (ADR-0024)
 
 - **5.1** — Priya calls `POST .../portal-invite` on the new Engagement and is told Camille already has portal access. The Notification email carrying the link is the product's own now, not a hand-delivered copy (**RA-G1**, closed).
-- **5.2** — Camille signs in the way she always does — a sign-in link to the address she already uses — and reaches both Engagements. Accepting an invitation is one **Continue** button on `/portal/accept-invite?token=…` (ADR-0026: the invitation is the first sign-in link, and a Client has no password), so there is no "I already have an account" fork to choose any more.
+- **5.2** — Camille signs in the way she always does — a sign-in link to the address she already uses — and reaches both Engagements. Accepting an invitation is one **Continue** button on `/portal/accept-invite#token=…` (ADR-0026: the invitation is the first sign-in link, and a Client has no password), so there is no "I already have an account" fork to choose any more.
 - **5.3** — Down the duplicate-Client branch only: she presses **Continue** on the second invitation and is refused with the one refusal left, told to sign in rather than accept.
 
 ### Stage 6 — One account, two Engagements — moment of truth

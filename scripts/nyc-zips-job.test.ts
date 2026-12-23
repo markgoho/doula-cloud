@@ -203,10 +203,13 @@ describe('scheduled-alive', () => {
     ).toContain('is disabled_inactivity');
   });
 
-  test('watches each comparison of rates.json with its source', () => {
+  test('watches each comparison of the claims rules with something outside', () => {
     expect(WATCHED.map(({ file }) => file)).toEqual([
       'nyc-zips.yml',
       'payer-support.yml',
+      'claims-sources.yml',
+      'claim-differences.yml',
+      'stedi-test-claims.yml',
     ]);
   });
 

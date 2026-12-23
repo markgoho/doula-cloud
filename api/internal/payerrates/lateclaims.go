@@ -19,28 +19,33 @@ const (
 // LateSend is how a claim with a delay reason reaches the payer.
 type LateSend string
 
-// LatePaper is a reason the payer takes only on paper, and LateUnsupported one
-// it takes with a fact a Claim here does not hold. Both are listed for a
-// person to read, and neither is one a Claim is sent with.
+// LatePaper is a reason whose claim the Practice mails itself: DoulaCloud says
+// what goes in the envelope and records that it went (#4040).
 const (
-	LateElectronic  LateSend = "electronic"
-	LatePaper       LateSend = "paper"
-	LateUnsupported LateSend = "unsupported"
+	LateElectronic LateSend = "electronic"
+	LatePaper      LateSend = "paper"
 )
 
 // DelayReason is one reason a payer accepts for a claim past its filing
 // window. Days count from the day the delay ended, which the sender gives, or
 // from the payer's own answer where FromAnswer is true.
 type DelayReason struct {
+	// Code is the payer's code on an electronic claim, or the box to mark on its
+	// paper form.
 	Code  string    `json:"code"`
 	Label string    `json:"label"`
 	Send  LateSend  `json:"send"`
 	Fits  []LateUse `json:"fits"`
 	// Show is what the payer expects the Practice to have on file.
-	Show       string `json:"show,omitempty"`
-	DateLabel  string `json:"dateLabel,omitempty"`
-	FromAnswer bool   `json:"fromAnswer,omitempty"`
-	Days       int    `json:"days,omitempty"`
+	Show string `json:"show"`
+	// Attach is true where that goes in the envelope with a paper claim.
+	Attach bool `json:"attach,omitempty"`
+	// NumberLabel names the payer's claim number the paper form asks for beside
+	// the reason, empty where it asks for none.
+	NumberLabel string `json:"numberLabel,omitempty"`
+	DateLabel   string `json:"dateLabel,omitempty"`
+	FromAnswer  bool   `json:"fromAnswer,omitempty"`
+	Days        int    `json:"days,omitempty"`
 	// FirstClaimOnly is true where the payer refuses the reason once the
 	// provider has sent it any claim for the same person.
 	FirstClaimOnly bool   `json:"firstClaimOnly,omitempty"`
@@ -56,6 +61,20 @@ type LateClaims struct {
 	RecordsYears   int           `json:"recordsYears"`
 	Source         string        `json:"source"`
 	Reasons        []DelayReason `json:"reasons"`
+	// Paper is how a claim with a LatePaper reason is mailed.
+	Paper *PaperClaim `json:"paper,omitempty"`
+}
+
+// PaperClaim is what a payer asks of a claim sent by mail. AccountField is
+// where the Claim's own number goes, which the payer repeats when it pays.
+type PaperClaim struct {
+	Form         string   `json:"form"`
+	OrderFrom    string   `json:"orderFrom"`
+	Cover        string   `json:"cover"`
+	CoverURL     string   `json:"coverUrl"`
+	AccountField string   `json:"accountField"`
+	MailTo       []string `json:"mailTo"`
+	Source       string   `json:"source"`
 }
 
 // LateReview is where a person asks a payer to pay a claim past its final
@@ -68,7 +87,43 @@ type LateReview struct {
 	Needs  string   `json:"needs"`
 	Days   int      `json:"days"`
 	SendTo []string `json:"sendTo"`
-	Source string   `json:"source"`
+	// Causes are the two the payer considers, one of which the sender states
+	// for a Claim sent only to be denied. SendDays is how long after its date
+	// that Claim may go (#4041).
+	Causes   []LateCause `json:"causes"`
+	SendDays int         `json:"sendDays"`
+	Source   string      `json:"source"`
+}
+
+// LateCause is a cause of delay a payer's review considers, and what its date
+// is the date of.
+type LateCause struct {
+	Code      string `json:"code"`
+	Label     string `json:"label"`
+	DateLabel string `json:"dateLabel"`
+}
+
+// Cause is the cause under a code.
+func (r *LateReview) Cause(code string) (LateCause, bool) {
+	if r == nil {
+		return LateCause{}, false
+	}
+	at := slices.IndexFunc(r.Causes, func(c LateCause) bool { return c.Code == code })
+	if at < 0 {
+		return LateCause{}, false
+	}
+	return r.Causes[at], true
+}
+
+// SendBy is the last day a Claim may go for the denial the review needs,
+// counted from the date of its cause.
+func (r *LateReview) SendBy(on string) (string, bool) {
+	return shift(on, 0, r.SendDays)
+}
+
+func (r *LateReview) valid() bool {
+	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && r.SendDays > 0 && len(r.Causes) > 0 &&
+		!slices.ContainsFunc(r.Causes, func(c LateCause) bool { return c.Code == "" || c.Label == "" || c.DateLabel == "" })
 }
 
 // EndsOn is the last day a claim may be sent with the reason, counted from the
@@ -89,8 +144,28 @@ func (l *LateClaims) Electronic(code string) (DelayReason, bool) {
 	return l.Reasons[at], true
 }
 
+// OnPaper is the reason a Claim mailed under a code went with. A code can name
+// one reason for a correction and another for any other sending.
+func (l *LateClaims) OnPaper(code string, isCorrection bool) (DelayReason, bool) {
+	if l == nil {
+		return DelayReason{}, false
+	}
+	at := slices.IndexFunc(l.Reasons, func(r DelayReason) bool {
+		return r.Code == code && r.Send == LatePaper &&
+			slices.ContainsFunc(r.Fits, func(use LateUse) bool { return (use == LateCorrection) == isCorrection })
+	})
+	if at < 0 {
+		return DelayReason{}, false
+	}
+	return l.Reasons[at], true
+}
+
+func (p *PaperClaim) valid() bool {
+	return p != nil && p.Form != "" && p.OrderFrom != "" && p.Cover != "" && p.CoverURL != "" && p.AccountField != "" && len(p.MailTo) > 0
+}
+
 func (r DelayReason) valid() bool {
-	if r.Code == "" || r.Label == "" || len(r.Fits) == 0 {
+	if r.Code == "" || r.Label == "" || len(r.Fits) == 0 || r.Show == "" || r.Days <= 0 || (r.DateLabel == "") != r.FromAnswer {
 		return false
 	}
 	for _, use := range r.Fits {
@@ -98,7 +173,7 @@ func (r DelayReason) valid() bool {
 			return false
 		}
 	}
-	return r.Send == LatePaper || r.Send == LateUnsupported || (r.Send == LateElectronic && r.Show != "" && r.Days > 0 && (r.DateLabel == "") == r.FromAnswer)
+	return r.Send == LateElectronic || r.Send == LatePaper
 }
 
 func (p Payer) validateLateClaims(listed func(string) bool) string {
@@ -110,10 +185,13 @@ func (p Payer) validateLateClaims(listed func(string) bool) string {
 			if !r.valid() || !listed(r.Source) {
 				return "lateClaims reason " + r.Code + " is not one a Claim can be checked against, or cites a source the payer does not list"
 			}
+			if r.Send == LatePaper && (!l.Paper.valid() || !listed(l.Paper.Source)) {
+				return "lateClaims has a paper reason and no paper form, address or source the payer lists"
+			}
 		}
 	}
-	if r := p.LateReview; r != nil && (r.Name == "" || r.For == "" || r.Needs == "" || r.Days <= 0 || len(r.SendTo) == 0 || !listed(r.Source)) {
-		return "lateReview needs a name, what it is for, what comes first, its days, where it goes and a source the payer lists"
+	if r := p.LateReview; r != nil && (!r.valid() || !listed(r.Source)) {
+		return "lateReview needs a name, what it is for, what comes first, its days, where it goes, its causes, the days to send and a source the payer lists"
 	}
 	return ""
 }

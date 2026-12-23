@@ -3,6 +3,7 @@ package oncall
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"net/http"
 	"strings"
 	"time"
@@ -260,7 +261,7 @@ func whyNotOnCall(ctx context.Context, tx *sql.Tx, practiceID, engagementID stri
 	// answers; what matters is whether anybody holds one at all.
 	var grantedOn *string
 	if granted {
-		today := clock.Now(ctx).Format(dateLayout)
+		today := string(practicetimezone.DayOf(clock.Now(ctx), time.UTC))
 		grantedOn = &today
 	}
 	_, reason := DeriveWindow(WindowInput{Kind: kind, Status: status, FirstGrantedOn: grantedOn})

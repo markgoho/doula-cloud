@@ -18,15 +18,11 @@ import (
 // half of the sealed-diff acceptance criterion: it is not enough that
 // today's output happens to be ciphertext (TestHandler_
 // ErasedClientExportsRedactedWithSealedDiff proves that behaviorally) --
-// the package must have no way to decrypt one at all. clientkey.Open is
-// the only function anywhere that can turn a sealed diff back into
-// plaintext. Parsing every non-test file's import declarations (not
-// grepping their text -- a doc comment is allowed to name the package it
-// deliberately doesn't import, the way entities.go's own activity.csv
-// comment does) and asserting clientkey is never among them is a
-// structural proof that it is unreachable from here, stronger than any
-// output assertion a future change to this package could still satisfy
-// while quietly adding a decrypt path.
+// this package must not be able to open a sealed diff itself. The one
+// sealed thing the archive opens is a Staff-only note, through
+// client.ExportNotes. Parsing every non-test file's import declarations
+// (not grepping their text) and asserting clientkey is never among them
+// keeps a second decryption path out of this package.
 func TestExportPackageNeverImportsTheDecryptionCapability(t *testing.T) {
 	entries, err := os.ReadDir(".")
 	if err != nil {

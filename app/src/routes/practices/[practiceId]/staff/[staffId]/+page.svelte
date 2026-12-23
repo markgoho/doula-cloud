@@ -16,8 +16,9 @@
 	 * Membership, ending its sessions, removing it and vouching are
 	 * Owner-only (`staffauth/mount.go`). So an Admin reads the same facts
 	 * and histories with no Change, no recovery link and no Access
-	 * section. Drawing, never a gate (roles.ts): the BFF refuses each act
-	 * regardless.
+	 * section. Adding a Doula to a Client is both roles' act, as it is on
+	 * the Engagement (#3764). Drawing, never a gate (roles.ts): the BFF
+	 * refuses each act regardless.
 	 */
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -32,6 +33,7 @@
 		type StaffSummary,
 		type WorkStateChange
 	} from '#lib/staff.js';
+	import { hasSecondFactorToRecover } from '#lib/mfaRecovery.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { hasClockTime } from '#lib/dates.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
@@ -53,6 +55,8 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { staffRoute } from './staffRoute.svelte.js';
 	import { loadMemberInRoster, rosterHref } from './member.js';
+	import { canBeAdded, MemberCareList } from './memberCare.svelte.js';
+	import MemberClients from './MemberClients.svelte';
 
 	const route = staffRoute();
 
@@ -102,14 +106,38 @@
 		practiceZoneNote(membershipHistory.entries?.some((change) => hasClockTime(change.createdAt)) ?? false)
 	);
 
+	const clients = new MemberCareList(() => ({
+		fetcher: apiFetchWithSession,
+		practiceId: route.practiceId,
+		staffId: route.staffId,
+		timeZone: practiceTimeZone(),
+		now: new Date()
+	}));
+
 	let isEndSessionsOpen = $state(false);
 	let endSessionsError = $state('');
 	let isSessionsEnded = $state(false);
 	let isRemoveOpen = $state(false);
 	let removeError = $state('');
 	let isOnlyOwner = $state(false);
+	let isAddOpen = $state(false);
+
+	// #4180: the link is offered only where a code has something to clear.
+	// A read that failed offers it too, because the vouch asks again.
+	let isRecoveryOffered = $state(false);
+
+	async function readRecovery() {
+		if (!route.isOwner || route.isOwnRecord) return;
+		try {
+			isRecoveryOffered = await hasSecondFactorToRecover(apiFetchWithSession, route.practiceId, route.staffId);
+		} catch {
+			isRecoveryOffered = true;
+		}
+	}
 
 	onMount(async () => {
+		void readRecovery();
+		void clients.list.ask();
 		void workStateHistory.ask();
 		void membershipHistory.ask();
 		await memberRead.load(
@@ -278,6 +306,14 @@
 	<Avatar size="lg" personId={route.staffId} pictureOf={route.staffId} />
 {/snippet}
 
+{#snippet addToClient()}
+	<Button label="Add to a Client" variant="link" onClick={() => (isAddOpen = true)} />
+{/snippet}
+
+{#snippet clientsSection()}
+	<MemberClients {clients} practiceId={route.practiceId} staffId={route.staffId} {name} isOwnRecord={route.isOwnRecord} bind:isAddOpen />
+{/snippet}
+
 {#snippet activitySection()}
 	{#if isActivityPending}
 		<Skeleton variant="row" lines={3} label="Loading activity" />
@@ -361,9 +397,9 @@
 		{ label: 'Employment type', value: 'Employee', action: route.isOwner ? 'Change' : undefined },
 		{ label: 'Works from', value: 'New York, self-reported Oct 31, 2026' }
 	]}
-	actions={route.isOwner && !route.isOwnRecord ? actions : undefined}
-	loadingActions={route.isOwner && !route.isOwnRecord ? actions : undefined}
+	actions={isRecoveryOffered ? actions : undefined}
 	sections={[
+		{ heading: 'Clients', content: clientsSection, aside: member && canBeAdded(member) ? addToClient : undefined },
 		{ heading: 'Activity', content: activitySection },
 		...(route.isOwner ? [{ heading: 'Access', content: accessSection }] : [])
 	]}

@@ -13,12 +13,30 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-const codeStatementExpired = "doula_certification_statement_expired"
+const (
+	codeStatementExpired = "doula_certification_statement_expired"
+	codeStatementGap     = "doula_certification_statement_gap"
+	codeGroupMissing     = "group_no_certification_statement"
+	codeGroupExpired     = "group_certification_statement_expired"
+	codeGroupGap         = "group_certification_statement_gap"
 
-func (e *env) signStatement(on string) {
+	signedLastYear = "2026-03-01"
+	signedAfter    = "2027-03-15"
+)
+
+func (e *env) signStatement(dates ...string) {
 	e.T.Helper()
-	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = NULLIF($1, '')::date WHERE practice_id = $2 AND staff_id = $3`,
-		on, e.Practice.ID, e.Staff.ID)
+	testdb.SignStatements(e.T, e.DB, e.Practice.ID, e.Staff.ID, dates...)
+}
+
+func (e *env) signGroupStatement(dates ...string) {
+	e.T.Helper()
+	testdb.SignStatements(e.T, e.DB, e.Practice.ID, "", dates...)
+}
+
+func (e *env) sendAnyway(v claim.View, want int) {
+	e.T.Helper()
+	e.send(v.ClaimID, want, claim.SendRequest{CoverageConfirmedElsewhere: true, PaymentTrackedElsewhere: true})
 }
 
 func (e *env) claimCalls() int {
@@ -26,20 +44,24 @@ func (e *env) claimCalls() int {
 	return len(e.fake.Calls(clearinghouse.MethodSubmitClaim))
 }
 
-func TestStatement_IsJudgedOnTheDayTheClaimIsSentAndNotOnTheDayOfCare(t *testing.T) {
+func TestStatement_IsJudgedOnTheDayTheClaimIsSentAndOnTheDayOfCare(t *testing.T) {
 	cases := map[string]struct {
-		signedOn string
-		want     []string
+		signed []string
+		want   []string
 	}{
-		"lapsed between the Visit and the send":    {"2026-03-15", []string{codeStatementExpired}},
-		"lapsed the day before the send":           {"2026-03-19", []string{codeStatementExpired}},
-		"in its last day on the day it is sent":    {"2026-03-20", nil},
-		"signed again after the Visit, still good": {"2027-03-18", nil},
+		"lapsed between the Visit and the send":   {[]string{"2026-03-15"}, []string{codeStatementExpired}},
+		"lapsed the day before the send":          {[]string{"2026-03-19"}, []string{codeStatementExpired}},
+		"in its last day on the day it is sent":   {[]string{"2026-03-20"}, nil},
+		"care before the first one":               {[]string{dayAfter}, []string{codeStatementGap}},
+		"care on the day the first was signed":    {[]string{visitDay}, nil},
+		"care in the gap between two":             {[]string{"2026-03-09", signedAfter}, []string{codeStatementGap}},
+		"care on the last day of the earlier one": {[]string{"2026-03-10", signedAfter}, nil},
+		"no gap: the earlier one still covers it": {[]string{"2026-06-01", signedAfter}, nil},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
-			e.signStatement(tc.signedOn)
+			e.signStatement(tc.signed...)
 			v := e.readyDraft()
 			e.wantCodes(v, tc.want...)
 
@@ -47,7 +69,7 @@ func TestStatement_IsJudgedOnTheDayTheClaimIsSentAndNotOnTheDayOfCare(t *testing
 			if len(tc.want) > 0 {
 				want = http.StatusConflict
 			}
-			e.send(v.ClaimID, want, claim.SendRequest{CoverageConfirmedElsewhere: true, PaymentTrackedElsewhere: true})
+			e.sendAnyway(v, want)
 		})
 	}
 }
@@ -74,7 +96,8 @@ func TestStatement_LapsesAtMidnightInThePracticesZone(t *testing.T) {
 func TestStatement_APlansClaimDoesNotAskForOne(t *testing.T) {
 	e := newEnv(t)
 	e.onPlan(planFidelis, clearinghouse.TransactionRemittance)
-	e.signStatement("")
+	e.signStatement()
+	e.signGroupStatement()
 	v := e.readyDraft()
 	e.wantCodes(v)
 
@@ -172,7 +195,7 @@ func TestStatement_LapsedByTheTimeTheOutboxFilesItIsNotFiledAndCanBeSentAgain(t 
 		t.Fatalf("refusal = %q", res.Message)
 	}
 
-	e.signStatement("2027-03-19")
+	e.signStatement("2026-03-19", "2027-03-19")
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 	e.drain()
 	if e.claimCalls() != 1 {
@@ -187,4 +210,140 @@ func TestStatement_ADoulaWhoHasLeftDoesNotHoldBackAWithdrawal(t *testing.T) {
 	testdb.EndMembership(t, e.DB, e.Practice.ID, second.ID, e.Staff.ID)
 
 	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+}
+
+func TestStatement_TheGroupsOwnIsAskedForOnceForAClaimOfTwoDoulas(t *testing.T) {
+	for name, tc := range map[string]struct {
+		signed []string
+		want   claim.Problem
+	}{
+		"missing": {nil, claim.Problem{Code: codeGroupMissing,
+			Text: "Your group: No Certification Statement on file. Enter the date signed in Claims in Settings"}},
+		"lapsed": {[]string{"2026-03-15"}, claim.Problem{Code: codeGroupExpired,
+			Text: "Your group: Certification Statement expired March 15, 2027. Sign a new one and enter its date in Claims in Settings"}},
+		"not on the day of care": {[]string{signedLastYear, signedAfter}, claim.Problem{Code: codeGroupGap,
+			Text: "Your group: No Certification Statement covers March 10, 2027. Enter the date of an earlier one in Claims in Settings, or sign one with an “As of” date on or before that day"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			second := e.secondDoula()
+			e.signGroupStatement(tc.signed...)
+
+			v := e.draft(e.visit(visitDay, 45), e.visitBy(e.Engagement.ID, second.ID, visitDay, 45))
+
+			var got []claim.Problem
+			for _, p := range v.Problems {
+				if strings.HasPrefix(p.Code, "group_") {
+					got = append(got, p)
+				}
+			}
+			if len(got) != 1 || got[0] != tc.want {
+				t.Fatalf("problems = %+v, want once %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestStatement_TheGroupsHoldsBackEveryKindOfSendUntilItIsSigned(t *testing.T) {
+	e := newEnv(t)
+	e.signGroupStatement()
+	v := e.readyDraft()
+	e.sendAnyway(v, http.StatusConflict)
+
+	e.signGroupStatement("2027-01-05")
+	paid := e.partlyPaid()
+	e.signGroupStatement("2026-03-15")
+	e.void(paid.ClaimID, http.StatusConflict, reasonWithdraw)
+	draft := e.correct(paid.ClaimID)
+	e.send(draft.ClaimID, http.StatusConflict, claim.SendRequest{})
+
+	if e.submissions("pending") != 0 {
+		t.Fatal("something went with the group's statement lapsed")
+	}
+}
+
+func TestStatement_TheGroupsLapsedByTheTimeTheOutboxFilesIt(t *testing.T) {
+	e := newEnv(t)
+	v := e.readyDraft()
+	e.sendAnyway(v, http.StatusOK)
+	e.signGroupStatement("2026-03-19")
+
+	e.drain()
+
+	if e.claimCalls() != 0 || e.submissions("dead_lettered") != 1 {
+		t.Fatal("a Claim was filed after the group's statement lapsed")
+	}
+}
+
+func TestStatement_OneSignedForAnotherGroupsNPIDoesNotCount(t *testing.T) {
+	e := newEnv(t)
+	e.Exec(`UPDATE certification_statements SET group_npi = '1999999984' WHERE group_npi IS NOT NULL`)
+
+	e.wantCodes(e.readyDraft(), codeGroupMissing)
+}
+
+func TestStatement_ADoulaWhoBillsAsAnIndividualIsNotAskedForAGroups(t *testing.T) {
+	e := newEnv(t)
+	e.asIndividual()
+	e.signGroupStatement()
+
+	v := e.readyDraft()
+
+	e.wantCodes(v)
+	e.sendAnyway(v, http.StatusOK)
+}
+
+func TestStatement_AGapHoldsBackACorrectionAndNeverAWithdrawal(t *testing.T) {
+	for name, sign := range map[string]func(*env){
+		"the doula's": func(e *env) { e.signStatement(signedLastYear, signedAfter) },
+		"the group's": func(e *env) { e.signGroupStatement(signedLastYear, signedAfter) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			paid := e.partlyPaid()
+			sign(e)
+
+			draft := e.correct(paid.ClaimID)
+			e.send(draft.ClaimID, http.StatusConflict, claim.SendRequest{})
+
+			e = newEnv(t)
+			paid = e.partlyPaid()
+			sign(e)
+			e.void(paid.ClaimID, http.StatusOK, reasonWithdraw)
+			filed := e.claimCalls()
+			e.drain()
+
+			if e.claimCalls() != filed+1 {
+				t.Fatal("a withdrawal was held back by a gap on the day of care")
+			}
+		})
+	}
+}
+
+func TestStatement_AStatusCheckAsksForTheGroupsOnTheDayItIsMadeOnly(t *testing.T) {
+	e := newEnv(t)
+	e.enrollForStatus()
+	v := e.sent()
+
+	e.signGroupStatement("2026-03-15")
+	e.checkStatus(v.ClaimID, http.StatusConflict)
+	if len(e.fake.Calls(clearinghouse.MethodCheckClaimStatus)) != 0 {
+		t.Fatal("the payer was asked with the group's statement lapsed")
+	}
+
+	e.signGroupStatement(signedAfter)
+	e.checkStatus(v.ClaimID, http.StatusOK)
+}
+
+func TestStatement_AClaimFoundInAGapByTheOutboxIsNotFiled(t *testing.T) {
+	e := newEnv(t)
+	v := e.readyDraft()
+	e.sendAnyway(v, http.StatusOK)
+	e.signStatement(signedAfter)
+
+	e.drain()
+
+	if e.claimCalls() != 0 || e.submissions("dead_lettered") != 1 {
+		t.Fatal("a Claim for care no statement covers was filed")
+	}
 }

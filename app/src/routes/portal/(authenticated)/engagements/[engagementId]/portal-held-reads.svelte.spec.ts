@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
-import { forgetHeldReads, heldReadState, holdScope } from '#lib/heldReads.svelte.js';
+import { forgetHeldReads, heldReadState, holdScope, noteWrite } from '#lib/heldReads.svelte.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { pageState } from '#testing/routePage.js';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
@@ -191,6 +191,54 @@ describe('the home of a return visit with no signal (#3932)', () => {
 		for (const doula of detail.doulas) {
 			await expect.element(page.getByRole('listitem').filter({ hasText: doula.name }).first()).toBeVisible();
 		}
+	});
+});
+
+const call = () => page.getByRole('link', { name: 'Call (585) 555-0142' });
+const loseSignal = () => apiFetchWithSession.mockRejectedValue(new TypeError('Failed to fetch'));
+
+describe('the number for urgent calls with no signal (#3933)', () => {
+	beforeEach(() => {
+		Object.assign(pageState, toPageState(hubFixture));
+		apiFetchWithSession.mockImplementation(toApiResponder(hubFixture));
+	});
+
+	it('is in Messages opened from the home, and on the home again after', async () => {
+		const home = await render(Hub);
+		await expect.element(call()).toBeVisible();
+		await home.unmount();
+		loseSignal();
+
+		const messages = await render(Messages);
+		await expect.element(call()).toBeVisible();
+		await messages.unmount();
+
+		await render(Hub);
+		await vi.waitFor(() => expect(heldReadState.isOutOfDate).toBe(true));
+		await expect.element(call()).toBeVisible();
+	});
+
+	it('stays on a home that cannot be read, after a send let go of what was held', async () => {
+		const home = await render(Hub);
+		await expect.element(call()).toBeVisible();
+		await home.unmount();
+		noteWrite('/api/portal/engagements/engagement-1/messages');
+		loseSignal();
+
+		await render(Hub);
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(call()).toBeVisible();
+	});
+
+	it('draws no empty label on that home where the Practice set none', async () => {
+		pageState.data = { ...pageState.data, urgentCallPhone: undefined, urgentCallLine: undefined };
+		loseSignal();
+
+		await render(Hub);
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		expect(page.getByText(/urgent/).elements()).toHaveLength(0);
 	});
 });
 

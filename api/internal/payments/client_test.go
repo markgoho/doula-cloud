@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -172,6 +173,8 @@ func TestClientListInvoices_PaginatesWithWholeEngagementTotal(t *testing.T) {
 	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items hasMore %v cursor %v, want 30, true, set", len(first.Items), first.HasMore, first.NextCursor)
 	}
+	last := first.Items[29].ID
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, invoiceCreatedAt(t, db, last), last)
 	second := readClientInvoices(t, srv, session, me.engagementID, "?cursor="+*first.NextCursor)
 	if len(second.Items) != 2 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items hasMore %v, want 2, false", len(second.Items), second.HasMore)

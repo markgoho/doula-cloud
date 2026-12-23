@@ -77,6 +77,6 @@ describe('the prior sign-in link (#2534)', () => {
 	});
 
 	it('reads nothing from an address that names none', () => {
-		expect(readPriorLink(new URL('https://app.example.test/portal/login?priorLink='))).toBeUndefined();
+		expect(readPriorLink(new URL('https://app.example.test/portal/login#priorLink='))).toBeUndefined();
 	});
 });

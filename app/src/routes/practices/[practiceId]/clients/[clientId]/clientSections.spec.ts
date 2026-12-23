@@ -11,7 +11,6 @@ import {
 	careCard,
 	currentCare,
 	detailsGiven,
-	isInviteUndelivered,
 	isOffline,
 	mailHref,
 	mapsHref,
@@ -131,16 +130,6 @@ describe('a past piece of care', () => {
 	});
 });
 
-describe('an invite that was not delivered', () => {
-	it('is an invite sent and bounced, lost, or to a blocked address', () => {
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' }), false)).toBe(true);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered' }), false)).toBe(true);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: undefined }), true)).toBe(true);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: undefined }), false)).toBe(false);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'accepted' }), true)).toBe(false);
-	});
-});
-
 describe('a request card', () => {
 	const named = defined(detail.requests.waiting[0]);
 	const unnamed = defined(detail.requests.waiting[1]);
@@ -211,7 +200,7 @@ describe('activityWords', () => {
 		[
 			entry({
 				event: 'joined',
-				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 1, portalAccounts: 0, revokedInvitations: 2, notes: 0 }
+				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 1, portalAccounts: 0, revokedInvitations: 2, notes: 0, telehealthConsents: 0 }
 			}),
 			'Joined with another record. Moved here: 1 consultation request, 2 invitations to sign in withdrawn'
 		],
@@ -220,14 +209,14 @@ describe('activityWords', () => {
 				event: 'joined',
 				changed: ['email'],
 				added: ['email'],
-				moved: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 2 }
+				moved: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 2, telehealthConsents: 0 }
 			}),
 			'Joined with another record. Email address added. Moved here: 1 piece of care, 2 notes'
 		],
 		[
 			entry({
 				event: 'joined',
-				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0 }
+				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0 }
 			}),
 			'Joined with another record'
 		],

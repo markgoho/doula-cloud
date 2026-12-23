@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -49,13 +50,19 @@ func envOf(env map[string]string) func(string) string {
 	return func(k string) string { return env[k] }
 }
 
-func TestNewServer_ListensOnPORTWithThePoolCappedAtTheOpsShare(t *testing.T) {
-	env := map[string]string{"PORT": "20080", tenantVar: testTenant, databaseURLVar: "postgres://nobody@127.0.0.1:1/none?connect_timeout=1"}
+func startedServer(t *testing.T, env map[string]string) (*http.Server, *sql.DB) {
+	t.Helper()
 	server, db, err := newServer(t.Context(), envOf(env), fakeFactory, fakeAccounts)
 	if err != nil {
 		t.Fatalf("newServer: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
+	return server, db
+}
+
+func TestNewServer_ListensOnPORTWithThePoolCappedAtTheOpsShare(t *testing.T) {
+	env := map[string]string{"PORT": "20080", tenantVar: testTenant, databaseURLVar: "postgres://nobody@127.0.0.1:1/none?connect_timeout=1"}
+	server, db := startedServer(t, env)
 
 	if server.Addr != ":20080" {
 		t.Errorf("Addr = %q, want :20080", server.Addr)
@@ -71,12 +78,21 @@ func TestNewServer_ListensOnPORTWithThePoolCappedAtTheOpsShare(t *testing.T) {
 	}
 }
 
-func TestNewServer_DefaultsToCloudRunsPort(t *testing.T) {
-	server, db, err := newServer(t.Context(), envOf(map[string]string{tenantVar: testTenant}), fakeFactory, fakeAccounts)
-	if err != nil {
-		t.Fatalf("newServer: %v", err)
+func TestNewServer_SendsNoReferrerOnThePagesItServes(t *testing.T) {
+	env := map[string]string{tenantVar: testTenant, "WEB_ROOT": t.TempDir()}
+	server, _ := startedServer(t, env)
+
+	for _, path := range []string{"/", "/api/session"} {
+		w := httptest.NewRecorder()
+		server.Handler.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+		if got := w.Header().Get("Referrer-Policy"); got != "no-referrer" {
+			t.Errorf("%s Referrer-Policy = %q, want no-referrer", path, got)
+		}
 	}
-	t.Cleanup(func() { _ = db.Close() })
+}
+
+func TestNewServer_DefaultsToCloudRunsPort(t *testing.T) {
+	server, _ := startedServer(t, map[string]string{tenantVar: testTenant})
 
 	if server.Addr != ":8080" {
 		t.Errorf("Addr = %q, want :8080", server.Addr)

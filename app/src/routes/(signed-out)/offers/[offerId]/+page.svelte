@@ -14,6 +14,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import {
 		clientFactRows,
 		declinePreAccountOffer,
@@ -30,8 +31,8 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
-	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import DeclineOfferDialog from '#lib/components/organisms/DeclineOfferDialog.svelte';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 	import { LINK_NOT_COMPLETE } from '#lib/formErrors.js';
@@ -39,7 +40,7 @@
 	const codeId = 'offer-access-code';
 	const CODE_PATTERN = /^\d{6}$/;
 
-	const token = $derived(page.url.searchParams.get('token') ?? '');
+	const { token } = openEmailedLink();
 	const offerId = $derived(page.params.offerId!);
 
 	let code = $state('');
@@ -118,10 +119,10 @@
 		}, orThrownMessage);
 	}
 
-	async function handleDecline() {
+	async function handleDecline(reason: string | undefined) {
 		declineError = '';
 		try {
-			const decided = await declinePreAccountOffer(apiFetch, offerId, token, code.trim());
+			const decided = await declinePreAccountOffer(apiFetch, offerId, token, code.trim(), reason);
 			offer &&= { ...offer, state: decided.state };
 		} catch (error_) {
 			// Rethrown so ConfirmDialog stays open and renders this inside
@@ -186,20 +187,13 @@
 			<Text text="Accepting this work means joining the Practice, so that the Offer can be recorded in your name." tone="variant" />
 			<cluster-l space="var(--space-4)" align="center">
 				<Link
-					href={`${resolve('/(signed-out)/accept-invite')}?token=${encodeURIComponent(token)}`}
+					href={`${resolve('/(signed-out)/accept-invite')}#token=${encodeURIComponent(token)}`}
 					label="Join and accept"
 					variant="start"
 				/>
 				<Button label="Decline" variant="text" onClick={() => (isDeclineDialogOpen = true)} />
 			</cluster-l>
-			<ConfirmDialog
-				bind:open={isDeclineDialogOpen}
-				title="Decline this offer"
-				consequence="Declining this offer cannot be undone."
-				confirmLabel="Decline this offer"
-				error={declineError}
-				onConfirm={handleDecline}
-			/>
+			<DeclineOfferDialog bind:open={isDeclineDialogOpen} error={declineError} onConfirm={handleDecline} />
 		{/if}
 	{/if}
 {/snippet}
