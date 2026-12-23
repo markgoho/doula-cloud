@@ -12,8 +12,9 @@ import '#lib/styles/app.css';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import OnCallPaneComponent from './OnCallPane.svelte';
 import type { Properties } from './OnCallPane.types.js';
-import { onCallPanel, session } from './page.fixture.js';
+import { onCallPanel } from './page.fixture.js';
 import { componentOf } from '#testing/componentOf.js';
+import { paneSection } from '#testing/onCallSection.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
@@ -37,31 +38,13 @@ const daysShown = () => drawer().getByRole('status');
 
 async function open(onCall: EngagementOnCall = byPractice) {
 	await render(OnCallPane, {
-		section: {
-			session,
-			reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
-			clientName: 'Millie Boyd',
-			clientId: 'client-1',
+		section: paneSection({
 			dueDate: '2026-10-30',
-			description: '',
-			isSolo: false,
 			panel: onCall,
-			isUnread: false,
 			today: '2026-10-01',
 			now: new Date('2026-10-01T15:00:00Z'),
-			isAttachQuestion: false,
-			putDoulaOnWords: '',
-			isDoulaWanted: false,
-			canGiveDueDate: false,
-			load: async () => {},
-			recordGap: async () => {},
-			removeGap: async () => {},
-			saveDays: async () => {},
-			changed,
-			coverDone: async () => {},
-			giveDueDate: () => {},
-			putDoulaOn: () => {}
-		},
+			changed
+		}),
 		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }))
 	});
 	await button('Change start').click();

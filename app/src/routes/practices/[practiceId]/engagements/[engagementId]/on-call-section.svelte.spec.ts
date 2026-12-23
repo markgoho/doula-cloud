@@ -20,6 +20,7 @@ import { followTheRecordAddress, openSection } from '#testing/recordAddress.svel
 import { goto } from '$app/navigation';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { onCallScreen } from '#testing/onCallSection.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -77,10 +78,6 @@ async function setupOnCall(
 	await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
 }
 
-/**
- * The pane alone, on the real module with the fixture answering it: what
- * needs no record around it.
- */
 async function setupPane(
 	extra: (path: string, init?: RequestInit) => Response | undefined = () => {},
 	data?: Data,
@@ -94,17 +91,13 @@ async function setupPane(
 	});
 	const rendered = data ?? { ...fixtureDetail, session };
 	const current = { ...rendered, birthOutcome: undefined, pregnancyEndedOn: undefined };
-	const section = new OnCallSection({
-		facts: { current, changed: () => section.load(), reads: () => {} },
-		session: () => rendered.session,
-		reference: () => ({ practiceId: 'practice-1', engagementId: 'engagement-1' }),
-		isAttachQuestion: () => false,
-		canGiveDueDate: () => false,
-		giveDueDate: () => {},
-		putDoulaOn: () => {},
-		say: () => {},
-		...screen
-	});
+	const section = new OnCallSection(
+		onCallScreen({
+			facts: { current, changed: () => section.load(), reads: () => {} },
+			session: () => rendered.session,
+			...screen
+		})
+	);
 	await section.load();
 	await render(OnCallPane, {
 		section,

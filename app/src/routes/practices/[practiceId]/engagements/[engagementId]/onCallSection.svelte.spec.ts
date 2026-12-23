@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { onCallScreen } from '#testing/onCallSection.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import { OnCallSection, type OnCallScreen } from './onCallSection.svelte.js';
-import { detail, onCallPanel, session } from './page.fixture.js';
+import { detail, onCallPanel } from './page.fixture.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -66,18 +67,18 @@ function setup({ engagement, answer = () => jsonResponse(quiet), screen }: Setup
 	const say = vi.fn();
 	const putDoulaOn = vi.fn();
 	const giveDueDate = vi.fn();
-	const section = new OnCallSection({
-		facts,
-		session: () => session,
-		reference: () => ({ practiceId: 'practice-1', engagementId: 'engagement-1' }),
-		isAttachQuestion: () => false,
-		canGiveDueDate: () => true,
-		giveDueDate,
-		putDoulaOn,
-		say,
-		...screen
-	});
+	const section = new OnCallSection(
+		onCallScreen({ facts, canGiveDueDate: () => true, giveDueDate, putDoulaOn, say, ...screen })
+	);
 	return { section, facts, say, putDoulaOn, giveDueDate };
+}
+
+async function returned() {
+	await setup().section.load();
+	const answer = Promise.withResolvers<Response>();
+	const { section } = setup({ answer: () => answer.promise });
+	await section.load();
+	return { section, answer };
 }
 
 const sent = () =>
@@ -88,6 +89,7 @@ const settle = () =>
 		setTimeout(done, 20);
 	});
 
+// jscpd:ignore-start -- the frozen clock each on-call spec sets for itself
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	vi.useFakeTimers({ toFake: ['Date'] });
@@ -97,6 +99,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.useRealTimers();
 });
+// jscpd:ignore-end
 
 describe('OnCallSection reads', () => {
 	it('reads the panel and says who holds the birth tonight', async () => {
@@ -138,11 +141,7 @@ describe('OnCallSection reads', () => {
 	});
 
 	it('draws the panel it last read while the new read is out, then the new one', async () => {
-		await setup().section.load();
-		const answer = Promise.withResolvers<Response>();
-		const { section } = setup({ answer: () => answer.promise });
-
-		await section.load();
+		const { section, answer } = await returned();
 		expect(section.panel).toEqual(quiet);
 
 		answer.resolve(jsonResponse(nobody));
@@ -150,10 +149,7 @@ describe('OnCallSection reads', () => {
 	});
 
 	it('drops the answer to a read a write overtook', async () => {
-		await setup().section.load();
-		const answer = Promise.withResolvers<Response>();
-		const { section } = setup({ answer: () => answer.promise });
-		await section.load();
+		const { section, answer } = await returned();
 
 		noteWrite(`${base}/coverage-gaps`);
 		answer.resolve(jsonResponse(nobody));

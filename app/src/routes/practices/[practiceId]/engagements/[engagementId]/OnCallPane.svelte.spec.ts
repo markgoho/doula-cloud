@@ -15,6 +15,7 @@ import type { Properties } from './OnCallPane.types.js';
 import { onCallPanel, session } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { componentOf } from '#testing/componentOf.js';
+import { paneSection } from '#testing/onCallSection.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -53,32 +54,14 @@ const gap = {
 type Section = Properties['section'];
 
 function properties(overrides: Partial<Section> = {}): Properties {
-	const section: Section = {
-		session,
-		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
-		clientName: 'Millie Boyd',
-		clientId: 'client-1',
+	const section = paneSection({
 		dueDate: '2027-02-24',
 		description: '37 weeks, due Feb 24',
-		isSolo: false,
 		panel: comingUp,
-		isUnread: false,
 		today: '2027-02-08',
 		now: new Date(),
-		isAttachQuestion: false,
-		putDoulaOnWords: '',
-		isDoulaWanted: false,
-		canGiveDueDate: false,
-		load: async () => {},
-		recordGap: async () => {},
-		removeGap: async () => {},
-		saveDays: async () => {},
-		changed: async () => {},
-		coverDone: async () => {},
-		giveDueDate: () => {},
-		putDoulaOn: () => {},
 		...overrides
-	};
+	});
 	return { section, loadFailure };
 }
 

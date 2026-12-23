@@ -10,9 +10,6 @@ import type { EngagementFacts } from './engagementFacts.svelte.js';
 import { gapCover } from './onCallGap.js';
 import { onCallLine, type LineState } from './sectionLines.js';
 
-/**
-What the record's screen has that On call draws with, or does on its behalf.
-*/
 export interface OnCallScreen {
 	facts: Pick<EngagementFacts, 'current' | 'changed' | 'reads'>;
 	session: () => PageData['session'];
@@ -24,17 +21,11 @@ export interface OnCallScreen {
 	say: (message: string) => void;
 }
 
-/**
- * One birth's On call on the Engagement record: its read, its writes, its
- * line in the section list and the gap that leads the page. Made by the
- * screen, so it stands while the section is closed.
- */
 export class OnCallSection {
 	readonly #screen: OnCallScreen;
 	readonly #read = new SectionState<EngagementOnCall | undefined>(undefined);
 	#wasUnread = $state(false);
 	readonly #today = $derived.by(() => dayIn(new SvelteDate(Date.now()), this.session.timezone));
-	// The instant the panel is drawn against, taken again for each panel read.
 	readonly #now = $derived.by(() => {
 		void this.panel;
 		return new SvelteDate(Date.now());
@@ -79,7 +70,6 @@ export class OnCallSection {
 	}
 
 	async load(): Promise<void> {
-		// A retry keeps saying it failed until it lands.
 		this.#wasUnread = this.isUnread;
 		const { practiceId, engagementId } = this.reference;
 		await this.#read.load(
@@ -125,9 +115,7 @@ export class OnCallSection {
 		return this.#screen.facts.current.dueDate;
 	}
 
-	/**
-	The one line under the Client's name a drawer opened from here repeats.
-	*/
+	
 	get description(): string {
 		const { dueDate, birthOutcome } = this.#screen.facts.current;
 		if (!dueDate || birthOutcome !== undefined) return '';
@@ -154,9 +142,7 @@ export class OnCallSection {
 		return this.#line;
 	}
 
-	/**
-	Whether nobody holds the birth, so the gap leads the record.
-	*/
+	
 	get leadsWithGap(): boolean {
 		const line = this.#line;
 		const isGap = !('pending' in line) && line.tone === 'warning';
@@ -171,9 +157,7 @@ export class OnCallSection {
 		return this.#cover?.when;
 	}
 
-	/**
-	What `OnCallGap` is drawn with, while there is a gap to draw.
-	*/
+	
 	get gap() {
 		const onCall = this.panel;
 		const cover = this.#cover;
@@ -218,7 +202,6 @@ export class OnCallSection {
 		this.#screen.putDoulaOn(event);
 	}
 
-	// The writes send and no more: the drawer closes before the record is read again.
 	async recordGap(draft: GapDraft, gapId?: string): Promise<void> {
 		const { practiceId, engagementId } = this.reference;
 		await saveGap(apiFetchWithSession, practiceId, engagementId, draft, gapId);
