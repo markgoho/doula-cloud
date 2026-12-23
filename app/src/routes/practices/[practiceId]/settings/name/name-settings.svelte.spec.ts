@@ -53,7 +53,7 @@ describe('the Practice name screen', () => {
 		await setup();
 
 		await expect.element(control()).toHaveAccessibleDescription('On the portal, your page, emails and new Contracts');
-		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Keeps the old name' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'These keep the old name' })).toBeVisible();
 		await expect.element(testPage.getByText('Contracts already sent or signed')).toBeVisible();
 		await expect.element(testPage.getByText('Your Stripe statement, changed in Stripe')).toBeVisible();
 	});

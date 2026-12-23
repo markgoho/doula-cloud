@@ -43,6 +43,15 @@
 	</section>
 
 	<section>
+		<h2>With the one thing to do about it</h2>
+		<Notice
+			variant="info"
+			message="You need two-factor authentication yourself before you can require it for every Staff member."
+			link={{ href: '#two-factor', label: 'Set up two-factor authentication' }}
+		/>
+	</section>
+
+	<section>
 		<h2>Focused when it appears</h2>
 		<!--
 			For the result of a control that is gone once it has been

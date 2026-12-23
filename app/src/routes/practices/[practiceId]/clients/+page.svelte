@@ -504,7 +504,12 @@
 			? 'A spreadsheet of every Client this list shows.'
 			: `A spreadsheet of the ${exportCount} ${exportCount === 1 ? 'Client' : 'Clients'} this list shows.`
 	);
+	let isFactorAsked = $state(false);
 	async function downloadCsv() {
+		if (session !== undefined && !hasSecondFactor(session)) {
+			isFactorAsked = true;
+			return;
+		}
 		await csv.run(
 			shown,
 			() =>
@@ -682,14 +687,6 @@
 	});
 </script>
 
-{#snippet downloadControl()}
-	{#if session !== undefined && !hasSecondFactor(session)}
-		<SecondFactorNeeded message="You need two-factor authentication before you can download your Clients." returnTo={page.url.pathname} />
-	{:else}
-		<DownloadCsvButton isExporting={csv.isExporting} description={exportDescription} onDownload={downloadCsv} isFlush />
-	{/if}
-{/snippet}
-
 {#snippet actions()}
 	<Link href={addHref()} label="Add a Client" variant="start" />
 {/snippet}
@@ -769,8 +766,11 @@
 			{:else}
 				<div class="count">
 					<p role="status" tabindex="-1" bind:this={resultLine}>{resultText}</p>
-					{#if isExportDrawn}{@render downloadControl()}{/if}
+					{#if isExportDrawn}<DownloadCsvButton isExporting={csv.isExporting} description={exportDescription} onDownload={downloadCsv} isFlush />{/if}
 				</div>
+				{#if isFactorAsked}
+					<SecondFactorNeeded message="You need two-factor authentication before you can download your Clients." returnTo={page.url.pathname} isFocusedOnAppear />
+				{/if}
 				<div class="groups" aria-busy={isBusy}>
 					{#each runs as run (`${run.group}-${run.clients[0].clientId}`)}
 						<section class="group" aria-labelledby={isOneList ? undefined : `group-${run.clients[0].clientId}`} aria-label={isOneList ? listName : undefined}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->

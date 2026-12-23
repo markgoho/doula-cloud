@@ -41,6 +41,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import { wayTo } from '#lib/components/atoms/Notice.types.js';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -195,10 +196,11 @@
 {/snippet}
 
 {#snippet blocked()}
-	<Notice variant="info" message={blockMessage} />
-	{#if read.value?.block === 'cannot-pay' && waitWords.linkLabel}
-		<Link href={settingsHref} label={waitWords.linkLabel} />
-	{/if}
+	<Notice
+		variant="info"
+		message={blockMessage}
+		link={wayTo(read.value?.block === 'cannot-pay' ? waitWords.linkLabel : undefined, settingsHref)}
+	/>
 {/snippet}
 
 {#snippet split()}

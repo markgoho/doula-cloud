@@ -56,7 +56,7 @@
 			Paid by payers {days ? sentPeriodWords(days) : 'so far'}: {formatPayment(totalCents)}
 		</p>
 		<SummaryList {rows} value={figure} isCompact describedBy={NOTE_ID} />
-		<Link {href} label="See each deposit" />
+		<Link {href} label="See payer payments" />
 	</section>
 {/if}
 

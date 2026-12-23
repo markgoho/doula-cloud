@@ -175,21 +175,22 @@ describe('the Download CSV button (#2891)', () => {
 		await expect.element(button()).not.toBeInTheDocument();
 	});
 
-	it('shows the two-factor notice and its link in place of the button without a second factor (#3771)', async () => {
-		Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(['owner'], { secondFactor: false }) }));
-		await setup();
-
-		await expect.element(testPage.getByText('You need two-factor authentication before you can download your Clients.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Set up two-factor authentication' })).toBeVisible();
-		await expect.element(button()).not.toBeInTheDocument();
-	});
-
-	it('keeps the button with a second factor (#3771)', async () => {
-		Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(['owner'], { secondFactor: true }) }));
+	it.each([true, false])('is drawn with nothing asked for, second factor or none: %s (#3771)', async (secondFactor) => {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(['owner'], { secondFactor }) }));
 		await setup();
 
 		await expect.element(button()).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Set up two-factor authentication' })).not.toBeInTheDocument();
+	});
+
+	it('asks for two-factor authentication once it is pressed without a second factor (#4338)', async () => {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(['owner'], { secondFactor: false }) }));
+		await setup();
+		await button().click();
+
+		await expect.element(testPage.getByText('You need two-factor authentication before you can download your Clients.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Set up two-factor authentication' })).toBeVisible();
+		expect(apiFetchWithSession.mock.calls.some((call) => String(call[0]).endsWith('/export'))).toBe(false);
 	});
 
 	it('is not drawn for a contractor Doula', async () => {
