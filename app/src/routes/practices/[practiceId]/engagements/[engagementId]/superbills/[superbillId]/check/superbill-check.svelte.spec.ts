@@ -66,7 +66,7 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 	});
 
 	it("says why a chosen Contract's price will not be printed", async () => {
-		const contractPriceRefusal = 'There is no signed Contract on this Engagement, so its price cannot be on this Superbill.';
+		const contractPriceRefusal = 'There is no signed Contract, so its price cannot be included.';
 		await setup(() => jsonResponse({ ...noNpiPreview, draft: { ...noNpiPreview.draft, includeContractPrice: true, contractPrice: undefined, contractPriceRefusal } }));
 
 		await expect.element(page.getByText(contractPriceRefusal)).toBeVisible();

@@ -82,9 +82,8 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it("leaves the Contract's price off until its box is ticked, and sends the choice with the lines", async () => {
 		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse({ ...draft, includeContractPrice: true }) : toApiResponder(fixture)(path)));
 
-		const box = page.getByRole('checkbox', { name: "Include the Contract's price" });
+		const box = page.getByRole('checkbox', { name: 'Include the Contract price and what is not paid' });
 		await expect.element(box).not.toBeChecked();
-		await expect.element(box).toHaveAccessibleDescription('$9,999,999.00, not paid $9,995,499.00');
 		await box.click();
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
@@ -105,7 +104,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await setup(answering(refusedPriceDraft));
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent(NO_CONTRACT_PRICE);
-		await page.getByRole('checkbox', { name: "Include the Contract's price" }).click();
+		await page.getByRole('checkbox', { name: 'Include the Contract price and what is not paid' }).click();
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
 		await vi.waitFor(() => expect(savedBody().includeContractPrice).toBe(false));
@@ -120,7 +119,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
-		await expect.element(page.getByRole('link', { name: NO_CONTRACT_PRICE })).toHaveAttribute('href', '#contract-price-include');
+		await expect.element(page.getByRole('link', { name: NO_CONTRACT_PRICE })).toHaveAttribute('href', '#contract-price');
 	});
 
 	it('saves, then goes on to check the answers', async () => {

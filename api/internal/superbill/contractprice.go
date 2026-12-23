@@ -15,9 +15,9 @@ const DetailContractPrice = "includeContractPrice"
 
 // The refusals of a Superbill that would print the Contract's price.
 const (
-	MsgNoContractPrice       = "There is no signed Contract on this Engagement, so its price cannot be on this Superbill."
-	MsgMedicaidContractPrice = "Medicaid pays for this Client's care, so the Contract's price cannot be on this Superbill."
-	MsgPaidElsewhere         = "The Payments on this Engagement do not all go toward this Contract's price, so the price cannot be on this Superbill."
+	MsgNoContractPrice       = "There is no signed Contract, so its price cannot be included."
+	MsgMedicaidContractPrice = "Medicaid pays for this Client's care, so the Contract's price cannot be included."
+	MsgPaidElsewhere         = "Some of the Payments are not for this Contract, so its price cannot be included."
 )
 
 // ContractPrice is the signed Contract's price and the part of it that has

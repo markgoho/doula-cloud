@@ -97,7 +97,7 @@ export const emptyDraft: SuperbillDraft = {
 	leftCents: 0
 };
 
-export const NO_CONTRACT_PRICE = 'There is no signed Contract on this Engagement, so its price cannot be on this Superbill.';
+export const NO_CONTRACT_PRICE = 'There is no signed Contract, so its price cannot be included.';
 
 export const refusedPriceDraft: SuperbillDraft = { ...draft, includeContractPrice: true, contractPrice: undefined, contractPriceRefusal: NO_CONTRACT_PRICE };
 

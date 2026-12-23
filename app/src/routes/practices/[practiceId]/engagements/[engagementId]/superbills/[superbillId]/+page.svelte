@@ -9,12 +9,12 @@
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
-	import CheckboxGroup, { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -51,8 +51,6 @@
 		staffId: string;
 		staffName?: string;
 	}
-
-	const contractPriceId = checkboxFieldId('contract-price', 'include');
 
 	const FIELD_SUFFIXES = {
 		visitId: 'visit',
@@ -97,7 +95,7 @@
 	const visitsToAdd = $derived(visitLines.filter((visit) => lines.every((line) => line.visitId !== visit.visitId)));
 	const fieldIds = $derived(
 		Object.fromEntries([
-			['includeContractPrice', contractPriceId],
+			['includeContractPrice', 'contract-price'],
 			...lines.flatMap((_, index) => [
 				[`lines[${index}].serviceDate`, dateFieldId(`line-${index}-date`, 'month')],
 				...Object.entries(FIELD_SUFFIXES).map(([key, suffix]) => [`lines[${index}].${key}`, `line-${index}-${suffix}`])
@@ -369,20 +367,16 @@
 						{/if}
 
 						{#if contractPrice || isContractPriceIncluded}
-							<CheckboxGroup
-								legend="Contract"
-								name="contract-price"
-								options={[
-									{
-										value: 'include',
-										label: "Include the Contract's price",
-										description: contractPrice && `${formatMoney(contractPrice.priceCents, 'usd')}, not paid ${formatMoney(contractPrice.notPaidCents, 'usd')}`
-									}
-								]}
-								value={isContractPriceIncluded ? ['include'] : []}
-								onChange={(chosen) => (isContractPriceIncluded = chosen.length > 0)}
-								error={submission.errorFor(contractPriceId) ?? contractPriceRefusal}
-							/>
+							<LabeledField
+								id="contract-price"
+								label="Include the Contract price and what is not paid"
+								error={submission.errorFor('contract-price') ?? contractPriceRefusal}
+								orientation="inline"
+							>
+								{#snippet children(control)}
+									<Checkbox {...control} checked={isContractPriceIncluded} onChange={(checked) => (isContractPriceIncluded = checked)} />
+								{/snippet}
+							</LabeledField>
 						{/if}
 
 						<cluster-l space="var(--space-3)">
