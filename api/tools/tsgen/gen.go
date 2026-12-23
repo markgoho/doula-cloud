@@ -154,9 +154,20 @@ func (g *Generator) stringUnions() error {
 		if _, taken := g.decls[name]; taken {
 			return fmt.Errorf("%w: %s is already declared", errUnsupported, name)
 		}
-		g.decls[name] = "export type " + name + " = '" + strings.Join(values, "' | '") + "';\n"
+		g.decls[name] = stringUnion(name, values)
 	}
 	return nil
+}
+
+// mostOnOneLine is the longest union written on one line. A longer one takes a
+// line for each value, so two branches that each add one can merge.
+const mostOnOneLine = 6
+
+func stringUnion(name string, values []string) string {
+	if len(values) <= mostOnOneLine {
+		return "export type " + name + " = '" + strings.Join(values, "' | '") + "';\n"
+	}
+	return "export type " + name + " =\n\t| '" + strings.Join(values, "'\n\t| '") + "';\n"
 }
 
 // body is ref for a whole response body, which is never null.
@@ -243,11 +254,7 @@ func (g *Generator) namedString(t reflect.Type) (string, error) {
 	if err := g.claim(name, t); err != nil {
 		return "", err
 	}
-	quoted := make([]string, len(values))
-	for i, v := range values {
-		quoted[i] = "'" + v + "'"
-	}
-	g.decls[name] = fmt.Sprintf("export type %s = %s;\n", name, strings.Join(quoted, " | "))
+	g.decls[name] = stringUnion(name, values)
 	return name, nil
 }
 
