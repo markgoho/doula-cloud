@@ -154,7 +154,7 @@ func TestNPI_AnOutageIsNotTheEndOfIt(t *testing.T) {
 
 	e.refused("could not reach the NPI Registry")
 	check := e.held()
-	if check.Status != payerenrollment.NPIUnavailable || !check.CanGoOn {
+	if check.Status != npiregistry.Unavailable || !check.CanGoOn {
 		t.Fatalf("check = %+v, want no answer and a way on", check)
 	}
 	e.goOn(check.ID)

@@ -81,6 +81,8 @@ The per-Practice `removed` membership events still go to `activity`, one per Pra
 
 **Amended, 2026-12-23 ([#3917](https://github.com/markgoho/doula-cloud/issues/3917)):** `npi_registry_checks` keeps the billing NPI, the billing name and the public registry's name for that NPI, and is not redacted. Where the Practice bills as one Doula, those are the Doula's. They record what the Practice enrolled under, `practices` keeps the same NPI and billing name, and the registry shows its entry to anyone. The name is in the Practice's archive, and on screen only while a check holds an enrollment back.
 
+**Amended, 2026-12-23 ([#4297](https://github.com/markgoho/doula-cloud/issues/4297)):** `staff_npi_checks` keeps each answer the public registry gave about a person's own NPI when they saved it. Unlike `npi_registry_checks`, no Practice acted on it, so it is redacted with `staff.npi`: the number, the person's name and the registry's name go. What stays is the answer, the kind of entry, when it was given, and whether the person went on. The table is not in a Practice's archive. The `credentials_changed` entry in `activity` holds the answer and none of the three.
+
 **Stated limitations — her address survives in three places this act cannot reach.**
 
 - `email_suppressions.address` holds her raw address, and the table carries no `DELETE` grant. That is [ADR-0029](0029-email-suppression-is-address-keyed-and-outbox-wide.md)'s design, outbox-wide and deliberate: a suppression that could be deleted is a suppression that can be forgotten, and mailing someone who bounced or complained is worse than holding the address that proves she did.

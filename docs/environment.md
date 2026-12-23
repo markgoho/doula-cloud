@@ -700,11 +700,12 @@ Claims, eligibility checks and Payer enrollments go through one port, `api/inter
 
 ### The NPI registry (NPPES)
 
-Before a Payer enrollment is started or sent, the BFF asks the public NPI registry about the Practice's billing NPI ([#3917](https://github.com/markgoho/doula-cloud/issues/3917)), through `api/internal/npiregistry`.
+Before a Payer enrollment is started or sent, the BFF asks the public NPI registry about the Practice's billing NPI ([#3917](https://github.com/markgoho/doula-cloud/issues/3917)), through `api/internal/npiregistry`. It asks about a person's own NPI when they save it on their account ([#4297](https://github.com/markgoho/doula-cloud/issues/4297)).
 
+- **How many calls.** One for each Start or Send, and one for each save of an NPI, less those an answer from the last 24 hours covers. Saves are limited to 20 an hour for each session. Nothing asks on a schedule. NPPES is free.
 - **New egress, no variable, no key.** `GET https://npiregistry.cms.hhs.gov/api/?version=2.1&number=<npi>`, over the service's ordinary outbound path. The NPI is the only thing sent about anyone.
-- **Only where `STEDI_MODE=production`.** Anywhere else enrollments carry made-up NPIs, so CI, a laptop and the local stack never call it and hold nothing back.
-- **When it is down.** The call is given ten seconds. The person sees that the NPI was not checked and may go on, which is recorded; pressing Start again asks again.
+- **Only where `STEDI_MODE=production`.** Anywhere else NPIs are made up, so CI, a laptop and the local stack never call it and hold nothing back.
+- **When it is down.** The call is given ten seconds. The person sees that the NPI was not checked and may go on, which is recorded; pressing Start again asks again. A person's own NPI is kept with nothing to press: the screen and the record say it was not checked, and saving again asks again.
 - **Asking the live registry once by hand.** `go test -tags nppessmoke -run TestNPPESSmoke -v -count=1 ./internal/npiregistry/` from `api/`. It asks about one hospital's public NPI. No gate runs it.
 - **A pair another Practice holds** is released by hand: `docs/runbooks/release-a-held-npi.md`.
 

@@ -2243,6 +2243,8 @@ export interface NotificationprefPreferenceResponse {
 
 export type NpiregistryKind = 'NPI-1' | 'NPI-2';
 
+export type NpiregistryStatus = 'unavailable' | 'active' | 'deactivated' | 'not_listed';
+
 export interface OfferCreateResponse {
 	offerId: string;
 	expiresAt: string;
@@ -2582,7 +2584,7 @@ export interface PayerenrollmentNPICheck {
 	id: string;
 	npi: string;
 	billingName: string;
-	status: PayerenrollmentNPIStatus;
+	status: NpiregistryStatus;
 	nameDiffers: boolean;
 	kindDiffers: boolean;
 	registryName: string;
@@ -2591,8 +2593,6 @@ export interface PayerenrollmentNPICheck {
 	checkedAt: string;
 	canGoOn: boolean;
 }
-
-export type PayerenrollmentNPIStatus = 'active' | 'deactivated' | 'not_listed' | 'unavailable';
 
 export interface PayerenrollmentNeed {
 	transactionType: PayerenrollmentTransactionType;
@@ -3246,6 +3246,7 @@ export interface StaffauthComingVersionsResponse {
 export interface StaffauthCredentialsResponse {
 	npi: string;
 	certification: string;
+	npiStatus?: NpiregistryStatus;
 }
 
 export type StaffauthDocumentName = 'terms' | 'privacy';
@@ -3359,6 +3360,17 @@ export interface StaffauthOpenOfferResponse {
 	message: string;
 	details?: Record<string, string>;
 	conflict: StaffauthOpenOfferConflict;
+}
+
+export interface StaffauthOwnNPICheck {
+	id: string;
+	npi: string;
+	name: string;
+	status: NpiregistryStatus;
+	nameDiffers: boolean;
+	kindDiffers: boolean;
+	registryName: string;
+	registryKind: NpiregistryKind;
 }
 
 export interface StaffauthPictureReference {
@@ -4098,6 +4110,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/website': WebsiteResponse;
 	'GET /api/session': SessionCurrentResponse;
 	'GET /api/staff/identity': StaffauthIdentityResponse;
+	'GET /api/staff/npi-check': StaffauthOwnNPICheck;
 	'GET /api/staff/picture': Blob;
 	'GET /api/staff/session': StaffauthSessionResponse;
 	'PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': ClientNote;

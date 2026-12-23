@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/authn"
+	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/ratelimit"
 	"doula-cloud/api/internal/tasknudge"
@@ -134,6 +135,13 @@ var pictureRules = []ratelimit.Rule{
 	ratelimit.IPRule(100, time.Hour),
 }
 
+// credentialsRules limits saving an NPI and certification: a save can ask
+// NPPES, a public service CMS runs, about one NPI.
+var credentialsRules = []ratelimit.Rule{
+	ratelimit.SessionCookieRule(20, time.Hour),
+	ratelimit.IPRule(100, time.Hour),
+}
+
 // mfaRecoveryRotateRules limits the signed-in "show me my saved codes
 // again" self-service action. Generous, like verifyRequestRules.
 var mfaRecoveryRotateRules = []ratelimit.Rule{
@@ -148,9 +156,9 @@ var mfaRecoveryRotateRules = []ratelimit.Rule{
 // and the person-level facts (work state, email, MFA enrollment) that
 // #437 and #613 keep off any one Membership (mounted directly on g,
 // since there is no session yet for Middleware to establish).
-func Mount(g *GatedRouter, ir WriteRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker, store objectstore.ObjectStore, withdrawOffers OfferWithdrawer) {
+func Mount(g *GatedRouter, ir WriteRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, suppressed SuppressionChecker, store objectstore.ObjectStore, withdrawOffers OfferWithdrawer, registry npiregistry.Registry) {
 	mountPracticeRoutes(g, ir, verifier, accounts, enq, suppressed, store)
-	mountSessionRoutes(g, db, verifier, accounts, enq, store, withdrawOffers)
+	mountSessionRoutes(g, db, verifier, accounts, enq, store, withdrawOffers, registry)
 }
 
 // mountPracticeRoutes is the Practice-scoped half of Mount: Staff roster,
@@ -272,7 +280,7 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 // Portal session, and fails on a route mounted here that the table does
 // not classify, so a new one cannot quietly rejoin the group that was not
 // checking.
-func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, store objectstore.ObjectStore, withdrawOffers OfferWithdrawer) {
+func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer, store objectstore.ObjectStore, withdrawOffers OfferWithdrawer, registry npiregistry.Registry) {
 	// Not rate limited: gated by authn.Begin's own __session cookie check
 	// -- there is no bootstrap window here for an attacker to spend.
 	g.Write("POST /api/staff/signup",
@@ -306,7 +314,11 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	g.Write("PUT /api/staff/name", UpdateNameHandler(db))
 	// Her NPI and certification are facts about the person too (#3389):
 	// same shape, so self-edit only.
-	g.Write("PUT /api/staff/credentials", UpdateCredentialsHandler(db))
+	g.Write("PUT /api/staff/credentials",
+		UpdateCredentialsHandler(db, registry).Through(ratelimit.Wrap(db, "staff_credentials", credentialsRules)))
+	g.OpenGet("/api/staff/npi-check",
+		"the caller's own NPI beside the registry's entry for it, on /account before any {practiceId} is chosen -- the row is the one the session resolves to",
+		OwnNPICheckHandler(db))
 	// Her picture is a fact about the person too (#3671): same shape, so
 	// self-edit only. PUT replaces it wholesale and DELETE of one that is
 	// already gone answers the same 204, so neither needs an Idempotency-Key.
