@@ -366,6 +366,7 @@ export interface ClaimPaperAnswer {
 	answer: PayerAnswer;
 	answeredOn: string;
 	paidCents?: number;
+	claimNumber?: string;
 	reason?: string;
 }
 
@@ -465,6 +466,7 @@ export function spokenAnswerRows(said: ClaimSpokenAnswer): { label: string; valu
 	if (said.givenBy === 'paper') {
 		return [
 			{ label: 'Payer said on paper', value: said.paidCents === undefined ? spokenAnswerWords[said.answer] : `${formatMoney(said.paidCents, 'usd')} paid` },
+			...(said.claimNumber ? [{ label: "Payer's claim number", value: said.claimNumber }] : []),
 			...(said.reason ? [{ label: 'Reason', value: said.reason }] : []),
 			{ label: 'Date on the remittance', value: formatCalendarDay(said.answeredOn) },
 			...recorded

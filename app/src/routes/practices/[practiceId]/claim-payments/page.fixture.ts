@@ -14,6 +14,7 @@ const payer = 'NEW YORK STATE MEDICAID MANAGED CARE PLAN OF THE FINGER LAKES REG
 export const data: ClaimPaymentsPage = {
 	items: [
 		{
+			id: 'TRN-2027031800000000000000001234567890',
 			traceNumber: 'TRN-2027031800000000000000001234567890',
 			payerName: payer,
 			paidOn: '2027-03-18',
@@ -24,19 +25,31 @@ export const data: ClaimPaymentsPage = {
 			]
 		},
 		{
+			id: 'TRN-2',
 			traceNumber: 'TRN-2',
 			payerName: 'New York Medicaid',
 			paidOn: '2027-03-12',
 			totalCents: -4375,
 			claims: [{ claimId: 'claim-3', engagementId: 'engagement-1', clientName: 'Hannah Sorensen', serviceOn: '2027-02-01', paidCents: -4375, expectedCents: 9375, state: 'reversed' }]
+		},
+		{
+			id: 'paper:entry-1',
+			fromPaper: { enteredByName: 'Anneliese-Marguerite Featherstonehaugh-Oyelaran', enteredOn: '2027-03-15' },
+			payerName: 'New York Medicaid',
+			paidOn: '2027-03-09',
+			totalCents: 4375,
+			claims: [
+				{ claimId: 'claim-4', engagementId: 'engagement-2', clientName: 'Camille Boyd', serviceOn: '2026-11-20', paidCents: -5000, expectedCents: 9375, state: 'reversed' },
+				{ claimId: 'claim-4', engagementId: 'engagement-2', clientName: 'Camille Boyd', serviceOn: '2026-11-20', paidCents: 9375, expectedCents: 9375, state: 'paid' }
+			]
 		}
 	],
 	hasMore: false,
-	totalCents: 10_000,
-	depositCount: 2,
+	totalCents: 14_375,
+	depositCount: 3,
 	payers: [
 		{ payerName: payer, totalCents: 14_375, claimCount: 2 },
-		{ payerName: 'New York Medicaid', totalCents: -4375, claimCount: 1 }
+		{ payerName: 'New York Medicaid', totalCents: 0, paperCents: 4375, claimCount: 2 }
 	]
 };
 

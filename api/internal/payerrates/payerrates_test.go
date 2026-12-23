@@ -181,3 +181,20 @@ func payer(services string) string {
 	return `{"id":"a","name":"n","kind":"medicaid","jurisdiction":"NY","status":"fee-schedule","regions":["all"],"services":[` +
 		services + `],"pools":[],"sources":[],"checkedOn":"2026-12-12","recheckBy":"2027-01-01"}`
 }
+
+func TestPaperNumber_TakesThePayersDigitsWithOrWithoutDashes(t *testing.T) {
+	number := payerrates.PaperNumber{Digits: 16}
+	for typed, want := range map[string]bool{
+		"0706000033667800":   true,
+		"07060-0003366780-0": true,
+		"07060 0003366780 0": true,
+		"070600003366780":    false,
+		"07060000336678000":  false,
+		"070600003366780A":   false,
+		"":                   false,
+	} {
+		if got := number.Fits(payerrates.WithoutDashes(typed)); got != want {
+			t.Errorf("Fits(%q) = %v, want %v", typed, got, want)
+		}
+	}
+}

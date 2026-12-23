@@ -218,9 +218,8 @@ func loadReturned(ctx context.Context, tx *sql.Tx, practiceID, versionID string)
 		return r, wrap(err)
 	}
 	_ = rows.Close()
-	if r.paymentCount == 0 {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return r, r.addPaperAnswer(ctx, tx, versionID)
+	if err := r.addPaperAnswer(ctx, tx, versionID); err != nil || r.paper != nil {
+		return r, err
 	}
 
 	lineRows, err := tx.QueryContext(ctx,
@@ -503,7 +502,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		if over := paid - st.ExpectedCents; over > 0 && allExpected(in.lines) {
 			st.Reason = "The payer paid " + dollars(paid) + " on " + prettyDate(got.paidOn) + ", " + dollars(over) + " more than expected."
 		}
-		return st, nil
+		return needsPaperNumber(st, got, decisions, payer), nil
 	case decided == verdictPaid:
 		st.State, st.Label = StatePaidInPart, "Paid in part ("+dollars(paid)+" of "+dollars(st.ExpectedCents)+")"
 	default:
@@ -572,8 +571,8 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
 		return st, nil
 	}
-	if got.paper != nil && decided == verdictPaid {
-		return st, nil
+	if got.paper != nil && decided == verdictPaid && decisions[0].payerNumber == "" {
+		return needsPaperNumber(st, got, decisions, payer), nil
 	}
 	if next := resendOf(payer, decisions); next.refusal != "" {
 		st.Reason += " " + next.refusal + "."

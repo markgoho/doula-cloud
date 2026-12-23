@@ -248,12 +248,12 @@ describe('a read that failed', () => {
 
 describe('what payers paid (#3477)', () => {
 	it('says it under the groups, one line per payer, once the read lands', async () => {
-		const payments = { items: [], hasMore: false, totalCents: 125_000, depositCount: 1, payers: [{ payerName: 'MEDICAID NY', totalCents: 125_000, claimCount: 2 }] };
+		const payments = { items: [], hasMore: false, totalCents: 125_000, depositCount: 1, payers: [{ payerName: 'MEDICAID NY', totalCents: 125_000, paperCents: 5000, claimCount: 2 }] };
 		await setup({ ...data, payerPayments: Promise.resolve(payments) });
 
 		const region = testPage.getByRole('region', { name: 'Paid by payers' });
 		await expect.element(region).toHaveTextContent('MEDICAID NY');
-		await expect.element(region).toHaveTextContent('on 2 Claims');
+		await expect.element(region).toHaveTextContent(/on 2 Claims,\s\$50.00 entered from paper/);
 		await expect.element(region.getByRole('link', { name: 'See payer payments' })).toBeVisible();
 	});
 

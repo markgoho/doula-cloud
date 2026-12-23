@@ -2,7 +2,8 @@
 	/*
 	 * What payers have paid the Practice (#3477, spec #3461): each deposit a
 	 * payer's remittance made, under the trace number a bank statement shows,
-	 * with the Claims it paid. It sits beside the Invoices screen, which
+	 * with the Claims it paid, and each payment a person entered from a paper
+	 * remittance, with who entered it (#4274). It sits beside the Invoices screen, which
 	 * holds what Clients paid: a payer's money is never an Invoice's payment,
 	 * so nothing here changes an Invoice.
 	 */
@@ -20,8 +21,10 @@
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import {
 		claimStateWords,
+		depositSource,
 		depositsSummary,
 		formatPayment,
+		fromPaperWords,
 		isRefused,
 		loadClaimPayments,
 		paidPeriodErrors,
@@ -123,7 +126,7 @@
 			<p>
 				{period
 					? `No payer paid a Claim ${sentPeriodWords(period)}.`
-					: "No payer has paid a Claim yet. A payment shows here when the payer's remittance arrives."}
+					: "No payer has paid a Claim yet. A payment shows here when the payer's remittance arrives, or when you enter one from paper."}
 			</p>
 		{:else}
 			{@render deposited(data)}
@@ -164,7 +167,10 @@
 			<tbody>
 				{#each data.payers as total (total.payerName)}
 					<tr>
-						<th scope="row">{total.payerName}</th>
+						<th scope="row">
+							{total.payerName}
+							{#if total.paperCents}<span class="note from-paper">{fromPaperWords(total.paperCents)}</span>{/if}
+						</th>
 						<td>{total.claimCount}</td>
 						<td class="figure">{formatPayment(total.totalCents)}</td>
 					</tr>
@@ -176,21 +182,21 @@
 		</table>
 
 		<stack-l space="var(--space-section)">
-			{#each deposits.items as deposit (deposit.traceNumber)}
-				<section aria-labelledby={`deposit-${deposit.traceNumber}`}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+			{#each deposits.items as deposit (deposit.id)}
+				<section aria-labelledby={`deposit-${deposit.id}`}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 					<stack-l space="var(--space-related)">
 						<Heading
 							level={2}
 							variant="section"
-							id={`deposit-${deposit.traceNumber}`}
+							id={`deposit-${deposit.id}`}
 							text={`${formatCalendarDay(deposit.paidOn)}, ${deposit.payerName}`}
 						/>
 						<p class="deposit">
 							<span class="figure">{formatPayment(deposit.totalCents)}</span>
-							<span class="note">Trace number {deposit.traceNumber}</span>
+							<span class="note">{depositSource(deposit)}</span>
 						</p>
 						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the claims one deposit paid, in the screen's own quiet table; moving it to DataTable is left to the Claims screens' own pass (#3574) -->
-						<table class="quiet" aria-label="Claims paid on {deposit.traceNumber}">
+						<table class="quiet" aria-label={deposit.traceNumber ? `Claims paid on ${deposit.traceNumber}` : `Claim paid on paper, ${formatCalendarDay(deposit.paidOn)}`}>
 							<thead>
 								<tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col" class="figure">Paid</th></tr>
 							</thead>
@@ -238,6 +244,10 @@
 		.note {
 			color: var(--color-on-surface-variant);
 			font-size: var(--text-meta-size);
+		}
+
+		.from-paper {
+			display: block;
 		}
 
 		.period {

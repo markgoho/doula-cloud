@@ -1123,7 +1123,7 @@
       "facts": [
         "medicaid-ny.lateClaims"
       ],
-      "pin": "833b151b5c7e",
+      "pin": "d73653bebbd4",
       "code": [
         "claim.MsgDelayReasonNeeded",
         "claim.MsgDelayReasonUnfit",
@@ -1201,7 +1201,45 @@
       "quote": "\"On Paper Remits: Edit 01292\"; \"within 60 days of the date on the remittance advice\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "What was typed is kept apart from what the payer sent and never becomes a payment record. A payment typed this way does not open a correction or a withdrawal, which name the payer's own claim number"
+      "note": "What was typed is kept apart from what the payer sent and never becomes a payment record"
+    },
+    {
+      "id": "N46h",
+      "group": "ny-time",
+      "rule": "A payment typed from a paper remittance can carry the TCN printed beside it, 16 digits with the dashes taken out. A correction or a withdrawal of the Claim names it, and is not offered without it",
+      "where": [
+        "claim/paperanswer.go",
+        "claim/decision.go"
+      ],
+      "facts": [
+        "medicaid-ny.lateClaims.paper.claimNumber"
+      ],
+      "pin": "3a02e47a8163",
+      "code": [
+        "claim.MsgPaperNumber"
+      ],
+      "source": "[REMIT] §3.5.10.2, [FAQ], [GP837]",
+      "quote": "\"The Transaction Control Number (TCN) is a unique identifier assigned to each claim that is processed.\"; \"The TCN appears on a paper remit with dashes added to improve readability. When the TCN is sent on an adjustment or void it must not include the dashes.\"; \"A TCN is a 16-digit identifier that is assigned to each claim document or electronic record\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Read 2026-12-23. [REMIT] is from 2013 and its sample page masks the TCN as 4, 9, 1 and 1 digits, which is 15. The two newer documents say 16, so 16 is checked. A denial takes no number, since a denied Claim goes again as an original (N53). Built by [#4274](https://github.com/markgoho/doula-cloud/issues/4274)"
+    },
+    {
+      "id": "N46i",
+      "group": "ny-time",
+      "rule": "A payment typed from a paper remittance for a correction takes off what the replaced Claim was paid, and one the payer takes back electronically is set against what was typed",
+      "where": [
+        "claimmoney/paper.go"
+      ],
+      "code": [
+        "claimmoney.PaperCounts=sql 22",
+        "claimmoney.payments=sql 7"
+      ],
+      "source": "[REMIT] §3.5.10.2",
+      "quote": "\"An adjustment has two components: the credit transaction (previously paid claim), and the debit transaction (adjusted claim).\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "The person types what the correction was paid. The credit line beside it on the remittance is worked out from what stood paid before. A payment the payer sends for the same version replaces the entry, so neither is counted twice. Built by [#4274](https://github.com/markgoho/doula-cloud/issues/4274)"
     },
     {
       "id": "N46c",
@@ -2192,7 +2230,7 @@
       ],
       "code": [
         "claim.reversalStatus=22",
-        "claimmoney.claimsQuery=sql 22",
+        "claimmoney.payments=sql 22",
         "client.decided=sql 22"
       ],
       "source": "[FAQ]",
@@ -4616,7 +4654,7 @@
       "by": "eMedNY",
       "title": "General Professional Billing Guidelines",
       "url": "https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf",
-      "detail": "January 2022, the entries for CLM05-3 and REF F8"
+      "detail": "January 2022, the entries for CLM05-3 and REF F8, and the TCN"
     },
     {
       "key": "TG",
@@ -4707,7 +4745,14 @@
       "by": "eMedNY",
       "title": "HIPAA Support FAQs",
       "url": "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*",
-      "detail": "GB01 and \"Retros 835\", updated June 1, 2026"
+      "detail": "GB01, CP10 and \"Retros 835\", updated June 1, 2026"
+    },
+    {
+      "key": "REMIT",
+      "by": "eMedNY",
+      "title": "Remittance Advice Guideline",
+      "url": "https://www.emedny.org/ProviderManuals/AllProviders/General_Remittance_Guidelines.pdf",
+      "detail": "version 2013-01, July 31, 2013, the Practitioner Claim Detail"
     },
     {
       "key": "ETIN",
@@ -5215,10 +5260,6 @@
       "title": "eMedNY, Doula provider manual",
       "links": "\\.(pdf|xlsx?|docx?)$",
       "read": [
-        {
-          "url": "https://www.emedny.org/ProviderManuals/AllProviders/General_Remittance_Guidelines.pdf",
-          "because": "2013. It explains the paper and PDF remittance; a Claim is settled from the 835."
-        },
         {
           "url": "https://www.emedny.org/training/PDf/doula_billing_part1.pdf",
           "because": "Slides from June 2024 that repeat the manual, which they say to follow."

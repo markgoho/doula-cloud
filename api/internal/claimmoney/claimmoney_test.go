@@ -366,3 +366,19 @@ func TestList_OnlyAnOwnerOrAdminReadsItAndNeverAnotherPracticesMoney(t *testing.
 		})
 	}
 }
+
+func TestList_APaymentEnteredFromPaperSaysWhoEnteredItAndWhen(t *testing.T) {
+	e := newEnv(t)
+	claimID, versionID := e.claimOf(e.Practice.ID, e.Engagement.ID, e.Staff.ID, 9375)
+	e.Exec(`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, given_by, answer, paid_cents, answered_on, recorded_by, recorded_at)
+	        VALUES ($1, $2, $3, 'paper', 'paid', 5000, '2027-03-18', $4, $5)`, e.Practice.ID, claimID, versionID, e.Staff.ID, today)
+
+	got := e.list("", http.StatusOK)
+
+	if len(got.Deposits) != 1 || got.TotalCents != 5000 {
+		t.Fatalf("response = %+v", got)
+	}
+	if d := got.Deposits[0]; d.TraceNumber != "" || d.FromPaper == nil || d.FromPaper.EnteredByName == "" || d.FromPaper.EnteredOn != "2027-03-20" {
+		t.Fatalf("deposit = %+v, paper = %+v", d, d.FromPaper)
+	}
+}

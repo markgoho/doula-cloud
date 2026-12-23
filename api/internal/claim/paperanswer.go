@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
@@ -42,9 +43,11 @@ const (
 	MsgPaperDayNeeded      = "Enter the date on the remittance"
 	MsgPaperDayFuture      = "The date on the remittance must be today or in the past"
 	msgPaperDayEarly       = "The date on the remittance must be on or after the day you mailed the Claim: "
+	MsgPaperNumber         = "Enter the number from the remittance with all its digits, or leave it blank"
 	msgPaperTooLateEarly   = "The date on the remittance must be after the last day this care could be paid for: "
 	maxPaperReason         = 300
 	fieldPaidCents         = "paidCents"
+	fieldClaimNumber       = "claimNumber"
 	diffGivenBy            = "givenBy"
 	paperDenied            = "The payer denied this Claim on "
 	paperDeniedTooLateTail = ", past the last day this care could be paid for."
@@ -57,27 +60,21 @@ type PaperQuestion struct {
 	From    string `json:"from"`
 	Again   bool   `json:"again,omitzero"`
 	TooLate string `json:"tooLate,omitempty"`
+	// Number is the payer's claim number a remittance prints with a payment.
+	Number payerrates.PaperNumber `json:"number"`
 }
 
 // PaperAnswerRequest is what a paper remittance says about a mailed Claim.
-// PaidCents goes with AnswerPaid and Reason with AnswerDenied.
+// PaidCents and ClaimNumber go with AnswerPaid and Reason with AnswerDenied.
+// ClaimNumber may be left out, and a correction or a withdrawal then waits for
+// it (#4274).
 type PaperAnswerRequest struct {
-	Answer     PayerAnswer `json:"answer"`
-	PaidCents  int64       `json:"paidCents,omitempty"`
-	Reason     string      `json:"reason,omitempty"`
-	AnsweredOn string      `json:"answeredOn"`
+	Answer      PayerAnswer `json:"answer"`
+	PaidCents   int64       `json:"paidCents,omitempty"`
+	ClaimNumber string      `json:"claimNumber,omitempty"`
+	Reason      string      `json:"reason,omitempty"`
+	AnsweredOn  string      `json:"answeredOn"`
 }
-
-// paperStands is whether answer a came on paper and is what the Claim stands
-// on: the newest one, with no remittance for its version, whenever that came,
-// and no later status answer from the payer that says otherwise.
-const paperStands = `(a.given_by = 'paper'
-	AND NOT EXISTS (SELECT 1 FROM claim_payments q WHERE q.version_id = a.version_id)
-	AND NOT EXISTS (SELECT 1 FROM claim_payer_answers b WHERE b.version_id = a.version_id AND b.given_by = a.given_by AND (b.recorded_at, b.id) > (a.recorded_at, a.id))
-	AND NOT EXISTS (SELECT 1 FROM claim_status_checks o WHERE o.version_id = a.version_id AND o.checked_at > a.recorded_at AND o.category_code = ` + paperDenies + `))`
-
-// paperDenies is the status answer that contradicts paper answer a.
-const paperDenies = `CASE WHEN a.answer = 'paid' THEN '` + checkedDenied + `' ELSE '` + checkedPaid + `' END`
 
 // paperAnswer is what a paper remittance said, kept beside what the payer sent.
 type paperAnswer struct {
@@ -86,13 +83,14 @@ type paperAnswer struct {
 }
 
 // addPaperAnswer reads the paper answer a version stands on into what came
-// back for it.
+// back for it. Where the payer has since taken that payment back, only the
+// money is read.
 func (r *returned) addPaperAnswer(ctx context.Context, tx *sql.Tx, versionID string) error {
 	var said paperAnswer
 	var on string
 	var cents int64
 	err := tx.QueryRowContext(ctx,
-		`SELECT a.answer, COALESCE(a.denial_reason, ''), COALESCE(a.paid_cents, 0), a.answered_on::text FROM claim_payer_answers a WHERE a.version_id = $1 AND `+paperStands,
+		`SELECT a.answer, COALESCE(a.denial_reason, ''), COALESCE(a.paid_cents, 0), a.answered_on::text FROM claim_payer_answers a WHERE a.version_id = $1 AND `+claimmoney.PaperCounts,
 		versionID).Scan(&said.answer, &said.reason, &cents, &on)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
@@ -101,8 +99,20 @@ func (r *returned) addPaperAnswer(ctx context.Context, tx *sql.Tx, versionID str
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	r.paper, r.paid, r.paymentCount, r.paidOn = &said, cents, 1, on
+	r.paid += cents
+	if r.paymentCount == 0 {
+		r.paper, r.paymentCount, r.paidOn = &said, 1, on
+	}
 	return nil
+}
+
+// needsPaperNumber says what a payment entered from paper lacks where its number
+// was not given with it.
+func needsPaperNumber(st Standing, got returned, decisions []decision, payer payerrates.Payer) Standing {
+	if got.paper != nil && decisions[0].payerNumber == "" {
+		st.Reason += " To correct or withdraw this Claim, enter its " + payer.LateClaims.Paper.ClaimNumber.Name + " from the remittance."
+	}
+	return st
 }
 
 func (r returned) paperReason() string {
@@ -124,7 +134,7 @@ func paperQuestion(in statusInput, payer payerrates.Payer, got returned, today s
 	if len(mailings) == 0 || (got.paymentCount > 0 && got.paper == nil) {
 		return nil
 	}
-	q := PaperQuestion{From: mailings[len(mailings)-1].Says.MailedOn, Again: got.paper != nil}
+	q := PaperQuestion{From: mailings[len(mailings)-1].Says.MailedOn, Again: got.paper != nil, Number: payer.LateClaims.Paper.ClaimNumber}
 	for _, m := range mailings {
 		q.From = min(q.From, m.Says.MailedOn)
 	}
@@ -144,6 +154,8 @@ func (req PaperAnswerRequest) wrong(q PaperQuestion, final, today string) (field
 		return fieldAnsweredOn, msgPaperDayEarly + prettyDate(q.From)
 	case req.Answer == AnswerPaid && req.PaidCents <= 0:
 		return fieldPaidCents, MsgPaperPaidNeeded
+	case req.Answer == AnswerPaid && req.ClaimNumber != "" && !q.Number.Fits(req.ClaimNumber):
+		return fieldClaimNumber, MsgPaperNumber
 	case req.Answer == AnswerDenied && req.Reason == "":
 		return diffReason, MsgPaperReasonNeeded
 	case req.Answer == AnswerDenied && utf8.RuneCountInString(req.Reason) > maxPaperReason:
@@ -176,26 +188,26 @@ func RecordPaperAnswerHandler() apierr.Endpoint[View] {
 		}
 		payer, _ := payerrates.Must().Payer(payerOf(view.Lines))
 		final, _ := isPastFinal(payer.Filing, view.Lines, today)
-		req.Reason = strings.TrimSpace(req.Reason)
+		req.Reason, req.ClaimNumber = strings.TrimSpace(req.Reason), payerrates.WithoutDashes(req.ClaimNumber)
 		if field, message := req.wrong(*q, final, today); message != "" {
 			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, field, message)
 			return errAnswered
 		}
 		if req.Answer != AnswerPaid {
-			req.PaidCents = 0
+			req.PaidCents, req.ClaimNumber = 0, ""
 		}
 		if req.Answer != AnswerDenied {
 			req.Reason = ""
 		}
 		if _, err := c.Tx.ExecContext(ctx,
-			`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, given_by, answer, paid_cents, denial_reason, answered_on, recorded_by, recorded_at)
-			 VALUES ($1, $2, $3, $4, $5, NULLIF($6::bigint, 0), NULLIF($7, ''), $8, $9, $10)`,
-			c.PracticeID, view.ClaimID, view.VersionID, GivenOnPaper, req.Answer, req.PaidCents, req.Reason, req.AnsweredOn, c.StaffID, clock.Now(ctx)); err != nil {
+			`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, given_by, answer, paid_cents, denial_reason, answered_on, recorded_by, recorded_at, payer_claim_number)
+			 VALUES ($1, $2, $3, $4, $5, NULLIF($6::bigint, 0), NULLIF($7, ''), $8, $9, $10, NULLIF($11, ''))`,
+			c.PracticeID, view.ClaimID, view.VersionID, GivenOnPaper, req.Answer, req.PaidCents, req.Reason, req.AnsweredOn, c.StaffID, clock.Now(ctx), req.ClaimNumber); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
 		}
 		return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimPaperAnswerRecorded,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffGivenBy: GivenOnPaper, fieldAnswer: req.Answer,
-				fieldPaidCents: req.PaidCents, diffReason: req.Reason, fieldAnsweredOn: req.AnsweredOn})
+				fieldPaidCents: req.PaidCents, fieldClaimNumber: req.ClaimNumber, diffReason: req.Reason, fieldAnsweredOn: req.AnsweredOn})
 	})
 }

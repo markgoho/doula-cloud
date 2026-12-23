@@ -518,23 +518,40 @@ export const reviewAllowed: ClaimDraft = {
 	}
 };
 
-export const awaitingPaper: ClaimDraft = { ...mailed, claimStatus: { ...mailed.claimStatus, paperAnswer: { from: '2027-06-15', tooLate: 'Denied as over two years old, edit 01292' } } };
+export const paperQuestion = {
+	from: '2027-06-15',
+	number: { name: 'TCN', digits: 16, source: 'https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf' }
+};
+
+export const awaitingPaper: ClaimDraft = { ...mailed, claimStatus: { ...mailed.claimStatus, paperAnswer: { ...paperQuestion, tooLate: 'Denied as over two years old, edit 01292' } } };
 
 export const paidOnPaper: ClaimDraft = {
 	...mailed,
 	claimStatus: {
-		canVoid: false,
+		canVoid: true,
 		state: 'paid_in_part',
 		label: 'Paid in part ($50.00 of $84.37)',
 		reason: 'The payer paid $50.00 on Jun 25, 2027.',
+		action: { code: 'correct', text: 'Correct the Claim and send it again' },
 		expectedCents: 8437,
 		paidCents: 5000,
-		paperAnswer: { from: '2027-06-15', again: true }
+		paperAnswer: { ...paperQuestion, again: true }
 	},
 	spokenAnswers: [
-		{ givenBy: 'paper', answer: 'paid', paidCents: 5000, spokeTo: '', answeredOn: '2027-06-25', recordedByName: longDoula, recordedOn: '2027-07-01', replaced: false },
+		{ givenBy: 'paper', answer: 'paid', paidCents: 5000, claimNumber: '2717500012345670', spokeTo: '', answeredOn: '2027-06-25', recordedByName: longDoula, recordedOn: '2027-07-01', replaced: false },
 		{ givenBy: 'paper', answer: 'denied', reason: 'Edit 00131, provider not approved for service', spokeTo: '', answeredOn: '2027-06-25', recordedByName: longDoula, recordedOn: '2027-06-30', replaced: true }
 	]
+};
+
+export const paidOnPaperWithoutNumber: ClaimDraft = {
+	...paidOnPaper,
+	claimStatus: {
+		...paidOnPaper.claimStatus,
+		canVoid: false,
+		action: undefined,
+		reason: 'The payer paid $50.00 on Jun 25, 2027. To correct or withdraw this Claim, enter its TCN from the remittance.'
+	},
+	spokenAnswers: [{ ...paidOnPaper.spokenAnswers![0]!, claimNumber: undefined }]
 };
 
 export const deniedOnPaper: ClaimDraft = {
@@ -545,7 +562,7 @@ export const deniedOnPaper: ClaimDraft = {
 		label: 'Not paid',
 		reason: 'The payer denied this Claim on Jun 25, 2027: Edit 00131, provider not approved for service.',
 		expectedCents: 8437,
-		paperAnswer: { from: '2027-06-15', again: true }
+		paperAnswer: { ...paperQuestion, again: true }
 	},
 	spokenAnswers: [{ ...paidOnPaper.spokenAnswers![1]!, replaced: false }]
 };

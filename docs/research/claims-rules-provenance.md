@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 82 | 54 | 1 | 27 | 0 | 0 |
+| New York fee-for-service | 84 | 56 | 1 | 27 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **245** | **161** | **1** | **72** | **11** | **15** |
+| **All** | **247** | **163** | **1** | **72** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 124 of 208.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 126 of 210.
 
 <!-- end -->
 
@@ -217,7 +217,9 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N46a | A professional claim over 90 days old with delay reason 2, 3, 11 or 15 goes on paper, never electronically | claim/mailing.go, claim/late.go | [ED-23], [ED-3], [ED-11], [ED-15], [DF] | "Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 2 “Litigation”, cannot be electronically submitted and must be on paper claim forms"; "Effective 2/15/2018, All claims (except clinic and inpatient) with dates of service over 90 days old, submitted with Delay Reason 3 “Authorization Delay” cannot be electronically submitted"; "Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 11 “Other” cannot be electronically submitted"; "Effective June 1, 2023, claims with dates of service over 90 days old, submitted with Delay Reason 15 “Natural Disaster”, cannot be electronically submitted" | quoted | data | Read 2026-12-23 for [#4040](https://github.com/markgoho/doula-cloud/issues/4040). [DF] says the same of professional claims: "delay reason code 11, for professional claims only, are required to be billed on paper." 11 D and E do not fit a doula's claim. DoulaCloud sends nothing: it shows what to mail and records who mailed it and when. Q-EMED-8 was answered by these notices, not by a call |
 | N46b | A claim on paper uses form 150003 with its own Delay Reason Code Form, one box marked, and goes to PO Box 4601. The Claim's number goes in field 32, and a correction has X in box A with the paid claim's number | claim/mailing.go | [GP837], [FOD-7001], [GB], [BG] | "must use the New York State eMedNY-150003"; "Attach an eMedNY Delay Reason Code form to each claim form directly behind the claim form and before any supporting documents"; "Please select ONLY one"; "This field can accommodate up to 20 alphanumeric characters and will be returned on the Remittance Advice."; "If submitting an adjustment (replacement) to a previously paid claim, enter ‘X’ in the ‘A’ box." | quoted | data | The form comes from the call center, 1-800-343-9000. [GP837]: "Providers who have a valid ETIN for the submission of electronic claims do not need an additional ETIN for paper submissions." The Certification Statement still has to be on file, so a lapsed one holds a mailing too |
 | N46f | The answer to a claim on paper comes with a Practice's electronic remittances only once the Practice has filed the Default ETIN Selection Form. The remittance enrollment through Stedi does not do it | claim/mailing.go | [TPG] §2.2.2 and §7.2.1, [DEF-ETIN] | "Medicare Crossover claims and paper claims come to eMedNY without an ETIN for remit routing. In order to route the remits for these claims, providers must have a designated Default ETIN"; "You must select a default ETIN to identify where remittances for these types of claims are to be routed"; "You can only have ONE default ETIN per MMIS/NPI."; "You must complete a certification statement for the ETIN entered"; "Have the ETIN entered on this form set up for PDF or Electronic Remittances." | inferred | data | That paper claims need a default ETIN, and the form that sets it, are quoted. That the enrollment does not set it is read from two documents that disagree: [TPG] speaks of a "default ETIN option" on the Electronic Remittance Request Form, and that form, EMEDNY-700201 of November 2023, has no such field. No eMedNY or Stedi page says what Stedi's enrollment selects. The ETIN to name is the one on the Certification Statement, since the form takes no other, and it has to be set up for remittances first. The form takes "UP TO 14 BUSINESS DAYS". Q-STEDI-3. Built by [#4234](https://github.com/markgoho/doula-cloud/issues/4234) |
-| N46g | An answer that came on a paper remittance is typed by a person. The days to correct a denied Claim or ask for the review run from the date on it, and edit 01292 is the denial the review needs. Anything the payer sends electronically stands in its place | claim/paperanswer.go | [FOD-7000], [GB] | "On Paper Remits: Edit 01292"; "within 60 days of the date on the remittance advice" | quoted | data | What was typed is kept apart from what the payer sent and never becomes a payment record. A payment typed this way does not open a correction or a withdrawal, which name the payer's own claim number |
+| N46g | An answer that came on a paper remittance is typed by a person. The days to correct a denied Claim or ask for the review run from the date on it, and edit 01292 is the denial the review needs. Anything the payer sends electronically stands in its place | claim/paperanswer.go | [FOD-7000], [GB] | "On Paper Remits: Edit 01292"; "within 60 days of the date on the remittance advice" | quoted | data | What was typed is kept apart from what the payer sent and never becomes a payment record |
+| N46h | A payment typed from a paper remittance can carry the TCN printed beside it, 16 digits with the dashes taken out. A correction or a withdrawal of the Claim names it, and is not offered without it | rates.json, claim/paperanswer.go, claim/decision.go | [REMIT] §3.5.10.2, [FAQ], [GP837] | "The Transaction Control Number (TCN) is a unique identifier assigned to each claim that is processed."; "The TCN appears on a paper remit with dashes added to improve readability. When the TCN is sent on an adjustment or void it must not include the dashes."; "A TCN is a 16-digit identifier that is assigned to each claim document or electronic record" | quoted | data | Read 2026-12-23. [REMIT] is from 2013 and its sample page masks the TCN as 4, 9, 1 and 1 digits, which is 15. The two newer documents say 16, so 16 is checked. A denial takes no number, since a denied Claim goes again as an original (N53). Built by [#4274](https://github.com/markgoho/doula-cloud/issues/4274) |
+| N46i | A payment typed from a paper remittance for a correction takes off what the replaced Claim was paid, and one the payer takes back electronically is set against what was typed | claimmoney/paper.go | [REMIT] §3.5.10.2 | "An adjustment has two components: the credit transaction (previously paid claim), and the debit transaction (adjusted claim)." | quoted | generic | The person types what the correction was paid. The credit line beside it on the remittance is worked out from what stood paid before. A payment the payer sends for the same version replaces the entry, so neither is counted twice. Built by [#4274](https://github.com/markgoho/doula-cloud/issues/4274) |
 | N46c | Delay reason 7 goes on paper with the other payer's explanation of benefits, within 30 days of that payer's decision | claim/mailing.go | [ED-7], [GB], [TG] | "Delay reason 7 is not valid when NY Medicaid is the primary payer for a service."; "with paper claims, include an Explanation of Medical Benefits"; "If billed on paper supply the primary EOMB." | quoted | data | eMedNY takes 7 electronically, from a claim that names the other payer and what it paid. DoulaCloud sends every Claim with Medicaid as the only payer, so 7 on one would be untrue. [BG] p. 9: "Providers of doula services are not required to bill other insurance or Medicare before Medicaid." Decided on [#4040](https://github.com/markgoho/doula-cloud/issues/4040) |
 | N46d | A mailed Claim is counted from the day the Practice mailed it, on or after the last Visit and the day the delay ended and within the reason's days. One mailed by its last day can be recorded after that day | claim/mailing.go, claim/mailings.go | [540.6](a)(4) | "upon its receipt by the department or its fiscal agent" | inferred | generic | The regulation counts the day the claim arrives, which nobody here can see. The screen says it must arrive within the days, and the record keeps the day it was mailed. Every check is made as of that day, whenever it is recorded: the payer's days, the Claim's Problems and the Certification Statements ([#4232](https://github.com/markgoho/doula-cloud/issues/4232)) |
 | N46e | A mailed Claim the payer has not answered can be mailed again under the same number, within the reason's days and before the Claim's last day, and its standing counts from the newest mailing. It uses no resubmission | claim/mailings.go | [GB] | "If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days of the date of notification" | inferred | generic | The words are about a claim the payer answered. No source read says what to do about a paper claim that never got an answer, so a second mailing is held to the same days as the first. Q-EMED-17 |
@@ -526,14 +528,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 21 | 46 | 15 |
+| New York fee-for-service | 22 | 47 | 15 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 21 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **89** | **141** | **15** |
+| **All** | **90** | **142** | **15** |
 
 <!-- end -->
 
@@ -734,7 +736,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **BG**: eMedNY, [Doula Services Professional Billing Guidelines](https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf), January 2024
 - **GB**: eMedNY, [Information for All Providers, General Billing](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf), June 9, 2025
 - **GPOL**: eMedNY, [Information for All Providers, General Policy](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf), version 2022-2, December 30, 2022
-- **GP837**: eMedNY, [General Professional Billing Guidelines](https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf), January 2022, the entries for CLM05-3 and REF F8
+- **GP837**: eMedNY, [General Professional Billing Guidelines](https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf), January 2022, the entries for CLM05-3 and REF F8, and the TCN
 - **TG**: eMedNY, [Guide to Timely Billing](https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf), 2018
 - **DF**: eMedNY, [FAQs on Delayed Claim Submission](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf), file dated January 6, 2021
 - **FOD-7000**: eMedNY, [Submitting Claims over Two Years Old](https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7000_Subm_Claims_over_2_Years_Old_7-15-11.pdf), the review form; it takes requests by fax and email, so it is later than the date in its address
@@ -747,7 +749,8 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **ED-11**: eMedNY, [Edit 02166, Delay Reason 11 (Other Delay) Invalid](https://www.emedny.org/listserv/Midwife/Midwife_Edit_02166_-_Delay_Reason_11_Other_Delay_Invalid_will_pend_Prof_and_Dental_paper_claims_04-29-14.pdf), April 29, 2014
 - **ED-15**: eMedNY, [Claims delayed due to Natural Disaster](https://www.emedny.org/Listserv/eMedNYGeneralUpdates/Claims_delayed_due_to_Natural_Disaster_-_5-5-23.pdf), May 5, 2023
 - **ED-7**: eMedNY, [Paper Claims and Edit 02162, Delay Reason Code 7 (Third Party Processing Delay) Invalid](https://www.emedny.org/listserv/eMedNYGeneralUpdates/Paper_Claims_02162_Delay_Code7_Processing_Delay_06-13-13.pdf), June 13, 2013
-- **FAQ**: eMedNY, [HIPAA Support FAQs](https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*), GB01 and "Retros 835", updated June 1, 2026
+- **FAQ**: eMedNY, [HIPAA Support FAQs](https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*), GB01, CP10 and "Retros 835", updated June 1, 2026
+- **REMIT**: eMedNY, [Remittance Advice Guideline](https://www.emedny.org/ProviderManuals/AllProviders/General_Remittance_Guidelines.pdf), version 2013-01, July 31, 2013, the Practitioner Claim Detail
 - **ETIN**: eMedNY, [ETIN](https://www.emedny.org/info/etin/)
 - **TPG**: eMedNY, [Trading Partner Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf), version 3.1.2, July 7, 2026
 - **OSC**: New York State Comptroller, [audit 2024-S-34](https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf), September 25, 2026
@@ -812,6 +815,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [ED-15]: https://www.emedny.org/Listserv/eMedNYGeneralUpdates/Claims_delayed_due_to_Natural_Disaster_-_5-5-23.pdf
 [ED-7]: https://www.emedny.org/listserv/eMedNYGeneralUpdates/Paper_Claims_02162_Delay_Code7_Processing_Delay_06-13-13.pdf
 [FAQ]: https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*
+[REMIT]: https://www.emedny.org/ProviderManuals/AllProviders/General_Remittance_Guidelines.pdf
 [ETIN]: https://www.emedny.org/info/etin/
 [TPG]: https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf
 [OSC]: https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf

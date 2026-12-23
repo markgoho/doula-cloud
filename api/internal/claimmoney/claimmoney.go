@@ -1,6 +1,7 @@
 // Package claimmoney is what payers paid the Practice, read for its money
 // views (#3477, spec #3461): each remittance's deposit with the Claims it
-// paid, labeled by the payer that sent it. It only reads. A payer's money is
+// paid, labeled by the payer that sent it, and each payment a person entered
+// from a paper remittance (#4274). It only reads. A payer's money is
 // never an Invoice's payment and never passes through Stripe, so a partial
 // payment of a Claim changes no Invoice.
 package claimmoney
@@ -15,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/personname"
@@ -59,19 +61,30 @@ type DepositClaim struct {
 }
 
 // Deposit is one remittance's payment: the trace number a bank statement
-// shows, the payer, the day, the total and the Claims it paid.
+// shows, the payer, the day, the total and the Claims it paid. One entered from
+// paper has no trace number, and FromPaper says who entered it.
 type Deposit struct {
-	TraceNumber string         `json:"traceNumber"`
+	ID          string         `json:"id"`
+	TraceNumber string         `json:"traceNumber,omitempty"`
+	FromPaper   *PaperEntry    `json:"fromPaper,omitempty"`
 	PayerName   string         `json:"payerName"`
 	PaidOn      string         `json:"paidOn"`
 	TotalCents  int64          `json:"totalCents"`
 	Claims      []DepositClaim `json:"claims"`
 }
 
-// PayerTotal is what one payer paid in the period.
+// PaperEntry is who entered a payment from a paper remittance, and when.
+type PaperEntry struct {
+	EnteredByName string `json:"enteredByName"`
+	EnteredOn     string `json:"enteredOn"`
+}
+
+// PayerTotal is what one payer paid in the period. PaperCents is the part of it
+// entered from paper.
 type PayerTotal struct {
 	PayerName  string `json:"payerName"`
 	TotalCents int64  `json:"totalCents"`
+	PaperCents int64  `json:"paperCents,omitzero"`
 	ClaimCount int    `json:"claimCount"`
 }
 
@@ -115,10 +128,10 @@ func parsePeriod(from, to string) (period, map[string]string) {
 	return period{from: sql.NullString{String: from, Valid: true}, to: sql.NullString{String: to, Valid: true}}, nil
 }
 
-type cursor struct{ day, trace string }
+type cursor struct{ day, id string }
 
 func encodeCursor(c cursor) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(c.day + "|" + c.trace))
+	return base64.RawURLEncoding.EncodeToString([]byte(c.day + "|" + c.id))
 }
 
 func decodeCursor(raw string) (cursor, bool) {
@@ -126,11 +139,11 @@ func decodeCursor(raw string) (cursor, bool) {
 	if err != nil {
 		return cursor{}, false
 	}
-	day, trace, ok := strings.Cut(string(b), "|")
-	if _, perr := time.Parse(dayLayout, day); !ok || perr != nil || trace == "" {
+	day, id, ok := strings.Cut(string(b), "|")
+	if _, perr := time.Parse(dayLayout, day); !ok || perr != nil || id == "" {
 		return cursor{}, false
 	}
-	return cursor{day: day, trace: trace}, true
+	return cursor{day: day, id: id}, true
 }
 
 // PaymentDay is the calendar day a payment is dated: the day the payer paid,
@@ -161,11 +174,11 @@ var withPayer = sync.OnceValue(func() string {
 func quote(s string) string { return strings.ReplaceAll(s, "'", "''") }
 
 // inPeriod is the period's test on a payment's day, with its bounds as $3, $4.
-const inPeriod = `($3::date IS NULL OR (` + PaymentDay + ` >= $3::date AND ` + PaymentDay + ` <= $4::date))`
+const inPeriod = `($3::date IS NULL OR (p.day >= $3::date AND p.day <= $4::date))`
 
 // moves is the money in a payment. A zero payment is a denial, which is the
 // Claim's own screen's to show; it is not a deposit.
-const moves = `p.practice_id = $1 AND p.paid_cents <> 0 AND ` + inPeriod
+const moves = `p.paid_cents <> 0 AND ` + inPeriod
 
 // Handler reads the Practice's claim payments: GET with ?paidFrom=, ?paidTo=
 // (both or neither, YYYY-MM-DD, both included, in the Practice's zone) and
@@ -206,24 +219,28 @@ func Handler() apierr.Endpoint[Response] {
 
 func depositsQuery() string {
 	return `
-SELECT p.trace_number, MIN(` + PaymentDay + `)::text,
-       CASE WHEN COUNT(*) = COUNT(pid.ours) AND COUNT(DISTINCT pid.ours) = 1 THEN MIN(pid.ours) ELSE MIN(` + payerLabel + `) END,
-       SUM(p.paid_cents)
-  FROM claim_payments p` + withPayer() + `
- WHERE ` + moves + `
- GROUP BY p.trace_number
-HAVING $5::date IS NULL OR (MIN(` + PaymentDay + `), p.trace_number) < ($5::date, $6::text)
- ORDER BY MIN(` + PaymentDay + `) DESC, p.trace_number DESC
- LIMIT $7`
+SELECT d.id, d.trace_number, d.day::text, d.payer, d.cents, COALESCE(s.name, $8), COALESCE((a.recorded_at AT TIME ZONE $2)::date::text, '')
+  FROM (SELECT p.deposit AS id, p.trace_number, p.entry, MIN(p.day) AS day,
+               CASE WHEN COUNT(*) = COUNT(pid.ours) AND COUNT(DISTINCT pid.ours) = 1 THEN MIN(pid.ours) ELSE MIN(` + payerLabel + `) END AS payer,
+               SUM(p.paid_cents) AS cents
+          FROM ` + payments + withPayer() + `
+         WHERE ` + moves + `
+         GROUP BY p.deposit, p.trace_number, p.entry
+        HAVING $5::date IS NULL OR (MIN(p.day), p.deposit) < ($5::date, $6::text)
+         ORDER BY MIN(p.day) DESC, p.deposit DESC
+         LIMIT $7) d
+  LEFT JOIN claim_payer_answers a ON a.id = d.entry
+  LEFT JOIN staff s ON s.id = a.recorded_by AND s.deleted_at IS NULL
+ ORDER BY d.day DESC, d.id DESC`
 }
 
 const totalsQuery = `
-SELECT COALESCE(SUM(p.paid_cents), 0), COUNT(DISTINCT p.trace_number) FROM claim_payments p WHERE ` + moves
+SELECT COALESCE(SUM(p.paid_cents), 0), COUNT(DISTINCT p.deposit) FROM ` + payments + ` WHERE ` + moves
 
 func payersQuery() string {
 	return `
-SELECT COALESCE(pid.ours, ` + payerLabel + `), SUM(p.paid_cents), COUNT(DISTINCT p.claim_id)
-  FROM claim_payments p` + withPayer() + `
+SELECT COALESCE(pid.ours, ` + payerLabel + `), SUM(p.paid_cents), COALESCE(SUM(p.paid_cents) FILTER (WHERE p.entry IS NOT NULL), 0), COUNT(DISTINCT p.claim_id)
+  FROM ` + payments + withPayer() + `
  WHERE ` + moves + `
  GROUP BY 1 ORDER BY 2 DESC, 1`
 }
@@ -231,37 +248,41 @@ SELECT COALESCE(pid.ours, ` + payerLabel + `), SUM(p.paid_cents), COUNT(DISTINCT
 // claimsQuery lists a Claim's payments as they arrived. A reversal comes before
 // the payment that replaces it when one remittance brought both.
 const claimsQuery = `
-SELECT p.trace_number, p.claim_id, c.engagement_id, cl.given_name, cl.preferred_name, cl.family_name,
+SELECT p.deposit, p.claim_id, c.engagement_id, cl.given_name, cl.preferred_name, cl.family_name,
        COALESCE((SELECT MIN(l.service_date)::text FROM claim_lines l WHERE l.version_id = p.version_id), ''),
        p.paid_cents,
        COALESCE((SELECT SUM(l.expected_cents) FROM claim_lines l WHERE l.version_id = p.version_id), 0),
-       (SELECT SUM(q.paid_cents) FROM claim_payments q WHERE q.version_id = p.version_id AND (q.received_at, q.status_code IS DISTINCT FROM '22', q.id) <= (p.received_at, p.status_code IS DISTINCT FROM '22', p.id))
-  FROM claim_payments p
+       p.so_far
+  FROM (SELECT p.*, SUM(p.paid_cents) OVER (PARTITION BY p.version_id ORDER BY p.at, p.is_payment, p.id) AS so_far FROM ` + payments + `) p
   JOIN claims c ON c.id = p.claim_id
   JOIN engagements e ON e.id = c.engagement_id
   JOIN clients cl ON cl.id = e.client_id
- WHERE p.practice_id = $1 AND p.paid_cents <> 0 AND p.trace_number = ANY($2)
- ORDER BY p.trace_number, cl.family_name, cl.given_name, p.claim_id, p.received_at, p.status_code IS DISTINCT FROM '22', p.id`
+ WHERE p.paid_cents <> 0 AND p.deposit = ANY($3)
+ ORDER BY p.deposit, cl.family_name, cl.given_name, p.claim_id, p.at, p.is_payment, p.id`
 
 func read(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, after *cursor) (Response, error) {
-	var cutDay, cutTrace sql.NullString
+	var cutDay, cutID sql.NullString
 	if after != nil {
 		cutDay = sql.NullString{String: after.day, Valid: true}
-		cutTrace = sql.NullString{String: after.trace, Valid: true}
+		cutID = sql.NullString{String: after.id, Valid: true}
 	}
 	resp := Response{Deposits: []Deposit{}, Payers: []PayerTotal{}}
-	rows, err := tx.QueryContext(ctx, depositsQuery(), practiceID, zone, per.from, per.to, cutDay, cutTrace, pageSize+1)
+	rows, err := tx.QueryContext(ctx, depositsQuery(), practiceID, zone, per.from, per.to, cutDay, cutID, pageSize+1, activity.DepartedStaffName)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return resp, fmt.Errorf("claimmoney: deposits: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	traces := []string{}
+	ids := []string{}
 	for rows.Next() {
 		var d Deposit
-		if err := rows.Scan(&d.TraceNumber, &d.PaidOn, &d.PayerName, &d.TotalCents); err != nil {
+		var entry PaperEntry
+		if err := rows.Scan(&d.ID, &d.TraceNumber, &d.PaidOn, &d.PayerName, &d.TotalCents, &entry.EnteredByName, &entry.EnteredOn); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return resp, fmt.Errorf("claimmoney: scan deposit: %w", err)
+		}
+		if entry.EnteredOn != "" {
+			d.FromPaper = &entry
 		}
 		d.Claims = []DepositClaim{}
 		resp.Deposits = append(resp.Deposits, d)
@@ -273,13 +294,13 @@ func read(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, 
 	if len(resp.Deposits) > pageSize {
 		resp.Deposits, resp.HasMore = resp.Deposits[:pageSize], true
 		last := resp.Deposits[pageSize-1]
-		next := encodeCursor(cursor{day: last.PaidOn, trace: last.TraceNumber})
+		next := encodeCursor(cursor{day: last.PaidOn, id: last.ID})
 		resp.NextCursor = &next
 	}
 	for _, d := range resp.Deposits {
-		traces = append(traces, d.TraceNumber)
+		ids = append(ids, d.ID)
 	}
-	if err := attachClaims(ctx, tx, practiceID, traces, resp.Deposits); err != nil {
+	if err := attachClaims(ctx, tx, practiceID, zone, ids, resp.Deposits); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return resp, err
 	}
@@ -299,7 +320,7 @@ func readPayers(ctx context.Context, tx *sql.Tx, practiceID, zone string, per pe
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var p PayerTotal
-		if err := rows.Scan(&p.PayerName, &p.TotalCents, &p.ClaimCount); err != nil {
+		if err := rows.Scan(&p.PayerName, &p.TotalCents, &p.PaperCents, &p.ClaimCount); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return fmt.Errorf("claimmoney: scan payer: %w", err)
 		}
@@ -312,32 +333,32 @@ func readPayers(ctx context.Context, tx *sql.Tx, practiceID, zone string, per pe
 	return nil
 }
 
-func attachClaims(ctx context.Context, tx *sql.Tx, practiceID string, traces []string, deposits []Deposit) error {
-	if len(traces) == 0 {
+func attachClaims(ctx context.Context, tx *sql.Tx, practiceID, zone string, ids []string, deposits []Deposit) error {
+	if len(ids) == 0 {
 		return nil
 	}
-	byTrace := map[string]*Deposit{}
+	byID := map[string]*Deposit{}
 	for i := range deposits {
-		byTrace[deposits[i].TraceNumber] = &deposits[i]
+		byID[deposits[i].ID] = &deposits[i]
 	}
-	rows, err := tx.QueryContext(ctx, claimsQuery, practiceID, traces)
+	rows, err := tx.QueryContext(ctx, claimsQuery, practiceID, zone, ids)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("claimmoney: claims: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
-		var trace, given string
+		var id, given string
 		var preferred, family sql.NullString
 		var c DepositClaim
 		var versionPaid int64
-		if err := rows.Scan(&trace, &c.ClaimID, &c.EngagementID, &given, &preferred, &family, &c.ServiceOn, &c.PaidCents, &c.ExpectedCents, &versionPaid); err != nil {
+		if err := rows.Scan(&id, &c.ClaimID, &c.EngagementID, &given, &preferred, &family, &c.ServiceOn, &c.PaidCents, &c.ExpectedCents, &versionPaid); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return fmt.Errorf("claimmoney: scan claim: %w", err)
 		}
 		c.ClientName = personname.Full(given, preferred.String, family.String)
 		c.State = stateOf(c.PaidCents, versionPaid, c.ExpectedCents)
-		d := byTrace[trace]
+		d := byID[id]
 		d.Claims = append(d.Claims, c)
 	}
 	if err := rows.Err(); err != nil {

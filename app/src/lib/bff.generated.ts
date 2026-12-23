@@ -649,6 +649,7 @@ export interface ClaimPaperQuestion {
 	from: string;
 	again?: boolean;
 	tooLate?: string;
+	number: PayerratesPaperNumber;
 }
 
 export type ClaimPayerAnswer = 'paid' | 'denied_too_late' | 'denied' | 'paid_at_zero';
@@ -749,6 +750,7 @@ export interface ClaimSpokenAnswer {
 	reference?: string;
 	paidCents?: number;
 	reason?: string;
+	claimNumber?: string;
 	recordedByName: string;
 	recordedOn: string;
 	replaced: boolean;
@@ -905,7 +907,9 @@ export interface ClaimchargeMissing {
 }
 
 export interface ClaimmoneyDeposit {
-	traceNumber: string;
+	id: string;
+	traceNumber?: string;
+	fromPaper?: ClaimmoneyPaperEntry;
 	payerName: string;
 	paidOn: string;
 	totalCents: number;
@@ -922,9 +926,15 @@ export interface ClaimmoneyDepositClaim {
 	state: ClaimmoneyState;
 }
 
+export interface ClaimmoneyPaperEntry {
+	enteredByName: string;
+	enteredOn: string;
+}
+
 export interface ClaimmoneyPayerTotal {
 	payerName: string;
 	totalCents: number;
+	paperCents?: number;
 	claimCount: number;
 }
 
@@ -2628,6 +2638,12 @@ export interface PayerratesLimit {
 }
 
 export type PayerratesLimitKind = 'count' | 'minimum-minutes';
+
+export interface PayerratesPaperNumber {
+	name: string;
+	digits: number;
+	source: string;
+}
 
 export interface PayerratesPaperRemittance {
 	form: string;
