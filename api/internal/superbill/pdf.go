@@ -109,9 +109,16 @@ func (f Frozen) Text() []string {
 	for _, l := range f.Lines {
 		out = append(out, l.text()...)
 	}
-	out = append(out, "",
-		"Total charges: "+money.Dollars(f.TotalCents()),
-		"Amount paid: "+money.Dollars(f.AmountPaidCents), "",
+	out = append(out, "", "Total charges: "+money.Dollars(f.TotalCents()), "")
+	if len(f.Payments) > 0 {
+		out = append(out, "Payments")
+		for _, p := range f.Payments {
+			out = append(out, p.text())
+		}
+		out = append(out, "")
+	}
+	out = append(out,
+		totalPaidLabel+money.Dollars(f.AmountPaidCents), "",
 		"This Superbill itemizes care that has been paid for. The payer decides whether to reimburse the patient.")
 	return out
 }
@@ -121,6 +128,14 @@ func derefString(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+func (p FrozenPayment) text() string {
+	what := "Refund"
+	if p.Method != nil {
+		what = paymentMethodNames[*p.Method]
+	}
+	return day(p.PaidOn) + " | " + what + " | " + money.Dollars(p.AmountCents)
 }
 
 func (l FrozenLine) text() []string {
@@ -145,21 +160,44 @@ func (l FrozenLine) text() []string {
 	return out
 }
 
+const (
+	headingHeight = 8
+	lineHeight    = 6
+	gapHeight     = 3
+
+	totalPaidLabel = "Total paid for the whole course of care: "
+)
+
+// keepWithNext starts a new page when height does not fit on this one, so a
+// heading is never the last thing on a page, nor the total paid the first.
+func keepWithNext(pdf *pdffont.Doc, height float64) {
+	_, page := pdf.GetPageSize()
+	_, bottom := pdf.GetAutoPageBreak()
+	if pdf.GetY()+height > page-bottom {
+		pdf.AddPage()
+	}
+}
+
 // RenderPDF draws the frozen Superbill, fresh on every call and never
 // stored. Staff and the portal both call it on LoadFrozen's answer, so the
 // same Superbill gives the same bytes.
 func RenderPDF(f Frozen) ([]byte, error) {
 	pdf := pdffont.New()
-	for i, line := range f.Text() {
+	lines := f.Text()
+	for i, line := range lines {
 		switch {
 		case i == 0:
 			pdf.Paragraph(pdffont.Bold, 18, 10, line)
-		case line == "Provider" || line == "Patient" || line == "Services":
-			pdf.Paragraph(pdffont.Bold, 13, 8, line)
+		case line == "Provider" || line == "Patient" || line == "Services" || line == "Payments":
+			keepWithNext(pdf, headingHeight+2*lineHeight)
+			pdf.Paragraph(pdffont.Bold, 13, headingHeight, line)
 		case line == "":
-			pdf.Ln(3)
+			pdf.Ln(gapHeight)
 		default:
-			pdf.Paragraph(pdffont.Regular, 11, 6, line)
+			if i+2 < len(lines) && strings.HasPrefix(lines[i+2], totalPaidLabel) {
+				keepWithNext(pdf, 2*lineHeight+gapHeight)
+			}
+			pdf.Paragraph(pdffont.Regular, 11, lineHeight, line)
 		}
 	}
 	var buf bytes.Buffer

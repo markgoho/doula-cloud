@@ -31,6 +31,18 @@ type Moment struct {
 	Minutes *int
 	// Recorded is the type a Staff member gave it, nil where nobody has.
 	Recorded *Type
+	// PlannedEnd is when it is planned to end, nil where no end was given.
+	PlannedEnd *time.Time
+}
+
+// Given reports whether the care is over by now, so a billing line may state
+// it (#4020): the Visit began, and its length is recorded or its planned end
+// has passed. One with neither counts from its start.
+func (m Moment) Given(now time.Time) bool {
+	if m.Start.After(now) {
+		return false
+	}
+	return m.Minutes != nil || m.PlannedEnd == nil || !m.PlannedEnd.After(now)
 }
 
 // StartDay is the Practice's calendar day the Visit began on.

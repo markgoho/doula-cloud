@@ -32,7 +32,7 @@ const (
 )
 
 var reasonWords = map[ReasonCode]string{
-	ReasonNotYet:           "This Visit has not happened yet",
+	ReasonNotYet:           "This Visit is not over yet",
 	ReasonNotYours:         "Another Doula rendered this Visit",
 	ReasonOnClaim:          "Already on a Claim",
 	ReasonOnSuperbill:      "Already on a Superbill",
@@ -87,7 +87,7 @@ func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visi
 	for rows.Next() {
 		var f visitFound
 		if err := rows.Scan(&f.opt.VisitID, &f.opt.RenderingStaffID, &f.row.loginDeleted, &f.opt.RenderingName, &f.billed,
-			&f.row.hasStart, &f.row.moment.Start, &f.row.moment.Minutes, &f.row.moment.Recorded, &f.row.place); err != nil {
+			&f.row.hasStart, &f.row.moment.Start, &f.row.moment.Minutes, &f.row.moment.Recorded, &f.row.moment.PlannedEnd, &f.row.place); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -127,7 +127,7 @@ func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 			opt.ServiceDate = bills.date
 			var code ReasonCode
 			switch {
-			case f.row.moment.Start.After(now):
+			case !f.row.moment.Given(now):
 				code = ReasonNotYet
 			case f.billed != nil && *f.billed == "claim":
 				code = ReasonOnClaim

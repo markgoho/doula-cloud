@@ -326,6 +326,11 @@ var dataTables = []DataTable{
 		Stays:      followsRow,
 		ExportFile: "superbill_line.csv",
 	},
+	{
+		Name:       "superbill_payments",
+		Stays:      followsRow,
+		ExportFile: "superbill_payment.csv",
+	},
 	noticeTable("superbill_notice_outbox"),
 	{
 		Name:        "visit_billing_claims",

@@ -45,7 +45,7 @@ func TestRenderPDF_ReadsWhatIsMissingAsNotProvidedAndNeverPromisesPayment(t *tes
 		"NPI: not provided | Taxonomy: 374J00000X",
 		"Mar 2, 2027 | Postpartum visit | 99600 | 2 units | $1.00",
 		"Place of service: 99 | Diagnosis: Z39.2",
-		"Amount paid: $1,234.56",
+		"Total paid for the whole course of care: $1,234.56",
 	} {
 		if !strings.Contains(got, norm.NFC.String(want)) {
 			t.Errorf("PDF text lacks %q:\n%s", want, got)

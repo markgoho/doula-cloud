@@ -50,7 +50,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 	{
 		label: 'Insurance',
 		kinds: [
-			{ name: 'Superbills', files: ['superbill.csv', 'superbill_line.csv'] },
+			{ name: 'Superbills', files: ['superbill.csv', 'superbill_line.csv', 'superbill_payment.csv'] },
 			{ name: 'Payers', files: ['payer_period.csv'] },
 			{ name: 'Eligibility checks', files: ['eligibility_check.csv'] },
 			{ name: 'Payer enrollments', files: ['payer_enrollment.csv'] },

@@ -66,6 +66,9 @@ type Frozen struct {
 	Client          Client
 	Provider        Provider
 	Lines           []FrozenLine
+	// Payments is empty on a Superbill issued before #3980, which froze only
+	// the total.
+	Payments []FrozenPayment
 }
 
 // TotalCents is the charges on every line.
@@ -140,6 +143,10 @@ func LoadFrozen(ctx context.Context, tx *sql.Tx, superbillID string) (Frozen, er
 	client.GivenName = *given
 	f.Client = client
 	f.Reference, f.IssuedOn, f.AmountPaidCents = *ref, *issuedOn, *paid
+	if f.Payments, err = readFrozenPayments(ctx, tx, superbillID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return f, err
+	}
 	rows, err := tx.QueryContext(ctx,
 		`SELECT service_date::text, service_type::text, procedure_code, modifier, units, place_of_service,
 		        diagnosis_code, charge_cents, staff_name, staff_npi, staff_certification

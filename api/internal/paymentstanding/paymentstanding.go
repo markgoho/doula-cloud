@@ -29,6 +29,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 )
 
 // Standing is where a Payment (a 'manual' or 'stripe' payments row)
@@ -74,6 +75,17 @@ const (
 // -- a Payment, which has a standing -- rather than a reversal or Refund
 // row pointing at one.
 const ArrivedExpr = `p.kind IN ('manual', 'stripe')`
+
+// PaidOn is the calendar day, YYYY-MM-DD, a payments row's paid_at falls on
+// at a Practice in zone. A Payment recorded by hand holds the day that was
+// typed as UTC midnight, so its day is read back in UTC; every other row
+// holds the instant it was recorded, whose day is the Practice's.
+func PaidOn(paidAt time.Time, recordedByHand bool, zone *time.Location) string {
+	if recordedByHand {
+		zone = time.UTC
+	}
+	return paidAt.In(zone).Format(time.DateOnly)
+}
 
 // RefundedSumExpr is how much the payments rows aliased pt it is
 // aggregated over returned, as a positive number and 0 when there are

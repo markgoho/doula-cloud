@@ -212,8 +212,8 @@ func PracticeToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, 
 }
 
 // PostDraftHandler starts a Superbill draft on an Engagement with one line
-// for each Visit that has already happened and is not on a Superbill that is
-// not void.
+// for each Visit whose care has been given (visit.Moment.Given) and that is
+// not on a Superbill that is not void.
 func PostDraftHandler() apierr.Endpoint[DraftView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		ctx, tx := r.Context(), c.Tx
@@ -294,23 +294,27 @@ func recordActivity(ctx context.Context, c staffauth.Call, superbillID string, a
 
 func draftedLines(ctx context.Context, tx *sql.Tx, engagementID string, endedOn *string, kind string, zone *time.Location) ([]LineRequest, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, v.staff_id, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type
+		`SELECT v.id, v.staff_id, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type, v.scheduled_end_at
 		   FROM visits v
-		  WHERE v.engagement_id = $1 AND v.scheduled_at < $2
+		  WHERE v.engagement_id = $1 AND COALESCE(v.started_at, v.scheduled_at) IS NOT NULL
 		    AND NOT EXISTS (SELECT 1 FROM visit_billing_claims b WHERE b.visit_id = v.id)
-		  ORDER BY v.scheduled_at, v.id`, engagementID, clock.Now(ctx))
+		  ORDER BY COALESCE(v.started_at, v.scheduled_at), v.id`, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
 	}
 	defer func() { _ = rows.Close() }()
+	now := clock.Now(ctx)
 	lines := []LineRequest{}
 	for rows.Next() {
 		var visitID, staffID string
 		var m visit.Moment
-		if err := rows.Scan(&visitID, &staffID, &m.Start, &m.Minutes, &m.Recorded); err != nil {
+		if err := rows.Scan(&visitID, &staffID, &m.Start, &m.Minutes, &m.Recorded, &m.PlannedEnd); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
+		}
+		if !m.Given(now) {
+			continue
 		}
 		st := DefaultServiceType(m, endedOn, zone, kind)
 		code := DefaultProcedureCode(st)

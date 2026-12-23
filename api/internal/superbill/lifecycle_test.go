@@ -49,6 +49,9 @@ func TestErasure_BlanksTheFrozenClientColumnsAndTheVoidReasonOfEverySuperbill(t 
 	linesBefore := testdb.Scalar[string](t, e.DB.Admin,
 		`SELECT string_agg(service_date::text || procedure_code || charge_cents::text, ',' ORDER BY id) FROM superbill_lines WHERE superbill_id = $1`, issued)
 
+	const printed = `SELECT string_agg(paid_on::text || method::text || amount_cents::text, ',' ORDER BY position) FROM superbill_payments WHERE superbill_id = $1`
+	paymentsBefore := testdb.Scalar[string](t, e.DB.Admin, printed, issued)
+
 	reqtest.ExpectStatus(t, http.MethodPost, e.erasureURL(e.Engagement.Client.ID), http.StatusOK, e.SignedIn)
 
 	const frozen = `client_given_name IS NULL AND client_family_name IS NULL AND client_date_of_birth IS NULL
@@ -69,6 +72,9 @@ func TestErasure_BlanksTheFrozenClientColumnsAndTheVoidReasonOfEverySuperbill(t 
 		`SELECT string_agg(service_date::text || procedure_code || charge_cents::text, ',' ORDER BY id) FROM superbill_lines WHERE superbill_id = $1`, issued)
 	if linesAfter == "" || linesAfter != linesBefore {
 		t.Errorf("lines = %q, want the dates, codes and amounts kept as %q", linesAfter, linesBefore)
+	}
+	if after := testdb.Scalar[string](t, e.DB.Admin, printed, issued); after == "" || after != paymentsBefore {
+		t.Errorf("Payments = %q, want the days, methods and amounts kept as %q", after, paymentsBefore)
 	}
 	if got := testdb.Scalar[string](t, e.DB.Admin,
 		`SELECT staff_name || staff_npi FROM superbill_lines WHERE superbill_id = $1`, issued); !strings.Contains(got, npi) {
@@ -111,7 +117,7 @@ func TestMerge_MovesTheSuperbillWithItsEngagementAndLeavesThePDFTextUnchanged(t 
 		t.Fatalf("Superbill's Engagement = %q, want it unchanged %q (not the survivor's own %q)", got, e.Engagement.ID, survivorEngagementID)
 	}
 	after := reqtest.ExpectPDF(t, http.MethodGet, e.pdfURL(issued), e.SignedIn).Body
-	if pdftext.Text(before) != pdftext.Text(after) {
+	if !strings.Contains(pdftext.Text(after), " | Cash | $100.00") || pdftext.Text(before) != pdftext.Text(after) {
 		t.Fatalf("PDF text changed by the merge:\n%s\n---\n%s", pdftext.Text(before), pdftext.Text(after))
 	}
 }

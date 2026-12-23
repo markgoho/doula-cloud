@@ -164,3 +164,23 @@ func TestServiceDay_ABirthThatRanPastMidnightTakesTheDayOfTheBirth(t *testing.T)
 		}
 	}
 }
+
+func TestMomentGiven_IsWhenTheCareIsOver(t *testing.T) {
+	now := time.Date(2027, 3, 20, 6, 0, 0, 0, time.UTC)
+	started, later, length := now.Add(-4*time.Hour), now.Add(4*time.Hour), 180
+	for _, c := range []struct {
+		name string
+		m    visit.Moment
+		want bool
+	}{
+		{"not begun", visit.Moment{Start: later}, false},
+		{"begun, with no planned end", visit.Moment{Start: started}, true},
+		{"begun, planned end ahead", visit.Moment{Start: started, PlannedEnd: &later}, false},
+		{"planned end reached", visit.Moment{Start: started, PlannedEnd: &now}, true},
+		{"planned end ahead, length recorded", visit.Moment{Start: started, PlannedEnd: &later, Minutes: &length}, true},
+	} {
+		if got := c.m.Given(now); got != c.want {
+			t.Errorf("%s: given = %t, want %t", c.name, got, c.want)
+		}
+	}
+}

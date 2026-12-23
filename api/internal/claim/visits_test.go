@@ -3,6 +3,7 @@ package claim_test
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/fixture"
@@ -72,4 +73,22 @@ func TestVisits_ANoRoleStaffMemberIsRefused(t *testing.T) {
 func TestDraft_RefusesAVisitThatHasNotHappenedYet(t *testing.T) {
 	e := newEnv(t)
 	e.draftRefused(http.StatusConflict, e.visit("2027-04-30", 45))
+}
+
+func TestDraft_RefusesAVisitStillGoingOnUntilItsLengthIsRecorded(t *testing.T) {
+	e := newEnv(t)
+	goingOn := e.visit("2027-03-05", 0)
+	e.Exec(`UPDATE visits SET started_at = NULL, scheduled_at = $2, scheduled_end_at = $3 WHERE id = $1`,
+		goingOn, today.Add(-4*time.Hour), today.Add(4*time.Hour))
+
+	if o := e.visitOptions()[0]; o.ReasonCode != claim.ReasonNotYet || *o.Reason != "This Visit is not over yet" {
+		t.Fatalf("option = %+v, want it held until it is over", o)
+	}
+	e.draftRefused(http.StatusConflict, goingOn)
+
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 60 WHERE id = $1`, goingOn)
+	if o := e.visitOptions()[0]; !o.Pickable {
+		t.Fatalf("option = %+v, want it offered once its length is recorded", o)
+	}
+	e.draft(goingOn)
 }

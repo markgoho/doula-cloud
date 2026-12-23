@@ -131,9 +131,9 @@ func claimReference(ctx context.Context, tx *sql.Tx, practiceID string) (string,
 	return fmt.Sprintf("SB-%04d", seq), nil
 }
 
-// freeze fills every column the PDF prints, lines first: the immutability
-// trigger lets a draft's lines change and refuses an issued one's.
-func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference, issuedOn string, paidCents int64) error {
+// freeze fills every column the PDF prints, lines and Payments first: the
+// immutability triggers let a draft's change and refuse an issued one's.
+func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference, issuedOn string, payments []standingPayment) error {
 	client, err := readClient(ctx, tx, c.EngagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -150,6 +150,10 @@ func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, refe
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
+	if err := freezePayments(ctx, tx, c.PracticeID, superbillID, payments); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
 	_, err = tx.ExecContext(ctx,
 		`UPDATE superbills SET status = 'issued', reference = $2, issued_at = $3, issued_by = $4, amount_paid_cents = $5,
 		        client_given_name = $6, client_family_name = $7, client_date_of_birth = $8, client_address_line1 = $9,
@@ -158,7 +162,7 @@ func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, refe
 		        provider_address_region = $18, provider_address_postal_code = $19, provider_phone = $20, provider_ein = $21, provider_npi = $22,
 		        issued_on = $23
 		  WHERE id = $1`,
-		superbillID, reference, clock.Now(ctx), c.StaffID, paidCents,
+		superbillID, reference, clock.Now(ctx), c.StaffID, sumPayments(payments),
 		client.GivenName, client.FamilyName, client.DateOfBirth, client.AddressLine1,
 		client.AddressLine2, client.AddressLocality, client.AddressRegion, client.AddressPostalCode,
 		p.BillingName, p.AddressLine1, p.AddressLine2, p.AddressLocality,
@@ -244,17 +248,17 @@ func IssueHandler() apierr.Endpoint[DraftView] {
 		if refused {
 			return
 		}
-		paid, total, err := paidAndTotal(ctx, tx, c.EngagementID, lines)
+		payments, total, err := paymentsAndTotal(ctx, tx, c.EngagementID, lines)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		if total > paid {
+		if total > sumPayments(payments) {
 			refuse(w, MsgOverAmountPaid, DetailOverAmountPaid, "Lower the charges until they come to no more than has been paid")
 			return
 		}
-		view, err := issue(ctx, tx, c, superbillID, today, lines, paid)
+		view, err := issue(ctx, tx, c, superbillID, today, lines, payments)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -272,25 +276,25 @@ func linesTotal(lines []issuableLine) int64 {
 	return total
 }
 
-func paidAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, lines []issuableLine) (paid, total int64, err error) {
-	if paid, err = AmountPaidCents(ctx, tx, engagementID); err != nil {
+func paymentsAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, lines []issuableLine) (payments []standingPayment, total int64, err error) {
+	if payments, err = readStandingPayments(ctx, tx, engagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return 0, 0, err
+		return nil, 0, err
 	}
 	if total, err = IssuedChargesCents(ctx, tx, engagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return 0, 0, err
+		return nil, 0, err
 	}
-	return paid, total + linesTotal(lines), nil
+	return payments, total + linesTotal(lines), nil
 }
 
-func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, paid int64) (DraftView, error) {
+func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, payments []standingPayment) (DraftView, error) {
 	reference, err := claimReference(ctx, tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
-	if err := freeze(ctx, tx, c, superbillID, reference, issuedOn, paid); err != nil {
+	if err := freeze(ctx, tx, c, superbillID, reference, issuedOn, payments); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
