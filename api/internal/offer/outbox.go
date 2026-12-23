@@ -131,24 +131,21 @@ func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pen
 	}
 
 	link := w.AppBaseURL + "/offers/" + p.offerID + "#token=" + p.inviteToken.String
-	sendErr := w.Sender.Send(ctx, mail.Message{
+	return wrapOutboxErr(inner.SendOne(ctx, tx, outbox.RowMeta{ID: p.id, AttemptCount: p.attemptCount}, now, mail.Message{
 		To:      p.address,
 		From:    w.From,
 		ReplyTo: w.ReplyTo,
 		Subject: offerSubject,
 		Text:    offerText(link, p.accessCode.String),
-	})
-	if sendErr != nil {
-		return wrapOutboxErr(inner.MarkFailed(ctx, tx, p.id, p.attemptCount, sendErr, now))
-	}
-	// access_code_sent_at is the Offer's own record that its code is in
-	// the post -- 00030 gave the column, and this is the only moment that
-	// is true.
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE engagement_offers SET access_code_sent_at = $1 WHERE id = $2`, now, p.offerID,
-	); err != nil {
-		// coverage:ignore reason: DB update failure, not exercised by unit tests
-		return fmt.Errorf("offer: stamp access code sent: %w", err)
-	}
-	return wrapOutboxErr(inner.MarkSent(ctx, tx, p.id, now))
+	}, func() error {
+		// access_code_sent_at is the Offer's own record that its code is in
+		// the post (00030); a send that fails undoes it.
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE engagement_offers SET access_code_sent_at = $1 WHERE id = $2`, now, p.offerID,
+		); err != nil {
+			// coverage:ignore reason: DB update failure, not exercised by unit tests
+			return fmt.Errorf("offer: stamp access code sent: %w", err)
+		}
+		return nil
+	}))
 }

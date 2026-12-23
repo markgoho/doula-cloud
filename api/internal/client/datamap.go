@@ -321,7 +321,7 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome"}, retryState: {"last_error"}},
 		Stays:      followsRow,
 		ExportFile: "claim_submission.csv",
-		Omitted:    map[string][]string{retryState: {"attempt_count", "next_attempt_at", "last_error"}},
+		Omitted:    map[string][]string{retryState: {"attempt_count", "next_attempt_at", "last_error", "dead_lettered_at"}},
 	},
 	{
 		Name:       "claim_versions",

@@ -91,12 +91,23 @@ func TestProcessHandler_CorrectSecretRunsWorkerAndReturns200(t *testing.T) {
 	}
 }
 
-func TestProcessHandler_BeginTxFailureReturns500(t *testing.T) {
-	db := testdb.New(t)
-	handler := outbox.ProcessHandler(db.App, &stubProcessor{}, internalauth.FromSecret("correct-secret"), outbox.NotificationDoor)
-
+func TestProcessHandler_ACallerThatHasGoneReturns500(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
+	expectProcess500(ctx, t, testdb.New(t))
+}
+
+func TestProcessHandler_BeginTxFailureReturns500(t *testing.T) {
+	db := testdb.New(t)
+	if err := db.App.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	expectProcess500(t.Context(), t, db)
+}
+
+func expectProcess500(ctx context.Context, t *testing.T, db *testdb.DB) {
+	t.Helper()
+	handler := outbox.ProcessHandler(db.App, &stubProcessor{}, internalauth.FromSecret("correct-secret"), outbox.NotificationDoor)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/process", nil)
 	if err != nil {
 		t.Fatalf("build request: %v", err)

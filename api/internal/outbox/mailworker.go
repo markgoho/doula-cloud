@@ -110,9 +110,7 @@ type claimedRow[R any] struct {
 // send; ErrAlreadyDone if the row's own event already resolved elsewhere
 // (marked skipped, nothing mailed); a *DeadLetterError if no retry could help
 // (dead-lettered on the spot); or any other error to retry per
-// BackoffSchedule -- the same three outcomes a hand-written send() used to
-// reach by calling inner.MarkSent, inner.MarkDeadLetteredNow and
-// inner.MarkFailed directly. ctx and tx are threaded through Compose, not
+// BackoffSchedule, with whatever Compose wrote undone. ctx and tx are threaded through Compose, not
 // just the row and now, because two migrated kinds need them:
 // authmail.TokenMailWorker and mfarecoverymail.Worker each resolve the
 // recipient's *current* address via an authn.AccountManager call, and
@@ -125,8 +123,8 @@ type MailWorker[R any] struct {
 	Scan            func(*sql.Rows) (RowMeta, R, error)
 	Compose         func(ctx context.Context, tx *sql.Tx, row R, now time.Time) (to, subject, text string, err error)
 	// AfterSent, when set, runs in the same transaction once the row is
-	// marked sent, for a kind whose every send is also an Activity entry. An
-	// error from it fails the batch, rolling the send's mark back with it.
+	// marked sent and before the mail goes, for a kind whose every send is
+	// also an Activity entry. A failed send undoes it.
 	AfterSent func(ctx context.Context, tx *sql.Tx, row R, now time.Time) error
 }
 
@@ -158,16 +156,13 @@ func (w MailWorker[R]) handle(ctx context.Context, tx *sql.Tx, inner Worker, c c
 		if dl, ok := errors.AsType[*DeadLetterError](err); ok {
 			return inner.MarkDeadLetteredNow(ctx, tx, c.meta.ID, dl.Reason)
 		}
-		return inner.MarkFailed(ctx, tx, c.meta.ID, c.meta.AttemptCount, err, now)
-	}
-	sendErr := w.Mailer.Sender.Send(ctx, mail.Message{
-		To: to, From: w.Mailer.From, ReplyTo: w.Mailer.ReplyTo, Subject: subject, Text: text,
-	})
-	if sendErr != nil {
-		return inner.MarkFailed(ctx, tx, c.meta.ID, c.meta.AttemptCount, sendErr, now)
-	}
-	if err := inner.MarkSent(ctx, tx, c.meta.ID, now); err != nil || w.AfterSent == nil {
 		return err
 	}
-	return w.AfterSent(ctx, tx, c.row, now)
+	var alongside func() error
+	if w.AfterSent != nil {
+		alongside = func() error { return w.AfterSent(ctx, tx, c.row, now) }
+	}
+	return inner.SendOne(ctx, tx, c.meta, now, mail.Message{
+		To: to, From: w.Mailer.From, ReplyTo: w.Mailer.ReplyTo, Subject: subject, Text: text,
+	}, alongside)
 }

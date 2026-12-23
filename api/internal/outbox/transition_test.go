@@ -107,6 +107,7 @@ func TestWorker_ResolvingPendingRowsFromOutsideAWorker(t *testing.T) {
 	t.Run("dead-letter", func(t *testing.T) {
 		db := setup(t)
 		w := newTestWorker(&mail.FakeSender{}, secretB)
+		w.Now = nil
 		(&rowEnv{T: t, DB: db}).inTx(func(tx *sql.Tx) error {
 			return w.DeadLetterPending(t.Context(), tx, pendingIDs, testDeadReason)
 		})

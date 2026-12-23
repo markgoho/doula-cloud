@@ -63,6 +63,7 @@ func createTestTable(t *testing.T, db *testdb.DB) {
 			sent_at timestamptz,
 			last_error text,
 			dead_letter_reason outbox_dead_letter_reason,
+			dead_lettered_at timestamptz,
 			skip_reason outbox_skip_reason,
 			skipped_at timestamptz,
 			secret_a text,

@@ -19,6 +19,9 @@ locals {
   waking_hours_alert_policies = {
     app-uptime = google_monitoring_alert_policy.app_uptime.name
     api-uptime = google_monitoring_alert_policy.api_uptime.name
+
+    outbox-overdue           = google_monitoring_alert_policy.outbox_overdue.name
+    outbox-retries-exhausted = google_monitoring_alert_policy.outbox_retries_exhausted.name
   }
 
   uptime_check_regions = ["USA_IOWA", "USA_OREGON", "USA_VIRGINIA"]
@@ -164,6 +167,75 @@ resource "google_monitoring_alert_policy" "api_uptime" {
         count = 1
       }
     }
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+# #4093, ADR-0062: the two outbox signals of the `doula-ops` check
+# (scheduler.tf, `ops_check`). The check repeats a line every 15 minutes while
+# its condition holds, and for 12 hours after a row fails for good, so a
+# failure in the night is texted at 07:00 when the policy comes back on. The
+# rate limit keeps the repeats to one text in six hours.
+resource "google_monitoring_alert_policy" "outbox_retries_exhausted" {
+  combiner              = "OR"
+  display_name          = "An outbox row failed for good"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  alert_strategy {
+    auto_close = "1800s"
+
+    notification_rate_limit {
+      period = "21600s"
+    }
+  }
+
+  conditions {
+    display_name = "A row was dead-lettered after its last retry"
+
+    condition_matched_log {
+      filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.doula_ops.name}\" AND textPayload:\"doula-ops: check: signal=outbox_retries_exhausted\""
+    }
+  }
+
+  documentation {
+    content   = "An email, Claim or other queued job failed five times over about eight and a half hours and will not be tried again. The check's log line names the outbox. ops, System, has the counts. The row's last_error column has the reason."
+    mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+resource "google_monitoring_alert_policy" "outbox_overdue" {
+  combiner              = "OR"
+  display_name          = "An outbox is not being drained"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  alert_strategy {
+    auto_close = "1800s"
+
+    notification_rate_limit {
+      period = "21600s"
+    }
+  }
+
+  conditions {
+    display_name = "A row has been due for more than 30 minutes"
+
+    condition_matched_log {
+      filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.doula_ops.name}\" AND textPayload:\"doula-ops: check: signal=outbox_overdue\""
+    }
+  }
+
+  documentation {
+    content   = "A queued job has been due for more than 30 minutes and nothing has picked it up. Look at the process-outbox-drain Scheduler job and at doula-api's 'outbox: drain' log lines."
+    mime_type = "text/markdown"
   }
 
   lifecycle {

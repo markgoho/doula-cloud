@@ -155,8 +155,7 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 	}
 	finalizeOn, err := practicetimezone.On(ctx, tx, r.practiceID, state.finalizeAt.Time)
 	if err != nil {
-		// The row is marked, so one Practice's zone cannot stop every other's mail.
-		return markErr(inner.MarkFailed(ctx, tx, r.id, r.attemptCount, err, now))
+		return markErr(err)
 	}
 	link := w.AppBaseURL + "/practices/" + r.practiceID + "/settings/delete"
 	return markErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, reminderSubject, reminderText(link, finalizeOn)))
@@ -193,7 +192,7 @@ func (w Worker) performFinalize(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 
 	if err := finalize(ctx, tx, r.practiceID, now); err != nil {
 		// coverage:ignore reason: every step finalize takes fails only on a DB query failure, not exercised by unit tests
-		return markErr(inner.MarkFailed(ctx, tx, r.id, r.attemptCount, err, now))
+		return err
 	}
 	return markErr(inner.MarkSent(ctx, tx, r.id, now))
 }

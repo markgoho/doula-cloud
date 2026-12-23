@@ -14,7 +14,7 @@ import (
 )
 
 func TestWorker_MarkingARow(t *testing.T) {
-	exhausted := len(outbox.BackoffSchedule) - 1
+	exhausted := outbox.MaxAttempts - 1
 	suppressedErr := fmt.Errorf("%w: someone@example.test", mail.ErrSuppressed)
 	cases := []struct {
 		name     string
@@ -225,16 +225,27 @@ func pendingRun(env *rowEnv, query string, handle func(context.Context, *sql.Tx,
 	return nil
 }
 
-func TestProcessPending_HandleErrorStopsAndPropagates(t *testing.T) {
+func TestProcessPending_ARowThatCannotBeScannedIsRecordedAndTheNextIsHandled(t *testing.T) {
 	env := newRowEnv(t, 0)
-	wantErr := errors.New("handle boom")
+	insertTestRow(t, env.DB, rowAfter, 0, 0)
+	w := newTestWorker(&mail.FakeSender{})
+	scan := func(rows *sql.Rows) (testRow, error) {
+		r, err := scanTestRow(rows)
+		if r.id == rowID {
+			return r, errors.New("unknown act")
+		}
+		return r, err
+	}
 
-	err := pendingRun(env, testClaimQuery, func(context.Context, *sql.Tx, outbox.Worker, testRow, time.Time) error {
-		return wantErr
+	env.inTx(func(tx *sql.Tx) error {
+		return w.HandlePending(t.Context(), tx, testClaimQuery, scan, func(ctx context.Context, tx *sql.Tx, w outbox.Worker, r testRow, now time.Time) error {
+			return w.MarkSent(ctx, tx, r.id, now)
+		})
 	})
 
-	if !errors.Is(err, wantErr) {
-		t.Fatalf("err = %v, want %v", err, wantErr)
+	env.expect(rowWant{status: testStatusPending, attempts: 1, lastError: "unknown act"})
+	if got := readTestRow(t, env.DB, rowAfter); got.status != testStatusSent {
+		t.Errorf("%s = %+v, want sent", rowAfter, got)
 	}
 }
 

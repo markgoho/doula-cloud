@@ -13,6 +13,10 @@ export interface AllowlistView {
 	items: AllowlistEntry[];
 }
 
+export interface CheckResult {
+	failing: number;
+}
+
 export interface ClearinghouseNotice {
 	id: string;
 	practiceName: string;
@@ -726,6 +730,7 @@ export interface BffRoutes {
 	'GET /api/system': SystemView;
 	'POST /api/clearinghouse-notices/{noticeId}/sent': ClearinghouseNoticeSent;
 	'POST /api/costs/lines': EnteredCostLine;
+	'POST /api/internal/check': CheckResult;
 	'POST /api/legal-versions/{document}/{version}/publications': LegalPublication;
 	'POST /api/practices/{practiceId}/deletion': DeletionResult;
 	'POST /api/practices/{practiceId}/for-testing': ForTestingView;

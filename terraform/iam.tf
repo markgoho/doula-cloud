@@ -349,8 +349,8 @@ resource "google_service_account_iam_member" "github_action_doula_ops_runtime_se
   service_account_id = google_service_account.doula_ops_runtime.name
 }
 
-# `internal-caller@`: the identity the two Cloud Scheduler jobs present at
-# `/api/internal/**` (#1183, ADR-0037). It holds **no project role**, and that
+# `internal-caller@`: the identity the Cloud Scheduler jobs present at
+# `/api/internal/**` on `doula-api` and `doula-ops` (#1183, ADR-0037). It holds **no project role**, and that
 # is not an omission — the boundary is the `email` claim on the token it
 # presents, checked against `INTERNAL_OIDC_CALLERS` inside the process, so the
 # account needs nothing but to exist and to be mintable. A project role here

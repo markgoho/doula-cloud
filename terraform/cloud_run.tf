@@ -516,6 +516,15 @@ resource "google_cloud_run_v2_service" "doula_ops" {
         name  = "GITHUB_FEEDBACK_REPO"
         value = "markgoho/doula-cloud-feedback"
       }
+      # #4093: who may call `/api/internal/check`, as on `doula_api`.
+      env {
+        name  = "INTERNAL_OIDC_AUDIENCE"
+        value = local.doula_ops_base_url
+      }
+      env {
+        name  = "INTERNAL_OIDC_CALLERS"
+        value = google_service_account.internal_caller.email
+      }
       # #3533: the Unit cost screen's GCP line. The dataset holds the export
       # tables of three billing accounts, and the wildcard matches all of
       # them; it is safe only because the query filters on project
