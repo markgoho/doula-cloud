@@ -3,6 +3,7 @@ package claim_test
 import (
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -93,6 +94,27 @@ func TestVoid_TheClearinghousePassingItOnIsNotThePayersAnswer(t *testing.T) {
 				t.Errorf("held = %d, want %d", held, tc.held)
 			}
 		})
+	}
+}
+
+func TestAcknowledgment_FromAClearinghouseLeavesAClaimWithThePayer(t *testing.T) {
+	e := newEnv(t)
+	v := e.sent()
+	e.clearinghouseAnswers(v.PatientControlNumber, accepted())
+	passedOn := e.read(v.ClaimID).ClaimStatus
+	e.anHourPasses()
+	e.acknowledge(v.PatientControlNumber, accepted())
+
+	if took := e.read(v.ClaimID).ClaimStatus; !reflect.DeepEqual(passedOn, v.ClaimStatus) || !reflect.DeepEqual(took, v.ClaimStatus) {
+		t.Fatalf("sent %+v, passed on %+v, accepted %+v: want all three alike", v.ClaimStatus, passedOn, took)
+	}
+
+	e.anHourPasses()
+	e.acknowledge(v.PatientControlNumber, rejected(wordsNotOnFile))
+	e.anHourPasses()
+	e.clearinghouseAnswers(v.PatientControlNumber, accepted())
+	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateNotAccepted {
+		t.Fatalf("status = %+v, want the payer's rejection to stand", st)
 	}
 }
 
