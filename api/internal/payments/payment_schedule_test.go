@@ -80,7 +80,7 @@ func TestPostPaymentScheduleHandler_EachPartIsAnOrdinaryInvoice(t *testing.T) {
 	}
 }
 
-func TestPostPaymentScheduleHandler_RecordsWhoMadeEachPartAndQueuesItsNotification(t *testing.T) {
+func TestPostPaymentScheduleHandler_RecordsWhoMadeEachPartAndQueuesOneNotification(t *testing.T) {
 	e := newEnv(t, withBillingMode(payments.BillingModeByHand))
 	engagementID, _ := e.signedContract()
 
@@ -99,10 +99,14 @@ func TestPostPaymentScheduleHandler_RecordsWhoMadeEachPartAndQueuesItsNotificati
 	if got := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = 'invoice_raised' AND actor_staff_id = $1`, e.Staff.ID); got != 2 {
 		t.Fatalf("rows naming the Staff member = %d, want 2", got)
 	}
-	for _, view := range made {
-		if got := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoice_notice_outbox WHERE invoice_id = $1 AND kind = 'raised' AND status = 'pending'`, view.ID); got != 1 {
-			t.Fatalf("notifications for %s = %d, want 1", view.Reference, got)
-		}
+	if got := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM invoice_notice_outbox`); got != 1 {
+		t.Fatalf("notifications = %d, want 1 for the whole schedule", got)
+	}
+	if got := testdb.Scalar[int](t, e.DB.Admin,
+		`SELECT count(*) FROM invoice_notice_outbox
+		  WHERE kind = 'raised' AND status = 'pending' AND triggered_by_staff_id = $1 AND schedule_invoice_ids = ARRAY[$2, $3]::uuid[]`,
+		e.Staff.ID, made[0].ID, made[1].ID); got != 1 {
+		t.Fatalf("notification does not name the Staff member and both Invoices")
 	}
 }
 

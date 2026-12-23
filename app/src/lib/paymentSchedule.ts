@@ -117,12 +117,12 @@ export function scheduledInvoiceText({ amountCents, due, dueDay }: ScheduledInvo
 }
 
 function emailText(engagement: EngagementSummary, count: number): string {
-	return noClientEmailReason(engagement) ?? `${count} emails now, one for each Invoice`;
+	return noClientEmailReason(engagement) ?? `1 email now, for all ${count} Invoices`;
 }
 
 /**
 What the Client is sent and when, as `invoicenotice` sends it: one email for
-each Invoice as it is created, and nothing on the day it falls due.
+the whole schedule as it is created, and nothing on the day it falls due.
 */
 export function whatTheClientGets(engagement: EngagementSummary, count: number): { label: string; value: string }[] {
 	return [

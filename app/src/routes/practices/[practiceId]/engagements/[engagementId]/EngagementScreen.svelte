@@ -901,7 +901,7 @@
 
 	// #271: undefined until this Practice has chosen a billing rail --
 	// InvoiceSection itself decides what to render for that, from the
-	// same standing fact clientsCanPay/hasClientEmail already are.
+	// same standing fact clientsCanPay already is.
 	const billingModeState = new SectionState<BillingMode | undefined>(undefined);
 	// #3478: whether a Medicaid Payer refuses Invoices here. A read that
 	// fails leaves it unset; the BFF refuses the Invoice all the same.
@@ -3072,7 +3072,6 @@ if (contractBilling) {
 			clientName={detail.clientName}
 			{billingMode}
 			clientsCanPay={canClientsPay}
-			hasClientEmail={hasClientEmailOnFile}
 			createRefusal={erasedBecause('no Invoice can be created')}
 			isOwner={isPracticeOwner}
 			isOwnerOrAdmin={isPracticeOwnerOrAdmin}

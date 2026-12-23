@@ -318,7 +318,16 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 		}
 
 		view, ok := rs.raise(w, r, c, newInvoice{amountCents: amountCents, raisedAt: rs.raisedAt, dueAt: dueAt, overrideActivityID: overrideID})
-		if !ok || !rs.finish(w, r, c, enq) {
+		if !ok {
+			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
+			return
+		}
+		if err := invoicenotice.QueueRaised(r.Context(), c.Tx, c.PracticeID, view.ID, c.StaffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if !rs.finish(w, r, c, enq) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
@@ -459,8 +468,8 @@ func (rs *invoiceRaising) dueAt(ctx context.Context, c staffauth.Call, req Creat
 	return dueAtOnDay(*chosenDay, raisedAt, rs.zone), nil, nil
 }
 
-// raise writes one Invoice, its Activity entry and the Client's
-// Notification.
+// raise writes one Invoice and its Activity entry. The caller queues the
+// Client's Notification, one for the request.
 func (rs *invoiceRaising) raise(w http.ResponseWriter, r *http.Request, c staffauth.Call, inv newInvoice) (InvoiceView, bool) {
 	view, err := createInvoice(r.Context(), c.Tx, c.PracticeID, rs.contractID, rs.mode, inv.amountCents, inv.raisedAt, inv.dueAt, inv.overrideActivityID)
 	if err != nil {
@@ -477,11 +486,6 @@ func (rs *invoiceRaising) raise(w http.ResponseWriter, r *http.Request, c staffa
 	maps.Copy(fields, inv.scheduled)
 	if !recordEngagementActivity(w, r, c, c.EngagementID, view.ID, activity.ActionInvoiceRaised, fields) {
 		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
-		return InvoiceView{}, false
-	}
-	if err := invoicenotice.QueueRaised(r.Context(), c.Tx, c.PracticeID, view.ID, c.StaffID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return InvoiceView{}, false
 	}
 	return view, true
