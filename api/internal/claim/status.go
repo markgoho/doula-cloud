@@ -3,6 +3,7 @@ package claim
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -10,8 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
-	"doula-cloud/api/internal/superbill"
 )
 
 // State is where a Claim stands.
@@ -94,6 +95,7 @@ type Standing struct {
 func (s Standing) offers(code ActionCode) bool { return s.Action != nil && s.Action.Code == code }
 
 type statusInput struct {
+	zone                                      *time.Location
 	practiceID, claimID, versionID, frequency string
 	versionStatus                             Status
 	follows                                   bool
@@ -312,11 +314,13 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		payer, _ = file.Payer(in.lines[0].PayerID)
 	}
 	filing := payer.Filing
-	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
+	zone, err := practicetimezone.Load(ctx, tx, in.practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
+		return Standing{}, wrap(err)
 	}
+	in.zone = zone
+	today := string(practicetimezone.DayOf(clock.Now(ctx), zone))
 	window, err := windowOf(ctx, tx, in, filing, today)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -400,7 +404,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		st.State, st.Label = StateVoided, "Withdrawn"
 		st.Reason = "You withdrew this Claim, and the payer accepted the withdrawal."
 		if since != nil {
-			st.Reason = "You withdrew this Claim on " + prettyDate(since.UTC().Format(time.DateOnly)) + ", and the payer accepted the withdrawal."
+			st.Reason = "You withdrew this Claim on " + prettyDate(string(practicetimezone.DayOf(*since, in.zone))) + ", and the payer accepted the withdrawal."
 		}
 		return st, nil
 	case settled:
@@ -417,18 +421,18 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	st.State = StateWithPayer
 	st.Label = "With " + payer.Name
 	if since != nil {
-		st.Since = prettyDate(since.UTC().Format(time.DateOnly))
+		st.Since = prettyDate(string(practicetimezone.DayOf(*since, in.zone)))
 	}
 	st.Reason = "The payer has the Claim and has not paid it yet."
 	if asked {
-		st.Reason = last.words()
+		st.Reason = last.words(in.zone)
 	}
 	st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
 	return st, nil
 }
 
-func (c StatusCheck) words() string {
-	return "Last checked " + prettyDate(c.CheckedAt.UTC().Format(time.DateOnly)) + ". " + c.Text
+func (c StatusCheck) words(zone *time.Location) string {
+	return "Last checked " + prettyDate(string(practicetimezone.DayOf(c.CheckedAt, zone))) + ". " + c.Text
 }
 
 func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, got returned, file payerrates.File, payer payerrates.Payer, decisions []decision) (Standing, error) {
@@ -462,11 +466,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
-	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
-	}
+	today := string(practicetimezone.DayOf(clock.Now(ctx), in.zone))
 	if filing != nil && filing.CorrectionTries > 0 {
 		left := max(filing.CorrectionTries-corrections, 0)
 		st.TriesLeft = &left
@@ -496,7 +496,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	if decided == verdictUnsaid || decided == verdictTakenBack {
 		st.Reason += " Check status to find out if the payer denied this Claim or paid it at $0.00."
 		if st.LastCheck != nil {
-			st.Reason += " " + st.LastCheck.words()
+			st.Reason += " " + st.LastCheck.words(in.zone)
 		}
 		st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
 		return st, nil

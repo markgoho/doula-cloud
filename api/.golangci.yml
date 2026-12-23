@@ -68,6 +68,15 @@ linters:
       forbid:
         - pattern: '^time\.Now$'
           msg: "read time through clock.Now(ctx) or an injected clock.Clock (api/internal/clock) instead of calling time.Now() directly -- see issue #773"
+        # #4033: converting an instant into a zone is how a day gets worked
+        # out by hand. A call that wants the clock time there carries
+        # //nolint:forbidigo and says what it reads. The UTC form is
+        # internal/practicetimezone/gate_test.go's to refuse.
+        - pattern: '^time\.Time\.In$'
+          pkg: '^time$'
+          msg: "for a day, use practicetimezone.Today, On or DayOf (ADR-0036); for a clock time, add //nolint:forbidigo with the reason -- see issue #4033"
+        - pattern: '^time\.LoadLocation$'
+          msg: "load a zone through practicetimezone.Load or ianazone.Parse, which refuse a name that is not one -- see issue #4033"
         # #1635: a bare staffauth.Reader.IsContractor() narrowed an Owner
         # who is a contractor to her own Attachments two times (#742 on
         # the Clients list, #1635 on the two awaiting lists). Employment

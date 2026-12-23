@@ -3,6 +3,7 @@ package practicedeletion
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
 	"fmt"
 	"time"
@@ -58,9 +59,9 @@ var reminderSubject = fmt.Sprintf(
 	int((RestoreWindow-ReminderLeadTime)/(24*time.Hour)),
 )
 
-func reminderText(link string, finalizeAt time.Time) string {
+func reminderText(link string, finalizeOn practicetimezone.Day) string {
 	return "Hello,\n\n" +
-		"Your Practice is scheduled to be deleted on " + finalizeAt.Format("January 2, 2006") + ".\n\n" +
+		"Your Practice is scheduled to be deleted on " + finalizeOn.Time().Format("January 2, 2006") + ".\n\n" +
 		"Once that happens, every Client on file will have their personal data erased, any unspent " +
 		"Credit balance will be forfeited, and no Staff member or Client will be able to sign in.\n\n" +
 		"To keep your Practice, restore it before then:\n" +
@@ -152,8 +153,13 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("practicedeletion: %w", err)
 	}
+	finalizeOn, err := practicetimezone.On(ctx, tx, r.practiceID, state.finalizeAt.Time)
+	if err != nil {
+		// The row is marked, so one Practice's zone cannot stop every other's mail.
+		return markErr(inner.MarkFailed(ctx, tx, r.id, r.attemptCount, err, now))
+	}
 	link := w.AppBaseURL + "/practices/" + r.practiceID + "/settings/delete"
-	return markErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, reminderSubject, reminderText(link, state.finalizeAt.Time)))
+	return markErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, reminderSubject, reminderText(link, finalizeOn)))
 }
 
 // skip is the recheck both acts make: a Practice restored since the row

@@ -1,9 +1,11 @@
 package export_test
 
 import (
+	"doula-cloud/api/internal/testdb"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
@@ -99,5 +101,28 @@ func TestHandler_NeverCrossesIntoAnotherPractice(t *testing.T) {
 	clientCSV := e.archive()["client.csv"]
 	if strings.Contains(clientCSV, "Someone Else") || strings.Contains(clientCSV, "else@example.com") {
 		t.Fatalf("client.csv leaked another Practice's Client: %s", clientCSV)
+	}
+}
+
+func TestHandler_TheFilenameCarriesThePracticesDay(t *testing.T) {
+	e := newEnv(t, fixture.At(time.Date(2027, 3, 14, 10, 0, 0, 0, time.UTC)))
+	testdb.SetPracticeTimezone(t, e.DB, e.Practice.ID, "Pacific/Kiritimati")
+
+	resp := reqtest.Do(t, http.MethodGet, e.exportURL(), e.As(e.Staff))
+	defer func() { _ = resp.Body.Close() }()
+
+	if got := resp.Header.Get("Content-Disposition"); !strings.Contains(got, "export 2027-03-15.zip") {
+		t.Fatalf("Content-Disposition = %q, want the Practice's day", got)
+	}
+}
+
+func TestHandler_AZoneThatWillNotLoadExportsAndRecordsNothing(t *testing.T) {
+	e := newEnv(t)
+	testdb.SetPracticeTimezone(t, e.DB, e.Practice.ID, "Nowhere/Atlantis")
+
+	reqtest.ExpectStatus(t, http.MethodGet, e.exportURL(), http.StatusInternalServerError, e.SignedIn)
+
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = 'practice_data_exported'`); n != 0 {
+		t.Fatalf("activity rows = %d, want none", n)
 	}
 }

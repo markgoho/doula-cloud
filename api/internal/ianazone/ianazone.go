@@ -58,7 +58,7 @@ func Parse(name string) (*time.Location, error) {
 	if name == "" || name == "Local" {
 		return nil, fmt.Errorf("%w: %q", ErrNotRecognized, name)
 	}
-	loc, err := time.LoadLocation(name)
+	loc, err := time.LoadLocation(name) //nolint:forbidigo // the one loader, behind the two names it refuses
 	if err != nil {
 		return nil, fmt.Errorf("%w: %q: %w", ErrNotRecognized, name, err)
 	}

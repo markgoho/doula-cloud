@@ -101,7 +101,7 @@ func readPlan(loadZone func() (*time.Location, error), rawStart, rawEnd *string)
 	if err != nil {
 		return Plan{}, nil, err
 	}
-	if end.After(start.In(zone).AddDate(0, 0, 1)) {
+	if end.After(start.In(zone).AddDate(0, 0, 1)) { //nolint:forbidigo // the same clock time a day later, not a day
 		return Plan{}, badEnd("Enter an end time within a day of the start"), nil
 	}
 	return Plan{Start: start, End: &end}, nil, nil

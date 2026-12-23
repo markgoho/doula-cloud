@@ -213,12 +213,11 @@ func serviceDate(ctx context.Context, tx *sql.Tx, practiceID string, period Paye
 }
 
 func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (time.Time, error) {
-	loc, err := practicetimezone.Load(ctx, tx, practiceID)
+	day, err := practicetimezone.Today(ctx, tx, practiceID)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("engagement: practice today: %w", err)
 	}
-	now := clock.Now(ctx).In(loc)
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC), nil
+	return day.Time(), nil
 }
 
 // checkOpens is the first day a payer can be asked about date, and whether

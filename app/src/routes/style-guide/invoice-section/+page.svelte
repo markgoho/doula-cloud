@@ -105,7 +105,7 @@
 	let { isChangingDefaults = false }: Properties = $props();
 
 	const paymentsSettingsHref ='https://example.test/practices/practice-1/settings/payments';
-	// #1280: any real IANA zone does -- this page's own todayIsoDate calls
+	// #1280: any real IANA zone does -- this page's own "today" reads
 	// don't depend on which one, only that a real name is there.
 	const practiceTimezone = 'America/New_York';
 	const paymentTermsDays = 30;

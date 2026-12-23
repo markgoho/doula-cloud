@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -61,6 +62,13 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 			return
 		}
 
+		// A 500 still commits, so the day is read before anything is written.
+		day, err := practicetimezone.Today(r.Context(), tx, practiceID)
+		if err != nil {
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		entities := entities()
 		names := make([]string, len(entities))
 		for i, e := range entities {
@@ -81,7 +89,7 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 		}
 
 		now := clock.Now(r.Context()).UTC()
-		filename := fmt.Sprintf("%s export %s.zip", practiceName, now.Format("2006-01-02"))
+		filename := fmt.Sprintf("%s export %s.zip", practiceName, day)
 		w.Header().Set("Content-Type", "application/zip")
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
 

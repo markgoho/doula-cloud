@@ -237,7 +237,7 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 	}
 	summary := summarize(claims)
 	out.Until, out.AwaitingPayment, out.Notice = summary.Until, summary.AwaitingPayment, summary.Notice
-	out.CanFinish = summary.Until != nil && clock.Now(ctx).In(zone).Format(time.DateOnly) >= *summary.Until
+	out.CanFinish = summary.Until != nil && string(practicetimezone.DayOf(clock.Now(ctx), zone)) >= *summary.Until
 	out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID)
 	return out, err
 }

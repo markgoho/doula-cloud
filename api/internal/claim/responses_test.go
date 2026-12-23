@@ -490,3 +490,14 @@ func TestCheckStatus_ReportsAnUnreachablePayerAndKeepsNothing(t *testing.T) {
 		t.Fatal("a check that got no answer was recorded")
 	}
 }
+
+func TestStatus_TheSinceDateIsThePracticesDay(t *testing.T) {
+	e := newEnv(t)
+	v := e.sent()
+	e.acknowledge(v.PatientControlNumber, accepted())
+	testdb.SetPracticeTimezone(t, e.DB, e.Practice.ID, "Pacific/Kiritimati")
+
+	if got := e.read(v.ClaimID).ClaimStatus.Since; got != "Mar 21, 2027" {
+		t.Errorf("Since = %q, want the day it was in Kiritimati", got)
+	}
+}

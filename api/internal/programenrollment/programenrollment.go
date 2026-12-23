@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"time"
 
-	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
 )
@@ -360,10 +359,10 @@ func loadEnrollments(ctx context.Context, tx *sql.Tx, practiceID, staffID string
 }
 
 func today(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
-	loc, err := practicetimezone.Load(ctx, tx, practiceID)
+	day, err := practicetimezone.Today(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", fmt.Errorf("programenrollment: timezone: %w", err)
 	}
-	return clock.Now(ctx).In(loc).Format(dateLayout), nil
+	return string(day), nil
 }

@@ -1,13 +1,18 @@
 package main
 
-import "time"
+import (
+	"time"
+
+	"doula-cloud/api/internal/ianazone"
+	"doula-cloud/api/internal/practicetimezone"
+)
 
 const longDateLayout = "January 2, 2006"
 
 var businessZone = mustLoadZone("America/New_York")
 
 func mustLoadZone(name string) *time.Location {
-	loc, err := time.LoadLocation(name)
+	loc, err := ianazone.Parse(name)
 	if err != nil {
 		// coverage:ignore reason: the zone is embedded by time/tzdata, so it always loads
 		panic(err)
@@ -16,10 +21,9 @@ func mustLoadZone(name string) *time.Location {
 }
 
 func businessDay(at time.Time) string {
-	return at.In(businessZone).Format(longDateLayout)
+	return practicetimezone.DayOf(at, businessZone).Time().Format(longDateLayout)
 }
 
 func businessToday(now time.Time) time.Time {
-	now = now.In(businessZone)
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, businessZone)
+	return practicetimezone.DayOf(now, businessZone).Start(businessZone)
 }

@@ -8,6 +8,7 @@
  */
 
 import { dayParts } from './dayParts.js';
+import { dayIn } from './zonedTime.js';
 import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
@@ -300,19 +301,12 @@ export const MAX_INVOICE_WEEK = 42;
 
 const FULL_TERM_WEEKS = 40;
 
-/**
- * The calendar day `at` falls on in `timeZone`, `YYYY-MM-DD`.
- */
-export function calendarDayIn(timeZone: string, at: Date): string {
-	return new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
-}
-
 /** The day an Invoice raised at `now` falls due on `netDays` of payment
  * terms: a day is 24 hours counted from the instant it is raised, read as
  * a day in the Practice's zone, as the BFF's `DueAfterTerms` and
  * `practiceDay` read it. */
 export function termsDueDay(timeZone: string, now: Date, netDays: number): string {
-	return calendarDayIn(timeZone, new Date(now.getTime() + netDays * 24 * 60 * 60 * 1000));
+	return dayIn(new Date(now.getTime() + netDays * 24 * 60 * 60 * 1000), timeZone);
 }
 
 /** The day gestational week `week` begins on, from an Engagement's due

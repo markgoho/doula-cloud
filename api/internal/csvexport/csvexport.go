@@ -87,7 +87,7 @@ func Handler(spec Spec, build func(w http.ResponseWriter, r *http.Request, c sta
 			return
 		}
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s.csv"`, spec.File, env.Now.In(zone).Format(time.DateOnly)))
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s.csv"`, spec.File, practicetimezone.DayOf(env.Now, zone)))
 		for k, v := range file.Headers {
 			w.Header().Set(k, v)
 		}

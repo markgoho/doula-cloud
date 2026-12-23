@@ -423,6 +423,11 @@ func TestFinishErasure_AnOwnerFinishesOnceThePeriodEnds(t *testing.T) {
 	owner := e.As(e.Staff)
 	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
 
+	// Already December 10 in UTC, still December 9 in the Practice's zone.
+	e.MoveClockTo(time.Date(2032, 12, 10, 4, 0, 0, 0, time.UTC))
+	owner = e.As(e.Staff)
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
+
 	e.MoveClockTo(time.Date(2032, 12, 10, 12, 0, 0, 0, time.UTC))
 	owner = e.As(e.Staff)
 	if hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, owner); !hold.CanFinish {

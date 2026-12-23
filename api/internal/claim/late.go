@@ -152,12 +152,8 @@ func returnedOn(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (st
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", wrap(err)
 	}
-	zone, err := practicetimezone.Load(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", wrap(err)
-	}
-	return at.In(zone).Format(time.DateOnly), nil
+	day, err := practicetimezone.On(ctx, tx, practiceID, at)
+	return string(day), wrap(err)
 }
 
 const deniedAsLate = `

@@ -24,7 +24,6 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/clearinghouse"
-	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/practicetimezone"
@@ -245,12 +244,12 @@ func ReadyOn(ctx context.Context, tx *sql.Tx, practiceID string, payer payerrate
 // liveness on, so an enrollment that goes live in the Practice's evening is
 // live that same Practice day.
 func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
-	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	day, err := practicetimezone.Today(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", fmt.Errorf("payerenrollment: practice day: %w", err)
 	}
-	return clock.Now(ctx).In(zone).Format(time.DateOnly), nil
+	return string(day), nil
 }
 
 const selectRows = `

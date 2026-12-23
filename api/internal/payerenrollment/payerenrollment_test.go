@@ -631,3 +631,20 @@ func TestMissing_NamesWhatIsBlank(t *testing.T) {
 		t.Fatalf("missing = %v, want all five details named", got)
 	}
 }
+
+func TestSend_AZoneThatWillNotLoadWritesNothing(t *testing.T) {
+	e := newEnv(t)
+	e.ready()
+	e.draft()
+	if _, err := e.DB.Admin.ExecContext(t.Context(), `DELETE FROM clearinghouse_providers`); err != nil {
+		t.Fatal(err)
+	}
+	testdb.SetPracticeTimezone(t, e.DB, e.Practice.ID, "Nowhere/Atlantis")
+
+	reqtest.ExpectStatus(t, http.MethodPost, e.url("payer-enrollments/send"), http.StatusInternalServerError, e.SignedIn,
+		reqtest.JSON(payerenrollment.SendRequest{PayerID: payer}))
+
+	if n := e.count(`SELECT count(*) FROM clearinghouse_providers`); n != 0 {
+		t.Fatalf("providers kept = %d, want none", n)
+	}
+}
