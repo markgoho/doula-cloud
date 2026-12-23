@@ -422,6 +422,7 @@ export const pastTwoYears: ClaimDraft = {
 
 export const deniedOverTwoYears: ClaimDraft = {
 	...withPayer,
+	lines: [line(1, { daysLeft: -700 })],
 	submission: { status: 'sent', requestedAt: '2029-03-12T16:00:00Z', requestedByName: longDoula, delayReason: "The Client's eligibility was decided late or backdated", reviewCause: 'A court order to pay', reviewCauseOn: '2029-02-01', canSendAgain: false },
 	claimStatus: {
 		canVoid: false,

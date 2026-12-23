@@ -73,7 +73,11 @@ func TestForReview_TheSendKeepsTheCauseItsDateAndWhoStatedIt(t *testing.T) {
 	if got := e.lastSubmission(); got.DelayReasonCode != codeEligibility {
 		t.Fatalf("sent with %q", got.DelayReasonCode)
 	}
-	s := e.read(v.ClaimID).Submission
+	got := e.read(v.ClaimID)
+	if !strings.Contains(got.ClaimStatus.Reason, "has not denied it yet") {
+		t.Fatalf("reason = %q", got.ClaimStatus.Reason)
+	}
+	s := got.Submission
 	if s.Status != claim.SubmissionSent || s.ReviewCause != "An error by the state, the county or its agent" || s.ReviewCauseOn != causeDay {
 		t.Fatalf("submission = %+v", s)
 	}
@@ -197,4 +201,17 @@ func TestForReview_CareBilledAgainAfterAWithdrawalIsNotTaken(t *testing.T) {
 		t.Fatalf("status = %+v, review = %+v", st, st.Review)
 	}
 	e.send(second.ClaimID, http.StatusConflict, forReview())
+}
+
+func TestForReview_ADenialOfCareBilledAgainEndsThere(t *testing.T) {
+	e := newEnv(t)
+	second := e.billedAgain()
+	e.send(second.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.drain()
+	e.moveTo(overTwo)
+	e.remit("TRN-D2", remitted("4", e.read(second.ClaimID).PatientControlNumber, "TCN-2", 0, otherDenial))
+
+	if st := e.read(second.ClaimID).ClaimStatus; st.State != claim.StateCannotSend || st.Review != nil || st.Action != nil {
+		t.Fatalf("status = %+v, review = %+v", st, st.Review)
+	}
 }

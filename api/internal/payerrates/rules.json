@@ -1279,7 +1279,7 @@
       "quote": "\"All timely submission rules apply.\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "No source says if a claim sent only to be denied needs the code, or if the reason's own 30 days apply beside the 60. Q-EMED-16",
+      "note": "The words are about a claim billed again after a void. No source says if a claim sent only to be denied needs the code, or if the reason's own 30 days apply beside the 60. Q-EMED-16",
       "allowed": {
         "because": "The Claim is denied whatever it carries, and that denial is what it is sent for. The review reads the documents, not the code. Asked in Q-EMED-16.",
         "until": "2027-03-31"

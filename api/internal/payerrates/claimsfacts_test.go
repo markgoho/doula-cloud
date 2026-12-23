@@ -464,6 +464,7 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a paper delay reason with no form or address":    withFact(lateReason(`"code":"2","label":"L","send":"paper","fits":["first"],"show":"S","dateLabel":"D","days":30`)),
 		"an electronic delay reason with no days":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","dateLabel":"D"`)),
 		"a delay reason that counts from nothing":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","days":30`)),
+		"a review cause with no date":                     withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":["A"],"sendDays":60,"causes":[{"code":"c","label":"L","dateLabel":""}],"source":"https://s.example"}`),
 		"a review with no address":                        withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":[],"source":"https://s.example"}`),
 		"a clearinghouse with no claims id":               withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
 		"a transaction support Stedi does not use":        withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"claimStatus":"MAYBE"}}`),
@@ -556,4 +557,22 @@ func withFact(fact string) string {
 
 func withLimit(limit string) string {
 	return `{"payers":[` + payer(`{"id":"s","codes":["T1"],"modifiers":[],"unit":"visit","limits":[`+limit+`],"rates":[]}`) + `]}`
+}
+
+func TestNewYorksReviewTakesTwoCausesWithinSixtyDays(t *testing.T) {
+	review := newYork(t).LateReview
+	for _, code := range []string{"state_error", "court_order"} {
+		if cause, ok := review.Cause(code); !ok || cause.Label == "" || cause.DateLabel == "" {
+			t.Errorf("cause %q = %+v", code, cause)
+		}
+	}
+	if _, ok := review.Cause("weather"); ok {
+		t.Error("a cause the review does not take is offered")
+	}
+	if by, ok := review.SendBy("2029-01-10"); !ok || by != "2029-03-11" {
+		t.Errorf("send by = %q, want 60 days on", by)
+	}
+	if _, ok := mustPayer(t, "mmc-ny-fidelis").LateReview.Cause("court_order"); ok {
+		t.Error("a plan has the state's review")
+	}
 }
