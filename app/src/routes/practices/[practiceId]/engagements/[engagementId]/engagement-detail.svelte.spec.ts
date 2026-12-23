@@ -2257,6 +2257,14 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
+	it('offers an employee Doula Create a Draft Contract beside the voided one', async () => {
+		await setupWithContract(() => mockVoidedThenNext(birthRateOnly), fixtureDetail, sessionFor(['doula']));
+		await openSection('Contract');
+
+		await expect.element(testPage.getByText('No longer active')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+	});
+
 	it('voids a signed Contract, starts the next Draft, and names the signed PDF as the earlier one', async () => {
 		await setupWithContract(
 			() => mockVoidedThenNext(birthRateOnly, {

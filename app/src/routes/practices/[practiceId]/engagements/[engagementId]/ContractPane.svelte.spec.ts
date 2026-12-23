@@ -2,13 +2,14 @@ import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.svelte';
+import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.types.js';
 import { REMIND_WITHHELD_WORDS, type RemindWithheld } from '#lib/contract.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { componentOf } from '#testing/componentOf.js';
 import { contractPaneSection, draftOf } from '#testing/contractSection.js';
 import { defined } from '#testing/defined.js';
+import { loadFailure, type PaneSetup } from '#testing/sectionPane.js';
 import ContractPaneComponent from './ContractPane.svelte';
 import type { Properties } from './ContractPane.types.js';
 import { contract as signed, session } from './page.fixture.js';
@@ -19,13 +20,7 @@ vi.mock('$app/state', () => import('#testing/routePage.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 const ContractPane = componentOf<Properties>(ContractPaneComponent);
-// A `.svelte` module's export reads as `any` to lint.
-const earlierNotice = String(PREVIOUS_CONTRACT_PDF_NOTICE);
 
-const loadFailure = createRawSnippet((what: () => string, retry: () => () => void) => ({
-	render: () => `<button type="button">Could not load ${what()}</button>`,
-	setup: (node) => node.addEventListener('click', () => retry()())
-}));
 const inviteControl = createRawSnippet(() => ({ render: () => '<button type="button">Invite Anne-Marie to sign in</button>' }));
 const inviteRefusal = createRawSnippet(() => ({ render: () => '<span></span>' }));
 const inviteResult = createRawSnippet(() => ({ render: () => '<span></span>' }));
@@ -38,12 +33,7 @@ const reachable = {
 	canReach: true
 };
 
-interface SetupOptions {
-	section?: Partial<Properties['section']>;
-	properties?: Partial<Omit<Properties, 'section'>>;
-}
-
-async function setup({ section, properties }: SetupOptions = {}) {
+async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 	await page.viewport(1280, 900);
 	await render(ContractPane, {
 		section: contractPaneSection(section),
@@ -245,8 +235,8 @@ describe('the Contract pane on a Draft', () => {
 			section: { contract: draftOf({ hasSignedPdf: true, earlier: signed.earlier }), isEarlierPdf: true }
 		});
 
-		await expect.element(page.getByText(earlierNotice)).toBeVisible();
-		expect(page.getByText(earlierNotice).elements()).toHaveLength(1);
+		await expect.element(page.getByText(PREVIOUS_CONTRACT_PDF_NOTICE)).toBeVisible();
+		expect(page.getByText(PREVIOUS_CONTRACT_PDF_NOTICE).elements()).toHaveLength(1);
 		expect(download().elements()).toHaveLength(1);
 		const heading = page.getByRole('heading', { name: 'Earlier Contract' }).element();
 		expect(heading.compareDocumentPosition(download().element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -255,7 +245,7 @@ describe('the Contract pane on a Draft', () => {
 	it('adds no notice on a plain Draft with no signed PDF (#1229)', async () => {
 		await setup();
 
-		expect(page.getByText(earlierNotice).elements()).toHaveLength(0);
+		expect(page.getByText(PREVIOUS_CONTRACT_PDF_NOTICE).elements()).toHaveLength(0);
 	});
 });
 

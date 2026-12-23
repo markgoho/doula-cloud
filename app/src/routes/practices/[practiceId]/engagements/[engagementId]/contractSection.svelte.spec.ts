@@ -11,6 +11,7 @@ import { sent, settle } from '#testing/sectionCalls.js';
 import { ContractSection, type ContractScreen } from './contractSection.svelte.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import { contract as signed, detail } from './page.fixture.js';
+import type { LineState } from './sectionLines.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -63,6 +64,8 @@ const refusing = (suffix: string, message: string): Answer => (asked, init) =>
 const submit = () => new SubmitEvent('submit', { cancelable: true });
 
 const asked = () => apiFetchWithSession.mock.calls.map(([called]) => called);
+
+const wordsOf = (line: LineState) => ('words' in line ? line.words : '');
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -155,7 +158,7 @@ describe('ContractSection reads', () => {
 
 		expect(section.isUnread).toBe(true);
 		expect(section.error).toBe('contract is down');
-		expect(section.line).toMatchObject({ words: expect.stringMatching(/could not be read/i) as unknown });
+		expect(wordsOf(section.line)).toMatch(/could not be read/i);
 
 		isDown = false;
 		await section.load();
@@ -172,21 +175,30 @@ describe('ContractSection reads', () => {
 	])('words the line for a Contract that is %s', async (_name, stored, words) => {
 		const { section } = await loaded({ stored });
 
-		expect(section.line).toMatchObject({ words: expect.stringMatching(`^${words}`) as unknown });
+		expect(wordsOf(section.line).startsWith(words)).toBe(true);
 	});
 
-	it('draws what it last read while the new read is out, but not over an open form', async () => {
+	it('names a blank merge field, which holds Send back', async () => {
+		const { section } = await loaded({ stored: draftOf({ values: { ...signed.values, practice_name: '' } }) });
+
+		expect(section.missingFields).toEqual(['practice_name']);
+	});
+
+	it.each([
+		['draws what it last read, then the new answer', false, 'sent'],
+		['draws what it last read while the new read is out, but not over an open form', true, 'draft']
+	])('%s', async (_name, isFormOpen, status) => {
 		await loaded();
 		const answered = Promise.withResolvers<Response>();
 		const { section } = setup({ answer: () => answered.promise });
 
 		await section.load();
 		expect(section.status).toBe('draft');
-		section.openForm();
+		if (isFormOpen) section.openForm();
 		answered.resolve(jsonResponse(draftOf({ status: 'sent' })));
 		await settle();
 
-		expect(section.status).toBe('draft');
+		expect(section.status).toBe(status);
 	});
 
 	it.each<[string, Contract, boolean]>([
@@ -310,17 +322,18 @@ describe('ContractSection writes', () => {
 		expect(changed).not.toHaveBeenCalled();
 	});
 
-	it.each<[string, string, (section: ContractSection) => Promise<void>, unknown]>([
-		['remind', '/remind', (section) => section.remind(), undefined],
-		['void', '/void', (section) => section.voidContract(), undefined],
-		['ask to void', '/void-request', (section) => section.requestVoid('Moved away'), { reason: 'Moved away' }],
+	it.each<[string, string, (section: ContractSection) => Promise<void>, unknown, string]>([
+		['remind', '/remind', (section) => section.remind(), undefined, 'contractChanged'],
+		['void', '/void', (section) => section.voidContract(), undefined, 'contractVoided'],
+		['ask to void', '/void-request', (section) => section.requestVoid('Moved away'), { reason: 'Moved away' }, 'contractChanged'],
 		[
 			'decline a void request',
 			'/void-request/void-request-1/decline',
 			(section) => section.declineVoidRequest('void-request-1', 'Still on'),
-			{ reason: 'Still on' }
+			{ reason: 'Still on' },
+			'contractChanged'
 		]
-	])('takes the answer of a %s', async (_name, suffix, act, body) => {
+	])('takes the answer of a %s', async (_name, suffix, act, body, change) => {
 		const { section, changed } = await loaded({
 			stored: signed,
 			answer: (called) => (called === `${path}${suffix}` ? jsonResponse(voided) : undefined)
@@ -330,7 +343,7 @@ describe('ContractSection writes', () => {
 
 		expect(sent()[0]).toEqual(['POST', `${path}${suffix}`, body]);
 		expect(section.status).toBe('voided');
-		expect(changed).toHaveBeenCalledOnce();
+		expect(changed).toHaveBeenCalledExactlyOnceWith(change);
 	});
 
 	it.each<[string, (section: ContractSection) => Promise<void>]>([
