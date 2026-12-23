@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"slices"
+	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/objectstore"
@@ -62,6 +64,21 @@ func TestMemoryStore_DeleteRemovesTheObjectAndIgnoresAMissingOne(t *testing.T) {
 	}
 	if err := store.Delete(t.Context(), "path/one"); err != nil {
 		t.Fatalf("delete of a missing object: %v", err)
+	}
+}
+
+func TestMemoryStore_ListNamesWhatStartsWithThePrefix(t *testing.T) {
+	store := objectstore.NewMemoryStore()
+	for _, path := range []string{"b/two", "a/one", "b/one"} {
+		if err := store.Put(t.Context(), path, "image/png", strings.NewReader("bytes")); err != nil {
+			t.Fatalf("put %s: %v", path, err)
+		}
+	}
+
+	got, err := store.List(t.Context(), "b/")
+
+	if want := []string{"b/one", "b/two"}; err != nil || !slices.Equal(got, want) {
+		t.Fatalf("list = %q, %v, want %q", got, err, want)
 	}
 }
 

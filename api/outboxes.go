@@ -3,6 +3,7 @@ package main
 import (
 	"doula-cloud/api/internal/billingneeds"
 	"doula-cloud/api/internal/consultationrequest"
+	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/tasknudge"
@@ -66,6 +67,8 @@ const (
 	// #3471: the 60- and 14-day reminders for dates the law sets, not nudged:
 	// the dates are weeks out and nobody waits on the scan.
 	billingDateReminderPath = "/api/internal/billing/queue-date-reminders"
+	// #4292: the sweep of Signed PDFs no Contract names, not nudged.
+	signedPDFSweepPath = "/api/internal/contracts/sweep-signed-pdfs"
 )
 
 // outboxRegistrations is every outbox the BFF serves (ADR-0010), in one
@@ -352,6 +355,13 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   billingDateReminderPath,
 			Door:   outbox.NotificationDoor,
 			Worker: billingneeds.Reminders{},
+		},
+		{
+			// #4292's sweep, in #1987's shape: deletes each stored Signed PDF
+			// that a failed signature left and its Contract does not name.
+			Path:   signedPDFSweepPath,
+			Door:   outbox.NotificationDoor,
+			Worker: contracts.SignedPDFSweeper{Store: d.Store},
 		},
 		{
 			// #443's site rebuild, under /api/internal/site for the same

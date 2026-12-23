@@ -28,4 +28,6 @@ type ObjectStore interface {
 	// Delete removes the object at path. An object that is already gone is
 	// a success, so a retry after a half-finished erasure completes it.
 	Delete(ctx context.Context, path string) error
+	// List returns the path of every object whose path starts with prefix.
+	List(ctx context.Context, prefix string) ([]string, error)
 }

@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"cloud.google.com/go/storage"
+	"google.golang.org/api/iterator"
 )
 
 // GCSStore is the production ObjectStore, backed by one GCS bucket -- the
@@ -69,6 +70,38 @@ func (s *GCSStore) Get(ctx context.Context, path string) (io.ReadCloser, error) 
 func (s *GCSStore) Delete(ctx context.Context, path string) error {
 	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
 	return wrapDeleteError(path, s.client.Bucket(s.bucket).Object(path).Delete(ctx))
+}
+
+// List returns the path of every object whose path starts with prefix.
+func (s *GCSStore) List(ctx context.Context, prefix string) ([]string, error) {
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	query := &storage.Query{Prefix: prefix}
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	if err := query.SetAttrSelection([]string{"Name"}); err != nil {
+		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+		return nil, fmt.Errorf("objectstore: list %s: %w", prefix, err)
+	}
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	var paths []string
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	objects := s.client.Bucket(s.bucket).Objects(ctx, query)
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	for {
+		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+		attrs, err := objects.Next()
+		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+		if errors.Is(err, iterator.Done) {
+			// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+			return paths, nil
+		}
+		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+		if err != nil {
+			// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+			return nil, fmt.Errorf("objectstore: list %s: %w", prefix, err)
+		}
+		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+		paths = append(paths, attrs.Name)
+	}
 }
 
 // wrapDeleteError treats the GCS client's not-found sentinel as success and
