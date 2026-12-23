@@ -8,6 +8,7 @@
 import { careChoices, type CareChoice } from '#lib/careChoice.js';
 import { loadClients, type ClientListItem, type OpenEngagement } from '#lib/client.js';
 import type { Fetcher } from '#lib/fetcher.js';
+import { isSearchShown, SEARCH_PAST_ITEMS } from '#lib/listSearch.js';
 import { PaginatedList, type CursorPage, type DeferredPaginatedList } from '#lib/paginatedList.svelte.js';
 import { isAmbientContractor, isDoula } from '#lib/roles.js';
 import type { StaffSummary } from '#lib/staff.js';
@@ -23,8 +24,8 @@ export interface MemberCareReader {
 }
 
 /**
- * How many pieces of care the picker draws at once, so its Drawer never
- * scrolls; a search reaches the rest.
+ * How many pieces of care the picker draws once it has a search, which
+ * reaches the rest. Short of that it draws them all.
  */
 export const CHOICES_SHOWN = 5;
 
@@ -96,6 +97,7 @@ export async function loadCareToAdd(reader: MemberCareReader, name: string): Pro
 		const page = await loadClients(reader.fetcher, reader.practiceId, { name, live: true, cursor });
 		found.push(...careWhere(page.items, (care) => !isOn(care, reader.staffId), reader));
 		cursor = page.hasMore ? page.nextCursor : undefined;
-	} while (cursor && found.length <= CHOICES_SHOWN);
-	return { choices: found.slice(0, CHOICES_SHOWN), hasMore: found.length > CHOICES_SHOWN };
+	} while (cursor && found.length <= SEARCH_PAST_ITEMS);
+	const hasMore = isSearchShown({ count: found.length });
+	return { choices: hasMore ? found.slice(0, CHOICES_SHOWN) : found, hasMore };
 }

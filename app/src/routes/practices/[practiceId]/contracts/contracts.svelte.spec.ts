@@ -77,7 +77,7 @@ afterEach(() => {
 const sentName = item(1).clientName;
 async function searchLongBookFor(text: string) {
 	await setup({ props: { ...ownerProperties, ...longBook.props } });
-	await testPage.getByRole('searchbox', { name: 'Client' }).fill(text);
+	await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill(text);
 }
 const pdf = () => testPage.getByRole('button', { name: 'Download signed Contract (PDF)' });
 const remind = () => testPage.getByRole('button', { name: 'Send a reminder' });
@@ -562,14 +562,14 @@ describe('a typed name', () => {
 	it('is not offered while the book is short', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('searchbox', { name: 'Client' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('searchbox', { name: 'Find a Contract by Client' })).not.toBeInTheDocument();
 	});
 
 	it('is read again when the Doula changes', async () => {
 		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([item(2)])));
 		const book = longBook.props as { data: ContractGroupsData };
 		const screen = await setup({ props: { ...ownerProperties, ...book } });
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('quinn');
+		await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill('quinn');
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
 
 		await screen.rerender({ data: { ...book.data, doula: 'staff-2' } });
@@ -583,7 +583,7 @@ describe('a typed name', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([second])));
 		const book = longBook.props as { data: ContractGroupsData };
 		await setup({ props: { ...ownerProperties, data: { ...book.data, doula: 'staff-2' } } });
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('quinn');
+		await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill('quinn');
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
 		const views = apiFetchWithSession.mock.calls.map(([, init]) => (sentJson(init) as { view: string }).view).toSorted((a, b) => a.localeCompare(b));
@@ -596,8 +596,9 @@ describe('a typed name', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([])));
 		await searchLongBookFor('zzz');
 
-		await expect.element(testPage.getByText('No Contracts match.')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Clear search' }).click();
+		await expect.element(testPage.getByRole('paragraph').getByText('No Contracts match.')).toBeVisible();
+		await expect.element(testPage.getByRole('status').getByText('No Contracts match')).toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'Clear search' }).last().click();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Signed', exact: true })).toBeVisible();
 	});
 });

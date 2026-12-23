@@ -25,7 +25,7 @@
 	import { doulaNarrowingOf, EVERY_DOULA, isDoulaNamed, isNarrowed, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
 	import { formatAmount } from '#lib/invoice.js';
 	import { dayIn } from '#lib/zonedTime.js';
-	import { isSearchShown } from '#lib/listSearch.js';
+	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SearchableGroupedList } from '#lib/searchableGroupedList.svelte.js';
@@ -35,13 +35,12 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
@@ -141,6 +140,11 @@
 	const hasMore = $derived(CONTRACT_GROUPS.some((group) => book.lists[group].hasMore));
 	const isBookEmpty = $derived(
 		book.firstPages !== undefined && book.shownSearch === '' && !isNarrowed(narrowing) && entries.length === 0
+	);
+	const searchResult = $derived(
+		book.firstPages && !book.isBusy && !book.readFailure
+			? searchResultWords({ count: entries.length, one: 'Contract', many: 'Contracts', none: 'No Contracts match', hasMore })
+			: ''
 	);
 	const chosenId = $derived(page.url.searchParams.get('contract') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.contract.contractId === chosenId));
@@ -276,6 +280,10 @@
 	<stack-l space="var(--space-group)">
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={csvWords} />
 
+		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
+			<SearchField label="Find a Contract by Client" value={book.typed} onInput={(value) => (book.typed = value)} result={searchResult} />
+		{/if}
+
 		<DoulaFilter
 			{session}
 			{doulas}
@@ -284,28 +292,6 @@
 			label="Which Contracts"
 			onChoose={(chosenDoula) => void goto(narrowedAddress(basePath, chosenDoula))}
 		/>
-
-		<!-- jscpd:ignore-start -- the Client search the Invoices screen draws too: one field beside a list that filters as it is typed -->
-		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
-			<!-- stacked-form:ignore: a search beside a list is one field that filters as it is typed, with no submit -->
-			<form role="search" onsubmit={(event) => event.preventDefault()}>
-				<LabeledField label="Client">
-					{#snippet children({ id, describedBy, invalid })}
-						<TextInput
-							{id}
-							{describedBy}
-							{invalid}
-							type="search"
-							maxlength={100}
-							autocomplete="off"
-							value={book.typed}
-							onInput={(value) => (book.typed = value)}
-						/>
-					{/snippet}
-				</LabeledField>
-			</form>
-		{/if}
-		<!-- jscpd:ignore-end -->
 
 		{#if isQueueExpected && !isQueueSettled}
 			<p class="visually-hidden" role="status">Loading void requests</p>
