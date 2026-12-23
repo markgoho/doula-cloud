@@ -3,6 +3,7 @@ package client_test
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/csv"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
@@ -484,10 +485,31 @@ func TestDataTables_ErasureAndExportDoWhatTheyDeclare(t *testing.T) {
 		"visits: Deleted is true")
 	named(t, exportProblems(before, files, altered("visits", func(d *client.DataTable) { d.ExportFile = "" })),
 		"visits.notes: the export carries it is true")
-	named(t, exportProblems(before, files, altered("client_notes", func(d *client.DataTable) { d.ExportFile = "client.csv" })),
-		"client_notes is declared exported")
-	named(t, exportProblems(before, files, altered("engagements", func(d *client.DataTable) { d.Omitted = nil })),
-		"engagements.ending_note: the export carries it is false")
+	named(t, exportProblems(before, files, altered("client_notes", func(d *client.DataTable) { d.ExportFile = "" })),
+		"client_notes.body: the export carries it is true")
+	named(t, exportProblems(before, files, altered("contracts", func(d *client.DataTable) { d.Omitted = nil })),
+		"contracts.signed_pdf_object_path: the export carries it is false")
+}
+
+// Row-Level Security hides a row without saying so, so a file that comes out
+// empty is the only sign that the export cannot read its table (#4038).
+func TestExport_EveryFileCarriesARow(t *testing.T) {
+	e := newDataEnv(t)
+	seedDataTables(t, e.DB, e.Practice.ID, e.Staff.ID, practiceSeedStatements...)
+
+	files := readDataArchive(t, reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL("/export"), http.StatusOK, e.SignedIn))
+	for name, content := range files {
+		if !strings.HasSuffix(name, ".csv") {
+			continue
+		}
+		records, err := csv.NewReader(strings.NewReader(content)).ReadAll()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(records) < 2 {
+			t.Errorf("%s carries no row: seed one in seedStatements or practiceSeedStatements, and if it is there, the Owner cannot read the table", name)
+		}
+	}
 }
 
 func TestDataTables_MergeMovesWhatItDeclares(t *testing.T) {

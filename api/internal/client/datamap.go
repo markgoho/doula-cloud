@@ -54,7 +54,6 @@ const (
 	notARecord    = "a send queue, not a record the Practice owns (#288)"
 	credential    = "a sign-in secret or session, never exported (#288)"
 	objectContent = "points at stored content, which the export leaves out (#288)"
-	notYet        = "not in the export yet (#4039)"
 )
 
 //nolint:goconst // as dataTables
@@ -97,7 +96,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name: "client_notes", Deleted: true, Moves: true,
-		NotExported: notYet,
+		ExportFile: "client_note.csv",
 	},
 	{
 		Name:        portalUsers,
@@ -118,7 +117,6 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{careRecord: {"ending_note"}},
 		Moves:      true,
 		ExportFile: "engagement.csv",
-		Omitted:    map[string][]string{notYet: {"ending_note"}},
 	},
 	{
 		Name:       "engagement_requests",
@@ -152,10 +150,10 @@ var dataTables = []DataTable{
 		Stays: followsRow, NotExported: notARecord,
 	},
 	{
-		Name:        "contract_void_requests",
-		Kept:        map[string][]string{contractual: {"reason", "decline_reason"}},
-		Stays:       followsEngagement,
-		NotExported: notYet,
+		Name:       "contract_void_requests",
+		Kept:       map[string][]string{contractual: {"reason", "decline_reason"}},
+		Stays:      followsEngagement,
+		ExportFile: "contract_void_request.csv",
 	},
 	{
 		Name:       "contracts",
@@ -186,10 +184,10 @@ var dataTables = []DataTable{
 		ExportFile: "engagement_attachment.csv",
 	},
 	{
-		Name:        "engagement_coverage_gaps",
-		Kept:        map[string][]string{"why a Doula is away, not about the Client": {"reason"}},
-		Stays:       followsEngagement,
-		NotExported: notYet,
+		Name:       "engagement_coverage_gaps",
+		Kept:       map[string][]string{"why a Doula is away, not about the Client": {"reason"}},
+		Stays:      followsEngagement,
+		ExportFile: "coverage_gap.csv",
 	},
 	{
 		Name:       "engagement_offers",
@@ -205,7 +203,6 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{billingRecord: {"currency", "reference", "stripe_payment_intent_id"}},
 		Stays:      followsEngagement,
 		ExportFile: "invoice.csv",
-		Omitted:    map[string][]string{notYet: {"stripe_payment_intent_id"}},
 	},
 	{
 		Name:       "messages",
@@ -215,10 +212,11 @@ var dataTables = []DataTable{
 		Omitted:    map[string][]string{objectContent: {"attachment_object_path"}},
 	},
 	{
-		Name:        "notification_preferences",
-		Kept:        map[string][]string{"keyed on the login, and left by Erasure (00067)": {"identity_uid"}},
-		Stays:       followsEngagement,
-		NotExported: "notification_preference.csv comes out empty: Row-Level Security shows these rows to the Client alone (#4038)",
+		Name:       "notification_preferences",
+		Kept:       map[string][]string{"keyed on the login, and left by Erasure (00067)": {"identity_uid"}},
+		Stays:      followsEngagement,
+		ExportFile: "notification_preference.csv",
+		Omitted:    map[string][]string{"a sign-in identifier, the same at every Practice; the file names the Client instead": {"identity_uid"}},
 	},
 	{
 		Name:       "payer_periods",
