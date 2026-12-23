@@ -18,6 +18,7 @@ import (
 const (
 	MsgDaysNotSaved   = "The on-call days could not be saved."
 	MsgNotAttached    = "This doula is not on this birth."
+	MsgDoulaNeeded    = "Choose a doula."
 	MsgDoulaTwice     = "This doula is named twice."
 	MsgDayNeeded      = "Enter a first day or a last day."
 	MsgDayMalformed   = "Enter a date, such as 2026-10-09."
@@ -86,6 +87,9 @@ func PutDaysHandler() apierr.Endpoint[DaysResponse] {
 // in the body as it was sent.
 func (req DaysRequest) normalize() map[string]string {
 	details := map[string]string{}
+	if len(req.Doulas) == 0 {
+		details["doulas"] = MsgDoulaNeeded
+	}
 	named := map[string]bool{}
 	for i := range req.Doulas {
 		d := &req.Doulas[i]

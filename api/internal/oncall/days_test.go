@@ -252,6 +252,7 @@ func TestDays_RefusesWhatItShouldAndSavesNoneOfIt(t *testing.T) {
 		{"it has no day at all", e.SignedIn, mine(oncall.Stretch{}), http.StatusBadRequest, "doulas[0].stretches[0].from", oncall.MsgDayNeeded},
 		{"two share a day", e.SignedIn, mine(oncall.Stretch{From: &early, To: &late}, oncall.Stretch{From: &late}), http.StatusBadRequest, "doulas[0].stretches[1].from", oncall.MsgStretchOverlap},
 		{"a Doula is named twice", e.SignedIn, []oncall.DoulaDays{good, good}, http.StatusBadRequest, "doulas[1].staffId", oncall.MsgDoulaTwice},
+		{"nobody is named", e.SignedIn, nil, http.StatusBadRequest, "doulas", oncall.MsgDoulaNeeded},
 		{"one Doula is not on the birth", e.SignedIn, []oncall.DoulaDays{good, {StaffID: stranger.ID}}, http.StatusNotFound, "", ""},
 		{"a Staff id is not a uuid", e.SignedIn, []oncall.DoulaDays{good, {StaffID: "nope"}}, http.StatusNotFound, "", ""},
 		{"a Doula may not set anyone's days", e.As(e.Doula), []oncall.DoulaDays{good}, http.StatusForbidden, "", ""},

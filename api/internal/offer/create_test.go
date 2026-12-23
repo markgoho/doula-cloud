@@ -330,6 +330,11 @@ func TestCreateHandler_RefusesCompletedOrMissingEngagement(t *testing.T) {
 	expectStatus(t, do(t, http.MethodPost,
 		f.srv+"/api/practices/"+f.practiceID+"/engagements/not-a-uuid/offers",
 		f.ownerSession, offerBody(f.doulaID, 45000)), http.StatusBadRequest)
+	noArea := offerBody(f.doulaID, 45000)
+	noArea.ClientArea = ""
+	expectStatus(t, do(t, http.MethodPost,
+		f.srv+"/api/practices/"+f.practiceID+"/engagements/11111111-1111-1111-1111-111111111111/offers",
+		f.ownerSession, noArea), http.StatusNotFound)
 
 	completeEngagement(t, f)
 	expectStatus(t, do(t, http.MethodPost, f.offersURL(), f.ownerSession, offerBody(f.doulaID, 45000)),
