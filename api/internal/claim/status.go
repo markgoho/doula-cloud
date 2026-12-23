@@ -86,6 +86,9 @@ type Standing struct {
 	PaidCents     *int64          `json:"paidCents,omitempty"`
 	ExpectedCents int64           `json:"expectedCents"`
 	LastCheck     *StatusCheck    `json:"lastCheck,omitempty"`
+	// AnswerWaits is true where the payer has answered a Claim DoulaCloud has no
+	// record of going to it. The answer shows once that is recorded (#4375).
+	AnswerWaits bool `json:"answerWaits,omitzero"`
 	// CanVoid is true when a payment stands on the Claim, even one of zero, so
 	// a person may withdraw it (#3863).
 	CanVoid bool `json:"canVoid"`

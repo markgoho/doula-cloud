@@ -411,6 +411,18 @@ export const lateDraft: ClaimDraft = {
 	}
 };
 
+export const answeredBeforeMailing: ClaimDraft = {
+	...lateDraft,
+	claimStatus: {
+		...lateDraft.claimStatus,
+		answerWaits: true,
+		label: 'Answered by the payer',
+		reason: 'Record the day you mailed this Claim to see the answer.',
+		action: undefined
+	},
+	late: lateDraft.late && { ...lateDraft.late, reasons: paperReasons }
+};
+
 export const mailed: ClaimDraft = {
 	...withPayer,
 	submission: { status: 'sent', requestedAt: '2027-06-12T16:00:00Z', requestedByName: longDoula, mailedOn: '2027-06-09', recordedOn: '2027-06-12', delayReason: 'A court case', canSendAgain: false,
@@ -681,6 +693,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, past the filing window',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(lateDraft);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, answered before its mailing was recorded',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(answeredBeforeMailing);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

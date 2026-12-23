@@ -62,6 +62,9 @@ func RemoveVisitsHandler() apierr.Endpoint[RemoveVisitsResponse] {
 			return
 		}
 		switch {
+		case view.ClaimStatus.AnswerWaits:
+			refuse(w, MsgAnswerWaiting)
+			return
 		case view.Removable == nil:
 			refuse(w, MsgNothingToRemove)
 			return

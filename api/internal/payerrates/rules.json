@@ -4368,6 +4368,13 @@
   ],
   "notRules": [
     {
+      "because": "Keeps a Claim whose payer has answered until DoulaCloud's own record says it went, so the answer is not lost and the Claim is not sent twice",
+      "code": [
+        "claim.MsgAnswerWaiting",
+        "claim.MsgRecordMailingFirst"
+      ]
+    },
+    {
       "because": "Finds the mailing a correction names, and reads its day at noon so no time zone moves it",
       "code": [
         "claim.MsgMailingNotFound",

@@ -181,6 +181,10 @@ func NextPayerHandler() apierr.Endpoint[View] {
 		if !ok {
 			return
 		}
+		if view.ClaimStatus.AnswerWaits {
+			refuse(w, MsgAnswerWaiting)
+			return
+		}
 		at := slices.IndexFunc(view.NextPayers, func(n NextPayer) bool { return n.PayerID == req.PayerID })
 		if at < 0 {
 			refuse(w, MsgNotNextPayer)
