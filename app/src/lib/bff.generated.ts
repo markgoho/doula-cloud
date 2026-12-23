@@ -234,7 +234,7 @@ export interface ClaimProblem {
 	overridable: boolean;
 }
 
-export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day' | 'no_place';
+export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day' | 'no_place' | 'login_deleted';
 
 export interface ClaimReview {
 	name: string;

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
@@ -27,6 +28,7 @@ const (
 	ReasonNoBirthDay       ReasonCode = "no_birth_day"
 	ReasonNotBirthDay      ReasonCode = "not_birth_day"
 	ReasonNoPlace          ReasonCode = "no_place"
+	ReasonLoginDeleted     ReasonCode = "login_deleted"
 )
 
 var reasonWords = map[ReasonCode]string{
@@ -39,6 +41,7 @@ var reasonWords = map[ReasonCode]string{
 	ReasonNoStart:          "This Visit has no start time. Add it under Visits",
 	ReasonNoLength:         "This Visit has no length, so it could be the birth. Add how long it lasted under Visits",
 	ReasonNoBirthDay:       "This Visit is the birth, and the day of the birth is not recorded. Add it under Birth outcome",
+	ReasonLoginDeleted:     "This Doula's account was deleted, so this Visit cannot be billed",
 	ReasonNotBirthDay:      "This Visit is the birth, but it was not on the day under Birth outcome. Change that day, or the Visit's type or times",
 	ReasonNoPlace:          "This Visit does not say where it happened. Add it under Visits",
 }
@@ -70,11 +73,11 @@ type visitFound struct {
 
 func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visitFound, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, v.staff_id, s.name, b.kind, `+visitMoment+`
-		   FROM visits v JOIN staff s ON s.id = v.staff_id
+		`SELECT v.id, v.staff_id, s.id IS NULL, COALESCE(s.name, $2), b.kind, `+visitMoment+`
+		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL
 		   LEFT JOIN visit_billing_claims b ON b.visit_id = v.id
 		  WHERE v.engagement_id = $1
-		  ORDER BY COALESCE(v.started_at, v.scheduled_at, v.created_at) DESC, v.id`, engagementID)
+		  ORDER BY COALESCE(v.started_at, v.scheduled_at, v.created_at) DESC, v.id`, engagementID, activity.DepartedStaffName)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
@@ -83,7 +86,7 @@ func loadVisitRows(ctx context.Context, tx *sql.Tx, engagementID string) ([]visi
 	var visits []visitFound
 	for rows.Next() {
 		var f visitFound
-		if err := rows.Scan(&f.opt.VisitID, &f.opt.RenderingStaffID, &f.opt.RenderingName, &f.billed,
+		if err := rows.Scan(&f.opt.VisitID, &f.opt.RenderingStaffID, &f.row.loginDeleted, &f.opt.RenderingName, &f.billed,
 			&f.row.hasStart, &f.row.moment.Start, &f.row.moment.Minutes, &f.row.moment.Recorded, &f.row.place); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
@@ -132,6 +135,8 @@ func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 				code = ReasonOnSuperbill
 			case !c.Reader.IsOwnerOrAdmin() && opt.RenderingStaffID != c.StaffID:
 				code = ReasonNotYours
+			case f.row.loginDeleted:
+				code = ReasonLoginDeleted
 			case unsettled != "":
 				code = unsettled
 			default:

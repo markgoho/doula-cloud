@@ -37,6 +37,7 @@ const (
 	CodeVisitChanged           = "visit_changed"
 	CodeBirthUnclear           = "birth_unclear"
 	CodePlaceNotPaid           = "place_not_paid"
+	CodeLoginDeleted           = "login_deleted"
 	codeDoulaPrefix            = "doula_"
 
 	pregnancyWindowDays = 300
@@ -153,6 +154,31 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
+	if l.loginDeleted {
+		if v.FrequencyCode != FrequencyVoid {
+			res.add(CodeLoginDeleted, reasonWords[ReasonLoginDeleted], l.LineID)
+		}
+	} else if err := checkDoula(ctx, tx, practiceID, res, l, payer, today); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	checkPrice(res, l, payer)
+	checkCharge(res, l, payer)
+	if err := checkLimits(ctx, tx, practiceID, v, res, l, payer); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if l.ServiceID == serviceBirth && l.AttestedAt == nil && !l.loginDeleted {
+		res.add(CodeBirthAttestationNeeded, l.RenderingName+" has not attested that a licensed practitioner attended the birth on "+date, l.LineID)
+	}
+	if by, ok := payer.Filing.TimelyBy(l.ServiceDate); ok {
+		days := daysBetween(today, by)
+		l.TimelyBy, l.DaysLeft = &by, &days
+	}
+	return nil
+}
+
+func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result, l *Line, payer payerrates.Payer, today string) error {
 	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, l.PayerID, l.ServiceDate, today)
 	switch {
 	case errors.Is(err, programenrollment.ErrUnknownProgram):
@@ -170,19 +196,6 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 	}
 	if l.RenderingNPI == nil {
 		res.add(CodeRenderingNPIMissing, l.RenderingName+" has no NPI on file. Add it on the Staff account", l.LineID)
-	}
-	checkPrice(res, l, payer)
-	checkCharge(res, l, payer)
-	if err := checkLimits(ctx, tx, practiceID, v, res, l, payer); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
-	}
-	if l.ServiceID == serviceBirth && l.AttestedAt == nil {
-		res.add(CodeBirthAttestationNeeded, l.RenderingName+" has not attested that a licensed practitioner attended the birth on "+date, l.LineID)
-	}
-	if by, ok := payer.Filing.TimelyBy(l.ServiceDate); ok {
-		days := daysBetween(today, by)
-		l.TimelyBy, l.DaysLeft = &by, &days
 	}
 	return nil
 }

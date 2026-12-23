@@ -72,6 +72,7 @@ const (
 	MsgClaimNotFound    = "Claim not found"
 	MsgNotADraft        = "This Claim has been sent, so its lines cannot be changed"
 	MsgNotNewYorkBirth  = "Only a birth line carries the attestation"
+	MsgNoLines          = "This Claim has no Visits on it, so nothing can be sent"
 	MsgOnlyRenderer     = "Only the Doula who rendered this care can attest to it"
 )
 
@@ -120,9 +121,13 @@ type Line struct {
 	TimelyBy *string `json:"timelyBy,omitempty"`
 	DaysLeft *int    `json:"daysLeft,omitempty"`
 
-	attestedBy *string
-	programID  string
-	periodID   string
+	// filingName is the Doula as the payer is told: frozen with the version,
+	// and never the words RenderingName shows for a deleted login.
+	filingName   string
+	loginDeleted bool
+	attestedBy   *string
+	programID    string
+	periodID     string
 }
 
 // View is a Claim's newest version with what stands between it and sending.

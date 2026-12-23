@@ -73,11 +73,13 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 	var problems []byte
 	var by, overrideBy, late sql.NullString
 	err := tx.QueryRowContext(ctx,
-		`SELECT o.status::text, o.outcome, o.created_at, o.answered_at, o.problems, rs.name, os.name, o.override_at, o.delay_reason
+		`SELECT o.status::text, o.outcome, o.created_at, o.answered_at, o.problems,
+		        CASE WHEN o.requested_by IS NOT NULL THEN COALESCE(rs.name, $2) END,
+		        CASE WHEN o.override_by IS NOT NULL THEN COALESCE(os.name, $2) END, o.override_at, o.delay_reason
 		   FROM claim_submissions o
-		   LEFT JOIN staff rs ON rs.id = o.requested_by
-		   LEFT JOIN staff os ON os.id = o.override_by
-		  WHERE o.version_id = $1 ORDER BY o.created_at DESC, (o.status::text = 'dead_lettered'), o.id DESC LIMIT 1`, versionID,
+		   LEFT JOIN staff rs ON rs.id = o.requested_by AND rs.deleted_at IS NULL
+		   LEFT JOIN staff os ON os.id = o.override_by AND os.deleted_at IS NULL
+		  WHERE o.version_id = $1 ORDER BY o.created_at DESC, (o.status::text = 'dead_lettered'), o.id DESC LIMIT 1`, versionID, activity.DepartedStaffName,
 	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt, &late)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, false, nil
@@ -244,6 +246,8 @@ var (
 	errNoClearinghousePayer = errors.New("claim: this Payer has no clearinghouse id for claims")
 	errNoCharge             = errors.New("claim: a line has no charge")
 	errNoRenderingNPI       = errors.New("claim: a line has no NPI for its Doula")
+	errNoRenderingName      = errors.New("claim: a line has no name for its Doula")
+	errNoLines              = errors.New("claim: a version has no lines")
 	errStatementLapsed      = errors.New("claim: a Doula's Certification Statement is not current")
 )
 
@@ -269,8 +273,7 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 		return req, err
 	}
 	if len(lines) == 0 {
-		// coverage:ignore reason: a version is drafted from at least one Visit
-		return req, wrap(errors.New("no lines"))
+		return req, errNoLines
 	}
 	payer, _ := payerrates.Must().Payer(lines[0].PayerID)
 	if payer.Clearinghouse == nil {
@@ -309,7 +312,10 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 		if l.RenderingNPI == nil {
 			return req, errNoRenderingNPI
 		}
-		npi, name := strings.TrimSpace(*l.RenderingNPI), l.RenderingName
+		if l.filingName == "" {
+			return req, errNoRenderingName
+		}
+		npi, name := strings.TrimSpace(*l.RenderingNPI), l.filingName
 		if npi == billing.NPI {
 			req.BillingProvider.Person = name
 			npi, name = "", ""

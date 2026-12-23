@@ -69,6 +69,8 @@ The per-Practice `removed` membership events still go to `activity`, one per Pra
 
 **Kept, and still resolving to the redacted row.** `activity` (every row she is the actor of, and every `membership`-subject row about her), `staff_auth_events`, `staff_work_state_events`, `messages`, `visits`, `contracts`, `engagements`, `engagement_attachments`, `offers`, `contract_void_requests`, `credit_ledger.granted_by`, `staff_invitations.invited_by`, and every other foreign key into `staff`.
 
+**Amended, 2026-12-22 ([#4002](https://github.com/markgoho/doula-cloud/issues/4002)):** a Claim line keeps the name and NPI it was frozen with, in `claim_lines.rendering_name` and `claim_lines.rendering_npi`, as an issued Superbill line already does ([ADR-0075](0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md)). The payer was told that name and NPI, and a Claim still queued, its withdrawal and its status check have to say the same. The name on the line goes to the payer and into the Practice's archive. A Claim on screen says "a former colleague". A draft with a line for that Doula cannot be sent once the login is deleted, unless it is a withdrawal, which repeats the lines of the Claim it withdraws.
+
 **Stated limitations — her address survives in three places this act cannot reach.**
 
 - `email_suppressions.address` holds her raw address, and the table carries no `DELETE` grant. That is [ADR-0029](0029-email-suppression-is-address-keyed-and-outbox-wide.md)'s design, outbox-wide and deliberate: a suppression that could be deleted is a suppression that can be forgotten, and mailing someone who bounced or complained is worse than holding the address that proves she did.
