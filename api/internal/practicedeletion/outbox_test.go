@@ -51,7 +51,7 @@ func markPendingDeletion(t *testing.T, db *testdb.DB, practiceID string, finaliz
 
 func runWorker(t *testing.T, db *testdb.DB, w practicedeletion.Worker) {
 	t.Helper()
-	db.RunAsWorker(t, w.ProcessPending)
+	db.RunAsRosterWorker(t, w.ProcessPending)
 }
 
 func seedOwnerEmail(t *testing.T, db *testdb.DB, staffID, email string) {

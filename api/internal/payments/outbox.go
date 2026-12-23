@@ -32,9 +32,8 @@ func payoutText(payoutLink string) string {
 const payoutGraceWindow = 48 * time.Hour
 
 // QueuePayoutIncompleteNotification inserts a pending payout_outbox row
-// for practiceID, unless one is already pending for this episode (the
-// partial unique index 00034 added makes the INSERT a no-op in that
-// case). Called on the same tx PostAccountWebhookHandler already holds
+// for practiceID, unless one is already pending for this episode, or an
+// Owner's own row is still waiting to be sent. Called on the same tx PostAccountWebhookHandler already holds
 // for the capability-status update that caused it -- unlike
 // billing.QueueOutOfCreditsNotification, there is no rollback this write
 // needs to survive, so it does not need its own, separately committed
@@ -49,8 +48,9 @@ const payoutGraceWindow = 48 * time.Hour
 // skew between the two.
 func QueuePayoutIncompleteNotification(ctx context.Context, tx *sql.Tx, practiceID string) error {
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO payout_outbox (practice_id, next_attempt_at) VALUES ($1, $2)
-		 ON CONFLICT (practice_id) WHERE status = 'pending' DO NOTHING`,
+		`INSERT INTO payout_outbox (practice_id, next_attempt_at)
+		 SELECT $1::uuid, $2::timestamptz WHERE NOT EXISTS (SELECT 1 FROM payout_outbox WHERE practice_id = $1 AND status = 'pending')
+		 ON CONFLICT (practice_id) WHERE status = 'pending' AND recipient_staff_id IS NULL DO NOTHING`,
 		practiceID, clock.Now(ctx).Add(payoutGraceWindow),
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -63,10 +63,9 @@ func QueuePayoutIncompleteNotification(ctx context.Context, tx *sql.Tx, practice
 // of ADR-0010's outbox (outbox.Worker.HandlePending owns the claim/retry/
 // dead-letter machinery every mail kind shares).
 //
-// Hand-written rather than built on outbox.MailWorker[R] (#839): it is
-// one of the three multi-recipient SendAll kinds, mailing every Owner
-// the Practice currently has rather than one fixed address a Compose
-// function could return. outbox.Mailer is still embedded, so no field
+// Hand-written rather than built on outbox.MailWorker[R] (#839): it mails
+// every Owner the Practice currently has, through outbox.SendToRoster,
+// rather than one fixed address a Compose function could return. outbox.Mailer is still embedded, so no field
 // here redeclares Sender, Now, AppBaseURL, From or ReplyTo.
 type Worker struct {
 	outbox.Mailer
@@ -76,22 +75,15 @@ func (w Worker) inner() outbox.Worker {
 	return w.Worker("payout_outbox")
 }
 
-type payoutPendingRow struct {
-	id           string
-	practiceID   string
-	attemptCount int
-}
-
-const payoutClaimQuery = `SELECT id, practice_id, attempt_count
+const payoutClaimQuery = `SELECT id, attempt_count, practice_id, recipient_staff_id
 	 FROM payout_outbox
 	 WHERE ` + outbox.ClaimDue + `
 	 ORDER BY next_attempt_at
 	 LIMIT $1
 	 FOR UPDATE SKIP LOCKED`
 
-func scanPayoutRow(rows *sql.Rows) (payoutPendingRow, error) {
-	var r payoutPendingRow
-	err := rows.Scan(&r.id, &r.practiceID, &r.attemptCount)
+func scanPaymentsRow(rows *sql.Rows) (outbox.RosterRow, error) {
+	r, err := outbox.ScanRoster(rows)
 	return r, wrapOutboxErr(err)
 }
 
@@ -114,31 +106,28 @@ func wrapOutboxErr(err error) error {
 // already resolved itself by the time it comes due, so this rechecks the
 // Practice's live stripe_connect_requirements_due before mailing anyone:
 // a Practice with nothing outstanding any more is marked skipped with
-// nothing to mail, as a Practice with zero Owners is. Owners are
-// resolved at send time too (not stored on the row) and mailed
-// separately; a row is marked sent once every resolved Owner has been
-// mailed without error.
+// nothing to mail, as a Practice with zero Owners is. The Owners are the
+// Practice's at the first attempt (outbox.SendToRoster), and each one's
+// row makes the same recheck.
 func (w Worker) ProcessPending(ctx context.Context, tx *sql.Tx) error {
-	return wrapOutboxErr(w.inner().HandlePending(ctx, tx, payoutClaimQuery, scanPayoutRow, w.send))
+	return wrapOutboxErr(w.inner().HandlePending(ctx, tx, payoutClaimQuery, scanPaymentsRow, w.send))
 }
 
-func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r payoutPendingRow, now time.Time) error {
-	stillOutstanding, err := requirementsStillOutstanding(ctx, tx, r.practiceID)
+func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r outbox.RosterRow, now time.Time) error {
+	stillOutstanding, err := requirementsStillOutstanding(ctx, tx, r.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 	if !stillOutstanding {
-		return wrapOutboxErr(inner.MarkSkipped(ctx, tx, r.id, outbox.SkipAlreadyResolved, now))
+		return wrapOutboxErr(inner.MarkSkipped(ctx, tx, r.ID, outbox.SkipAlreadyResolved, now))
 	}
 
-	_, emails, err := outbox.OwnerRecipients(ctx, tx, r.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("payments: %w", err)
-	}
-	link := w.AppBaseURL + "/practices/" + r.practiceID + "/settings/payments"
-	return wrapOutboxErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, payoutSubject, payoutText(link)))
+	return wrapOutboxErr(inner.SendToRoster(ctx, tx, r, now, outbox.RosterMail{
+		Roster:  outbox.OwnerRecipients,
+		Subject: payoutSubject,
+		Text:    payoutText(w.AppBaseURL + "/practices/" + r.PracticeID + "/settings/payments"),
+	}))
 }
 
 // requirementsStillOutstanding reports whether practiceID's live

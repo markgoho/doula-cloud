@@ -10,10 +10,10 @@
 // marking the row skipped with nothing mailed and the reason on the row,
 // when the Practice has an Engagement, holds a founding grant, is
 // deleting or deleted, has no Owner, or every Owner's address is
-// suppressed (ADR-0029). Recipients are every current Owner, resolved at
-// send time and written back to the row (ADR-0035's
-// notified_owner_staff_ids). A send records one Activity row with
-// DoulaCloud as the actor; a skip records none.
+// suppressed (ADR-0029). Recipients are every Owner at the first attempt,
+// each with a row of their own (outbox.SendToRoster). The first of those
+// sends records one Activity row with DoulaCloud as the actor; a skip
+// records none.
 package welcomecredits
 
 import (
@@ -67,12 +67,11 @@ const (
 	skipFoundingGrant     = outbox.SkipFoundingGrant
 	skipPracticeDeleting  = outbox.SkipPracticeDeleting
 	skipOwnersSuppressed  = outbox.SkipOwnersSuppressed
-	skipNoOwners          = outbox.SkipNoRecipients
 )
 
 // Worker sends due welcome_credits_outbox rows. Hand-written rather than
 // outbox.MailWorker[R] because it mails every current Owner through
-// SendAll, as practicedeletion.Worker's reminder does.
+// outbox.SendToRoster, as practicedeletion.Worker's reminder does.
 type Worker struct {
 	outbox.Mailer
 }
@@ -81,26 +80,16 @@ func (w Worker) inner() outbox.Worker {
 	return w.Worker(table)
 }
 
-type pendingRow struct {
-	id           string
-	practiceID   string
-	attemptCount int
-}
-
-const claimQuery = `SELECT id, practice_id, attempt_count
+const claimQuery = `SELECT id, attempt_count, practice_id, recipient_staff_id
 	 FROM welcome_credits_outbox
 	 WHERE ` + outbox.ClaimDue + `
 	 ORDER BY next_attempt_at
 	 LIMIT $1
 	 FOR UPDATE SKIP LOCKED`
 
-func scanRow(rows *sql.Rows) (pendingRow, error) {
-	var r pendingRow
-	if err := rows.Scan(&r.id, &r.practiceID, &r.attemptCount); err != nil {
-		// coverage:ignore reason: DB scan failure, not exercised by unit tests
-		return r, fmt.Errorf("welcomecredits: scan outbox row: %w", err)
-	}
-	return r, nil
+func scanRow(rows *sql.Rows) (outbox.RosterRow, error) {
+	r, err := outbox.ScanRoster(rows)
+	return r, wrap(err)
 }
 
 // ProcessPending sends every due row within tx.
@@ -112,80 +101,75 @@ func (w Worker) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 	return nil
 }
 
-func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r pendingRow, now time.Time) error {
+func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r outbox.RosterRow, now time.Time) error {
 	// engagements and credit_ledger are practice-scoped under RLS, and the
 	// worker's transaction carries no Practice otherwise.
-	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_practice_id', $1, true)`, r.practiceID); err != nil {
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_practice_id', $1, true)`, r.PracticeID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("welcomecredits: set current practice id: %w", err)
 	}
 
-	reason, err := practiceSkip(ctx, tx, r.practiceID)
+	reason, err := practiceSkip(ctx, tx, r.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 
-	var staffIDs, emails []string
-	if reason == "" {
-		staffIDs, emails, err = outbox.OwnerRecipients(ctx, tx, r.practiceID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return err //nolint:wrapcheck // OwnerRecipients names its own failures
-		}
-		reason, err = recipientSkip(ctx, tx, emails)
+	if reason == "" && r.RecipientID == "" {
+		reason, err = suppressedSkip(ctx, tx, r.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
 	}
-
 	if reason != "" {
-		return markSkipped(ctx, tx, inner, r.id, reason, now)
+		return wrap(inner.MarkSkipped(ctx, tx, r.ID, reason, now))
 	}
+	return wrap(inner.SendToRoster(ctx, tx, r, now, outbox.RosterMail{
+		Roster:    outbox.OwnerRecipients,
+		Subject:   subject,
+		Text:      text(w.AppBaseURL + "/practices/" + r.PracticeID),
+		Alongside: func() error { return recordFirstSend(ctx, tx, r, now) },
+	}))
+}
 
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE welcome_credits_outbox SET notified_owner_staff_ids = $2::uuid[] WHERE id = $1`,
-		r.id, staffIDs,
-	); err != nil {
-		// coverage:ignore reason: DB update failure, not exercised by unit tests
-		return fmt.Errorf("welcomecredits: record recipients: %w", err)
-	}
-
-	link := w.AppBaseURL + "/practices/" + r.practiceID
-	if err := inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, subject, text(link)); err != nil {
-		// coverage:ignore reason: only reached by a DB failure inside the outbox package, not exercised by unit tests
-		return fmt.Errorf("welcomecredits: %w", err)
-	}
-
-	var status string
-	if err := tx.QueryRowContext(ctx, `SELECT status::text FROM welcome_credits_outbox WHERE id = $1`, r.id).Scan(&status); err != nil {
+// recordFirstSend writes the Practice's one Activity entry, unless another
+// Owner's row already has. The lock holds back another worker's send of a
+// second row until this one commits.
+func recordFirstSend(ctx context.Context, tx *sql.Tx, r outbox.RosterRow, now time.Time) error {
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, table+r.PracticeID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("welcomecredits: read status: %w", err)
+		return fmt.Errorf("welcomecredits: lock the send: %w", err)
 	}
-	if status != "sent" {
+	var recorded bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM welcome_credits_outbox WHERE practice_id = $1 AND id <> $2 AND sent_at IS NOT NULL)`,
+		r.PracticeID, r.ID,
+	).Scan(&recorded); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("welcomecredits: read earlier sends: %w", err)
+	}
+	if recorded {
 		return nil
 	}
 	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  r.practiceID,
+		PracticeID:  r.PracticeID,
 		SubjectKind: activity.SubjectPractice,
-		SubjectID:   r.practiceID,
+		SubjectID:   r.PracticeID,
 		Action:      string(activity.ActionWelcomeCreditsEmailSent),
 		Actor:       activity.SystemActor(),
 		CreatedAt:   now,
 	}); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("welcomecredits: record send: %w", err)
 	}
 	return nil
 }
 
-func markSkipped(ctx context.Context, tx *sql.Tx, inner outbox.Worker, id string, reason skipReason, now time.Time) error {
-	if err := inner.MarkSkipped(ctx, tx, id, reason, now); err != nil {
-		// coverage:ignore reason: DB update failure, not exercised by unit tests
-		return fmt.Errorf("welcomecredits: %w", err)
+func wrap(err error) error {
+	if err == nil {
+		return nil
 	}
-	return nil
+	return fmt.Errorf("welcomecredits: %w", err)
 }
 
 // practiceSkip answers the three skip conditions the Practice's own
@@ -214,18 +198,20 @@ func practiceSkip(ctx context.Context, tx *sql.Tx, practiceID string) (skipReaso
 	return "", nil
 }
 
-// recipientSkip answers the two conditions the resolved Owners decide:
-// nobody to write to, or nobody whose address may be written to.
-func recipientSkip(ctx context.Context, tx *sql.Tx, emails []string) (skipReason, error) {
-	if len(emails) == 0 {
-		return skipNoOwners, nil
+// suppressedSkip is the skip when the Practice has Owners and none of their
+// addresses may be written to, or "".
+func suppressedSkip(ctx context.Context, tx *sql.Tx, practiceID string) (skipReason, error) {
+	_, emails, err := outbox.OwnerRecipients(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", wrap(err)
 	}
 	var allSuppressed bool
 	if err := tx.QueryRowContext(ctx,
-		`SELECT bool_and(EXISTS (
+		`SELECT COALESCE(bool_and(EXISTS (
 			SELECT 1 FROM email_suppressions es
 			WHERE es.address = lower(btrim(a)) AND es.cleared_at IS NULL
-		 )) FROM unnest($1::text[]) AS a`,
+		 )), false) FROM unnest($1::text[]) AS a`,
 		emails,
 	).Scan(&allSuppressed); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

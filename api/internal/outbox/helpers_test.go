@@ -33,14 +33,6 @@ const (
 	mailgunErr = "mailgun down"
 )
 
-// The three scratch recipient addresses SendAll's multi-recipient tests
-// share.
-const (
-	addrA = "a@example.test"
-	addrB = "b@example.test"
-	addrC = "c@example.test"
-)
-
 // errTransient stands in for an ordinary Mailgun failure -- the kind
 // ADR-0010's backoff schedule exists for.
 var errTransient = errors.New("transient send failure")
@@ -195,13 +187,11 @@ func (e *rowEnv) expect(want rowWant) {
 // every address in refuse with mail.ErrSuppressed, the shape
 // mailsuppress.Sender presents without this package depending on it or on
 // the email_suppressions table, and records every other message it is
-// asked to send. That call fails with errTransient on the failAt'th of
-// them (1-indexed), or on every one when failAll is set.
+// asked to send. That call fails with errTransient when failAll is set.
 type scriptSender struct {
 	mu      sync.Mutex
 	sent    []mail.Message
 	refuse  map[string]bool
-	failAt  int
 	failAll bool
 }
 
@@ -212,7 +202,7 @@ func (s *scriptSender) Send(_ context.Context, msg mail.Message) error {
 		return fmt.Errorf("%w: %s", mail.ErrSuppressed, msg.To)
 	}
 	s.sent = append(s.sent, msg)
-	if s.failAll || (s.failAt != 0 && len(s.sent) == s.failAt) {
+	if s.failAll {
 		return errTransient
 	}
 	return nil

@@ -96,6 +96,15 @@ func (d *DB) RunAsWorker(t *testing.T, process func(context.Context, *sql.Tx) er
 	}
 }
 
+// RunAsRosterWorker is RunAsWorker for a mail to several Staff members: its
+// first pass gives each of them a row, and its second mails the rest of them.
+func (d *DB) RunAsRosterWorker(t *testing.T, process func(context.Context, *sql.Tx) error) {
+	t.Helper()
+	for range 2 {
+		d.RunAsWorker(t, process)
+	}
+}
+
 // RunAsAdminWorker runs one outbox worker pass in its own superuser
 // transaction and commits, for a test about the worker's own logic rather
 // than the RLS door RunAsWorker opens.

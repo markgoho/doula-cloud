@@ -108,15 +108,15 @@ func readGap(ctx context.Context, tx *sql.Tx, gapID string) (Gap, error) {
 }
 
 // queueGapNotice queues the "a birth needs on-call cover" Notification
-// for gapID. At most one row per gap is ever pending (00114's partial
-// unique index), so a second save of the same uncovered gap before the
-// first mail goes is one mail, not two. Reports whether a row was
+// for gapID, unless one is already waiting to be sent to anybody, so a
+// second save of the same uncovered gap before the first mail goes is one
+// mail, not two. Reports whether a row was
 // queued, which is when the handler nudges the worker.
 func queueGapNotice(ctx context.Context, tx *sql.Tx, practiceID, gapID, actorStaffID string) (bool, error) {
 	res, err := tx.ExecContext(ctx,
 		`INSERT INTO coverage_gap_outbox (practice_id, gap_id, requested_by_staff_id)
-		 VALUES ($1, $2, $3)
-		 ON CONFLICT (gap_id) WHERE status = 'pending' DO NOTHING`,
+		 SELECT $1::uuid, $2::uuid, $3::uuid WHERE NOT EXISTS (SELECT 1 FROM coverage_gap_outbox WHERE gap_id = $2 AND status = 'pending')
+		 ON CONFLICT (gap_id) WHERE status = 'pending' AND recipient_staff_id IS NULL DO NOTHING`,
 		practiceID, gapID, actorStaffID,
 	)
 	if err != nil {

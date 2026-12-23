@@ -9,16 +9,18 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/mail"
+	"doula-cloud/api/internal/mailsuppress"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/welcomecredits"
 )
 
 const (
-	appBaseURL = "https://app.example.test"
-	ownerRole  = "owner"
-	doulaRole  = "doula"
-	employee   = "employee"
-	statusSent = "sent"
+	appBaseURL    = "https://app.example.test"
+	ownerRole     = "owner"
+	doulaRole     = "doula"
+	employee      = "employee"
+	statusSent    = "sent"
+	statusPending = "pending"
 )
 
 func TestMain(m *testing.M) {
@@ -50,7 +52,7 @@ type rowState struct {
 	status    string
 	sentAt    sql.NullTime
 	skip      sql.NullString
-	notified  sql.NullString
+	recipient sql.NullString
 	attempts  int
 	lastError sql.NullString
 }
@@ -59,9 +61,9 @@ func readRow(t *testing.T, db *testdb.DB, id string) rowState {
 	t.Helper()
 	var r rowState
 	if err := db.Admin.QueryRowContext(t.Context(),
-		`SELECT status::text, sent_at, skip_reason, notified_owner_staff_ids::text, attempt_count, last_error
+		`SELECT status::text, sent_at, skip_reason, recipient_staff_id::text, attempt_count, last_error
 		 FROM welcome_credits_outbox WHERE id = $1`, id,
-	).Scan(&r.status, &r.sentAt, &r.skip, &r.notified, &r.attempts, &r.lastError); err != nil {
+	).Scan(&r.status, &r.sentAt, &r.skip, &r.recipient, &r.attempts, &r.lastError); err != nil {
 		t.Fatalf("read outbox row: %v", err)
 	}
 	return r
@@ -94,7 +96,7 @@ func TestWorker_MailsEveryCurrentOwnerAndRecordsTheSend(t *testing.T) {
 	id := seedDueRow(t, db, practiceID)
 
 	sender := &mail.FakeSender{}
-	db.RunAsWorker(t, newWorker(sender).ProcessPending)
+	db.RunAsRosterWorker(t, newWorker(sender).ProcessPending)
 
 	sent := sender.Sent()
 	if len(sent) != 2 {
@@ -127,9 +129,10 @@ func TestWorker_MailsEveryCurrentOwnerAndRecordsTheSend(t *testing.T) {
 	if row.status != statusSent || !row.sentAt.Valid || row.skip.Valid {
 		t.Errorf("row = %+v, want sent with no skip reason", row)
 	}
-	want := map[string]bool{"{" + ownerID + "," + secondOwnerID + "}": true, "{" + secondOwnerID + "," + ownerID + "}": true}
-	if !want[row.notified.String] {
-		t.Errorf("notified_owner_staff_ids = %q, want both Owners", row.notified.String)
+	if n := testdb.Scalar[int](t, db.Admin,
+		`SELECT count(*) FROM welcome_credits_outbox WHERE practice_id = $1 AND status = 'sent' AND recipient_staff_id IN ($2, $3)`,
+		practiceID, ownerID, secondOwnerID); n != 2 {
+		t.Errorf("%d rows record an Owner mailed, want both", n)
 	}
 
 	if n, actor := activityCount(t, db, practiceID); n != 1 || actor != "system" {
@@ -147,13 +150,13 @@ func TestWorker_MailsTheOwnerWhoseAddressIsNotSuppressed(t *testing.T) {
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "wc-half-a", []string{ownerRole}, employee)
 	testdb.SeedStaffAtPractice(t, db, practiceID, "wc-half-b", []string{ownerRole}, employee)
 	exec(t, db, `INSERT INTO email_suppressions (address, cause) VALUES ('wc-half-a@example.com', 'complaint')`)
-	id := seedDueRow(t, db, practiceID)
+	seedDueRow(t, db, practiceID)
 
 	sender := &mail.FakeSender{}
-	db.RunAsWorker(t, newWorker(sender).ProcessPending)
+	db.RunAsRosterWorker(t, newWorker(mailsuppress.Sender{Inner: sender, DB: db.App}).ProcessPending)
 
-	if row := readRow(t, db, id); row.status != statusSent || row.skip.Valid {
-		t.Errorf("row = %+v, want sent and not skipped while one Owner is reachable", row)
+	if sent := sender.Sent(); len(sent) != 1 || sent[0].To != "wc-half-b@example.com" {
+		t.Errorf("mailed %v, want the one Owner who can be", sent)
 	}
 	if n, _ := activityCount(t, db, practiceID); n != 1 {
 		t.Errorf("activity rows = %d, want 1", n)
@@ -233,8 +236,8 @@ func TestWorker_SkipsWithNothingMailed(t *testing.T) {
 			if row.status != "skipped" || row.sentAt.Valid || row.skip.String != tc.reason {
 				t.Errorf("row = %+v, want skipped, never sent, with skip_reason %q", row, tc.reason)
 			}
-			if row.notified.Valid {
-				t.Errorf("notified_owner_staff_ids = %q, want NULL on a skip", row.notified.String)
+			if row.recipient.Valid {
+				t.Errorf("recipient_staff_id = %q, want NULL on a skip", row.recipient.String)
 			}
 			if n, _ := activityCount(t, db, practiceID); n != 0 {
 				t.Errorf("activity rows = %d, want 0 on a skip", n)
@@ -251,11 +254,39 @@ func TestWorker_AFailedSendRetriesAndRecordsNothing(t *testing.T) {
 	db.RunAsWorker(t, newWorker(&mail.FakeSender{Err: errors.New("mailgun down")}).ProcessPending)
 
 	row := readRow(t, db, id)
-	if row.status != "pending" || row.attempts != 1 || !row.lastError.Valid {
+	if row.status != statusPending || row.attempts != 1 || !row.lastError.Valid {
 		t.Errorf("row = %+v, want pending for a retry", row)
 	}
 	if n, _ := activityCount(t, db, practiceID); n != 0 {
 		t.Errorf("activity rows = %d, want 0 before a send succeeds", n)
+	}
+}
+
+// The Activity entry is written before the mail, so an entry the database
+// refuses costs a retry and never a second mail (#4196).
+func TestWorker_AnActivityEntryThatCannotBeWrittenMailsNobodyTwice(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "wc-entry-a", []string{ownerRole}, employee)
+	testdb.SeedStaffAtPractice(t, db, practiceID, "wc-entry-b", []string{ownerRole}, employee)
+	id := seedDueRow(t, db, practiceID)
+	exec(t, db, `ALTER TABLE activity ADD CONSTRAINT refuse_welcome CHECK (action <> 'welcome_credits_email_sent')`)
+	sender := &mail.FakeSender{}
+
+	db.RunAsRosterWorker(t, newWorker(sender).ProcessPending)
+
+	if row := readRow(t, db, id); row.status != statusPending || row.attempts != 1 || len(sender.Sent()) != 0 {
+		t.Fatalf("row = %+v with %d mails, want one counted attempt and no mail", row, len(sender.Sent()))
+	}
+
+	exec(t, db, `ALTER TABLE activity DROP CONSTRAINT refuse_welcome`)
+	exec(t, db, `UPDATE welcome_credits_outbox SET next_attempt_at = now()`)
+	db.RunAsRosterWorker(t, newWorker(sender).ProcessPending)
+
+	if len(sender.Sent()) != 2 {
+		t.Errorf("mails sent = %d, want one to each Owner", len(sender.Sent()))
+	}
+	if n, _ := activityCount(t, db, practiceID); n != 1 {
+		t.Errorf("activity rows = %d, want 1", n)
 	}
 }
 
@@ -297,7 +328,7 @@ func TestWorker_LeavesARowThatIsNotDueYet(t *testing.T) {
 	sender := &mail.FakeSender{}
 	db.RunAsWorker(t, newWorker(sender).ProcessPending)
 
-	if len(sender.Sent()) != 0 || readRow(t, db, id).status != "pending" {
+	if len(sender.Sent()) != 0 || readRow(t, db, id).status != statusPending {
 		t.Errorf("a row not yet due was acted on")
 	}
 }

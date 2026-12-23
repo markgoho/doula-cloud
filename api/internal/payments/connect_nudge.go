@@ -211,8 +211,8 @@ func queueConnectNudge(ctx context.Context, tx *sql.Tx, practiceID, staffID stri
 //
 // Hand-written rather than built on outbox.MailWorker[R] (#839) for the
 // same reason Worker is: it mails every Owner the Practice currently has
-// through the multi-recipient SendAll path, not one fixed address a
-// Compose function could return.
+// through outbox.SendToRoster, not one fixed address a Compose function
+// could return. Each Owner's row answers #917's "to whom".
 type ConnectNudgeWorker struct {
 	outbox.Mailer
 }
@@ -221,28 +221,16 @@ func (w ConnectNudgeWorker) inner() outbox.Worker {
 	return w.Worker("connect_nudge_outbox")
 }
 
-type connectNudgePendingRow struct {
-	id           string
-	practiceID   string
-	attemptCount int
-}
-
-const connectNudgeClaimQuery = `SELECT id, practice_id, attempt_count
+const connectNudgeClaimQuery = `SELECT id, attempt_count, practice_id, recipient_staff_id
 	 FROM connect_nudge_outbox
 	 WHERE ` + outbox.ClaimDue + `
 	 ORDER BY next_attempt_at
 	 LIMIT $1
 	 FOR UPDATE SKIP LOCKED`
 
-func scanConnectNudgeRow(rows *sql.Rows) (connectNudgePendingRow, error) {
-	var r connectNudgePendingRow
-	err := rows.Scan(&r.id, &r.practiceID, &r.attemptCount)
-	return r, wrapOutboxErr(err)
-}
-
 // ProcessPending sends every due connect_nudge_outbox row within tx.
 func (w ConnectNudgeWorker) ProcessPending(ctx context.Context, tx *sql.Tx) error {
-	return wrapOutboxErr(w.inner().HandlePending(ctx, tx, connectNudgeClaimQuery, scanConnectNudgeRow, w.send))
+	return wrapOutboxErr(w.inner().HandlePending(ctx, tx, connectNudgeClaimQuery, scanPaymentsRow, w.send))
 }
 
 // send mails one claimed row, rechecking the live condition first.
@@ -253,52 +241,22 @@ func (w ConnectNudgeWorker) ProcessPending(ctx context.Context, tx *sql.Tx) erro
 // Mailgun failure can be up to a day later -- is marked skipped with
 // nothing mailed, rather than telling every Owner to do something that
 // is already done.
-func (w ConnectNudgeWorker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r connectNudgePendingRow, now time.Time) error {
-	stillUnconnected, err := connectAccountMissing(ctx, tx, r.practiceID)
+func (w ConnectNudgeWorker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r outbox.RosterRow, now time.Time) error {
+	stillUnconnected, err := connectAccountMissing(ctx, tx, r.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 	if !stillUnconnected {
-		return wrapOutboxErr(inner.MarkSkipped(ctx, tx, r.id, outbox.SkipAlreadyResolved, now))
+		return wrapOutboxErr(inner.MarkSkipped(ctx, tx, r.ID, outbox.SkipAlreadyResolved, now))
 	}
 
-	staffIDs, emails, err := outbox.OwnerRecipients(ctx, tx, r.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err //nolint:wrapcheck // OwnerRecipients names its own failures
-	}
-	// Written before the send rather than after it, because SendAll marks
-	// the row terminal itself and there is no "afterwards" left to write
-	// in. A row that then fails and retries resolves the roster again and
-	// overwrites this with what that attempt actually addressed, which is
-	// the honest answer either way.
-	if err := recordConnectNudgeRecipients(ctx, tx, r.id, staffIDs); err != nil {
-		// coverage:ignore reason: DB update failure, not exercised by unit tests
-		return err
-	}
-	link := w.AppBaseURL + "/practices/" + r.practiceID + "/settings/payments"
-	return wrapOutboxErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, connectNudgeSubject, connectNudgeText(link)))
-}
-
-// recordConnectNudgeRecipients writes whom this attempt addressed onto
-// the row, answering #917's "to whom" against a roster that will have
-// moved on by the time anyone asks.
-func recordConnectNudgeRecipients(ctx context.Context, tx *sql.Tx, id string, staffIDs []string) error {
-	// An empty array, never NULL: a Practice with no Owners left was
-	// addressed to nobody, which is a different fact from a row no
-	// attempt has reached yet, and the column has to be able to say so.
-	if staffIDs == nil {
-		staffIDs = []string{}
-	}
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE connect_nudge_outbox SET notified_owner_staff_ids = $2::uuid[] WHERE id = $1`,
-		id, staffIDs,
-	); err != nil {
-		// coverage:ignore reason: DB update failure, not exercised by unit tests
-		return fmt.Errorf("payments: record connect nudge recipients: %w", err)
-	}
-	return nil
+	return wrapOutboxErr(inner.SendToRoster(ctx, tx, r, now, outbox.RosterMail{
+		Roster:  outbox.OwnerRecipients,
+		Carried: "requested_by_staff_id",
+		Subject: connectNudgeSubject,
+		Text:    connectNudgeText(w.AppBaseURL + "/practices/" + r.PracticeID + "/settings/payments"),
+	}))
 }
 
 // connectAccountMissing reports whether practiceID still has no Stripe

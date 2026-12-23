@@ -55,10 +55,10 @@ func QueuePaymentReceivedNotification(ctx context.Context, tx *sql.Tx, paymentID
 // outbox.Worker.HandlePending owns the claim/retry/dead-letter machinery every
 // mail kind shares.
 //
-// Hand-written rather than built on outbox.MailWorker[R] (#839): it is
-// one of the three multi-recipient SendAll kinds, mailing every Owner
-// and Admin the Practice currently has rather than one fixed address a
-// Compose function could return. outbox.Mailer is still embedded, so no
+// Hand-written rather than built on outbox.MailWorker[R] (#839): it mails
+// every Owner and Admin the Practice currently has, through
+// outbox.SendToRoster, rather than one fixed address a Compose function
+// could return. outbox.Mailer is still embedded, so no
 // field here redeclares Sender, Now, AppBaseURL, From or ReplyTo.
 type PaymentReceivedWorker struct {
 	outbox.Mailer
@@ -68,24 +68,12 @@ func (w PaymentReceivedWorker) inner() outbox.Worker {
 	return w.Worker("payment_received_outbox")
 }
 
-type paymentReceivedPendingRow struct {
-	id           string
-	practiceID   string
-	attemptCount int
-}
-
-const paymentReceivedClaimQuery = `SELECT id, practice_id, attempt_count
+const paymentReceivedClaimQuery = `SELECT id, attempt_count, practice_id, recipient_staff_id
 	 FROM payment_received_outbox
 	 WHERE ` + outbox.ClaimDue + `
 	 ORDER BY next_attempt_at
 	 LIMIT $1
 	 FOR UPDATE SKIP LOCKED`
-
-func scanPaymentReceivedRow(rows *sql.Rows) (paymentReceivedPendingRow, error) {
-	var r paymentReceivedPendingRow
-	err := rows.Scan(&r.id, &r.practiceID, &r.attemptCount)
-	return r, wrapOutboxErr(err)
-}
 
 // ProcessPending sends every due payment_received_outbox row within tx.
 // Unlike payout_outbox's worker, there is no live state to recheck at
@@ -96,15 +84,14 @@ func scanPaymentReceivedRow(rows *sql.Rows) (paymentReceivedPendingRow, error) {
 // payout_outbox's and low_credit_outbox's workers, whose notifications
 // map to Owner-only responsive actions this one has none of.
 func (w PaymentReceivedWorker) ProcessPending(ctx context.Context, tx *sql.Tx) error {
-	return wrapOutboxErr(w.inner().HandlePending(ctx, tx, paymentReceivedClaimQuery, scanPaymentReceivedRow, w.send))
+	return wrapOutboxErr(w.inner().HandlePending(ctx, tx, paymentReceivedClaimQuery, scanPaymentsRow, w.send))
 }
 
-func (w PaymentReceivedWorker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r paymentReceivedPendingRow, now time.Time) error {
-	_, emails, err := outbox.OwnerAndAdminRecipients(ctx, tx, r.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err //nolint:wrapcheck // OwnerAndAdminRecipients names its own failures
-	}
-	link := w.AppBaseURL + "/practices/" + r.practiceID
-	return wrapOutboxErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, paymentReceivedSubject, paymentReceivedText(link)))
+func (w PaymentReceivedWorker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r outbox.RosterRow, now time.Time) error {
+	return wrapOutboxErr(inner.SendToRoster(ctx, tx, r, now, outbox.RosterMail{
+		Roster:  outbox.OwnerAndAdminRecipients,
+		Carried: "payment_id",
+		Subject: paymentReceivedSubject,
+		Text:    paymentReceivedText(w.AppBaseURL + "/practices/" + r.PracticeID),
+	}))
 }

@@ -71,7 +71,7 @@ func TestWritesOutboxStatus_RecognizesTheShapes(t *testing.T) {
 	}
 	allowed := []string{
 		`UPDATE staff_invite_outbox SET invite_token = $2 WHERE invitation_id = $1 AND status = 'pending'`,
-		`UPDATE welcome_credits_outbox SET notified_owner_staff_ids = $2::uuid[] WHERE id = $1`,
+		`UPDATE welcome_credits_outbox SET recipient_staff_id = $2 WHERE id = $1`,
 		`INSERT INTO staff_invite_outbox (invitation_id) VALUES ($1) ON CONFLICT (invitation_id) WHERE status = 'pending' DO UPDATE SET invite_token = $2, attempt_count = 0`,
 		`UPDATE invoices SET status = 'paid' WHERE id = $1`,
 	}

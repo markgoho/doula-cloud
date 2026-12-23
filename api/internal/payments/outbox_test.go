@@ -62,7 +62,7 @@ type worker interface {
 // runs ProcessPending, and commits.
 func runWorker(t *testing.T, db *testdb.DB, w worker) {
 	t.Helper()
-	db.RunAsWorker(t, w.ProcessPending)
+	db.RunAsRosterWorker(t, w.ProcessPending)
 }
 
 // outboxRowState reads a row of one of the outbox tables directly.
@@ -156,6 +156,21 @@ func TestQueuePayoutIncompleteNotification_ConflictOnExistingPendingRowIsNoop(t 
 	count := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM payout_outbox WHERE practice_id = $1`, practiceID)
 	if count != 1 {
 		t.Fatalf("count = %d, want 1 (the existing pending row, untouched by DO NOTHING)", count)
+	}
+}
+
+func TestQueuePayoutIncompleteNotification_OneOwnersOwnPendingRowIsLeftAlone(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "owner-still-pending", []string{ownerRole}, "employee")
+	id := seedPayoutOutboxRow(t, db, practiceID, 1, time.Now())
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE payout_outbox SET recipient_staff_id = $2 WHERE id = $1`, id, ownerID); err != nil {
+		t.Fatalf("give the row its recipient: %v", err)
+	}
+
+	queuePayoutIncomplete(t, db, practiceID)
+
+	if count := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM payout_outbox WHERE practice_id = $1`, practiceID); count != 1 {
+		t.Fatalf("count = %d, want 1 while an Owner's mail is still waiting", count)
 	}
 }
 

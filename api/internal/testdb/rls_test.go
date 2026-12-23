@@ -50,6 +50,23 @@ func TestRunAsWorker_OpensTheTrustedDoorForThePass(t *testing.T) {
 	}
 }
 
+func TestRunAsRosterWorker_RunsTwoPassesEachInItsOwnTransaction(t *testing.T) {
+	db := testdb.New(t)
+	passes := map[string]bool{}
+	db.RunAsRosterWorker(t, func(ctx context.Context, tx *sql.Tx) error {
+		var id string
+		if err := tx.QueryRowContext(ctx, `SELECT pg_current_xact_id()::text`).Scan(&id); err != nil {
+			return fmt.Errorf("read the transaction id: %w", err)
+		}
+		passes[id] = true
+		return nil
+	})
+
+	if len(passes) != 2 {
+		t.Fatalf("%d transactions, want 2", len(passes))
+	}
+}
+
 func TestRunAsAdminWorker_CommitsThePassOutsideEveryPolicy(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Admin Worker Practice")

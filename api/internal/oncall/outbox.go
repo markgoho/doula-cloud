@@ -29,7 +29,7 @@ func gapNoticeText(link string) string {
 //
 // Hand-written rather than built on outbox.MailWorker for the reason
 // payments.ConnectNudgeWorker is: it mails every Owner and Admin the
-// Practice has at send time through SendAll, not one fixed address.
+// Practice has, through outbox.SendToRoster, not one fixed address.
 type GapNoticeWorker struct {
 	outbox.Mailer
 }
@@ -39,11 +39,11 @@ func (w GapNoticeWorker) inner() outbox.Worker {
 }
 
 type gapNoticeRow struct {
-	id, practiceID, gapID string
-	attemptCount          int
+	outbox.RosterRow
+	gapID string
 }
 
-const gapNoticeClaimQuery = `SELECT id, practice_id, gap_id, attempt_count
+const gapNoticeClaimQuery = `SELECT id, attempt_count, practice_id, recipient_staff_id, gap_id
 	 FROM coverage_gap_outbox
 	 WHERE ` + outbox.ClaimDue + `
 	 ORDER BY next_attempt_at
@@ -52,11 +52,9 @@ const gapNoticeClaimQuery = `SELECT id, practice_id, gap_id, attempt_count
 
 func scanGapNoticeRow(rows *sql.Rows) (gapNoticeRow, error) {
 	var r gapNoticeRow
-	if err := rows.Scan(&r.id, &r.practiceID, &r.gapID, &r.attemptCount); err != nil {
-		// coverage:ignore reason: DB scan failure, not exercised by unit tests
-		return r, fmt.Errorf("oncall: %w", err)
-	}
-	return r, nil
+	var err error
+	r.RosterRow, err = outbox.ScanRoster(rows, &r.gapID)
+	return r, wrap(err)
 }
 
 // ProcessPending sends every due coverage_gap_outbox row within tx.
@@ -90,28 +88,15 @@ func (w GapNoticeWorker) send(ctx context.Context, tx *sql.Tx, inner outbox.Work
 		return fmt.Errorf("oncall: recheck coverage gap: %w", err)
 	}
 	if !stillOpen {
-		return wrap(inner.MarkSkipped(ctx, tx, r.id, outbox.SkipAlreadyResolved, now))
+		return wrap(inner.MarkSkipped(ctx, tx, r.ID, outbox.SkipAlreadyResolved, now))
 	}
 
-	staffIDs, emails, err := outbox.OwnerAndAdminRecipients(ctx, tx, r.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err //nolint:wrapcheck // OwnerAndAdminRecipients names its own failures
-	}
-	// Written before the send for connect_nudge's reason: SendAll marks
-	// the row terminal itself, and a retry overwrites this with what that
-	// attempt actually addressed.
-	if staffIDs == nil {
-		staffIDs = []string{}
-	}
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE coverage_gap_outbox SET notified_staff_ids = $2::uuid[] WHERE id = $1`, r.id, staffIDs,
-	); err != nil {
-		// coverage:ignore reason: DB update failure, not exercised by unit tests
-		return fmt.Errorf("oncall: record coverage gap recipients: %w", err)
-	}
-	link := w.AppBaseURL + "/practices/" + r.practiceID + "/on-call"
-	return wrap(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, gapNoticeSubject, gapNoticeText(link)))
+	return wrap(inner.SendToRoster(ctx, tx, r.RosterRow, now, outbox.RosterMail{
+		Roster:  outbox.OwnerAndAdminRecipients,
+		Carried: "gap_id, requested_by_staff_id",
+		Subject: gapNoticeSubject,
+		Text:    gapNoticeText(w.AppBaseURL + "/practices/" + r.PracticeID + "/on-call"),
+	}))
 }
 
 func wrap(err error) error {
