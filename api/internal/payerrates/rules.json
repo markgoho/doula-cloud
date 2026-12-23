@@ -960,20 +960,26 @@
     {
       "id": "N44",
       "group": "ny-who",
-      "rule": "From 2024-06-10 the standing order stands in for a recommendation; before it, a written one is needed",
+      "rule": "From 2024-06-10 through 2027-06-09 a standing order stands in for a recommendation; a Visit on any other day needs a written one, and its Claim is not sent",
       "where": [
         "payerrates/claimsfacts.go",
+        "claim/check.go",
         "claim/send.go"
       ],
       "facts": [
-        "medicaid-ny.standingOrder"
+        "medicaid-ny.standingOrders"
       ],
-      "pin": "8ad32f39f34e",
+      "code": [
+        "claim.CodeRecommendationNeeded",
+        "payerrates.OrdersToRead=14",
+        "payerrates.OrdersToRead=45"
+      ],
+      "pin": "87eeb1b418b4",
       "source": "[PM] §12.3, [SO]",
-      "quote": "\"A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health.\"; \"This non-patient-specific standing order shall remain in effect for one year.\"",
+      "quote": "\"A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health.\"; \"Effective Date of Order: June 10, 2026\"; \"This non-patient-specific standing order shall remain in effect for one year.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The second quote is the reissue in effect from 2026-06-10, read 2026-12-22. The file has no end date, so the code would lean on the order after 2027-06-10 even if it is not issued again"
+      "note": "The last two quotes are the order in effect now, a reissue. One year from June 10, 2026 is read as ending with June 9, 2027. The days before it rest on the manual, which in March 2026 still says \"On and After June 10, 2024\". A renewed order is a new row. A Claim names no ordering provider: [BG] says \"Leave this field blank.\" for Name of Referring Physician, 2310A NM1. A test fails until a person has read the order's page 45 days before its last day, 14 days before it, and after it. Built by [#4085](https://github.com/markgoho/doula-cloud/issues/4085)"
     },
     {
       "id": "N45",

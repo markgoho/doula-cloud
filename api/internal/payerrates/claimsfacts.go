@@ -131,9 +131,11 @@ type ClaimDays struct {
 }
 
 // StandingOrder records that a statewide order satisfies the practitioner
-// recommendation for every member from a date.
+// recommendation for every member from one date of service through another.
+// Both days count.
 type StandingOrder struct {
 	From   string `json:"from"`
+	To     string `json:"to"`
 	Source string `json:"source"`
 }
 
@@ -282,10 +284,36 @@ func (p Payer) PlaceCodes() []string {
 	return slices.Compact(codes)
 }
 
-// StandingOrderOn is whether a standing order covers the recommendation for a
+// StandingOrderOn is the standing order that covers the recommendation for a
 // date of service.
-func (p Payer) StandingOrderOn(date string) bool {
-	return p.StandingOrder != nil && date >= p.StandingOrder.From
+func (p Payer) StandingOrderOn(date string) (StandingOrder, bool) {
+	at := slices.IndexFunc(p.StandingOrders, func(o StandingOrder) bool { return o.From <= date && date <= o.To })
+	if at < 0 {
+		return StandingOrder{}, false
+	}
+	return p.StandingOrders[at], true
+}
+
+// OrdersToRead is every payer whose newest standing order ends soon, or has
+// ended, and whose page nobody has read since: 45 days before the end, 14 days
+// before it, and once more when it is over. New York signed the 2026 order 28
+// days before it took effect.
+func (f File) OrdersToRead(today string) []string {
+	var unread []string
+	for _, p := range f.Payers {
+		if p.Kind == KindManagedCare || len(p.StandingOrders) == 0 {
+			continue
+		}
+		order := p.StandingOrders[len(p.StandingOrders)-1]
+		read := f.checkedOn(order.Source, nil)
+		for _, before := range []int{45, 14, -1} {
+			if from, ok := shift(order.To, 0, -before); ok && from <= today && read < from {
+				unread = append(unread, fmt.Sprintf("%s: the standing order's last day is %s and its page was last read %s. Read %s, add the renewed order to standingOrders if there is one, and move the page's checked day", p.ID, order.To, read, order.Source))
+				break
+			}
+		}
+	}
+	return unread
 }
 
 // MinimumMinutes is the least a visit of this service may last, when the
@@ -424,9 +452,12 @@ func (p Payer) validateClaimsFacts() error {
 			return fail("retention", "needs years, and service, billed or payment to count from, each with a source the payer lists")
 		}
 	}
-	if o := p.StandingOrder; o != nil {
-		if !isoDate.MatchString(o.From) || !listed(o.Source) {
-			return fail("standingOrder", "needs an ISO date and a source the payer lists")
+	for at, o := range p.StandingOrders {
+		if !isoDate.MatchString(o.From) || !isoDate.MatchString(o.To) || o.To < o.From || !listed(o.Source) {
+			return fail("standingOrders", "needs a first and a last day for each order, and a source the payer lists")
+		}
+		if at > 0 && o.From <= p.StandingOrders[at-1].To {
+			return fail("standingOrders", "has two orders in effect together, or not in order")
 		}
 	}
 	if b := p.BillingProvider; b != nil {
@@ -474,7 +505,7 @@ func (f File) validateProgram(p Payer) error {
 	if !ok || program.Kind != KindMedicaid || program.Jurisdiction != p.Jurisdiction {
 		return fmt.Errorf("payer rates: %s follows %q, which is not a Medicaid payer of %s", p.ID, p.Program, p.Jurisdiction)
 	}
-	if p.RegionRule != nil || p.StandingOrder != nil || p.NotCovered != nil || p.Unmodeled != nil || p.BillingProvider != nil {
+	if p.RegionRule != nil || p.StandingOrders != nil || p.NotCovered != nil || p.Unmodeled != nil || p.BillingProvider != nil {
 		return fmt.Errorf("payer rates: %s states a region rule, standing order, billing provider rule, not-covered list or unmodeled limit, which it takes from %s", p.ID, program.ID)
 	}
 	if p.Status != StatusRateNotPublished {
@@ -501,7 +532,7 @@ func (f File) inherit() {
 			continue
 		}
 		program, _ := f.Payer(p.Program)
-		p.RegionRule, p.StandingOrder, p.NotCovered, p.Unmodeled = program.RegionRule, program.StandingOrder, program.NotCovered, program.Unmodeled
+		p.RegionRule, p.StandingOrders, p.NotCovered, p.Unmodeled = program.RegionRule, program.StandingOrders, program.NotCovered, program.Unmodeled
 		p.BillingProvider = program.BillingProvider
 		if p.PlacesOfService == nil {
 			p.PlacesOfService = program.PlacesOfService

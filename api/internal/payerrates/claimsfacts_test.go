@@ -3,8 +3,14 @@ package payerrates_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/payerrates"
+)
+
+const (
+	lastOrderDay  = "2027-06-09"
+	dayAfterOrder = "2027-06-10"
 )
 
 func newYork(t *testing.T) payerrates.Payer {
@@ -96,7 +102,8 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	plan := mustPayer(t, "mmc-ny-fidelis")
 	program := newYork(t)
 
-	if !plan.StandingOrderOn("2026-12-15") || plan.StandingOrderOn("2024-06-09") {
+	_, covered := plan.StandingOrderOn("2026-12-15")
+	if _, early := plan.StandingOrderOn("2024-06-09"); !covered || early {
 		t.Error("a plan does not follow the program's standing order")
 	}
 	if plan.RegionFor("11201") != "nyc" || plan.RegionFor("14604") != "rest-of-state" {
@@ -299,17 +306,59 @@ func TestPerinatalMinimumIsALimitAndAnUnmodeledOneOnlyWarns(t *testing.T) {
 	}
 }
 
-func TestStandingOrderCoversTheRecommendationFromItsDate(t *testing.T) {
+func TestStandingOrderCoversTheRecommendationFromItsFirstDayToItsLast(t *testing.T) {
 	payer := newYork(t)
 
-	cases := map[string]bool{"2024-06-09": false, "2024-06-10": true, "2026-12-15": true}
+	cases := map[string]bool{
+		"2024-06-09": false, "2024-06-10": true, "2026-06-09": true, "2026-06-10": true, "2026-12-15": true, lastOrderDay: true, dayAfterOrder: false, "2028-01-01": false,
+	}
 	for date, want := range cases {
-		if got := payer.StandingOrderOn(date); got != want {
-			t.Errorf("StandingOrderOn(%s) = %v, want %v", date, got, want)
+		order, ok := payer.StandingOrderOn(date)
+		if ok != want || ok != (order.Source != "") {
+			t.Errorf("StandingOrderOn(%s) = %+v, %v, want %v", date, order, ok, want)
 		}
 	}
-	if mustPayer(t, "medicaid-az").StandingOrderOn("2026-12-15") {
+	if order, _ := payer.StandingOrderOn("2026-12-15"); !strings.HasSuffix(order.Source, "/doula_standing_order.htm") {
+		t.Errorf("the order in effect now cites %s, not the order itself", order.Source)
+	}
+	if _, ok := mustPayer(t, "medicaid-az").StandingOrderOn("2026-12-15"); ok {
 		t.Error("a payer that records no standing order has one")
+	}
+}
+
+func TestAStandingOrderIsReadAgainBeforeItEndsAndWhenItHas(t *testing.T) {
+	today := time.Now().UTC().Format(time.DateOnly)
+	for _, problem := range payerrates.Must().OrdersToRead(today) {
+		t.Error(problem)
+	}
+
+	for _, c := range []struct {
+		name, today, checked string
+		want                 bool
+	}{
+		{"far from its end", "2027-04-24", "2026-12-23", false},
+		{"45 days before its end", "2027-04-25", "2026-12-23", true},
+		{"read since then", "2027-05-20", "2027-04-25", false},
+		{"14 days before its end", "2027-05-26", "2027-05-25", true},
+		{"read in the last 14 days", lastOrderDay, "2027-05-26", false},
+		{"ended", dayAfterOrder, lastOrderDay, true},
+		{"read since it ended", "2027-09-01", dayAfterOrder, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			file, err := payerrates.Parse([]byte(strings.Replace(
+				withFact(`"standingOrders":[{"from":"2025-06-10","to":"2026-06-09","source":"https://s.example"},{"from":"2026-06-10","to":"2027-06-09","source":"https://s.example"}]`),
+				`"checked":"2026-12-15"`, `"checked":"`+c.checked+`"`, 1)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := file.OrdersToRead(c.today)
+			if (len(got) == 1) != c.want {
+				t.Fatalf("OrdersToRead(%s) = %v, want one = %v", c.today, got, c.want)
+			}
+			if c.want && !strings.Contains(got[0], "https://s.example") {
+				t.Errorf("%q does not name the page to read", got[0])
+			}
+		})
 	}
 }
 
@@ -360,43 +409,47 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a limit of an unknown kind":                          withLimit(`{"kind":"vibes","max":1,"per":"year"}`),
 		"a count limit with no max":                           withLimit(`{"kind":"count","per":"year"}`),
 		"a minimum with no minutes":                           withLimit(`{"kind":"minimum-minutes"}`),
-		"a fact sourced from a page the payer does not list":  withFact(`"standingOrder":{"from":"2024-06-10","source":"https://elsewhere.example"}`),
+		"a fact sourced from a page the payer does not list":  withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://elsewhere.example"`)),
 		"a billing provider rule with no rule":                withFact(`"billingProvider":{"source":"https://s.example"}`),
 		"a billing provider rule from an unlisted page":       withFact(`"billingProvider":{"groupAffiliation":true,"source":"https://elsewhere.example"}`),
 		"a statement rule from an unlisted page":              withFact(`"certificationStatement":{"source":"https://elsewhere.example"}`),
 		"a part of the statement rule from an unlisted page":  withFact(`"certificationStatement":{"source":"https://s.example","group":{"source":"https://elsewhere.example"}}`),
-		"a standing order dated badly":                        withFact(`"standingOrder":{"from":"June","source":"https://s.example"}`),
-		"a retention counted from nothing":                    withFact(`"retention":{"years":6,"from":[]}`),
-		"a retention counted from an unknown day":             withFact(`"retention":{"years":6,"from":[{"event":"whenever","source":"https://s.example"}]}`),
-		"a retention start from a page the payer omits":       withFact(`"retention":{"years":6,"from":[{"event":"billed","source":"https://elsewhere.example"}]}`),
-		"a retention of no years":                             withFact(`"retention":{"years":0,"from":[{"event":"payment","source":"https://s.example"}]}`),
-		"a rule for a denied claim that is neither way":       withFact(`"afterDenial":{"send":"fax","source":"https://s.example"}`),
-		"a rule for a denied claim from an unlisted page":     withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
-		"a filing window of no days":                          withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
-		"late claims with no reason":                          withFact(`"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[]}`),
-		"a delay reason with no words":                        withFact(lateReason(`"code":"8","send":"paper","fits":["first"]`)),
-		"a delay reason for an unknown sending":               withFact(lateReason(`"code":"8","label":"L","send":"paper","fits":["second"]`)),
-		"an electronic delay reason with no days":             withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","dateLabel":"D"`)),
-		"a delay reason that counts from nothing":             withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","days":30`)),
-		"a review with no address":                            withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":[],"source":"https://s.example"}`),
-		"a clearinghouse with no claims id":                   withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
-		"a transaction support Stedi does not use":            withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"claimStatus":"MAYBE"}}`),
-		"a claims id at a payer that takes no claims":         withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"professionalClaimSubmission":"NOT_SUPPORTED"}}`),
-		"a region rule naming a region the payer lacks":       withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["12345"]}],"source":"https://s.example"}`),
-		"a region rule listing a place that is not a ZIP":     withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["Kings"]}],"source":"https://s.example"}`),
-		"a region rule area citing an unlisted source":        withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["12345"],"source":"https://other.example"}],"source":"https://s.example"}`),
-		"a region rule with a default the payer lacks":        withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
-		"an unmodeled limit with no source":                   withFact(`"unmodeled":[{"text":"t","source":""}]`),
-		"a place twice":                                       withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://s.example"},{"visit":"home","code":"11","source":"https://s.example"}]`),
-		"a place with no two-digit code":                      withFact(`"placesOfService":[{"visit":"home","code":"home","source":"https://s.example"}]`),
-		"a place from an unlisted page":                       withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://elsewhere.example"}]`),
-		"a place with a modifier that is not one":             withFact(`"placesOfService":[{"visit":"video","code":"10","modifiers":["video"],"source":"https://s.example"}]`),
-		"a place refused for a service the payer lacks":       withFact(`"placesOfService":[{"visit":"video","code":"10","notFor":["birth"],"because":"b","source":"https://s.example"}]`),
-		"a place with a reason and nothing refused":           withFact(`"placesOfService":[{"visit":"video","code":"10","because":"b","source":"https://s.example"}]`),
-		"an adjustment twice":                                 `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":"a"},{"kind":"carc","code":"1","plain":"b"}]}`,
-		"an adjustment with no words":                         `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":""}]}`,
-		"an adjustment of an unknown kind":                    `{"payers":[],"adjustments":[{"kind":"xyz","code":"1","plain":"a"}]}`,
-		"an adjustment source read on no date":                `{"payers":[],"adjustmentSources":[{"url":"u","title":"t","checked":"never"}]}`,
+		"a standing order dated badly":                        withFact(standingOrders(`"from":"June","to":"2025-06-09","source":"https://s.example"`)),
+		"a standing order with no last day":                   withFact(standingOrders(`"from":"2024-06-10","source":"https://s.example"`)),
+		"a standing order that ends before it starts":         withFact(standingOrders(`"from":"2024-06-10","to":"2024-06-09","source":"https://s.example"`)),
+		"two standing orders in effect together": withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"`,
+			`"from":"2025-06-09","to":"2026-06-08","source":"https://s.example"`)),
+		"a retention counted from nothing":                withFact(`"retention":{"years":6,"from":[]}`),
+		"a retention counted from an unknown day":         withFact(`"retention":{"years":6,"from":[{"event":"whenever","source":"https://s.example"}]}`),
+		"a retention start from a page the payer omits":   withFact(`"retention":{"years":6,"from":[{"event":"billed","source":"https://elsewhere.example"}]}`),
+		"a retention of no years":                         withFact(`"retention":{"years":0,"from":[{"event":"payment","source":"https://s.example"}]}`),
+		"a rule for a denied claim that is neither way":   withFact(`"afterDenial":{"send":"fax","source":"https://s.example"}`),
+		"a rule for a denied claim from an unlisted page": withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
+		"a filing window of no days":                      withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
+		"late claims with no reason":                      withFact(`"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[]}`),
+		"a delay reason with no words":                    withFact(lateReason(`"code":"8","send":"paper","fits":["first"]`)),
+		"a delay reason for an unknown sending":           withFact(lateReason(`"code":"8","label":"L","send":"paper","fits":["second"]`)),
+		"an electronic delay reason with no days":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","dateLabel":"D"`)),
+		"a delay reason that counts from nothing":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","days":30`)),
+		"a review with no address":                        withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":[],"source":"https://s.example"}`),
+		"a clearinghouse with no claims id":               withFact(`"clearinghouse":{"eligibility":"X","claims":"","source":"https://s.example"}`),
+		"a transaction support Stedi does not use":        withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"claimStatus":"MAYBE"}}`),
+		"a claims id at a payer that takes no claims":     withFact(`"clearinghouse":{"eligibility":"X","claims":"X","source":"https://s.example","transactionSupport":{"professionalClaimSubmission":"NOT_SUPPORTED"}}`),
+		"a region rule naming a region the payer lacks":   withFact(`"regionRule":{"default":"all","areas":[{"region":"mars","places":["12345"]}],"source":"https://s.example"}`),
+		"a region rule listing a place that is not a ZIP": withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["Kings"]}],"source":"https://s.example"}`),
+		"a region rule area citing an unlisted source":    withFact(`"regionRule":{"default":"all","areas":[{"region":"all","places":["12345"],"source":"https://other.example"}],"source":"https://s.example"}`),
+		"a region rule with a default the payer lacks":    withFact(`"regionRule":{"default":"mars","areas":[],"source":"https://s.example"}`),
+		"an unmodeled limit with no source":               withFact(`"unmodeled":[{"text":"t","source":""}]`),
+		"a place twice":                                   withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://s.example"},{"visit":"home","code":"11","source":"https://s.example"}]`),
+		"a place with no two-digit code":                  withFact(`"placesOfService":[{"visit":"home","code":"home","source":"https://s.example"}]`),
+		"a place from an unlisted page":                   withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://elsewhere.example"}]`),
+		"a place with a modifier that is not one":         withFact(`"placesOfService":[{"visit":"video","code":"10","modifiers":["video"],"source":"https://s.example"}]`),
+		"a place refused for a service the payer lacks":   withFact(`"placesOfService":[{"visit":"video","code":"10","notFor":["birth"],"because":"b","source":"https://s.example"}]`),
+		"a place with a reason and nothing refused":       withFact(`"placesOfService":[{"visit":"video","code":"10","because":"b","source":"https://s.example"}]`),
+		"an adjustment twice":                             `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":"a"},{"kind":"carc","code":"1","plain":"b"}]}`,
+		"an adjustment with no words":                     `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":""}]}`,
+		"an adjustment of an unknown kind":                `{"payers":[],"adjustments":[{"kind":"xyz","code":"1","plain":"a"}]}`,
+		"an adjustment source read on no date":            `{"payers":[],"adjustmentSources":[{"url":"u","title":"t","checked":"never"}]}`,
 	}
 	for name, data := range cases {
 		if _, err := payerrates.Parse([]byte(data)); err == nil {
@@ -432,7 +485,7 @@ func TestAPlanTakesTheProgramsPlacesUnlessItStatesItsOwn(t *testing.T) {
 }
 
 func TestParseAcceptsAFactThatNamesASourceTheFileLists(t *testing.T) {
-	data := withFact(`"standingOrder":{"from":"2024-06-10","source":"https://s.example"}`)
+	data := withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"`))
 
 	if _, err := payerrates.Parse([]byte(data)); err != nil {
 		t.Errorf("Parse = %v", err)
@@ -457,6 +510,10 @@ func planPayer(id, follows string) string {
 
 func plan(old, replacement string) string {
 	return `{"payers":[` + program() + `,` + strings.Replace(planPayer("p", "prog"), old, replacement, 1) + `]}`
+}
+
+func standingOrders(orders ...string) string {
+	return `"standingOrders":[{` + strings.Join(orders, `},{`) + `}]`
 }
 
 func withFact(fact string) string {
