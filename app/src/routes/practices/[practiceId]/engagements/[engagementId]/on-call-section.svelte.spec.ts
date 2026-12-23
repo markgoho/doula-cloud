@@ -6,10 +6,13 @@
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { createRawSnippet } from 'svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import '#lib/styles/app.css';
 import Page from './EngagementScreen.svelte';
+import OnCallPane from './OnCallPane.svelte';
+import { OnCallSection, type OnCallScreen } from './onCallSection.svelte.js';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { asDoula, detail as fixtureDetail, fixture, onCallPanel, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
@@ -74,6 +77,41 @@ async function setupOnCall(
 	await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
 }
 
+/**
+ * The pane alone, on the real module with the fixture answering it: what
+ * needs no record around it.
+ */
+async function setupPane(
+	extra: (path: string, init?: RequestInit) => Response | undefined = () => {},
+	data?: Data,
+	screen: Partial<OnCallScreen> = {}
+) {
+	await testPage.viewport(1440, 900);
+	const respond = toApiResponder(fixture);
+	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+		const extraAnswer = extra(path, init);
+		return extraAnswer ? Promise.resolve(extraAnswer) : respond(path);
+	});
+	const rendered = data ?? { ...fixtureDetail, session };
+	const current = { ...rendered, birthOutcome: undefined, pregnancyEndedOn: undefined };
+	const section = new OnCallSection({
+		facts: { current, changed: () => section.load(), reads: () => {} },
+		session: () => rendered.session,
+		reference: () => ({ practiceId: 'practice-1', engagementId: 'engagement-1' }),
+		isAttachQuestion: () => false,
+		canGiveDueDate: () => false,
+		giveDueDate: () => {},
+		putDoulaOn: () => {},
+		say: () => {},
+		...screen
+	});
+	await section.load();
+	await render(OnCallPane, {
+		section,
+		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }))
+	});
+}
+
 type Data = typeof fixtureDetail & { session: typeof session & { hasOtherOwnerOrAdmin?: boolean; hasOtherStaff?: boolean } };
 
 const sentBody = (init: RequestInit | null | undefined) => JSON.parse(bodyText(init)) as Record<string, unknown>;
@@ -88,12 +126,12 @@ const putOnCall = (name: string) => button(`Add, ${name}`);
 const recordGapOpener = () => button('Add time away').last();
 
 async function setupDays(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
-	await setupOnCall(extra, data);
+	await setupPane(extra, data);
 	await button('Change days').click();
 }
 
 async function setupAway(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
-	await setupOnCall(extra, data);
+	await setupPane(extra, data);
 	await button('Add time away').first().click();
 }
 
@@ -317,9 +355,8 @@ describe('the on-call section on a birth (#1093)', () => {
 
 		it('says nobody can cover, and draws no selects, when nobody else is on the birth', async () => {
 			const alone = { ...onCallPanel, doulas: [onCallPanel.doulas[0]], gaps: [] };
-			await setupAway((path) =>
-				path.endsWith('/on-call') && !path.includes('coverage') ? jsonResponse(alone) : undefined
-			);
+			await setupPane(answer(alone), undefined, { isAttachQuestion: () => true });
+			await button('Add time away').first().click();
 
 			await expect
 				.element(testPage.getByText('Nobody else is on this birth yet, so nobody can cover.'))

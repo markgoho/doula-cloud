@@ -26,7 +26,6 @@ const rulePath = '/api/practices/practice-1/engagements/engagement-1/on-call-rul
 const byPractice: EngagementOnCall = { ...onCallPanel, gaps: [] };
 const byWeek39: EngagementOnCall = { ...byPractice, rule: { ...onCallPanel.rule, startWeek: 39, overridden: true } };
 
-const loadOnCall = vi.fn(async () => {});
 const changed = vi.fn(async () => {});
 
 const button = (name: string) => testPage.getByRole('button', { name, exact: true });
@@ -38,26 +37,32 @@ const daysShown = () => drawer().getByRole('status');
 
 async function open(onCall: EngagementOnCall = byPractice) {
 	await render(OnCallPane, {
-		session,
-		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
-		clientName: 'Millie Boyd',
-		clientId: 'client-1',
-		dueDate: '2026-10-30',
-		description: '',
-		isSolo: false,
-		onCall,
-		onCallError: '',
-		todayInZone: '2026-10-01',
-		now: new Date('2026-10-01T15:00:00Z'),
-		isAttachQuestion: false,
-		putDoulaOnWords: '',
-		narrowFrom: {},
-		narrowTo: {},
-		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' })),
-		loadOnCall,
-		facts: { changed },
-		onPutDoulaOn: () => {},
-		onFilled: () => {}
+		section: {
+			session,
+			reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
+			clientName: 'Millie Boyd',
+			clientId: 'client-1',
+			dueDate: '2026-10-30',
+			description: '',
+			isSolo: false,
+			panel: onCall,
+			isUnread: false,
+			today: '2026-10-01',
+			now: new Date('2026-10-01T15:00:00Z'),
+			isAttachQuestion: false,
+			putDoulaOnWords: '',
+			isDoulaWanted: false,
+			canGiveDueDate: false,
+			load: async () => {},
+			recordGap: async () => {},
+			removeGap: async () => {},
+			saveDays: async () => {},
+			changed,
+			coverDone: async () => {},
+			giveDueDate: () => {},
+			putDoulaOn: () => {}
+		},
+		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' }))
 	});
 	await button('Change start').click();
 	await expect.element(drawer()).toBeVisible();
@@ -112,7 +117,7 @@ describe('when on call starts for one birth', () => {
 
 		await expect.element(testPage.getByText('On-call start saved.')).toBeVisible();
 		expect(bodies()).toEqual([[rulePath, { startRule: 'gestational_week', startWeek: 39 }]]);
-		expect(changed).toHaveBeenCalledExactlyOnceWith('onCallChanged');
+		expect(changed).toHaveBeenCalledOnce();
 		await expect.element(drawer()).not.toBeInTheDocument();
 	});
 
@@ -189,7 +194,7 @@ describe('when on call starts for one birth', () => {
 
 		await expect.element(drawer().getByRole('link', { name: words })).toHaveAttribute('href', '#birth-on-call-start-week');
 		await expect.element(weekField()).toHaveAccessibleDescription(new RegExp(words));
-		expect(loadOnCall).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
 	});
 
 	it('changes nothing on Cancel, and hands focus back to Change start', async () => {

@@ -74,7 +74,6 @@
 		invoicesLine,
 		messagesLine,
 		offersLine,
-		onCallLine,
 		planLine,
 		superbillsLine,
 		claimsLine,
@@ -104,7 +103,7 @@
 	import CarePlanPane from './CarePlanPane.svelte';
 	import OnCallPane from './OnCallPane.svelte';
 	import OnCallGap from './OnCallGap.svelte';
-	import { gapCover } from './onCallGap.js';
+	import { OnCallSection } from './onCallSection.svelte.js';
 	import { gistOf, rowWords } from './panelRows.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
@@ -145,7 +144,6 @@
 	import { loadSuperbills, type SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { actStatus, provideActStatus, type ActStatus } from '#lib/actStatus.svelte.js';
-	import { beginRefresh, dropHeld, heldRead, holdKey, isRefusedRead, sharedRead, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
 	import {
 		loadInvoices,
 		loadContractorInvoices,
@@ -214,11 +212,6 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import {
-		loadEngagementOnCall,
-		nobodyWhen,
-		type EngagementOnCall
-	} from '#lib/onCall.js';
 
 	// The Engagement comes from +page.ts's read, once it lands (#695,
 	// #2249); +page.svelte draws the loading state and a refusal. The
@@ -1100,9 +1093,6 @@
 	 * derives from the state its section writes after a save, so a payment, a
 	 * Visit or a Message re-reads its fact in place.
 	 */
-	const isOnCallEnded = $derived(
-		displayStatus === 'completed' || birthOutcome.birthOutcome !== undefined || detail.kind === 'postpartum'
-	);
 	const todayInZone = $derived(dayIn(new Date(), timeZone));
 
 	// The Invoices section's first line (#2755): what is owed, in the BFF's
@@ -1701,31 +1691,19 @@
 	// rethrows, and rosterState.error carries it to the Notice above the
 	// Visits table, because the alternative is an Owner watching every
 	// assign-shaped control on this page vanish with no reason given.
-	/*
-	 * Who is on call for this birth (#1093), and the two things a person
-	 * changes from here: one Doula's own days, and a coverage gap.
-	 *
-	 * Inline rather than an organism of its own, for the reason
-	 * ADR-0018's tier rule gives: this screen is its only consumer today.
-	 * The moment a second surface needs it -- the roster growing an
-	 * inline editor is the obvious candidate -- it becomes a component,
-	 * with its own style-guide page.
-	 */
-	let onCall = $state<EngagementOnCall | undefined>();
-	let onCallError = $state('');
-	let onCallNow = $state(new Date());
+	const onCall = new OnCallSection({
+		facts,
+		session: () => data.session,
+		reference: () => reference,
+		isAttachQuestion: () => isAttachQuestion,
+		canGiveDueDate: () => canWriteFact,
+		giveDueDate: () => openAct('due'),
+		putDoulaOn: focusDoulaChange,
+		say: (message) => recordActed.say(message)
+	});
 
 	// #2755: the sections' order, settled from the Engagement read alone so
 	// nothing moves when a later read lands; "Jump to" follows it.
-	const isOnCallLineOnly = $derived(
-		displayStatus === 'completed' || birthOutcome.birthOutcome !== undefined || detail.kind === 'postpartum'
-	);
-	const onCallEndedLine = $derived.by((): string => {
-		if (detail.kind === 'postpartum') return 'Postpartum care has no on-call days.';
-		return detail.pregnancyEndedOn
-			? `On call ended on ${formatCalendarDay(detail.pregnancyEndedOn)}.`
-			: 'On call has ended.';
-	});
 	const orderedHeadings = $derived(
 		sectionOrder({
 			status: facts.opened.status,
@@ -1750,7 +1728,7 @@
 		})
 	);
 	const sectionContent = {
-		'On call': () => (isOnCallLineOnly ? onCallEndedSection : onCallSection),
+		'On call': () => (onCall.isEnded ? onCallEndedSection : onCallSection),
 		'Birth outcome': () => birthOutcomeSection,
 		Contract: () => contractSection,
 		Payer: () => payerSection,
@@ -1794,8 +1772,6 @@
 	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
 	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
-		const tonight = onCall ? onCall.tonight : detail.tonight;
-		const startsFrom = onCall ? onCall.window?.start : detail.onCallWindow?.from;
 		const unansweredAt = unansweredSince(messages);
 		const openOffers = offers.filter((offer) => isOfferOpen(offer));
 		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
@@ -1805,17 +1781,7 @@
 		if (invoicesError || (canReadContractMoney && isInvoicesSettled && !owed)) invoicesRead = 'failed';
 		else if (!isInvoicesSettled) invoicesRead = 'loading';
 		return {
-			'On call': onCallLine({
-				isUnread: onCallError !== '',
-				isEnded: isOnCallEnded,
-				isPostpartum: detail.kind === 'postpartum',
-				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined,
-				hasDoula: attachedDoulas.length > 0,
-				isDoulaWanted: displayStatus !== 'completed' && detail.canAddDoulas,
-				tonight: tonight && { isNobody: tonight.isNobody, holders: tonight.holders.map((holder) => holder.name) },
-				nobodyWhen: nobodyWhen(onCall?.gaps ?? [], onCallNow),
-				startsOn: startsFrom && todayInZone < startsFrom ? formatDay(startsFrom) : undefined
-			}),
+			'On call': onCall.line,
 			'Birth outcome': birthOutcomeLine({
 				outcomeLabel: birthOutcome.birthOutcome ? birthOutcomeWords(birthOutcome.birthOutcome) : undefined,
 				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined
@@ -1895,20 +1861,9 @@
 	const isMultiDoula = $derived(hasDoulaChoice(data.session));
 
 	// The record's page (ADR-0077): what needs an answer, then On call, then Activity. Every other section is a pane, reached from the card.
-	const cover = $derived(onCall ? gapCover(onCall, timeZone, todayInZone, onCallNow) : undefined);
-	const isGapLed = $derived.by(() => {
-		const onCallState = lineStates['On call'];
-		const isGap = !('pending' in onCallState) && onCallState.tone === 'warning';
-		const isOnCallShown = !isOnCallLineOnly && orderedHeadings.includes('On call');
-		return isGap && isOnCallShown && (onCall === undefined || cover !== undefined);
-	});
-	const GAP_HEADING = 'Nobody on call';
-	const NO_DOULA_HEADING = 'No Doula';
-	const gapHeading = $derived(attachedDoulas.length === 0 ? NO_DOULA_HEADING : GAP_HEADING);
-	const homeHeadings = $derived.by((): SectionHeading[] => {
-		const isOnCallShown = !isOnCallLineOnly && orderedHeadings.includes('On call');
-		return ['Messages', ...(isOnCallShown ? ['On call' as const] : []), 'Activity'];
-	});
+	const isOnCallShown = $derived(!onCall.isEnded && orderedHeadings.includes('On call'));
+	const isGapLed = $derived(isOnCallShown && onCall.leadsWithGap);
+	const homeHeadings = $derived<SectionHeading[]>(['Messages', ...(isOnCallShown ? ['On call' as const] : []), 'Activity']);
 	const visitRequests = new VisitRequestList(
 		() => reference.practiceId,
 		() => ({ clientId: detail.clientId })
@@ -1926,7 +1881,7 @@
 	const orderedSections = $derived([
 		...(waitingRequests.length > 0 ? [{ heading: 'Visit requests', content: visitRequestsSection, isHome: true }] : []),
 		...(isGapLed
-			? [{ heading: gapHeading, content: gapSection, isHome: true, aside: gapAside }]
+			? [{ heading: onCall.gapHeading, content: gapSection, isHome: true, aside: gapAside }]
 			: []),
 		...[...homeHeadings, ...orderedHeadings.filter((heading) => !homeHeadings.includes(heading))].map((heading) => ({
 			heading: heading as string,
@@ -1939,18 +1894,6 @@
 			...(CARD_SECTIONS.has(heading) && { capsCards: true })
 		}))
 	]);
-
-	async function handleCoverDone(message: string) {
-		recordActed.say(message);
-		await facts.changed('coverArranged');
-	}
-
-	const recordDescription = $derived.by(() => {
-		const dueDay = displayDueDate && birthOutcome.birthOutcome === undefined ? displayDueDate : undefined;
-		const weeks = dueDay ? weeksAlong(dueDay, timeZone) : undefined;
-		if (!dueDay) return '';
-		return weeks === undefined ? `Due ${formatCalendarDayNear(dueDay, timeZone)}` : `${weeks} weeks, due ${formatCalendarDayNear(dueDay, timeZone)}`;
-	});
 
 	/*
 	 * The panels across the top (ADR-0077, #3665): Care, Billing and Doulas.
@@ -2026,47 +1969,6 @@
 	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
 	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
 
-	let narrowFrom = $state<Record<string, string>>({});
-	let narrowTo = $state<Record<string, string>>({});
-
-	function drawOnCall(panel: EngagementOnCall) {
-		onCallNow = new Date();
-		onCall = panel;
-		onCallError = '';
-		narrowFrom = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.from ?? '']));
-		narrowTo = Object.fromEntries(panel.doulas.map((d) => [d.staffId, d.to ?? '']));
-	}
-
-	async function loadOnCall() {
-		const key = holdKey('on-call', []);
-		const held = onCall === undefined ? heldRead<EngagementOnCall>(key) : undefined;
-		const writes = writesSoFar();
-		if (held !== undefined) drawOnCall(held.value);
-		try {
-			const panel = await sharedRead(key, () =>
-				loadEngagementOnCall(apiFetchWithSession, reference.practiceId, reference.engagementId)
-			);
-			if (held === undefined) drawOnCall(panel);
-			else if (writes === writesSoFar()) {
-				whenAtRest(() => {
-					if (writes === writesSoFar()) drawOnCall(panel);
-				});
-			}
-		} catch (error) {
-			if (held !== undefined && !isRefusedRead(error)) {
-				beginRefresh()('failed');
-				return;
-			}
-			if (held !== undefined) dropHeld(key);
-			onCallError = error instanceof Error ? error.message : 'We could not load who is on call.';
-		}
-	}
-
-	const putDoulaOnWords = $derived.by(() => {
-		if (!canChangeDoula || attachedDoulas.length > 0) return '';
-		return isAttachQuestion ? 'Add a Doula' : 'Add yourself';
-	});
-
 	// #3039: the same act as the header's, from where the gap is read.
 	function focusDoulaChange(event: MouseEvent) {
 		event.preventDefault();
@@ -2137,7 +2039,6 @@
 		medicaidBlock: loadMedicaidBlockRead,
 		messages: loadMessages,
 		offers: refreshOffers,
-		onCall: loadOnCall,
 		// A contractor's new row carries no amount to splice, so the list is read.
 		owed: () => (canReadContractMoney ? refreshOwed() : loadInvoicesSection()),
 		rates: loadRatesWhenStartable,
@@ -2171,7 +2072,7 @@
 			loadInvoicesSection(),
 			loadPaymentTermsSection(),
 			loadRosterThenOffers(),
-			loadOnCall(),
+			onCall.load(),
 			loadDoulaFeesSection(),
 			loadActivity()
 		]);
@@ -3119,31 +3020,7 @@
 	design brief's #433 amendment: it sits low on every page it appears on.
 -->
 {#snippet onCallSection()}
-	<OnCallPane
-		session={data.session}
-		{reference}
-		clientName={detail.clientDisplayName}
-		clientId={detail.clientId}
-		dueDate={displayDueDate}
-		description={recordDescription}
-		isSolo={!isMultiDoula}
-		{onCall}
-		{onCallError}
-		{todayInZone}
-		now={onCallNow}
-		{isAttachQuestion}
-		{putDoulaOnWords}
-		bind:narrowFrom
-		bind:narrowTo
-		{loadFailure}
-		{loadOnCall}
-		{facts}
-		onPutDoulaOn={focusDoulaChange}
-		onFilled={handleCoverDone}
-		onGiveDueDate={() => openAct('due')}
-		canGiveDueDate={canWriteFact}
-		isDoulaWanted={displayStatus !== 'completed' && detail.canAddDoulas && attachedDoulas.length === 0}
-	/>
+	<OnCallPane section={onCall} {loadFailure} />
 {/snippet}
 
 {#snippet visitRequestsSection()}
@@ -3163,25 +3040,15 @@
 {/snippet}
 
 {#snippet gapSection()}
-	{#if onCall && cover}
-		<OnCallGap
-			session={data.session}
-			{reference}
-			clientName={detail.clientDisplayName}
-			dueDate={displayDueDate}
-			description={recordDescription}
-			{onCall}
-			{cover}
-			now={onCallNow}
-			onDone={handleCoverDone}
-		/>
-	{:else if !onCall}
+	{#if onCall.gap}
+		<OnCallGap {...onCall.gap} />
+	{:else if !onCall.panel}
 		<Skeleton variant="row" lines={2} label="Loading who is on call" />
 	{/if}
 {/snippet}
 
 {#snippet gapAside()}
-	{#if cover}<span class="gap-when">{cover.when}</span>{/if}
+	{#if onCall.gapWhen}<span class="gap-when">{onCall.gapWhen}</span>{/if}
 {/snippet}
 
 {#snippet messagesAside()}
@@ -3260,7 +3127,7 @@
 {/snippet}
 
 {#snippet onCallEndedSection()}
-	<Text text={onCallEndedLine} />
+	<Text text={onCall.endedWords} />
 {/snippet}
 
 <!--
