@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/portal"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -102,4 +103,25 @@ func TestDoulaPicture_AMissingFileIs404(t *testing.T) {
 		t.Fatal(err)
 	}
 	reqtest.ExpectStatus(t, http.MethodGet, e.pictureURL(picturedVersion), http.StatusNotFound, e.AsClient)
+}
+
+func TestDoulaPicture_ReachesADoulaTheClientIsAskedToPick(t *testing.T) {
+	e := newEnv(t)
+	lena := e.Colleague(fixture.Doula(), fixture.Contractor())
+	e.givePicture(lena.ID)
+	e.Exec(`WITH pick AS (
+		INSERT INTO family_picks (engagement_id, family_decides_by, runs_out_at, opened_at, opened_by)
+		VALUES ($1, current_date + 3, now() + interval '3 days', now() - interval '1 hour', $3) RETURNING id)
+		INSERT INTO engagement_offers
+		     (engagement_id, staff_id, employment_type, amount_cents, client_first_initial, client_area, due_date,
+		      state, offered_by, offered_at, expires_at, family_pick_id, available_at, shown_at, shown_by)
+		SELECT $1, $2, 'contractor', 45000, 'A', 'North side', '2027-02-14',
+		       'available', $3, now() - interval '1 hour', now() + interval '3 days', id, now() - interval '30 minutes', now(), $3 FROM pick`,
+		e.Engagement.ID, lena.ID, e.Staff.ID)
+
+	reqtest.ExpectStatus(t, http.MethodGet, e.pictureURL(picturedVersion), http.StatusOK, e.AsClient)
+	detail := reqtest.Expect[portal.Detail](t, http.MethodGet, e.engagementURL(""), http.StatusOK, e.AsClient)
+	if detail.DoulaPick == nil || len(detail.DoulaPick.Doulas) != 1 || detail.DoulaPick.Doulas[0].Picture != picturedVersion {
+		t.Fatalf("doulaPick = %+v, want the one Doula shown, with the picture", detail.DoulaPick)
+	}
 }

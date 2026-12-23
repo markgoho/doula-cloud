@@ -1,9 +1,9 @@
 import { page } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
 import OfferSection from './OfferSection.svelte';
-import type { NewOffer, Offer } from '#lib/offer.js';
+import type { EngagementOffers, GetsWork, NewOffer, Offer } from '#lib/offer.js';
 import { RefusalError, SERVICE_PROBLEM } from '#lib/formErrors.js';
 
 const YEAR = new Date().getUTCFullYear();
@@ -21,6 +21,9 @@ const openOffer: Offer = {
 	employmentType: 'contractor',
 	offeredAt: `${YEAR}-08-01T00:00:00Z`,
 	expiresAt: `${YEAR}-08-08T00:00:00Z`,
+	getsWork: 'first_yes',
+	isFamilyPick: false,
+	isShown: false,
 	targetName: 'Renata Alvarez',
 	targetAddress: 'renata@example.test'
 };
@@ -44,6 +47,9 @@ interface SetupOptions {
 	dueDate?: string;
 	onCreate?: (offer: NewOffer) => Promise<void>;
 	onWithdraw?: (offerId: string) => Promise<void>;
+	getsWork?: GetsWork;
+	familyPick?: EngagementOffers['familyPick'];
+	familyActs?: { onBook?: Mock; onShow?: Mock; onFamilyMet?: Mock; onNewDay?: Mock };
 	/** The form opens only when asked (#2004); most cases are about the
 	 * form, so setup opens it unless a case is about the rows. */
 	isFormOpened?: boolean;
@@ -58,17 +64,27 @@ async function setup(options: SetupOptions = {}) {
 		onWithdraw = vi.fn().mockResolvedValue(undefined)
 	} = options;
 	const doulas = 'doulas' in options ? options.doulas : [contractor, employee];
+	const familyActs = {
+		onBook: vi.fn().mockResolvedValue(undefined),
+		onShow: vi.fn().mockResolvedValue(undefined),
+		onFamilyMet: vi.fn().mockResolvedValue(undefined),
+		onNewDay: vi.fn().mockResolvedValue(undefined),
+		...options.familyActs
+	};
 	const { container } = await render(OfferSection, {
 		timeZone: 'America/New_York',
 		offers,
 		doulas,
 		clientName,
 		dueDate,
+		getsWork: options.getsWork,
+		familyPick: options.familyPick,
 		onCreate,
-		onWithdraw
+		onWithdraw,
+		...familyActs
 	});
 	if (options.isFormOpened ?? true) await openForm();
-	return { container, onCreate, onWithdraw };
+	return { container, onCreate, onWithdraw, ...familyActs };
 }
 
 async function openForm() {
@@ -105,9 +121,10 @@ async function chooseSomeoneHere() {
 }
 
 /**
- * Fills the three always-present facts, which every send needs.
+ * Fills the always-present facts, which every send needs.
  */
 async function fillFacts() {
+	await page.getByLabelText('First Doula to say yes').click();
 	await page.getByLabelText("Client's first initial").fill('R');
 	await page.getByLabelText('General area').fill('North side');
 	await page.getByLabelText('Due date').fill('2027-01-04');
@@ -410,6 +427,7 @@ describe('OfferSection.svelte', () => {
 		await expect.element(page.getByLabelText('Due date')).toHaveValue('2027-01-29');
 		await chooseSomeoneHere();
 		await page.getByLabelText('Dana Okafor').click();
+		await page.getByLabelText('First Doula to say yes').click();
 		await page.getByLabelText('General area').fill('North side');
 		await page.getByRole('button', { name: 'Send Offer' }).click();
 
@@ -433,7 +451,8 @@ describe('OfferSection.svelte', () => {
 			terms: 'Two prenatal visits.',
 			clientFirstInitial: 'R',
 			clientArea: 'North side',
-			dueDate: '2027-01-04'
+			dueDate: '2027-01-04',
+			getsWork: 'first_yes'
 		});
 	});
 
@@ -451,7 +470,8 @@ describe('OfferSection.svelte', () => {
 			terms: undefined,
 			clientFirstInitial: 'R',
 			clientArea: 'North side',
-			dueDate: '2027-01-04'
+			dueDate: '2027-01-04',
+			getsWork: 'first_yes'
 		});
 	});
 
@@ -469,7 +489,8 @@ describe('OfferSection.svelte', () => {
 			terms: undefined,
 			clientFirstInitial: 'R',
 			clientArea: 'North side',
-			dueDate: '2027-01-04'
+			dueDate: '2027-01-04',
+			getsWork: 'first_yes'
 		});
 	});
 
@@ -738,7 +759,7 @@ describe('OfferSection.svelte', () => {
 			await expect.element(page.getByLabelText('Email address')).toBeVisible();
 			expect(page.getByRole('group', { name: 'Offer this work to' }).elements()).toHaveLength(0);
 			expect(page.getByRole('group', { name: 'Doula' }).elements()).toHaveLength(0);
-			expect(page.getByRole('radio').elements()).toHaveLength(0);
+			expect(page.getByRole('radio').elements()).toHaveLength(2);
 		});
 
 		it('sends every refusal to a control that is on the page', async () => {
@@ -757,7 +778,7 @@ describe('OfferSection.svelte', () => {
 					.getByRole('link')
 					.elements()
 					.map((link) => link.textContent.trim())
-			).toEqual(['Enter an email address', 'Enter a fee', 'Enter the general area', 'Enter the due date']);
+			).toEqual(['Enter an email address', 'Select who gets this work', 'Enter a fee', 'Enter the general area', 'Enter the due date']);
 		});
 
 		it('still sends an Offer to an email address, with the fee a contractor carries', async () => {
@@ -773,7 +794,8 @@ describe('OfferSection.svelte', () => {
 				terms: undefined,
 				clientFirstInitial: 'R',
 				clientArea: 'North side',
-				dueDate: '2027-01-04'
+				dueDate: '2027-01-04',
+				getsWork: 'first_yes'
 			});
 		});
 
@@ -788,7 +810,7 @@ describe('OfferSection.svelte', () => {
 				)
 				.toBeVisible();
 			expect(page.getByText(/There is no one at this practice/).elements()).toHaveLength(0);
-			expect(page.getByRole('radio').elements()).toHaveLength(0);
+			expect(page.getByRole('radio').elements()).toHaveLength(2);
 
 			await page.getByRole('button', { name: 'Send Offer' }).click();
 
@@ -900,6 +922,10 @@ describe('a refusal of every Offer (#3000)', () => {
 			doulas: [contractor],
 			onCreate: vi.fn(),
 			onWithdraw: vi.fn(),
+			onBook: vi.fn(),
+			onShow: vi.fn(),
+			onFamilyMet: vi.fn(),
+			onNewDay: vi.fn(),
 			createRefusal: 'This Client was erased, so this work cannot be offered.',
 			isFormOpen
 		});
@@ -907,5 +933,178 @@ describe('a refusal of every Offer (#3000)', () => {
 		await expect.element(page.getByText('This Client was erased, so this work cannot be offered.')).toBeVisible();
 		expect(page.getByRole('button', { name: 'Offer this work' }).elements()).toHaveLength(0);
 		expect(page.getByRole('heading', { name: 'Offer this work' }).elements()).toHaveLength(0);
+	});
+});
+
+const cards = () => page.getByRole('listitem').elements().map((card) => card.textContent);
+
+describe('who gets this work (#4289)', () => {
+	const day = (month: number, date: number) => `${YEAR}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+	const familyPick = { familyDecidesBy: day(8, 20), dayPassed: false, canSetNewDay: false };
+	const lena: Offer = {
+		...openOffer,
+		offerId: 'o-lena',
+		state: 'available',
+		targetName: 'Lena Vasquez',
+		targetStaffId: 'staff-1',
+		getsWork: 'family_pick',
+		familyDecidesBy: familyPick.familyDecidesBy,
+		expiresAt: `${YEAR}-08-21T04:00:00Z`,
+		availableOn: day(8, 3)
+	};
+	const imani: Offer = { ...lena, offerId: 'o-imani', targetName: 'Imani Brooks', targetStaffId: 'staff-2' };
+	const asked: Offer = { ...lena, offerId: 'o-noor', targetName: 'Noor Aziz', state: 'offered', availableOn: undefined, expiresAt: `${YEAR}-08-08T00:00:00Z` };
+	const pane = { getsWork: 'family_pick' as const, familyPick, isFormOpened: false };
+
+	it('asks with neither answer chosen, and refuses a send without one', async () => {
+		const { container, onCreate } = await setup();
+		for (const name of ['First Doula to say yes', 'The Doula the family picks']) {
+			await expect.element(page.getByRole('radio', { name })).not.toBeChecked();
+		}
+		expect(page.getByLabelText('Family decides by').elements()).toHaveLength(0);
+
+		await page.getByRole('button', { name: 'Send Offer' }).click();
+
+		await expect.element(page.getByRole('link', { name: 'Select who gets this work' })).toBeVisible();
+		expect(danglingSummaryTargets(container)).toEqual([]);
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
+	it('asks for the day only for the Doula the family picks, and sends both', async () => {
+		const { container, onCreate } = await setup();
+		await chooseSomeoneHere();
+		await page.getByLabelText('Dana Okafor').click();
+		await fillFacts();
+		await page.getByLabelText('The Doula the family picks').click();
+		await page.getByRole('button', { name: 'Send Offer' }).click();
+		await expect.element(page.getByRole('link', { name: 'Enter the day the family decides by' })).toBeVisible();
+		expect(danglingSummaryTargets(container)).toEqual([]);
+
+		await page.getByLabelText('Family decides by').fill('2027-01-08');
+		await page.getByRole('button', { name: 'Send Offer' }).click();
+
+		await vi.waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ getsWork: 'family_pick', familyDecidesBy: '2027-01-08' })));
+	});
+
+	it('shows the answer the live Offers carry and does not ask again', async () => {
+		const onCreate = vi.fn<(offer: NewOffer) => Promise<void>>(async () => {});
+		await setup({ ...pane, offers: [lena], isFormOpened: true, onCreate });
+		const dialog = page.getByRole('dialog', { name: 'Offer this work' });
+		await expect.element(dialog.getByText('The Doula the family picks')).toBeVisible();
+		await expect.element(dialog.getByText(`Aug 20, ${YEAR}`)).toBeVisible();
+		expect(dialog.getByRole('group', { name: 'Who gets this work?' }).elements()).toHaveLength(0);
+
+		await chooseSomeoneHere();
+		await page.getByLabelText('Dana Okafor').click();
+		await page.getByLabelText('General area').fill('North side');
+		await page.getByLabelText('Due date').fill('2027-01-04');
+		await page.getByRole('button', { name: 'Send Offer' }).click();
+
+		await vi.waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		expect(onCreate.mock.calls[0]?.[0]).not.toHaveProperty('getsWork');
+	});
+
+	it('aims a refusal of the answer at what is on the page, asked or shown', async () => {
+		const refusal = new RefusalError('Refused', { getsWork: 'This work already goes to the Doula the family picks' }, 409, 'CONFLICT');
+		const { container } = await setup({ ...pane, offers: [lena], isFormOpened: true, onCreate: vi.fn().mockRejectedValue(refusal) });
+		await chooseSomeoneHere();
+		await page.getByLabelText('Dana Okafor').click();
+		await page.getByLabelText('General area').fill('North side');
+		await page.getByLabelText('Due date').fill('2027-01-04');
+		await page.getByRole('button', { name: 'Send Offer' }).click();
+
+		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
+		expect(danglingSummaryTargets(container)).toEqual([]);
+	});
+
+	it("puts the family's pick first, then who is available, then who has not answered", async () => {
+		await setup({ ...pane, offers: [asked, imani, { ...lena, isFamilyPick: true, isShown: true, familyMetOn: day(8, 10) }] });
+		await expect.element(page.getByText('Family decides by Aug 20')).toBeVisible();
+		const [first, second, third] = cards();
+		expect(first).toMatch(/Available until Aug 20.*Lena Vasquez.*Family's pick.*Family met Aug 10.*Shown to the family/s);
+		expect(second).toMatch(/Available until Aug 20.*Imani Brooks.*Not met yet/s);
+		expect(third).toMatch(/Awaiting a decision until Aug 7.*Noor Aziz.*The Doula the family picks/s);
+	});
+
+	it('books whoever is pressed and says so', async () => {
+		const { onBook } = await setup({ ...pane, offers: [{ ...lena, isFamilyPick: true }, imani] });
+		await page.getByRole('button', { name: 'Book Imani Brooks' }).click();
+		expect(onBook).toHaveBeenCalledWith('o-imani');
+		await expect.element(page.getByRole('status').filter({ hasText: 'Imani Brooks booked' })).toHaveFocus();
+	});
+
+	it('hands on whether the family sees a Doula, and the day they met', async () => {
+		const { onShow, onFamilyMet } = await setup({ ...pane, offers: [lena] });
+		await page.getByRole('button', { name: 'Show to the family: Lena Vasquez' }).click();
+		expect(onShow).toHaveBeenCalledWith('o-lena', true);
+		await page.getByRole('button', { name: 'Family met Lena Vasquez' }).click();
+		await page.getByLabelText('Date the family met Lena').fill(day(8, 10));
+		await page.getByRole('button', { name: 'Save' }).click();
+		await vi.waitFor(() => expect(onFamilyMet).toHaveBeenCalledWith('o-lena', day(8, 10)));
+	});
+
+	it('withdraws from a Doula who said yes with a title and two buttons', async () => {
+		const { onWithdraw } = await setup({ ...pane, offers: [lena] });
+		await page.getByRole('button', { name: 'Withdraw the Offer to Lena Vasquez' }).click();
+		await expect.element(page.getByRole('heading', { name: 'Withdraw this Offer?' })).toBeVisible();
+		expect(page.getByText(/can no longer accept this work/).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Withdraw the Offer', exact: true }).click();
+		expect(onWithdraw).toHaveBeenCalledWith('o-lena');
+	});
+
+	it('keeps a pick who dropped out in view as not available, beside who can be booked', async () => {
+		const lost: Offer = { ...lena, state: 'declined', isFamilyPick: true, decidedAt: `${YEAR}-08-12T16:00:00Z`, declineReason: 'Another birth' };
+		await setup({ ...pane, offers: [lost, imani] });
+		expect(cards()[0]).toMatch(/Not available Aug 12.*Lena Vasquez.*Family's pick.*Another birth/s);
+		await expect.element(page.getByRole('button', { name: 'Book Imani Brooks' })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Book Lena Vasquez' }).elements()).toHaveLength(0);
+	});
+
+	it('says who was booked and who was not chosen, with nothing left to press on them', async () => {
+		const decidedAt = `${YEAR}-08-12T16:00:00Z`;
+		await setup({
+			offers: [{ ...imani, state: 'superseded', decidedAt }, { ...asked, state: 'superseded', decidedAt }, { ...lena, state: 'accepted', decidedAt }],
+			isFormOpened: false
+		});
+		const [booked, notChosen, earlier] = cards();
+		expect(booked).toMatch(/Booked Aug 12.*Lena Vasquez/s);
+		expect(notChosen).toMatch(/Not chosen Aug 12.*Imani Brooks/s);
+		expect(earlier).toMatch(/Another Doula booked Aug 12.*Noor Aziz/s);
+		expect(page.getByRole('button').elements()).toHaveLength(1);
+		expect(page.getByText('No Offer is open.').elements()).toHaveLength(0);
+	});
+
+	describe('once the day has passed', () => {
+		const passed = { familyDecidesBy: day(8, 20), dayPassed: true, canSetNewDay: true };
+		const expired: Offer[] = [{ ...lena, state: 'expired' }];
+
+		it('says so and takes a new day', async () => {
+			const { onNewDay } = await setup({ offers: expired, familyPick: passed, isFormOpened: false });
+			await expect.element(page.getByText('Nobody booked by Aug 20')).toBeVisible();
+			await page.getByRole('button', { name: 'Set a new day' }).click();
+			await page.getByLabelText('Family decides by').fill(day(8, 28));
+			await page.getByRole('button', { name: 'Save' }).click();
+			await expect.element(page.getByRole('status')).toHaveTextContent('Family decides by Aug 28');
+			expect(onNewDay).toHaveBeenCalledWith(day(8, 28));
+		});
+
+		it('returns focus to Set a new day on Cancel', async () => {
+			await setup({ offers: expired, familyPick: passed, isFormOpened: false });
+			await page.getByRole('button', { name: 'Set a new day' }).click();
+			await page.getByRole('button', { name: 'Cancel' }).click();
+			await expect.element(page.getByRole('button', { name: 'Set a new day' })).toHaveFocus();
+		});
+
+		it('offers no new day where nobody can be asked again', async () => {
+			await setup({ offers: expired, familyPick: { ...passed, canSetNewDay: false }, isFormOpened: false });
+			await expect.element(page.getByText('Nobody booked by Aug 20')).toBeVisible();
+			expect(page.getByRole('button', { name: 'Set a new day' }).elements()).toHaveLength(0);
+		});
+	});
+
+	it('marks a Doula who already said yes in the picker', async () => {
+		await setup({ ...pane, offers: [lena], isFormOpened: true });
+		await chooseSomeoneHere();
+		await expect.element(page.getByRole('radio', { name: 'Renata Alvarez (available until Aug 20)' })).toBeVisible();
 	});
 });

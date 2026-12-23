@@ -17,6 +17,8 @@ import { readRoute, routePath, routeRequest, type JsonRoute } from './bffRoute.j
 import type {
 	BffRoutes,
 	OfferDecisionResponse,
+	OfferEngagementOffersResponse,
+	OfferGetsWork,
 	OfferPreAccountOffer,
 	OfferState as BffOfferState,
 	OfferSummary
@@ -24,10 +26,27 @@ import type {
 import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatCalendarMonth, formatInstantWithClock } from './dates.js';
 import { formatMoney } from './money.js';
+import { dayIn } from './zonedTime.js';
+import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 
 export type Offer = OfferSummary;
 
-/** The six states an Offer's lifecycle passes through -- the offer_state
+/**
+The answer to "Who gets this work?", which every live Offer of one Engagement carries alike.
+*/
+export type GetsWork = OfferGetsWork;
+
+/**
+Who was asked, with the answer the live Offers carry and the day the family decides by.
+*/
+export type EngagementOffers = OfferEngagementOffersResponse;
+
+export const getsWorkLabels: Record<GetsWork, string> = {
+	first_yes: 'First Doula to say yes',
+	family_pick: 'The Doula the family picks'
+};
+
+/** The states an Offer's lifecycle passes through -- the offer_state
  * enum (00030), mirrored so a typo is a type error. */
 export type OfferState = BffOfferState;
 
@@ -47,12 +66,18 @@ export interface NewOffer {
 	clientFirstInitial: string;
 	clientArea: string;
 	dueDate: string;
+	/**
+	Left out when a live Offer for this work already carries the answer.
+	*/
+	getsWork?: GetsWork;
+	familyDecidesBy?: string;
 }
 
 /** Which Badge variant each state wears -- kept beside the labels so the
  * two never drift, and so neither screen owns a copy of the other's. */
 export const offerStateVariants: Record<OfferState, 'accent' | 'success' | 'error' | 'neutral'> = {
 	offered: 'accent',
+	available: 'success',
 	accepted: 'success',
 	declined: 'neutral',
 	withdrawn: 'neutral',
@@ -64,6 +89,7 @@ export const offerStateVariants: Record<OfferState, 'accent' | 'success' | 'erro
  * rather than as enum values. */
 export const offerStateLabels: Record<OfferState, string> = {
 	offered: 'Awaiting a decision',
+	available: 'Available',
 	accepted: 'Accepted',
 	declined: 'Declined',
 	withdrawn: 'Withdrawn',
@@ -71,11 +97,55 @@ export const offerStateLabels: Record<OfferState, string> = {
 	expired: 'Expired'
 };
 
+export const offerStateIcons: Record<OfferState, IconName> = {
+	offered: 'clock-counter-clockwise',
+	available: 'user-check',
+	accepted: 'check-circle',
+	declined: 'x',
+	withdrawn: 'x',
+	superseded: 'x',
+	expired: 'clock-counter-clockwise'
+};
+
+type Answered = Pick<Offer, 'state' | 'getsWork' | 'availableOn'>;
+
+/**
+What became of an Offer, in the words Staff read on the Engagement.
+*/
+export function askedLabel(offer: Answered): string {
+	if (offer.getsWork !== 'family_pick') return offerStateLabels[offer.state];
+	if (offer.state === 'accepted') return 'Booked';
+	if (offer.state === 'superseded') return offer.availableOn ? 'Not chosen' : 'Another Doula booked';
+	return offer.state === 'declined' && offer.availableOn ? 'No longer available' : offerStateLabels[offer.state];
+}
+
+/**
+The Badge a Doula reads on an Offer made to them.
+*/
+export function inboxBadge(offer: Answered): { label: string; variant: 'accent' | 'success' | 'error' | 'neutral'; icon?: IconName } {
+	if (offer.state === 'available') return { label: 'Available, not booked', variant: 'accent', icon: 'clock' };
+	const label = offer.state === 'superseded' && offer.getsWork === 'family_pick' ? 'Another Doula booked' : askedLabel(offer);
+	return { label, variant: offerStateVariants[offer.state] };
+}
+
+/**
+The last day an Offer can be answered: the family's own day where it comes first.
+*/
+export function answerBy(offer: Pick<Offer, 'expiresAt' | 'familyDecidesBy'>, timeZone: string): string {
+	const day = dayIn(new Date(offer.expiresAt), timeZone);
+	return offer.familyDecidesBy && offer.familyDecidesBy < day ? offer.familyDecidesBy : day;
+}
+
 const ENGAGEMENT_OFFERS = 'GET /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
 const INBOX = 'GET /api/practices/{practiceId}/offers' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
 const ACCEPT = 'POST /api/practices/{practiceId}/offers/{offerId}/accept' as const;
 const DECLINE = 'POST /api/practices/{practiceId}/offers/{offerId}/decline' as const;
+const AVAILABLE = 'POST /api/practices/{practiceId}/offers/{offerId}/available' as const;
+const BOOK = 'POST /api/practices/{practiceId}/offers/{offerId}/book' as const;
+const SHOWN = 'PUT /api/practices/{practiceId}/offers/{offerId}/shown' as const;
+const FAMILY_MET = 'PUT /api/practices/{practiceId}/offers/{offerId}/family-met' as const;
+const NEW_DAY = 'POST /api/practices/{practiceId}/engagements/{engagementId}/family-pick/new-day' as const;
 const WITHDRAW = 'POST /api/practices/{practiceId}/offers/{offerId}/withdraw' as const;
 const PRE_ACCOUNT = 'POST /api/offers/{offerId}/lookup' as const;
 const PRE_ACCOUNT_DECLINE = 'POST /api/offers/{offerId}/decline' as const;
@@ -96,12 +166,11 @@ export async function loadEngagementOffers(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string
-): Promise<Offer[]> {
-	const body = await readOrThrow(
+): Promise<EngagementOffers> {
+	return readOrThrow(
 		ENGAGEMENT_OFFERS,
 		await fetcher(routePath(ENGAGEMENT_OFFERS, { practiceId, engagementId }))
 	);
-	return body.items;
 }
 
 /**
@@ -144,11 +213,13 @@ export interface DecisionOutcome {
 
 /** The words for what an answer did (#2268), as facts (the brief's Voice
  * rule 10, #3749). A decline mails nobody (GLOSSARY.md's Offer entry), so
- * the line says the Practice can see it, never that it was told. */
+ * the line says the Practice can see it, never that it was told. A Doula who
+ * said yes and then dropped out reads that, not a decline (`wasAvailable`). */
 export function decisionOutcome(
 	decision: OfferDecision,
 	practiceName: string,
-	engagementHref: (engagementId: string) => string
+	engagementHref: (engagementId: string) => string,
+	wasAvailable = false
 ): DecisionOutcome {
 	if (decision.state === 'accepted' && decision.engagementId && decision.clientName) {
 		const work = decision.engagementKind === 'postpartum' ? 'postpartum care' : 'birth';
@@ -161,7 +232,8 @@ export function decisionOutcome(
 	if (decision.state === 'accepted') {
 		return { message: 'Offer accepted' };
 	}
-	return { message: `Offer declined, visible to ${practiceName}` };
+	if (decision.state === 'available') return { message: `Available, visible to ${practiceName}` };
+	return { message: `${wasAvailable ? 'No longer available' : 'Offer declined'}, visible to ${practiceName}` };
 }
 
 /**
@@ -179,20 +251,60 @@ export function declineReasonError(reason: string): string {
 /**
  * How a screen answers an Offer. A decline may carry a reason (#3328).
  */
-export type DecideOffer = (offerId: string, action: 'accept' | 'decline', reason?: string) => Promise<OfferDecision>;
+export type OfferAnswer = 'accept' | 'available' | 'decline';
+export type DecideOffer = (offerId: string, action: OfferAnswer, reason?: string) => Promise<OfferDecision>;
 
-/** Decides one of the caller's own Offers: 'accept' or 'decline'.
- * Accepting is what mints her attachment to the Engagement. */
+const ANSWERS = { accept: ACCEPT, available: AVAILABLE, decline: DECLINE } as const satisfies Record<OfferAnswer, JsonRoute>;
+
+/** Answers one of the caller's own Offers. Accepting mints an attachment to
+ * the Engagement; 'available' attaches nobody. */
 export async function decideOffer(
 	fetcher: Fetcher,
 	practiceId: string,
 	offerId: string,
-	action: 'accept' | 'decline',
+	action: OfferAnswer,
 	reason?: string
 ): Promise<OfferDecision> {
-	const route = action === 'accept' ? ACCEPT : DECLINE;
+	const route = ANSWERS[action];
 	const init = reason === undefined ? undefined : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) };
 	return readOrThrow(route, await fetcher(...routeRequest(route, { practiceId, offerId }, init)));
+}
+
+async function sendOrThrow(response: Response): Promise<void> {
+	if (!response.ok) throw await refusalError(response);
+}
+
+const asJson = (body: unknown) => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/**
+Books an available Doula for the work, whoever the family picked.
+*/
+export async function bookOffer(fetcher: Fetcher, practiceId: string, offerId: string): Promise<OfferDecision> {
+	return readOrThrow(BOOK, await fetcher(...routeRequest(BOOK, { practiceId, offerId })));
+}
+
+/**
+Chooses whether the family sees an available Doula in the portal.
+*/
+export async function showOffer(fetcher: Fetcher, practiceId: string, offerId: string, isShown: boolean): Promise<void> {
+	const request = routeRequest(SHOWN, { practiceId, offerId }, asJson({ shown: isShown }));
+	await sendOrThrow(await fetcher(...request));
+}
+
+/**
+Records the day the family met a Doula; an empty day clears it.
+*/
+export async function recordFamilyMet(fetcher: Fetcher, practiceId: string, offerId: string, familyMetOn: string): Promise<void> {
+	const request = routeRequest(FAMILY_MET, { practiceId, offerId }, asJson({ familyMetOn }));
+	await sendOrThrow(await fetcher(...request));
+}
+
+/**
+Asks the same Doulas again, with a new day for the family to decide by.
+*/
+export async function setNewFamilyDay(fetcher: Fetcher, practiceId: string, engagementId: string, familyDecidesBy: string): Promise<void> {
+	const request = routeRequest(NEW_DAY, { practiceId, engagementId }, asJson({ familyDecidesBy }));
+	await sendOrThrow(await fetcher(...request));
 }
 
 /** Takes an Offer back. The Practice's answer to a fact that moved: an
@@ -322,12 +434,28 @@ export function isOpen(offer: { state: OfferState }): boolean {
 }
 
 /**
- * The Offer a Doula picker marks `staffId` with (#3328): one still open, or
+Whether an Offer still stands: to be answered, or answered with a yes and nobody booked.
+*/
+export function isLive(offer: { state: OfferState }): boolean {
+	return isOpen(offer) || offer.state === 'available';
+}
+
+/**
+The rows that say who gets the work, and by when the family decides.
+*/
+export function getsWorkRows(offer: { getsWork: GetsWork; familyDecidesBy?: string }): { label: string; value: string }[] {
+	const rows = [{ label: 'Who gets this work', value: getsWorkLabels[offer.getsWork] }];
+	if (offer.familyDecidesBy) rows.push({ label: 'Family decides by', value: formatCalendarDay(offer.familyDecidesBy) });
+	return rows;
+}
+
+/**
+ * The Offer a Doula picker marks `staffId` with (#3328): one still standing, or
  * else the latest one declined. Matched by id, since two Doulas can share a name.
  */
 export function heldOffer(offers: readonly Offer[], staffId: string): Offer | undefined {
 	const theirs = offers
 		.filter((offer) => offer.targetStaffId === staffId)
 		.toSorted((a, b) => b.offeredAt.localeCompare(a.offeredAt));
-	return theirs.find((offer) => isOpen(offer)) ?? theirs.find((offer) => offer.state === 'declined');
+	return theirs.find((offer) => isLive(offer)) ?? theirs.find((offer) => offer.state === 'declined');
 }

@@ -96,6 +96,14 @@ const TITLES = {
 	offer_declined: 'Offer declined',
 	offer_superseded: 'Offer replaced',
 	offer_withdrawn: 'Offer withdrawn',
+	offer_available: 'Doula available',
+	offer_no_longer_available: 'Doula no longer available',
+	offer_booked: 'Doula booked',
+	offer_shown_to_family: 'Doula shown to the family',
+	offer_hidden_from_family: 'Doula hidden from the family',
+	family_met_doula: 'Family met a Doula',
+	family_pick_new_day: 'Family has a new day',
+	doula_picked: 'Doula picked by the family',
 
 	invoice_raised: 'Invoice created',
 	invoice_medicaid_override: 'Medicaid check overridden',
@@ -450,6 +458,14 @@ function namedFact(action: string, values: Record<string, unknown>, zone: string
 		const doula = text(values.attachedStaffName);
 		return doula && `${doula}, ${onCallDays(values, zone)}`;
 	}
+	if (action === 'offer_booked') {
+		return [text(values.attachedStaffName), values.familyPick === true && "family's pick"].filter(Boolean).join(', ') || undefined;
+	}
+	if (action === 'family_met_doula') {
+		const metOn = text(values.familyMetOnAfter);
+		const met = metOn ? formatCalendarDayThisYear(metOn, zone) : 'date removed';
+		return [text(values.attachedStaffName), met].filter(Boolean).join(', ');
+	}
 	if (action === 'invoice_notice_sent') return NOTICES[text(values.notice) ?? ''];
 	if (action === 'invoice_medicaid_override') {
 		const service = text(values.service);
@@ -492,6 +508,11 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	if (fact) return { fact };
 	if (action === 'practice_rate_changed') return rateChange(values);
 	if (action === 'contract_hours_changed') return contractHours(values);
+	if (action === 'family_pick_new_day') {
+		const was = text(values.familyDecidesByBefore);
+		const now = text(values.familyDecidesByAfter);
+		return was && now ? { was: formatCalendarDayThisYear(was, zone), now: formatCalendarDayThisYear(now, zone) } : undefined;
+	}
 	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
 	if (action === 'practice_on_call_changed') {
 		const [was, now] = [values.before, values.after].map((side) => text((side as { changesAt?: unknown } | undefined)?.changesAt));

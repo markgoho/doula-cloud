@@ -193,7 +193,7 @@ func lockPracticeOffer(w http.ResponseWriter, r *http.Request, c staffauth.Call,
 		`SELECT engagement_id, staff_id, family_pick_id FROM engagement_offers WHERE id = $1`, o.id,
 	).Scan(&o.engagementID, &staffID, &familyPickID)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "offer not found", http.StatusNotFound)
+		apierr.WriteError(w, "Offer not found", http.StatusNotFound)
 		return o, false, false
 	}
 	if err != nil {

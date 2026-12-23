@@ -21,7 +21,7 @@
 	 */
 	interface Properties {
 		heading: string;
-		consequence: string;
+		consequence?: string;
 		confirmLabel: string;
 		onConfirm: (reason: string) => void | Promise<void>;
 		onCancel: () => void;
@@ -67,7 +67,9 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="confirm" {@attach bringIntoView} onkeydown={handleKeydown}>
 	<Heading level={headingLevel} text={heading} focusOnAppearing />
-	<p class="consequence">{consequence}</p>
+	{#if consequence}
+		<p class="consequence">{consequence}</p>
+	{/if}
 	{#if reason}
 		<LabeledField label={reason.label}>
 			{#snippet children({ id, describedBy, invalid })}

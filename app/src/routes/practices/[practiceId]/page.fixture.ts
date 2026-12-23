@@ -50,6 +50,9 @@ export const offers: Offer[] = [
 		employmentType: 'contractor',
 		offeredAt: '2026-08-01T00:00:00Z',
 		expiresAt: '2026-08-08T00:00:00Z',
+		getsWork: 'first_yes',
+		isFamilyPick: false,
+		isShown: false,
 		targetName: 'Anne-Marie Ochieng-Whitfield'
 	}
 ];

@@ -2862,6 +2862,7 @@ describe('an Offer written before the list fails to load', () => {
 		await openOfferForm();
 		await testPage.getByLabelText('Someone new, by email').click();
 		await testPage.getByLabelText('Email address').fill('new@example.com');
+		await testPage.getByLabelText('First Doula to say yes').click();
 		await testPage.getByLabelText('Fee (USD)').fill('500');
 		await testPage.getByLabelText("Client's first initial").fill('S');
 		await testPage.getByLabelText('General area').fill('Brighton');
@@ -2884,6 +2885,77 @@ describe('an Offer written before the list fails to load', () => {
 		await expect.element(testPage.getByText('Offer to Bo Ng withdrawn.')).toBeVisible();
 		await expect.element(outOfDate()).toBeVisible();
 		expect(testPage.getByText('We could not withdraw the Offer.').elements()).toHaveLength(0);
+	});
+});
+
+describe('the Doula the family picks (#4289)', () => {
+	const offersPath = '/api/practices/practice-1/engagements/engagement-1/offers';
+	const lena = {
+		offerId: 'offer-1',
+		state: 'available',
+		targetName: 'Lena Vasquez',
+		offeredAt: '2026-12-01T12:00:00Z',
+		expiresAt: '2030-01-09T05:00:00Z',
+		clientFirstInitial: 'S',
+		clientArea: 'Brighton',
+		dueDate: '2027-03-01',
+		getsWork: 'family_pick',
+		familyDecidesBy: '2030-01-08',
+		availableOn: '2026-12-02'
+	};
+	const familyPick = { familyDecidesBy: '2030-01-08', dayPassed: false, canSetNewDay: false };
+
+	async function setupFamily({ refusal, offers = { items: [lena], getsWork: 'family_pick', familyPick } }: { refusal?: string; offers?: unknown } = {}) {
+		await testPage.viewport(3200, 900);
+		const respond = toApiResponder(fixture);
+		const sent: string[] = [];
+		const state = { offers };
+		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+			if (init?.method === 'POST' || init?.method === 'PUT') {
+				sent.push(`${init.method} ${path}`);
+				if (refusal) return Promise.resolve(jsonResponse({ message: refusal, code: 'CONFLICT' }, 409));
+				return Promise.resolve(jsonResponse({ offerId: 'offer-1', state: 'accepted' }));
+			}
+			if (path === offersPath) return Promise.resolve(jsonResponse(state.offers));
+			return respond(path);
+		});
+		await render(Page, { data: { ...fixtureDetail, session: sessionFor(['owner']) } });
+		await openSection('Offers');
+		return { sent, state };
+	}
+
+	it('books a Doula and shows them booked', async () => {
+		const { sent, state } = await setupFamily();
+		state.offers = { items: [{ ...lena, state: 'accepted', decidedAt: '2026-12-05T15:00:00Z' }] };
+		await testPage.getByRole('button', { name: 'Book Lena Vasquez' }).click();
+		await expect.element(testPage.getByText('Lena Vasquez booked')).toBeVisible();
+		await expect.element(testPage.getByText(/^Booked Dec 5/).first()).toBeVisible();
+		expect(sent).toContain('POST /api/practices/practice-1/offers/offer-1/book');
+	});
+
+	it('reads the Offers again when an act is refused, so what is shown is true', async () => {
+		const { state } = await setupFamily({ refusal: 'This Doula is not available.' });
+		state.offers = { items: [{ ...lena, state: 'declined', isFamilyPick: true, decidedAt: '2026-12-05T15:00:00Z' }], familyPick };
+		await testPage.getByRole('button', { name: 'Show to the family: Lena Vasquez' }).click();
+		await expect.element(testPage.getByText('Not available', { exact: true })).toBeVisible();
+	});
+
+	it('records the day the family met a Doula', async () => {
+		const { sent } = await setupFamily();
+		await testPage.getByRole('button', { name: 'Family met Lena Vasquez' }).click();
+		await testPage.getByLabelText('Date the family met Lena').fill('2026-12-04');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+		await vi.waitFor(() => expect(sent).toContain('PUT /api/practices/practice-1/offers/offer-1/family-met'));
+	});
+
+	it('sets a new day once the last one passed', async () => {
+		const { sent } = await setupFamily({
+			offers: { items: [{ ...lena, state: 'expired' }], familyPick: { ...familyPick, dayPassed: true, canSetNewDay: true } }
+		});
+		await testPage.getByRole('button', { name: 'Set a new day' }).click();
+		await testPage.getByLabelText('Family decides by').fill('2030-02-01');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+		await vi.waitFor(() => expect(sent).toContain('POST /api/practices/practice-1/engagements/engagement-1/family-pick/new-day'));
 	});
 });
 

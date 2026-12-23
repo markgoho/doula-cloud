@@ -369,6 +369,8 @@ func TestPicture_OfAShownDoulaIsTheClientsAlone(t *testing.T) {
 	if got := read(e.As(support)); got != http.StatusNotFound {
 		t.Fatalf("the picture for the person the Client shares care with = %d, want 404", got)
 	}
+	const nobodysPicture = "00000000-0000-4000-8000-000000000000"
+	reqtest.ExpectStatus(t, http.MethodGet, e.portalURL()+"/doula-pictures/"+nobodysPicture, http.StatusNotFound, e.AsClient)
 	if got := e.detail().DoulaPick.Doulas[1].Picture; got != lenasPicture {
 		t.Fatalf("picture = %q, want the version", got)
 	}

@@ -46,6 +46,9 @@ const longOffers: Offer[] = Array.from({ length: 6 }, (_, index) => ({
 	employmentType: 'contractor',
 	offeredAt: '2026-10-01T15:00:00Z',
 	expiresAt: '2026-10-08T15:00:00Z',
+	getsWork: 'first_yes',
+	isFamilyPick: false,
+	isShown: false,
 	targetName: `Persephone-Anne Vandermeulen-Achterberg the ${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'][index]}, CD(DONA)`,
 	targetAddress: `persephone.vandermeulen.achterberg.${index}@a-very-long-practice-domain-name.example.org`
 }));

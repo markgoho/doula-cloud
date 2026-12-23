@@ -299,12 +299,25 @@ export interface OffersInput {
 	read: ReadStatus;
 	openCount: number;
 	latestSent?: string;
+	availableCount?: number;
+	/**
+	The day the family decides by, already worded, while the work is the family's to give.
+	*/
+	familyDecidesBy?: string;
+	hasFamilyDayPassed?: boolean;
+	bookedOn?: string;
 }
 
 export function offersLine(input: OffersInput): LineState {
 	const waiting = unready(input.read);
 	if (waiting) return waiting;
-	if (input.openCount === 0) return { words: 'None open' };
+	if (input.familyDecidesBy) {
+		if (input.hasFamilyDayPassed) return { words: `Nobody booked by ${input.familyDecidesBy}` };
+		const available = input.availableCount ?? 0;
+		const counted = available > 0 ? `${available} available` : `${input.openCount} open`;
+		return { words: `${counted}, family decides by ${input.familyDecidesBy}` };
+	}
+	if (input.openCount === 0) return { words: input.bookedOn ? `Booked ${input.bookedOn}` : 'None open' };
 	return { words: `${input.openCount} open${input.latestSent ? `, sent ${input.latestSent}` : ''}` };
 }
 

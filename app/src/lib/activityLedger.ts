@@ -91,6 +91,7 @@ const ACTIVITY_ICONS: readonly (readonly [prefix: string, icon: IconName])[] = [
 	['credits_', 'receipt'],
 	['on_call_', 'phone-call'],
 	['coverage_gap_', 'phone-call'],
+	['family_', 'handshake'],
 	['doula_', 'users'],
 	['portal_', 'user-check']
 ];

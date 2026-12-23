@@ -19,6 +19,7 @@
 		clientFactRows,
 		declinePreAccountOffer,
 		formatFee,
+		getsWorkRows,
 		offerStateLabels,
 		isOfferOver,
 		isOpen,
@@ -77,6 +78,7 @@
 		if (shown.terms) {
 			facts.push({ label: 'Terms', value: shown.terms });
 		}
+		if (shown.state === 'offered') facts.push(...getsWorkRows(shown));
 		facts.push({ label: 'Status', value: offerStateLabels[shown.state] });
 		return facts;
 	}
@@ -199,11 +201,13 @@
 		<RecordFacts facts={offerFacts(offer)} arrangement="card" />
 
 		{#if offer.state === 'offered'}
-			<Text text="Accepting this work means joining the Practice, so that the Offer can be recorded in your name." tone="variant" />
+			{#if offer.getsWork === 'first_yes'}
+				<Text text="Accepting this work means joining the Practice, so that the Offer can be recorded in your name." tone="variant" />
+			{/if}
 			<cluster-l space="var(--space-4)" align="center">
 				<Link
 					href={`${joinPath}#token=${encodeURIComponent(token)}`}
-					label="Join and accept"
+					label={offer.getsWork === 'first_yes' ? 'Join and accept' : 'Join and answer'}
 					variant="start"
 				/>
 				<Button label="Decline" variant="text" onClick={() => (isDeclineDialogOpen = true)} />

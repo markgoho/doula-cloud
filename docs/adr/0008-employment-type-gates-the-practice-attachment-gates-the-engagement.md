@@ -9,6 +9,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **Membership.** A Staff person is one row; what she is to one Practice is a Membership, which holds her roles and an Employment type, `employee` or `contractor`. Employment type is not a role.
 - **Reach.** An employee Doula reads and writes every Engagement at the Practice. A contractor who holds neither Owner nor Admin (`staffauth.Reader.IsAmbientContractor`) reads and writes only the Engagements she holds a granted attachment on. An Owner or an Admin has the reach of that role, whatever her Employment type.
 - **Attachment.** An accrued attachment is a record of work and never a key; only a granted one reaches. Five writers grant one: acceptance of an Offer, a Visit that names her, approval of an Engagement Request that names her, *Put me on this Engagement*, and an Owner or an Admin choosing her on the Doula row (#2230). A contractor who holds neither Owner nor Admin is attached only by accepting an Offer. Every writer reads one rule, `attachment.Membership.WhyNotAttachable`.
+- **Who gets offered work.** Every live Offer for one Engagement carries the same answer: the first Doula to say yes, or the Doula the family picks. For the second, a Doula's yes attaches nobody; an Owner or an Admin books one of the Doulas who said yes, whoever the Client picked in the portal. (#4289, 2026-12-23.)
 - **Staff phone number.** A Staff member's own phone number is a fact of her Staff row, entered by her on her own account. The Owners and Admins of every Practice she holds a Membership at read it; so do the Doulas who share a birth with her, each holding a granted attachment on the same Engagement. Ambient reach alone does not give it. ([#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14.)
 - **Money.** `employment_type` is the one boundary. An Owner, an Admin and an employee Doula read Contract money and Invoice and payment history, an employee Doula for every Client, on her care or not (#3231, 2026-12-12); the confined contractor reads only her own agreed fee, and, on her Engagements, each Invoice's dates and status with no money (#2094). The Credit balance and ledger are Owner and Admin only. Everyone reads the rate card; an Owner or an Admin sets it.
 - **Money writes.** Recording, reversing, voiding and writing off by-hand money: Owner and Admin. Changing an established billing mode: Owner only. Raising an Invoice: any role, with the attaching-write reach test, at the amount on the Contract.
@@ -33,6 +34,7 @@ In the order they landed. Some are written into the section they change, and som
 - [#3328](https://github.com/markgoho/doula-cloud/issues/3328), 2026-12-22: a declined Offer may carry a reason, reversing #229's "no reason field". In [`engagement_offers` — new table](#engagement_offers--new-table).
 - [#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14: [a Staff member's own phone number, and who may read it](#amendment-a-staff-members-own-phone-number-is-read-only-within-reach).
 - [#3231](https://github.com/markgoho/doula-cloud/issues/3231), 2026-12-12: [an employed Doula reads what every Client owes, on her care or not](#amendment-an-employed-doula-reads-what-every-client-owes-on-her-care-or-not).
+- [#4289](https://github.com/markgoho/doula-cloud/issues/4289), 2026-12-23: [the family can pick their Doula, and Staff book one](#amendment-the-family-can-pick-their-doula-and-staff-book-one).
 
 Supersedes [ADR-0006](0006-read-follows-the-role.md)'s read table. ADR-0006 keeps its own argument — why read-follows-write and one-practice-one-view both lost, and why the Staff roster and Templates cells fall where they do — and gains a pointer to this document. Only its table is superseded.
 
@@ -458,3 +460,29 @@ Added on [#3231](https://github.com/markgoho/doula-cloud/issues/3231) on 2026-12
 - **The rule.** An employed Doula reads what every Client of the Practice owes, whether or not she holds an attachment on that Client's Engagements: on the Clients list (balances, overdue days, Invoice counts, the "Who owe money" filter) and on each Client's record. This is how it works today.
 - **Why.** The founder's words are "as it works today". The reasoning put to him on the issue: a small Practice's doulas cover for each other, and a doula at a birth who cannot see a balance about the Client in front of her is the worse failure.
 - **Unchanged.** A contractor who holds neither Owner nor Admin still reads only her own agreed fee, and on her Engagements each Invoice's dates and status with no money ([#2094](https://github.com/markgoho/doula-cloud/issues/2094)). Nothing changed in the BFF.
+
+## Amendment: the family can pick their Doula, and Staff book one
+
+Added on [#4289](https://github.com/markgoho/doula-cloud/issues/4289) on 2026-12-23. The founder decided the shape and the words the same day, on [#3940](https://github.com/markgoho/doula-cloud/issues/3940). Until now the first Doula to accept an Offer was on the Engagement at once, so a family who wanted to meet two Doulas first could not be served by an Offer at all.
+
+**The rule.** The Offer form asks "Who gets this work?", with neither answer chosen:
+
+- **First Doula to say yes.** As before: acceptance opens the granted attachment and the other Offers are superseded.
+- **The Doula the family picks**, with the day the family decides by. A Doula answers "I'm available", which attaches nobody and opens nothing of the Client's record. Staff record when the family met each one and choose which of them the family sees. The Client picks in the portal. An Owner or an Admin books one Doula in one press, and that is what opens the attachment, with the fee and the terms that Doula said yes to.
+
+The founder decided that the Client picks and Staff book. A family's first choice can turn out not to be free, and the Practice answers for who is at the birth, so a pick is a preference that Staff read ("Family's pick") and not a booking. Staff can book with no pick, and can book somebody else.
+
+These are the build's positions:
+
+- **The answer belongs to the open Offers as a set, never to one Offer.** A row in `family_picks` is one such set: its day and its pick. An Offer points at it, and an Offer to the first yes points at none. A new Offer joins the answer the live Offers carry and cannot give another; the question is asked again only when no Offer is live. So two Doulas are never told different things about the same work.
+- **A yes holds a Doula until the end of the family's day, in the Practice's timezone ([ADR-0036](0036-a-practice-has-one-timezone-and-it-is-the-only-one-in-the-product.md)), and no longer.** That day replaces the 7-day expiry for a Doula who has said yes. An Offer nobody has answered still ends after 7 days, or at the end of the family's day where that is sooner.
+- **A new day asks again.** When the day passes with nobody booked, Staff can set a new one. Each Doula whose Offer ran out with that day gets a fresh one with the same terms and has to say yes again, because the first yes was for the first day only. The family's pick carries over, and reads as a pick again once that Doula has. The old Offers stay as they ended. A Doula who declined, or whose Offer ended before the day did, is not asked again.
+- **A yes is not a promise.** A Doula can say they are no longer available until somebody is booked, and is asked for no reason. Until then the Practice has promised nothing either.
+- **The Client is told once.** The first time Staff show a Doula, the Client gets one email saying there are doulas to pick from. It names nobody and says nothing of the care ([ADR-0009](0009-notification-is-one-term-two-voices-keyed-by-recipient.md)). A second Doula shown for the same day sends nothing more. A new day is a new set, so it can send one again.
+- **Every other Doula is told when the work goes to somebody else.** Booking closes each open or available Offer for that work, and each of those Doulas gets a notice that names nobody.
+
+**What the Client reads.** A picture and a name for each Doula Staff show, and which one is picked. The BFF never sends the portal a fee, terms, who declined or who has not answered. A picked Doula who can no longer do it, or whom Staff stop showing, reads "Not available" with no reason. Nothing is asked after a loss ([ADR-0015](0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md)) or once care has ended. A Support Person neither sees nor makes the pick ([ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md)).
+
+**What a Doula reads.** Who gets the work and the day, beside the facts an Offer always carried. A Doula is not told that the family picked them, or that anybody else was asked, until somebody is booked.
+
+**Two people at once.** A yes, a withdrawal, a pick and a booking each hold the Engagement's row first and read the Offer under that lock, so one is always second and is refused in words.

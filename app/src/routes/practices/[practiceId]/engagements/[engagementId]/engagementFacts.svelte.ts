@@ -52,6 +52,7 @@ const STALE = {
 	invoiceClosed: ['invoices', 'activity'],
 	doulaFeeChanged: ['doulaFees', 'activity'],
 	offerChanged: ['offers', 'activity'],
+	offerBooked: ['offers', 'engagement', 'visits', 'onCall', 'doulaFees', 'activity'],
 	payerChanged: ['medicaidBlock', 'activity'],
 	superbillVoided: ['activity']
 } as const satisfies Record<string, readonly Stale[]>;
