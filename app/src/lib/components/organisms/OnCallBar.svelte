@@ -2,16 +2,19 @@
 	import { hueOfPerson } from '#lib/personHue.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import { fitLabel, fontOf, forgetMeasured } from '#lib/textFit.js';
 	import {
 		axisLabels,
 		barScale,
+		holeKeys,
 		isHole,
+		saidDates,
+		segmentDates,
+		segmentLabels,
 		segmentWords,
-		spanWords,
 		stretchKeyId,
 		stretchKeys,
-		stretchNames,
 		type BarScale,
 		type BarSegment
 	} from '#lib/onCallBar.js';
@@ -48,13 +51,14 @@
 		onFill?: (segment: BarSegment) => void;
 		fillLabel?: (segment: BarSegment) => string;
 		isPinOnly?: boolean;
+		changeDaysHref?: string;
 		/**
 		The scale of the dates this bar stands under, where they are drawn outside it.
 		*/
 		scale?: BarScale;
 	}
 
-	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill, fillLabel, isPinOnly = false, scale: sharedScale }: Properties = $props();
+	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill, fillLabel, isPinOnly = false, changeDaysHref, scale: sharedScale }: Properties = $props();
 
 	let laneWidth = $state(0);
 	const CHARACTER_WIDTH = 9;
@@ -63,6 +67,9 @@
 	const SIDES_IN_REM = 2.25;
 	const PLUS = 24;
 	const SMALLEST_TARGET = 24;
+	// A stretch's transparent sides are the space between it and the next, and are not pressed.
+	const SMALLEST_STRETCH_TARGET = 28;
+	const PENCIL_FROM = 32;
 	const AXIS_LABEL_IN_REM = 4;
 	let scopeElement = $state<HTMLElement>();
 	let measure = $state.raw({ font: '', rem: 16, width: 0 });
@@ -80,50 +87,64 @@
 		void document.fonts.ready.then(read);
 	});
 
-	const scale = $derived(sharedScale ?? barScale(segments, from, to, laneWidth));
+	const scale = $derived(sharedScale ?? barScale(segments, from, to, laneWidth, changeDaysHref !== undefined));
 
-	function shownOf(segment: BarSegment, span: { width: number; pad: number | undefined }, verb: string | undefined, said: string): string {
-		let room = (span.width / 100) * laneWidth - SIDES_IN_REM * measure.rem;
-		if (verb) room -= PLUS;
+	function shownOf(candidates: string[], span: { width: number; pad: number | undefined }, icons: number): string {
+		let room = (span.width / 100) * laneWidth - SIDES_IN_REM * measure.rem - icons * PLUS;
 		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
-		return fitLabel(isSolo || isHole(segment) ? [verb ?? said] : stretchNames(segment, segments), room, measure.font);
+		return fitLabel(candidates, room, measure.font);
 	}
 	const drawn = $derived(
 		segments.map((segment) => {
-			const span = spanOf(segment);
-			const said = segmentWords(segment, { isSolo, to });
 			const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined;
-			const isPressed = isHole(segment) && onFill !== undefined && (laneWidth === 0 || Math.round((span.width / 100) * laneWidth) >= SMALLEST_TARGET);
-			return { segment, span, said, verb, isPressed, shown: shownOf(segment, span, verb, said.label) };
+			const candidates = segmentLabels(segment, segments, { isSolo, from, verb });
+			const span = spanOf(segment, candidates[0]!);
+			const pixels = Math.round((span.width / 100) * laneWidth);
+			const isPressed = isHole(segment) && onFill !== undefined && (laneWidth === 0 || pixels >= SMALLEST_TARGET);
+			const isLink = !isHole(segment) && changeDaysHref !== undefined && (laneWidth === 0 || pixels >= SMALLEST_STRETCH_TARGET);
+			const hasPencil = isLink && pixels >= PENCIL_FROM;
+			const shown = shownOf(candidates, span, (verb ? 1 : 0) + (hasPencil ? 1 : 0));
+			const isDated = shown.endsWith(segmentDates(segment, from));
+			return { segment, span, verb, isPressed, isLink, hasPencil, shown, isDated, said: segmentWords(segment, { isSolo, from }) };
 		})
 	);
 	const PATTERNS = ['striped', 'dotted', 'barred', 'checked'] as const;
+	const datedStarts = $derived(new Set(drawn.filter((each) => each.isDated).map((each) => each.segment.start)));
 	const keys = $derived.by(() => {
-		if (isSolo || laneWidth === 0) return [];
-		const named = new Set(drawn.filter((each) => each.shown !== '').map((each) => each.segment.start));
+		if (laneWidth === 0) return [];
+		const bare = new Set(drawn.filter((each) => each.shown === '').map((each) => stretchKeyId(each.segment)));
 		let patterned = 0;
-		return stretchKeys(segments, (segment) => named.has(segment.start)).map((key) => ({
+		return stretchKeys(segments, (segment) => datedStarts.has(segment.start), from).map((key) => ({
 			...key,
-			pattern: key.isMost ? undefined : PATTERNS[patterned++ % PATTERNS.length]
+			name: isSolo ? 'On call' : key.name,
+			pattern: key.isMost || !bare.has(key.id) ? undefined : PATTERNS[patterned++ % PATTERNS.length]
 		}));
 	});
 	const patternOf = (segment: BarSegment, shown: string) => (shown === '' ? keys.find((key) => key.id === stretchKeyId(segment))?.pattern : undefined);
 	const hueOf = (hueId: string | undefined) => (hueId === undefined ? '' : hueOfPerson(hueId));
 	const labels = $derived(axisLabels(from, to, today, scale, { lane: laneWidth, label: measure.rem * AXIS_LABEL_IN_REM }));
 	const fills = $derived(onFill ? drawn.filter(({ segment, isPressed }) => isHole(segment) && !isPressed) : []);
+	const hasNoLink = $derived(changeDaysHref !== undefined && drawn.some(({ segment }) => !isHole(segment)) && drawn.every(({ isLink }) => !isLink));
+	// A gap with its own button under the bar says its days there.
+	const gapKeys = $derived(
+		laneWidth === 0 ? [] : holeKeys(segments, (segment) => datedStarts.has(segment.start) || fills.some((each) => each.segment.start === segment.start), { isSolo, from })
+	);
 	const pin = $derived(due && due.day >= from && due.day <= to ? scale.middleOf(due.day) : undefined);
 	const isLate = $derived(pin !== undefined && pin > 45);
 	const summary = $derived(due ? `${name}, ${due.label}` : name);
 
-	function spanOf(segment: BarSegment) {
+	function spanOf(segment: BarSegment, words: string) {
 		const { left, width } = scale.spanOf(segment);
 		if (isPinOnly || pin === undefined || pin <= left || pin >= left + width) return { left, width, pad: undefined };
 		if (laneWidth === 0) return { left, width, pad: pin - left < 14 ? pin - left : undefined };
-		const words = fillLabel && isHole(segment) ? fillLabel(segment) : segmentWords(segment, { isSolo, to }).label;
 		const reach = ((words.length + 3) * CHARACTER_WIDTH + LABEL_ROOM) / laneWidth * 100;
 		return { left, width, pad: pin - left < reach ? pin - left : undefined };
 	}
 </script>
+
+{#snippet spans(days: string[])}
+	{#each days as span, index (span)}{index === 0 ? '' : ' '}<span class="span">{span}{index === days.length - 1 ? '' : ','}</span>{/each}
+{/snippet}
 
 <div class="scope" bind:this={scopeElement}><div class="lane" role="group" aria-label={summary}>
 	{#if axis}
@@ -135,7 +156,7 @@
 	{/if}
 	<div class="row" class:pin-only={isPinOnly}>
 	<ol class="bed" bind:clientWidth={laneWidth}>
-		{#each drawn as { segment, span, said, verb, isPressed, shown } (segment.start)}
+		{#each drawn as { segment, span, said, verb, isPressed, isLink, hasPencil, shown } (segment.start)}
 			<li
 				class={['segment', hueOf(segment.hueId), patternOf(segment, shown)]}
 				class:hole={isHole(segment)}
@@ -149,11 +170,17 @@
 					<button type="button" onclick={() => onFill?.(segment)}>
 						{#if verb}<Icon name="plus" size={16} />{/if}
 						{#if shown !== ''}<span class="label" aria-hidden="true">{shown}</span>{/if}
-						<span class="visually-hidden">{verb ? `${verb}, ${name}, ${spanWords(segment.start, segment.end)}` : said.text}</span>
+						<span class="visually-hidden">{verb ? `${verb}, ${name}, ${saidDates(segment, from)}` : said}</span>
 					</button>
+				{:else if isLink}
+					{#if shown !== ''}<span class="label" aria-hidden="true">{shown}</span>{/if}
+					{#if hasPencil}<span class="pencil"><Icon name="pencil-simple" size={16} /></span>{/if}
+					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a stretch of the drawing is itself the link, which no Link variant draws -->
+					<a class="change" href={changeDaysHref}><span class="visually-hidden">Change days, {segment.holders.map((holder) => holder.name).join(' and ')}, {segmentDates(segment, from)}</span></a>
+					{#if segment.coveringFor}<span class="visually-hidden">, covering</span>{/if}
 				{:else}
 					{#if shown !== ''}<span class="label" aria-hidden="true">{shown}</span>{/if}
-					<span class="visually-hidden">{said.text}</span>
+					<span class="visually-hidden">{said}</span>
 				{/if}
 			</li>
 		{/each}
@@ -171,17 +198,27 @@
 	{#if fills.length > 0}
 		<div class="fills">
 			{#each fills as { segment, said, verb } (segment.start)}
-				{@const words = verb ? `${verb}, ${spanWords(segment.start, segment.end)}` : said.text}
+				{@const words = verb ? `${verb}, ${saidDates(segment, from)}` : said}
 				<Button label={words} ariaLabel="{words}, {name}" variant="secondary" size="sm" onClick={() => onFill?.(segment)} />
 			{/each}
 		</div>
 	{/if}
-	{#if keys.length > 0}
+	{#if hasNoLink}
+		<div class="fills">
+			<Link href={changeDaysHref!} label="Change days" ariaLabel="Change days, {name}" variant="outline" icon="pencil-simple" />
+		</div>
+	{/if}
+	{#if keys.length + gapKeys.length > 0}
 		<ul class="keys" aria-hidden="true">
 			{#each keys as key (key.id)}
 				<li>
 					<span class={['swatch', hueOf(key.hueId), key.pattern]}></span>
-					<span class="who">{key.name} <span class="days">{#each key.days as span, index (span)}{index === 0 ? '' : ' '}<span class="span">{span}{index === key.days.length - 1 ? '' : ','}</span>{/each}</span></span>
+					<span class="who">{key.name} <span class="days">{@render spans(key.days)}</span></span>
+				</li>
+			{/each}
+			{#each gapKeys as key (key.name)}
+				<li class="open">
+					<span class="who">{key.name} {@render spans(key.days)}</span>
 				</li>
 			{/each}
 		</ul>
@@ -273,6 +310,37 @@
 			block-size: 1lh;
 		}
 
+		.pencil {
+			display: flex;
+			flex: none;
+			margin-inline-start: auto;
+			border-radius: var(--space-1);
+			background-color: var(--segment-bg);
+		}
+
+		.narrow .pencil {
+			margin-inline-end: var(--space-1);
+		}
+
+		.change {
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+		}
+
+		.change:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.segment:has(.change:hover) {
+			filter: brightness(0.95);
+		}
+
+		.segment:has(.change:focus-visible) {
+			z-index: 2;
+		}
+
 		.teal {
 			--segment-bg: var(--color-person-teal);
 			--segment-fg: var(--color-on-person-teal);
@@ -326,7 +394,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			gap: var(--space-1) var(--space-5);
-			margin: var(--space-2) 0 0;
+			margin: var(--space-2) 0;
 			padding: 0;
 			list-style: none;
 			line-height: var(--text-label-leading);
@@ -344,6 +412,11 @@
 			block-size: 1lh;
 			border-radius: var(--space-1);
 			background-color: var(--segment-bg);
+		}
+
+		.open {
+			color: var(--color-warning);
+			font-weight: var(--font-weight-semibold);
 		}
 
 		.who {

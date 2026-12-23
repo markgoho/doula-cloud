@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSearchShown, SEARCH_PAST_ITEMS } from './listSearch.js';
+import { isSearchShown, SEARCH_PAST_ITEMS, searchResultWords } from './listSearch.js';
 
 describe('isSearchShown', () => {
 	it('names ten as the number a list must pass', () => {
@@ -23,5 +23,23 @@ describe('isSearchShown', () => {
 	it('stays while a search is applied, though it found few', () => {
 		expect(isSearchShown({ count: 1, isSearching: true })).toBe(true);
 		expect(isSearchShown({ count: 0, isSearching: true })).toBe(true);
+	});
+});
+
+describe('searchResultWords', () => {
+	const visits = { one: 'Visit', many: 'Visits', none: 'No Visits match' };
+
+	it('says nothing was found in the list\'s own words', () => {
+		expect(searchResultWords({ ...visits, count: 0 })).toBe('No Visits match');
+	});
+
+	it('counts one and many', () => {
+		expect(searchResultWords({ ...visits, count: 1 })).toBe('1 Visit');
+		expect(searchResultWords({ ...visits, count: 12 })).toBe('12 Visits');
+	});
+
+	it('claims no total for a page of a longer list, one with nothing on it included', () => {
+		expect(searchResultWords({ ...visits, count: 30, hasMore: true })).toBe('30 Visits shown');
+		expect(searchResultWords({ ...visits, count: 0, hasMore: true })).toBe('0 Visits shown');
 	});
 });

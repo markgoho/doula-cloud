@@ -1,3 +1,4 @@
+import type { Snippet } from 'svelte';
 import type { HTMLInputAttributes } from 'svelte/elements';
 
 /*
@@ -132,9 +133,11 @@ export interface Properties {
 	prefix?: string;
 	suffix?: string;
 	/*
-	 * A list's search: a pill with a magnifying glass at its start and
-	 * no label of its own, so it names itself with `ariaLabel`. Sits
-	 * in a filter row beside the pills and the `Select`'s `pill`.
+	 * A list's search field, as `SearchField` draws it: a pill with a
+	 * magnifying glass at its start.
 	 */
 	pill?: boolean;
+	isGlassless?: boolean;
+	end?: Snippet;
+	endTargets?: number;
 }

@@ -24,3 +24,17 @@ export interface SearchShownInput {
 export function isSearchShown({ count, hasNextPage = false, isSearching = false }: SearchShownInput): boolean {
 	return isSearching || hasNextPage || count > SEARCH_PAST_ITEMS;
 }
+
+export interface SearchResultWordsInput {
+	count: number;
+	one: string;
+	many: string;
+	none: string;
+	hasMore?: boolean;
+}
+
+export function searchResultWords({ count, one, many, none, hasMore = false }: SearchResultWordsInput): string {
+	if (count === 0 && !hasMore) return none;
+	const words = `${count} ${count === 1 ? one : many}`;
+	return hasMore ? `${words} shown` : words;
+}
