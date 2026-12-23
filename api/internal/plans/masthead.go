@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"fmt"
 	"strings"
 	"time"
@@ -105,12 +106,11 @@ func loadMasthead(ctx context.Context, tx *sql.Tx, engagementID string) (masthea
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return masthead{}, err
 	}
-	local := changedAt.In(zone)
 	return masthead{
 		clientName:   personname.Legal(givenName, familyName.String),
 		doulas:       doulas,
 		practiceName: practiceName,
-		changedOn:    time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC),
+		changedOn:    practicetimezone.DayOf(changedAt, zone).Time(),
 	}, nil
 }
 

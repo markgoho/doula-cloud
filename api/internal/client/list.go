@@ -364,21 +364,21 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 	}, true
 }
 
-// listZone is the Practice's zone for a reader who is shown Invoices, UTC for
-// a contractor Doula, and sets filters' overdue cutoff from it at the request's
-// instant: the one read both the list and its export count lateness by.
+// listZone is the Practice's zone, and for a reader who is shown Invoices it
+// sets filters' overdue cutoff from it at the request's instant: the one read
+// both the list and its export count lateness by.
 func listZone(ctx context.Context, c staffauth.Call, filters *listFilters) (*time.Location, error) {
 	filters.now = clock.Now(ctx)
-	if c.Reader.IsAmbientContractor() {
-		filters.attachedStaff = c.StaffID
-		return time.UTC, nil
-	}
 	zone, err := practicetimezone.Load(ctx, c.Tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure or a stored zone that will not load, not exercised by unit tests
 		return nil, fmt.Errorf("client: load practice timezone: %w", err)
 	}
-	filters.overdueFrom = overdue.From(filters.now, zone)
+	if c.Reader.IsAmbientContractor() {
+		filters.attachedStaff = c.StaffID
+	} else {
+		filters.overdueFrom = overdue.From(filters.now, zone)
+	}
 	return zone, nil
 }
 

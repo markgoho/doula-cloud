@@ -960,7 +960,7 @@ describe('InvoiceSection.svelte', () => {
 
 			await page.getByRole('button', { name: 'Record payment' }).click();
 			await page.getByRole('radio', { name: 'Check' }).click();
-			// The default -- todayIsoDate() feeds paymentDate's own initial
+			// The default -- today in the Practice zone feeds paymentDate's own initial
 			// value (startRecordingPayment).
 			await expect.element(page.getByLabelText('Date received')).toHaveValue('2026-06-15');
 
@@ -979,7 +979,7 @@ describe('InvoiceSection.svelte', () => {
 		// #1228: `Date received`'s own `required` was the only refusal this
 		// field had; StackedForm's `novalidate` (ADR-0021) took it away, so
 		// `reviewPayment` covers emptiness itself now. The field defaults
-		// to today's date (todayIsoDate()), so this clears it first --
+		// to today's date, so this clears it first --
 		// otherwise there is nothing empty to refuse.
 		it('rejects an empty date, wired into the Date received field, without calling onRecordPayment', async () => {
 			const { onRecordPayment } = await setup({ invoices: [invoiceOpen], isOwnerOrAdmin: true });

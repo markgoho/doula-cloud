@@ -34,7 +34,7 @@
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
-	import { readerTimeZone } from '#lib/zonedTime.js';
+	import { dayIn, readerTimeZone } from '#lib/zonedTime.js';
 	import {
 		NEEDS_HEADING,
 		NEXT_VISIT_HEADING,
@@ -345,7 +345,7 @@
 		arrangement="card"
 		facts={[
 			{ label: 'Doula', lead: doula, value: visit.doulaName || page.data.practiceName },
-			{ label: 'Visit', icon: 'calendar-blank', value: visitWhen(visit, zone), datetime: visit.scheduledAt.slice(0, 10) }
+			{ label: 'Visit', icon: 'calendar-blank', value: visitWhen(visit, zone), datetime: dayIn(new Date(visit.scheduledAt), zone) }
 		]}
 	/>
 {/snippet}

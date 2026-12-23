@@ -3,6 +3,7 @@ package oncall
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"errors"
 	"net/http"
 	"time"
@@ -40,7 +41,7 @@ func EngagementGlance(ctx context.Context, tx *sql.Tx, practiceID, engagementID 
 		return nil, nil, err
 	}
 	now := clock.Now(ctx)
-	today := now.In(settings.zone).Format(dateLayout)
+	today := string(practicetimezone.DayOf(now, settings.zone))
 	found, err := loadEngagements(ctx, tx, practiceID, settings, oneEngagementFilter(engagementID, today))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -69,7 +70,7 @@ func oneEngagementFilter(engagementID, today string) engagementsFilter {
 
 // tonightFor is tonightOf for the one day the Practice is on at now.
 func tonightFor(e engagementOnCall, zone *time.Location, now time.Time, gaps []Gap) *Tonight {
-	today := now.In(zone).Format(dateLayout)
+	today := string(practicetimezone.DayOf(now, zone))
 	return tonightOf(e, rosterQuery{rng: Window{Start: today, End: today}, today: today, now: now}, zone, gaps)
 }
 
@@ -84,7 +85,7 @@ func otherBirthsHeldTonight(ctx context.Context, tx *sql.Tx, practiceID string, 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	today := now.In(settings.zone).Format(dateLayout)
+	today := string(practicetimezone.DayOf(now, settings.zone))
 	var live []engagementOnCall
 	var ids []string
 	for _, e := range engagements {
@@ -177,7 +178,7 @@ func readOneEngagement(w http.ResponseWriter, r *http.Request, c staffauth.Call)
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return oneEngagement{}, false
 	}
-	today := clock.Now(r.Context()).In(read.settings.zone).Format(dateLayout)
+	today := string(practicetimezone.DayOf(clock.Now(r.Context()), read.settings.zone))
 	read.live, err = loadEngagements(r.Context(), c.Tx, c.PracticeID, read.settings, oneEngagementFilter(c.EngagementID, today))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

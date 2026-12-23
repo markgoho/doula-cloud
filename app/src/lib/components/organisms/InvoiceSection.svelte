@@ -60,7 +60,6 @@
 		invoiceRowStatusLabel,
 		invoiceRowStatusIcon,
 		invoiceRowStatusVariant,
-		calendarDayIn,
 		termsDueDay,
 		MIN_INVOICE_WEEK,
 		type InvoiceDueChoice,
@@ -78,6 +77,7 @@
 		type RecordPaymentInput,
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { tick } from 'svelte';
 	import { formatCalendarDay, formatCalendarDayNear } from '#lib/dates.js';
 	import { centsToDollars, dollarsToCents } from '#lib/rates.js';
@@ -355,7 +355,7 @@
 	// plus the terms, and a form left open across midnight is refused by
 	// the BFF, not silently moved.
 	const termsDay = $derived(termsDueDay(practiceTimezone, new Date(), paymentTermsDays));
-	const todayDay = $derived(calendarDayIn(practiceTimezone, new Date()));
+	const todayDay = $derived(dayIn(new Date(), practiceTimezone));
 	const weekHint = $derived(invoiceWeekHint(dueWeek, engagementDueDate!));
 	const defaultsRows = $derived([
 		{

@@ -2,6 +2,7 @@ package practicedeletion_test
 
 import (
 	"encoding/json/v2"
+	"strings"
 	"testing"
 	"time"
 
@@ -312,5 +313,19 @@ func TestWorker_FinalizeDoesNotDoubleEraseAnAlreadyErasedClient(t *testing.T) {
 	}
 	if scope.ClientsErased != 0 {
 		t.Fatalf("ClientsErased = %d, want 0 (the already-erased Client was not re-erased)", scope.ClientsErased)
+	}
+}
+
+func TestWorker_ReminderNamesThePracticesDay(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, staffID := newOwnedPractice(t, db, "owner-reminder-day")
+	seedOwnerEmail(t, db, staffID, "owner@example.test")
+	markPendingDeletion(t, db, practiceID, time.Date(2037, 3, 14, 2, 0, 0, 0, time.UTC))
+
+	sender := &mail.FakeSender{}
+	runAct(t, db, practiceID, "reminder", sender)
+
+	if sent := sender.Sent(); len(sent) != 1 || !strings.Contains(sent[0].Text, "deleted on March 13, 2037") {
+		t.Fatalf("sent = %+v, want the New York day", sent)
 	}
 }
