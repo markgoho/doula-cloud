@@ -2092,6 +2092,19 @@ export type EngagementrequestState = 'pending' | 'approved' | 'refused' | 'withd
 
 export type EngagementstatusStatus = 'intake' | 'active' | 'completed';
 
+export type FamilypickState = 'day_passed' | 'not_available' | 'picked';
+
+export interface FamilypickWaiting {
+	engagementId: string;
+	clientId: string;
+	clientName: string;
+	kind: EngagementkindKind;
+	dueDate?: string;
+	state: FamilypickState;
+	doulaName?: string;
+	familyDecidesBy: string;
+}
+
 export interface FeepaymentDoulaFee {
 	attachmentId: string;
 	staffId: string;
@@ -2223,6 +2236,12 @@ export interface OfferFamilyPick {
 	familyDecidesBy: string;
 	dayPassed: boolean;
 	canSetNewDay: boolean;
+}
+
+export interface OfferFamilyPicksWaitingResponse {
+	items: FamilypickWaiting[];
+	nextCursor?: string;
+	hasMore: boolean;
 }
 
 export interface OfferFeePaid {
@@ -3989,6 +4008,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}': PayerenrollmentTask;
 	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}/documents/{documentId}': Blob;
 	'GET /api/practices/{practiceId}/export': Blob;
+	'GET /api/practices/{practiceId}/family-picks-waiting': OfferFamilyPicksWaitingResponse;
 	'GET /api/practices/{practiceId}/invoices': PaymentsPracticeInvoicesResponse;
 	'GET /api/practices/{practiceId}/messages/awaiting-reply': MessageAwaitingReplyResponse;
 	'GET /api/practices/{practiceId}/mfa-required/impact': StaffauthMFAImpactResponse;

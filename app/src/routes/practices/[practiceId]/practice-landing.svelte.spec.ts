@@ -13,6 +13,7 @@ import Page from './+page.svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../routeFixture.js';
 import {
+	familyPicks,
 	fixture,
 	practiceName,
 	tonightRoster
@@ -109,6 +110,7 @@ async function setup({
 	const answers: Record<string, Response | Promise<Response>> = {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [], hasMore: false }),
+		'family-picks-waiting': jsonResponse({ items: [], hasMore: false }),
 		waiting: jsonResponse(noneWaiting),
 		// The declined Offer has no counterpart in the fixture, which
 		// answers `/offers` with only the still-open one -- so it is
@@ -799,6 +801,28 @@ describe('the Practice landing page', () => {
 			await expect
 				.element(testPage.getByRole('link', { name: 'Offer to a Doula' }))
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-4#offers`);
+		});
+
+		it.each([
+			['Guadalupe Villanueva-Castellanos', 'Nobody booked by Dec 20', []],
+			['Anne-Marie Ochieng-Whitfield', 'Rowan Petrosyan-Abernathy not available', ['Rowan Petrosyan-Abernathy not available']],
+			['Camille Boyd', 'Picked Charlene Boateng-Okonkwo', ['Picked Charlene Boateng-Okonkwo']]
+		])("says where the family's pick stands for %s and links to those Offers", async (name, status, facts) => {
+			const pick = defined(familyPicks.find((each) => each.clientName === name));
+			await choose(name, status, { 'family-picks-waiting': jsonResponse({ items: familyPicks, hasMore: false }) });
+
+			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
+			await expect.element(testPage.getByText('Nobody booked', { exact: true })).toBeVisible();
+			for (const fact of facts) await expect.element(testPage.getByText(fact, { exact: true }).last()).toBeVisible();
+			await expect
+				.element(testPage.getByRole('link', { name: 'Open Offers' }))
+				.toHaveAttribute('href', `/practices/${practiceId}/engagements/${pick.engagementId}#offers`);
+		});
+
+		it("says when the family's picks could not load", async () => {
+			await setup({ overrides: { 'family-picks-waiting': refusal('nope') } });
+
+			await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
 		});
 
 		it('names the days she is away with no backup', async () => {

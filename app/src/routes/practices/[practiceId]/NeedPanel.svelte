@@ -321,6 +321,14 @@
 			}
 		])}
 		<div class="acts">{@render recordLink(`${engagementHref(item.engagementId)}#offers`, 'Offer to a Doula')}</div>
+	{:else if need.kind === 'familyPick'}
+		{@const pick = need.pick}
+		<PanelHeader name={need.name} line={weeksLine ?? kindLabel(pick.kind)} badge={{ label: 'Nobody booked', variant: 'warning', icon: 'warning' }} {lead} {isFocusedOnAppear} />
+		{@render facts([
+			pick.doulaName ? { label: "Family's pick", icon: 'hand-heart', value: pick.state === 'not_available' ? need.status : `Picked ${pick.doulaName}` } : false,
+			{ label: 'Family decides by', icon: 'calendar-blank', value: `Family decides by ${day(pick.familyDecidesBy)}` }
+		])}
+		<div class="acts">{@render recordLink(`${engagementHref(pick.engagementId)}#offers`, 'Open Offers')}</div>
 	{:else if need.kind === 'offer'}
 		<PanelHeader name={need.name} line={`Due ${day(need.offer.dueDate)}`} {lead} {isFocusedOnAppear} />
 		<OfferInbox

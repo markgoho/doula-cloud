@@ -76,7 +76,14 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await expect(page.getByRole('heading', { name: 'You picked Lena' })).toBeFocused();
 	const portalCookies = await context.cookies();
 
+	await enterPractice(context, page, staffHeaders, practiceId);
+	await page.goto(`/practices/${practiceId}`);
+	const needsYou = page.getByRole('region', { name: 'Needs you' });
+	await expect(needsYou.getByRole('link', { name: 'Picked Lena Vasquez' })).toBeVisible();
+
 	await enterPractice(context, page, lena.headers, practiceId);
+	const kept = await request.get(bffUrl('GET /api/practices/{practiceId}/family-picks-waiting', { practiceId }), { headers: lena.headers });
+	expect(kept.status()).toBe(403);
 	await page.goto(`/practices/${practiceId}/offers`);
 	await page.getByRole('button', { name: 'No longer available' }).click();
 	await page.getByRole('button', { name: 'No longer available' }).click();
@@ -89,8 +96,9 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await expect(page.getByRole('button', { name: 'Pick Imani Brooks' })).toBeVisible();
 
 	await enterPractice(context, page, staffHeaders, practiceId);
-	await page.goto(record);
-	await openSection(page, 'Offers');
+	await page.goto(`/practices/${practiceId}`);
+	await needsYou.getByRole('link', { name: 'Lena Vasquez not available' }).click();
+	await page.getByRole('link', { name: 'Open Offers' }).click();
 	const offers = page.getByRole('region', { name: 'Offers', exact: true });
 	await expect(offers.getByRole('listitem').filter({ hasText: 'Not available' })).toContainText("Family's pick");
 	await page.getByRole('button', { name: 'Book Imani Brooks' }).click();

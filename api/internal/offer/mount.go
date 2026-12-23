@@ -64,6 +64,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 	// and Doulas taken off. Owner-or-Admin here, the roster read's rule: it
 	// names who said no and who was taken off.
 	g.Get("/api/practices/{practiceId}/no-doula-yet", staffauth.OwnerAndAdmin, NoDoulaHandler())
+	// #4367: the family's picks that need somebody, for the Overview. A Doula
+	// is not told of the family's choice before the booking.
+	g.Get("/api/practices/{practiceId}/family-picks-waiting", staffauth.OwnerAndAdmin, FamilyPicksWaitingHandler())
 	ir.Exempt("POST /api/practices/{practiceId}/offers/{offerId}/accept",
 		"state-guarded UPDATE ... WHERE state = 'offered'; a retry after the first commit affects zero rows and 409s instead of granting the attachment twice",
 		false, AcceptHandler())
