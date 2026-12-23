@@ -349,11 +349,12 @@ func movingTables() []string {
 // of is the count a moving table adds to.
 func (m *movedCounts) of(table string) *int {
 	return map[string]*int{
-		"engagements":           &m.Engagements,
-		"engagement_requests":   &m.EngagementRequests,
-		"consultation_requests": &m.ConsultationRequests,
-		"client_notes":          &m.Notes,
-		"telehealth_consents":   &m.TelehealthConsents,
+		"engagements":             &m.Engagements,
+		"engagement_requests":     &m.EngagementRequests,
+		"consultation_requests":   &m.ConsultationRequests,
+		"client_notes":            &m.Notes,
+		"telehealth_consents":     &m.TelehealthConsents,
+		"written_recommendations": &m.WrittenRecommendations,
 	}[table]
 }
 
@@ -375,8 +376,9 @@ type movedCounts struct {
 	RevokedInvitations int `json:"revokedInvitations"`
 	// Notes counts the Staff-only notes that follow the woman to the
 	// surviving record (#2754): both records' notes are kept.
-	Notes              int `json:"notes"`
-	TelehealthConsents int `json:"telehealthConsents"`
+	Notes                  int `json:"notes"`
+	TelehealthConsents     int `json:"telehealthConsents"`
+	WrittenRecommendations int `json:"writtenRecommendations"`
 }
 
 // moveAttachments re-points everything that follows the woman from the

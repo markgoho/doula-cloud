@@ -130,6 +130,10 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 		}
 	}
 	if v.FrequencyCode != FrequencyVoid {
+		if err := checkRecommendation(ctx, tx, v.EngagementID, payer, &res); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return res, err
+		}
 		if err := checkTelehealthConsent(ctx, tx, v.EngagementID, &res); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return res, err
@@ -212,7 +216,6 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		return err
 	}
 	if v.FrequencyCode != FrequencyVoid {
-		checkRecommendation(res, l, payer)
 		if l.PaidOnClaimID != nil {
 			res.add(CodeVisitStillPaid, MsgVisitStillPaid, l.LineID)
 		}
@@ -231,18 +234,6 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		l.TimelyBy, l.DaysLeft = &by, &days
 	}
 	return nil
-}
-
-// checkRecommendation refuses a line for care no standing order covers, at a
-// payer that has had one: DoulaCloud holds no other recommendation.
-func checkRecommendation(res *Result, l *Line, payer payerrates.Payer) {
-	if len(payer.StandingOrders) == 0 {
-		return
-	}
-	if _, ok := payer.StandingOrderOn(l.ServiceDate); !ok {
-		res.add(CodeRecommendationNeeded, "No standing order covers "+friendlyDay(l.ServiceDate)+". "+payer.Name+
-			" needs a licensed practitioner's written recommendation, and DoulaCloud cannot take one yet", l.LineID)
-	}
 }
 
 func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result, l *Line, payer payerrates.Payer, today string, asksToPay bool) error {

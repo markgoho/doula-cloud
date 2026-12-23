@@ -29,7 +29,7 @@ const preview: MergePreview = {
 	openRecordIsKept: true,
 	facts: [],
 	questions: [{ fieldId: 'pets', label: 'Pets at home', value: 'Dog', from: 'joined' }],
-	moves: { engagements: 2, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0 },
+	moves: { engagements: 2, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0, writtenRecommendations: 0 },
 	waitingInviteRevoked: true
 };
 
@@ -247,7 +247,7 @@ describe('the join page', () => {
 		answer({
 			previewResponse: jsonResponse({
 				...preview,
-				moves: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 2, telehealthConsents: 0 }
+				moves: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 2, telehealthConsents: 0, writtenRecommendations: 0 }
 			})
 		});
 		await setup();
@@ -267,7 +267,7 @@ describe('the join page', () => {
 		answer({
 			previewResponse: jsonResponse({
 				...preview,
-				moves: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0 }
+				moves: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0, writtenRecommendations: 0 }
 			})
 		});
 		await setup();

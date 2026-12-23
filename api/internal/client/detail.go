@@ -109,6 +109,7 @@ type DetailResponse struct {
 	// a Doula who reads her record is not told they exist.
 	ConsultationRequests []LinkedConsultationRequest `json:"consultationRequests,omitempty"`
 	TelehealthConsent    *TelehealthConsentAsked     `json:"telehealthConsent,omitempty"`
+	Recommendation       *RecommendationAsked        `json:"recommendation,omitempty"`
 	// Can is what the reader may do on this record, decided here so a screen
 	// decides nothing.
 	Can RecordCan `json:"can"`
@@ -261,6 +262,12 @@ func DetailHandler() apierr.Endpoint[DetailResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		recommendation, err := recommendationAsked(r.Context(), c.Tx, c.PracticeID, c.ClientID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 		out := DetailResponse{
 			Record:               rec,
 			ResolvedFields:       resolvedFields,
@@ -276,6 +283,7 @@ func DetailHandler() apierr.Endpoint[DetailResponse] {
 			PortalInvite:         portalDates,
 			EmailSuppressed:      portalState.EmailSuppressed,
 			TelehealthConsent:    telehealth,
+			Recommendation:       recommendation,
 			Can:                  recordCan(c.Reader, standing),
 		}
 		if c.Reader.IsOwnerOrAdmin() {

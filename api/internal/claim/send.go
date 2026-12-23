@@ -13,7 +13,6 @@ import (
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
-	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/superbill"
 )
@@ -309,31 +308,16 @@ func freeze(ctx context.Context, c staffauth.Call, view View) error {
 			}
 		}
 	}
-	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines))
-	_, err := c.Tx.ExecContext(ctx,
-		`UPDATE claim_versions SET status = 'frozen', frozen_at = $1, frozen_by = $2, recommendation_basis = $4, recommendation_source = $5
-		  WHERE id = $3 AND status = 'draft'`,
-		clock.Now(ctx), c.StaffID, view.VersionID, basis, source)
-	return wrap(err)
-}
-
-// recommendationRelied is the recommendation the Claim rests on, recorded on
-// the version when it freezes: the payer's statewide standing orders where one
-// covers every date of service, nothing where a date has none.
-func recommendationRelied(payerID string, dates []string) (basis, source *string) {
-	payer, _ := payerrates.Must().Payer(payerID)
-	var pages []string
-	for _, date := range dates {
-		order, ok := payer.StandingOrderOn(date)
-		if !ok {
-			return nil, nil
-		}
-		if !slices.Contains(pages, order.Source) {
-			pages = append(pages, order.Source)
-		}
+	rec, err := recommendationRelied(ctx, c.Tx, view)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
 	}
-	basisValue, named := "standing_order", strings.Join(pages, ", ")
-	return &basisValue, &named
+	_, err = c.Tx.ExecContext(ctx,
+		`UPDATE claim_versions SET status = 'frozen', frozen_at = $1, frozen_by = $2, recommendation_basis = $4, recommendation_source = $5, written_recommendation_id = $6
+		  WHERE id = $3 AND status = 'draft'`,
+		clock.Now(ctx), c.StaffID, view.VersionID, rec.basis, rec.source, rec.writtenID)
+	return wrap(err)
 }
 
 func queueSubmission(ctx context.Context, c staffauth.Call, view View, override *overrideRecord, late *delay) error {

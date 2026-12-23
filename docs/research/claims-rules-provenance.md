@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 75 | 52 | 1 | 22 | 0 | 0 |
+| New York fee-for-service | 76 | 52 | 1 | 23 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 18 | 13 | 0 | 5 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **234** | **156** | **1** | **66** | **11** | **15** |
+| **All** | **235** | **156** | **1** | **67** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 119 of 197.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 119 of 198.
 
 <!-- end -->
 
@@ -83,6 +83,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N40a | A doula who has left the Practice is not held to a current statement; the Claim shows that it was not checked | Refusing would stop every correction for care already given, on a paper the Practice cannot renew. The Claim names what was not checked, and a refusal comes back as a denial that can be read. Asked in Q-EMED-11. | 2027-03-31 |
 | N40b | A statement must also cover the date of service of a Claim, a correction or a Claim sent again. A withdrawal and a status check are not held to it | It is the strict reading: it holds back a Claim the edit is described as refusing, says which day is not covered, and never sends one on a guess. Asked in Q-EMED-7. | 2027-03-31 |
 | N42 | A contractor's work is billed through the group like an employee's | The manual takes a "member" with a written agreement and does not ask for employment. Whether a contractor is one is the open question in "A contractor in a group". Asked in Q-DOH-1. | 2027-03-31 |
+| N44a | A written recommendation counts when it was signed on or before the first Visit of the pregnancy, under New York Medicaid, that no standing order covers. One recommendation covers one pregnancy and the year after it, and the one recorded last stands | Read strictly, a Client in care when an order ends could never be billed for again, which the manual does not say. A recommendation signed after an uncovered Visit stops every such line, so none is sent on a guess. Asked in Q-DOH-7. | 2027-03-31 |
 | N46d | A mailed Claim is counted from the day the Practice mailed it, on or after the last Visit and the day the delay ended and within the reason's days. One mailed by its last day can be recorded after that day | It only records what the Practice already did, and the screen states the stricter rule. A claim that arrives late is denied by the payer, and the Claim then shows that. | 2027-03-31 |
 | N46e | A mailed Claim the payer has not answered can be mailed again under the same number, within the reason's days and before the Claim's last day, and its standing counts from the newest mailing. It uses no resubmission | It only records what the Practice already did, and holds it to the stricter reading. If both arrive, the payer decides one and denies the other as a duplicate, and either answer finds the Claim by its number. | 2027-03-31 |
 | N51 | What counts as one of the two | Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5. | 2027-03-31 |
@@ -194,7 +195,8 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N41 | A group that bills has a statement of its own, held to N40 and N40b beside the doula's | rates.json, programenrollment/statement.go, claim/check.go | [TPG] §2.2.2, [PAE], [ETIN] | "A notarized Certification Statement must be submitted for each enrolled Provider ID and ETIN combination."; "The Billing Provider is not certified with the Electronic Transmitter Identification Number (ETIN)."; "These “Front-end” rejections stop the claims from being adjudicated or paid." | quoted | data | Was missing until [#3999](https://github.com/markgoho/doula-cloud/issues/3999). The rejection comes before the edit of which [OSC] says "If the rendering provider's ETIN is present on the claim and passes the affiliation check, the billing provider's ETIN affiliation does not need to pass the check." That the doula in a group needs one too is [ETIN]: "The billing provider's NPI, the group NPI, and the rendering provider's NPI." For an individual the doula is the billing provider and there is no group. Q-EMED-2 |
 | N42 | A contractor's work is billed through the group like an employee's | programenrollment/programenrollment.go | [PM] §13.3.1 | "Members of the group will either be owners, members or managing employees." | inferred | hardcoded | See [A contractor in a group](#a-contractor-in-a-group). Q-DOH-1 |
 | N43 | The doula needs an NPI on file | claim/check.go | [PM] §13.3.2 | "Where a group provider number is used on the Medicaid claim, the individual provider of care must be identified." | quoted | generic |  |
-| N44 | From 2024-06-10 through 2027-06-09 a standing order stands in for a recommendation; a Visit on any other day needs a written one, and its Claim is not sent | rates.json, payerrates/claimsfacts.go, claim/check.go, claim/send.go | [PM] §12.3, [SO] | "A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health."; "Effective Date of Order: June 10, 2026"; "This non-patient-specific standing order shall remain in effect for one year." | quoted | data | The last two quotes are the order in effect now, a reissue. One year from June 10, 2026 is read as ending with June 9, 2027. The days before it rest on the manual, which in March 2026 still says "On and After June 10, 2024". A renewed order is a new row. A Claim names no ordering provider: [BG] says "Leave this field blank." for Name of Referring Physician, 2310A NM1. A test fails until a person has read the order's page 45 days before its last day, 14 days before it, and after it. Built by [#4085](https://github.com/markgoho/doula-cloud/issues/4085) |
+| N44 | From 2024-06-10 through 2027-06-09 a standing order stands in for a recommendation; a Visit on any other day needs a written one on record, with the practitioner's name, license number and the day it was signed, or its Claim is not sent | rates.json, payerrates/claimsfacts.go, claim/recommendation.go, client/recommendation.go | [PM] §12.1, §12.2, §12.3, [SO] | "Doula services are a preventative health service, and as such, must be recommended by a physician or other licensed practitioner of the healing arts"; "recommendation for doula services includes the following", which lists "Medicaid member's first and last name.", "Medicaid member's date of birth.", "Licensed practitioner's first and last name.", "Licensed practitioner's license number.", "Date of recommendation; and", "Licensed practitioner's signature."; "A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health."; "Effective Date of Order: June 10, 2026"; "This non-patient-specific standing order shall remain in effect for one year." | quoted | data | The last two quotes are the order in effect now, a reissue. One year from June 10, 2026 is read as ending with June 9, 2027. The days before it rest on the manual, which in March 2026 still says "On and After June 10, 2024". A renewed order is a new row. A Claim names no ordering provider: [BG] says "Leave this field blank." for Name of Referring Physician, 2310A NM1. A test fails until a person has read the order's page 45 days before its last day, 14 days before it, and after it. The Client's name and date of birth are on the Client's record already, and the signed paper stays with the Practice. A Managed Care plan takes the rule from the program with the standing orders. Built by [#4201](https://github.com/markgoho/doula-cloud/issues/4201) and [#4085](https://github.com/markgoho/doula-cloud/issues/4085) |
+| N44a | A written recommendation counts when it was signed on or before the first Visit of the pregnancy, under New York Medicaid, that no standing order covers. One recommendation covers one pregnancy and the year after it, and the one recorded last stands | claim/recommendation.go | [PM] §12.2, §12.3, Appendix A | "You must obtain a recommendation prior to the initiation of doula services for the services to be covered by Medicaid"; "for the duration of the pregnancy and up until 12 months postpartum."; "or use the standing order in place of the individual licensed practitioner recommendation requirement." None says what a Client needs whose care began under an order that has since ended | inferred | hardcoded | The order stood in for the paper from the first Visit to the order's last day, so the paper is asked for by the first Visit after it. For a Client with no Visit under an order that is the first Visit of all. The same pregnancy is the window the Visit limits use, 300 days. Q-DOH-7 |
 
 <!-- end -->
 
@@ -508,14 +510,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 20 | 42 | 13 |
+| New York fee-for-service | 20 | 42 | 14 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 17 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **84** | **137** | **13** |
+| **All** | **84** | **137** | **14** |
 
 <!-- end -->
 
@@ -577,6 +579,8 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-DOH-5** (N26b): "Telehealth Policy Manual section 8 asks for informed consent to be documented before or during the first telehealth visit. A doula had consent on the day of the first video visit and wrote it in the member's record a few days later. Can that visit be billed? If consent was not obtained until after the first video visit, can the later video visits be billed?"
 
 - **Q-DOH-6** (N15a): "The Doula Policy Manual lets a labor and delivery encounter be given by telehealth in an illness, an emergency or a precipitous birth. Does eMedNY take T1033 with place of service 10 or 02 and modifier 95 for video or 93 for audio only? Does the claim need to say which circumstance applied, such as with the emergency indicator, or is it enough to keep it in the member's record?"
+
+- **Q-DOH-7** (N44a): "Doula Policy Manual Appendix A says a recommendation must be obtained before doula services begin. A member's doula care began while the statewide standing order was in effect, the order then ended without a renewal, and a licensed practitioner signed a written recommendation before the next visit. Are the visits after the order ended covered? If the recommendation is signed after one of those visits, are the later visits covered? Does one recommendation cover one pregnancy and its 12 months postpartum?"
 
 ### eMedNY Call Center
 

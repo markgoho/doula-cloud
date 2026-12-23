@@ -292,7 +292,8 @@ const UNTOUCHED_EVENTS: ReadonlySet<string> = new Set([
 	'note_added',
 	'note_changed',
 	'note_removed',
-	'telehealth_consent_recorded'
+	'telehealth_consent_recorded',
+	'written_recommendation_recorded'
 ]);
 
 export function activityFactLists(entry: RecordActivityEntry): ActivityLogList[] | undefined {
@@ -341,6 +342,9 @@ export function activityWords(entry: RecordActivityEntry): string {
 			case 'telehealth_consent_recorded': {
 				return 'Telehealth consent added';
 			}
+			case 'written_recommendation_recorded': {
+				return 'Written recommendation added';
+			}
 			default: {
 				if (entry.unreadable) return 'Details changed (erased since)';
 				const parts = touchedWords(entry);
@@ -363,7 +367,8 @@ export function activityIconFor(entry: RecordActivityEntry): IconName {
 			note_added: 'notebook',
 			note_changed: 'notebook',
 			note_removed: 'notebook',
-			telehealth_consent_recorded: 'phone'
+			telehealth_consent_recorded: 'phone',
+			written_recommendation_recorded: 'signature'
 		} as Record<string, IconName>
 	)[entry.event] ?? 'clock-counter-clockwise';
 }

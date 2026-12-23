@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/http"
-	"strings"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -14,7 +12,6 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
-	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -84,14 +81,12 @@ func telehealthConsentAsked(ctx context.Context, tx *sql.Tx, clientID string) (*
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	var states string
-	if err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(string_agg(DISTINCT p.jurisdiction, ' '), '') FROM payer_periods p JOIN engagements e ON e.id = p.engagement_id
-		  WHERE e.client_id = $1 AND p.kind = 'medicaid_ffs'`, clientID).Scan(&states); err != nil {
+	states, err := medicaidStates(ctx, tx, clientID, "medicaid_ffs")
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("client: read payers that ask for telehealth consent: %w", err)
+		return nil, err
 	}
-	for state := range strings.FieldsSeq(states) {
+	for _, state := range states {
 		if payer, ok := payerrates.Must().Medicaid(state); ok && payer.TelehealthConsent != nil {
 			return &TelehealthConsentAsked{PayerName: payer.Name, Tell: payer.TelehealthConsent.Tell, OnRecord: onRecord}, nil
 		}
@@ -106,39 +101,7 @@ func telehealthConsentAsked(ctx context.Context, tx *sql.Tx, clientID string) (*
 // phone. The newest record stands, so a wrong day is put right by recording it
 // again.
 func TelehealthConsentHandler() apierr.Endpoint[TelehealthConsent] {
-	return staffauth.HandlerOf(func(w apierr.Reply[TelehealthConsent], r *http.Request, c staffauth.Call) {
-		ctx := r.Context()
-		var req TelehealthConsentRequest
-		if !apierr.DecodeJSON(w, r, &req) {
-			// coverage:ignore reason: DecodeJSON has written the refusal; its own tests cover every bad body
-			return
-		}
-		if !clientstanding.ActRecordTelehealthConsent.Require(w, r, c.Tx, c.ClientID) {
-			return
-		}
-		today, err := practicetimezone.Today(ctx, c.Tx, c.PracticeID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		if field, message := req.wrong(string(today)); message != "" {
-			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, field, message)
-			return
-		}
-		if err := recordTelehealthConsent(ctx, c, req); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		onRecord, err := ReadTelehealthConsent(ctx, c.Tx, c.ClientID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		w.JSON(http.StatusCreated, *onRecord)
-	}, staffauth.Client())
+	return recordOnClient(clientstanding.ActRecordTelehealthConsent.Require, TelehealthConsentRequest.wrong, recordTelehealthConsent, ReadTelehealthConsent)
 }
 
 func recordTelehealthConsent(ctx context.Context, c staffauth.Call, req TelehealthConsentRequest) error {

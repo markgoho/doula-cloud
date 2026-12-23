@@ -92,6 +92,9 @@ type Payer struct {
 	// StandingOrders are the statewide orders that stand in for a written
 	// recommendation, oldest first. A renewal is a new one.
 	StandingOrders []StandingOrder `json:"standingOrders,omitempty"`
+	// WrittenRecommendation is set on a payer that asks for a practitioner's
+	// recommendation on a day no standing order covers.
+	WrittenRecommendation *WrittenRecommendation `json:"writtenRecommendation,omitempty"`
 	// BillingProvider is what the payer asks of whoever bills for a doula.
 	BillingProvider *BillingProvider `json:"billingProvider,omitempty"`
 	// CertificationStatement is set on a payer that takes a transaction only

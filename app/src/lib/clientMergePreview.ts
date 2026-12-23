@@ -43,6 +43,7 @@ export function movedWords(moves: MergePreview['moves'], { isNamingWithdrawn = f
 		moves.portalAccounts > 0 ? count(moves.portalAccounts, 'portal sign-in', 'portal sign-ins') : '',
 		moves.notes > 0 ? count(moves.notes, 'note', 'notes') : '',
 		moves.telehealthConsents > 0 ? 'telehealth consent' : '',
+		moves.writtenRecommendations > 0 ? 'written recommendation' : '',
 		isNamingWithdrawn && moves.revokedInvitations > 0
 			? count(moves.revokedInvitations, 'invitation to sign in withdrawn', 'invitations to sign in withdrawn')
 			: ''

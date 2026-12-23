@@ -402,6 +402,7 @@ var catalog = map[string]Kind{
 	"note_changed":                           clientKind(TargetClient).small(),
 	"note_removed":                           clientKind(TargetClient),
 	"telehealth_consent_recorded":            clientKind(TargetClient),
+	"written_recommendation_recorded":        clientKind(TargetClient),
 	string(ActionPortalSignInAddressChanged): clientKind(TargetClient),
 	string(ActionPortalSessionsEnded):        clientKind(TargetNothing).small(),
 

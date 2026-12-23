@@ -85,10 +85,11 @@ var roleFreeWriteRoutes = map[string]string{
 	"PUT /api/practices/{practiceId}/clients/{clientId}":                        "any Staff member, narrowed to the Clients she can reach by reader.CanAccessClient inside the handler (client.Mount): a row narrowing, not a role list",
 	"POST /api/practices/{practiceId}/clients/{clientId}/merge":                 "any Staff member, narrowed the same way the Client edit beside it is -- reader.CanAccessClient in-handler, which 404s rather than 403s",
 
-	"POST /api/practices/{practiceId}/clients/{clientId}/notes":               "ADR-0017's edit-follows-read: any Staff member who reaches the Client (staffauth.Client, 404 otherwise), enforced again by client_notes_insert's own policy -- a reach rule, not a role seat",
-	"POST /api/practices/{practiceId}/clients/{clientId}/telehealth-consents": "ADR-0017's edit-follows-read, as a note's create: whoever reaches the Client records the consent, enforced again by telehealth_consents_insert",
-	"PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}":     "the note's author alone, on a Client she reaches: an identity rule, enforced again by client_notes_update_own, not a role one",
-	"DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}":    "the note's author, an Owner or an Admin, on a Client she reaches: an identity-or-role rule enforced again by client_notes_delete, which a flat mount role list cannot express",
+	"POST /api/practices/{practiceId}/clients/{clientId}/notes":                   "ADR-0017's edit-follows-read: any Staff member who reaches the Client (staffauth.Client, 404 otherwise), enforced again by client_notes_insert's own policy -- a reach rule, not a role seat",
+	"POST /api/practices/{practiceId}/clients/{clientId}/telehealth-consents":     "ADR-0017's edit-follows-read, as a note's create: whoever reaches the Client records the consent, enforced again by telehealth_consents_insert",
+	"POST /api/practices/{practiceId}/clients/{clientId}/written-recommendations": "ADR-0017's edit-follows-read, as a note's create: whoever reaches the Client records the recommendation, enforced again by written_recommendations_insert",
+	"PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}":         "the note's author alone, on a Client she reaches: an identity rule, enforced again by client_notes_update_own, not a role one",
+	"DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}":        "the note's author, an Owner or an Admin, on a Client she reaches: an identity-or-role rule enforced again by client_notes_delete, which a flat mount role list cannot express",
 }
 
 // TestRoutes_EveryMutatingWriteDeclaresRolesOrIsExempt inverts what

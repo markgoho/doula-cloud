@@ -342,6 +342,18 @@ func TestStandingOrderCoversTheRecommendationFromItsFirstDayToItsLast(t *testing
 	}
 }
 
+func TestNewYorkSaysWhatAWrittenRecommendationHoldsAndItsPlansAskForTheSame(t *testing.T) {
+	want := newYork(t).WrittenRecommendation
+	if want == nil || len(want.Holds) != 6 || !strings.HasSuffix(want.Source, "/Doula_Policy_Guidelines.pdf") {
+		t.Fatalf("written recommendation = %+v", want)
+	}
+	for _, plan := range payerrates.Must().Payers {
+		if plan.Kind == payerrates.KindManagedCare && plan.Jurisdiction == "NY" && plan.WrittenRecommendation != want {
+			t.Errorf("%s asks for %+v", plan.ID, plan.WrittenRecommendation)
+		}
+	}
+}
+
 func TestAStandingOrderIsReadAgainBeforeItEndsAndWhenItHas(t *testing.T) {
 	today := time.Now().UTC().Format(time.DateOnly)
 	for _, problem := range payerrates.Must().OrdersToRead(today) {
@@ -362,7 +374,7 @@ func TestAStandingOrderIsReadAgainBeforeItEndsAndWhenItHas(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			file, err := payerrates.Parse([]byte(strings.Replace(
-				withFact(`"standingOrders":[{"from":"2025-06-10","to":"2026-06-09","source":"https://s.example"},{"from":"2026-06-10","to":"2027-06-09","source":"https://s.example"}]`),
+				withFact(`"standingOrders":[{"from":"2025-06-10","to":"2026-06-09","source":"https://s.example"},{"from":"2026-06-10","to":"2027-06-09","source":"https://s.example"}],`+aWrittenOne),
 				`"checked":"2026-12-15"`, `"checked":"`+c.checked+`"`, 1)))
 			if err != nil {
 				t.Fatal(err)
@@ -426,28 +438,31 @@ func TestAdjustmentTableExplainsTheCommonT1032AndT1033Codes(t *testing.T) {
 
 func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 	cases := map[string]string{
-		"a Managed Care plan following no program":            plan(`"program":"prog"`, `"program":""`),
-		"a Managed Care plan following a missing payer":       plan(`"program":"prog"`, `"program":"nope"`),
-		"a Managed Care plan following a plan":                `{"payers":[` + program() + `,` + planPayer("q", "prog") + `,` + planPayer("r", "q") + `]}`,
-		"a Managed Care plan with a status that names a rate": plan(`"status":"rate-not-published"`, `"status":"fee-schedule"`),
-		"a Managed Care plan with no jurisdiction":            plan(`"jurisdiction":"NY"`, `"jurisdiction":""`),
-		"a plan service the program lacks":                    plan(`"id":"s"`, `"id":"x"`),
-		"a plan service with other codes":                     plan(`"codes":["T1"]`, `"codes":["T9"]`),
-		"a plan service with other limits":                    plan(`"limits":[]`, `"limits":[{"kind":"count","max":3,"per":"year"}]`),
-		"a Medicaid payer that follows a program":             withFact(`"program":"prog"`),
-		"a plan that states what it takes from its program":   plan(`"pools":[]`, `"pools":[],"notCovered":["x"]`),
-		"a limit of an unknown kind":                          withLimit(`{"kind":"vibes","max":1,"per":"year"}`),
-		"a count limit with no max":                           withLimit(`{"kind":"count","per":"year"}`),
-		"a minimum with no minutes":                           withLimit(`{"kind":"minimum-minutes"}`),
-		"a fact sourced from a page the payer does not list":  withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://elsewhere.example"`)),
-		"a billing provider rule with no rule":                withFact(`"billingProvider":{"source":"https://s.example"}`),
-		"a billing provider rule from an unlisted page":       withFact(`"billingProvider":{"groupAffiliation":true,"source":"https://elsewhere.example"}`),
-		"a statement rule from an unlisted page":              withFact(`"certificationStatement":{"source":"https://elsewhere.example"}`),
-		"a part of the statement rule from an unlisted page":  withFact(`"certificationStatement":{"source":"https://s.example","group":{"source":"https://elsewhere.example"}}`),
-		"a standing order dated badly":                        withFact(standingOrders(`"from":"June","to":"2025-06-09","source":"https://s.example"`)),
-		"consent to telehealth at a place the file lacks":     withFact(`"telehealthConsent":{"places":["video_home"],"tell":["a"],"source":"https://s.example"}`),
-		"a standing order with no last day":                   withFact(standingOrders(`"from":"2024-06-10","source":"https://s.example"`)),
-		"a standing order that ends before it starts":         withFact(standingOrders(`"from":"2024-06-10","to":"2024-06-09","source":"https://s.example"`)),
+		"a Managed Care plan following no program":             plan(`"program":"prog"`, `"program":""`),
+		"a Managed Care plan following a missing payer":        plan(`"program":"prog"`, `"program":"nope"`),
+		"a Managed Care plan following a plan":                 `{"payers":[` + program() + `,` + planPayer("q", "prog") + `,` + planPayer("r", "q") + `]}`,
+		"a Managed Care plan with a status that names a rate":  plan(`"status":"rate-not-published"`, `"status":"fee-schedule"`),
+		"a Managed Care plan with no jurisdiction":             plan(`"jurisdiction":"NY"`, `"jurisdiction":""`),
+		"a plan service the program lacks":                     plan(`"id":"s"`, `"id":"x"`),
+		"a plan service with other codes":                      plan(`"codes":["T1"]`, `"codes":["T9"]`),
+		"a plan service with other limits":                     plan(`"limits":[]`, `"limits":[{"kind":"count","max":3,"per":"year"}]`),
+		"a Medicaid payer that follows a program":              withFact(`"program":"prog"`),
+		"a plan that states what it takes from its program":    plan(`"pools":[]`, `"pools":[],"notCovered":["x"]`),
+		"a limit of an unknown kind":                           withLimit(`{"kind":"vibes","max":1,"per":"year"}`),
+		"a count limit with no max":                            withLimit(`{"kind":"count","per":"year"}`),
+		"a minimum with no minutes":                            withLimit(`{"kind":"minimum-minutes"}`),
+		"a fact sourced from a page the payer does not list":   withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://elsewhere.example"`)),
+		"a billing provider rule with no rule":                 withFact(`"billingProvider":{"source":"https://s.example"}`),
+		"a billing provider rule from an unlisted page":        withFact(`"billingProvider":{"groupAffiliation":true,"source":"https://elsewhere.example"}`),
+		"a statement rule from an unlisted page":               withFact(`"certificationStatement":{"source":"https://elsewhere.example"}`),
+		"a part of the statement rule from an unlisted page":   withFact(`"certificationStatement":{"source":"https://s.example","group":{"source":"https://elsewhere.example"}}`),
+		"a standing order dated badly":                         withFact(standingOrders(`"from":"June","to":"2025-06-09","source":"https://s.example"`)),
+		"consent to telehealth at a place the file lacks":      withFact(`"telehealthConsent":{"places":["video_home"],"tell":["a"],"source":"https://s.example"}`),
+		"a standing order with no last day":                    withFact(standingOrders(`"from":"2024-06-10","source":"https://s.example"`)),
+		"a standing order that ends before it starts":          withFact(standingOrders(`"from":"2024-06-10","to":"2024-06-09","source":"https://s.example"`)),
+		"a standing order with nothing it stands in for":       withFact(`"standingOrders":[{"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"}]`),
+		"a written recommendation with nothing on it":          withFact(strings.Replace(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"`), `["a"]`, `[]`, 1)),
+		"a plan with a written recommendation rule of its own": plan(`"pools":[]`, `"pools":[],`+aWrittenOne),
 		"two standing orders in effect together": withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"`,
 			`"from":"2025-06-09","to":"2026-06-08","source":"https://s.example"`)),
 		"a retention counted from nothing":                withFact(`"retention":{"years":6,"from":[]}`),
@@ -531,6 +546,8 @@ func TestParseAcceptsAFactThatNamesASourceTheFileLists(t *testing.T) {
 	}
 }
 
+const aWrittenOne = `"writtenRecommendation":{"holds":["a"],"source":"https://s.example"}`
+
 const sourceList = `"claimSources":[{"url":"https://s.example","title":"t","checked":"2026-12-15"}]`
 
 func program() string {
@@ -549,7 +566,7 @@ func plan(old, replacement string) string {
 }
 
 func standingOrders(orders ...string) string {
-	return `"standingOrders":[{` + strings.Join(orders, `},{`) + `}]`
+	return `"standingOrders":[{` + strings.Join(orders, `},{`) + `}],` + aWrittenOne
 }
 
 func withFact(fact string) string {

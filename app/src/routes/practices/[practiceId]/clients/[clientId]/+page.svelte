@@ -62,6 +62,7 @@
 	import NotesSection from './NotesSection.svelte';
 	import QuestionsSection from './QuestionsSection.svelte';
 	import TelehealthConsent from './TelehealthConsent.svelte';
+	import WrittenRecommendation from './WrittenRecommendation.svelte';
 	import { callHrefOf, isUnderWay, mailHref } from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -245,11 +246,12 @@
 			return;
 		}
 		if (isOwner && detail?.erasedAt) void loadHold();
-		const isDetailsReturn = ['#details', '#erase-data', '#telehealth-consent'].includes(page.url.hash) || (focusSlug !== undefined && !focusSlug.startsWith('sections'));
+		const keptRecords = ['#telehealth-consent', '#written-recommendation'];
+		const isDetailsReturn = ['#details', '#erase-data', ...keptRecords].includes(page.url.hash) || (focusSlug !== undefined && !focusSlug.startsWith('sections'));
 		if (detail && isDetailsReturn) isDetailsOpen = true;
-		if (page.url.hash === '#telehealth-consent') {
+		if (keptRecords.includes(page.url.hash)) {
 			await tick();
-			document.querySelector<HTMLElement>('#telehealth-consent')?.focus();
+			document.querySelector<HTMLElement>(page.url.hash)?.focus();
 		}
 		if (focusSlug) {
 			await tick();
@@ -490,6 +492,9 @@
 					saved={savedDetails}
 					onInvite={sendInvite}
 				/>
+				{#if detail.recommendation}
+					<WrittenRecommendation asked={detail.recommendation} {zone} {practiceId} {clientId} canRecord={isEditable} onRecorded={refresh} />
+				{/if}
 				{#if detail.telehealthConsent}
 					<TelehealthConsent asked={detail.telehealthConsent} {name} {zone} {practiceId} {clientId} canRecord={isEditable} onRecorded={refresh} />
 				{/if}

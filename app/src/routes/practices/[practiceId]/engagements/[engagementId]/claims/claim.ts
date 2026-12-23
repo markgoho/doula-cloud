@@ -102,7 +102,7 @@ Anyone else gets no link.
 export function problemLink(
 	code: string,
 	session: RoleSession,
-	hrefs: { billingSetup: string; claimCharges: string; payer: string; visits: string; birthOutcome: string; telehealthConsent: string }
+	hrefs: { billingSetup: string; claimCharges: string; payer: string; visits: string; birthOutcome: string; telehealthConsent: string; writtenRecommendation: string }
 ): ClaimProblemLink | undefined {
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
 	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
@@ -110,6 +110,7 @@ export function problemLink(
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
 	if (['not_yet', 'no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid', 'exception_needed'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
 	if (code === 'telehealth_consent_needed') return { href: hrefs.telehealthConsent, label: 'Open telehealth consent' };
+	if (code === 'recommendation_needed') return { href: hrefs.writtenRecommendation, label: 'Open written recommendation' };
 	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };
 	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
 		return { href: hrefs.payer, label: 'Check eligibility' };

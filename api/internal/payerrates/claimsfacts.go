@@ -149,6 +149,14 @@ type StandingOrder struct {
 	Source string `json:"source"`
 }
 
+// WrittenRecommendation is a payer's rule that a licensed practitioner's
+// written recommendation supports care no standing order covers, and what is
+// on it.
+type WrittenRecommendation struct {
+	Holds  []string `json:"holds"`
+	Source string   `json:"source"`
+}
+
 // BillingProvider is a payer's rules for the billing provider on a Claim.
 type BillingProvider struct {
 	// GroupAffiliation is true where a group may bill only for a doula who is
@@ -507,6 +515,14 @@ func (p Payer) validateClaimsFacts() error {
 			return fail("standingOrders", "has two orders in effect together, or not in order")
 		}
 	}
+	if len(p.StandingOrders) > 0 && p.WrittenRecommendation == nil {
+		return fail("standingOrders", "need the writtenRecommendation they stand in for")
+	}
+	if w := p.WrittenRecommendation; w != nil {
+		if len(p.StandingOrders) == 0 || len(w.Holds) == 0 || !listed(w.Source) {
+			return fail("writtenRecommendation", "needs a standing order, what is on it and a source the payer lists")
+		}
+	}
 	if b := p.BillingProvider; b != nil {
 		if (!b.GroupAffiliation && !b.IndividualOwnServicesOnly) || !listed(b.Source) {
 			return fail("billingProvider", "needs a rule and a source the payer lists")
@@ -562,8 +578,8 @@ func (f File) validateProgram(p Payer) error {
 	if !ok || program.Kind != KindMedicaid || program.Jurisdiction != p.Jurisdiction {
 		return fmt.Errorf("payer rates: %s follows %q, which is not a Medicaid payer of %s", p.ID, p.Program, p.Jurisdiction)
 	}
-	if p.RegionRule != nil || p.StandingOrders != nil || p.NotCovered != nil || p.Unmodeled != nil || p.BillingProvider != nil {
-		return fmt.Errorf("payer rates: %s states a region rule, standing order, billing provider rule, not-covered list or unmodeled limit, which it takes from %s", p.ID, program.ID)
+	if p.RegionRule != nil || p.StandingOrders != nil || p.WrittenRecommendation != nil || p.NotCovered != nil || p.Unmodeled != nil || p.BillingProvider != nil {
+		return fmt.Errorf("payer rates: %s states a region rule, standing order, written recommendation rule, billing provider rule, not-covered list or unmodeled limit, which it takes from %s", p.ID, program.ID)
 	}
 	if p.Status != StatusRateNotPublished {
 		return fmt.Errorf("payer rates: %s is a Managed Care plan and its status is %q, not %s", p.ID, p.Status, StatusRateNotPublished)
@@ -578,7 +594,7 @@ func (f File) validateProgram(p Payer) error {
 }
 
 // inherit gives each Managed Care plan the program's region rule, standing
-// order, billing provider rules, not-covered list and unmodeled limits, so a plan answers every
+// order, written recommendation rule, billing provider rules, not-covered list and unmodeled limits, so a plan answers every
 // lookup the program does, and the program's places of service where the plan
 // states none of its own. Filing, LateClaims, LateReview and AfterDenial are
 // not inherited: a plan's own deadlines and its rule for a denied claim are not
@@ -590,7 +606,7 @@ func (f File) inherit() {
 		}
 		program, _ := f.Payer(p.Program)
 		p.RegionRule, p.StandingOrders, p.NotCovered, p.Unmodeled = program.RegionRule, program.StandingOrders, program.NotCovered, program.Unmodeled
-		p.BillingProvider = program.BillingProvider
+		p.WrittenRecommendation, p.BillingProvider = program.WrittenRecommendation, program.BillingProvider
 		if p.PlacesOfService == nil {
 			p.PlacesOfService = program.PlacesOfService
 		}
