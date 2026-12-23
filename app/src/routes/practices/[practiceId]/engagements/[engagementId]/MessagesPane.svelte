@@ -5,12 +5,19 @@
 	import type { Properties } from './MessagesPane.types.js';
 	import OutOfDateNotice from './OutOfDateNotice.svelte';
 
-	let { section, timeZone, clientName, invite, inviteControl, inviteRefusal, inviteResult, loadFailure }: Properties =
-		$props();
+	let {
+		section,
+		timeZone,
+		clientName,
+		invite,
+		inviteControl,
+		inviteRefusal,
+		inviteResult,
+		blockedAddress,
+		loadFailure
+	}: Properties = $props();
 
-	// The way out the block names, beside it (#2004).
-	const offersInvite = $derived(Boolean(invite.block) && invite.hasNeverInvited && invite.hasEmail);
-	const isInviteLead = $derived(offersInvite && section.isEmpty);
+	const isInviteLead = $derived(invite.signIn.state === 'neverInvited' && section.isEmpty);
 	const reload = () => section.load();
 </script>
 
@@ -48,8 +55,11 @@
 		isDocked={false}
 		cannotSendReason={invite.block}
 	/>
-{/if}
-{#if offersInvite && !isInviteLead}
-	{@render inviteRefusal()}
-	<div>{@render inviteControl()}</div>
+	<!-- The way out the block names, beside it (#2004). -->
+	{#if invite.signIn.state === 'blocked'}
+		{@render blockedAddress()}
+	{:else if invite.signIn.offer === 'new'}
+		{@render inviteRefusal()}
+		<div>{@render inviteControl()}</div>
+	{/if}
 {/if}

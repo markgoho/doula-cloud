@@ -27,8 +27,18 @@ const inviteControl = createRawSnippet(() => ({ render: () => '<button type="but
 const inviteRefusal = createRawSnippet(() => ({ render: () => '<span></span>' }));
 const inviteResult = createRawSnippet(() => ({ render: () => '<span></span>' }));
 
-const reachable = { hasNeverInvited: false, hasEmail: true, label: 'Invite Camille to sign in', send: () => {} };
-const never = { ...reachable, block: 'Camille Boyd has not set up Client sign-in yet.', hasNeverInvited: true };
+const blockedAddress = createRawSnippet(() => ({ render: () => '<p>Email address blocked</p>' }));
+
+const reachable: Properties['invite'] = {
+	signIn: { state: 'signedIn', offer: 'none' },
+	label: 'Invite Camille to sign in',
+	send: () => {}
+};
+const never: Properties['invite'] = {
+	...reachable,
+	signIn: { state: 'neverInvited', offer: 'new' },
+	block: 'Camille Boyd has not set up Client sign-in yet.'
+};
 
 interface SetupOptions {
 	thread?: ReturnType<typeof threadMessage>[];
@@ -56,6 +66,7 @@ async function setup({ thread = [threadMessage(1)], invite = reachable, isLoaded
 		inviteControl,
 		inviteRefusal,
 		inviteResult,
+		blockedAddress,
 		loadFailure
 	});
 	return { section, stored };
@@ -128,8 +139,15 @@ describe('the Messages pane', () => {
 	it('says why beside the invite when the Client has written and never been invited', async () => {
 		await setup({ invite: never });
 
-		await expect.element(page.getByText(never.block)).toBeVisible();
+		await expect.element(page.getByText('Camille Boyd has not set up Client sign-in yet.')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Invite beside the reason' })).toBeVisible();
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
+	});
+
+	it('says the address is blocked beside the reason, with no invite', async () => {
+		await setup({ invite: { ...never, signIn: { state: 'blocked', offer: 'none' } } });
+
+		await expect.element(page.getByText('Email address blocked')).toBeVisible();
+		expect(page.getByRole('button', { name: /invite/i }).elements()).toHaveLength(0);
 	});
 });

@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import type { SignInInvite } from '#lib/portalInvite.js';
 import type { MessagesSection } from './messagesSection.svelte.js';
 
 export interface Properties {
@@ -25,14 +26,14 @@ export interface Properties {
 	Why a Message cannot reach this Client, if it cannot, and the way out the screen offers.
 	*/
 	invite: {
+		signIn: SignInInvite;
 		block?: string;
-		hasNeverInvited: boolean;
-		hasEmail: boolean;
 		label: string;
 		send: () => void;
 	};
 	inviteControl: Snippet;
 	inviteRefusal: Snippet;
 	inviteResult: Snippet;
+	blockedAddress: Snippet;
 	loadFailure: Snippet<[string, () => void]>;
 }
