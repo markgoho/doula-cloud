@@ -22,10 +22,20 @@ const (
 	msgCheck      = "Check the claim charges and try again"
 )
 
-// Charges is both the body PutHandler reads and the answer both handlers
-// give: every service a Claim can bill, whether or not it has a charge.
+// Charges is the body PutHandler reads.
 type Charges struct {
 	Charges []Charge `json:"charges"`
+}
+
+// Answer is what both handlers answer: every service a Claim can bill, whether
+// or not it has a charge, and the rules behind what a charge is.
+type Answer struct {
+	Charges []Charge               `json:"charges"`
+	Rules   []payerrates.ShownRule `json:"rules"`
+}
+
+func answer(charges []Charge) Answer {
+	return Answer{Charges: charges, Rules: payerrates.ChargeRules()}
 }
 
 // Mount registers a Practice's claim charges (#3705), Owner and Admin only.
@@ -42,8 +52,8 @@ func internalError(w http.ResponseWriter) {
 }
 
 // GetHandler reads the Practice's claim charges.
-func GetHandler() apierr.Endpoint[Charges] {
-	return staffauth.HandlerOf(func(w apierr.Reply[Charges], r *http.Request, c staffauth.Call) {
+func GetHandler() apierr.Endpoint[Answer] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Answer], r *http.Request, c staffauth.Call) {
 		card, err := Read(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -56,14 +66,14 @@ func GetHandler() apierr.Endpoint[Charges] {
 				charges[i].AmountCents = &cents
 			}
 		}
-		w.JSON(http.StatusOK, Charges{Charges: charges})
+		w.JSON(http.StatusOK, answer(charges))
 	})
 }
 
 // PutHandler replaces the Practice's claim charges. A service the body leaves
 // out, or gives no amount, has no charge afterward.
-func PutHandler() apierr.Endpoint[Charges] {
-	return staffauth.HandlerOf(func(w apierr.Reply[Charges], r *http.Request, c staffauth.Call) {
+func PutHandler() apierr.Endpoint[Answer] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Answer], r *http.Request, c staffauth.Call) {
 		var req Charges
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
@@ -84,7 +94,7 @@ func PutHandler() apierr.Endpoint[Charges] {
 			internalError(w)
 			return
 		}
-		w.JSON(http.StatusOK, Charges{Charges: after})
+		w.JSON(http.StatusOK, answer(after))
 	})
 }
 

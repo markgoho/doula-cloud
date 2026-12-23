@@ -11,6 +11,7 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 - **"what rates.json says under X is not what its rule was written for"**: a value changed. Read the source again, correct the rule, its quote and its tag, then set the new `pin` from the message.
 - **"is inferred and acts on a Claim"**: find the sentence that states it, or get an answer, or write in `allowed` why it may stand and until when.
 - **"was allowed as an inference until"** and **"was to be read again by"**: the date has passed. Do what the message says before you move it.
+- **"sets an amount and has no shown words"**: a Practice reads this rule beside the amount on its Claim. Write `shown`: `as` is the label, `says` is the value, in the Voice of [`brief.md`](../design/brief.md), and `region` or `service` where the rule is about only one. A rule with `shown` needs a source or an answer, and its page needs a `checked` day in `rates.json`.
 
 **What the tests cannot see.** Review has to catch a new rule of these kinds:
 

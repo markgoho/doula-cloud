@@ -250,7 +250,10 @@ function settingReads(
 			const { billingName, ein, npi } = await loadPracticeBilling(fetcher, practiceId);
 			return billingName === '' && ein === '' && npi === '' ? 'Not set' : 'Entered';
 		},
-		claimCharges: async () => claimChargesValue(await loadClaimCharges(fetcher, practiceId)),
+		claimCharges: async () => {
+			const { charges } = await loadClaimCharges(fetcher, practiceId);
+			return claimChargesValue(charges);
+		},
 		billingSetup: async () => billingSetupValue(await loadClaimsAgreement(fetcher, practiceId)),
 		credits: async () => creditCount(await loadBalance(fetcher, practiceId)),
 		mfa: async () => {

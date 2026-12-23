@@ -98,7 +98,11 @@
       "source": "[FS]",
       "quote": "\"NYC: $93.75 per visit Rest of State: $84.37 per visit\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "shown": {
+        "as": "Rate for T1032",
+        "says": "$93.75 a visit in New York City, $84.37 in the rest of the state"
+      }
     },
     {
       "id": "N4",
@@ -111,7 +115,11 @@
       "source": "[FS]",
       "quote": "\"NYC: $750.00 Rest of State: $675.00\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "shown": {
+        "as": "Rate for T1033",
+        "says": "$750 a birth in New York City, $675 in the rest of the state"
+      }
     },
     {
       "id": "N5",
@@ -129,6 +137,10 @@
       "allowed": {
         "because": "The benefit began on 2024-03-01 and the only fee schedule ever posted has these prices, so an earlier date cannot be billed and no other price is known. Asked in Q-DOH-4.",
         "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "Rate in force from",
+        "says": "Mar 1, 2024"
       }
     },
     {
@@ -150,7 +162,11 @@
       "quote": "\"The Medicaid Member's zip code determines the reimbursement rate for doula services claims.\"",
       "tag": "answered",
       "scope": "data",
-      "note": "[#3702](https://github.com/markgoho/doula-cloud/issues/3702)"
+      "note": "[#3702](https://github.com/markgoho/doula-cloud/issues/3702)",
+      "shown": {
+        "as": "Rate region",
+        "says": "From the Client's ZIP code"
+      }
     },
     {
       "id": "N7",
@@ -168,6 +184,10 @@
       "allowed": {
         "because": "The state says the ZIP decides and names no list. HUD is the federal record of which county a ZIP is in, and nyc-zips.yml compares it each month. A wrong border ZIP changes the amount we expect, not the charge. Asked in Q-DOH-2.",
         "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "New York City ZIP codes",
+        "says": "A ZIP code in several counties goes to the one with the most homes"
       }
     },
     {
@@ -186,6 +206,11 @@
       "allowed": {
         "because": "The fee schedule has two prices, so a ZIP outside the city has only this one. It changes the amount we expect, not the charge. Asked in Q-DOH-2.",
         "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "Every other ZIP code",
+        "says": "Rest of the state",
+        "region": "rest-of-state"
       }
     },
     {
@@ -223,7 +248,11 @@
       "source": "[PM] §13",
       "quote": "\"The Medicaid-enrolled doula services provider may be reimbursed for up to eight perinatal visits and one labor and delivery encounter per pregnancy.\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "shown": {
+        "as": "Limit in a pregnancy",
+        "says": "8 perinatal visits and 1 birth"
+      }
     },
     {
       "id": "N11",
@@ -256,7 +285,11 @@
       "source": "[PM] §13.2.1",
       "quote": "\"Each perinatal visit must be at least 30 minutes of direct interaction with the Medicaid member to be reimbursed.\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "shown": {
+        "as": "Shortest visit",
+        "says": "30 minutes"
+      }
     },
     {
       "id": "N13",
@@ -300,7 +333,12 @@
       "quote": "\"Must be provided to the Medicaid member in-person except in extenuating circumstances, such as illness, emergency or precipitous birth, in which case the current telehealth policy will apply.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The Visit can say it, and its Claim line is blocked with the exception named (it was a warning until [#3865](https://github.com/markgoho/doula-cloud/issues/3865)). Sending one under the exception is [#4018](https://github.com/markgoho/doula-cloud/issues/4018)"
+      "note": "The Visit can say it, and its Claim line is blocked with the exception named (it was a warning until [#3865](https://github.com/markgoho/doula-cloud/issues/3865)). Sending one under the exception is [#4018](https://github.com/markgoho/doula-cloud/issues/4018)",
+      "shown": {
+        "as": "Birth by video or phone",
+        "says": "Only for an illness, an emergency or a very fast birth. Not sent from DoulaCloud",
+        "service": "birth"
+      }
     },
     {
       "id": "N16",
@@ -543,7 +581,11 @@
       "quote": "\"The Amount Charged may not exceed the provider's customary charge for the procedure.\"",
       "tag": "quoted",
       "scope": "generic",
-      "note": "Was wrong until [#3705](https://github.com/markgoho/doula-cloud/issues/3705): the charge was the rate we expected, which hid an underpayment. A charge below the payer's rate shows a warning"
+      "note": "Was wrong until [#3705](https://github.com/markgoho/doula-cloud/issues/3705): the charge was the rate we expected, which hid an underpayment. A charge below the payer's rate shows a warning",
+      "shown": {
+        "as": "Charge",
+        "says": "Your Practice's usual charge"
+      }
     },
     {
       "id": "N30",
@@ -839,7 +881,11 @@
       "source": "[BG]",
       "quote": "\"claims must be submitted within 90 days of the Date of Service unless acceptable circumstances for the delay can be documented.\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "shown": {
+        "as": "Time to send",
+        "says": "90 days from the date of service"
+      }
     },
     {
       "id": "N46",
@@ -882,7 +928,11 @@
       "source": "[GB]",
       "quote": "\"All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "shown": {
+        "as": "Last day it can be paid",
+        "says": "24 months from the date of service"
+      }
     },
     {
       "id": "N48",
@@ -1135,7 +1185,11 @@
       "quote": "\"The plan will reimburse no less than the FFS equivalent until 12 months after the end of the pregnancy\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "That floor covers only members who were already receiving care before 2025-04-01. For everyone else the contract sets the rate"
+      "note": "That floor covers only members who were already receiving care before 2025-04-01. For everyone else the contract sets the rate",
+      "shown": {
+        "as": "Rate",
+        "says": "The plan's contract sets it"
+      }
     },
     {
       "id": "M3",
@@ -1175,6 +1229,10 @@
       "allowed": {
         "because": "The benefit is the same in both programs by the manual, and the limits are its limits. Asked in Q-PLAN.",
         "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "Limit in a pregnancy",
+        "says": "8 perinatal visits, each at least 30 minutes, and 1 birth"
       }
     },
     {

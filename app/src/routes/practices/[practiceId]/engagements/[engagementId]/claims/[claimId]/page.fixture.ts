@@ -3,6 +3,7 @@
  * and a payer name too wide for a narrow screen.
  */
 import { jsonResponse } from '#lib/testResponse.js';
+import { chargeRule, otherZipsRule, regionRule } from '#testing/claimRules.js';
 import { practiceSession, type RouteFixture } from '../../../../../../routeFixture.js';
 import type { ClaimDraft, ClaimLine } from '../claim.js';
 import type { RouteParams as RouteParameters } from './$types';
@@ -40,6 +41,7 @@ const line = (index: number, overrides: Partial<ClaimLine> = {}): ClaimLine => (
 	],
 	timelyBy: '2027-06-08',
 	daysLeft: 80,
+	ruleIds: ['N6', 'N8', 'N29'],
 	...overrides
 });
 
@@ -64,6 +66,7 @@ export const draft: ClaimDraft = {
 	],
 	warnings: ['A visit that is not kept is not reimbursed.'],
 	enrollmentPending: true,
+	rules: [regionRule, otherZipsRule, chargeRule],
 	claimStatus: {
 		canVoid: false,
 		state: 'not_sent',

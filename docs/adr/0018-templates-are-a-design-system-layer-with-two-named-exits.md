@@ -360,3 +360,9 @@ Filed as [#3493](https://github.com/markgoho/doula-cloud/issues/3493), for the P
 Filed as [#3764](https://github.com/markgoho/doula-cloud/issues/3764), for "Add to a Client" on a Staff member's page.
 
 - **`ChosenCare` (molecule) is the piece of care a Drawer is about, once picked**: the Client's name, the kind and due date, and "Change" where another can be picked. It came out of `AddVisitDrawer` when `AddToClientDrawer` drew the same block, two consumers that should change together under the 2026-10-25 bar.
+
+## Amendment, 2026-12-23: `RuleSources` is a molecule
+
+Filed as [#3703](https://github.com/markgoho/doula-cloud/issues/3703), box 8: a Practice can see what stands behind an amount.
+
+- **`RuleSources` (molecule) is a closed `Details` over a `SummaryList` of rules**: what each rule decides, what it says, the page or the written answer it came from, and the day it was last checked. A rule no source states carries the badge "DoulaCloud's reading". It is closed because the amount is what the reader came for, and the source is one step away. Its consumers are a Claim's line and Claim charges, which should change together under the 2026-10-25 bar.

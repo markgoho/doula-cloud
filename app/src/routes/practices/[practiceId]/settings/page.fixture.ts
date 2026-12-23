@@ -88,7 +88,7 @@ export function respond(path: string): Response {
 		},
 		'urgent-calls': { ...urgentCalls },
 		'billing-details': { ...billingDetails },
-		'claim-charges': { charges: claimCharges },
+		'claim-charges': { charges: claimCharges, rules: [] },
 		'billing-setup/agreement': { ...claimsAgreement },
 		billing: {
 			balance: 128,

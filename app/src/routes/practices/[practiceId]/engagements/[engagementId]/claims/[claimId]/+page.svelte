@@ -11,6 +11,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import RuleSources from '#lib/components/molecules/RuleSources.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
@@ -99,6 +100,8 @@
 			...line.limits.map((limit) => limitWords(limit))
 		];
 	}
+
+	const rulesBehind = (line: ClaimLine) => draft?.rules.filter((rule) => line.ruleIds.includes(rule.id)) ?? [];
 
 	async function dropCorrection() {
 		dropError = '';
@@ -192,6 +195,7 @@
 								<li>{note}</li>
 							{/each}
 						</ul>
+						<RuleSources summary="Rules and sources for line {index + 1}" rules={rulesBehind(line)} />
 						{#if line.nowOnClaimId}
 							<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId: line.nowOnClaimId })} label="Open the new Claim for line {index + 1}" />
 						{/if}

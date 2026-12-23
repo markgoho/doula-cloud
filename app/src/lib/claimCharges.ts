@@ -5,27 +5,27 @@
 import type { Fetcher } from './fetcher.js';
 
 import { readRoute, routeRequest } from './bffRoute.js';
-import type { ClaimchargeCharge } from './bff.generated.js';
+import type { ClaimchargeAnswer, ClaimchargeCharge } from './bff.generated.js';
 import { refusalError } from './formErrors.js';
 import { formatAmount } from './invoice.js';
 
 export type ClaimCharge = ClaimchargeCharge;
+export type ClaimCharges = ClaimchargeAnswer;
 
 const READ = 'GET /api/practices/{practiceId}/claim-charges' as const;
 const SAVE = 'PUT /api/practices/{practiceId}/claim-charges' as const;
 
-export async function loadClaimCharges(fetcher: Fetcher, practiceId: string): Promise<ClaimCharge[]> {
+export async function loadClaimCharges(fetcher: Fetcher, practiceId: string): Promise<ClaimCharges> {
 	const response = await fetcher(...routeRequest(READ, { practiceId }));
 	if (!response.ok) throw await refusalError(response);
-	const { charges } = await readRoute(READ, response);
-	return charges;
+	return readRoute(READ, response);
 }
 
 export async function saveClaimCharges(
 	fetcher: Fetcher,
 	practiceId: string,
 	charges: readonly ClaimCharge[]
-): Promise<ClaimCharge[]> {
+): Promise<ClaimCharges> {
 	const response = await fetcher(
 		...routeRequest(SAVE, { practiceId }, {
 			headers: { 'Content-Type': 'application/json' },
@@ -33,8 +33,7 @@ export async function saveClaimCharges(
 		})
 	);
 	if (!response.ok) throw await refusalError(response);
-	const saved = await readRoute(SAVE, response);
-	return saved.charges;
+	return readRoute(SAVE, response);
 }
 
 export function chargeCode(charge: Pick<ClaimCharge, 'procedureCode' | 'modifiers'>): string {
