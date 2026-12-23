@@ -90,6 +90,10 @@ func TestAnInvoiceOnAVoidedContractIsOwedOnEveryScreen(t *testing.T) {
 			contracts:      []owedContract{{contractVoided, []owedInvoice{{"void", 60000, -12}, {"uncollectible", 5000, -12}, {paid, 7000, -12}}}},
 			contractStatus: contractVoided, lineStatus: paid, lineCents: 7000,
 		},
+		"Settled Before Newer": {
+			contracts:      []owedContract{{contractVoided, []owedInvoice{{"void", 60000, -12}, {paid, 7000, -12}}}, {contractSigned, nil}},
+			contractStatus: contractSigned,
+		},
 	}
 
 	db := testdb.New(t)

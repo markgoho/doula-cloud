@@ -17,11 +17,14 @@ type plannedRead struct {
 	ceiling int
 }
 
-// The ceilings are about twice the plans these reads have; the five attention
-// flags are most of the larger.
+// The ceilings are about twice the plans these reads have (15; the count 25,
+// the lists 41 and the rollup 61; Needs you 106 and the card 97, which hold
+// the five attention flags).
 const (
-	maxOwedSubplans      = 120
-	maxAttentionSubplans = 220
+	maxOwedSumSubplans    = 30
+	maxOwedListSubplans   = 80
+	maxOwedRollupSubplans = 120
+	maxAttentionSubplans  = 210
 )
 
 // owedReads is every statement that reads owedInvoicesFrom or an Engagement's
@@ -35,13 +38,13 @@ func owedReads(practiceID string, cutoff time.Time, page []any) map[string]plann
 	owes := listFilters{scope: scopeCurrent, now: time.Now(), owes: true}
 	from, countArgs := clientsFromWhere(practiceID, owes, orderDue)
 	return map[string]plannedRead{
-		"count of Clients who owe": {`SELECT count(*) ` + from, countArgs, maxOwedSubplans},
+		"count of Clients who owe": {`SELECT count(*) ` + from, countArgs, maxOwedListSubplans},
 		"card facts":               {cardFactsQuery(len(page)), slices.Concat([]any{time.Now(), cutoff, nil}, page), maxAttentionSubplans},
-		"owed totals":              {fmt.Sprintf(owedTotalsQueryTemplate, in), page, maxOwedSubplans},
-		"the record's owed rows":   {owedRowsQuery, page[:1], maxOwedSubplans},
+		"owed totals":              {fmt.Sprintf(owedTotalsQueryTemplate, in), page, maxOwedSumSubplans},
+		"the record's owed rows":   {owedRowsQuery, page[:1], maxOwedSumSubplans},
 		"rollup": {
 			fmt.Sprintf(openEngagementRollupQueryTemplate, len(page)+1, in, len(page)+2),
-			slices.Concat(page, []any{practiceID, false}), maxOwedSubplans,
+			slices.Concat(page, []any{practiceID, false}), maxOwedRollupSubplans,
 		},
 	}
 }
@@ -64,10 +67,10 @@ func TestOwedReads_PlanStaysSmall(t *testing.T) {
 		order   string
 		ceiling int
 	}{
-		"list, owes":      {listFilters{scope: scopeCurrent, now: time.Now(), owes: true}, orderDue, maxOwedSubplans},
+		"list, owes":      {listFilters{scope: scopeCurrent, now: time.Now(), owes: true}, orderDue, maxOwedListSubplans},
 		"list, needs you": {listFilters{scope: scopeCurrent, now: time.Now(), needs: true, overdueFrom: cutoff}, orderDue, maxAttentionSubplans},
-		"list, most owed": {listFilters{scope: scopeCurrent, now: time.Now()}, orderOwed, maxOwedSubplans},
-		"list, most late": {listFilters{scope: scopeCurrent, now: time.Now(), overdueFrom: cutoff}, orderOverdue, maxOwedSubplans},
+		"list, most owed": {listFilters{scope: scopeCurrent, now: time.Now()}, orderOwed, maxOwedListSubplans},
+		"list, most late": {listFilters{scope: scopeCurrent, now: time.Now(), overdueFrom: cutoff}, orderOverdue, maxOwedListSubplans},
 	} {
 		query, args := listClientsQuery(practiceID, f.filters, f.order, nil)
 		reads[name] = plannedRead{query, args, f.ceiling}
@@ -80,8 +83,12 @@ func TestOwedReads_PlanStaysSmall(t *testing.T) {
 		if err := tx.QueryRowContext(t.Context(), "EXPLAIN (FORMAT JSON) "+read.query, read.args...).Scan(&plan); err != nil {
 			t.Fatalf("explain %s: %v", name, err)
 		}
-		if !strings.Contains(plan, "contracts_engagement_created_idx") {
-			t.Errorf("%s does not find an Engagement's Contracts by index:\n%s", name, plan)
+		want := 1
+		if name == "rollup" {
+			want = 2 // the current Contract, then every Contract for its Invoices
+		}
+		if got := strings.Count(plan, "contracts_engagement_created_idx"); got < want {
+			t.Errorf("%s finds an Engagement's Contracts by index %d times, want %d:\n%s", name, got, want, plan)
 		}
 	}
 }

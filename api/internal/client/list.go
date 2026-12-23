@@ -170,8 +170,8 @@ type OpenEngagement struct {
 	// a balance), on its current Contract and on voided ones, so these two
 	// fields report the owed one due first when there is any -- "is anything
 	// outstanding", per docs/journeys/practice-owner.md's RA-G7 -- then an
-	// open one whose payment is on its way, and only then the newest of any
-	// other status.
+	// open one whose payment is on its way, and only then the current
+	// Contract's newest of any other status.
 	InvoiceStatus      *string `json:"invoiceStatus,omitempty"`
 	InvoiceAmountCents *int64  `json:"invoiceAmountCents,omitempty"`
 	// DaysOverdue (#2130) is how many whole Practice days the Invoice
@@ -1042,13 +1042,15 @@ const openEngagementRollupQueryTemplate = `
 	LEFT JOIN LATERAL (
 	    -- #741, #4323: the owed Invoice due first, on any Contract of the
 	    -- Engagement, so no later Invoice and no newer Contract hides an
-	    -- unpaid one, and a late one is the one shown.
+	    -- unpaid one, and a late one is the one shown. With nothing open
+	    -- it is the current Contract's newest.
 	    SELECT i.status, i.amount_cents, i.due_at,
 	           ` + invoicestatus.PaymentOnItsWayExpr + ` AS payment_processing,
 	           (SELECT ` + paymentstanding.RefundedSumExpr + ` FROM payments pt
 	             WHERE pt.invoice_id = i.id AND ` + paymentstanding.IsRefundExpr + `) AS refunded_cents
 	    FROM (SELECT id FROM contracts WHERE engagement_id = e.id OFFSET 0) ic
 	    JOIN invoices i ON i.contract_id = ic.id
+	    WHERE i.status = 'open' OR ic.id = ct.id
 	    ORDER BY (i.status <> 'open'), ` + invoicestatus.PaymentOnItsWayExpr + `,
 	             (CASE WHEN i.status = 'open' THEN i.due_at END), (CASE WHEN i.status = 'open' THEN i.created_at END), i.created_at DESC
 	    LIMIT 1
