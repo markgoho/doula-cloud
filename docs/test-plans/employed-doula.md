@@ -119,7 +119,7 @@ She is the negative-permission Persona, so half this plan is the [Permission bou
 | Step | Route | Expected result | Mark |
 | --- | --- | --- | --- |
 | PR-B1 | `/practices/[practiceId]/staff` | **Holds.** The heading renders, then an error instead of the roster — the `GET` requires Owner or Admin (ADR-0008) | `manual` |
-| PR-B2 | `/practices/[practiceId]/invite` | **Holds on submit.** The form renders; `POST .../invitations` refuses | `automated (staff-invite-role.e2e.ts)` |
+| PR-B2 | `/practices/[practiceId]/invite` | **Holds.** The page says only a Practice owner can invite a Staff member, with no form ([#4167](https://github.com/markgoho/doula-cloud/issues/4167)); `POST .../staff/invitations` refuses | `automated (staff-invite-role.e2e.ts)` |
 | PR-B3 | `/practices/[practiceId]/settings/plan-templates` | **Reads through.** `GET` is ungated, `PUT` is Owner. Under ADR-0006 Templates are open to every Staff role, so this is a correct read and a refusal only at **Save** | `manual` |
 | PR-B4 | `/practices/[practiceId]/settings/contract-template` | Same shape, same verdict as PR-B3 | `manual` |
 | PR-B5 | `/practices/[practiceId]/settings/payments` | **Holds, at the endpoint.** **Getting paid** shows her the billing mode and payment terms, which ADR-0008 gives every Staff member, then "Only a Practice Owner or Admin can see how this Practice gets paid." in place of the Stripe status, and no Connect control. `GET .../payments/connect` answers her `403`, and `POST` too ([RA-G9](https://github.com/markgoho/doula-cloud/issues/267), closed) | `manual` |
