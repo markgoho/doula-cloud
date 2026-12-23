@@ -19,9 +19,7 @@ import (
 
 func TestStartingADraft_DraftsOneLineForEachVisitThatHappened(t *testing.T) {
 	e := newEnv(t)
-	e.endPregnancyOn(birthDay)
-	prenatal := e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
-	birth := e.visitAt(time.Date(2027, 3, 10, 18, 0, 0, 0, time.UTC))
+	prenatal, birth := e.prenatalAndBirthVisits()
 	postpartum := e.visitAt(time.Date(2027, 3, 15, 15, 0, 0, 0, time.UTC))
 	e.visitAt(time.Date(2027, 4, 1, 15, 0, 0, 0, time.UTC))
 	e.undatedVisit()
@@ -325,8 +323,7 @@ func TestReplacingLines_RefusesAVisitAlreadyOnAnotherSuperbill(t *testing.T) {
 func TestADepartedDoulaOnADraftLineStillResolves(t *testing.T) {
 	e := newEnv(t)
 	colleague := e.Colleague(fixture.Doula())
-	visit := testdb.Scalar[string](t, e.DB.Admin,
-		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3) RETURNING id`, e.Engagement.ID, colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	visit := e.visitWith(colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
 	draft := e.startDraft()
 	testdb.RemoveMembership(t, e.DB, colleague.ID)
 	staff := colleague.ID
@@ -609,9 +606,7 @@ func visitsOffered(d superbill.DraftView) []string {
 
 func TestADraft_OffersARemovedVisitAsTheLineANewDraftGivesIt(t *testing.T) {
 	e := newEnv(t)
-	e.endPregnancyOn(birthDay)
-	prenatal := e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
-	birth := e.visitAt(time.Date(2027, 3, 10, 18, 0, 0, 0, time.UTC))
+	prenatal, birth := e.prenatalAndBirthVisits()
 	draft := e.startDraft()
 
 	if got, want := visitsOffered(e.read(draft.SuperbillID)), []string{prenatal, birth}; !slices.Equal(got, want) {
@@ -676,8 +671,7 @@ func TestASuperbillThatIsNotADraftOffersNoVisit(t *testing.T) {
 func TestADraft_NamesADepartedDoulaOnTheVisitItOffers(t *testing.T) {
 	e := newEnv(t)
 	colleague := e.Colleague(fixture.Doula())
-	e.Exec(`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3)`,
-		e.Engagement.ID, colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	e.visitWith(colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
 	draft := e.startDraft()
 	testdb.RemoveMembership(t, e.DB, colleague.ID)
 
