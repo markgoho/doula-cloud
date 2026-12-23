@@ -184,5 +184,5 @@ func TestSearchVoidRequestsHandler_NarrowsByClientName(t *testing.T) {
 		e.SignedIn, reqtest.JSON(map[string]any{"search": strings.Repeat("a", 101)}))
 	reqtest.ExpectStatus(t, http.MethodGet, e.voidRequestsAwaitingURL()+"?search=a", http.StatusBadRequest, e.SignedIn)
 	reqtest.ExpectStatus(t, http.MethodPost, e.voidRequestsAwaitingURL()+"/list", http.StatusBadRequest,
-		e.SignedIn, reqtest.JSON(map[string]any{"search": 1}))
+		e.SignedIn, reqtest.JSON(map[string]any{"cursor": 1}))
 }
