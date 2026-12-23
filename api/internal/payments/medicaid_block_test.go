@@ -66,6 +66,21 @@ func TestPostInvoiceHandler_MedicaidPayerRefusesOnAnyDate(t *testing.T) {
 	}
 }
 
+func TestHasMedicaidPayer_IsTrueForMedicaidAlone(t *testing.T) {
+	for kind, want := range map[string]bool{kindFFS: true, "commercial": false} {
+		t.Run(kind, func(t *testing.T) {
+			e := newEnv(t)
+			engagementID := e.medicaidEngagement(kind, inForceFrom, "")
+
+			got, err := payments.HasMedicaidPayer(t.Context(), e.DB.BeginAs(t, testdb.Practice(e.Practice.ID)), engagementID)
+
+			if err != nil || got != want {
+				t.Fatalf("got %v, %v, want %v", got, err, want)
+			}
+		})
+	}
+}
+
 func TestPostInvoiceHandler_MedicaidRefusalPrecedesTheAmount(t *testing.T) {
 	e := newEnv(t)
 	engagementID := e.medicaidEngagement(kindFFS, inForceFrom, "")
