@@ -105,13 +105,13 @@ jobs:
   # since site/vite.config.ts refuses a route that goes unbuilt. No e2e
   # stack: every page is static HTML with no API behind it. The Playwright
   # steps are app/'s, cut down, for the browser-mode component specs; see
-  # the `app` job below for why each one is shaped the way it is.
+  # .github/actions/setup-playwright for why each one is shaped the way it is.
   site:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.site == 'true') }}
     runs-on: ubuntu-26.04
     # 20 minutes holds the Playwright install steps' worst case, 16 minutes;
-    # the arithmetic is on the `app` job's step (#1661).
+    # the arithmetic is in .github/actions/setup-playwright (#1661).
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -170,13 +170,13 @@ jobs:
           path: ~/.cache/playwright-debs
           key: playwright-debs-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
 
-      # See the comment on the `app` job's step of the same name (#1655,
+      # See the step of the same name in .github/actions/setup-playwright (#1655,
       # #1661). It also holds the job-timeout arithmetic for both steps.
       - name: Install Playwright OS dependencies
         working-directory: site
         run: bash ../scripts/install-playwright-deps.sh
 
-      # See the comment on the `app` job's step of the same name (#1661).
+      # See the step of the same name in .github/actions/setup-playwright (#1661).
       - name: Install Playwright browsers
         working-directory: site
         run: |
@@ -409,7 +409,7 @@ jobs:
 
       - uses: ./.github/actions/forbid-node
 
-      # The same key as the `app` job's, so the two share one cache entry.
+      # The same key as the `app-*` jobs, so they all share one cache entry.
       - name: Cache node_modules
         uses: actions/cache@v6
         with:
@@ -563,7 +563,7 @@ jobs:
       #
       # go-test-action runs `go test -json` itself and renders the result
       # as a per-package job summary -- mirroring the Vitest job summary
-      # the app job already gets for free from Vitest's built-in GitHub
+      # app-unit already gets for free from Vitest's built-in GitHub
       # Actions reporter. -coverprofile is passed through testArguments
       # so coverage.out is produced exactly as before for the covcheck
       # gate below; `cover: true` just tells the action to render the
@@ -870,10 +870,10 @@ jobs:
           [ "$LINT" = success ] && [ "$UNIT" = success ] && [ "$COVERAGE" = success ] && [ "$E2E" = success ]
 
   # The demo seed (app/scripts/demo-practice.ts) run to the end against the
-  # BFF this checkout builds (#3265), on the stack the `app` job's e2e step
+  # BFF this checkout builds (#3265), on the stack app-e2e
   # starts, minus the browser. `bun run dev:full` runs the same seed, so a
   # change that removes something the seed reads fails here and not on the
-  # next person's local stack. Its types come from the app's own, so `app`'s
+  # next person's local stack. Its types come from the app's own, so app-lint's
   # typecheck catches a removed field too; this catches the rest, a route or
   # a rule the seed's calls no longer meet.
   #
@@ -982,7 +982,7 @@ jobs:
         working-directory: ops
         run: bun run test:unit:coverage
 
-      # The same images as `app`'s e2e stack; see there.
+      # The same images as app-e2e's stack; see there.
       - name: Pull the e2e images from the Docker Hub mirror
         run: |
           mapfile -t images < <(grep -oP '^\s*image:\s*\K\S+' app/compose.e2e.yaml)
@@ -1001,7 +1001,7 @@ jobs:
           path: ops/playwright-report/
           retention-days: 7
 
-  # e2e/stack.ts (see the `app` job above) now runs api/cmd/migrate and
+  # e2e/stack.ts (see app-e2e above) now runs api/cmd/migrate and
   # the BFF as host processes instead of building them into compose
   # images, so that build no longer proves api/Dockerfile still builds
   # *and boots*. It matters because the runtime image is distroless

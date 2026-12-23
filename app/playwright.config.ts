@@ -60,7 +60,8 @@ export default defineConfig({
 	// other spec, in a project of one worker -- e2e/clockProject.ts says
 	// why and holds the list. A failure in the parallel project skips the
 	// clock project (Playwright runs no project whose dependency failed).
-	// To run one clock spec by itself: `--project=clock --no-deps`.
+	// CI runs the clock project beside the others, on a stack of its own, so
+	// it passes --no-deps (#4091). To run one clock spec by itself: `--project=clock --no-deps`.
 	projects: [
 		{ name: PARALLEL_PROJECT, testIgnore: CLOCK_SPECS.map((file) => `**/${file}`) },
 		{

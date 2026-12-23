@@ -63,7 +63,11 @@ type env struct {
 // Engagement. A test breaks one thing and reads the Problem it names.
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	return newEnvAs(t, []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}, opts...)
+	return newEnvAs(t, ownerDoula(), opts...)
+}
+
+func ownerDoula() []fixture.StaffOption {
+	return []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}
 }
 
 // newEnvAs is newEnv with a different Staff member at the screen. An Owner
@@ -72,10 +76,16 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 // It marks the test parallel: each one has a database, a fake clearinghouse
 // and a registry of its own, and one at a time they were the longest package
 // in CI (#4091). So a test builds one env, and a parent that has subtests
-// with an env each asserts nothing after them.
+// with an env each asserts nothing after them. A test that changes something
+// the whole process shares, such as the logger's output, uses serialEnvAs.
 func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
 	t.Helper()
 	t.Parallel()
+	return serialEnvAs(t, staff, opts...)
+}
+
+func serialEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
+	t.Helper()
 	fake := clearinghouse.NewFake()
 	registry := clearinghouse.NewRegistry()
 	off := &atomic.Bool{}
