@@ -47,34 +47,43 @@ const held = (staffId: string, name: string, engagementId: string) =>
 	windowRow({ engagementId, tonight: { holders: [{ staffId, name }], isNobody: false } });
 
 describe('who is on call tonight', () => {
-	it('gives one card to each person with every birth she holds, and each birth nobody holds', () => {
+	it('gives one row to each birth, by Client, with every Doula on it and the gaps apart', () => {
+		const rowan = { staffId: 'rowan', name: 'Rowan Petrosyan' };
+		const alsoRowan = { staffId: 'rowan-2', name: 'Rowan Petrosyan' };
 		const result = tonightOf(
 			roster([
-				windowRow({ tonight: { holders: [{ staffId: 'rowan', name: 'Rowan Petrosyan' }], isNobody: false } }),
-				windowRow({ engagementId: 'eng-2', clientName: 'Quinn Estrada', tonight: { holders: [{ staffId: 'rowan', name: 'Rowan Petrosyan' }], isNobody: false } }),
+				windowRow({ engagementId: 'eng-2', clientName: 'Quinn Estrada', tonight: { holders: [rowan], isNobody: false } }),
+				windowRow({ tonight: { holders: [rowan, alsoRowan], isNobody: false } }),
 				windowRow({ engagementId: 'eng-3', clientName: 'Tamsin Reyes', tonight: { holders: [], isNobody: true } }),
 				windowRow({ engagementId: 'eng-4', clientName: 'Tessa Moreau' })
 			])
 		);
 
-		expect(result.holders).toEqual([
-			{
-				staffId: 'rowan',
-				name: 'Rowan Petrosyan',
-				births: [
-					{ engagementId: 'eng-1', clientName: 'Millie Boyd' },
-					{ engagementId: 'eng-2', clientName: 'Quinn Estrada' }
-				]
-			}
+		expect(result.covered.map(({ row, holders }) => [row.clientName, holders.map((holder) => holder.staffId)])).toEqual([
+			['Millie Boyd', ['rowan', 'rowan-2']],
+			['Quinn Estrada', ['rowan']]
 		]);
 		expect(result.nobody.map((row) => row.clientName)).toEqual(['Tamsin Reyes']);
 	});
 
-	it('orders the people by name, and has nothing for no roster', () => {
-		const result = tonightOf(roster([held('z', 'Zed Last', 'eng-1'), held('a', 'Ana First', 'eng-2')]));
+	it('puts the reader’s own births first, and the reader first on each', () => {
+		const result = tonightOf(
+			roster([
+				held('a', 'Ana First', 'eng-1'),
+				windowRow({
+					engagementId: 'eng-2',
+					clientName: 'Zora Last',
+					tonight: { holders: [{ staffId: 'a', name: 'Ana First' }, { staffId: 'z', name: 'Zed Last' }], isNobody: false }
+				})
+			]),
+			'z'
+		);
 
-		expect(result.holders.map((holder) => holder.name)).toEqual(['Ana First', 'Zed Last']);
-		expect(tonightOf(undefined)).toEqual({ holders: [], nobody: [] });
+		expect(result.covered.map(({ row, holders }) => [row.clientName, holders[0]?.staffId])).toEqual([
+			['Zora Last', 'z'],
+			['Millie Boyd', 'a']
+		]);
+		expect(tonightOf(undefined)).toEqual({ covered: [], nobody: [] });
 	});
 });
 

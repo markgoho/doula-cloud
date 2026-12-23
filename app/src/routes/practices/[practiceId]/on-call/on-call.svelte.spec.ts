@@ -112,7 +112,7 @@ const asSolo = () => {
 };
 
 describe('Tonight', () => {
-	it('puts who is on call tonight first, one card for each person with the births she holds', async () => {
+	it('puts tonight first, one card for each birth, by its Client, with the Doulas on it', async () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { name: 'Tonight', level: 2 })).toBeVisible();
@@ -125,7 +125,7 @@ describe('Tonight', () => {
 		vi.mocked(apiFetchWithSession).mockRejectedValue(new Error('offline'));
 		await setup();
 
-		await expect.element(testPage.getByText('Nobody', { exact: true }).first()).toBeVisible();
+		await expect.element(testPage.getByText('Nobody on call', { exact: true }).first()).toBeVisible();
 		await testPage.getByRole('button', { name: 'Add a Doula, Anne-Marie Ochieng-Whitfield' }).first().click();
 
 		await expect.element(testPage.getByRole('dialog', { name: 'Anne-Marie Ochieng-Whitfield' })).toBeVisible();
@@ -135,8 +135,57 @@ describe('Tonight', () => {
 		asVariant(asDoula);
 		await setup();
 
-		await expect.element(testPage.getByText('Nobody', { exact: true }).first()).toBeVisible();
+		await expect.element(testPage.getByText('Nobody on call', { exact: true }).first()).toBeVisible();
 		expect(testPage.getByRole('button', { name: /Add a Doula/ }).elements()).toHaveLength(0);
+	});
+
+	it('folds the covered births after the sixth, and never a gap', async () => {
+		const birth = defined(roster.windows[1]);
+		const gap = defined(roster.windows[0]);
+		const jo = [
+			{ staffId: 'staff-8', name: 'Jo Park' },
+			{ staffId: 'staff-9', name: 'Jo Park' }
+		];
+		const windows = [
+			...Array.from({ length: 8 }, (_, index) => ({
+				...birth,
+				engagementId: `covered-${index}`,
+				clientName: `Client ${index}`,
+				tonight: { holders: jo, isNobody: false }
+			})),
+			...Array.from({ length: 7 }, (_, index) => ({
+				...gap,
+				engagementId: `gap-${index}`,
+				clientName: `Gap ${index}`,
+				tonight: { holders: [], isNobody: true }
+			}))
+		];
+		await setup({ data: { ...data, tonight: { ...roster, windows } } });
+
+		await expect.element(testPage.getByText('Gap 6', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Client 5', { exact: true })).toBeVisible();
+		expect(testPage.getByText('Client 6', { exact: true }).elements()).toHaveLength(0);
+
+		await testPage.getByRole('button', { name: 'Show 2 more' }).click();
+
+		await expect.element(testPage.getByText('Client 7', { exact: true })).toBeVisible();
+		await expect.poll(() => document.activeElement?.textContent).toContain('Client 6');
+		expect(testPage.getByRole('button', { name: /^Show \d+ more$/ }).elements()).toHaveLength(0);
+	});
+
+	it('names no Doula in a one-Doula Practice, and says Away with Find a backup', async () => {
+		asSolo();
+		const away = { ...defined(soloRoster.windows[0]), tonight: { holders: [], isNobody: true } };
+		const held = defined(soloRoster.windows[1]);
+		await setup({ data: { ...soloData, tonight: { ...soloRoster, windows: [away, held] } } });
+
+		const tonight = testPage.getByRole('heading', { name: 'Tonight', level: 2 });
+		await expect.element(tonight).toBeVisible();
+		const section = tonight.element().closest('section')!;
+		expect(section.textContent).toContain('Away');
+		expect(section.textContent).not.toContain('On call');
+		expect(section.textContent).not.toContain(soloDoula.name);
+		await expect.element(testPage.getByRole('button', { name: `Find a backup, ${away.clientName}` }).first()).toBeVisible();
 	});
 
 	it('draws no section when no birth is on call tonight', async () => {

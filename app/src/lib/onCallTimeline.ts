@@ -4,35 +4,34 @@
  */
 import { barDoulas, barSegments, spanWords } from '#lib/onCallBar.js';
 import { gapDays, type OnCallClock } from '#lib/onCallClock.js';
-import type { Roster, RosterWindow } from '#lib/onCall.js';
-
-export interface TonightHolderCard {
-	staffId: string;
-	name: string;
-	births: { engagementId: string; clientName: string }[];
-}
+import type { Roster, RosterWindow, TonightHolder } from '#lib/onCall.js';
 
 export interface TonightRead {
-	holders: TonightHolderCard[];
+	covered: { row: RosterWindow; holders: TonightHolder[] }[];
 	nobody: RosterWindow[];
 }
 
+const byClient = (a: RosterWindow, b: RosterWindow) =>
+	a.clientName.localeCompare(b.clientName) || a.engagementId.localeCompare(b.engagementId);
+
 /**
- * Who is on call tonight, one card for each person with the births they
- * hold, and each birth nobody holds. Born of the roster read for today.
+ * Each birth on call tonight, by its Client: who holds it, or that nobody
+ * does (#4352). The reader's own births and name lead.
  */
-export function tonightOf(roster: Roster | undefined): TonightRead {
-	const holders = new Map<string, TonightHolderCard>();
-	const rows = (roster?.windows ?? []).filter((row) => row.tonight !== undefined);
-	for (const row of rows) {
-		for (const holder of row.tonight!.holders) {
-			const card = holders.get(holder.staffId) ?? { staffId: holder.staffId, name: holder.name, births: [] };
-			card.births.push({ engagementId: row.engagementId, clientName: row.clientName });
-			holders.set(holder.staffId, card);
-		}
-	}
+export function tonightOf(roster: Roster | undefined, readerId = ''): TonightRead {
+	const isReader = (holder: TonightHolder) => holder.staffId === readerId;
+	const isReaders = (row: RosterWindow) => row.tonight!.holders.some((holder) => isReader(holder));
+	const rows = (roster?.windows ?? []).filter((row) => row.tonight !== undefined).toSorted(byClient);
 	return {
-		holders: holders.values().toArray().toSorted((a, b) => a.name.localeCompare(b.name)),
+		covered: rows
+			.filter((row) => !row.tonight!.isNobody && row.tonight!.holders.length > 0)
+			.toSorted((a, b) => Number(isReaders(b)) - Number(isReaders(a)))
+			.map((row) => ({
+				row,
+				holders: row.tonight!.holders.toSorted(
+					(a, b) => Number(isReader(b)) - Number(isReader(a)) || a.name.localeCompare(b.name)
+				)
+			})),
 		nobody: rows.filter((row) => row.tonight!.isNobody)
 	};
 }
