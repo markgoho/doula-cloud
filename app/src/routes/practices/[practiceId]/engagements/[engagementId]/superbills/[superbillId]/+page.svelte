@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
+	import { formatCalendarDay } from '#lib/dates.js';
 	import { EMPTY_DATE_PARTS, dateFieldId, dateGroupRefusal, dateRefusalError, joinCalendarDay, splitDate, type DateParts } from '#lib/intakeDate.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -27,7 +28,9 @@
 		saveSuperbillLines,
 		type ServiceType,
 		type SuperbillDraft,
-		type SuperbillOptions
+		type SuperbillLine,
+		type SuperbillOptions,
+		type VisitLine
 	} from '../superbill.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -65,6 +68,8 @@
 	const submission = new FormSubmission();
 	let options = $state<SuperbillOptions>();
 	let lines = $state<EditableLine[]>([]);
+	let visitLines = $state.raw<VisitLine[]>([]);
+	let addedIndex = $state<number>();
 	let amountPaidCents = $state(0);
 	let onOtherCents = $state(0);
 	let deleteError = $state('');
@@ -83,6 +88,7 @@
 
 	const onLinesCents = $derived(lines.reduce((sum, line) => sum + (dollarsToCents(line.charge) ?? 0), 0));
 	const leftCents = $derived(amountPaidCents - onLinesCents - onOtherCents);
+	const visitsToAdd = $derived(visitLines.filter((visit) => lines.every((line) => line.visitId !== visit.visitId)));
 	const fieldIds = $derived(
 		Object.fromEntries(
 			lines.flatMap((_, index) => [
@@ -92,11 +98,8 @@
 		)
 	);
 
-	function take(draft: SuperbillDraft) {
-		amountPaidCents = draft.amountPaidCents;
-		onOtherCents = draft.onOtherSuperbillsCents;
-		options = draft.options;
-		lines = draft.lines.map((line) => ({
+	function toEditable(line: Omit<SuperbillLine, 'lineId'>): EditableLine {
+		return {
 			visitId: line.visitId,
 			date: splitDate(line.serviceDate),
 			serviceType: line.serviceType,
@@ -109,7 +112,15 @@
 			charge: centsToDollars(line.chargeCents),
 			staffId: line.staffId ?? '',
 			staffName: line.staffName
-		}));
+		};
+	}
+
+	function take(draft: SuperbillDraft) {
+		amountPaidCents = draft.amountPaidCents;
+		onOtherCents = draft.onOtherSuperbillsCents;
+		options = draft.options;
+		visitLines = draft.visitLines;
+		lines = draft.lines.map((line) => toEditable(line));
 	}
 
 	onMount(() =>
@@ -130,9 +141,23 @@
 
 	const doulaOf = (line: EditableLine) => doulaChoices(line).find((choice) => choice.value === line.staffId && choice.value !== '')?.label;
 
+	const visitWords = (visit: VisitLine) =>
+		[formatCalendarDay(visit.serviceDate), options?.serviceTypes.find((type) => type.value === visit.serviceType)?.label].filter(Boolean).join(', ');
+
+	function clearNotices() {
+		saved = '';
+		addedIndex = undefined;
+	}
+
+	function addVisit(visit: VisitLine) {
+		clearNotices();
+		lines.push(toEditable(visit));
+		addedIndex = lines.length - 1;
+	}
+
 	function addLine() {
 		if (!options) return;
-		saved = '';
+		clearNotices();
 		const { defaults } = options;
 		lines.push({
 			visitId: undefined,
@@ -150,9 +175,13 @@
 		});
 	}
 
-	function removeLine(index: number) {
-		saved = '';
+	async function removeLine(index: number) {
+		clearNotices();
+		submission.errors = [];
 		lines.splice(index, 1);
+		await tick();
+		const next = lines.length === 0 ? 'no-lines' : `line-${Math.min(index, lines.length - 1)}-visit`;
+		document.querySelector<HTMLElement>(`#${next}`)?.focus();
 	}
 
 	function request(): FormError[] | { lines: object[] } {
@@ -184,7 +213,7 @@
 		event.preventDefault();
 		const isChecking = shouldCheck;
 		shouldCheck = false;
-		saved = '';
+		clearNotices();
 		await submission.run(
 			async () => {
 				const body = request();
@@ -232,7 +261,7 @@
 				<StackedForm onSubmit={handleSubmit}>
 						<stack-l space="var(--space-4)">
 							{#if lines.length === 0}
-								<Text text="No lines yet. Add a line for care you gave." />
+								<div class="empty" id="no-lines" tabindex="-1"><Text text="No lines yet. Add a line for care you gave." /></div>
 							{/if}
 							{#each lines as line, index (index)}
 								{@const dateRefusal = dateGroupRefusal(submission.errors, `line-${index}-date`)}
@@ -240,6 +269,9 @@
 								<section class="line" aria-label="Line {index + 1}" id="line-{index}-visit" tabindex="-1">
 									<stack-l space="var(--space-3)">
 										<Heading level={2} variant="card" text="Line {index + 1}{doulaOf(line) ? `, ${doulaOf(line)}` : ''}" />
+										{#if addedIndex === index}
+											<Notice variant="status" message="Line {index + 1} added from the Visit." isFocusedOnAppear />
+										{/if}
 										{#if visitError}
 											<Notice variant="error" message={visitError} />
 										{/if}
@@ -309,6 +341,23 @@
 							{/each}
 						</stack-l>
 
+						{#if visitsToAdd.length > 0}
+							<stack-l space="var(--space-3)">
+								<Heading level={2} variant="card" text="Visits not on a line" />
+								<ul class="visits">
+									{#each visitsToAdd as visit (visit.visitId)}
+										<li>
+											<span class="visit">
+												<span class="what">{visitWords(visit)}</span>
+												<span class="who">{visit.staffName}</span>
+											</span>
+											<Button label="Add" variant="secondary" size="sm" ariaLabel="Add, {visitWords(visit)}, {visit.staffName}" onClick={() => addVisit(visit)} />
+										</li>
+									{/each}
+								</ul>
+							</stack-l>
+						{/if}
+
 						<cluster-l space="var(--space-3)">
 							<Button label="Add a line" variant="secondary" onClick={addLine} />
 							<Button label="Save lines" type="submit" variant="secondary" loading={submission.isSubmitting} />
@@ -341,6 +390,46 @@
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
 			padding: var(--space-4);
+		}
+
+		.line:focus-visible,
+		.empty:focus-visible {
+			outline: var(--focus-ring-width) solid var(--color-primary);
+			outline-offset: var(--focus-ring-offset);
+		}
+
+		.visits {
+			display: grid;
+			gap: var(--space-2);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.visits li {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2) var(--space-3);
+			padding: var(--space-3) var(--space-4);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		.visit {
+			display: grid;
+			flex: 1 1 calc(15 * var(--digit-width));
+			max-inline-size: calc(30 * var(--digit-width));
+			min-inline-size: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.what {
+			font-weight: var(--font-weight-semibold);
+		}
+
+		.who {
+			color: var(--color-on-surface-variant);
 		}
 	}
 </style>
