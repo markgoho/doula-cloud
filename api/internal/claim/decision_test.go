@@ -61,6 +61,7 @@ func (e *env) aDayPasses() {
 	e.T.Helper()
 	e.Exec(`UPDATE claim_payments SET received_at = received_at - interval '1 day'`)
 	e.Exec(`UPDATE claim_status_checks SET checked_at = checked_at - interval '1 day'`)
+	e.Exec(`UPDATE claim_payer_answers SET recorded_at = recorded_at - interval '1 day'`)
 }
 
 func offers(st claim.Standing, code claim.ActionCode) bool {

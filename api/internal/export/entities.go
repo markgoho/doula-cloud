@@ -572,6 +572,14 @@ func entities() []entity {
 			         ORDER BY claim_id, checked_at, id`,
 		},
 		{
+			file:        "claim_payer_answer.csv",
+			description: "What a payer said by phone about a Claim it paid $0.00 on, as a Staff member recorded it. The payer never sent these answers: the ones it sent are in claim_status_check.csv and claim_payment.csv.",
+			header:      []string{"id", colClaimID, colVersionID, "answer", "spoke_to", "call_reference", "answered_on", "recorded_by_staff_id", "recorded_at"},
+			query: `SELECT id::text, claim_id::text, version_id::text, answer, spoke_to, call_reference, answered_on::text, recorded_by::text, recorded_at::text
+			          FROM claim_payer_answers WHERE practice_id = $1
+			         ORDER BY claim_id, recorded_at, id`,
+		},
+		{
 			file:        "claim_file.csv",
 			description: "Every file a payer returned about a Claim (an acknowledgment, a remittance or a status answer), with what DoulaCloud read from it. raw_file names the file as received, in claim-files/. It is empty for a file that names an erased Client, that was itself erased (raw_erased_at says when), or that arrived with Claims from outside this Practice.",
 			header:      []string{"id", colKind, "transaction_id", colReceivedAt, "received_by_staff_id", "contents", "raw_file", "raw_erased_at"},

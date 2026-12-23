@@ -45,6 +45,8 @@ func seedClaim(t *testing.T, e *env, engagement fixture.EngagementRecord, staffI
 	        VALUES ($1, 'status', now(), $2, jsonb_build_object('PatientControlNumber', $3::text)) RETURNING id`, practiceID, staffID, pcn)
 	e.Exec(`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, status)
 	        VALUES ($1, $2, $3, $4, $5, now(), true, $6)`, practiceID, r.claim, r.version, checked, staffID, "Paid "+pcn)
+	e.Exec(`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
+	        VALUES ($1, $2, $3, 'denied', $4, 'CALL-1', '2027-03-20', $5, now())`, practiceID, r.claim, r.version, "Rep "+pcn, staffID)
 	r.file = scalar(t, e, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents, raw)
 	        VALUES ($1, 'remittance', $2, now(), jsonb_build_object('Claims', jsonb_build_array(jsonb_build_object('PatientControlNumber', $3::text))), convert_to($4, 'UTF8')) RETURNING id`,
 		practiceID, "835-"+pcn, pcn, rawRemittance(pcn))
@@ -73,7 +75,7 @@ func scalar(t *testing.T, e *env, query string, args ...any) string {
 // claimFiles is every file the archive carries about Claims.
 var claimFiles = []string{
 	"claim.csv", "claim_version.csv", "claim_line.csv", "claim_visit.csv", "claim_submission.csv", "claim_acknowledgment.csv",
-	"claim_status_check.csv", "claim_file.csv", "claim_payment.csv", "claim_payment_line.csv",
+	"claim_status_check.csv", "claim_payer_answer.csv", "claim_file.csv", "claim_payment.csv", "claim_payment_line.csv",
 }
 
 func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *testing.T) {
@@ -95,6 +97,7 @@ func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *test
 		"claim_submission.csv":     {versionIDColumn: r.version, statusColumn: "sent", "outcome": "accepted", "clearinghouse_claim_id": "CH-PCN1"},
 		"claim_acknowledgment.csv": {versionIDColumn: r.version, "accepted": yes, "payer_claim_number": "ICN-PCN1"},
 		"claim_status_check.csv":   {versionIDColumn: r.version, "checked_by_staff_id": e.Staff.ID, statusColumn: "Paid PCN1"},
+		"claim_payer_answer.csv":   {versionIDColumn: r.version, "answer": "denied", "spoke_to": "Rep PCN1", "call_reference": "CALL-1", "answered_on": "2027-03-20", "recorded_by_staff_id": e.Staff.ID},
 		"claim_payment.csv":        {"id": r.payment, versionIDColumn: r.version, "file_id": r.file, "trace_number": "TRN-1", "paid_cents": "5000", "remark_codes": `["N381"]`},
 		"claim_payment_line.csv":   {"payment_id": r.payment, "claim_line_id": r.line, "control_number": "1", "paid_cents": "5000", "allowed_cents": "8437"},
 	} {

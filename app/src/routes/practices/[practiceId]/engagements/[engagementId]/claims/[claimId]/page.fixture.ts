@@ -192,6 +192,45 @@ export const noDecision: ClaimDraft = {
 	}
 };
 
+export const noAnswer: ClaimDraft = {
+	...noDecision,
+	claimStatus: { ...noDecision.claimStatus, reason: `${noDecision.claimStatus.reason} Last checked Mar 20, 2027. Finalized: Answered.`, canRecordAnswer: true }
+};
+
+export const takesNoCheck: ClaimDraft = {
+	...noDecision,
+	claimStatus: {
+		...noDecision.claimStatus,
+		reason: 'The time limit for filing has passed. Ask HIP / EmblemHealth if it denied this Claim or paid it at $0.00. It takes no status checks from DoulaCloud.',
+		action: undefined,
+		canRecordAnswer: true
+	}
+};
+
+export const spokenDenied: ClaimDraft = {
+	...noAnswer,
+	claimStatus: {
+		...noDecision.claimStatus,
+		reason: 'The time limit for filing has passed.',
+		action: { code: 'correct', text: 'Correct the Claim and send it again' },
+		canRecordAnswer: true,
+		canCheckStatus: true
+	},
+	spokenAnswers: [
+		{ answer: 'denied', spokeTo: 'Dana at the call center', answeredOn: '2027-03-21', reference: 'CALL-778', recordedByName: longDoula, recordedOn: '2027-03-22', replaced: false }
+	]
+};
+
+export const spokenReplaced: ClaimDraft = {
+	...paidInPart,
+	claimStatus: { ...paidInPart.claimStatus, canVoid: true, label: 'Paid in part ($0.00 of $84.37)', paidCents: 0 },
+	spokenAnswers: [
+		{ answer: 'paid_at_zero', spokeTo: 'Lee', answeredOn: '2027-03-24', recordedByName: longDoula, recordedOn: '2027-03-24', replaced: true, sentSince: { on: '2027-03-25', status: 'Finalized: Paid at zero' } },
+		{ answer: 'denied', spokeTo: 'Dana', answeredOn: '2027-03-22', recordedByName: longDoula, recordedOn: '2027-03-22', replaced: true },
+		{ answer: 'denied', spokeTo: 'Dana', answeredOn: '2027-03-21', recordedByName: longDoula, recordedOn: '2027-03-21', replaced: true, sentSince: { on: '2027-03-22', paidCents: 0 } }
+	]
+};
+
 export const voidable: ClaimDraft = { ...paidInPart, claimStatus: { ...paidInPart.claimStatus, canVoid: true } };
 
 export const withdrawalRefused: ClaimDraft = {
@@ -387,6 +426,34 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, a withdrawal the payer did not accept',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(withdrawalRefused);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a status check that did not settle it',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(noAnswer);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a payer that takes no status check',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(takesNoCheck);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, denied by phone',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(spokenDenied);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, an answer by phone the payer replaced',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(spokenReplaced);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

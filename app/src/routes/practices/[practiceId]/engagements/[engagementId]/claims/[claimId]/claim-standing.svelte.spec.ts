@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noDecision, noPayerToSend, notAccepted, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -352,5 +352,78 @@ describe('A Claim whose Visits no Payer DoulaCloud can send to covers now (#4101
 
 		await expect.element(page.getByText('Withdraw this Claim first.')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+	});
+});
+
+async function fillCall() {
+	await page.getByText('Record what the payer said').click();
+	await page.getByRole('radio', { name: 'Denied' }).click();
+	await page.getByRole('textbox', { name: 'Who did you speak to?' }).fill('Dana at the call center');
+	await page.getByLabelText('Day of the call').fill('2027-03-21');
+	await page.getByRole('textbox', { name: 'Call reference (optional)' }).fill('CALL-778');
+	await page.getByRole('button', { name: 'Record the answer' }).click();
+}
+
+describe('What the payer said by phone (#3929)', () => {
+	it('is not offered before a status check', async () => {
+		await setup(noDecision);
+
+		await expect.element(page.getByRole('button', { name: 'Check status' })).toBeVisible();
+		await expect.element(page.getByText('Record what the payer said')).not.toBeInTheDocument();
+	});
+
+	it('records a denial, then shows it as spoken with the next step it opens', async () => {
+		await setup(noAnswer, spokenDenied);
+
+		await fillCall();
+
+		await expect.element(page.getByText('Payer said by phone')).toBeVisible();
+		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
+		expect(path).toMatch(/\/claims\/claim-1\/payer-answer$/);
+		expect(sentJson(init)).toEqual({ answer: 'denied', spokeTo: 'Dana at the call center', answeredOn: '2027-03-21', reference: 'CALL-778' });
+		await expect.element(page.getByText('Dana at the call center, Mar 21, 2027')).toBeVisible();
+		await expect.element(page.getByText('CALL-778')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+	});
+
+	it('can still check status after a call', async () => {
+		await setup(spokenDenied);
+
+		await page.getByRole('button', { name: 'Check status' }).click();
+
+		expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/claims\/claim-1\/check-status$/), { method: 'POST' });
+	});
+
+	it('names each answer that is missing', async () => {
+		await setup(takesNoCheck);
+
+		await page.getByText('Record what the payer said').click();
+		await page.getByRole('button', { name: 'Record the answer' }).click();
+
+		for (const name of ['Choose what the payer said', 'Enter who you spoke to', 'Enter the day of the call']) {
+			await expect.element(page.getByRole('link', { name })).toBeVisible();
+		}
+	});
+
+	it('puts a refusal on the field it names', async () => {
+		apiFetchWithSession.mockReset();
+		const message = 'The day of the call must be today or in the past';
+		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
+			init?.method === 'POST' ? jsonResponse({ message, details: { answeredOn: message } }, 400) : jsonResponse(noAnswer)
+		);
+		await render(Page, { data: fixtureData, params: fixture.params });
+
+		await fillCall();
+
+		await expect.element(page.getByRole('link', { name: message })).toBeVisible();
+		await expect.element(page.getByLabelText('Day of the call')).toHaveAttribute('aria-invalid', 'true');
+	});
+
+	it('says what replaced each answer', async () => {
+		await setup(spokenReplaced);
+
+		await expect.element(page.getByText('Finalized: Paid at zero, Mar 25, 2027')).toBeVisible();
+		await expect.element(page.getByText('A later call')).toBeVisible();
+		await expect.element(page.getByText('$0.00 paid, Mar 22, 2027')).toBeVisible();
 	});
 });

@@ -1843,6 +1843,30 @@
       "note": "Not by the 835 alone: eMedNY's [sample files](https://www.emedny.org/HIPAA/5010/5010_sample_files/index.aspx) carry denials under status 1, 2 and 3. Until the payer says, the Claim is \"Not paid\" and offers Check status. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-EMED-6"
     },
     {
+      "id": "S5a",
+      "group": "sending",
+      "rule": "Where the payer paid zero and no status answer says denied or paid, what it said by phone settles the Claim until it sends an answer. The call moves no deadline",
+      "where": [
+        "claim/payeranswer.go",
+        "claim/decision.go"
+      ],
+      "code": [
+        "claim.MsgNoAnswerToRecord",
+        "claim.MsgAnsweredSinceSent",
+        "claim.MsgCallDayFuture",
+        "claim.msgCallDayEarly"
+      ],
+      "source": "[TG]",
+      "quote": "\"For questions related to the denial of specific claims, contact the eMedNY Call Center at 1-800-343-9000.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words send a provider to the phone about a denial. No source says a spoken answer may be relied on, or that the payer gives a call reference. The 60 days still count from the remittance (N49). Built by [#3929](https://github.com/markgoho/doula-cloud/issues/3929). Q-EMED-15",
+      "allowed": {
+        "because": "It is asked only after a status check that did not settle it, or of a payer that takes none, and it is shown as spoken. A wrong answer is replaced by the payer's next one, and the payer refuses a send that does not fit. Asked in Q-EMED-15.",
+        "until": "2027-03-31"
+      }
+    },
+    {
       "id": "S6",
       "group": "sending",
       "rule": "Adjustment 45 is the contract write-off, not a problem",
@@ -3824,6 +3848,17 @@
     }
   ],
   "notRules": [
+    {
+      "because": "Asks for what a person must type about a call, and bounds how long it is",
+      "code": [
+        "claim.MsgAnswerNeeded",
+        "claim.MsgCallDayNeeded",
+        "claim.MsgReferenceLong",
+        "claim.MsgSpokeToLong",
+        "claim.MsgSpokeToNeeded",
+        "claim.maxCallDetail=100"
+      ]
+    },
     {
       "because": "Pages a list on screen",
       "code": [

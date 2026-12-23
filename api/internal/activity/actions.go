@@ -765,6 +765,12 @@ const (
 	ActionClaimLineChanged         EngagementAction = "claim_line_changed"
 	ActionClaimCorrectionDiscarded EngagementAction = "claim_correction_discarded"
 	ActionClaimVoided              EngagementAction = "claim_voided"
+	// ActionClaimPayerAnswerRecorded records a person writing down what a payer
+	// said by phone about a Claim it paid $0.00 on (#3929): the answer, who gave
+	// it, the day and the call reference, sealed under the Client's key. It is
+	// never what the payer sent, which is ActionClaimStatusChecked or
+	// ActionClaimFileReceived.
+	ActionClaimPayerAnswerRecorded EngagementAction = "claim_payer_answer_recorded"
 	// ActionClaimPayerChanged records a person moving Visits to a new Claim to
 	// the Payer that covers them now (#4080), with both Claims and the Payer.
 	ActionClaimPayerChanged EngagementAction = "claim_payer_changed"

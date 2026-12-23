@@ -65,7 +65,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			},
 			{
 				name: 'Payer answers',
-				files: ['claim_acknowledgment.csv', 'claim_status_check.csv', 'claim_file.csv']
+				files: ['claim_acknowledgment.csv', 'claim_status_check.csv', 'claim_payer_answer.csv', 'claim_file.csv']
 			},
 			{ name: 'Claim charges', files: ['claim_charge.csv'] },
 			{ name: 'Claim payments', files: ['claim_payment.csv', 'claim_payment_line.csv'] }

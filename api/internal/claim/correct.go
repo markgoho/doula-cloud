@@ -87,7 +87,7 @@ func correctionsSpent(ctx context.Context, tx *sql.Tx, claimID string) (int, err
 	return spent, wrap(err)
 }
 
-func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, payer payerrates.Payer, today string) (Standing, error) {
+func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, payer payerrates.Payer, today string, decisions []decision) (Standing, error) {
 	spent, err := correctionsSpent(ctx, tx, in.claimID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -102,6 +102,9 @@ func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st S
 	}
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
 		return cannotSend(st, labelCannotSend, triesSpent(payer.Filing), reviewOf(payer, in.lines, today, returned{})), nil
+	}
+	if isAnsweredSince(payer, in.frequency, decisions) {
+		return cannotSend(st, labelCannotSendYet, MsgAnsweredSinceSent+".", nil), nil
 	}
 	st.State, st.Label = StateNotSent, labelNotSent
 	st.Action = &StatusAction{Code: ActionSend, Text: "Send the correction"}

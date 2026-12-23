@@ -6,8 +6,9 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import RecordPayerAnswer from './RecordPayerAnswer.svelte';
 	import VoidClaim from './VoidClaim.svelte';
-	import { stepClaim, type ClaimDraft, type ClaimReference, type ClaimStep } from '../claim.js';
+	import { spokenAnswerRows, stepClaim, type ClaimDraft, type ClaimReference, type ClaimStep } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -108,9 +109,22 @@
 			<Text text={action.text} />
 		{/if}
 	{/if}
+	{#if standing.canCheckStatus}
+		<div>
+			<Button label="Check status" variant="secondary" loading={isWorking} onClick={() => act('check-status')} />
+		</div>
+	{/if}
+	{#if standing.canRecordAnswer}
+		{#key claim.spokenAnswers?.length}
+			<RecordPayerAnswer {reference} {onChange} />
+		{/key}
+	{/if}
 	{#if standing.canVoid}
 		<VoidClaim {reference} {onChange} />
 	{/if}
+	{#each claim.spokenAnswers ?? [] as said, index (index)}
+		<SummaryList rows={spokenAnswerRows(said)} />
+	{/each}
 	{#each refusedWithdrawals as rows, index (index)}
 		<SummaryList {rows} />
 	{/each}

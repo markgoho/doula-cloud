@@ -89,6 +89,12 @@ type Standing struct {
 	// CanVoid is true when a payment stands on the Claim, even one of zero, so
 	// a person may withdraw it (#3863).
 	CanVoid bool `json:"canVoid"`
+	// CanRecordAnswer is true when the payer paid $0.00 and its own answers do
+	// not say if that is a denial, so a person may record what it said by phone.
+	CanRecordAnswer bool `json:"canRecordAnswer,omitzero"`
+	// CanCheckStatus is true while what the payer said by phone stands alone, so
+	// a status check can still replace it.
+	CanCheckStatus bool `json:"canCheckStatus,omitzero"`
 	// Review is where to ask for a Claim that can no longer be sent, absent
 	// where the payer's rules on file give no route (#3866).
 	Review *Review `json:"review,omitempty"`
@@ -364,7 +370,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	case in.versionStatus == StatusDraft && in.frequency == FrequencyVoid:
 		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the withdrawal"})
 	case in.versionStatus == StatusDraft && in.follows:
-		return deriveCorrectionDraft(ctx, tx, in, bounded(st, labelCannotSend), payer, today)
+		return deriveCorrectionDraft(ctx, tx, in, bounded(st, labelCannotSend), payer, today, decisions)
 	case in.versionStatus == StatusDraft:
 		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the Claim"})
 	}
@@ -454,6 +460,8 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	st.PaidCents = &paid
 	reason := reasonFor(file, got)
 	decided := decisions[0].verdict
+	st.CanRecordAnswer = decisions[0].isSpokenFor(payer)
+	st.CanCheckStatus = decisions[0].spoken && takesStatusCheck(payer)
 	switch {
 	case paid > 0 && paid >= st.ExpectedCents:
 		st.State, st.Label = StatePaid, "Paid"
