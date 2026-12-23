@@ -100,7 +100,7 @@ test('An Admin invited via the Staff invite route invites a Doula and an Admin, 
 	await doulaCard.getByRole('link', { name: 'Change' }).click();
 	await page.getByRole('radio', { name: 'Contractor' }).check();
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText(`The invitation to ${invited.Doula!} is now Doula, Contractor.`)).toBeVisible();
+	await expect(page.getByText(`The invitation to ${invited.Doula!} is now Doula, contractor.`)).toBeVisible();
 
 	// The Owner's own page offers no act, and its question page says who can.
 	const ownerCard = page.getByRole('listitem').filter({ hasText: 'Owner, Admin, Doula' });

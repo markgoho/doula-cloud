@@ -27,7 +27,7 @@ test('An Owner changes a pending invitation and the invitee joins with the new r
 	await enterPractice(context, page, ownerHeaders, practiceId);
 	await page.goto(`/practices/${practiceId}/staff`);
 	const card = page.getByRole('listitem').filter({ hasText: inviteeEmail });
-	await expect(card).toContainText('Doula, Employee');
+	await expect(card).toContainText('Doula');
 	await card.getByRole('link', { name: 'Change' }).click();
 
 	await expect(page.locator('h1')).toHaveText('Change invitation');
@@ -36,8 +36,8 @@ test('An Owner changes a pending invitation and the invitee joins with the new r
 	await page.getByRole('radio', { name: 'Contractor' }).check();
 	await page.getByRole('button', { name: 'Save' }).click();
 
-	await expect(page.getByRole('status').filter({ hasText: `The invitation to ${inviteeEmail} is now Admin, Contractor.` })).toBeFocused();
-	await expect(card).toContainText('Admin, Contractor');
+	await expect(page.getByRole('status').filter({ hasText: `The invitation to ${inviteeEmail} is now Admin, contractor.` })).toBeFocused();
+	await expect(card).toContainText('Admin, contractor');
 
 	await page.goto(`/practices/${practiceId}/activity`);
 	await expect(page.getByText('Invitation changed').filter({ visible: true })).toHaveCount(2);

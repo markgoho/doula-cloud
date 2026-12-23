@@ -72,7 +72,7 @@ describe('changing a pending invitation', () => {
 			path: `/api/practices/practice-1/staff/invitations/${invitation.invitationId}/membership`,
 			body: { roles: ['admin', 'doula'], employmentType: 'employee' }
 		});
-		expect(landing.message).toBe(`The invitation to ${invitation.address} is now Admin, Doula, Employee.`);
+		expect(landing.message).toBe(`The invitation to ${invitation.address} is now Admin and Doula.`);
 	});
 
 	it('refuses an empty set of roles before it asks the server', async () => {
