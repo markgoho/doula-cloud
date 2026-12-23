@@ -444,17 +444,15 @@ func allCareDoulaNames(ctx context.Context, tx *sql.Tx, engagements []Engagement
 	return names, nil
 }
 
+const engagementDoulaNamesQuery = `SELECT ` + DoulaAgg + `
+	  FROM engagement_attachments ea
+	  JOIN engagements e ON e.id = ea.engagement_id
+	  JOIN staff s ON s.id = ea.staff_id
+	 WHERE ea.engagement_id = $1 AND ` + CareDoulaExpr
+
 func engagementDoulaNames(ctx context.Context, tx *sql.Tx, e *EngagementSummary) ([]string, error) {
 	var doulas sql.NullString
-	if err := tx.QueryRowContext(ctx,
-		`SELECT (SELECT `+DoulaAgg+`
-		         FROM engagement_attachments ea
-		         JOIN staff s ON s.id = ea.staff_id
-		         WHERE ea.engagement_id = $1
-		           AND CASE WHEN $2 = 'completed'
-		                    THEN ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed'
-		                    ELSE ea.state = 'granted' END)`, e.EngagementID, string(e.Status),
-	).Scan(&doulas); err != nil {
+	if err := tx.QueryRowContext(ctx, engagementDoulaNamesQuery, e.EngagementID).Scan(&doulas); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: read care doulas: %w", err)
 	}

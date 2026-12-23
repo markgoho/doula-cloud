@@ -957,9 +957,11 @@ const DoulaAgg = `string_agg(s.id::text || E'\x1e' || s.name, E'\x1f' ORDER BY s
 
 // CareDoulaExpr is whether the attachment ea is a Doula of the Engagement e:
 // one on it now, or, once it completed, one completing it took off.
-const CareDoulaExpr = `CASE WHEN e.status = 'completed'
-	THEN ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed'
-	ELSE ea.state = 'granted' END`
+const CareDoulaExpr = `CASE WHEN e.status = 'completed' THEN ` + CompletionEndedExpr + ` ELSE ea.state = 'granted' END`
+
+// CompletionEndedExpr is whether completing the Engagement is what ended the
+// attachment ea.
+const CompletionEndedExpr = `(ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed')`
 
 // SplitDoulas reads a DoulaAgg value back into names and the ids beside them.
 func SplitDoulas(joined string) (names, ids []string) {

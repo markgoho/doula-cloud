@@ -58,7 +58,6 @@ func TestSearchHandler_NamesTheDoulasTheClientRecordNames(t *testing.T) {
 				t.Fatalf("matches = %+v, want the one Client with care", got.Matches)
 			}
 			names := got.Matches[0].LatestCare.DoulaNames
-			t.Logf("search %v, record %v", names, record)
 			if !slices.Equal(names, record) {
 				t.Errorf("search names %v, the Client record %v", names, record)
 			}

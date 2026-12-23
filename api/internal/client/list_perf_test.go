@@ -94,7 +94,7 @@ func TestListQueryPlanAtScale(t *testing.T) {
 
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "List Perf Practice")
-	doulaID := testdb.SeedStaffAtPractice(t, db, practiceID, "list-perf-doula", []string{"doula"}, "employee")
+	doulaID := testdb.SeedStaffAtPractice(t, db, practiceID, "list-perf-doula", []string{perfDoulaRole}, "employee")
 	const rowCount = 5000
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`WITH c AS (
