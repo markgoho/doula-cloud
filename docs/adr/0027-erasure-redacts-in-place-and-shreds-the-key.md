@@ -89,6 +89,8 @@ An Offer ([ADR-0008](0008-employment-type-gates-the-practice-attachment-gates-th
 
 Migration 00137 lets the three columns take `NULL`; a sender still has to give all three. A redacted Offer reads with the three empty, as a terminal one already does under #230: an open one still opens and can still be decided, and an accepted one on the Doula's inbox carries no due month. The export writes them empty. [ADR-0031](0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md)'s deletion cascade runs the same act per Client under the Practice's own row-level context and inherits this unchanged.
 
+**Added 2026-12-22 ([#3328](https://github.com/markgoho/doula-cloud/issues/3328)): `engagement_offers.decline_reason` goes to `NULL` with them.** It is free text a Doula wrote about this work, so it can name the Client or describe the care. The Activity entry for the decline reads the reason from the Offer and holds no copy, so nothing is left there either, and a decline made after the erasure stores no reason.
+
 ## Amendment, 2026-11-15: erasure voids her unsigned Contracts ([#2990](https://github.com/markgoho/doula-cloud/issues/2990))
 
 A Draft or Sent Contract to an erased Client used to stay where it was, in the Sent and Not signed views as "Erased Client", with nobody who could sign it or be reminded of it and a row Staff could never clear. Decided on 2026-11-15: **erasure voids every Contract of hers that is not signed.** A voided Contract is a closed record that leaves the Practice's history whole, as the first section says, so this resolves the Contract's state without destroying anything that section keeps. A signed Contract is untouched, and so is one already voided.
