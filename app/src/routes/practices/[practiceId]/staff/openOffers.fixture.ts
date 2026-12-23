@@ -1,0 +1,36 @@
+import { page as testPage } from 'vitest/browser';
+import { expect } from 'vitest';
+import type { StaffauthOpenOfferResponse } from '#lib/bff.generated.js';
+
+const refusal = 'Withdraw the open Offers before you take away the Doula role';
+
+export const openOffers: StaffauthOpenOfferResponse = {
+	code: 'OFFER_STILL_OPEN',
+	message: `${refusal}.`,
+	details: { roles: refusal },
+	conflict: {
+		offers: [
+			{ offerId: 'offer-1', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Millie Boyd' },
+			{ offerId: 'offer-2', engagementId: 'engagement-2', engagementKind: 'postpartum', clientName: 'Dana Pruitt' }
+		]
+	}
+};
+
+/**
+ * Changes a Doula to an Admin, and reads the refusal at the roles question
+ * whose first box is `firstRoleId`.
+ */
+export async function expectOpenOffersRefusal(firstRoleId: string) {
+	await testPage.getByRole('checkbox', { name: 'Admin' }).click();
+	await testPage.getByRole('checkbox', { name: 'Doula' }).click();
+	await testPage.getByRole('button', { name: 'Save' }).click();
+
+	await expect.element(testPage.getByRole('link', { name: refusal })).toHaveAttribute('href', `#${firstRoleId}`);
+	await expect.element(testPage.getByRole('alert').filter({ hasText: refusal }).last()).toBeVisible();
+	await expect
+		.element(testPage.getByRole('link', { name: 'Millie Boyd, Birth' }))
+		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#offers');
+	await expect
+		.element(testPage.getByRole('link', { name: 'Dana Pruitt, Postpartum' }))
+		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-2#offers');
+}

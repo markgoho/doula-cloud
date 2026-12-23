@@ -8,6 +8,7 @@ import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState, type RouteVariant } from '../../../../../routeFixture.js';
 import { roster } from '../../page.fixture.js';
+import { expectOpenOffersRefusal, openOffers } from '../../openOffers.fixture.js';
 import { asAdmin, asAdminOnAnOwners, fixture, invitation, ownersInvitation } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -39,30 +40,6 @@ async function setup({ variant, saveResponse, invitations = [invitation] }: Opti
 function saved(): { path: string; body: unknown } | undefined {
 	const call = apiFetchWithSession.mock.calls.find((each: unknown[]) => (each[1] as RequestInit | undefined)?.method === 'PATCH');
 	return call ? { path: call[0], body: JSON.parse(bodyText(call[1])) } : undefined;
-}
-
-const openOffers = {
-	code: 'OFFER_STILL_OPEN',
-	message: 'Withdraw the open Offers before you take away the Doula role.',
-	details: { roles: 'Withdraw the open Offers before you take away the Doula role' },
-	conflict: {
-		offers: [
-			{ offerId: 'offer-1', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Millie Boyd' },
-			{ offerId: 'offer-2', engagementId: 'engagement-2', engagementKind: 'postpartum', clientName: 'Dana Pruitt' }
-		]
-	}
-};
-
-async function expectOpenOffers(firstRoleId: string) {
-	await expect.element(testPage.getByRole('link', { name: openOffers.details.roles })).toHaveAttribute('href', `#${firstRoleId}`);
-	await expect.element(testPage.getByRole('alert').filter({ hasText: openOffers.details.roles }).last()).toBeVisible();
-	await expect
-		.element(testPage.getByRole('link', { name: 'Millie Boyd, Birth' }))
-		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#offers');
-	await expect
-		.element(testPage.getByRole('link', { name: 'Dana Pruitt, Postpartum' }))
-		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-2#offers');
-	expect(goto).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
@@ -122,11 +99,8 @@ describe('changing a pending invitation', () => {
 	it('links each open Offer beside the roles when they hold the Doula role', async () => {
 		await setup({ saveResponse: jsonResponse(openOffers, 409) });
 
-		await testPage.getByRole('checkbox', { name: 'Admin' }).click();
-		await testPage.getByRole('checkbox', { name: 'Doula' }).click();
-		await testPage.getByRole('button', { name: 'Save' }).click();
-
-		await expectOpenOffers('invitation-roles-owner');
+		await expectOpenOffersRefusal('invitation-roles-owner');
+		expect(goto).not.toHaveBeenCalled();
 	});
 
 	it.each([

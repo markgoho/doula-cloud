@@ -103,6 +103,12 @@ func (f fixture) requireAgreement(t *testing.T) {
 	}
 }
 
+func (f fixture) accepting(t *testing.T, offerID string) func() response {
+	return func() response {
+		return do(t, http.MethodPost, f.offerURL(offerID, "accept"), f.doulaSession, nil)
+	}
+}
+
 // footprint is everything a refused change could have moved.
 func (f fixture) footprint(t *testing.T) string {
 	t.Helper()
@@ -278,9 +284,7 @@ func TestDoulaRole_AcceptingNeedsIt(t *testing.T) {
 	f := newRosterFixture(t)
 	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
 	f.exec(t, `UPDATE practice_memberships SET roles = '{admin}' WHERE staff_id = $1`, f.doulaID)
-	accept := func() response {
-		return do(t, http.MethodPost, f.offerURL(offerID, "accept"), f.doulaSession, nil)
-	}
+	accept := f.accepting(t, offerID)
 
 	before := f.footprint(t)
 	refused := accept()
@@ -368,17 +372,13 @@ func TestDoulaRole_AnOverlapWithAMemberLeavesNoDisagreement(t *testing.T) {
 			t.Run("after the Offer is accepted", func(t *testing.T) {
 				f := newRosterFixture(t)
 				offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
-				accept := func() response {
-					return do(t, http.MethodPost, f.offerURL(offerID, "accept"), f.doulaSession, nil)
-				}
+				accept := f.accepting(t, offerID)
 				requireStatuses(t, f.inTurn(t, hold, f.doulaID, accept, func() response { return loses.act(t, f) }), http.StatusOK, loses.done)
 			})
 			t.Run("before the Offer is accepted", func(t *testing.T) {
 				f := newRosterFixture(t)
 				offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
-				accept := func() response {
-					return do(t, http.MethodPost, f.offerURL(offerID, "accept"), f.doulaSession, nil)
-				}
+				accept := f.accepting(t, offerID)
 				requireStatuses(t, f.inTurn(t, hold, f.doulaID, func() response { return loses.act(t, f) }, accept), http.StatusConflict, http.StatusOK)
 			})
 		})
@@ -391,9 +391,7 @@ func TestAcceptHandler_WaitsForARemoval(t *testing.T) {
 	expireOffer(t, f.db, offerID)
 	requireStatuses(t, f.inTurn(t, `SELECT 1 FROM practice_memberships WHERE staff_id = $1 FOR UPDATE`, f.doulaID,
 		func() response { return f.removeMember(t, f.doulaID) },
-		func() response {
-			return do(t, http.MethodPost, f.offerURL(offerID, "accept"), f.doulaSession, nil)
-		}), http.StatusNoContent, http.StatusConflict)
+		f.accepting(t, offerID)), http.StatusNoContent, http.StatusConflict)
 }
 
 // An Offer sent to an invited address writes the Doula role onto the

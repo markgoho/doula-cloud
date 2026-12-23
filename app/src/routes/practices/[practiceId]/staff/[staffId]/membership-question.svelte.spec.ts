@@ -11,6 +11,7 @@ import { toPageState, type RouteFixture, type RouteVariant } from '../../../../r
 import { asAdmin as rolesAsAdmin, fixture as rolesFixture } from './roles/page.fixture.js';
 import { asAdmin as employmentAsAdmin, fixture as employmentFixture } from './employment-type/page.fixture.js';
 import { roster } from '../page.fixture.js';
+import { expectOpenOffersRefusal, openOffers } from '../openOffers.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -64,30 +65,6 @@ function savedMembership(): unknown {
 function expectNoQuestion() {
 	expect(testPage.getByRole('checkbox').elements()).toHaveLength(0);
 	expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
-}
-
-const openOffers = {
-	code: 'OFFER_STILL_OPEN',
-	message: 'Withdraw the open Offers before you take away the Doula role.',
-	details: { roles: 'Withdraw the open Offers before you take away the Doula role' },
-	conflict: {
-		offers: [
-			{ offerId: 'offer-1', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Millie Boyd' },
-			{ offerId: 'offer-2', engagementId: 'engagement-2', engagementKind: 'postpartum', clientName: 'Dana Pruitt' }
-		]
-	}
-};
-
-async function expectOpenOffers(firstRoleId: string) {
-	await expect.element(testPage.getByRole('link', { name: openOffers.details.roles })).toHaveAttribute('href', `#${firstRoleId}`);
-	await expect.element(testPage.getByRole('alert').filter({ hasText: openOffers.details.roles }).last()).toBeVisible();
-	await expect
-		.element(testPage.getByRole('link', { name: 'Millie Boyd, Birth' }))
-		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#offers');
-	await expect
-		.element(testPage.getByRole('link', { name: 'Dana Pruitt, Postpartum' }))
-		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-2#offers');
-	expect(goto).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
@@ -148,11 +125,8 @@ describe('the roles question', () => {
 	it('links each open Offer beside the question when they hold the Doula role', async () => {
 		await setup({ fixture: rolesFixture, variant: onContractor({ name: 'on a contractor' }), saveResponse: jsonResponse(openOffers, 409) });
 
-		await testPage.getByRole('checkbox', { name: 'Admin' }).click();
-		await testPage.getByRole('checkbox', { name: 'Doula' }).click();
-		await testPage.getByRole('button', { name: 'Save' }).click();
-
-		await expectOpenOffers('membership-roles-owner');
+		await expectOpenOffersRefusal('membership-roles-owner');
+		expect(goto).not.toHaveBeenCalled();
 	});
 
 	it("lets an Admin change another member's roles, with every role but Owner to give", async () => {
