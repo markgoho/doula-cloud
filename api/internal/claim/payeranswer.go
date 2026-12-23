@@ -225,9 +225,6 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 // a correction: it calls for another way to send, or the answer the draft was
 // opened on was replaced by one that settles nothing.
 func isAnsweredSince(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput, decisions []decision) (bool, error) {
-	if len(decisions) == 0 {
-		return false, nil
-	}
 	if resendOf(payer, decisions).frequency != in.frequency {
 		return true, nil
 	}

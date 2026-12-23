@@ -50,6 +50,7 @@ const (
 	colPosition           = "position"
 	colClaimID            = "claim_id"
 	colVersionID          = "version_id"
+	colRecordedAt         = "recorded_at"
 	colFileID             = "file_id"
 	colPayerClaimNumber   = "payer_claim_number"
 	colPaidCents          = "paid_cents"
@@ -190,7 +191,7 @@ func entities() []entity {
 		{
 			file:        "certification_statement.csv",
 			description: "Every New York Certification Statement on file: the doula who signed it, or the NPI of the group it was signed for, and the date.",
-			header:      []string{"id", colStaffID, "group_npi", "signed_on", "recorded_at"},
+			header:      []string{"id", colStaffID, "group_npi", "signed_on", colRecordedAt},
 			query: `SELECT cs.id::text, pm.staff_id::text, cs.group_npi, cs.signed_on::text, cs.recorded_at::text
 			          FROM certification_statements cs
 			          LEFT JOIN practice_memberships pm ON pm.id = cs.membership_id
@@ -336,7 +337,7 @@ func entities() []entity {
 		{
 			file:        "doula_fee_payment.csv",
 			description: "Every record that this Practice paid a contractor Doula her accepted fee, and every reversal of one.",
-			header:      []string{"id", "attachment_id", colKind, colAmountCents, colMethod, colNote, colPaidOn, "target_id", colReason, "recorded_by_staff_id", "recorded_at"},
+			header:      []string{"id", "attachment_id", colKind, colAmountCents, colMethod, colNote, colPaidOn, "target_id", colReason, "recorded_by_staff_id", colRecordedAt},
 			query: `SELECT f.id::text, f.attachment_id::text, f.kind, f.amount_cents::text, f.method::text, f.note,
 			               f.paid_on::text, f.target_id::text, f.reason, f.recorded_by::text, f.recorded_at::text
 			          FROM attachment_fee_payments f
@@ -574,7 +575,7 @@ func entities() []entity {
 		{
 			file:        "claim_payer_answer.csv",
 			description: "What a payer said by phone about a Claim it paid $0.00 on, as a Staff member recorded it. The payer never sent these answers: the ones it sent are in claim_status_check.csv and claim_payment.csv.",
-			header:      []string{"id", colClaimID, colVersionID, "answer", "spoke_to", "call_reference", "answered_on", "recorded_by_staff_id", "recorded_at"},
+			header:      []string{"id", colClaimID, colVersionID, "answer", "spoke_to", "call_reference", "answered_on", "recorded_by_staff_id", colRecordedAt},
 			query: `SELECT id::text, claim_id::text, version_id::text, answer, spoke_to, call_reference, answered_on::text, recorded_by::text, recorded_at::text
 			          FROM claim_payer_answers WHERE practice_id = $1
 			         ORDER BY claim_id, recorded_at, id`,
