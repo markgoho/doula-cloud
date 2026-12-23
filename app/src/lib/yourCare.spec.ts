@@ -142,6 +142,12 @@ describe('whatNeedsYou', () => {
 		expect(needs[0]).toMatchObject({ status: 'To agree to', title: '10 more hours', figure: '$450.00', actionLabel: 'Read and agree' });
 	});
 
+	it('shows no figure for hours sent with no price', () => {
+		const waitingHours = { id: 'a', state: 'waiting' as const, minutes: 600, added: { at: '', by: '' }, terms: [] };
+
+		expect(whatNeedsYou({ status: 'signed', waitingHours }, 0, 0)[0]?.figure).toBeUndefined();
+	});
+
 	it('counts several open invoices', () => {
 		const [need] = whatNeedsYou(undefined, 2, 150_000);
 

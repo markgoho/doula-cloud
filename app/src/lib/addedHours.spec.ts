@@ -39,6 +39,7 @@ describe('addedPriceCents', () => {
 
 	it('prices each kind at its own rate', () => {
 		expect(addedPriceCents({ minutes: 60, overnightMinutes: 120 }, at(4500, 5500), [bought('daytime', 60)])).toBe(4500 + 11_000);
+		expect(addedPriceCents({ overnightMinutes: 120 }, at(4500, 5500), [bought('daytime', 60)])).toBe(11_000);
 		expect(addedPriceCents({ minutes: 60 }, { ...at(4500), postpartumHours: undefined }, [])).toBe(0);
 	});
 });
