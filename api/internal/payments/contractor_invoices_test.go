@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 )
@@ -157,6 +158,9 @@ func TestGetInvoicesHandler_AContractorPages(t *testing.T) {
 	if !page.HasMore || page.NextCursor == nil || len(page.Items) != 30 {
 		t.Fatalf("first page = %d items, hasMore %v, cursor %v; want 30, true, a cursor", len(page.Items), page.HasMore, page.NextCursor)
 	}
+
+	last := page.Items[29].ID
+	pagecursortest.RequireTimeAndID(t, page.NextCursor, invoiceCreatedAt(t, e.DB, last), last)
 
 	next := reqtest.Expect[payments.ContractorInvoicesResponse](t, http.MethodGet,
 		e.PracticeURL(invoicesPath(engagementID)+"?cursor="+*page.NextCursor), http.StatusOK, e.SignedIn)

@@ -268,6 +268,36 @@ func TestInboxHandler_PaginatesWithACursor(t *testing.T) {
 	}
 }
 
+// An Engagement's Offers page on when each was made and its id, and the cursor
+// holds nothing else: no Client, no due date and nobody who was asked (#4122).
+func TestEngagementListHandler_ACursorHoldsWhenTheOfferWasMadeAndItsID(t *testing.T) {
+	f := newFixture(t)
+	if _, err := f.db.Admin.ExecContext(t.Context(),
+		`INSERT INTO engagement_offers (engagement_id, staff_id, employment_type, amount_cents, client_first_initial,
+		                                client_area, due_date, state, offered_by, offered_at, expires_at, decided_at, decided_by, decided_by_kind)
+		 SELECT $1, $2, 'contractor', 45000, 'R', 'North side', '2027-01-01', 'declined', $3,
+		        now() - n * interval '1 hour', now() + interval '1 day', now(), $2, 'staff'
+		   FROM generate_series(1, 31) n`,
+		f.engagementID, f.doulaID, f.ownerID,
+	); err != nil {
+		t.Fatalf("seed offers: %v", err)
+	}
+
+	var first, second offer.ListResponse
+	decode(t, do(t, http.MethodGet, f.offersURL(), f.ownerSession, nil), http.StatusOK, &first)
+	if len(first.Items) != 30 || !first.HasMore {
+		t.Fatalf("first page = %d items, hasMore=%v, want 30 and more", len(first.Items), first.HasMore)
+	}
+	last := first.Items[29].OfferID
+	offeredAt := testdb.Scalar[time.Time](t, f.db.Admin, `SELECT offered_at FROM engagement_offers WHERE id = $1`, last)
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, offeredAt, last)
+
+	decode(t, do(t, http.MethodGet, f.offersURL()+"?cursor="+url.QueryEscape(*first.NextCursor), f.ownerSession, nil), http.StatusOK, &second)
+	if len(second.Items) != 1 || second.HasMore || second.Items[0].OfferID == last {
+		t.Fatalf("second page = %d items, hasMore=%v, want the one Offer left", len(second.Items), second.HasMore)
+	}
+}
+
 // A bad cursor is refused rather than silently serving the wrong page,
 // in each of the three ways it can be bad.
 func TestListHandlers_RefuseAMalformedCursor(t *testing.T) {

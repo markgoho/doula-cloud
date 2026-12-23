@@ -14,8 +14,7 @@ import (
 )
 
 // practiceInvoicesPath is the Practice-wide Invoice book, narrowed by the
-// query parameters given: ?unpaid=true (#427), ?overdue=true (#768) and
-// ?cursor=.
+// query parameters given: ?unpaid=true (#427) and ?overdue=true (#768).
 func practiceInvoicesPath(query ...string) string {
 	path := "/invoices"
 	for i, q := range query {
@@ -229,7 +228,7 @@ func TestGetPracticeInvoicesHandler_PaginatesWithCursor(t *testing.T) {
 	first := e.practiceInvoices()
 	assertFullFirstPage(t, first, ids[total-1], "newest")
 
-	second := e.practiceInvoices("cursor=" + *first.NextCursor)
+	second := e.invoicesAfter(*first.NextCursor)
 	if second.HasMore {
 		t.Fatal("second page hasMore = true, want false")
 	}
@@ -249,7 +248,7 @@ func TestGetPracticeInvoicesHandler_InvalidCursorReturns400(t *testing.T) {
 
 	for name, cursor := range invalidCursors {
 		t.Run(name, func(*testing.T) {
-			e.expect(http.MethodGet, practiceInvoicesPath("cursor="+cursor), http.StatusBadRequest)
+			e.refusesCursor(cursor)
 		})
 	}
 }
@@ -264,10 +263,10 @@ func TestGetPracticeInvoicesHandler_CursorFromAnotherViewReturns400(t *testing.T
 	whole := e.practiceInvoices()
 	unpaid := e.practiceInvoices("unpaid=true")
 
-	e.expect(http.MethodGet, practiceInvoicesPath("overdue=true", "cursor="+*whole.NextCursor), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("unpaid=true", "cursor="+*whole.NextCursor), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("cursor="+*unpaid.NextCursor), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("unpaid=true", "cursor="+pagecursor.Encode(time.Now(), "no-view")), http.StatusBadRequest)
+	e.refusesCursor(*whole.NextCursor, "overdue=true")
+	e.refusesCursor(*whole.NextCursor, "unpaid=true")
+	e.refusesCursor(*unpaid.NextCursor)
+	e.refusesCursor(pagecursor.Encode(time.Now(), "no-view"), "unpaid=true")
 }
 
 // TestGetPracticeInvoicesHandler_UnpaidFilterKeepsOnlyOpen proves
@@ -317,7 +316,7 @@ func TestGetPracticeInvoicesHandler_UnpaidFilterPaginates(t *testing.T) {
 		}
 	}
 
-	second := e.practiceInvoices("unpaid=true", "cursor="+*first.NextCursor)
+	second := e.invoicesAfter(*first.NextCursor, "unpaid=true")
 	if second.HasMore {
 		t.Fatal("second page hasMore = true, want false")
 	}
@@ -334,7 +333,7 @@ func (e *env) walkPracticeInvoices(narrowing string) []payments.PracticeInvoiceV
 	page := e.practiceInvoices(narrowing)
 	rows := page.Items
 	for page.HasMore {
-		page = e.practiceInvoices(narrowing, "cursor="+*page.NextCursor)
+		page = e.invoicesAfter(*page.NextCursor, narrowing)
 		rows = append(rows, page.Items...)
 	}
 	return rows

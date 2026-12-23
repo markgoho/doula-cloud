@@ -183,9 +183,9 @@ func TestPracticeInvoices_PeriodCarriesAcrossPages(t *testing.T) {
 	}
 
 	getFirst := e.practiceInvoices(sentFromOct25, sentToOct25)
-	getSecond := e.practiceInvoices(sentFromOct25, sentToOct25, "cursor="+*getFirst.NextCursor)
+	getSecond := e.invoicesAfter(*getFirst.NextCursor, sentFromOct25, sentToOct25)
 	if len(getFirst.Items) != 30 || len(getSecond.Items) != 5 {
-		t.Fatalf("GET pages = %d, %d rows, want 30 and 5", len(getFirst.Items), len(getSecond.Items))
+		t.Fatalf("pages from the GET = %d, %d rows, want 30 and 5", len(getFirst.Items), len(getSecond.Items))
 	}
 }
 
