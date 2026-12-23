@@ -1,0 +1,111 @@
+<script lang="ts">
+	/*
+	 * What a pending invitation offers, its roles and employment type
+	 * (#3762). Change on the invitation's card opens it. Both halves are on
+	 * one page, as the invite form asks them. Owner-only, as the endpoint
+	 * is; an Admin is told who can.
+	 */
+	import { onMount } from 'svelte';
+	import { page } from '#lib/appState.svelte.js';
+	import { apiFetchWithSession } from '#lib/api.js';
+	import { loadInvitation, updateInvitation, type InvitationSummary } from '#lib/staff.js';
+	import { isOwner as checkIsOwner, membershipSummary, type EmploymentType } from '#lib/roles.js';
+	import { gotoWithOutcome } from '#lib/outcome.js';
+	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
+	import { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
+	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import MembershipFields from '#lib/components/molecules/MembershipFields.svelte';
+	import FormPage from '#lib/components/templates/FormPage.svelte';
+	import type { PracticeSession } from '../../../+layout.js';
+	import { rosterHref } from '../../[staffId]/member.js';
+
+	const rolesName = 'invitation-roles';
+	const rolesFieldId = checkboxFieldId(rolesName, 'owner');
+
+	const practiceId = $derived(page.params.practiceId!);
+	const isOwner = $derived(checkIsOwner((page.data as { session: PracticeSession }).session));
+	const backHref = $derived(rosterHref(practiceId));
+
+	const invitationRead = new PageRead<InvitationSummary>();
+	const invitation = $derived(invitationRead.value);
+	const submission = new FormSubmission();
+
+	let roles = $state<string[]>([]);
+	let employmentType = $state<EmploymentType>('employee');
+
+	onMount(async () => {
+		if (!isOwner) return;
+		await invitationRead.load(async () => {
+			const loaded = await loadInvitation(apiFetchWithSession, practiceId, page.params.invitationId!);
+			if (loaded.expired) throw new Error('This invitation has expired, so you cannot change it.');
+			roles = [...loaded.roles];
+			employmentType = loaded.employmentType;
+			return loaded;
+		}, 'Failed to load this invitation');
+	});
+
+	async function handleSubmit(event: SubmitEvent) {
+		event.preventDefault();
+		await submission.run(async () => {
+			if (roles.length === 0) return [{ message: 'Select at least one role', targetId: rolesFieldId }];
+			const { invitationId, address } = invitation!;
+			await updateInvitation(apiFetchWithSession, practiceId, invitationId, roles, employmentType);
+			await gotoWithOutcome(backHref, `The invitation to ${address} is now ${membershipSummary(roles, employmentType)}.`);
+		}, orThrownMessage);
+	}
+</script>
+
+{#snippet errorSummary()}
+	<ErrorSummary errors={submission.errors} />
+{/snippet}
+
+{#snippet refusal()}
+	<Notice variant="info" message="Only a Practice owner can change an invitation. Ask an owner of this Practice to do it." />
+{/snippet}
+
+{#snippet who()}
+	{#if invitation}
+		<div class="address"><Text text={invitation.address} /></div>
+	{/if}
+{/snippet}
+
+{#snippet membership()}
+	<MembershipFields
+		{roles}
+		{employmentType}
+		{rolesName}
+		employmentTypeName="invitation-employment-type"
+		rolesError={submission.errorFor(rolesFieldId)}
+		onRolesChange={(next) => (roles = next)}
+		onEmploymentTypeChange={(next) => (employmentType = next)}
+	/>
+{/snippet}
+
+{#snippet actions()}
+	<Button type="submit" label="Save" loading={submission.isSubmitting} />
+{/snippet}
+
+<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks its own regions, so the `<form>` here owns the submit and arranges nothing. -->
+<form onsubmit={handleSubmit} novalidate>
+	<FormPage
+		title="Change invitation"
+		{backHref}
+		intro={who}
+		fieldsets={[{ content: isOwner ? membership : refusal }]}
+		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
+		actions={isOwner ? actions : undefined}
+		read={isOwner ? invitationRead.frame('Loading this invitation') : LOADED_PAGE}
+	/>
+</form>
+
+<style>
+	@layer components {
+		.address {
+			overflow-wrap: anywhere;
+		}
+	}
+</style>

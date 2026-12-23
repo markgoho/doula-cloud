@@ -33,6 +33,7 @@ export type Roster = StaffauthRoster;
 const ROSTER = 'GET /api/practices/{practiceId}/staff' as const;
 const CHANGE_MEMBERSHIP = 'PATCH /api/practices/{practiceId}/staff/{staffId}/membership' as const;
 const REMOVE_MEMBER = 'DELETE /api/practices/{practiceId}/staff/{staffId}/membership' as const;
+const CHANGE_INVITATION = 'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership' as const;
 const REVOKE_INVITATION = 'POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke' as const;
 const END_SESSIONS = 'DELETE /api/practices/{practiceId}/staff/{staffId}/sessions' as const;
 
@@ -180,6 +181,50 @@ export async function removeMember(
 	staffId: string
 ): Promise<void> {
 	const response = await fetcher(...routeRequest(REMOVE_MEMBER, { practiceId, staffId }, { headers: { 'X-Confirmed': 'true' } }));
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+}
+
+/**
+ * One pending Invitation, found in the roster: no endpoint answers for one,
+ * and a Practice's pending Invitations almost always fit the first page.
+ * Throws when none of the pages holds it.
+ */
+export async function loadInvitation(
+	fetcher: Fetcher,
+	practiceId: string,
+	invitationId: string
+): Promise<InvitationSummary> {
+	let cursor: string | undefined = '';
+	while (cursor !== undefined) {
+		const { invitations }: Roster = await loadStaff(fetcher, practiceId, cursor);
+		const invitation = invitations.items.find((entry) => entry.invitationId === invitationId);
+		if (invitation) return invitation;
+		cursor = invitations.nextCursor;
+	}
+	throw new Error('This invitation has been accepted or revoked, so you cannot change it.');
+}
+
+/**
+ * Saves the roles and employment type a pending Invitation offers. Throws
+ * with the response body text on a non-2xx response, including the refusal
+ * that says the Invitation was accepted, revoked or has expired.
+ */
+export async function updateInvitation(
+	fetcher: Fetcher,
+	practiceId: string,
+	invitationId: string,
+	roles: string[],
+	employmentType: 'employee' | 'contractor'
+): Promise<void> {
+	const response = await fetcher(
+		...routeRequest(
+			CHANGE_INVITATION,
+			{ practiceId, invitationId },
+			{ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roles, employmentType }) }
+		)
+	);
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}

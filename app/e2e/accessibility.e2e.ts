@@ -574,6 +574,8 @@ interface StaffSeed {
 	pendingRequestId: string;
 	// A waiting Consultation Request (#3177), with a long name and message.
 	consultationRequestId: string;
+	// A pending Staff invitation, for the page that changes it (#3762).
+	invitationId: string;
 	// Pat Client's email, which the edit-path duplicate row collides on.
 	patEmail: string;
 	// The Owner's `__session` value, with a second factor.
@@ -649,6 +651,13 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		message: 'We are due in March and would like to talk about a birth doula.'
 	});
 
+	const invite = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId }), {
+		headers: { ...seeded.staffHeaders, 'Idempotency-Key': crypto.randomUUID() },
+		data: { email: 'dana.invited@example.com', roles: ['doula'], employmentType: 'employee' }
+	});
+	expect(invite.ok(), `invite failed: ${invite.status()} ${await invite.text()}`).toBe(true);
+	const { invitationId } = await readJson<{ invitationId: string }>(invite);
+
 	// #1810: one section, with one field under it, for the details
 	// journey's section page. It also puts a row in the Client Fields
 	// settings list, and the field on Jane's details, so those rows scan
@@ -680,6 +689,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		pendingRequestClientId,
 		pendingRequestId,
 		consultationRequestId,
+		invitationId,
 		patEmail: seeded.clientEmail,
 		// The rows are scanned as an Owner WITH a second factor, enrolled
 		// here rather than in seedPortalClient, whose Owner has none
@@ -767,6 +777,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/staff/${s.staffId}/employment-type`,
 		h1: 'Is Alex Owner an employee or a contractor?'
+	},
+	{
+		key: 'practices/[practiceId]/staff/invitations/[invitationId]',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/staff/invitations/${s.invitationId}`,
+		h1: 'Change invitation'
 	},
 	{
 		// #2006: the whole activity ledger Settings links to.

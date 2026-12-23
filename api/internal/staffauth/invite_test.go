@@ -6,6 +6,7 @@ import (
 	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,6 +21,13 @@ import (
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
+)
+
+// The two ways a test settles an Invitation: $1 is the Invitation, $2 the
+// Staff member who revoked or accepted it.
+const (
+	settleRevoked  = `UPDATE practice_invitations SET status = 'revoked', revoked_by = $2, revoked_at = now() WHERE id = $1`
+	settleAccepted = `UPDATE practice_invitations SET status = 'accepted', accepted_staff_id = $2, accepted_at = now() WHERE id = $1`
 )
 
 // recordingEnqueuer stands in for the Cloud Tasks nudge, so a test can
@@ -437,10 +445,10 @@ func TestRevokeInvitationHandler_NotFound(t *testing.T) {
 		want    string
 	}{
 		{"already revoked", "twice@example.com",
-			`UPDATE practice_invitations SET status = 'revoked', revoked_by = $2, revoked_at = now() WHERE id = $1`,
+			settleRevoked,
 			"This invitation has been revoked, so you cannot revoke it."},
 		{"already accepted", "joined@example.com",
-			`UPDATE practice_invitations SET status = 'accepted', accepted_staff_id = $2, accepted_at = now() WHERE id = $1`,
+			settleAccepted,
 			"This invitation has been accepted, so you cannot revoke it."},
 	}
 	for _, c := range conflicts {
@@ -553,4 +561,242 @@ func revokeAsOwner(t *testing.T, db *testdb.DB, ownerUID, practiceID, invitation
 		"/api/practices/"+practiceID+"/staff/invitations/"+invitationID+"/revoke", nil)
 	defer resp.Body.Close()
 	reqtest.RequireStatus(t, resp, http.StatusNoContent)
+}
+
+// invitationMembershipPath is the route that changes what invitationID
+// offers at practiceID.
+func invitationMembershipPath(practiceID, invitationID string) string {
+	return "/api/practices/" + practiceID + "/staff/invitations/" + invitationID + "/membership"
+}
+
+// asAdminContractor is a change that moves both halves of the Doula and
+// employee Invitation these tests seed.
+var asAdminContractor = staffauth.UpdateMembershipRequest{Roles: []string{adminRole}, EmploymentType: contractorType}
+
+// TestUpdateInvitationHandler_TheInviteeJoinsWithTheChange is #3762: an
+// Owner changes a pending Invitation, the link already mailed still
+// works, the accept screen reads the new offer, and the Membership is
+// written with it.
+func TestUpdateInvitationHandler_TheInviteeJoinsWithTheChange(t *testing.T) {
+	e, _ := newInviteeEnv(t, "changed-uid", "changed@example.com")
+	expiresAt := time.Now().Add(time.Hour).UTC().Truncate(time.Microsecond)
+	invitationID, token := e.invite("changed@example.com", "{doula}", employeeType, expiresAt)
+
+	changed := reqtest.Expect[staffauth.UpdateInvitationResponse](t, http.MethodPatch,
+		e.URL(invitationMembershipPath(e.Practice.ID, invitationID)), http.StatusOK,
+		e.SignedIn, reqtest.JSON(asAdminContractor))
+	if changed.InvitationID != invitationID || len(changed.Roles) != 1 || changed.Roles[0] != adminRole || changed.EmploymentType != contractorType {
+		t.Fatalf("response = %+v, want the changed Invitation", changed)
+	}
+
+	var digest string
+	var stillExpiresAt time.Time
+	if err := e.DB.Admin.QueryRowContext(t.Context(),
+		`SELECT token_digest, expires_at FROM practice_invitations WHERE id = $1`, invitationID,
+	).Scan(&digest, &stillExpiresAt); err != nil {
+		t.Fatalf("read invitation: %v", err)
+	}
+	if digest != staffauth.TokenDigest(token) || !stillExpiresAt.Equal(expiresAt) {
+		t.Fatalf("token or expiry moved (expires %v, want %v), want the mailed link left alone", stillExpiresAt, expiresAt)
+	}
+
+	offered := reqtest.Expect[staffauth.LookupInvitationResponse](t, http.MethodPost, e.URL("/api/staff/accept-invite/lookup"), http.StatusOK,
+		reqtest.JSON(staffauth.LookupInvitationRequest{InviteToken: token}))
+	if len(offered.Roles) != 1 || offered.Roles[0] != adminRole || offered.EmploymentType != contractorType {
+		t.Fatalf("accept screen offers %v/%s, want admin/contractor", offered.Roles, offered.EmploymentType)
+	}
+
+	accepted := e.accept(staffauth.AcceptInviteRequest{WorkState: "NY", InviteToken: token, FirstName: "Dana", LastName: "Changed"})
+	requireJoinedAs(t, e, accepted, adminRole, contractorType)
+}
+
+// requireJoinedAs requires the acceptance to have answered with, and
+// written, a Membership holding role and employmentType.
+func requireJoinedAs(t *testing.T, e *env, accepted staffauth.AcceptInviteResponse, role, employmentType string) {
+	t.Helper()
+	if len(accepted.Roles) != 1 || accepted.Roles[0] != role || accepted.EmploymentType != employmentType {
+		t.Fatalf("accepted as %v/%s, want %s/%s", accepted.Roles, accepted.EmploymentType, role, employmentType)
+	}
+	got := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT array_to_string(roles, ',') || '/' || employment_type::text FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`,
+		e.Practice.ID, accepted.StaffID)
+	if got != role+"/"+employmentType {
+		t.Fatalf("membership = %s, want %s/%s", got, role, employmentType)
+	}
+	joined := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT (diff->'roles'->>'to') || '/' || (diff->'employmentType'->>'to') FROM activity
+		  WHERE practice_id = $1 AND subject_id = $2 AND action = 'joined'`, e.Practice.ID, accepted.StaffID)
+	if joined != role+"/"+employmentType {
+		t.Fatalf("joined entry = %s, want %s/%s", joined, role, employmentType)
+	}
+}
+
+// TestAcceptInviteHandler_JoinsWithAChangeThatCommitsFirst is the race a
+// change makes possible by keeping the token: accept reads the offer, the
+// Owner narrows it, and accept must not then write the wider one it read.
+func TestAcceptInviteHandler_JoinsWithAChangeThatCommitsFirst(t *testing.T) {
+	e, _ := newInviteeEnv(t, "narrowed-uid", "narrowed@example.com")
+	invitationID, token := e.invite("narrowed@example.com", "{owner}", employeeType, time.Now().Add(time.Hour))
+
+	change, err := e.DB.Admin.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("begin change: %v", err)
+	}
+	defer func() { _ = change.Rollback() }()
+	if _, err := change.ExecContext(t.Context(),
+		`UPDATE practice_invitations SET roles = '{doula}', employment_type = 'contractor' WHERE id = $1`, invitationID); err != nil {
+		t.Fatalf("change invitation: %v", err)
+	}
+
+	status := make(chan int, 1)
+	go func() {
+		status <- postWithoutT(e.URL("/api/staff/accept-invite"), staffauth.AcceptInviteRequest{
+			InviteToken: token, FirstName: "Nar", LastName: "Rowed", WorkState: "NY",
+		})
+	}()
+	awaitAWaitingLock(t, e.DB)
+	if err := change.Commit(); err != nil {
+		t.Fatalf("commit change: %v", err)
+	}
+
+	if got := <-status; got != http.StatusOK {
+		t.Fatalf("accept status = %d, want %d", got, http.StatusOK)
+	}
+	got := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT array_to_string(pm.roles, ',') || '/' || pm.employment_type::text
+		   FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
+		  WHERE pm.practice_id = $1 AND s.email = 'narrowed@example.com'`, e.Practice.ID)
+	if got != doulaRole+"/"+contractorType {
+		t.Fatalf("membership = %s, want the narrowed doula/contractor", got)
+	}
+}
+
+// TestUpdateInvitationHandler_RecordsEachHalfThatMoved: who changed it,
+// when, and from what to what, one row a half, and none for a save that
+// moved nothing.
+func TestUpdateInvitationHandler_RecordsEachHalfThatMoved(t *testing.T) {
+	cases := []struct {
+		name string
+		next staffauth.UpdateMembershipRequest
+		want []string
+	}{
+		{"both halves", asAdminContractor, []string{"doula>admin|", "|employee>contractor"}},
+		{"the roles alone", staffauth.UpdateMembershipRequest{Roles: []string{adminRole, doulaRole}, EmploymentType: employeeType}, []string{"doula>admin,doula|"}},
+		{"nothing", staffauth.UpdateMembershipRequest{Roles: []string{doulaRole}, EmploymentType: employeeType}, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _ := newInviteeEnv(t, "recorded-uid", "recorded@example.com")
+			invitationID, _ := e.inviteLive("recorded@example.com", employeeType)
+
+			reqtest.ExpectStatus(t, http.MethodPatch, e.URL(invitationMembershipPath(e.Practice.ID, invitationID)), http.StatusOK,
+				e.SignedIn, reqtest.JSON(tc.next))
+
+			entries := readInvitationActivity(t, e.DB, e.Practice.ID)
+			for _, entry := range entries {
+				if entry.action != string(activity.ActionStaffInvitationChanged) || entry.actor != e.Staff.ID || entry.invitationID != invitationID || entry.at.IsZero() {
+					t.Fatalf("entry = %+v, want a change to %s by %s", entry, invitationID, e.Staff.ID)
+				}
+			}
+			moved := testdb.Scalar[string](t, e.DB.Admin,
+				`SELECT COALESCE(string_agg(
+				        COALESCE((diff->'roles'->>'from') || '>' || (diff->'roles'->>'to'), '') || '|' ||
+				        COALESCE((diff->'employmentType'->>'from') || '>' || (diff->'employmentType'->>'to'), ''), ' ' ORDER BY diff ? 'employmentType'), '')
+				   FROM activity WHERE practice_id = $1 AND action = 'staff_invitation_changed'`, e.Practice.ID)
+			if want := strings.Join(tc.want, " "); moved != want || len(entries) != len(tc.want) {
+				t.Fatalf("recorded %q in %d rows, want %q", moved, len(entries), want)
+			}
+		})
+	}
+}
+
+// TestUpdateInvitationHandler_Refuses covers each Invitation that cannot
+// be changed and each answer the Membership edit would refuse, and that a
+// refusal leaves the row as it was.
+func TestUpdateInvitationHandler_Refuses(t *testing.T) {
+	cases := []struct {
+		name      string
+		next      staffauth.UpdateMembershipRequest
+		expiresIn time.Duration
+		settle    string
+		want      int
+		message   string
+	}{
+		{"already accepted", asAdminContractor, time.Hour,
+			settleAccepted,
+			http.StatusConflict, "This invitation has been accepted, so you cannot change it."},
+		{"revoked", asAdminContractor, time.Hour,
+			settleRevoked,
+			http.StatusConflict, "This invitation has been revoked, so you cannot change it."},
+		{"expired", asAdminContractor, -time.Hour, "",
+			http.StatusConflict, "This invitation has expired, so you cannot change it."},
+		{"an empty role set", staffauth.UpdateMembershipRequest{EmploymentType: employeeType}, time.Hour, "", http.StatusBadRequest, ""},
+		{"an unknown role", staffauth.UpdateMembershipRequest{Roles: []string{"janitor"}, EmploymentType: employeeType}, time.Hour, "", http.StatusBadRequest, ""},
+		{"an unknown employment type", staffauth.UpdateMembershipRequest{Roles: []string{doulaRole}, EmploymentType: "seasonal"}, time.Hour, "", http.StatusBadRequest, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _ := newInviteeEnv(t, "refused-uid", "refused@example.com")
+			invitationID, _ := e.invite("refused@example.com", "{doula}", employeeType, time.Now().Add(tc.expiresIn))
+			if tc.settle != "" {
+				e.Exec(tc.settle, invitationID, e.Staff.ID)
+			}
+
+			refusal := apierrtest.Expect(t, http.MethodPatch, e.URL(invitationMembershipPath(e.Practice.ID, invitationID)), tc.want,
+				e.SignedIn, reqtest.JSON(tc.next))
+
+			if tc.message != "" && refusal.Message != tc.message {
+				t.Fatalf("message = %q, want %q", refusal.Message, tc.message)
+			}
+			requireUnchanged(t, e.DB, invitationID)
+		})
+	}
+
+	t.Run("not JSON", func(t *testing.T) {
+		e, _ := newInviteeEnv(t, "refused-uid", "refused@example.com")
+		invitationID, _ := e.inviteLive("refused@example.com", employeeType)
+		reqtest.ExpectStatus(t, http.MethodPatch, e.URL(invitationMembershipPath(e.Practice.ID, invitationID)), http.StatusBadRequest,
+			e.SignedIn, reqtest.RawJSON([]byte(notJSON)))
+	})
+
+	t.Run("another Practice's", func(t *testing.T) {
+		e, _ := newInviteeEnv(t, "refused-uid", "refused@example.com")
+		otherOwnerID, otherPracticeID := seedOwnerMembership(t, e.DB, "other-practice-owner")
+		invitationID := seedInvitation(t, e.DB, otherPracticeID, otherOwnerID, "theirs@example.com", "{doula}", employeeType, time.Now().Add(time.Hour))
+
+		reqtest.ExpectStatus(t, http.MethodPatch, e.URL(invitationMembershipPath(e.Practice.ID, invitationID)), http.StatusNotFound,
+			e.SignedIn, reqtest.JSON(asAdminContractor))
+		requireUnchanged(t, e.DB, invitationID)
+	})
+}
+
+// requireUnchanged requires invitationID to still offer the Doula and
+// employee Membership it was seeded with.
+func requireUnchanged(t *testing.T, db *testdb.DB, invitationID string) {
+	t.Helper()
+	got := testdb.Scalar[string](t, db.Admin,
+		`SELECT array_to_string(roles, ',') || '/' || employment_type::text FROM practice_invitations WHERE id = $1`, invitationID)
+	if got != doulaRole+"/"+employeeType {
+		t.Fatalf("invitation offers %s, want it left doula/employee", got)
+	}
+}
+
+// TestUpdateInvitationHandler_OnlyAnOwner: the seat that may change a
+// joined person's Membership is the seat that may change an invited
+// person's, so an Admin cannot turn a pending Invitation into an Owner.
+func TestUpdateInvitationHandler_OnlyAnOwner(t *testing.T) {
+	for _, role := range []string{adminRole, doulaRole} {
+		t.Run(role, func(t *testing.T) {
+			db := testdb.New(t)
+			uid := role + "-changes"
+			practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, uid, []string{role}, employeeType)
+			invitationID := seedInvitation(t, db, practiceID, staffID, "kept@example.com", "{doula}", employeeType, time.Now().Add(time.Hour))
+			srv, session, _ := newInviteServer(t, db, uid)
+			defer srv.Close()
+
+			reqtest.ExpectStatus(t, http.MethodPatch, srv.URL+invitationMembershipPath(practiceID, invitationID), http.StatusForbidden,
+				reqtest.Session(session), reqtest.JSON(staffauth.UpdateMembershipRequest{Roles: []string{ownerRole}, EmploymentType: employeeType}))
+			requireUnchanged(t, db, invitationID)
+		})
+	}
 }

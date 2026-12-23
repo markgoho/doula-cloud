@@ -56,6 +56,7 @@
 			border-radius: var(--radius-field);
 			font-family: var(--font-family-base);
 			font-size: var(--text-body-sm-size);
+			overflow-wrap: anywhere;
 		}
 
 		p {

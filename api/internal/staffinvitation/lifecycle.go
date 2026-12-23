@@ -102,6 +102,16 @@ var TransitionReinvite = Transition{
 	Action:   activity.ActionStaffInvitationResent,
 }
 
+// TransitionChange rewrites what an open Invitation offers, its roles and
+// employment type, and leaves the token and the expiry as they are: the
+// link already mailed keeps working and opens the new offer. A lapsed one
+// is refused, because its link opens nothing until it is sent again.
+var TransitionChange = Transition{
+	Act:      "change it",
+	Requires: []State{StatePending},
+	Action:   activity.ActionStaffInvitationChanged,
+}
+
 // TransitionAccept turns a pending, unexpired Invitation into a
 // Membership.
 var TransitionAccept = Transition{Act: "accept it", Requires: []State{StatePending}}
@@ -116,7 +126,7 @@ var TransitionRevoke = Transition{
 }
 
 // Transitions is every declared move, walked by lifecycle_test.go.
-var Transitions = []Transition{TransitionInvite, TransitionReinvite, TransitionAccept, TransitionRevoke}
+var Transitions = []Transition{TransitionInvite, TransitionReinvite, TransitionChange, TransitionAccept, TransitionRevoke}
 
 // Check reports whether current is one of the states t may start from
 // (ok=true, no refusal), or, if not, the sentence a person reads saying
@@ -154,12 +164,37 @@ type Diff struct {
 	ExpiresAt      time.Time `json:"expiresAt,omitzero"`
 }
 
+// FromTo is one fact's value before and after a change.
+type FromTo struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// ChangeDiff is TransitionChange's activity diff: which Invitation, and the
+// half that moved. Roles are comma-separated, as a Membership's own
+// roles_changed entry holds them, so one reader words both.
+type ChangeDiff struct {
+	InvitationID   string `json:"invitationId"`
+	Roles          FromTo `json:"roles,omitzero"`
+	EmploymentType FromTo `json:"employmentType,omitzero"`
+}
+
 // Record writes t's activity row against the Practice, in tx, at the
 // instant the move itself wrote (the caller's clock.Now(ctx)), so "who
 // invited this person, who sent it again, who withdrew it, and when" has
 // an answer on the Practice's feed. Must run with app.current_practice_id
 // set to practiceID.
 func Record(ctx context.Context, tx *sql.Tx, t Transition, practiceID, actorStaffID string, at time.Time, d Diff) error {
+	return record(ctx, tx, t, practiceID, actorStaffID, at, d)
+}
+
+// RecordChange writes TransitionChange's activity row, as Record does for
+// every other move.
+func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, at time.Time, d ChangeDiff) error {
+	return record(ctx, tx, TransitionChange, practiceID, actorStaffID, at, d)
+}
+
+func record(ctx context.Context, tx *sql.Tx, t Transition, practiceID, actorStaffID string, at time.Time, d any) error {
 	if t.Action == "" {
 		return fmt.Errorf("staffinvitation: %q records no activity row of its own", t.Act)
 	}

@@ -62,8 +62,8 @@ type StaffSummary struct {
 // asked to join and has not answered yet. It is deliberately a different
 // shape from StaffSummary rather than a member row with a flag -- a
 // pending Invitation has no person behind it, so it has no name, no
-// staff id, and nothing a Membership action can be taken against beyond
-// revoking it (#261).
+// staff id, and nothing a Membership action can be taken against: an Owner
+// changes what it offers or revokes it (#261, #3762).
 type InvitationSummary struct {
 	InvitationID string   `json:"invitationId"`
 	Address      string   `json:"address"`

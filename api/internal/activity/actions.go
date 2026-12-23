@@ -107,13 +107,17 @@ const (
 	// ActionFoundingGrantIssued is a Platform operator's founding grant,
 	// from ops (#2482) -- diff staffCount, credits.
 	ActionFoundingGrantIssued PracticeAction = "founding_grant_issued"
-	// ActionStaffInvited, ActionStaffInvitationResent and
+	// ActionStaffInvited, ActionStaffInvitationResent,
+	// ActionStaffInvitationChanged and
 	// ActionStaffInvitationRevoked are a Staff Invitation's own moves
-	// (staffinvitation.Transitions): sent, sent again, withdrawn -- diff
-	// invitationId, plus roles, employmentType and expiresAt on a send.
+	// (staffinvitation.Transitions): sent, sent again, changed,
+	// withdrawn -- diff invitationId, plus roles, employmentType and
+	// expiresAt on a send, and the from and to of the half that moved on a
+	// change.
 	// Accepting one writes the Membership's 'joined' row instead.
 	ActionStaffInvited           PracticeAction = "staff_invited"
 	ActionStaffInvitationResent  PracticeAction = "staff_invitation_resent"
+	ActionStaffInvitationChanged PracticeAction = "staff_invitation_changed"
 	ActionStaffInvitationRevoked PracticeAction = "staff_invitation_revoked"
 	// ActionRequestLinkTurnedOn and ActionRequestLinkTurnedOff are an
 	// Owner's switch on the Practice's request link (#3174, ADR-0070):

@@ -148,11 +148,9 @@ export const fixture: RouteFixture = {
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/staff',
 	/*
-	 * An Owner. Since #2041 the roster reads no session predicate at all
-	 * -- the one row action gated on the role, "Send a recovery code",
-	 * moved to the Staff member's own page -- so an Owner and an Admin,
-	 * the only two sessions the roster endpoint answers, draw one tree,
-	 * and there is no variant for an Admin to name.
+	 * An Owner. The other session the roster endpoint answers is an
+	 * Admin's, whose page is this one without Change on a pending
+	 * invitation (#3762): a strict subset, so it is not a variant.
 	 */
 	pageData: {
 		session: {

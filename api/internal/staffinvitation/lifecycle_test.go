@@ -46,6 +46,7 @@ func TestTransitions_TableIsComplete(t *testing.T) {
 	wants := map[string]want{
 		"invite this address": {nil, activity.ActionStaffInvited},
 		"send it again":       {[]staffinvitation.State{staffinvitation.StatePending, staffinvitation.StateExpired}, activity.ActionStaffInvitationResent},
+		"change it":           {[]staffinvitation.State{staffinvitation.StatePending}, activity.ActionStaffInvitationChanged},
 		"accept it":           {[]staffinvitation.State{staffinvitation.StatePending}, ""},
 		"revoke it":           {[]staffinvitation.State{staffinvitation.StatePending, staffinvitation.StateExpired}, activity.ActionStaffInvitationRevoked},
 	}

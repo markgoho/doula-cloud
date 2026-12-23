@@ -133,6 +133,16 @@ const msgInvitationUnusable = "invitation not found, already accepted, or revoke
 // two sentences differing only in the step they name.
 const MsgNoAddressToAcceptAnInvitation = "your account has no verified email address, so it cannot accept an invitation"
 
+// refuseUnmatchedInvite answers an acceptance whose read or write matched
+// no Invitation as an unusable link, and anything else as our failure.
+func refuseUnmatchedInvite(err error) (AcceptInviteResponse, int, apierr.Code, string, map[string]string) {
+	if errors.Is(err, sql.ErrNoRows) {
+		return AcceptInviteResponse{}, http.StatusNotFound, apierr.CodeLinkUnusable, msgInvitationUnusable, nil
+	}
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return AcceptInviteResponse{}, http.StatusInternalServerError, "", apierr.MsgInternalError, nil
+}
+
 // acceptInvite does the work in the order the RLS policies demand: look
 // the Invitation up through practice_invitations_accept_lookup (00039)
 // while no Practice context is set, resolve or create the staff row
@@ -167,12 +177,8 @@ func acceptInvite(ctx context.Context, tx *sql.Tx, verified authn.VerifiedToken,
 		 WHERE token_digest = $1`,
 		digest,
 	).Scan(&inv.id, &inv.practiceID, &inv.address, &inv.roles, &inv.employmentType, &inv.status, &inv.expiresAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return AcceptInviteResponse{}, http.StatusNotFound, apierr.CodeLinkUnusable, msgInvitationUnusable, nil
-	}
 	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return AcceptInviteResponse{}, http.StatusInternalServerError, "", apierr.MsgInternalError, nil
+		return refuseUnmatchedInvite(err)
 	}
 
 	// TransitionAccept's own refusal sentence is not what this answers: an
@@ -233,23 +239,19 @@ func acceptInvite(ctx context.Context, tx *sql.Tx, verified authn.VerifiedToken,
 	// accepted_at is that same instant. It is the first write after the
 	// read, so a withdrawal arriving later waits on this row's lock and
 	// finds it accepted.
-	result, err := tx.ExecContext(ctx,
+	//
+	// What she joins with is what this write returns, not what the read
+	// above saw: an Owner's change keeps the token (TransitionChange), so
+	// one that commits in between still matches here.
+	err = tx.QueryRowContext(ctx,
 		`UPDATE practice_invitations
 		    SET status = 'accepted', accepted_staff_id = $1, accepted_at = $3
-		  WHERE id = $2 AND status = 'pending' AND token_digest = $4`,
+		  WHERE id = $2 AND status = 'pending' AND token_digest = $4
+		  RETURNING array_to_string(roles, ','), employment_type::text`,
 		staffID, inv.id, now, digest,
-	)
+	).Scan(&inv.roles, &inv.employmentType)
 	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return AcceptInviteResponse{}, http.StatusInternalServerError, "", apierr.MsgInternalError, nil
-	}
-	moved, err := result.RowsAffected()
-	if err != nil {
-		// coverage:ignore reason: driver RowsAffected failure, not exercised by unit tests
-		return AcceptInviteResponse{}, http.StatusInternalServerError, "", apierr.MsgInternalError, nil
-	}
-	if moved == 0 {
-		return AcceptInviteResponse{}, http.StatusNotFound, apierr.CodeLinkUnusable, msgInvitationUnusable, nil
+		return refuseUnmatchedInvite(err)
 	}
 
 	if _, err := tx.ExecContext(ctx,

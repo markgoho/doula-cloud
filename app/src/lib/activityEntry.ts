@@ -193,6 +193,7 @@ const TITLES: Record<string, string> = {
 	founding_grant_issued: 'Founding credits given',
 	staff_invited: 'Staff invited',
 	staff_invitation_resent: 'Invitation sent again',
+	staff_invitation_changed: 'Invitation changed',
 	staff_invitation_revoked: 'Invitation revoked',
 	request_link_turned_on: 'Request link on',
 	request_link_turned_off: 'Request link off',

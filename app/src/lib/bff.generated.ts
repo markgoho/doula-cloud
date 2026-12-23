@@ -2461,6 +2461,12 @@ export interface StaffauthStaffSummary {
 	hasNpi: boolean;
 }
 
+export interface StaffauthUpdateInvitationResponse {
+	invitationId: string;
+	roles: string[];
+	employmentType: string;
+}
+
 export interface StaffauthUpdateMembershipResponse {
 	staffId: string;
 	roles: string[];
@@ -2966,6 +2972,7 @@ export interface BffRoutes {
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/place': VisitPlaceResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitScheduleResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing': VisitTimingResponse;
+	'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership': StaffauthUpdateInvitationResponse;
 	'PATCH /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthUpdateMembershipResponse;
 	'POST /api/clearinghouse/webhook': void;
 	'POST /api/internal/billing/queue-date-reminders': void;

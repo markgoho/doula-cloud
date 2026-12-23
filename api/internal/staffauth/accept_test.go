@@ -268,10 +268,10 @@ func TestAcceptInviteHandler_Refuses(t *testing.T) {
 			want: http.StatusGone, code: apierr.CodeLinkUnusable, wantStatus: statusPending},
 		{name: "a token nobody holds", email: invited, unknown: true, want: http.StatusNotFound, code: apierr.CodeLinkUnusable},
 		{name: "a revoked Invitation", email: invited, expiresIn: time.Hour,
-			settle: `UPDATE practice_invitations SET status = 'revoked', revoked_by = $2, revoked_at = now() WHERE id = $1`,
+			settle: settleRevoked,
 			want:   http.StatusNotFound, code: apierr.CodeLinkUnusable, wantStatus: statusRevoked},
 		{name: "an accepted Invitation", email: invited, expiresIn: time.Hour,
-			settle: `UPDATE practice_invitations SET status = 'accepted', accepted_staff_id = $2, accepted_at = now() WHERE id = $1`,
+			settle: settleAccepted,
 			want:   http.StatusNotFound, code: apierr.CodeLinkUnusable, wantStatus: statusAccepted},
 	}
 	for _, tc := range cases {
@@ -329,7 +329,7 @@ func TestAcceptInviteHandler_LosesToAWithdrawalThatCommitsFirst(t *testing.T) {
 	awaitAWaitingLock(t, e.DB)
 
 	if _, err := withdrawal.ExecContext(t.Context(),
-		`UPDATE practice_invitations SET status = 'revoked', revoked_by = $2, revoked_at = now() WHERE id = $1`,
+		settleRevoked,
 		invitationID, e.Staff.ID,
 	); err != nil {
 		t.Fatalf("withdraw: %v", err)
