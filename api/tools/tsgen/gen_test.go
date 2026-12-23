@@ -466,3 +466,22 @@ func TestRenderFor_WritesAUnionOfStringsAndRefusesANameTaken(t *testing.T) {
 type Taken struct {
 	Name string `json:"name"`
 }
+
+func TestRenderFor_GivesEachValueOfALongUnionItsOwnLine(t *testing.T) {
+	routes := []tsgen.Route{{Method: "GET", Path: "/x", Responses: []reflect.Type{reflect.TypeFor[apierr.NoBody]()}}}
+	out, err := tsgen.RenderFor("../..", routes, tsgen.Target{Strings: map[string][]string{
+		"Short": {"a", "b", "c", "d", "e", "f"},
+		"Long":  {"a", "b", "c", "d", "e", "f", "g"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"export type Short = 'a' | 'b' | 'c' | 'd' | 'e' | 'f';\n",
+		"export type Long =\n\t| 'a'\n\t| 'b'\n\t| 'c'\n\t| 'd'\n\t| 'e'\n\t| 'f'\n\t| 'g';\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("out has no %q:\n%s", want, out)
+		}
+	}
+}
