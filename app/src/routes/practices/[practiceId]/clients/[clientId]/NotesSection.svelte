@@ -14,6 +14,7 @@
 	import { practiceZoneNote } from '#lib/practiceZone.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { isOffline } from '#lib/readWords.js';
+	import { readAgainWithSignal } from '#lib/signalState.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -69,13 +70,14 @@
 
 	async function load() {
 		readError = '';
-		isLoaded = false;
+		isLoaded &&= notes.items.length > 0;
 		try {
 			notes.reset(await loadClientNotes(apiFetchWithSession, practiceId, clientId));
 		} catch (error) {
 			readError = noteReadWords(error);
 		} finally {
 			isLoaded = true;
+			readAgainWithSignal(notes, () => void load());
 		}
 	}
 

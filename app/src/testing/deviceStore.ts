@@ -2,7 +2,7 @@
  * What a spec needs to stand where the BFF and the browser stand: the cookie the
  * BFF sets, and the rows as they are on the disk, read without the store.
  */
-import { type AllowedCopy, deviceSecret, replaceCopy } from '#lib/deviceStore.js';
+import { type AllowedCopy, ENGAGEMENT_ROW, deviceSecret, keepRows, replaceCopy } from '#lib/deviceStore.js';
 
 export const PRACTICE = 'practice-1';
 export const SECRET = 'A'.repeat(43);
@@ -44,6 +44,20 @@ export async function signedInWith(
 	await replaceCopy(practiceId, deviceSecret()!, copy);
 }
 
+/**
+Keeps one row as if it had just been read, and says whether it was kept.
+*/
+export async function didKeep(
+	practiceId: string,
+	engagementId: string,
+	name: string,
+	value: unknown,
+	at = Date.now()
+): Promise<boolean> {
+	const refused = await keepRows(practiceId, [{ engagementId, name, value }], { at, secret: deviceSecret() ?? '' });
+	return refused.length === 0;
+}
+
 interface Answering {
 	readonly result: unknown;
 	readonly error: DOMException | null;
@@ -74,7 +88,7 @@ export async function rawRows(store: 'holder' | 'kept' | 'unsent'): Promise<Reco
 
 export async function engagementsKept(): Promise<unknown[]> {
 	const rows = await rawRows('kept');
-	return rows.map(({ engagementId }) => engagementId);
+	return rows.filter(({ name }) => name === ENGAGEMENT_ROW).map(({ engagementId }) => engagementId);
 }
 
 /**

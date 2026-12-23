@@ -6,6 +6,8 @@ import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
 import { forgetPictures } from './personPictures.svelte.js';
 import { forgetHeldReads } from './heldReads.svelte.js';
+import { forgetWaiting } from './deviceReads.js';
+import { forgetSignal } from './signalState.svelte.js';
 import { deviceSecret, forgetAtSignOut } from './deviceStore.js';
 import type { SignOutOutcome } from './signOutOutcome.js';
 
@@ -101,6 +103,8 @@ export async function signOutOfSession({
 	forgetRecordNames();
 	forgetPictures();
 	forgetHeldReads();
+	forgetWaiting();
+	forgetSignal();
 	await bestEffort(() => forgetAtSignOut(secret), DELETE_COPY_TIMEOUT_MS);
 	return { ok: true };
 }

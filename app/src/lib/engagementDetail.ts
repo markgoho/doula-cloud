@@ -862,6 +862,18 @@ export async function downloadAttachment(
 	return response.blob();
 }
 
+/*
+ * A picture that cannot be fetched, as with no signal (#1931), leaves its Message
+ * its file name and does not take the thread with it.
+ */
+async function previewOrNothing(read: () => Promise<Response>): Promise<Response | undefined> {
+	try {
+		return await read();
+	} catch {
+		return undefined;
+	}
+}
+
 /**
  * Object URLs for the image attachments in `items` that do not already
  * have one, keyed by message id.
@@ -889,8 +901,10 @@ export async function loadAttachmentPreviews(
 	const loaded: Record<string, string> = {};
 	await Promise.all(
 		wanted.map(async (message) => {
-			const response = await fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId: message.messageId }));
-			if (!response.ok) return;
+			const response = await previewOrNothing(() =>
+				fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId: message.messageId }))
+			);
+			if (!response?.ok) return;
 			loaded[message.messageId] = URL.createObjectURL(await response.blob());
 		})
 	);

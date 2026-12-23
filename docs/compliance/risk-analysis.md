@@ -33,7 +33,7 @@ For each system: what ePHI it holds, how it gets there, how it is protected toda
 | S8 | Cloud Storage `doula-cloud-site-data` | The public Practice-page bundle: what a Practice chose to publish. Private bucket, no versioning, no soft delete | `terraform/storage.tf` (#3341) |
 | S9 | Stedi (from the production upgrade) | Eligibility requests and responses, claims, acknowledgments, remittances, for the transactions it translates. Retention is Stedi's, not read here | `docs/research/hipaa-role-on-the-claims-route.md` |
 | S10 | The founder's workstation (WSL on `garoffice-wsl`, a Mac) and any worktree | `.env.local` holds a real account-level Mailgun key (`docs/environment.md`, "Mailgun"); gcloud and Cloud SQL credentials; local Postgres with synthetic data only | `docs/environment.md`; ADR-0034 (apply runs from the laptop) |
-| S11 | The browser of each Staff member who is a Doula on an Engagement | An encrypted copy of what #1930 and #1931 keep about the Clients of their granted Attachments. Today that is each Client's name. Nothing on a Client's own device | ADR-0059 as amended 2026-12-23; `app/src/lib/deviceStore.ts` |
+| S11 | The browser of each Staff member who is a Doula on an Engagement | An encrypted copy, for the Clients of their granted Attachments, of the Client's details and notes, the Engagement, its Visits and Visit notes, Messages, on-call days, handoff notes, Birth Plan and Care Plan (#1930, #1931). No amount of money, attachment or picture. Beside them, the Staff member's own name and roles and the Practice's name and settings. Nothing on a Client's own device | ADR-0059 as amended 2026-12-23; `app/src/lib/deviceStore.ts`, and `keptRoutes.ts`, which names every answer that is kept |
 
 ### In motion
 

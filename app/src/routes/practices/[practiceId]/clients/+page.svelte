@@ -43,6 +43,7 @@
 		whenAtRest,
 		writesSoFar
 	} from '#lib/heldReads.svelte.js';
+	import { readAgainWithSignal, signalState } from '#lib/signalState.svelte.js';
 	import type { LabeledValue } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -492,7 +493,8 @@
 
 	const resultText = $derived.by(() => {
 		const count = shownTotal !== undefined && clients.hasMore ? shownTotal : clients.items.length;
-		return `${count} ${count === 1 ? 'Client' : 'Clients'}`;
+		const words = `${count} ${count === 1 ? 'Client' : 'Clients'}`;
+		return signalState.savedAt === undefined ? words : `${words} on this device`;
 	});
 
 	const csv = new CsvDownload<typeof shown>();
@@ -644,6 +646,8 @@
 			error = LOAD_FAILED;
 			isLoaded = false;
 			isRefreshing = false;
+		} finally {
+			readAgainWithSignal(clients, () => void loadFirstPage(appliedView()));
 		}
 	}
 

@@ -73,6 +73,31 @@ The name of the row each Engagement in the BFF's answer is kept under.
 export const ENGAGEMENT_ROW = 'engagement';
 
 /**
+Where a row stands that is about the Practice or the person and no one Engagement
+(#1931). It is kept only beside an Engagement the BFF named, and goes with the
+last of them.
+*/
+export const PRACTICE_ROWS = 'practice';
+
+/**
+What to keep: its Engagement, or `PRACTICE_ROWS`, and its own name, which is
+readable by anyone with the device and so says nothing about a person.
+*/
+export interface NewRow {
+	engagementId: string;
+	name: string;
+	value: unknown;
+}
+
+/**
+What was kept, and when it was asked for.
+*/
+export interface Kept<T> {
+	value: T;
+	at: number;
+}
+
+/**
 The live Staff session's device secret, or undefined once the session has ended
 and on the Client portal, which keeps nothing.
 */
@@ -138,6 +163,11 @@ async function unseal<T>(key: CryptoKey, place: readonly string[], { iv, data }:
 	const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData }, key, data);
 	return { value: JSON.parse(new TextDecoder().decode(plain)) as T };
 }
+
+const openRow = async <T>(key: CryptoKey, row: KeptRow): Promise<Kept<T>> => {
+	const { value } = await unseal<Kept<T>>(key, placeOf(row), row);
+	return value;
+};
 
 const placeOf = (row: Omit<KeptRow, keyof Sealed>) => [row.staffId, row.practiceId, row.engagementId, row.name];
 const unsentPlace = (staffId: string, id: string) => ['unsent', staffId, id];
@@ -243,7 +273,7 @@ export async function replaceCopy(practiceId: string, secret: string, allowed: A
 		const rows = await Promise.all(
 			allowed.engagements.map(async (engagement): Promise<KeptRow> => {
 				const row = { staffId, practiceId, engagementId: engagement.engagementId, name: ENGAGEMENT_ROW };
-				return { ...row, ...(await seal(key, placeOf(row), engagement)) };
+				return { ...row, ...(await seal(key, placeOf(row), { value: engagement, at: Date.now() })) };
 			})
 		);
 		const named = new Set(rows.map(({ engagementId }) => engagementId));
@@ -255,7 +285,7 @@ export async function replaceCopy(practiceId: string, secret: string, allowed: A
 				return;
 			}
 			const keys = await answerTo<string[][]>(stores.kept.getAllKeys(startingWith(staffId, practiceId)));
-			for (const each of keys) if (!named.has(each[2]!)) stores.kept.delete(each);
+			for (const each of keys) if (!(named.has(each[2]!) || (each[2] === PRACTICE_ROWS && named.size > 0))) stores.kept.delete(each);
 		});
 		if (deviceSecret() !== secret) return;
 		await inOneTransaction({ isMade: true }, async (stores) => {
@@ -295,44 +325,103 @@ async function currentHolder(): Promise<CurrentHolder | undefined> {
 	return holder?.session === session ? { secret, key, holder } : undefined;
 }
 
+const keysOf = ({ kept }: Stores, staffId: string, practiceId: string) =>
+	answerTo<string[][]>(kept.getAllKeys(startingWith(staffId, practiceId)));
+
 /**
-Keeps one more thing about an Engagement, under a name of its own, and says
-whether it was kept. Refused for an Engagement the BFF's last answer did not name.
-@knipignore the caller is #1931's
+Keeps rows of one Practice as the answer to a request sent at `at` by the session
+`secret` belongs to. A row that is already newer stays. Answers with the rows the
+device may not keep: their Engagement is not one the BFF's last answer named, or
+none is.
 */
-export async function didKeep(practiceId: string, engagementId: string, name: string, value: unknown): Promise<boolean> {
-	const isKept = await orNothing(async () => {
-		const current = await currentHolder();
-		if (current === undefined) return false;
-		const row = { staffId: current.holder.staffId, practiceId, engagementId, name };
-		const sealed = await seal(current.key, placeOf(row), value);
-		return inOneTransaction({ isMade: false }, async ({ kept }) => {
-			const named = await answerTo<number>(kept.count(placeOf({ ...row, name: ENGAGEMENT_ROW })));
-			if (named === 0 || deviceSecret() !== current.secret) return false;
-			kept.put({ ...row, ...sealed });
-			return true;
-		});
+export async function keepRows(
+	practiceId: string,
+	rows: readonly NewRow[],
+	{ at, secret }: { at: number; secret: string }
+): Promise<readonly NewRow[]> {
+	const refused = await orNothing(() =>
+		navigator.locks.request('doulacloud-device-rows', async () => {
+			const current = await currentHolder();
+			if (current?.secret !== secret) return rows;
+			const { key, holder } = current;
+			const { staffId } = holder;
+			const before = await rowsOf(current, practiceId);
+			const newer = new Set(before.filter((row) => row.at > at).map((row) => JSON.stringify([row.engagementId, row.name])));
+			const sealed = await Promise.all(
+				rows
+					.filter((row) => !newer.has(JSON.stringify([row.engagementId, row.name])))
+					.map(async ({ engagementId, name, value }) => {
+						const place = { staffId, practiceId, engagementId, name };
+						return { ...place, ...(await seal(key, placeOf(place), { value, at })) };
+					})
+			);
+			return inOneTransaction({ isMade: false }, async (stores) => {
+				const keys = await keysOf(stores, staffId, practiceId);
+				const named = new Set(keys.filter((each) => each[3] === ENGAGEMENT_ROW).map((each) => each[2]!));
+				if (named.size > 0) named.add(PRACTICE_ROWS);
+				if (deviceSecret() !== secret) return rows;
+				for (const row of sealed) if (named.has(row.engagementId)) stores.kept.put(row);
+				return rows.filter((row) => !named.has(row.engagementId));
+			});
+		})
+	);
+	return refused ?? rows;
+}
+
+async function rowsOf(
+	{ key, holder }: CurrentHolder,
+	practiceId: string,
+	isWanted: (row: KeptRow) => boolean = () => true
+): Promise<(Kept<unknown> & NewRow)[]> {
+	const rows = await inOneTransaction({ isMade: false }, ({ kept }) =>
+		answerTo<KeptRow[]>(kept.getAll(startingWith(holder.staffId, practiceId)))
+	);
+	const opened = (rows ?? []).filter((row) => isWanted(row)).map(async (row) => {
+		const { engagementId, name } = row;
+		return { engagementId, name, ...(await openRow<unknown>(key, row)) };
 	});
-	return isKept ?? false;
+	return Promise.all(opened);
+}
+
+/**
+Every row of one name that one Practice's Engagements have.
+*/
+export async function readRows<T>(practiceId: string, name: string): Promise<(Kept<T> & { engagementId: string })[]> {
+	const rows = await orNothing(async () => {
+		const current = await currentHolder();
+		return current && rowsOf(current, practiceId, (row) => row.name === name);
+	});
+	return (rows ?? []) as (Kept<T> & NewRow)[];
 }
 
 /**
 What was kept under that name. Wrapped, so nothing found is not mistaken for a
 value.
-@knipignore the caller is #1931's
 */
-export async function readKept<T>(
-	practiceId: string,
-	engagementId: string,
-	name: string
-): Promise<{ value: T } | undefined> {
+export async function readKept<T>(practiceId: string, engagementId: string, name: string): Promise<Kept<T> | undefined> {
 	return orNothing(async () => {
 		const current = await currentHolder();
 		if (current === undefined) return;
 		const place = placeOf({ staffId: current.holder.staffId, practiceId, engagementId, name });
 		const row = await inOneTransaction({ isMade: false }, ({ kept }) => answerTo<KeptRow | undefined>(kept.get(place)));
-		return row && unseal<T>(current.key, place, row);
+		return row && openRow<T>(current.key, row);
 	});
+}
+
+/**
+Deletes what the BFF refused: one row of an Engagement, or all of it.
+*/
+export async function forgetRows(practiceId: string, engagementId: string, name?: string): Promise<void> {
+	await orNothing(() =>
+		inOneTransaction({ isMade: false }, async (stores) => {
+			const keys = await answerTo<string[][]>(stores.kept.getAllKeys());
+			for (const key of keys) {
+				if (key[1] === practiceId && key[2] === engagementId && (name === undefined || key[3] === name)) {
+					stores.kept.delete(key);
+				}
+			}
+		})
+	);
 }
 
 async function unsentKeyOf({ key, holder }: CurrentHolder): Promise<CryptoKey> {

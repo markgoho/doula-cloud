@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { chromium, expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { chromium, expect, test, type APIRequestContext } from '@playwright/test';
 import { signIn } from './auth';
 import { bffPath, bffUrl } from './bffUrl';
-import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
+import { engagementsOnDevice, readDevice, signInThroughTheForm } from './device';
+import { API_URL } from './ports';
 import { seedClient, seedPortalClient, signInPortalClient } from './portalClient';
 import { eraseClientRecord, seedEngagement } from './stack';
 import { seedFoundingOwner } from './staffSignup';
@@ -32,45 +33,6 @@ async function seedDoulaWithTwoClients(request: APIRequestContext) {
 	}
 	return { ...owner, headers, engagements };
 }
-
-async function signInThroughTheForm(page: Page, { email, password, practiceId }: { email: string; password: string; practiceId: string }) {
-	await page.goto(`${PREVIEW_SERVER_ORIGIN}/login`);
-	await page.getByLabel('Email address').fill(email);
-	await page.getByLabel('Password').fill(password);
-	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
-}
-
-/**
-The Engagement of every row on the device, and every row's bytes as text, read
-without the app. Undefined where there is no database.
-*/
-async function readDevice(page: Page): Promise<{ engagementIds: string[]; text: string } | undefined> {
-	return page.evaluate(async () => {
-		const databases = await indexedDB.databases();
-		if (databases.every(({ name }) => name !== 'doulacloud-device')) return;
-		const kept = await new Promise<{ engagementId: string; data: ArrayBuffer }[]>((resolve, reject) => {
-			const opening = indexedDB.open('doulacloud-device');
-			opening.addEventListener('error', () => reject(new Error('IndexedDB refused')));
-			opening.addEventListener('success', () => {
-				const reading = opening.result.transaction('kept').objectStore('kept').getAll();
-				reading.addEventListener('success', () => {
-					opening.result.close();
-					resolve(reading.result as { engagementId: string; data: ArrayBuffer }[]);
-				});
-			});
-		});
-		return {
-			engagementIds: kept.map(({ engagementId }) => engagementId),
-			text: kept.map((row) => `${JSON.stringify(row)}${new TextDecoder('latin1').decode(row.data)}`).join('\n')
-		};
-	});
-}
-
-const engagementsOnDevice = async (page: Page) => {
-	const device = await readDevice(page);
-	return device?.engagementIds.toSorted((a, b) => a.localeCompare(b));
-};
 
 function filesHolding(directory: string, text: string): string[] {
 	return readdirSync(directory, { recursive: true, withFileTypes: true })

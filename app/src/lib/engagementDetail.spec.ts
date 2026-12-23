@@ -241,6 +241,17 @@ describe('loadAttachmentPreviews', () => {
 		expect(loaded).toEqual({});
 	});
 
+	it('skips one that cannot be reached, so its thread opens with no signal', async () => {
+		const loaded = await loadAttachmentPreviews(
+			vi.fn().mockRejectedValue(new TypeError('lost')),
+			reference,
+			[{ messageId: 'unreached', attachmentContentType: 'image/png' }],
+			{}
+		);
+
+		expect(loaded).toEqual({});
+	});
+
 	it('returns the new URLs rather than mutating what it was given', async () => {
 		const fetcher = vi.fn().mockResolvedValue(blobResponse());
 		const existing = { 'already-here': 'blob:existing' };
