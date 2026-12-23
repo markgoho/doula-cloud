@@ -30,7 +30,7 @@ var (
 )
 
 const (
-	msgEmailNotVerified = "Confirm your email address to start work."
+	msgEmailNotVerified = "Verify your email address to start work."
 	msgEmailUnchecked   = "We could not check your email address. Try again."
 )
 
