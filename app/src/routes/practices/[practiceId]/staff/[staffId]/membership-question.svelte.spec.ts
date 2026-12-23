@@ -11,6 +11,7 @@ import { toPageState, type RouteFixture, type RouteVariant } from '../../../../r
 import { asAdmin as rolesAsAdmin, fixture as rolesFixture } from './roles/page.fixture.js';
 import { asAdmin as employmentAsAdmin, fixture as employmentFixture } from './employment-type/page.fixture.js';
 import { roster } from '../page.fixture.js';
+import { expectOpenOffersRefusal, openOffers } from '../openOffers.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -118,6 +119,13 @@ describe('the roles question', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect.element(testPage.getByText('a practice must keep at least one Owner')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('links each open Offer beside the question when they hold the Doula role', async () => {
+		await setup({ fixture: rolesFixture, variant: onContractor({ name: 'on a contractor' }), saveResponse: jsonResponse(openOffers, 409) });
+
+		await expectOpenOffersRefusal('membership-roles-owner');
 		expect(goto).not.toHaveBeenCalled();
 	});
 

@@ -8,6 +8,7 @@ import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState, type RouteVariant } from '../../../../../routeFixture.js';
 import { roster } from '../../page.fixture.js';
+import { expectOpenOffersRefusal, openOffers } from '../../openOffers.fixture.js';
 import { asAdmin, asAdminOnAnOwners, fixture, invitation, ownersInvitation } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -92,6 +93,13 @@ describe('changing a pending invitation', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect.element(testPage.getByText(message)).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('links each open Offer beside the roles when they hold the Doula role', async () => {
+		await setup({ saveResponse: jsonResponse(openOffers, 409) });
+
+		await expectOpenOffersRefusal('invitation-roles-owner');
 		expect(goto).not.toHaveBeenCalled();
 	});
 

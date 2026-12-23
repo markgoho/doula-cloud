@@ -63,6 +63,21 @@
 	</section>
 
 	<section>
+		<h2>Error that is settled on other pages</h2>
+		<CheckboxGroup
+			legend="Roles"
+			options={roleOptions}
+			value={['admin']}
+			onChange={() => {}}
+			error="Withdraw the open Offers before you take away the Doula role"
+			errorLinks={[
+				{ href: '#first', label: 'Dorothea Featherstonehaugh-Whitlock, Postpartum' },
+				{ href: '#second', label: 'Millie Boyd, Birth' }
+			]}
+		/>
+	</section>
+
+	<section>
 		<h2>Beside a radio group</h2>
 		<p>The box and the circle are one size, and the gap to the text is one value, so the two kinds of question read as one product.</p>
 		<stack-l space="var(--space-7)">

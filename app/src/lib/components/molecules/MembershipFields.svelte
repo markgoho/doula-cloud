@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CheckboxGroup from './CheckboxGroup.svelte';
 	import RadioGroup from './RadioGroup.svelte';
+	import type { ErrorLink } from '../../formErrors.js';
 	import {
 		ROLE_LABELS,
 		ROLE_DESCRIPTIONS,
@@ -37,6 +38,7 @@
 		 * message.
 		 */
 		rolesError?: string;
+		rolesErrorLinks?: readonly ErrorLink[];
 		/**
 		 * The `name` the role checkboxes share, which is also what their
 		 * ids are built from (`checkboxFieldId(rolesName, 'admin')`). Handed
@@ -66,6 +68,7 @@
 		onRolesChange,
 		onEmploymentTypeChange,
 		rolesError,
+		rolesErrorLinks,
 		rolesName,
 		employmentTypeName,
 		employmentTypeError
@@ -97,6 +100,7 @@
 		value={roles}
 		onChange={onRolesChange}
 		error={rolesError}
+		errorLinks={rolesErrorLinks}
 	/>
 
 	<RadioGroup

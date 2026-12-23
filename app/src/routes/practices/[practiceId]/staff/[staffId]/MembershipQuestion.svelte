@@ -19,9 +19,10 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { updateMembership, type StaffSummary } from '#lib/staff.js';
+	import { orOpenOffers } from '#lib/openOffers.js';
 	import { isOwnerOrAdmin, rosterRefusal, type EmploymentType } from '#lib/roles.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
-	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -65,10 +66,14 @@
 		 * What the Staff member's page says once the save has landed.
 		 */
 		outcome: (member: StaffSummary, saved: Membership) => string;
+		/**
+		 * The control each field the BFF can refuse is asked with.
+		 */
+		fieldIds?: Record<string, string>;
 		controls: Snippet<[FormSubmission]>;
 	}
 
-	let { subject, question, start, validate, next, outcome, controls }: Properties = $props();
+	let { subject, question, start, validate, next, outcome, fieldIds = {}, controls }: Properties = $props();
 
 	const route = staffRoute();
 	const backHref = $derived(memberHref(route.practiceId, route.staffId));
@@ -95,7 +100,7 @@
 			const saved = next(member!);
 			await updateMembership(apiFetchWithSession, route.practiceId, route.staffId, saved.roles, saved.employmentType);
 			await gotoWithOutcome(backHref, outcome(member!, saved));
-		}, orThrownMessage);
+		}, orOpenOffers(route.practiceId, fieldIds, orThrownErrors(fieldIds)));
 	}
 </script>
 

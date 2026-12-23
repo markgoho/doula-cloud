@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -123,13 +124,13 @@ type membership struct {
 func parseMembership(w http.ResponseWriter, roles []string, employmentType string) (membership, bool) {
 	if len(roles) == 0 {
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "at least one role is required",
-			map[string]string{"roles": MsgRoleNeeded})
+			map[string]string{fieldRoles: MsgRoleNeeded})
 		return membership{}, false
 	}
 	for _, role := range roles {
 		if !validRoles[role] {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "unknown role: "+role,
-				map[string]string{"roles": MsgUnknownRole})
+				map[string]string{fieldRoles: MsgUnknownRole})
 			return membership{}, false
 		}
 	}
@@ -218,6 +219,10 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 			apierr.WriteError(w, "a practice must keep at least one Owner", http.StatusConflict)
 			return
 		}
+		if endsDoulaRole(splitRoles(previousRoles), next.roles) &&
+			!requireNoOpenOffer(w, r, c, targetStaffID, actTakeDoulaRole, fieldRoles) {
+			return
+		}
 
 		if _, err := tx.ExecContext(r.Context(),
 			`UPDATE practice_memberships
@@ -275,7 +280,7 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 
 		updated := UpdateMembershipResponse{StaffID: targetStaffID, Roles: next.roles, EmploymentType: next.employmentType}
 		apierr.WriteJSON(w, http.StatusOK, updated)
-	}, PathID("staff", "staffId")))
+	}, PathID("staff", "staffId"))).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // lockMembership reads staffID's Membership under the roster lock and holds
@@ -364,6 +369,9 @@ func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 			apierr.WriteError(w, "a practice must keep at least one Owner", http.StatusConflict)
 			return
 		}
+		if !requireNoOpenOffer(w, r, c, targetStaffID, actRemoveMembership, "") {
+			return
+		}
 
 		// The event goes first: it names the roles and employment type the
 		// Membership held, which the next statement destroys.
@@ -406,7 +414,7 @@ func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId"), Confirmed()))
+	}, PathID("staff", "staffId"), Confirmed())).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // isSoleOwnerAnywhere reports whether staffID currently holds the

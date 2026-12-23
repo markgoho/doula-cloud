@@ -50,7 +50,7 @@
 export type { FormError } from './formErrors.js';
 
 import { errorsFromCause, isFormErrors, SERVICE_PROBLEM } from './formErrors.js';
-import type { FormError } from './formErrors.js';
+import type { ErrorLink, FormError } from './formErrors.js';
 
 /**
  * Turns whatever `run` caught -- a thrown exception, or a value `fn`
@@ -114,6 +114,10 @@ export class FormSubmission {
 	 */
 	errorFor(targetId: string): string | undefined {
 		return this.errors.find((entry) => entry.targetId === targetId)?.message;
+	}
+
+	linksFor(targetId: string): readonly ErrorLink[] | undefined {
+		return this.errors.find((entry) => entry.targetId === targetId)?.links;
 	}
 
 	/**

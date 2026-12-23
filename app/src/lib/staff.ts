@@ -12,6 +12,7 @@ import { isRoleRefusal } from './errorPage.js';
 import { refusalError, RefusalError } from './formErrors.js';
 import type { LabeledValue } from './roles.js';
 import { soleOf } from './nonEmpty.js';
+import { rolesRefusal } from './openOffers.js';
 import type { VisitAssignee as VisitAssigneeRow, VisitNameableReason, StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthMembershipChange, StaffauthMembershipHistory, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type { BffRoutes } from './bff.generated.js';
@@ -168,7 +169,7 @@ export async function updateMembership(
 		)
 	);
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await rolesRefusal(CHANGE_MEMBERSHIP, response);
 	}
 }
 
@@ -228,7 +229,7 @@ export async function updateInvitation(
 		)
 	);
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
+		throw await rolesRefusal(CHANGE_INVITATION, response);
 	}
 }
 
