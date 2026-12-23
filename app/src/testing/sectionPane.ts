@@ -1,4 +1,6 @@
 import { createRawSnippet } from 'svelte';
+import { expect } from 'vitest';
+import { page } from 'vitest/browser';
 
 /**
 The screen's "could not load" snippet, as a section pane's spec stands it in: a Button that reads again.
@@ -14,4 +16,13 @@ What a section pane's spec may arrange: the section as it stands, and what the s
 export interface PaneSetup<Properties extends { section: object }> {
 	section?: Partial<Properties['section']>;
 	properties?: Partial<Omit<Properties, 'section'>>;
+}
+
+/**
+What either plan's pane says when a save was refused over a colleague's answer, with each answer now saved.
+*/
+export async function expectRefusedOver(...saved: string[]) {
+	await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
+	await expect.element(page.getByText('Nothing was saved. Save again to replace the saved answers with yours.')).toBeVisible();
+	for (const answer of saved) await expect.element(page.getByText(`Saved now: ${answer}`)).toBeVisible();
 }
