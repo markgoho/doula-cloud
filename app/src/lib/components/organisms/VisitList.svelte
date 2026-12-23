@@ -6,7 +6,7 @@
 	 * open form, what was typed in it, and where focus goes afterwards.
 	 */
 	import { tick } from 'svelte';
-	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { errorsFromCause } from '#lib/formErrors.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { LONG_ITEM_TEXT, ListMovedOn, MAX_ITEM_TEXT, NO_ITEM_TEXT, type ListedItem } from '#lib/visitList.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -15,6 +15,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 
@@ -52,6 +53,7 @@
 	let was = $state('');
 	let hasNewerWords = $state(false);
 	let refocused = $state('');
+	let confirming = $state('');
 	let busyItem = $state('');
 	let said = $state('');
 	let problem = $state('');
@@ -64,6 +66,7 @@
 		was = text;
 		hasNewerWords = false;
 		refocused = '';
+		confirming = '';
 		said = '';
 		problem = '';
 		submission.errors = [];
@@ -73,6 +76,18 @@
 		const closing = openForm;
 		open();
 		refocused = closing;
+	}
+
+	const removerOf = (itemId: string) => `${itemId}:remove`;
+
+	function askToRemove(itemId: string) {
+		open();
+		confirming = itemId;
+	}
+
+	function keepItem(itemId: string) {
+		open();
+		refocused = removerOf(itemId);
 	}
 
 	function takeFocus(field: HTMLElement) {
@@ -115,7 +130,6 @@
 	}
 
 	async function act(itemId: string, run: ((itemId: string) => Promise<void>) | undefined, done: string) {
-		if (busyItem) return;
 		busyItem = itemId;
 		said = '';
 		problem = '';
@@ -123,12 +137,13 @@
 			await run?.(itemId);
 			said = done;
 		} catch (error_) {
-			problem = error_ instanceof Error ? error_.message : SERVICE_PROBLEM;
+			problem = errorsFromCause(error_)[0].message;
 			if (!(error_ instanceof ListMovedOn)) return;
 			await onMovedOn();
 		} finally {
 			busyItem = '';
 		}
+		confirming = '';
 		await tick();
 		list?.focus();
 	}
@@ -172,7 +187,17 @@
 						{#each item.facts as fact (fact)}
 							<span class="fact">{fact}</span>
 						{/each}
-						{#if item.canChange || item.canMarkDone}
+						{#if confirming === item.id}
+							<InPlaceConfirm
+								heading="Remove this item?"
+								headingLevel={4}
+								consequence="You cannot undo this."
+								confirmLabel="Remove"
+								onConfirm={() => act(item.id, onRemove, 'Removed')}
+								onCancel={() => keepItem(item.id)}
+								error={problem}
+							/>
+						{:else if item.canChange || item.canMarkDone}
 							<div class="acts">
 								{#if item.canChange && canChange}
 									<Button
@@ -188,8 +213,8 @@
 										label="Remove"
 										ariaLabel="Remove: {item.text}"
 										variant="link"
-										loading={busyItem === item.id}
-										onClick={() => act(item.id, onRemove, 'Removed')}
+										onClick={() => askToRemove(item.id)}
+										focusOnAppearing={refocused === removerOf(item.id)}
 									/>
 								{/if}
 								{#if item.canMarkDone}
@@ -211,7 +236,7 @@
 	{#if said}
 		<Notice variant="status" message={said} />
 	{/if}
-	{#if problem}
+	{#if problem && !confirming}
 		<Notice variant="error" message={problem} />
 	{/if}
 	{#if openForm === ADDING}

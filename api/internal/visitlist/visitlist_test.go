@@ -63,6 +63,9 @@ func TestList_AStaffMemberWhoLeftIsStillAccountedFor(t *testing.T) {
 	leaver := e.Colleague(fixture.StaffName("Joss Lee"))
 	item := reqtest.Expect[visitlist.Item](t, http.MethodPost, e.staffURL(""), http.StatusCreated, e.As(leaver), words(feeding))
 	reqtest.ExpectStatus(t, http.MethodPut, e.staffURL("/"+item.ItemID+"/done"), http.StatusOK, e.As(leaver))
+	if got := e.portalList().Items[0]; got.AddedBy != "Joss Lee" {
+		t.Fatalf("Client reads %+v, want the Staff member named while still at the Practice", got)
+	}
 	e.Exec(`DELETE FROM practice_memberships WHERE staff_id = $1`, leaver.ID)
 
 	if got := e.portalList().Items[0]; got.IsYours || got.AddedBy != "Your practice" {
@@ -416,6 +419,11 @@ func TestReach_AnItemAnswersOnlyThroughItsOwnEngagement(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodGet, e.portalURL(""), http.StatusForbidden, asNeighbor)
 	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL(""), http.StatusForbidden, asNeighbor, words(carSeat))
 	reqtest.ExpectStatus(t, http.MethodPut, e.PracticeURL("/engagements/"+neighbor.ID+"/visit-list/"+item+"/done"), http.StatusNotFound, e.SignedIn)
+
+	otherCare := fixture.Engagement(t, e.DB, e.Practice, fixture.ForClient(e.Engagement.Client))
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		reqtest.ExpectStatus(t, method, e.URL("/api/portal/engagements/"+otherCare.ID+"/visit-list/"+item), http.StatusNotFound, e.AsClient, change)
+	}
 
 	elsewhere := fixture.Practice(t, e.DB, fixture.PracticeName("Another Practice"))
 	stranger := fixture.Staff(t, e.DB, elsewhere, fixture.Owner())

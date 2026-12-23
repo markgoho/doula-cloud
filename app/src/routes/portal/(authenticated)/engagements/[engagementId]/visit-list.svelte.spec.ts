@@ -62,6 +62,7 @@ describe('the list for the next visit, on "Your care"', () => {
 		await expect.element(list().getByText('Stroller')).toBeVisible();
 
 		await button('Remove: Stroller').click();
+		await button('Remove').click();
 		await expect.element(list().getByText('Stroller')).not.toBeInTheDocument();
 
 		await button('Add to the list').click();

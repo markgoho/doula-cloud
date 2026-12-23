@@ -139,10 +139,24 @@ describe('changing', () => {
 	});
 });
 
+async function remove() {
+	await button('Remove: Car seat').click();
+	await button('Remove').click();
+}
+
 describe('removing and marking done', () => {
-	it('removes an item and moves focus to the list', async () => {
+	it('asks before it removes, and gives focus back when kept', async () => {
 		const { onRemove } = await setup();
 		await button('Remove: Car seat').click();
+		await expect.element(page.getByText('Remove this item?')).toBeVisible();
+		await button('Cancel').click();
+		await expect.element(button('Remove: Car seat')).toHaveFocus();
+		expect(onRemove).not.toHaveBeenCalled();
+	});
+
+	it('removes an item and moves focus to the list', async () => {
+		const { onRemove } = await setup();
+		await remove();
 		await expect.element(page.getByRole('status').getByText('Removed')).toBeVisible();
 		expect(onRemove).toHaveBeenCalledWith('1');
 		await expect.element(group()).toHaveFocus();
@@ -161,10 +175,10 @@ describe('removing and marking done', () => {
 	it('says why an act failed, and reads again only when the item moved on', async () => {
 		const act = vi.fn<Act>().mockRejectedValueOnce(new Error('No signal')).mockRejectedValueOnce(new ListMovedOn('That item is already done'));
 		const { onMovedOn } = await setup({ act });
-		await button('Remove: Car seat').click();
+		await remove();
 		await expect.element(page.getByRole('alert').getByText('No signal')).toBeVisible();
 		expect(onMovedOn).not.toHaveBeenCalled();
-		await button('Remove: Car seat').click();
+		await button('Remove').click();
 		await expect.element(page.getByRole('alert').getByText('That item is already done')).toBeVisible();
 		expect(onMovedOn).toHaveBeenCalledOnce();
 	});

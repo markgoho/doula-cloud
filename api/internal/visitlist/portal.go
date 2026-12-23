@@ -164,7 +164,7 @@ func PortalRemoveHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		if !wrote {
-			explainUnwritten(w, r, c, itemID, func(row) bool { return false })
+			explainUnwritten(w, r, c, itemID, nil)
 			return
 		}
 		if !record(w, r, c.Tx, s, c.EngagementID, itemID, s.nextVisitID, activity.ActionVisitListItemRemoved, activity.ClientActor(c.ClientID)) {
@@ -202,7 +202,7 @@ func explainUnwritten(w http.ResponseWriter, r *http.Request, c clientauth.Call,
 		refuse(w, http.StatusForbidden, apierr.CodeForbidden, MsgNotYours)
 	case item.doneAt != nil:
 		refuse(w, http.StatusConflict, apierr.CodeFailedPrecondition, MsgDone)
-	case isAlready(item):
+	case isAlready != nil && isAlready(item):
 		return true
 	default:
 		refuse(w, http.StatusConflict, apierr.CodeConflict, MsgChanged)
