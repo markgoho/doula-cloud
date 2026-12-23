@@ -1,6 +1,6 @@
 # Postpartum care is sold with a birth, at one price, or by the hour
 
-Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282); the rest is [#4283](https://github.com/markgoho/doula-cloud/issues/4283), [#4284](https://github.com/markgoho/doula-cloud/issues/4284) and [#4285](https://github.com/markgoho/doula-cloud/issues/4285).
+Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. The rest is [#4284](https://github.com/markgoho/doula-cloud/issues/4284) and [#4285](https://github.com/markgoho/doula-cloud/issues/4285).
 
 Until now a Practice had two rates, one for a birth and one for postpartum care, and a Contract had one price. A Practice that sells 40 hours at $45 an hour, or that includes 12 hours after a birth, had to keep the hours somewhere else.
 
@@ -25,7 +25,7 @@ Everything below is the build's position.
 - **Hours are whole minutes, and money is whole cents.** Neither is ever a fraction. Hours are entered to the quarter of an hour.
 - **On the rate card**, `practice_postpartum_hours` holds the included minutes, the hourly rate and the overnight hourly rate, each optional. An overnight rate needs an hourly one beside it. The one price stays where it was, in `practice_rates`.
 - **On the Contract**, four columns hold the minutes, the overnight minutes, the hourly rate and the overnight rate. Minutes with no rate are hours included with a birth. No overnight rate means the Contract does not tell daytime from overnight.
-- **What counts as overnight is not decided here.** It is #4283's, which has to sort a Visit's minutes. The Contract keeps the two amounts apart so that it can.
+- **The Contract keeps daytime and overnight minutes apart**, so that the hours a Visit used can be taken from the right one. "What counts as overnight", below, says which that is.
 - **A Credit is still one for each Engagement.** Hours never touch Credits.
 
 ## The price
@@ -48,6 +48,57 @@ A contractor's row is [ADR-0008](0008-employment-type-gates-the-practice-attachm
 
 **This narrows one line of ADR-0008**, which moved every write of money to the rate card. An employed Doula or a contractor who drafts a Contract sets its hours, and by the hour the hours move the price. They are saying how much care was agreed, which is the part of the Contract they already write; the rate stays the Practice's.
 
+## Hours used and left
+
+**Hours used are counted from Visits, on every read, by one function.** `visithours.Read` answers what was bought, used, left and over, and the Visits behind it. The Engagement, the Client's portal and anything built later read it, so no two screens can differ. Nothing stores a count.
+
+- **A Visit counts when it has a recorded length and is on that Engagement.** A planned end is a plan, and counts for nothing. A Visit before the signature counts too: the Contract says what the care is, not when it began.
+- **On a birth, only postpartum Visits count.** The Visit's type decides, the recorded one or the derived one, so correcting a type or the day the pregnancy ended moves the count with it.
+- **Two Doulas at one meeting are two Visits**, because a Visit holds one Doula. Each records a length, and both count: two people worked those hours.
+- **A Visit that was given and has no length** is listed first on the Engagement, and its length is recorded there. That is the Visit's own length, the one the Visits section shows. A Visit with no date is not listed, because nothing says it was given.
+- **More hours than were bought reads "2 hours over".** Daytime and overnight are kept apart, so hours left in one never hide hours over in the other. Nothing is billed for them.
+
+### What counts as overnight
+
+**A Visit is overnight when it is still going on at 3:00am by the Practice's clock.** The whole Visit is one kind, never split. `carehours.KindOf` is the only place that decides it.
+
+| Visit | Kind |
+| --- | --- |
+| 10:00pm to 6:00am | Overnight |
+| 11:00pm to 7:00am | Overnight |
+| 1:00am to 7:00am | Overnight |
+| 7:00pm to 12:15am | Daytime |
+| 5:00am to 9:00am | Daytime |
+
+The first idea was "runs past midnight". It gets two of these wrong: a Visit that starts at 1:00am never crosses midnight, and an evening that ends at 12:15am does. A rule from the start time and the length needs two numbers and still has an edge at each. 3:00am is one hour that a night's care covers and an evening's does not. It is also outside the hour that a clock change in the United States skips or repeats, so the answer is the same on those two nights.
+
+- A Visit is measured from when it began, or from its scheduled time where nobody recorded that. One with no date is daytime.
+- **Staff can count one Visit as the other kind.** It is kept on the Visit, wins over the rule, and is recorded in the Activity log with who did it, when, and what it was before. Whoever may record a Visit's length may do it.
+- A Contract with one rate has no kinds. The rule is not asked, and no screen says "daytime" or "overnight".
+- **It is not the on-call day.** On call runs from the Practice's changeover time ([#4294](https://github.com/markgoho/doula-cloud/issues/4294)), and says who answers a call. This says what a Visit is charged as, and a Practice that moves its changeover does not change what its Clients have used. Screens keep the words apart: "Overnight" for hours, "Tonight" for on call.
+
+### When care ends
+
+The Engagement shows the hours unused, what they are worth, what was paid and any Refund. Nothing happens by itself: a Refund stays the act it is on an Invoice. The worth is the price of everything bought less the price of what was used, each through `carehours.Price`, so it cannot differ from the Contract by a rounded cent. Hours over in one kind take nothing off it. Hours included with a birth have no rate, so no worth is shown for them.
+
+### Who reads the hours
+
+| | Owner, Admin, employed Doula | Contractor | Client | A person the Client shares care with |
+| --- | --- | --- | --- | --- |
+| Hours bought, used, left and over | Yes | Yes, on their own Engagements | Yes | Yes |
+| The Visits that used them, with length and Doula | Yes | Yes | Yes | Yes |
+| Visits with no length | Yes | Yes | No | No |
+| What unused hours are worth, what was paid, Refunds | Yes | No | No | No |
+
+- The BFF leaves the money out of a contractor's answer, as ADR-0008 has it.
+- A person the Client shares care with ([ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md)) sees the Visits, so they see the hours. Neither portal reader is sent a worth.
+- **The portal never says "postpartum".** The section is "Your hours". Under it are only the hours: each Visit is listed once, in the list of visits, and one that used hours says how many. A Visit's type is still Staff-only, and after a loss that word is the wrong one.
+
+### What comes next reads the same place
+
+- **Hours added to a signed Contract (#4284)** go into `engagement_hours_bought`, the one database function that says what was bought. Every reader follows.
+- **Hours worked between two dates (#4285)** can use the same Visits: each has its day, its Doula, its minutes and its kind.
+
 ## When Rates change
 
 - **A signed Contract never changes.** It holds its own hours and rates.
@@ -69,3 +120,4 @@ A Draft carries a revision that changes with every write to it. A save that sets
 
 - Changing the included hours on one Client's Contract. The hours come from Rates.
 - Hours that expire, and refunds for hours not used.
+- A bill for hours over.

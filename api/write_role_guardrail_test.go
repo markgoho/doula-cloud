@@ -48,6 +48,7 @@ var roleFreeWriteRoutes = map[string]string{
 	"PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done":    reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing":   reasonReachNotRole,
 	"PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type":       reasonReachNotRole,
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/hours-kind": reasonReachNotRole,
 	"PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/place":    reasonReachNotRole,
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes":              reasonReachNotRole,
 

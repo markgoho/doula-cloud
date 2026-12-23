@@ -72,6 +72,7 @@ describe('gistOf', () => {
 
 	it('names another row that needs someone with its value', () => {
 		expect(gistOf([{ name: 'Claims', value: '2 drafts', tone: 'attention' }])).toEqual({ text: 'Claims 2 drafts', tone: 'attention' });
+		expect(gistOf([{ name: 'Hours', value: '2 hours over', tone: 'attention' }])).toEqual({ text: '2 hours over', tone: 'attention' });
 		expect(gistOf([{ name: 'Payer', tone: 'attention' }])).toEqual({ text: 'Payer', tone: 'attention' });
 	});
 

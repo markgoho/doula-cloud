@@ -32,6 +32,7 @@ export const engagement: PageProperties['data'] = {
 	hasMessages: true,
 	hasInvoices: false,
 	hasOffers: false,
+	hasHours: false,
 	status: 'active'
 };
 

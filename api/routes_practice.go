@@ -41,6 +41,7 @@ import (
 	"doula-cloud/api/internal/superbill"
 	"doula-cloud/api/internal/urgentcall"
 	"doula-cloud/api/internal/visit"
+	"doula-cloud/api/internal/visithours"
 	"doula-cloud/api/internal/visitlist"
 	"doula-cloud/api/internal/visitrequest"
 	"doula-cloud/api/internal/website"
@@ -76,6 +77,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	engagementrequest.Mount(g, ir, d.DB, d.AccountManager, d.NudgeEnqueuer)
 	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})))
 	visit.Mount(g, ir, d.NudgeEnqueuer)
+	visithours.Mount(g)
 	oncall.Mount(g, ir, d.NudgeEnqueuer)
 	handoff.Mount(g, ir)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)

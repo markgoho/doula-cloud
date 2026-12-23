@@ -20,6 +20,7 @@ var openToSupportPerson = map[string]int{
 	"GET " + portalEngagementPrefix:                                      http.StatusOK,
 	"GET " + portalEngagementPrefix + "/visits":                          http.StatusOK,
 	"POST " + portalEngagementPrefix + "/visits/list":                    http.StatusOK,
+	"GET " + portalEngagementPrefix + "/hours":                           http.StatusOK,
 	"GET " + portalEngagementPrefix + "/doula-pictures/{version}":        http.StatusNotFound,
 	"GET " + portalEngagementPrefix + "/birth-plan":                      http.StatusOK,
 	"GET " + portalEngagementPrefix + "/birth-plan/pdf":                  http.StatusOK,

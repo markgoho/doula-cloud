@@ -27,6 +27,8 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 		ActivityHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/visits", clientauth.PortalPopulation,
 		VisitsHandler().Through(clientauth.OpenToSupportPerson(db, clientauth.ReachCare)))
+	g.OpenGet("/api/portal/engagements/{engagementId}/hours", clientauth.PortalPopulation,
+		HoursHandler().Through(clientauth.OpenToSupportPerson(db, clientauth.ReachCare)))
 	ir.PortalExempt("POST /api/portal/engagements/{engagementId}/visits/list",
 		"a read sent as a POST so the day of the Visit in its cursor stays out of the URL (#4011): it writes nothing, so a repeat has nothing to replay",
 		VisitsPageHandler().Through(clientauth.OpenToSupportPerson(db, clientauth.ReachCare)))

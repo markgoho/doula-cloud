@@ -29,6 +29,7 @@ Everything else below is the build's position. The one that matters most is [wha
 | --- | --- |
 | The care: the Practice's name, its number for urgent calls, the due date where the Client is shown one | Reads |
 | Visits, with the name and picture of the Doula on each | Reads |
+| The hours in the Contract that are used and left, and the Visits that used them, with no rate and no worth ([ADR-0084](0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md), added 2026-12-23) | Reads |
 | The Birth Plan, on screen and as a PDF | Reads |
 | Messages and their attachments | Reads and writes, only while the Client says so |
 | Marking the Birth Plan read | Refused, and they are not told whether the Client has |

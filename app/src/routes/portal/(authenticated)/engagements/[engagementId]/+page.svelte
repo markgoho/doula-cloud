@@ -36,12 +36,15 @@
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
+	import { loadPortalHours, type PortalHours } from '#lib/hours.js';
 	import { careTitle } from '#lib/sharedCare.js';
 	import { dayIn, readerTimeZone } from '#lib/zonedTime.js';
 	import {
+		HOURS_HEADING,
 		NEEDS_HEADING,
 		NEXT_VISIT_HEADING,
 		PAST_VISITS_HEADING,
+		SHARED_HOURS_HEADING,
 		VISITS_HEADING,
 		careEndedLabel,
 		careFacts,
@@ -49,11 +52,11 @@
 		doulasHeading,
 		lastSaid,
 		nextVisit,
-		otherVisits,
+		visitRows,
 		visitWhen,
-		whatNeedsYou
+		whatNeedsYou,
+		withUsedAsPast
 	} from '#lib/yourCare.js';
-	import { formatPortalVisit } from '#lib/dates.js';
 	import {
 		RequestMovedOn,
 		askedWhen,
@@ -76,6 +79,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import HourCards from '#lib/components/molecules/HourCards.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
@@ -94,6 +98,7 @@
 		visits: ListRead<PortalVisit>;
 		visitRequest?: { state: VisitRequestState } | { error: string };
 		visitList?: PortalVisitList | { error: string };
+		hours: PortalHours | { error: string };
 	};
 	const care = new PageRead<HubRead>({ hold: 'portal-hub', holdSearch: [] });
 	const detail = $derived(care.value?.detail);
@@ -169,6 +174,9 @@
 	const readVisitList = (engagementId: string): Promise<NonNullable<HubRead['visitList']>> =>
 		orItsError(() => loadVisitList(apiFetchWithSession, engagementId), 'Failed to load your list');
 
+	const readHours = (engagementId: string): Promise<HubRead['hours']> =>
+		orItsError(() => loadPortalHours(apiFetchWithSession, engagementId), 'Failed to load hours');
+
 	/*
 	 * Read here rather than by invalidating the layout: a link pressed while
 	 * a layout read runs waits for it. The layout reads again only when
@@ -217,27 +225,33 @@
 		// A refreshed read that never answered is the service's problem,
 		// said as such, rather than a Skeleton that stands for good.
 		await care.load(async () => {
-			const [detailRead, activityRead, visitsRead, requestRead, listRead] = await Promise.all([
+			const [detailRead, activityRead, visitsRead, requestRead, listRead, hoursRead] = await Promise.all([
 				readDetail(engagementId),
 				isOwnCare
 					? readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity')
 					: undefined,
 				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
 				isOwnCare ? readVisitRequest(engagementId) : undefined,
-				isOwnCare ? readVisitList(engagementId) : undefined
+				isOwnCare ? readVisitList(engagementId) : undefined,
+				readHours(engagementId)
 			]);
 			rememberPortalPictures(engagementId, [
 				detailRead.lastMessage?.senderPicture,
 				...detailRead.doulas.map((doula) => doula.picture),
 				...(detailRead.doulaPick?.doulas ?? []).map((doula) => doula.picture)
 			]);
-			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead };
+			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead, hours: hoursRead };
 		}, () => SERVICE_PROBLEM);
 	});
 
 	const zone = $derived(page.data.practiceTimezone as string);
-	const next = $derived(nextVisit(visits.items));
-	const later = $derived(otherVisits(visits.items));
+	const hoursRead = $derived(care.value?.hours);
+	const hoursError = $derived(hoursRead && 'error' in hoursRead ? hoursRead.error : '');
+	const hours = $derived(hoursRead && 'balances' in hoursRead && hoursRead.balances.length > 0 ? hoursRead : undefined);
+	const usedVisits = $derived(hours?.visits ?? []);
+	const knownVisits = $derived(withUsedAsPast(visits.items, usedVisits));
+	const next = $derived(nextVisit(knownVisits));
+	const later = $derived(visitRows(knownVisits, usedVisits, visits.hasMore, zone));
 	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone, new Date(), access?.id));
 	const doulas = $derived(detail?.doulas ?? []);
 
@@ -495,6 +509,18 @@
 				</section>
 			{/if}
 
+			{#if hoursError || hours}
+				<section>
+					<Heading level={2} text={access ? SHARED_HOURS_HEADING : HOURS_HEADING} />
+					{#if hoursError}
+						<Notice variant="error" message={hoursError} />
+					{/if}
+					{#if hours}
+						<HourCards balances={hours.balances} boughtWord={access ? 'in all' : 'in your contract'} leftWord={hours.ended ? 'unused' : 'left'} />
+					{/if}
+				</section>
+			{/if}
+
 			<section>
 				<Heading level={2} text={doulasHeading(doulas, access)} />
 				<div class="contact">
@@ -545,15 +571,11 @@
 					<ul class="visits">
 						{#each later as visit (visit.visitId)}
 							<li>
-								<Avatar
-								
-								
-									personId={visit.doulaName || undefined}
-									pictureOf={visit.doulaPicture}
-								/>
+								<Avatar personId={visit.doulaName || undefined} pictureOf={visit.doulaPicture} />
 								<span class="visit-when">
-									<time datetime={visit.scheduledAt}>{formatPortalVisit(visit, visit.hasHappened, zone)}</time>
-									<span class="visit-who">{visit.doulaName || 'To be confirmed'}</span>
+									{#if visit.length}<strong>{visit.length}</strong>{/if}
+									<span class:quiet={visit.length}>{#if visit.at}<time datetime={visit.at}>{visit.when}</time>{:else}{visit.when}{/if}</span>
+									<span class="quiet">{visit.doulaName || 'To be confirmed'}</span>
 								</span>
 							</li>
 						{/each}
@@ -817,7 +839,7 @@
 			overflow-wrap: anywhere;
 		}
 
-		.visit-who {
+		.quiet {
 			color: var(--color-on-surface-variant);
 		}
 	}

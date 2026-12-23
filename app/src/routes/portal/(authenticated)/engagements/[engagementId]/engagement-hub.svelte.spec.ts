@@ -5,7 +5,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import Hub from './+page.svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
-import { asSharedWith, askableDays, createdAt, detail, fixture, practiceName, sharedDetail, visits } from './page.fixture.js';
+import { asSharedWith, askableDays, createdAt, detail, fixture, hours, practiceName, sharedDetail, visits } from './page.fixture.js';
 import { isEngagementReadNew, noteEngagementRead } from '#lib/portalEngagementRead.js';
 import { pictureAddress } from '#lib/personPictures.svelte.js';
 import { engagementLabel } from '#lib/clientRegister.js';
@@ -40,6 +40,7 @@ function mockFetch(body: unknown, activityItems: unknown[] = [], visitItems: unk
 		if (path.includes('/activity')) return Promise.resolve(jsonResponse({ items: activityItems, hasMore: false }));
 		if (path.includes('/visits')) return Promise.resolve(jsonResponse({ items: visitItems, hasMore: false }));
 		if (path.includes('/visit-request')) return Promise.resolve(jsonResponse({ canAsk: false, askableDays }));
+		if (path.endsWith('/hours')) return Promise.resolve(jsonResponse({ balances: [], ended: false, visits: [] }));
 		return Promise.resolve(jsonResponse(body));
 	});
 }
@@ -52,6 +53,7 @@ function mockRefusedList(failingPath: '/activity' | '/visits', refusal: string) 
 		if (path.includes(failingPath))
 			return Promise.resolve({ ok: false, text: () => Promise.resolve(refusal) } as Response);
 		if (path.includes('/visit-request')) return Promise.resolve(jsonResponse({ canAsk: false, askableDays }));
+		if (path.endsWith('/hours')) return Promise.resolve(jsonResponse({ balances: [], ended: false, visits: [] }));
 		if (path.includes('/activity') || path.includes('/visits'))
 			return Promise.resolve(jsonResponse({ items: [], hasMore: false }));
 		return Promise.resolve(jsonResponse(detail));
@@ -250,7 +252,7 @@ describe('Client portal Engagement hub', () => {
 	it('lists every doula on her care by name, and says nothing of who covers (#3932)', async () => {
 		await setupHub();
 
-		const list = page.getByRole('list').filter({ hasText: 'Priya Raman' }).first();
+		const list = page.getByRole('list').filter({ hasText: 'Priya Raman', hasNotText: 'hours' }).first();
 		await expect.element(list).toBeVisible();
 		const names = list.getByRole('listitem').all().map((item) => item.element().textContent.trim());
 		expect(names).toEqual(detail.doulas.map((doula) => doula.name));
@@ -640,7 +642,7 @@ describe('the hub, as a person the care is shared with (#4243, ADR-0083)', () =>
 		expect(page.getByRole('button', { name: 'Ask for a visit' }).elements()).toHaveLength(0);
 		expect(page.getByText('Everything that has happened').elements()).toHaveLength(0);
 		const asked = apiFetchWithSession.mock.calls.map(([path]) => path.split('?', 1)[0]);
-		expect(new Set(asked)).toEqual(new Set(['/api/portal/engagements/engagement-1', '/api/portal/engagements/engagement-1/visits']));
+		expect(new Set(asked)).toEqual(new Set(['', '/visits', '/hours'].map((read) => `/api/portal/engagements/engagement-1${read}`)));
 	});
 
 	it('offers no message and no empty card where neither is shared', async () => {
@@ -712,5 +714,50 @@ describe('Pick your doula (#4289)', () => {
 		await render(Hub);
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(page.getByText('Pick your doula').elements()).toHaveLength(0);
+	});
+});
+
+async function setupHours(answer: () => Response, variant: Partial<typeof asSharedWith> = {}) {
+	const shown = { ...fixture, ...variant };
+	Object.assign(pageState, toPageState(shown));
+	const respond = toApiResponder(shown);
+	apiFetchWithSession.mockImplementation((path: string) => (path.endsWith('/hours') ? Promise.resolve(answer()) : respond(path)));
+	await render(Hub);
+}
+
+describe('the hub\'s hours (#4283)', () => {
+	it('shows the Client hours left and over, and each visit once, with the hours it used', async () => {
+		await setupHub();
+
+		await expect.element(page.getByRole('heading', { name: 'Your hours' })).toBeVisible();
+		await expect.element(page.getByText('9.5 hours left')).toBeVisible();
+		await expect.element(page.getByText('2 hours over')).toBeVisible();
+		await expect.element(page.getByText('20 hours in your contract')).toBeVisible();
+		const rows = page.getByRole('listitem').filter({ hasText: /Aug 18, 2026|No date/ });
+		await expect.element(rows.nth(0)).toHaveTextContent('26 hours overnight Aug 18, 2026 Priya Raman');
+		await expect.element(rows.nth(1)).toHaveTextContent('10.5 hours No date Marguerite Ashworth-Delacroix-Whitfield');
+		expect(rows.elements()).toHaveLength(2);
+	});
+
+	it('shows a person the care is shared with the same hours, as the Client\'s and not theirs', async () => {
+		await setupHours(() => jsonResponse(hours), asSharedWith);
+
+		await expect.element(page.getByRole('heading', { name: 'Hours', exact: true })).toBeVisible();
+		await expect.element(page.getByText('20 hours in all')).toBeVisible();
+		await expect.element(page.getByText('26 hours overnight')).toBeVisible();
+	});
+
+	it('says unused once care has ended, and a visit that used no hours as before', async () => {
+		await setupHours(() => jsonResponse({ ...hours, balances: hours.balances.slice(0, 1), ended: true, visits: [] }));
+
+		await expect.element(page.getByText('9.5 hours unused')).toBeVisible();
+		await expect.element(page.getByRole('listitem').filter({ hasText: 'Aug 18, 2026' })).toHaveTextContent(/^\s*Aug 18, 2026 Priya Raman$/);
+	});
+
+	it('says the hours could not be read, and keeps the rest', async () => {
+		await setupHours(() => ({ ok: false, text: () => Promise.resolve('the hours are down') }) as Response);
+
+		await expect.element(page.getByText('the hours are down')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Next visit' })).toBeVisible();
 	});
 });

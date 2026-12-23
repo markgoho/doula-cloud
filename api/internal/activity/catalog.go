@@ -309,6 +309,7 @@ var catalog = map[string]Kind{
 	string(ActionVisitNotesEdited):             care(everyone, TargetVisit).small(),
 	string(ActionVisitTimingRecorded):          care(everyone, TargetVisit).small(),
 	string(ActionVisitTypeSet):                 care(staffOnly, TargetVisit).with(DetailChange, "visitTypeBefore", "visitTypeAfter"),
+	string(ActionVisitHoursKindSet):            care(staffOnly, TargetVisit).with(DetailChange, "hoursKindBefore", "hoursKindAfter"),
 	string(ActionVisitPlaceSet):                care(staffOnly, TargetVisit).with(DetailChange, "placeBefore", "placeAfter"),
 	string(ActionHandoffNoteAdded):             care(staffOnly, TargetEngagement),
 	string(ActionCarePlanStarted):              care(staffOnly, TargetCarePlan),

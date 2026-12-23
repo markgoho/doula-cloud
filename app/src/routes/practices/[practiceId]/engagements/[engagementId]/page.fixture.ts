@@ -39,6 +39,7 @@ import type { EngagementDetail } from '#lib/bff.generated.js';
 import type { Contract } from '#lib/contract.js';
 import type { DoulaFee } from '#lib/doulaFee.js';
 import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
+import type { EngagementHours } from '#lib/hours.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
@@ -244,6 +245,7 @@ export const detail: EngagementDetail = {
 	hasMessages: true,
 	hasInvoices: true,
 	hasOffers: true,
+	hasHours: true,
 	// #2597: the Note typed on the Request that started this Engagement,
 	// long and in two lines, as the Owner (its reader) would have written it.
 	startNote: {
@@ -451,6 +453,45 @@ const longBirthPlanAnswers = {
 /*
  * A Birth Plan the Client has not read (#2004): its Client row says so.
  */
+/*
+ * #4283: hours sold daytime and overnight, one over; a Visit with a planned end
+ * and one with none, each with no length; and Visits that used hours, one with
+ * no date.
+ */
+export const hours: EngagementHours = {
+	balances: [
+		{ kind: 'daytime', boughtMinutes: 1200, usedMinutes: 630, leftMinutes: 570, overMinutes: 0 },
+		{ kind: 'overnight', boughtMinutes: 1440, usedMinutes: 1560, leftMinutes: 0, overMinutes: 120 }
+	],
+	tellsOvernight: true,
+	included: false,
+	ended: false,
+	doulas: [
+		{ staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', minutes: 2150 },
+		{ staffId: 'staff-2', name: 'Bo Ng', minutes: 40 }
+	],
+	visits: [
+		{ visitId: 'visit-8', staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', at: '2027-03-19T02:00:00Z', minutes: 1560, kind: 'overnight' },
+		{ visitId: 'visit-7', staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', at: '2027-03-12T15:00:00Z', minutes: 590, kind: 'daytime' },
+		{ visitId: 'visit-6', staffId: 'staff-2', name: 'Bo Ng', minutes: 40, kind: 'daytime' }
+	],
+	missing: [
+		{ visitId: 'visit-5', staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', at: '2027-03-10T03:00:00Z', plannedEnd: '2027-03-10T11:00:00Z' },
+		{ visitId: 'visit-4', staffId: 'staff-2', name: 'Bo Ng', at: '2027-03-09T15:00:00Z' }
+	]
+};
+
+export const hoursAtCareEnd: EngagementHours = {
+	...hours,
+	balances: [
+		{ kind: 'daytime', boughtMinutes: 1800, usedMinutes: 1530, leftMinutes: 270, overMinutes: 0 },
+		{ kind: 'overnight', boughtMinutes: 1440, usedMinutes: 1440, leftMinutes: 0, overMinutes: 0 }
+	],
+	ended: true,
+	missing: [],
+	money: { worthCents: 20_250, paidCents: 267_000, refundedCents: 0 }
+};
+
 export const birthPlan = {
 	engagementId: 'engagement-1',
 	planType: 'birth_plan',
@@ -796,6 +837,7 @@ const typicalDetail = {
 	// section reads her thread with its form behind one opener.
 	clientPortalInviteStatus: 'accepted',
 	hasCarePlan: true,
+	hasHours: false,
 	doulas: [{ staffId: typicalDoula.staffId, name: typicalDoula.name, openVisits: 0 }]
 };
 const typicalInvoices: Invoice[] = [
@@ -1043,6 +1085,17 @@ export const typicalWithInvoicesOpen = typicalWithOpen('invoices', 'Invoices');
 export const typicalWithActivityOpen = typicalWithOpen('activity', 'Activity');
 export const typicalWithDoulaFeesOpen = typicalWithOpen('doula-fees', 'Doula fees');
 
+export const withHoursOpen: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with the Hours open',
+	url: `${recordUrl}#hours`
+};
+
+export const withHoursAtCareEndOpen: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with the Hours open once care has ended',
+	url: `${recordUrl}#hours`,
+	respond: (path) => (path.endsWith('/hours') ? jsonResponse(hoursAtCareEnd) : fixture.respond!(path))
+};
+
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, as an Owner who is also a Doula',
 	component: Page,
@@ -1091,6 +1144,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 		// differently, and a fixture holding only the covered one would
 		// measure a screen with no hole in it.
 		if (path.endsWith('/on-call')) return jsonResponse(onCallPanel);
+		if (path.endsWith('/hours')) return jsonResponse(hours);
 		if (path.includes('/visits')) {
 			return jsonResponse({
 				upcoming: [
@@ -1202,5 +1256,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 		throw new Error(`engagements/[engagementId] fixture: unmatched fetch path ${path}`);
 	},
 	readyText: clientName,
-	variants: [withAnOutOfDateSuperbill, asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen]
+	variants: [withAnOutOfDateSuperbill, asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen, withHoursOpen, withHoursAtCareEndOpen]
 };

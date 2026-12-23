@@ -88,6 +88,8 @@
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
 	import { VisitsSection } from './visitsSection.svelte.js';
+	import HoursPane from './HoursPane.svelte';
+	import { HoursSection } from './hoursSection.svelte.js';
 	import OutOfDateNotice from './OutOfDateNotice.svelte';
 	import RequestDrawers from './RequestDrawers.svelte';
 	import VisitRequestCards from '#lib/components/organisms/VisitRequestCards.svelte';
@@ -623,6 +625,8 @@
 		reference: () => reference
 	});
 
+	const hours = new HoursSection({ facts, reference: () => reference });
+
 	const messages = new MessagesSection({
 		facts,
 		session: () => data.session,
@@ -1001,6 +1005,7 @@
 			hasDoula: facts.opened.doulas.length > 0,
 			isDoulaWanted: facts.opened.doulas.length === 0 && facts.opened.status !== 'completed' && facts.opened.canAddDoulas,
 			hasVisits: facts.opened.hasVisits,
+			hasHours: facts.opened.hasHours,
 			hasMessages: facts.opened.hasMessages,
 			hasInvoices: facts.opened.hasInvoices,
 			hasOffers: facts.opened.hasOffers,
@@ -1019,6 +1024,7 @@
 		Contract: () => contractSection,
 		Payer: () => payerSection,
 		Visits: () => visitsSection,
+		Hours: () => hoursSection,
 		'Care Plan': () => carePlanSection,
 		'Birth Plan': () => birthPlanSection,
 		Invoices: () => invoicesSection,
@@ -1055,6 +1061,7 @@
 			}),
 			'Birth Plan': birthPlan.line,
 			Visits: visits.line,
+			Hours: hours.line,
 			Messages: messages.line,
 			'Care Plan': carePlan.line,
 			Contract: contract.line,
@@ -1100,7 +1107,7 @@
 		};
 	});
 
-	const ENTRY_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Visits', 'Care Plan', 'Activity']);
+	const ENTRY_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Visits', 'Hours', 'Care Plan', 'Activity']);
 	const CARD_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Offers', 'Doula fees']);
 	const isMultiDoula = $derived(hasDoulaChoice(data.session));
 
@@ -1147,7 +1154,7 @@
 	 * the page already makes, so a row keeps its place while its read is in
 	 * flight and nothing moves when it lands.
 	 */
-	const CARE_HEADINGS: readonly SectionHeading[] = ['Visits', 'On call', 'Birth Plan', 'Care Plan', 'Birth outcome', 'Kind of care'];
+	const CARE_HEADINGS: readonly SectionHeading[] = ['Visits', 'Hours', 'On call', 'Birth Plan', 'Care Plan', 'Birth outcome', 'Kind of care'];
 	const BILLING_HEADINGS: readonly SectionHeading[] = ['Contract', 'Invoices', 'Payer', 'Superbills', 'Claims'];
 	const DOULA_HEADINGS: readonly SectionHeading[] = ['Offers', 'Doula fees'];
 
@@ -1321,6 +1328,7 @@
 		// wait, on the roster their form offers the work to.
 		await Promise.all([
 			visits.load(),
+			hours.load(),
 			messages.load(),
 			carePlan.load(),
 			birthPlan.load(),
@@ -1708,6 +1716,10 @@
 		{erasedBecause}
 		{loadFailure}
 	/>
+{/snippet}
+
+{#snippet hoursSection()}
+	<HoursPane section={hours} {timeZone} {isClientErased} {loadFailure} />
 {/snippet}
 
 {#snippet birthPlanSection()}

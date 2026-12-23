@@ -7,6 +7,7 @@ const SECTIONS: readonly EngagementSection[] = [
 	'activity',
 	'attachmentPreviews',
 	'doulaFees',
+	'hours',
 	'invoices',
 	'medicaidBlock',
 	'messages',
@@ -53,19 +54,20 @@ function setup({ opened = active, fresh, read }: SetupOptions = {}) {
 }
 
 const RULES: [EngagementChange, (EngagementSection | 'engagement')[]][] = [
-	['statusChanged', ['engagement', 'visits', 'onCall', 'doulaFees', 'offers', 'roster', 'visitRequests', 'activity']],
+	['statusChanged', ['engagement', 'visits', 'hours', 'onCall', 'doulaFees', 'offers', 'roster', 'visitRequests', 'activity']],
 	['birthOutcomeRecorded', ['engagement', 'visits', 'onCall', 'activity']],
-	['kindChanged', ['engagement', 'onCall', 'activity']],
+	['kindChanged', ['engagement', 'onCall', 'hours', 'activity']],
 	['dueDateChanged', ['onCall', 'activity']],
 	['doulaAttached', ['onCall', 'visits', 'activity']],
-	['doulaTakenOff', ['visits', 'onCall', 'doulaFees', 'roster', 'activity']],
+	['doulaTakenOff', ['visits', 'hours', 'onCall', 'doulaFees', 'roster', 'activity']],
 	['coverArranged', ['onCall', 'engagement', 'visits', 'offers', 'activity']],
 	['onCallChanged', ['onCall', 'activity']],
-	['visitAdded', ['visits', 'engagement', 'onCall', 'activity']],
-	['visitMoved', ['visits', 'activity']],
-	['visitChanged', ['visits', 'activity']],
-	['visitReassigned', ['visits', 'engagement', 'onCall', 'activity']],
-	['visitRequestAnswered', ['visits', 'engagement', 'onCall', 'visitRequests', 'activity']],
+	['visitAdded', ['visits', 'hours', 'engagement', 'onCall', 'activity']],
+	['visitMoved', ['visits', 'hours', 'activity']],
+	['visitChanged', ['visits', 'hours', 'activity']],
+	['visitHoursChanged', ['hours', 'visits', 'activity']],
+	['visitReassigned', ['visits', 'hours', 'engagement', 'onCall', 'activity']],
+	['visitRequestAnswered', ['visits', 'hours', 'engagement', 'onCall', 'visitRequests', 'activity']],
 	['visitRequestReplied', ['messages', 'visitRequests', 'activity']],
 	['visitRequestMovedOn', ['visitRequests']],
 	['visitListChanged', ['visits', 'activity']],
@@ -74,9 +76,9 @@ const RULES: [EngagementChange, (EngagementSection | 'engagement')[]][] = [
 	['portalInviteSent', ['activity']],
 	['planChanged', ['activity']],
 	['contractChanged', ['activity']],
-	['contractVoided', ['rates', 'invoices', 'activity']],
+	['contractVoided', ['rates', 'invoices', 'hours', 'activity']],
 	['invoiceRaised', ['owed', 'activity']],
-	['paymentChanged', ['invoices', 'superbills', 'activity']],
+	['paymentChanged', ['invoices', 'hours', 'superbills', 'activity']],
 	['invoiceClosed', ['invoices', 'activity']],
 	['doulaFeeChanged', ['doulaFees', 'activity']],
 	['offerChanged', ['offers', 'activity']],
@@ -98,7 +100,7 @@ describe('what each write on an Engagement makes stale', () => {
 
 		await facts.changed(change);
 
-		expect(read).toEqual(['visits', 'engagement', 'activity']);
+		expect(read).toEqual(['visits', 'hours', 'engagement', 'activity']);
 	});
 
 	it('skips a section nothing has registered', async () => {

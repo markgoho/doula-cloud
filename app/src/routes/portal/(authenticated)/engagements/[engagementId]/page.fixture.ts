@@ -12,6 +12,7 @@
  * drawing has it -- so this fixture's hostile URL is measured on this
  * screen once more, and the line it sits in wraps anywhere.
  */
+import type { PortalHours } from '#lib/hours.js';
 import type { NonEmpty } from '#lib/nonEmpty.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
@@ -164,6 +165,23 @@ export const visitList = {
 };
 
 /*
+ * #4283: two balances, one over; the Visits that used them, one in the list above and one with no date.
+ */
+export const hours: PortalHours = {
+	balances: [
+		{ kind: 'daytime', boughtMinutes: 1200, usedMinutes: 630, leftMinutes: 570, overMinutes: 0 },
+		{ kind: 'overnight', boughtMinutes: 1440, usedMinutes: 1560, leftMinutes: 0, overMinutes: 120 }
+	],
+	ended: false,
+	visits: [
+		{ visitId: 'visit-past', at: '2026-08-18T14:30:00Z', minutes: 1560, kind: 'overnight', doulaName: 'Priya Raman' },
+		{ visitId: 'visit-7', minutes: 630, kind: 'daytime', doulaName: 'Marguerite Ashworth-Delacroix-Whitfield' }
+	]
+};
+
+const noHours: PortalHours = { balances: [], ended: false, visits: [] };
+
+/*
  * #4243: the same care, read by the one person the Client shares it with. The
  * BFF sends no money, no Contract and no time the Birth Plan was read.
  */
@@ -179,7 +197,10 @@ export const sharedDetail = {
 export const asSharedWith: RouteVariant = {
 	name: 'The Client-portal Engagement hub, as a person the care is shared with',
 	pageData: { ...sharedDetail, createdAt },
-	respond: (path) => jsonResponse(path.includes('/visits') ? { items: visits, hasMore: false } : sharedDetail),
+	respond: (path) => {
+		if (path.endsWith('/hours')) return jsonResponse(noHours);
+		return jsonResponse(path.includes('/visits') ? { items: visits, hasMore: false } : sharedDetail);
+	},
 	readyText: "Anne-Marie's care"
 };
 
@@ -201,6 +222,7 @@ export const fixture: RouteFixture = {
 		if (path.includes('/activity')) return jsonResponse({ items: activity, hasMore: false });
 		if (path.includes('/visit-request')) return jsonResponse(visitRequest);
 		if (path.includes('/visit-list')) return jsonResponse(visitList);
+		if (path.endsWith('/hours')) return jsonResponse(hours);
 		if (path.includes('/visits')) return jsonResponse({ items: visits, hasMore: false });
 		return jsonResponse(detail);
 	},

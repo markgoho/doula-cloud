@@ -7,10 +7,13 @@ import {
 	lastSaid,
 	nextVisit,
 	otherVisits,
+	visitRows,
 	visitWhen,
 	whatNeedsYou,
+	withUsedAsPast,
 	type LastMessage
 } from './yourCare.js';
+import type { PortalHours } from './hours.js';
 import type { PortalVisit } from './portalVisits.js';
 
 const ZONE = 'America/New_York';
@@ -55,6 +58,42 @@ describe('nextVisit and otherVisits', () => {
 	it('leaves the next visit out of the rest', () => {
 		expect(otherVisits([done, later, soon]).map((each) => each.visitId)).not.toContain('soon');
 		expect(otherVisits([done, later, soon])).toHaveLength(2);
+	});
+});
+
+const used = (overrides: Partial<PortalHours['visits'][number]>) => ({ visitId: 'night', minutes: 480, kind: 'overnight' as const, doulaName: 'Lena Vasquez', ...overrides });
+const lines = (items: PortalVisit[], hours: PortalHours['visits'], hasMore = false) =>
+	visitRows(items, hours, hasMore, ZONE).map(({ length, when }) => [length, when]);
+
+describe('the hours a visit used, in the list of visits', () => {
+	const night = visit({ visitId: 'night', scheduledAt: '2026-12-11T03:00:00Z', hasHappened: true });
+	const plain = visit({ visitId: 'plain', scheduledAt: '2026-12-01T16:00:00Z', hasHappened: true });
+
+	it('leads with the length where a visit used hours, and only there', () => {
+		expect(lines([night, plain], [used({})])).toEqual([['8 hours overnight', 'Dec 10, 2026'], [undefined, 'Dec 1, 2026']]);
+	});
+
+	it('keeps visits after the next one first, soonest first', () => {
+		const items = [visit({ visitId: 'c', scheduledAt: '2027-01-09T16:00:00Z' }), visit({ visitId: 'b', scheduledAt: '2027-01-05T16:00:00Z' }), visit({}), plain];
+		expect(visitRows(items, [], false, ZONE).map((row) => row.visitId)).toEqual(['b', 'c', 'plain']);
+	});
+
+	it('puts a visit nobody booked a time for in its place by date, and one with no date last', () => {
+		const unbooked = [used({ visitId: 'none', kind: 'daytime', minutes: 60 }), used({ visitId: 'also', minutes: 120, kind: 'daytime' }), used({ visitId: 'unbooked', at: '2026-12-05T16:00:00Z' })];
+		expect(visitRows([night, plain], unbooked, false, ZONE).map((row) => row.visitId)).toEqual(['night', 'unbooked', 'plain', 'none', 'also']);
+	});
+
+	it('holds a visit back until the pages read reach its date', () => {
+		const older = [used({ visitId: 'older', at: '2026-11-20T16:00:00Z' }), used({ visitId: 'none' })];
+		expect(visitRows([night, plain], older, true, ZONE).map((row) => row.visitId)).toEqual(['night', 'plain']);
+		expect(visitRows([night, plain], older, false, ZONE).map((row) => row.visitId)).toEqual(['night', 'plain', 'older', 'none']);
+	});
+
+	it('counts a visit with its length recorded before its planned end as past', () => {
+		const early = visit({ visitId: 'night' });
+		const counted = withUsedAsPast([early], [used({})]);
+		expect(nextVisit(counted)).toBeUndefined();
+		expect(withUsedAsPast([early], [])).toEqual([early]);
 	});
 });
 

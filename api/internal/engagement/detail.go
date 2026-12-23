@@ -173,6 +173,8 @@ type Detail struct {
 	HasMessages bool `json:"hasMessages"`
 	HasInvoices bool `json:"hasInvoices"`
 	HasOffers   bool `json:"hasOffers"`
+	// HasHours (#4283) is whether the signed Contract holds postpartum hours.
+	HasHours bool `json:"hasHours"`
 
 	// OnCallWindow (#2755) is the Engagement's on-call days, the same two
 	// on-call days oncall.DeriveWindow gives the on-call panel, so the hub
@@ -236,7 +238,7 @@ func readStartNote(ctx context.Context, tx *sql.Tx, engagementID string) (*Start
 }
 
 // readRecordFlags answers Detail.HasCarePlan, HasBirthPlan, HasContract,
-// HasVisits, HasMessages, HasInvoices and HasOffers. offersReadable is
+// HasVisits, HasMessages, HasInvoices, HasOffers and HasHours. offersReadable is
 // whether the caller may read Offers; HasOffers is false when not.
 func readRecordFlags(ctx context.Context, tx *sql.Tx, d *Detail, offersReadable bool) error {
 	if err := tx.QueryRowContext(ctx,
@@ -246,9 +248,10 @@ func readRecordFlags(ctx context.Context, tx *sql.Tx, d *Detail, offersReadable 
 		        EXISTS (SELECT 1 FROM visits WHERE engagement_id = $1),
 		        EXISTS (SELECT 1 FROM messages WHERE engagement_id = $1),
 		        EXISTS (SELECT 1 FROM invoices i JOIN contracts c ON c.id = i.contract_id WHERE c.engagement_id = $1),
-		        $2::boolean AND EXISTS (SELECT 1 FROM engagement_offers WHERE engagement_id = $1)`,
+		        $2::boolean AND EXISTS (SELECT 1 FROM engagement_offers WHERE engagement_id = $1),
+		        EXISTS (SELECT 1 FROM engagement_hours_bought($1))`,
 		d.EngagementID, offersReadable,
-	).Scan(&d.HasCarePlan, &d.HasBirthPlan, &d.HasContract, &d.HasVisits, &d.HasMessages, &d.HasInvoices, &d.HasOffers); err != nil {
+	).Scan(&d.HasCarePlan, &d.HasBirthPlan, &d.HasContract, &d.HasVisits, &d.HasMessages, &d.HasInvoices, &d.HasOffers, &d.HasHours); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("engagement: read record flags: %w", err)
 	}

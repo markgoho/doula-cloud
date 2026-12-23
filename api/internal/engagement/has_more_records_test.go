@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/testdb"
 )
 
 // seedVisit, seedMessage, seedInvoice and seedOffer put one of each record
@@ -66,6 +67,22 @@ func TestDetailHandler_SaysWhichVisitsMessagesInvoicesAndOffersExist(t *testing.
 				t.Errorf("hasVisits/hasMessages/hasInvoices/hasOffers = %+v, want %+v", have, tc.want)
 			}
 		})
+	}
+}
+
+func TestDetailHandler_HasHoursOnceAContractHoldingThemIsSigned(t *testing.T) {
+	e := newEnv(t)
+	priced, sold := e.AnotherEngagement(), e.AnotherEngagement()
+	e.Exec(`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at) VALUES ($1, 'signed', '', 15000, now(), now())`, priced.ID)
+	contractID := testdb.SeedSignedHours(t, e.DB, sold.ID, 600, nil, 4500, nil)
+
+	if e.detailOf(priced.ID, e.Staff).HasHours || !e.detailOf(sold.ID, e.Staff).HasHours {
+		t.Error("hasHours should be the signed Contract with hours alone")
+	}
+
+	e.Exec(`UPDATE contracts SET status = 'voided', voided_at = now() WHERE id = $1`, contractID)
+	if e.detailOf(sold.ID, e.Staff).HasHours {
+		t.Error("a voided Contract still has hours")
 	}
 }
 

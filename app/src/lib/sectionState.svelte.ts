@@ -155,6 +155,14 @@ export class SectionState<T> {
 	}
 
 	/**
+	The failure to draw in place of the section: none while it draws what an
+	earlier read brought.
+	*/
+	get errorInPlace(): string {
+		return this.isOutOfDate ? '' : this.error;
+	}
+
+	/**
 	 * Runs `function_`, storing what it resolves to as `value`. On a
 	 * thrown `Error`, `error` becomes that error's own message; on
 	 * anything else thrown, `error` becomes `failureMessage`, so a

@@ -16,6 +16,7 @@
  */
 
 import { contractStatusLabel, engagementStatusLabel } from './clientRegister.js';
+import { usedWords, type PortalHours } from './hours.js';
 import { formatVisitClock, type PlannedVisit, formatInstantThisYear, formatPortalVisit } from './dates.js';
 import { addDays } from './dayRange.js';
 import { formatMoney } from './money.js';
@@ -45,6 +46,8 @@ export function doulasHeading(doulas: readonly PortalDoula[], access?: PortalSup
 	return doulas.length === 1 ? 'Your doula' : 'Your doulas';
 }
 export const VISITS_HEADING = 'Visits';
+export const HOURS_HEADING = 'Your hours';
+export const SHARED_HOURS_HEADING = 'Hours';
 export const PAST_VISITS_HEADING = 'Past visits';
 
 /**
@@ -61,6 +64,67 @@ ones that have happened.
 export function otherVisits(items: PortalVisit[]): PortalVisit[] {
 	const next = nextVisit(items);
 	return inReadingOrder(items).filter((each) => each !== next);
+}
+
+type UsedVisit = PortalHours['visits'][number];
+
+/**
+The Visits, with one that used hours as having happened: its length can be
+recorded before its planned end.
+*/
+export function withUsedAsPast(items: PortalVisit[], used: readonly UsedVisit[]): PortalVisit[] {
+	const usedIds = new Set(used.map((visit) => visit.visitId));
+	return items.map((visit) => (usedIds.has(visit.visitId) ? { ...visit, hasHappened: true } : visit));
+}
+
+/**
+One line of the list of Visits: the hours it used, where it used any, then
+when, then who.
+*/
+export interface VisitRow {
+	visitId: string;
+	length?: string;
+	when: string;
+	at?: string;
+	/**
+	Empty where the Doula was taken off a Visit still to come (#2596).
+	*/
+	doulaName: string;
+	doulaPicture?: string;
+}
+
+/**
+Every Visit but the next one, with the length of each that used hours. A
+Visit that used hours and is not among `items`, since it was given with no
+time booked, takes its place by date once the pages read reach that far.
+*/
+export function visitRows(items: PortalVisit[], used: readonly UsedVisit[], hasMore: boolean, timeZone: string): VisitRow[] {
+	const lengths = new Map(used.map((visit) => [visit.visitId, usedWords(visit.minutes, visit.kind)]));
+	const listed = new Set(items.map((visit) => visit.visitId));
+	const timeOf = (at?: string) => (at ? Date.parse(at) : -Infinity);
+	const reached = hasMore ? timeOf(items.at(-1)?.scheduledAt) : -Infinity;
+	const others = otherVisits(items);
+	const toRow = (visit: PortalVisit): VisitRow => ({
+		visitId: visit.visitId,
+		length: lengths.get(visit.visitId),
+		when: formatPortalVisit(visit, visit.hasHappened, timeZone),
+		at: visit.scheduledAt,
+		doulaName: visit.doulaName,
+		doulaPicture: visit.doulaPicture
+	});
+	const unlisted = used
+		.filter((visit) => !listed.has(visit.visitId) && timeOf(visit.at) >= reached)
+		.map((visit): VisitRow => ({
+			visitId: visit.visitId,
+			length: lengths.get(visit.visitId),
+			when: visit.at ? formatPortalVisit({ scheduledAt: visit.at }, true, timeZone) : 'No date',
+			at: visit.at,
+			doulaName: visit.doulaName,
+			doulaPicture: visit.doulaPicture
+		}));
+	const past = [...others.filter((visit) => visit.hasHappened).map((visit) => toRow(visit)), ...unlisted];
+	past.sort((a, b) => (timeOf(a.at) === timeOf(b.at) ? 0 : (timeOf(a.at) > timeOf(b.at) ? -1 : 1)));
+	return [...others.filter((visit) => !visit.hasHappened).map((visit) => toRow(visit)), ...past];
 }
 
 /**

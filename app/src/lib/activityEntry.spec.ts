@@ -198,6 +198,7 @@ describe('entryValue', () => {
 		});
 		expect(value({ kind: 'change', values: { visitTypeBefore: 'prenatal', visitTypeAfter: 'birth' } })).toEqual({ was: 'Prenatal', now: 'Birth' });
 		expect(value({ kind: 'change', values: { placeBefore: undefined, placeAfter: 'office' } })).toEqual({ fact: 'An office' });
+		expect(value({ kind: 'change', values: { hoursKindBefore: 'daytime', hoursKindAfter: 'overnight' } })).toEqual({ was: 'Daytime', now: 'Overnight' });
 		expect(value({ kind: 'change', values: { scheduledAtAfter: '2026-12-18T15:00:00Z' } })).toEqual({ fact: 'Dec 18, 10:00am' });
 		expect(value({ kind: 'change', values: { amountCentsBefore: 100, amountCentsAfter: 200 } })).toEqual({ was: '$1.00', now: '$2.00' });
 		expect(value({ kind: 'change', values: { netDaysBefore: 1, netDaysAfter: 14 } })).toEqual({ was: '1 day', now: '14 days' });

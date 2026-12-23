@@ -180,7 +180,7 @@ export class VisitsSection {
 	}
 
 	get error(): string {
-		return this.isOutOfDate ? '' : this.#read.error;
+		return this.#read.errorInPlace;
 	}
 
 	/**

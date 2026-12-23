@@ -106,7 +106,7 @@ export function hoursToMinutes(hours: string): number | undefined {
 }
 
 export function minutesToHours(minutes: number): string {
-	return String(minutes / MINUTES_IN_AN_HOUR);
+	return String(Math.round((minutes / MINUTES_IN_AN_HOUR) * 100) / 100);
 }
 
 export function hoursWords(minutes: number): string {
