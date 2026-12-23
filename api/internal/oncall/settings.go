@@ -159,6 +159,7 @@ func writeSettings(ctx context.Context, tx *sql.Tx, practiceID, actor string, be
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("oncall: write practice on-call rule: %w", err)
 	}
-	return record(ctx, tx, activity.SubjectPractice, practiceID, practiceID, actor,
+	//nolint:wrapcheck // RecordPracticeChange names its own failures
+	return activity.RecordPracticeChange(ctx, tx, practiceID, actor,
 		actionPracticeOnCallChanged, map[string]Settings{diffBefore: before, diffAfter: after})
 }

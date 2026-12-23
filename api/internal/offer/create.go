@@ -275,14 +275,7 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferSent),
-		Diff:        offerSentDiff(target.staffID),
-		Actor:       activity.StaffActor(actorStaffID),
-	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(actorStaffID), activity.ActionOfferSent, offerSentDiff(target.staffID), activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}

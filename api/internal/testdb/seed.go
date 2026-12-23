@@ -443,6 +443,7 @@ func recordActivityOn(t *testing.T, conn *sql.DB, entry activity.Entry) {
 		t.Fatalf("testdb: seed activity begin: %v", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	entry.Diff = namingItsTarget(t, entry)
 	if err := activity.Record(t.Context(), tx, entry); err != nil {
 		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
 		t.Fatalf("testdb: seed activity: %v", err)
@@ -451,6 +452,38 @@ func recordActivityOn(t *testing.T, conn *sql.DB, entry activity.Entry) {
 		// coverage:ignore reason: fixture transaction failure, not exercised by the happy-path test
 		t.Fatalf("testdb: seed activity commit: %v", err)
 	}
+}
+
+// seededTargetID stands for the record a seeded entry opens, where its diff
+// names none. No row has it, so the entry opens nothing.
+const seededTargetID = "00000000-0000-0000-0000-0000000000ff"
+
+// namingItsTarget is entry's diff with the id its action's Target needs, as
+// every real write of it carries.
+func namingItsTarget(t *testing.T, entry activity.Entry) jsontext.Value {
+	t.Helper()
+	kind, _ := activity.KindOf(entry.SubjectKind, entry.Action)
+	key := activity.IDKey(kind.Opens)
+	if key == "" || kind.OpensNothingWithoutID {
+		return entry.Diff
+	}
+	fields := map[string]any{}
+	if entry.Diff != nil {
+		if err := json.Unmarshal(entry.Diff, &fields); err != nil {
+			// coverage:ignore reason: every seeded diff is an object
+			t.Fatalf("testdb: seed activity diff: %v", err)
+		}
+	}
+	if _, named := fields[key]; named {
+		return entry.Diff
+	}
+	fields[key] = seededTargetID
+	diff, err := json.Marshal(fields)
+	if err != nil {
+		// coverage:ignore reason: a map of decoded JSON values always marshals
+		t.Fatalf("testdb: seed activity diff: %v", err)
+	}
+	return diff
 }
 
 // AttachPortalUser links an already-seeded Portal Account (identifier) to

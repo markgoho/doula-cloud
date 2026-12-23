@@ -240,14 +240,7 @@ func record(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaf
 		// coverage:ignore reason: a map of strings always marshals cleanly
 		return fmt.Errorf("feepayment: marshal diff: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       activity.StaffActor(staffID),
-	}); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), action, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("feepayment: record activity: %w", err)
 	}

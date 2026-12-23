@@ -14,7 +14,7 @@ import (
 // diffAfter is the key a Payer diff holds the period as it stands after the act.
 const diffAfter = "after"
 
-// recordSealedFact is recordFact for a fact whose diff carries PHI: the diff
+// recordSealedFact records a fact whose diff carries PHI: the diff
 // is sealed under the Engagement's Client's key before it is written
 // (ADR-0027), so Erasure shreds it with the rest of her history. Ensure makes
 // a key for a Client who predates it. A Client erased since gets
@@ -41,14 +41,7 @@ func recordSealedFactAs(ctx context.Context, tx *sql.Tx, practiceID, engagementI
 		// coverage:ignore reason: the caller has checked the Client's standing, so the key exists
 		return fmt.Errorf("engagement: seal %s: %w", action, err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Diff:        sealed,
-		Actor:       actor,
-	}); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, sealed); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("engagement: record %s: %w", action, err)
 	}

@@ -181,14 +181,7 @@ func recordSent(ctx context.Context, tx *sql.Tx, p pendingRow, _ time.Time) erro
 		invoiceIDs = strings.Split(p.openIDs, ",")
 	}
 	for _, invoiceID := range invoiceIDs {
-		if err := activity.Record(ctx, tx, activity.Entry{
-			PracticeID:  p.practiceID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   p.engagementID,
-			Action:      string(activity.ActionInvoiceNoticeSent),
-			Diff:        diff,
-			Actor:       activity.SystemActor(),
-		}, activity.ScopedTo(p.practiceID), activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
+		if err := activity.RecordOnEngagement(ctx, tx, p.practiceID, p.engagementID, activity.SystemActor(), activity.ActionInvoiceNoticeSent, diff, activity.ScopedTo(p.practiceID), activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return fmt.Errorf("invoicenotice: record activity: %w", err)
 		}

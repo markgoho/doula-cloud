@@ -125,6 +125,9 @@ func TestCatalog_EveryKindIsDecidedWhole(t *testing.T) {
 				k = got
 			}
 		}
+		if k.Readers == activity.Readers(0) {
+			t.Errorf("%s: no readers stated", action)
+		}
 		if !slices.Contains(subjects, k.Subject) {
 			t.Errorf("%s: subject %q", action, k.Subject)
 		}
@@ -180,8 +183,8 @@ func TestActionsWhere_IsEveryActionItKeeps(t *testing.T) {
 
 // Writing an action the catalog has not decided is refused before anything
 // is written.
-func TestRecordID_RefusesAnUndecidedAction(t *testing.T) {
-	_, err := activity.RecordID(t.Context(), nil, activity.Entry{SubjectKind: activity.SubjectEngagement, Action: "something_new"})
+func TestRecord_RefusesAnUndecidedAction(t *testing.T) {
+	err := activity.Record(t.Context(), nil, activity.Entry{SubjectKind: activity.SubjectEngagement, Action: "something_new"})
 	if err == nil {
 		t.Fatal("an undecided action was written")
 	}

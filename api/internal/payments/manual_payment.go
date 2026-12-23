@@ -349,14 +349,7 @@ func recordEngagementActivity(w http.ResponseWriter, r *http.Request, c staffaut
 			return false
 		}
 	}
-	if err := activity.Record(r.Context(), c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       activity.StaffActor(c.StaffID),
-	}, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
+	if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, engagementID, activity.StaffActor(c.StaffID), action, diff, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false

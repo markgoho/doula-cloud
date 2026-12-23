@@ -293,7 +293,7 @@ func PostVoidRequestHandler() apierr.Endpoint[ContractResponse] {
 			return
 		}
 
-		if err := recordEngagementActivity(r.Context(), c, ct.ID, activity.ActionContractVoidRequested, nil); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractVoidRequested, nil, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -365,7 +365,7 @@ func PostVoidRequestDeclineHandler() apierr.Endpoint[ContractResponse] {
 			return
 		}
 
-		if err := recordEngagementActivity(r.Context(), c, ct.ID, activity.ActionContractVoidDeclined, nil); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractVoidDeclined, nil, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

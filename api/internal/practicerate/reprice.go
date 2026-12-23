@@ -82,14 +82,7 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 			// coverage:ignore reason: marshal of a fixed, always-serializable struct never fails
 			return fmt.Errorf("practicerate: marshal reprice diff: %w", err)
 		}
-		if err := activity.Record(ctx, tx, activity.Entry{
-			PracticeID:  practiceID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   r.engagementID,
-			Action:      string(activity.ActionContractAmountRepriced),
-			Diff:        diffJSON,
-			Actor:       activity.SystemActor(),
-		}, activity.About(activity.DiffKeyContractID, r.contractID)); err != nil {
+		if err := activity.RecordOnEngagement(ctx, tx, practiceID, r.engagementID, activity.SystemActor(), activity.ActionContractAmountRepriced, diffJSON, activity.About(activity.DiffKeyContractID, r.contractID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return fmt.Errorf("practicerate: record reprice: %w", err)
 		}

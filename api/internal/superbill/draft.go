@@ -293,7 +293,7 @@ func PostDraftHandler() apierr.Endpoint[DraftView] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(ctx, c, id, activity.ActionSuperbillDraftStarted, diff); err != nil {
+		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillDraftStarted, diff, activity.About(activity.DiffKeySuperbillID, id)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -307,20 +307,6 @@ func PostDraftHandler() apierr.Endpoint[DraftView] {
 		w.JSON(http.StatusCreated, view)
 	}, staffauth.EngagementReach("engagement not found"))
 }
-
-// jscpd:ignore-start -- an Engagement-scoped Activity entry by the acting Staff member, the same call every Engagement write makes
-func recordActivity(ctx context.Context, c staffauth.Call, superbillID string, action activity.EngagementAction, diff jsontext.Value) error {
-	return wrap(activity.Record(ctx, c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   c.EngagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       activity.StaffActor(c.StaffID),
-	}, activity.About(activity.DiffKeySuperbillID, superbillID)))
-}
-
-// jscpd:ignore-end
 
 // draftedLines is a line for each Visit on the Engagement whose care has been
 // given and that is on no Claim and no Superbill but this one.
@@ -576,7 +562,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(r.Context(), c, c.ID("superbillId"), activity.ActionSuperbillDraftDeleted, jsontext.Value(`{}`)); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillDraftDeleted, jsontext.Value(`{}`), activity.About(activity.DiffKeySuperbillID, c.ID("superbillId"))); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

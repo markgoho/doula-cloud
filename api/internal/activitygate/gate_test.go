@@ -147,7 +147,7 @@ func TestCanAccessSubject_Engagement(t *testing.T) {
 
 // TestCanSeeAction_EngagementKeepsExactlyTheMoneySetFromAContractor pins
 // the action strings a contractor never reads, against literals rather
-// than recomputing from activity.MoneyActions().
+// than recomputing from the catalog.
 func TestCanSeeAction_EngagementKeepsExactlyTheMoneySetFromAContractor(t *testing.T) {
 	want := []string{
 		contractPricedAction, "contract_amount_overridden", "contract_amount_repriced",

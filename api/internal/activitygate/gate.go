@@ -210,17 +210,12 @@ var unregistered = map[string]string{
 	"plan_template":         "written through templatefield.RecordChange (activity.SubjectPlanTemplate, #2193) as the audit trail of who changed a Plan Template and how, and read back by nothing yet -- no handler queries activity WHERE subject_kind = 'plan_template'. A reader added later must register a Rule before this gate will ever return true for it.",
 }
 
-// engagementRestrictedActions adapts activity.MoneyActions() (the write
-// side's own source of truth) to the []string shape Rule.RestrictedActions
-// needs, so the write side's action names and
-// this gate's exclusion list can never drift apart.
+// engagementRestrictedActions is every Engagement action the catalog keeps
+// from a contractor.
 func engagementRestrictedActions() []string {
-	actions := activity.MoneyActions()
-	out := make([]string, len(actions))
-	for i, a := range actions {
-		out[i] = string(a)
-	}
-	return out
+	return activity.ActionsWhere(func(k activity.Kind) bool {
+		return k.Subject == activity.SubjectEngagement && !k.Readers.Contractor()
+	})
 }
 
 // CanAccessSubject reports whether reader may see any activity row for

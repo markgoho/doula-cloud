@@ -88,15 +88,7 @@ func recordVisitActivityAs(w http.ResponseWriter, r *http.Request, c staffauth.C
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
-	if err := activity.Record(r.Context(), c.Tx, activity.Entry{
-		ID:          entryID,
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Diff:        encoded,
-		Actor:       activity.StaffActor(c.StaffID),
-	}, activity.About(activity.DiffKeyVisitID, visitID)); err != nil {
+	if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, engagementID, activity.StaffActor(c.StaffID), action, encoded, activity.WithID(entryID), activity.About(activity.DiffKeyVisitID, visitID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false

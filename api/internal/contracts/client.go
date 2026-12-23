@@ -61,13 +61,7 @@ func recordFirstOpen(ctx context.Context, tx *sql.Tx, engagementID, contractID s
 	if err != nil {
 		return fmt.Errorf("contracts: load opening engagement: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  reader.practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionContractOpened),
-		Actor:       activity.ClientActor(reader.clientID),
-	}, activity.ScopedTo(reader.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, reader.practiceID, engagementID, activity.ClientActor(reader.clientID), activity.ActionContractOpened, nil, activity.ScopedTo(reader.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("contracts: record contract opened: %w", err)
 	}

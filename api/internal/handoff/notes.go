@@ -3,7 +3,6 @@ package handoff
 import (
 	"context"
 	"database/sql"
-	"encoding/json/jsontext"
 	"fmt"
 	"net/http"
 	"strings"
@@ -113,15 +112,7 @@ func addNote(ctx context.Context, c staffauth.Call, body string) (Note, error) {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Note{}, fmt.Errorf("handoff: add note: %w", err)
 	}
-	if err := activity.Record(ctx, c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   c.EngagementID,
-		Action:      string(activity.ActionHandoffNoteAdded),
-		Diff:        jsontext.Value("{}"),
-		Actor:       activity.StaffActor(c.StaffID),
-		CreatedAt:   now,
-	}); err != nil {
+	if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionHandoffNoteAdded, nil, activity.At(now)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Note{}, fmt.Errorf("handoff: record activity: %w", err)
 	}

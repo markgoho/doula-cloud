@@ -227,8 +227,7 @@ func ChangeKindHandler() apierr.Endpoint[KindChangeResponse] {
 			return
 		}
 
-		if err := recordFact(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID, activity.ActionKindChanged,
-			map[string]any{"kindBefore": current.kind, "kindAfter": req.Kind}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionKindChanged, map[string]any{"kindBefore": current.kind, "kindAfter": req.Kind}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
